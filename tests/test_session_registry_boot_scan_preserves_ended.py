@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 
 import pytest
-from substrate.topologies.session_registry import SessionRegistry  # noqa: E402
+from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 
@@ -84,13 +84,13 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
     (bit rot, partial write). `_scan_record_status` returns `"interrupted"`
     on a raise; boot_scan MUST NOT overwrite `"ended"`. Terminal states
     are the operator's decision, not the record's."""
-    from substrate.errors import RecordGapError
+    from substrate_boundary import RecordGapError
 
     sid = "s_test_torn"
     _write_ended_manifest(tmp_path / sid)
     (tmp_path / sid / "record").mkdir()
 
-    from substrate.topologies import session_registry as sreg
+    from substrate_boundary import session_registry as sreg
 
     def _raise_read(*_a, **_kw):
         raise RecordGapError("simulated torn tail (test)")

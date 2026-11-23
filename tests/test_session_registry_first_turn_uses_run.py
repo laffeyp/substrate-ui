@@ -33,14 +33,14 @@ import functools
 from pathlib import Path
 
 import pytest
-from substrate import api  # noqa: E402
-from substrate.topologies.session_registry import (  # noqa: E402
+from substrate_boundary import api  # noqa: E402
+from substrate_boundary import (  # noqa: E402
     FreshSessionRequiresUserMessage,
     SessionRegistry,
     TornRecordOnResume,
     _record_state,
 )
-from substrate.topologies.session import SessionEndRequested, UserMessage  # noqa: E402
+from substrate_boundary import SessionEndRequested, UserMessage  # noqa: E402
 
 import server  # noqa: E402
 

@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
-from substrate import api  # noqa: E402
-from substrate.topologies.session_registry import SessionRegistry, SessionStatus  # noqa: E402
+from substrate_boundary import api  # noqa: E402
+from substrate_boundary import SessionRegistry, SessionStatus  # noqa: E402
 
 import server  # noqa: E402
 

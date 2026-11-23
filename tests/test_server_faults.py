@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from _serving import call, serving
-from substrate.topologies.applications.registry import load_manifests
+from substrate_boundary import load_manifests
 
 import server
 

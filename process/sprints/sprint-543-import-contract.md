@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 543
-status: pending
+status: closed
+status_note: 2026-11-23. The contract is tests/test_substrate_import_boundary.py, an AST scan, not an import-linter contract. Grounds for the swap — project: substrate-ui has no import-linter config and is a tree of loose top-level modules with no __init__.py; SDD resolve-and-record (rule 4); practice: import-linter (grimp) builds its graph from importable packages and raises NotATopLevelModule on a single-file module like server.py, so it cannot cover the repo-root files that matter most. The scan reads every in-scope .py, exempts substrate_boundary.py, excludes _deprecated, build, dist-electron*, .venv, node_modules and process/planning, names the three Python-in-strings files (handoff_live.ts, topologies_live.ts, fetch-python-runtime.sh) it cannot read, and refuses to run vacuous. Graded green; a planted `import substrate` in session_errors.py failed it naming the file, reverted. Revisit if substrate-ui gains a package layout or an import-linter config.
 phase: substrate-refactor-import-boundary (sequence stage 0)
 pass_kind: functional
 depends_on: [541, 542]

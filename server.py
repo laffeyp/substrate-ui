@@ -63,27 +63,27 @@ from signals_gen import (
     SessionCreatedWorkspaceShape,
     TraceOpenedProcess,
 )
-from substrate import api
-from substrate.topologies import bundled
-from substrate.topologies.session.environment import session_baseline
-from substrate.topologies.session.vocabulary import (
+from substrate_boundary import api
+from substrate_boundary import bundled
+from substrate_boundary import session_baseline
+from substrate_boundary import (
     HANDOFF_DEFAULT,
     LENGTH_DEFAULT,
     TONE_DEFAULT,
     Control,
 )
-from substrate.adapters.harness_streams import SUBSTRATE_MCP_SERVER
-from substrate.topologies.session.mcp_channel import handle_jsonrpc
-from substrate.topologies.session.model_class import (
+from substrate_boundary import SUBSTRATE_MCP_SERVER
+from substrate_boundary import handle_jsonrpc
+from substrate_boundary import (
     GuidanceLevel,
     class_variant,
     classify,
     guidance_bundle,
     guidance_level,
 )
-from substrate.topologies.session.skills import make_skill_tool
-from substrate.topologies.tool_loop.delegate import make_delegate
-from substrate.topologies.tool_loop.tools import full_suite
+from substrate_boundary import make_skill_tool
+from substrate_boundary import make_delegate
+from substrate_boundary import full_suite
 
 from session_errors import (
     FRESH_SESSION_NEVER_OPENED,
@@ -91,7 +91,7 @@ from session_errors import (
     SESSION_DELETED,
     SESSION_ENDED_MID_TURN,
 )
-from substrate.app import (
+from substrate_boundary import (
     FreshSessionRequiresUserMessage,
     NameCollision,
     SessionEndedMidTurn,
@@ -105,9 +105,9 @@ from substrate.app import (
     review,
     run_hold,
 )
-from substrate.app import daemon_client as _substrate_daemon_client
-from substrate.adapters import DriverParamKey
-from substrate.adapters.models import (
+from substrate_boundary import daemon_client as _substrate_daemon_client
+from substrate_boundary import DriverParamKey
+from substrate_boundary import (
     CliResponder,
     DeterministicResponder,
     OllamaResponder,
@@ -223,7 +223,7 @@ def _tail_seq(record_root: Path) -> int:
 
 def _application_spec_to_wire(spec: Any) -> dict[str, Any]:
     """Local wire adapter re-export so the handler stays import-side-effect free."""
-    from substrate.topologies.applications.registry import spec_to_wire
+    from substrate_boundary import spec_to_wire
 
     return spec_to_wire(spec)
 
@@ -438,7 +438,7 @@ def _interrupt_then_end(
     lock, so ending a session mid-turn used to wait for the model to finish. A hard interrupt
     stops the turn the way ctrl+c does (it parks; the record says it was cancelled), then the
     end turn runs. Raises what `turn_sync` raises."""
-    from substrate.topologies.session import SessionEndRequested
+    from substrate_boundary import SessionEndRequested
 
     if app.registry is None:
         raise RuntimeError("no session registry: the daemon has not started")
@@ -682,7 +682,7 @@ def _shutdown_all_sessions(
                        record says where it stands and the next boot reads it
       - background_stopped: bash background tasks stopped at quit (UI sprint 103)
     """
-    from substrate.topologies.session_registry import SessionBusy
+    from substrate_boundary import SessionBusy
 
     result = {
         "ended": 0,
@@ -699,7 +699,7 @@ def _shutdown_all_sessions(
     # UI sprint 103: background commands do not outlive the daemon (Claude Code cleans its
     # background tasks up at exit). This runs first and the sweep below cannot undo it.
     try:
-        from substrate.topologies.tool_loop.background import TABLE as _BG
+        from substrate_boundary import TABLE as _BG
 
         result["background_stopped"] = _BG.stop_all("the app quit")
     except Exception as exc:  # noqa: BLE001 — shutdown must not raise
@@ -780,8 +780,8 @@ def _build_code_review_from_inputs(
     """`fanout_review_topology` — inputs.<role>_model per DEFAULT_ROLES
     resolve into the `responders` dict; `judge_model` into `judge`. A CLI
     role runs in the repo under review, not the run folder (sprint 115)."""
-    from substrate.topologies.applications.fanout_review import fanout_review_topology
-    from substrate.topologies.code_review import DEFAULT_ROLES
+    from substrate_boundary import fanout_review_topology
+    from substrate_boundary import DEFAULT_ROLES
 
     repo = str(inputs["repo"])
     responders = {
@@ -804,7 +804,7 @@ def _build_best_of_n_verified_from_inputs(
     """`best_of_n_verified_topology` — drafter_model + verify_model both
     resolve into Responders. The verify=Check | Responder union collapses
     to Responder here; a deterministic-check variant is a future card."""
-    from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
+    from substrate_boundary import best_of_n_verified_topology
 
     return best_of_n_verified_topology(
         task=str(inputs["task"]),
@@ -821,7 +821,7 @@ def _build_research_sweep_from_inputs(
     """`research_sweep_topology` — three role-model kwargs; documents is a
     list of {label, text} dicts on the wire, translated here to the
     [(label, text), ...] tuple shape the topology expects."""
-    from substrate.topologies.applications.research_sweep import research_sweep_topology
+    from substrate_boundary import research_sweep_topology
 
     docs_raw = inputs.get("documents") or []
     if not isinstance(docs_raw, list):
@@ -857,7 +857,7 @@ def _build_pair_coding_composite(session_registry: Any, inputs: dict[str, Any]) 
     Returns `(builder_manifest, reviewer_manifest)` — the reviewer's
     `composite_of` points at the builder's session_id so sprint 225b's
     cascade end/rm ties both together."""
-    from substrate.topologies.applications.pair_coding_composite import (
+    from substrate_boundary import (
         pair_coding_application,
     )
 
@@ -904,8 +904,8 @@ def _build_session_topology_from_manifest(
     argument is None; the topology registers no `first_message` producer
     and `Runtime.resume(topology, resume_event=UserMessage)` continues the run.
     """
-    from substrate.topologies.session import session_topology
-    from substrate.topologies.session.transcript import resolve_driver_context
+    from substrate_boundary import session_topology
+    from substrate_boundary import resolve_driver_context
 
     # UI sprint 159: a session opened before workspaces were expanded at open stores
     # `~/.substrate/sandbox`; a CLI driver given that as its cwd fails with FileNotFoundError on
@@ -935,8 +935,8 @@ def _build_session_topology_from_manifest(
     # is the shipped wire client; the daemon binds its own registries
     # here so every session sees the CURRENT applications catalog,
     # session list, and record dir.
-    from substrate.app import daemon_client as _substrate_daemon
-    from substrate.topologies.tool_loop.substrate_tools import (
+    from substrate_boundary import daemon_client as _substrate_daemon
+    from substrate_boundary import (
         make_inspect_record,
         make_list_applications,
         make_list_records,
@@ -1050,7 +1050,7 @@ def _build_session_topology_from_manifest(
 
 def _run_driver(app: App, manifest: Any) -> tuple[Callable[[Path], Any], int]:
     """A run's model: the session's, run in the run's worktree, and its window."""
-    from substrate.topologies.session.transcript import resolve_driver_context
+    from substrate_boundary import resolve_driver_context
 
     def driver_for(worktree: Path) -> Any:
         return _daemon_driver_resolver(
@@ -3364,7 +3364,7 @@ def _resolve_attachments(
     read now (UI sprint 446: by round 3's rules, through `_attachment_text`), and how many went as their
     reference. ValueError names a malformed one, and WorkspaceEscapeError a path outside the workspace;
     nothing else refuses a message."""
-    from substrate.topologies.session.vocabulary import Attachment
+    from substrate_boundary import Attachment
 
     if raw is None:
         return (), 0
@@ -3889,7 +3889,7 @@ def _worktree_diff(wt: Path) -> dict[str, object]:
     """What the agent changed in a session worktree (`substrate.app.workspace.worktree_diff`,
     read-only). Only worktrees under the sessions' `wt/` folder, where the registry makes them
     (kernel K315), are served; any other path is refused (lens audit F301)."""
-    from substrate.app import workspace
+    from substrate_boundary import workspace
 
     wt = Path(wt).expanduser().resolve()
     root = (_sessions_base() / "wt").resolve()
@@ -4164,7 +4164,7 @@ def _bench_results() -> Path:
 
 def _assays_index() -> list[dict[str, object]]:
     """The assay rail: each cells file + its provenance (fingerprint/models/margin/trials) + counts."""
-    from substrate.assay.cells import read_meta, read_rows
+    from substrate_boundary import read_meta, read_rows
 
     out: list[dict[str, object]] = []
     br = _bench_results()
@@ -4197,7 +4197,7 @@ def _assays_index() -> list[dict[str, object]]:
 
 def _assay_report(app: App, name: str) -> dict[str, object]:
     """The arm matrix: report_from_cells -> the per-arm read (both currencies, deltas, margin-verdict)."""
-    from substrate.assay.cells import report_from_cells
+    from substrate_boundary import report_from_cells
 
     cells = _bench_results() / f"{name}.jsonl"
     if not _SAFE_RECORD_NAME.match(name) or not cells.exists():
@@ -4635,7 +4635,7 @@ class Handler(BaseHTTPRequestHandler):
         # search trail; forward the message verbatim.
         role = str(body.get("role") or "default")
         try:
-            from substrate.topologies.session.roles import resolve_role_prompt
+            from substrate_boundary import resolve_role_prompt
 
             resolve_role_prompt(role, repo_root=Path(workspace))
         except Exception as exc:  # noqa: BLE001 — RegistrationError forwarded as 400
@@ -4934,7 +4934,7 @@ class Handler(BaseHTTPRequestHandler):
         # Sprint 214a: compute next turn_index INSIDE the per-session lock via
         # `resume_event_builder`, so two concurrent POST /turn calls see two
         # distinct tail states rather than the same pre-lock snapshot.
-        from substrate.topologies.session import UserMessage as SessionUserMessage
+        from substrate_boundary import UserMessage as SessionUserMessage
 
         def _build(_manifest: Any, record_root_locked: Path) -> Any:
             # F14: use the registry's in-memory counter instead of scanning
@@ -4959,7 +4959,7 @@ class Handler(BaseHTTPRequestHandler):
             # attached; per_turn goes into the prompt once, from the model's prompt builder.
             assembled_prompt = ""
             if context_slice is not None and record_root_locked.exists():
-                from substrate.topologies.tool_loop.delegate import prefix_context_slice
+                from substrate_boundary import prefix_context_slice
 
                 sliced = prefix_context_slice(record_root_locked, text, context_slice)
                 assembled_prompt = sliced if sliced != text else ""
@@ -5462,7 +5462,7 @@ class Handler(BaseHTTPRequestHandler):
         2026-11-09; UI sprint 427). `base_sha256`, the hash the read returned, makes a
         write to a file changed since then a 409 (optimistic concurrency, as HTTP's If-Match). A
         path outside the workspace is 400; a folder that does not exist, 404."""
-        from substrate.topologies.session import FileWritten
+        from substrate_boundary import FileWritten
 
         registry = self.app.registry
         if registry is None:
@@ -5562,7 +5562,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _session_tasks(self, session_id: str) -> None:
         """UI sprint 105: GET /api/session/<id>/tasks — the session's bash background tasks."""
-        from substrate.topologies.tool_loop.background import TABLE as _BG
+        from substrate_boundary import TABLE as _BG
 
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
@@ -5573,7 +5573,7 @@ class Handler(BaseHTTPRequestHandler):
         """UI sprint 105: POST /api/session/<id>/tasks/<task_id>/stop — stop it from the app. The
         model hears about it at its next step (sprint 104), as Claude Code's agent moves on when the
         user stops a task from /tasks."""
-        from substrate.topologies.tool_loop.background import TABLE as _BG
+        from substrate_boundary import TABLE as _BG
 
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
@@ -6406,7 +6406,7 @@ class Handler(BaseHTTPRequestHandler):
 
         # Route the task as a UserMessage through turn_sync — same seam
         # /api/session/<id>/turn uses. Per-session threading.Lock serializes.
-        from substrate.topologies.session import UserMessage as SessionUserMessage
+        from substrate_boundary import UserMessage as SessionUserMessage
 
         def _build(_manifest: Any, _record_root: Path) -> Any:
             next_turn_index = cast(SessionRegistry, self.app.registry).next_turn_index(session_id)
@@ -7069,7 +7069,7 @@ def main() -> None:
     # parses. `on_error="skip"` per §7.6: a fresh install has zero
     # manifests; a malformed one is logged and skipped so one bad file
     # does not kill the daemon. Served by `GET /api/applications`.
-    from substrate.topologies.applications.registry import load_manifests
+    from substrate_boundary import load_manifests
 
     app.applications = load_manifests(on_error="skip")
     # Sprint 087b — session boot-scan runs in the background. On this

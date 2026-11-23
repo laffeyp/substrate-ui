@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving
-from substrate import api
+from substrate_boundary import api
 
 import server
 

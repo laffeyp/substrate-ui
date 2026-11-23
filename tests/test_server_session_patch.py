@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate.topologies.session_registry import SessionRegistry  # noqa: E402
+from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 
@@ -151,7 +151,7 @@ def test_patch_driver_composes_with_next_turn_topology_build(
     """PATCH driver → the next turn's topology is built on the new driver. The factory resolves
     `manifest.driver` at build time, so a PATCHed value lands in the NEXT build. Lens audit F443:
     the old test patched deterministic to deterministic and asserted only `callable(topo)`."""
-    from substrate.adapters import DeterministicResponder
+    from substrate_boundary import DeterministicResponder
 
     url, tmp_path = base
     sid = _create(url, tmp_path / "wsp", name="composer", driver="deterministic")

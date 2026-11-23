@@ -88,7 +88,7 @@ def scratch_ws(name: str) -> str:
 
 def record_tail_seq(record_root: Path) -> int:
     """The highest seq on a record, or -1 when it has none yet."""
-    from substrate import api
+    from substrate_boundary import api
 
     if not record_root.exists():
         return -1
@@ -102,7 +102,7 @@ def wait_model_started(record_root: Path, after_seq: int = -1, timeout: float = 
     sleeps the tests used (lens audit F437)."""
     import time
 
-    from substrate import api
+    from substrate_boundary import api
 
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:

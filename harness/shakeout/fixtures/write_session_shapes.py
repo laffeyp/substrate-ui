@@ -21,8 +21,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate import api
-from substrate.topologies.session import (
+from substrate_boundary import api
+from substrate_boundary import (
     FinalAnswer,
     ModelReply,
     Park,
@@ -32,7 +32,7 @@ from substrate.topologies.session import (
     ToolResult,
     UserMessage,
 )
-from substrate.topologies.session_registry import SessionRegistry
+from substrate_boundary import SessionRegistry
 
 
 class _V2:

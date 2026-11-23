@@ -16,7 +16,7 @@ import pytest
 
 import server
 from _serving import call, serving
-from substrate.api import read_record
+from substrate_boundary import read_record
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01" + bytes(200)

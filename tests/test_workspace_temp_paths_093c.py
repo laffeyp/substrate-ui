@@ -12,7 +12,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from substrate import api  # noqa: E402
+from substrate_boundary import api  # noqa: E402
 
 import server  # noqa: E402
 

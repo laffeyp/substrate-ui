@@ -28,15 +28,15 @@ from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
-from substrate.api import (
+from substrate_boundary import (
     Runtime,
     Subscription,
     pause_await_input,
     quiescence,
     threshold_count,
 )
-from substrate.topologies.tool_loop import tool_loop_topology
-from substrate.topologies.tool_loop.tools import Tool
+from substrate_boundary import tool_loop_topology
+from substrate_boundary import Tool
 
 from demo_topologies import resumable_topology
 

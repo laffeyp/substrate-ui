@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 541
-status: pending
+status: closed
+status_note: 2026-11-23. The 8 non-test files repoint to substrate_boundary; `grep -nE '(from|import) substrate\.'` over them returns nothing. ruff check, ruff format --check, `npx tsc -p harness --noEmit`, `npm run build`, `npm run test:py` each exit 0. Graded by re-run. The repoint surfaced server.py's function-local `from substrate.topologies.session import session_topology` → `from substrate_boundary import session_topology`, which broke two monkeypatch tests; fixed under card 542.
 phase: substrate-refactor-import-boundary (sequence stage 0)
 pass_kind: functional
 depends_on: [540]

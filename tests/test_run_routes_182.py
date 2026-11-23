@@ -26,7 +26,7 @@ _SLEEPS = [
 def test_the_caller_lists_and_stops_a_running_build(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate.app import build, run_hold, workspace
+    from substrate_boundary import build, run_hold, workspace
 
     sb = tmp_path / "sessions"
     sb.mkdir()

@@ -18,8 +18,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from substrate import api
-from substrate.adapters import CliResponder
+from substrate_boundary import api
+from substrate_boundary import CliResponder
 
 import server
 

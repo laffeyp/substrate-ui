@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from msgspec import Struct
-from substrate.api import (
+from substrate_boundary import (
     PerEvent,
     Subscription,
     any_of,

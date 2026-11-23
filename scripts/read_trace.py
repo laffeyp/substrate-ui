@@ -47,7 +47,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from substrate.api import read_record
+from substrate_boundary import read_record
 
 ROOT = Path(__file__).resolve().parent.parent
 VOCAB = ROOT / "web" / "vm" / "signals" / "versions" / "current.json"

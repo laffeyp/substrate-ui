@@ -24,7 +24,7 @@ from typing import Any
 
 import pytest
 from _serving import call, serving
-from substrate.api import read_record
+from substrate_boundary import read_record
 
 import server
 

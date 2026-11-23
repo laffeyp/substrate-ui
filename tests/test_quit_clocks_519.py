@@ -19,9 +19,9 @@ from typing import Any
 
 import pytest
 import server
-from substrate.adapters import DeterministicResponder
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session_registry import SessionManifest, SessionRegistry, SessionStatus
+from substrate_boundary import DeterministicResponder
+from substrate_boundary import UserMessage, session_topology
+from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus
 
 MAIN_TS = Path(__file__).resolve().parent.parent / "electron" / "main.ts"
 

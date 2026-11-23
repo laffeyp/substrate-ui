@@ -18,10 +18,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-from substrate import api  # noqa: E402
-from substrate.adapters import DeterministicResponder  # noqa: E402
-from substrate.topologies.session_registry import SessionManifest, SessionRegistry, SessionStatus  # noqa: E402
-from substrate.topologies.session import UserMessage, session_topology  # noqa: E402
+from substrate_boundary import api  # noqa: E402
+from substrate_boundary import DeterministicResponder  # noqa: E402
+from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus  # noqa: E402
+from substrate_boundary import UserMessage, session_topology  # noqa: E402
 
 import server  # noqa: E402
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving
-from substrate.adapters import CliResponder
+from substrate_boundary import CliResponder
 
 import server
 

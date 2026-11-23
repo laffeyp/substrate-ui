@@ -37,14 +37,14 @@ LANGUAGE_OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "language
 def session_kinds() -> set[str]:
     import warnings
 
-    from substrate import api
-    from substrate.adapters.models import DeterministicResponder
-    from substrate.topologies.session import session_topology
-    from substrate.topologies.session.vocabulary import LEGACY_SESSION_KINDS, TURN_END_KINDS
-    from substrate.topologies.tool_loop import INJECTED_EVENT_KINDS
+    from substrate_boundary import api
+    from substrate_boundary import DeterministicResponder
+    from substrate_boundary import session_topology
+    from substrate_boundary import LEGACY_SESSION_KINDS, TURN_END_KINDS
+    from substrate_boundary import INJECTED_EVENT_KINDS
 
-    from substrate.topologies.runs.run import RunSpec
-    from substrate.topologies.session.vocabulary import TOPOLOGY_RUN_STARTED
+    from substrate_boundary import RunSpec
+    from substrate_boundary import TOPOLOGY_RUN_STARTED
 
     # Vocabulary v0.14 (§ Z): a run session registers the report a person's session does not; a
     # pane shows both.
@@ -78,7 +78,7 @@ def session_kinds() -> set[str]:
     kinds.add(TOPOLOGY_RUN_STARTED)
     # UI sprint 420: a file a view wrote, appended by SessionRegistry.append_event (K340); nothing
     # registers it either. The editor's HISTORY reads hand edits by this name.
-    from substrate.topologies.session.vocabulary import FILE_WRITTEN
+    from substrate_boundary import FILE_WRITTEN
 
     kinds.add(FILE_WRITTEN)
     kinds.update(t.__name__ for t in INJECTED_EVENT_KINDS)
@@ -126,8 +126,8 @@ def render(kinds: set[str]) -> str:
 def render_statuses() -> str:
     """`SessionStatus` (a session manifest's status) and `TaskStatus` (a bash background task's),
     as `const` objects plus their value types."""
-    from substrate.app import SessionStatus
-    from substrate.topologies.tool_loop.background import TaskStatus
+    from substrate_boundary import SessionStatus
+    from substrate_boundary import TaskStatus
 
     lines = [
         *SPDX_HEADER,
@@ -154,8 +154,8 @@ def render_controls() -> str:
     `const` objects, each
     control's default, and the guidance levels with their bundles (§ R.1), so the workspace bar
     and the slash commands offer exactly what the daemon accepts."""
-    from substrate.topologies.session.model_class import LEVEL_BUNDLES
-    from substrate.topologies.session.vocabulary import (
+    from substrate_boundary import LEVEL_BUNDLES
+    from substrate_boundary import (
         HANDOFF_DEFAULT,
         LENGTH_DEFAULT,
         TONE_DEFAULT,
@@ -207,8 +207,8 @@ def render_language_measures() -> str:
     order; and the length and tone intents (`vocabulary.LANGUAGE_INTENTS`)."""
     import json
 
-    from substrate.app import language_catalog, language_drift
-    from substrate.topologies.session.vocabulary import LANGUAGE_INTENTS
+    from substrate_boundary import language_catalog, language_drift
+    from substrate_boundary import LANGUAGE_INTENTS
 
     q = json.dumps
     lines = [

@@ -19,7 +19,7 @@ import pytest
 
 import server
 from _serving import call, serving
-from substrate.api import read_record
+from substrate_boundary import read_record
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 FIXTURE = Path(__file__).parent / "fixtures" / "claude_code_session_494.jsonl"

@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate.topologies.applications.registry import load_manifests  # noqa: E402
+from substrate_boundary import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 
@@ -54,7 +54,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
     import time
     from types import SimpleNamespace
 
-    from substrate.app import run_hold, workspace
+    from substrate_boundary import run_hold, workspace
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(server, "_sessions_base", lambda: sb)
@@ -95,7 +95,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     import time
     from types import SimpleNamespace
 
-    from substrate.app import build, run_hold, workspace
+    from substrate_boundary import build, run_hold, workspace
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(server, "_sessions_base", lambda: sb)

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 # A delegate's standing session vanished under it (the delegate tool's own error, raised in the
 # kernel). Re-imported from substrate so the delegate and the daemon cannot drift on the string.
-from substrate.topologies.tool_loop.delegate import (
+from substrate_boundary import (
     SESSION_ENDED_MID_DELEGATE as SESSION_ENDED_MID_DELEGATE,
 )
 

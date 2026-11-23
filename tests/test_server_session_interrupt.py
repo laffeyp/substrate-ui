@@ -27,9 +27,9 @@ from pathlib import Path
 import pytest
 from _serving import call, serving  # noqa: E402
 from msgspec import Struct
-from substrate import api  # noqa: E402
-from substrate.constants import PRODUCER_CANCELLED, PRODUCER_STARTED  # noqa: E402
-from substrate.topologies.session_registry import SessionRegistry  # noqa: E402
+from substrate_boundary import api  # noqa: E402
+from substrate_boundary import PRODUCER_CANCELLED, PRODUCER_STARTED  # noqa: E402
+from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 
@@ -43,7 +43,7 @@ def _interruptible_topology() -> object:
     the event loop) so cancel_producer can land mid-turn. park-on-interrupt
     subscribes to ProducerCancelled and yields Park.
     """
-    from substrate.topologies.session import Park  # noqa: E402
+    from substrate_boundary import Park  # noqa: E402
 
     async def _slow_model(_inp: object) -> AsyncIterator[SlowReply]:
         await asyncio.sleep(5.0)
@@ -266,7 +266,7 @@ def test_a_pending_interrupt_says_so(
     """Kernel K355: an interrupt the turn cannot take yet (its loop busy with a bootstrap) answers
     the pending reference; the endpoint reports `pending: true` and, with no cancel on the record
     within the wait, `landed: false` (sprint 518)."""
-    from substrate.topologies.session_registry import PENDING_INTERRUPT
+    from substrate_boundary import PENDING_INTERRUPT
 
     sid = _create(base, tmp_path / "wsp")
     monkeypatch.setattr(app.registry, "interrupt", lambda *_a, **_k: dict(PENDING_INTERRUPT))

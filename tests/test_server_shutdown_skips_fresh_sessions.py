@@ -34,7 +34,7 @@ from _serving import serving
 from pathlib import Path
 
 import pytest
-from substrate.topologies.session_registry import SessionRegistry  # noqa: E402
+from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 

@@ -71,7 +71,7 @@ def test_patch_tools_next_turn_sees_restricted_suite(
     allow-listed tools: full_suite entries and the substrate toolkit (delegate, run_topology, …)
     alike. Lens audit F456: the old test checked only that a producer kind named "tool"
     existed. Writing this test found N001: the toolkit bypassed the allow-list."""
-    import substrate.topologies.session as session_pkg
+    import substrate_boundary
 
     sid = _create(base, tmp_path / "wsp")
     _request(base + f"/api/session/{sid}", "PATCH", {"tools": ["add", "read_file"]})
@@ -79,7 +79,7 @@ def test_patch_tools_next_turn_sees_restricted_suite(
     assert manifest.tools == ("add", "read_file")
     captured: dict = {}
     monkeypatch.setattr(
-        session_pkg, "session_topology", lambda **kw: captured.update(kw) or (lambda b: None)
+        substrate_boundary, "session_topology", lambda **kw: captured.update(kw) or (lambda b: None)
     )
     server._build_session_topology_from_manifest(app, manifest, None)
     assert set(captured["tools"]) == {"add", "read_file"}

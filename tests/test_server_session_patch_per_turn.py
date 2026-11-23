@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate.topologies.session_registry import SessionRegistry  # noqa: E402
+from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 
@@ -94,7 +94,7 @@ def test_per_turn_reaches_the_next_turns_prompt_once(
     _patch(url + f"/api/session/{sid}", {"per_turn": "PREFIX::"})
     _post(url + f"/api/session/{sid}/turn", {"text": "hello"})
 
-    from substrate import api
+    from substrate_boundary import api
 
     record_root = Path(app.registry.get(sid).record_root)
     prompts = [

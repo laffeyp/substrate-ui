@@ -131,7 +131,7 @@ class _SlowResponder:
     running when the test acts on it."""
 
     def __init__(self, delay: float) -> None:
-        from substrate.adapters import DeterministicResponder
+        from substrate_boundary import DeterministicResponder
 
         self._inner = DeterministicResponder(seed=0)
         self._delay = delay
@@ -178,7 +178,7 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
     # the record carries the cancellation (the 5 s model call did not run to completion).
     assert turn_result.get("status") == 200, turn_result
     assert turn_result["body"]["status"] == "parked"
-    from substrate import api as substrate_api
+    from substrate_boundary import api as substrate_api
 
     kinds = [e["kind"] for e in substrate_api.read_record(Path(turn_result["body"]["record"]))]
     assert substrate_api.PRODUCER_CANCELLED in kinds
@@ -200,7 +200,7 @@ def test_sse_reconnect_past_runfinalised_follows_resumed_growth(
     receive the resumed turn's envelopes. The record is written by the server itself: a real
     `/end` writes the RunFinalised and a real `/turn` resumes (lens audit F434: the test used to
     append hand-framed envelopes to a live record behind the writer's back)."""
-    from substrate import api as substrate_api
+    from substrate_boundary import api as substrate_api
 
     created = _create(base, tmp_path / "wsp", name="past-final")
     sid = created["session_id"]

@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from substrate import api
+from substrate_boundary import api
 
 REPO = Path(__file__).resolve().parent.parent
 

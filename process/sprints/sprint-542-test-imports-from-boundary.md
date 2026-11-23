@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 542
-status: pending
+status: closed
+status_note: 2026-11-23. 53 test files plus tests/_serving.py repoint to substrate_boundary; no `tests/` file imports substrate directly. `npm run test:py` exits 0 at 445 passed, 5 skipped — the pre-change 444 plus the new card-543 test. Three tests broke on the repoint and are fixed, import-line-equivalent: test_server.py::test_ui_imports_only_sanctioned_substrate_surfaces now exempts substrate_boundary.py (the one file licensed to reach internals); test_server_session_patch_tools.py and test_session_tool_suite_composition_228.py now patch substrate_boundary.session_topology, the name server.py's factory binds, not the module attribute the patch no longer reaches. Graded by full re-run.
 phase: substrate-refactor-import-boundary (sequence stage 0)
 pass_kind: functional
 depends_on: [540]

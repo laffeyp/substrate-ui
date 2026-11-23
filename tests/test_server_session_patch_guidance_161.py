@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate.topologies.session.model_class import guidance_bundle, guidance_level
+from substrate_boundary import guidance_bundle, guidance_level
 
 import server  # noqa: E402
 

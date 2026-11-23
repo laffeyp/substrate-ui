@@ -11,8 +11,8 @@ import sys
 from typing import Any
 
 import pytest
-from substrate import api
-from substrate.topologies.session_registry import SessionManifest, SessionStatus
+from substrate_boundary import api
+from substrate_boundary import SessionManifest, SessionStatus
 
 import server
 

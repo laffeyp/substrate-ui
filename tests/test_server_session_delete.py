@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, call_raw, serving  # noqa: E402
-from substrate import api  # noqa: E402
+from substrate_boundary import api  # noqa: E402
 
 import server  # noqa: E402
 from session_errors import SESSION_DELETED  # noqa: E402

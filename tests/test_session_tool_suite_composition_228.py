@@ -18,8 +18,8 @@ from typing import Any
 
 import pytest
 import server
-from substrate.topologies.session_registry import SessionRegistry
-from substrate.topologies.applications.registry import load_manifests
+from substrate_boundary import SessionRegistry
+from substrate_boundary import load_manifests
 
 TOOLKIT = {
     "run_topology",
@@ -63,10 +63,10 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
         captured.update(kwargs)
         return lambda b: None
 
-    import substrate.topologies.session as session_pkg
+    import substrate_boundary
 
-    # the factory imports session_topology at call time, from the package
-    monkeypatch.setattr(session_pkg, "session_topology", capture)
+    # the factory imports session_topology at call time, from substrate_boundary
+    monkeypatch.setattr(substrate_boundary, "session_topology", capture)
     server._build_session_topology_from_manifest(app, manifest)
     tools = set(captured["tools"])
     assert TOOLKIT <= tools, f"missing toolkit tools: {TOOLKIT - tools}"

@@ -15,7 +15,7 @@ import pytest
 
 import server
 from _serving import call, serving
-from substrate.api import read_record
+from substrate_boundary import read_record
 
 PNG = b"\x89PNG\r\n\x1a\n" + bytes(100)
 JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01" + bytes(100)

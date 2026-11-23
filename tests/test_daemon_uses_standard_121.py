@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 from _serving import call, serving
-from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate_boundary import api
+from substrate_boundary import DeterministicResponder
 
 import server
 

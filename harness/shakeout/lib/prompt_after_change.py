@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import sys
 
-from substrate import api
+from substrate_boundary import api
 
 
 def main(root: str) -> None:

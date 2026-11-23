@@ -25,8 +25,8 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate import api  # noqa: E402
-from substrate.testing import assert_event  # noqa: E402
+from substrate_boundary import api  # noqa: E402
+from substrate_boundary import assert_event  # noqa: E402
 
 import server  # noqa: E402
 

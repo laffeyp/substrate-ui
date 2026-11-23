@@ -29,7 +29,7 @@ from _serving import call, serving  # noqa: E402
 # TECHNIQUE #38 — F-API-4 test primitives. `assert_event` / `assert_no_event`
 # accept ANY iterable of envelope dicts (see substrate.testing._load), so the
 # SSE reader's output plugs in directly without a synthetic record file.
-from substrate.testing import assert_event, assert_no_event  # noqa: E402
+from substrate_boundary import assert_event, assert_no_event  # noqa: E402
 
 import server  # noqa: E402
 
@@ -162,7 +162,7 @@ def test_sse_streams_new_events_as_a_turn_lands(app: server.App, base: str, tmp_
     # envelope AND we know the current tail seq.
     _post_json(base + f"/api/session/{sid}/turn", {"text": "warmup"})
     manifest = app.registry.get(sid)
-    from substrate import api as substrate_api
+    from substrate_boundary import api as substrate_api
 
     envs = list(substrate_api.read_record(Path(manifest.record_root)))
     tail_seq = max(int(e["seq"]) for e in envs)
