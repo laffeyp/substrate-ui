@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 540
-status: pending
+status: closed
+status_note: 2026-11-23. substrate_boundary.py binds 105 names across 32 substrate paths; import, ruff check and ruff format checks each exit 0; graded by independent re-run (every source name the 62 in-scope files import is bound, aliases resolved); only substrate_boundary.py added.
 phase: substrate-refactor-import-boundary (sequence stage 0)
 pass_kind: architecture
 depends_on: []

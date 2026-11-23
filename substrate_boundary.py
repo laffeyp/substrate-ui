@@ -1,0 +1,224 @@
+"""substrate_boundary.py — the one import home for substrate in substrate-ui.
+
+Every substrate name substrate-ui uses is re-exported here under today's
+spelling, so a later substrate rename changes this file and no other. Built
+for sprint 540 (stage 0 of the import-boundary refactor); the names are
+enumerated from the 62 in-scope substrate-ui .py files, not from memory.
+"""
+
+from substrate import api
+from substrate.adapters import CliResponder, DeterministicResponder, DriverParamKey
+from substrate.adapters.harness_streams import SUBSTRATE_MCP_SERVER
+from substrate.adapters.models import OllamaResponder, ollama_base_url
+from substrate.api import (
+    PerEvent,
+    Runtime,
+    Subscription,
+    any_of,
+    pause_await_input,
+    quiescence,
+    read_record,
+    threshold_count,
+)
+from substrate.app import (
+    FreshSessionRequiresUserMessage,
+    NameCollision,
+    SessionEndedMidTurn,
+    SessionManifest,
+    SessionRegistry,
+    SessionStatus,
+    TornRecordOnResume,
+    build,
+    daemon_client,
+    language_catalog,
+    language_drift,
+    language_view,
+    release_python_home,
+    review,
+    run_hold,
+    workspace,
+)
+from substrate.assay.cells import read_meta, read_rows, report_from_cells
+from substrate.constants import PRODUCER_CANCELLED, PRODUCER_STARTED
+from substrate.errors import RecordGapError
+from substrate.testing import assert_event, assert_no_event
+from substrate.topologies import bundled, session as session_pkg, session_registry
+from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
+from substrate.topologies.applications.fanout_review import fanout_review_topology
+from substrate.topologies.applications.pair_coding_composite import pair_coding_application
+from substrate.topologies.applications.registry import load_manifests, spec_to_wire
+from substrate.topologies.applications.research_sweep import research_sweep_topology
+from substrate.topologies.code_review import DEFAULT_ROLES
+from substrate.topologies.runs.run import RunSpec
+from substrate.topologies.session import (
+    FileWritten,
+    FinalAnswer,
+    ModelReply,
+    Park,
+    Returned,
+    SessionEndRequested,
+    SessionWarning,
+    ToolCall,
+    ToolResult,
+    UserMessage,
+    session_topology,
+)
+from substrate.topologies.session.environment import session_baseline
+from substrate.topologies.session.mcp_channel import handle_jsonrpc
+from substrate.topologies.session.model_class import (
+    GuidanceLevel,
+    LEVEL_BUNDLES,
+    class_variant,
+    classify,
+    guidance_bundle,
+    guidance_level,
+)
+from substrate.topologies.session.roles import resolve_role_prompt
+from substrate.topologies.session.skills import make_skill_tool
+from substrate.topologies.session.transcript import resolve_driver_context
+from substrate.topologies.session.vocabulary import (
+    Attachment,
+    Control,
+    FILE_WRITTEN,
+    HANDOFF_DEFAULT,
+    HandoffPosition,
+    LANGUAGE_INTENTS,
+    LEGACY_SESSION_KINDS,
+    LENGTH_DEFAULT,
+    LengthPosition,
+    TONE_DEFAULT,
+    TOPOLOGY_RUN_STARTED,
+    TURN_END_KINDS,
+    TonePosition,
+)
+from substrate.topologies.session_registry import (
+    PENDING_INTERRUPT,
+    SessionBusy,
+    _record_state,
+    _scan_record_status,
+)
+from substrate.topologies.tool_loop import INJECTED_EVENT_KINDS, tool_loop_topology
+from substrate.topologies.tool_loop.background import TABLE, TaskStatus
+from substrate.topologies.tool_loop.delegate import (
+    SESSION_ENDED_MID_DELEGATE,
+    make_delegate,
+    prefix_context_slice,
+)
+from substrate.topologies.tool_loop.substrate_tools import (
+    make_inspect_record,
+    make_list_applications,
+    make_list_records,
+    make_list_sessions,
+    make_list_topologies,
+    make_run_topology,
+    make_run_topology_poll,
+)
+from substrate.topologies.tool_loop.tools import Tool, full_suite
+
+__all__ = [
+    "Attachment",
+    "CliResponder",
+    "Control",
+    "DEFAULT_ROLES",
+    "DeterministicResponder",
+    "DriverParamKey",
+    "FILE_WRITTEN",
+    "FileWritten",
+    "FinalAnswer",
+    "FreshSessionRequiresUserMessage",
+    "GuidanceLevel",
+    "HANDOFF_DEFAULT",
+    "HandoffPosition",
+    "INJECTED_EVENT_KINDS",
+    "LANGUAGE_INTENTS",
+    "LEGACY_SESSION_KINDS",
+    "LENGTH_DEFAULT",
+    "LEVEL_BUNDLES",
+    "LengthPosition",
+    "ModelReply",
+    "NameCollision",
+    "OllamaResponder",
+    "PENDING_INTERRUPT",
+    "PRODUCER_CANCELLED",
+    "PRODUCER_STARTED",
+    "Park",
+    "PerEvent",
+    "RecordGapError",
+    "Returned",
+    "RunSpec",
+    "Runtime",
+    "SESSION_ENDED_MID_DELEGATE",
+    "SUBSTRATE_MCP_SERVER",
+    "SessionBusy",
+    "SessionEndRequested",
+    "SessionEndedMidTurn",
+    "SessionManifest",
+    "SessionRegistry",
+    "SessionStatus",
+    "SessionWarning",
+    "Subscription",
+    "TABLE",
+    "TONE_DEFAULT",
+    "TOPOLOGY_RUN_STARTED",
+    "TURN_END_KINDS",
+    "TaskStatus",
+    "TonePosition",
+    "Tool",
+    "ToolCall",
+    "ToolResult",
+    "TornRecordOnResume",
+    "UserMessage",
+    "_record_state",
+    "_scan_record_status",
+    "any_of",
+    "api",
+    "assert_event",
+    "assert_no_event",
+    "best_of_n_verified_topology",
+    "build",
+    "bundled",
+    "class_variant",
+    "classify",
+    "daemon_client",
+    "fanout_review_topology",
+    "full_suite",
+    "guidance_bundle",
+    "guidance_level",
+    "handle_jsonrpc",
+    "language_catalog",
+    "language_drift",
+    "language_view",
+    "load_manifests",
+    "make_delegate",
+    "make_inspect_record",
+    "make_list_applications",
+    "make_list_records",
+    "make_list_sessions",
+    "make_list_topologies",
+    "make_run_topology",
+    "make_run_topology_poll",
+    "make_skill_tool",
+    "ollama_base_url",
+    "pair_coding_application",
+    "pause_await_input",
+    "prefix_context_slice",
+    "quiescence",
+    "read_meta",
+    "read_record",
+    "read_rows",
+    "release_python_home",
+    "report_from_cells",
+    "research_sweep_topology",
+    "resolve_driver_context",
+    "resolve_role_prompt",
+    "review",
+    "run_hold",
+    "session_baseline",
+    "session_pkg",
+    "session_registry",
+    "session_topology",
+    "spec_to_wire",
+    "threshold_count",
+    "tool_loop_topology",
+    "workspace",
+]
