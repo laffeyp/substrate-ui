@@ -33,11 +33,11 @@ class _Thinks(DeterministicResponder):
 
     calls = 0
 
-    async def arespond(self, prompt: str) -> str:
+    async def respond(self, request):
         type(self).calls += 1
         if type(self).calls == 2:
             await asyncio.sleep(60)
-        return self.respond(prompt)
+        return await super().respond(request)
 
 
 def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:

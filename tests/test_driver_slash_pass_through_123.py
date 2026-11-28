@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving
-from substrate_boundary import api
+from substrate_boundary import ModelRequest, ModelResponse, ModelUsage, api
 
 import server
 
@@ -22,9 +22,14 @@ class _Echo:
     def __init__(self) -> None:
         self.prompts: list[str] = []
 
-    def respond(self, prompt: str) -> str:
-        self.prompts.append(prompt)
-        return f"ran {prompt}"
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        self.prompts.append(request.prompt)
+        return ModelResponse(
+            text=f"ran {request.prompt}",
+            usage=ModelUsage(
+                model="echo", prompt_tokens=0, completion_tokens=0, wall_ms=0, estimated=True
+            ),
+        )
 
 
 @pytest.fixture

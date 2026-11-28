@@ -136,14 +136,11 @@ class _SlowResponder:
         self._inner = DeterministicResponder(seed=0)
         self._delay = delay
 
-    def respond(self, prompt: str) -> str:
-        return self._inner.respond(prompt)
-
-    async def arespond(self, prompt: str) -> str:
+    async def respond(self, request):
         import asyncio
 
         await asyncio.sleep(self._delay)
-        return self._inner.respond(prompt)
+        return await self._inner.respond(request)
 
 
 def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(

@@ -7,12 +7,13 @@ folder called `~` (which raised `FileNotFoundError(2, 'No such file or directory
 
 from __future__ import annotations
 
+import asyncio
 import sys
 from typing import Any
 
 import pytest
 from substrate_boundary import api
-from substrate_boundary import SessionManifest, SessionStatus
+from substrate_boundary import ModelRequest, SessionManifest, SessionStatus
 
 import server
 
@@ -24,7 +25,9 @@ _PWD = [
 ]
 
 
-def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(server, "_cli_command", lambda app, name, version=None: list(_PWD))
     built: list[Any] = []
     real = server._daemon_driver_resolver
@@ -53,4 +56,5 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(monkeypatch: pytest.Monke
     server._build_session_topology_from_manifest(server.App(), manifest)
     assert built, "the turn builder resolved no driver"
     # macOS: $TMPDIR sits under /var, a link to /private/var; os.getcwd() reports the real path.
-    assert built[0].respond("where are you?") == str(sandbox.resolve())
+    reply = asyncio.run(built[0].respond(ModelRequest(prompt="where are you?")))
+    assert reply.text == str(sandbox.resolve())

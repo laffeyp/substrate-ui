@@ -31,11 +31,11 @@ class _Thinks(DeterministicResponder):
 
     calls = 0
 
-    async def arespond(self, prompt: str) -> str:
+    async def respond(self, request):
         type(self).calls += 1
         if type(self).calls == 2:
             await asyncio.sleep(30)
-        return self.respond(prompt)
+        return await super().respond(request)
 
 
 def test_shutdown_interrupts_a_running_turn_then_ends_the_session(

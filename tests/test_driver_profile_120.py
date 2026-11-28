@@ -11,6 +11,7 @@ prompt, no read-only sandbox, no approvals (2026-10-10, Architect).
 
 from __future__ import annotations
 
+import asyncio
 import os
 import re
 import shutil
@@ -19,7 +20,7 @@ from pathlib import Path
 
 import pytest
 from substrate_boundary import api
-from substrate_boundary import CliResponder
+from substrate_boundary import CliResponder, ModelRequest
 
 import server
 
@@ -150,7 +151,8 @@ def test_codex_answers_in_a_plain_directory(
 
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)  # the real Codex login
     responder = server._daemon_driver_resolver(app, "codex", workspace=str(tmp_path))
-    assert "ready" in responder.respond("Reply with the single word: ready").lower()
+    reply = asyncio.run(responder.respond(ModelRequest(prompt="Reply with the single word: ready")))
+    assert "ready" in reply.text.lower()
 
 
 @pytest.mark.skipif(
@@ -169,7 +171,13 @@ def test_each_harness_driver_writes_a_file_in_a_plain_directory(
         pytest.skip(f"{driver} not installed")
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)  # the real logins
     responder = server._daemon_driver_resolver(app, driver, workspace=str(tmp_path))
-    responder.respond("Create a file named probe.txt in the current directory containing ok.")
+    asyncio.run(
+        responder.respond(
+            ModelRequest(
+                prompt="Create a file named probe.txt in the current directory containing ok."
+            )
+        )
+    )
     assert (tmp_path / "probe.txt").read_text().strip() == "ok"
 
 
@@ -184,7 +192,7 @@ def test_claude_through_the_profile_loads_nothing_from_this_machine(app: server.
     13 built-in skills)."""
     responder = server._daemon_driver_resolver(app, "claude", workspace="/tmp")
     # The profile streams (UI sprint 129); the reply is the stream's closing `result`.
-    report = responder.respond("/context")
+    report = asyncio.run(responder.respond(ModelRequest(prompt="/context"))).text
     for absent in ("Memory files", "MCP tools", "Custom agents", "System prompt", "dellm"):
         assert absent not in report, report
     assert "| System tools |" in report, report  # its own tools stay on

@@ -7,7 +7,14 @@ enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 """
 
 from substrate import api
-from substrate.adapters import CliResponder, DeterministicResponder, DriverParamKey
+from substrate.adapters import (
+    CliResponder,
+    DeterministicResponder,
+    DriverParamKey,
+    ModelRequest,
+    ModelResponse,
+    ModelUsage,
+)
 from substrate.adapters.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.adapters.models import OllamaResponder, ollama_base_url
 from substrate.api import (
@@ -118,6 +125,9 @@ from substrate.topologies.tool_loop.tools import Tool, full_suite
 __all__ = [
     "Attachment",
     "CliResponder",
+    "ModelRequest",
+    "ModelResponse",
+    "ModelUsage",
     "Control",
     "DEFAULT_ROLES",
     "DeterministicResponder",
