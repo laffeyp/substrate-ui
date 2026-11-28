@@ -68,8 +68,9 @@ from substrate.topologies.session import (
     ToolCall,
     ToolResult,
     UserMessage,
-    session_topology,
+    session_topology as _session_topology,
 )
+from substrate.topologies.session.config import SessionConfig
 from substrate.topologies.session.environment import session_baseline
 from substrate.topologies.session.mcp_channel import handle_jsonrpc
 from substrate.topologies.session.model_class import (
@@ -121,6 +122,17 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology_poll,
 )
 from substrate.topologies.tool_loop.tools import Tool, full_suite
+
+
+def session_topology(**settings):
+    """Build a session topology from today's keyword arguments.
+
+    substrate's `session_topology` takes one `SessionConfig`; this wrapper builds it from the
+    keyword arguments `server.py`, `scripts/gen_kinds.py` and the tests pass, so those callers
+    stay unchanged.
+    """
+    return _session_topology(config=SessionConfig(**settings))
+
 
 __all__ = [
     "Attachment",
