@@ -25,6 +25,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+# Run as `python scripts/gen_kinds.py` (runbook step 3): sys.path[0] is this folder, so the
+# repo root goes on the path for `substrate_boundary` (sprints 541-543 routed imports through it).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "envelope_kinds.gen.ts"
 # UI sprint 107: the kernel's status enums, which the client retyped as string-literal unions.
 STATUS_OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "statuses.gen.ts"
