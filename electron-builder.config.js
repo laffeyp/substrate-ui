@@ -61,13 +61,16 @@ module.exports = {
   // system needs them on disk, not inside asar. They go to
   // Contents/Resources/app.asar.unpacked/ (Sprint 088's bug: only
   // session_registry.py was listed; the others caused
-  // ModuleNotFoundError at first launch). The session registry itself
-  // now ships in the kernel wheel (substrate.session_registry).
+  // ModuleNotFoundError at first launch; substrate_boundary.py joined
+  // them when sprints 541-543 routed every kernel import through it).
+  // The session registry itself now ships in the kernel wheel
+  // (substrate.session_registry).
   asarUnpack: [
     "server.py",
     "session_errors.py",
     "demo_topologies.py",
     "signals_gen.py",
+    "substrate_boundary.py",
     // Python's http server serves the reveal shell from disk via
     // `Path(__file__).parent / "web" / "dist"`. Inside asar the
     // files are compressed archive members Python can't stat.
@@ -83,6 +86,7 @@ module.exports = {
     "session_errors.py",
     "demo_topologies.py",
     "signals_gen.py",
+    "substrate_boundary.py",
     "package.json",
     "electron/identity.json",
     "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
