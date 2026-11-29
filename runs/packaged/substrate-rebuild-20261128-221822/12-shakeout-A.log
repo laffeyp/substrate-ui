@@ -1,0 +1,40 @@
+[shakeout] server up on http://127.0.0.1:53904
+
+[shakeout] flow: cold_boot × 1
+  · run 0 … ok (59ms, 4 emits)
+
+[shakeout] flow: chat_one_turn × 1
+  · run 0 … ok (536ms, 55 emits)
+
+[shakeout] flow: slash_router × 1
+  · run 0 … ok (2146ms, 25 emits)
+
+[shakeout] flow: bundle_picked × 1
+  · run 0 … ok (6ms, 2 emits)
+
+[shakeout] flow: attach_existing × 1
+  · run 0 … ok (2895ms, 40 emits)
+
+[shakeout] flow: refused_turn × 1
+  · run 0 … ok (2046ms, 8 emits)
+
+[shakeout] flow: refused_open × 1
+  · run 0 … ok (1733ms, 2 emits)
+
+[shakeout] flow: stream_reconnect × 1
+  · run 0 … ok (1844ms, 57 emits)
+
+shakeout report — 2026-11-29T06:32:42.623Z
+flows: 8, runs: 8
+  cold_boot — ok 1/1, tags green 4 / warn 0 / blocker 0 / dead 0, bugs 0
+  chat_one_turn — ok 1/1, tags green 12 / warn 0 / blocker 0 / dead 0, bugs 0
+  slash_router — ok 1/1, tags green 2 / warn 0 / blocker 0 / dead 0, bugs 0
+  bundle_picked — ok 1/1, tags green 2 / warn 0 / blocker 0 / dead 0, bugs 0
+  attach_existing — ok 1/1, tags green 3 / warn 0 / blocker 0 / dead 0, bugs 0
+  refused_turn — ok 1/1, tags green 2 / warn 0 / blocker 0 / dead 0, bugs 0
+  refused_open — ok 1/1, tags green 2 / warn 0 / blocker 0 / dead 0, bugs 0
+  stream_reconnect — ok 1/1, tags green 2 / warn 0 / blocker 0 / dead 0, bugs 0
+
+summary — tags 5/5: 29, 4/5: 0, below: 0, dead: 0, bugs: 0
+
+[shakeout] report written to /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-shakeout-2026-11-29T06-32-29-771Z/report.json

@@ -1,0 +1,5 @@
+### STEP 01-ruff-check: uv run --project ../substrate ruff check . ###
+STEP 01-ruff-check EXIT: 0
+### STEP 02-ruff-format: uv run --project ../substrate ruff format --check . ###
+STEP 02-ruff-format EXIT: 1
+BUILD CHAIN STOPPED (a step failed above)

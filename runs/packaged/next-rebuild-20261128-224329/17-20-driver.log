@@ -1,0 +1,2 @@
+start 22:57:29; Substrate main pid before: 44721
+FAIL: step 17: Substrate Next main still up after 60 s

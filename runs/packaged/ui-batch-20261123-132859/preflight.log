@@ -1,0 +1,528 @@
+=== 1 ruff check ===
+All checks passed!
+=== 2 ruff format --check ===
+112 files already formatted
+=== 3 gen_kinds --check ===
+=== 4 npm run build ===
+
+> substrate-ui-e2e@1.1.0 build
+> tsc --noEmit && tsc -p harness && rm -rf dist-main && tsc -p electron && uv run --project ../substrate mypy server.py && npm run lint && vite build
+
+Success: no issues found in 1 source file
+
+> substrate-ui-e2e@1.1.0 lint
+> eslint web/
+
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+vite v5.4.21 building for production...
+transforming...
+✓ 306 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/reveal.html                          1.29 kB │ gzip:   0.78 kB
+dist/assets/reveal-BUKGej_k.css           2.37 kB │ gzip:   0.85 kB
+dist/assets/diff-DbItnlRl.js              0.31 kB │ gzip:   0.24 kB
+dist/assets/brainfuck-C4LP7Hcl.js         0.61 kB │ gzip:   0.33 kB
+dist/assets/properties-C78fOPTZ.js        0.67 kB │ gzip:   0.35 kB
+dist/assets/cmake-BQqOBYOt.js             0.78 kB │ gzip:   0.46 kB
+dist/assets/asciiarmor-Df11BRmG.js        0.79 kB │ gzip:   0.41 kB
+dist/assets/http-DBlCnlav.js              0.85 kB │ gzip:   0.41 kB
+dist/assets/protobuf-ChK-085T.js          0.86 kB │ gzip:   0.52 kB
+dist/assets/solr-DehyRSwq.js              0.87 kB │ gzip:   0.46 kB
+dist/assets/troff-wAsdV37c.js             0.96 kB │ gzip:   0.44 kB
+dist/assets/spreadsheet-BCZA_wO0.js       1.14 kB │ gzip:   0.54 kB
+dist/assets/toml-Bm5Em-hy.js              1.14 kB │ gzip:   0.54 kB
+dist/assets/mbox-CNhZ1qSd.js              1.40 kB │ gzip:   0.66 kB
+dist/assets/sieve-C3Gn_uJK.js             1.62 kB │ gzip:   0.77 kB
+dist/assets/rpm-CTu-6PCP.js               1.62 kB │ gzip:   0.83 kB
+dist/assets/factor-kuTfRLto.js            1.67 kB │ gzip:   0.61 kB
+dist/assets/z80-Hz9HOZM7.js               1.75 kB │ gzip:   0.81 kB
+dist/assets/eiffel-CnydiIhH.js            1.81 kB │ gzip:   0.92 kB
+dist/assets/elm-vLlmbW-K.js               1.89 kB │ gzip:   0.82 kB
+dist/assets/mathematica-DTrFuWx2.js       1.92 kB │ gzip:   0.82 kB
+dist/assets/dockerfile-BKs6k2Af.js        1.95 kB │ gzip:   0.67 kB
+dist/assets/turtle-B1tBg_DP.js            1.98 kB │ gzip:   0.90 kB
+dist/assets/ebnf-CDyGwa7X.js              1.99 kB │ gzip:   0.81 kB
+dist/assets/smalltalk-CnHTOXQT.js         2.01 kB │ gzip:   0.85 kB
+dist/assets/dtd-DF_7sFjM.js               2.06 kB │ gzip:   0.87 kB
+dist/assets/mumps-BT43cFF4.js             2.07 kB │ gzip:   0.98 kB
+dist/assets/fcl-Kvtd6kyn.js               2.08 kB │ gzip:   0.95 kB
+dist/assets/ntriples-BfvgReVJ.js          2.10 kB │ gzip:   0.75 kB
+dist/assets/apl-B4CMkyY2.js               2.12 kB │ gzip:   1.23 kB
+dist/assets/yacas-BJ4BC0dw.js             2.15 kB │ gzip:   1.09 kB
+dist/assets/simple-mode-GW_nhZxv.js       2.28 kB │ gzip:   1.09 kB
+dist/assets/octave-Ck1zUtKM.js            2.30 kB │ gzip:   1.09 kB
+dist/assets/pascal--L3eBynH.js            2.30 kB │ gzip:   1.19 kB
+dist/assets/commonlisp-DBKNyK5s.js        2.32 kB │ gzip:   1.10 kB
+dist/assets/tcl-DVfN8rqt.js               2.36 kB │ gzip:   1.23 kB
+dist/assets/index-Dh5Pvt39.js             2.42 kB │ gzip:   1.50 kB
+dist/assets/webidl-ZXfAyPTL.js            2.52 kB │ gzip:   1.26 kB
+dist/assets/pig-CevX1Tat.js               2.53 kB │ gzip:   1.38 kB
+dist/assets/puppet-DMA9R1ak.js            2.54 kB │ gzip:   1.20 kB
+dist/assets/forth-Ffai-XNe.js             2.54 kB │ gzip:   1.33 kB
+dist/assets/shell-CjFT_Tl9.js             2.57 kB │ gzip:   1.21 kB
+dist/assets/index-BnDvoKfK.js             2.63 kB │ gzip:   1.51 kB
+dist/assets/velocity-D8B20fx6.js          2.67 kB │ gzip:   1.11 kB
+dist/assets/tiddlywiki-DO-Gjzrf.js        2.78 kB │ gzip:   1.07 kB
+dist/assets/modelica-Dc1JOy9r.js          2.79 kB │ gzip:   1.29 kB
+dist/assets/oz-BzwKVEFT.js                2.90 kB │ gzip:   1.28 kB
+dist/assets/r-DUYO_cvP.js                 2.94 kB │ gzip:   1.36 kB
+dist/assets/stex-C3f8Ysf7.js              3.12 kB │ gzip:   1.20 kB
+dist/assets/tiki-DGYXhP31.js              3.25 kB │ gzip:   1.26 kB
+dist/assets/vhdl-lSbBsy5d.js              3.35 kB │ gzip:   1.51 kB
+dist/assets/lua-VAEuO923.js               3.41 kB │ gzip:   1.43 kB
+dist/assets/index-RxQgqNw5.js             3.43 kB │ gzip:   1.74 kB
+dist/assets/mscgen-BA5vi2Kp.js            3.51 kB │ gzip:   0.98 kB
+dist/assets/sparql-DkYu6x3z.js            3.55 kB │ gzip:   1.63 kB
+dist/assets/cypher-C_CwsFkJ.js            3.56 kB │ gzip:   1.52 kB
+dist/assets/d-pRatUO7H.js                 3.72 kB │ gzip:   1.68 kB
+dist/assets/coffeescript-S37ZYGWr.js      3.87 kB │ gzip:   1.69 kB
+dist/assets/vb-CmGdzxic.js                3.90 kB │ gzip:   1.79 kB
+dist/assets/swift-BzpIVaGY.js             3.96 kB │ gzip:   1.79 kB
+dist/assets/asn1-EdZsLKOL.js              3.98 kB │ gzip:   1.96 kB
+dist/assets/q-pXgVlZs6.js                 4.03 kB │ gzip:   1.67 kB
+dist/assets/ttcn-cfg-B9xdYoR4.js          4.05 kB │ gzip:   1.71 kB
+dist/assets/dylan-DwRh75JA.js             4.05 kB │ gzip:   1.65 kB
+dist/assets/livescript-BwQOo05w.js        4.09 kB │ gzip:   1.64 kB
+dist/assets/groovy-D9Dt4D0W.js            4.14 kB │ gzip:   1.77 kB
+dist/assets/haskell-BWDZoCOh.js           4.16 kB │ gzip:   1.89 kB
+dist/assets/asterisk-B-8jnY81.js          4.48 kB │ gzip:   1.78 kB
+dist/assets/gas-Bneqetm1.js               4.57 kB │ gzip:   1.28 kB
+dist/assets/fortran-DYz_wnZ1.js           4.65 kB │ gzip:   2.01 kB
+dist/assets/mllike-CXdrOF99.js            4.79 kB │ gzip:   1.53 kB
+dist/assets/ttcn-CfJYG6tj.js              4.80 kB │ gzip:   2.13 kB
+dist/assets/index-Db0fyK7L.js             5.09 kB │ gzip:   2.42 kB
+dist/assets/ecl-Cabwm37j.js               5.13 kB │ gzip:   2.31 kB
+dist/assets/crystal-SjHAIU92.js           5.13 kB │ gzip:   2.07 kB
+dist/assets/ruby-BK5aLJev.js              5.21 kB │ gzip:   2.16 kB
+dist/assets/julia-DuME0IfC.js             5.39 kB │ gzip:   2.14 kB
+dist/assets/vbscript-BuJXcnF6.js          5.82 kB │ gzip:   2.57 kB
+dist/assets/mirc-CjQqDB4T.js              5.92 kB │ gzip:   2.68 kB
+dist/assets/cobol-CWcv1MsR.js             6.20 kB │ gzip:   2.96 kB
+dist/assets/scheme-C41bIUwD.js            6.37 kB │ gzip:   2.39 kB
+dist/assets/python-BuPzkPfP.js            6.48 kB │ gzip:   2.73 kB
+dist/assets/xquery-CQfU5ijd.js            6.62 kB │ gzip:   2.56 kB
+dist/assets/pug-DukmZTjD.js               6.67 kB │ gzip:   1.94 kB
+dist/assets/textile-CnDTJFAw.js           6.80 kB │ gzip:   2.44 kB
+dist/assets/nsis-LY0VT_u5.js              7.06 kB │ gzip:   3.08 kB
+dist/assets/nginx-DdIZxoE0.js             7.34 kB │ gzip:   2.72 kB
+dist/assets/powershell-CFHJl5sT.js        7.77 kB │ gzip:   3.33 kB
+dist/assets/haxe-H-WmDvRZ.js              7.89 kB │ gzip:   2.95 kB
+dist/assets/gherkin-heZmZLOM.js           7.96 kB │ gzip:   5.09 kB
+dist/assets/erlang-BNw1qcRV.js            8.07 kB │ gzip:   2.89 kB
+dist/assets/verilog-C6RDOZhf.js           8.24 kB │ gzip:   3.52 kB
+dist/assets/index-BzOAViH2.js             8.34 kB │ gzip:   3.61 kB
+dist/assets/sas-B4kiWyti.js               9.33 kB │ gzip:   4.11 kB
+dist/assets/perl-CdXCOZ3F.js              9.75 kB │ gzip:   3.46 kB
+dist/assets/clojure-BMjYHr_A.js          10.82 kB │ gzip:   3.99 kB
+dist/assets/idl-BEugSyMb.js              11.63 kB │ gzip:   4.52 kB
+dist/assets/index-Cj8ek5-5.js            12.71 kB │ gzip:   5.60 kB
+dist/assets/index-ri2phCSl.js            14.67 kB │ gzip:   5.95 kB
+dist/assets/index-Jhy_XBWE.js            16.31 kB │ gzip:   7.44 kB
+dist/assets/javascript-qCveANmP.js       17.08 kB │ gzip:   5.75 kB
+dist/assets/index-BeMz3Tk6.js            20.95 kB │ gzip:   9.36 kB
+dist/assets/index-DNI32Rt7.js            21.98 kB │ gzip:  10.15 kB
+dist/assets/clike-B9uivgTg.js            22.30 kB │ gzip:   7.86 kB
+dist/assets/index-DWG-ITQC.js            23.05 kB │ gzip:  10.38 kB
+dist/assets/stylus-B533Al4x.js           25.80 kB │ gzip:   8.60 kB
+dist/assets/index-OfOrEbCf.js            26.94 kB │ gzip:   8.91 kB
+dist/assets/css-BnMrqG3P.js              27.13 kB │ gzip:   8.47 kB
+dist/assets/index-DiTGpkLE.js            28.25 kB │ gzip:  12.82 kB
+dist/assets/index-DB2CS7Zv.js            28.76 kB │ gzip:  11.70 kB
+dist/assets/index-CwtXhDrX.js            30.82 kB │ gzip:  12.65 kB
+dist/assets/index-DeXXk0lH.js            32.33 kB │ gzip:  13.07 kB
+dist/assets/sql-D0XecflT.js              37.05 kB │ gzip:  10.94 kB
+dist/assets/index-7vGfaT1J.js            45.09 kB │ gzip:  15.62 kB
+dist/assets/index-Y5qCFgDB.js            45.13 kB │ gzip:  19.17 kB
+dist/assets/index-BDwhaUXE.js            47.75 kB │ gzip:  19.34 kB
+dist/assets/index-YZSffg1y.js            83.70 kB │ gzip:  30.35 kB
+dist/assets/index-CiB9wM5U.js            87.00 kB │ gzip:  34.50 kB
+dist/assets/index-B2_KrFJb.js            98.29 kB │ gzip:  28.57 kB
+dist/assets/index-CyZ-dH0S.js           103.92 kB │ gzip:  34.38 kB
+dist/assets/reveal-X2-5fPtl.js        1,141.73 kB │ gzip: 356.86 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.70s
+=== 5 test:unit ===
+
+> substrate-ui-e2e@1.1.0 test:unit
+> npm run --silent signals && npx tsx --test web/reveal/__tests__/*.spec.ts web/app/__tests__/*.spec.ts
+
+[vm-vocab-parity] OK — vocabulary 0.76 (167 tags: 164 live + 3 retired, locked=true); code emits 164 distinct live tag(s) across window, main and server, all locked; 0 declared tag(s) await emit sites (unemitted.json).
+✔ every workspace file the calls touched, newest touch first, with its turn and tool (4.423625ms)
+✔ harness drivers' edits and Claude's Read, saves by hand, HISTORY steps and saves made before a turn (0.988917ms)
+✔ an anchor survives encode and decode, calibration cells first (1.181875ms)
+✔ one flipped cell, a wrong magic or a short strip decodes to an error, never to a wrong anchor (0.712041ms)
+✔ a field too large for its cells is refused at encode (0.277458ms)
+✔ the second row survives encode and decode, and any one flipped cell decodes to an error (1.413458ms)
+✔ the third row survives encode and decode, and any one flipped cell decodes to an error (1.605459ms)
+✔ a non-focused pane's progressByCallId change leaves the projection equal (0.880583ms)
+✔ a change to the focused pane's rawEnvelopes makes the projection differ (0.167916ms)
+✔ a non-focused pane gaining a session makes the projection differ (0.131792ms)
+✔ identical snapshots give an equal projection (0.092333ms)
+✔ the focused pane's turn-end, connection and roster each change the projection (0.167833ms)
+✔ a focus change makes the projection differ (0.087209ms)
+✔ the focused pane parking makes the projection differ (connection stays connected) (0.105ms)
+✔ the focused pane's language-open tick makes the projection differ (0.085459ms)
+✔ a kernel built from committed source reads as its commit (1.279292ms)
+✔ a kernel built from uncommitted changes reads as its commit +dirty (0.236875ms)
+✔ a plist without the keys reads unrecorded, never unrecorded+dirty (0.08825ms)
+✔ hex reads as hexdump -C prints it, a short last row padded so the text lines up (0.679958ms)
+✔ binary reads as xxd -b prints it: six bytes of eight 0s and 1s (0.125417ms)
+✔ octal reads as od -b prints it (0.083459ms)
+✔ text is the bytes as Latin-1, a control byte as a dot (0.073875ms)
+✔ rows per form, and the count of rows for a size (0.508667ms)
+✔ each digit's column is where bytesRow draws it, in every row of every digit form (0.225416ms)
+✔ a typed digit replaces that digit of the byte; a key that is no digit of the form changes nothing (0.109792ms)
+✔ a CLI reads its family and pin; an Ollama tag reads as itself (3.152208ms)
+✔ on Auto the chip names the CLI only (0.226417ms)
+✔ groups start folded; an open group lists its drivers one level in (0.747916ms)
+✔ a CLI opens to its families and a family to its pins (0.251584ms)
+✔ no groups: the roster, or deterministic alone, ungrouped (0.219334ms)
+✔ right, then down: three groups, two across and two down (0.869375ms)
+✔ a fourth across is refused; a third across is not (0.218833ms)
+✔ three by three is nine groups, and the tenth split is refused (0.2365ms)
+✔ closing gives the space to a neighbour; the last group stays (0.623375ms)
+✔ sizes start at frame 24a's and are kept per mode (1.079ms)
+✔ a stored value that is not three numbers gives the defaults (0.147166ms)
+✔ a drag keeps the centre's room and each column's least size (0.199292ms)
+✔ docked right, the terminal's width counts against the side columns' room (0.080167ms)
+✔ rows group local, cloud, CLI, then deterministic last (1.087709ms)
+✔ a name is a CLI only when the server found that CLI (0.109334ms)
+✔ an empty roster still offers deterministic (0.09225ms)
+✔ a preselected local model says so (0.074458ms)
+✔ the CLIs are the cli agents group (0.099375ms)
+✔ edit_file and write_file calls on workspace files after a seq, with their results as they land (1.442834ms)
+✔ Claude: Write, Edit, MultiEdit and NotebookEdit, each with its file and the text it replaces (0.372625ms)
+✔ Substrate's own tools through MCP, with or without the server in the name (0.162125ms)
+✔ Cursor's edit by path; Codex's file_change over each of its files, its call and result together (0.139209ms)
+✔ a harness call's result is its own, though the ids repeat per turn; a file outside the workspace is not followed (0.124792ms)
+✔ a connected session is live and named (1.062125ms)
+✔ an ended session is finalised, after the controller unbinds it too (open item 34) (0.160083ms)
+✔ no session, no status; an unbound pane says so (0.088417ms)
+✔ a session not connected names its state (0.075666ms)
+✔ a page over the panes changes the hint (0.07625ms)
+✔ the editor view's hint names esc and ⌘⇧E; a page over it keeps the page's hint (0.135959ms)
+✔ a chip is added once; ⌫ at the start of an empty draft removes the last (1.611167ms)
+✔ ↵ sends the chips with a message and clears them; a slash command leaves them (0.278459ms)
+✔ tool paths are named as the workspace names them (1.019125ms)
+✔ ACTIVITY lists this file's calls newest first, with turn, seq and gist; another file's calls are left out (0.998583ms)
+✔ HISTORY lists the ok edits newest first: the hand save, then the session's edit; a failed edit is not one (0.600584ms)
+✔ each hunk's author is the newest edit that wrote its lines (0.355209ms)
+✔ a session hunk keeps its author when a later save inserts lines above it; a removal is its remover's (0.256208ms)
+✔ a cut read is not the file's text; a change the record does not hold is unattributed (0.305333ms)
+✔ a write with no earlier text on the record cannot step back (0.182208ms)
+✔ line deltas and types (0.117ms)
+✔ HISTORY's steps (sprint 429): a step is not a row, the lit row follows the file, and authors come back (0.340209ms)
+✔ sprint 462: a count of lines reads "1 line" and "N lines" (0.152625ms)
+✔ a pane's normal run breaks no rule (2.568959ms)
+✔ a reload's attach before the pane opens, and the records page switching a pane's session, break no rule (0.275ms)
+✔ a picker folder disarmed and re-armed, and an open refused after the bind, break no rule (0.24025ms)
+✔ each planted violation breaks its rule once, with its state and the recent records (0.697042ms)
+✔ S1: a stream whose first record is not its boot record (0.174ms)
+✔ the recent records are the last RECENT, oldest first (0.209541ms)
+✔ answers inside their windows break no timing rule (0.362459ms)
+✔ a wait whose pane or window is gone breaks nothing (0.2125ms)
+✔ each timing rule breaks once its window passes, found by tick or by the next record (0.554417ms)
+✔ T4: a backlog that keeps draining breaks nothing, even when a row's own draw lags past the window (0.32425ms)
+✔ T4: rows the window leaves undrawn break nothing while the latest row is drawn (sprint 529) (0.277583ms)
+✔ T4: a pane with a row appended that then draws or skips nothing for its window breaks T4 once (0.162917ms)
+✔ the server's records paired with the window's and main's break no rule (0.403875ms)
+✔ each planted break of a server pairing breaks its rule (0.398792ms)
+✔ from the quit on, only the quit's own wait stays: a window's waits end and none opens (0.155042ms)
+✔ S11: editor runs that open, draw and close, a refusal at a picker, a pane closed mid-run and a reload break no rule (0.214083ms)
+✔ S11: a second open, a close with none open, and an editor record outside a run each break it once (0.175542ms)
+✔ S10: marks confirmed and withdrawn, and a mark dropped when the run ends, break no rule (0.187ms)
+✔ S10: a second mark, a resolution with no mark, and a resolution after the run dropped its mark each break it once (0.200333ms)
+✔ i/o: the input and output documents in seq order, a tool's output as text (1.402333ms)
+✔ scene: the template's search: the latest grid; an oversized or throwing one ends it with none (0.469333ms)
+✔ ⌘C is the page's copy; Ctrl+C with a caret in a text box interrupts (F336) (1.196959ms)
+✔ Escape closes the innermost open thing, else interrupts a running turn, ⇧ softly (0.192833ms)
+✔ the ⌘ keys (0.15075ms)
+✔ the arrows go to the records list, the picker, or the language lens, by what has them (0.607125ms)
+✔ ⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascade, then the interrupt (sprint 447) (0.50125ms)
+✔ ⌥⌘L, ⌥⌘R and ⌘J fold the editor's columns, and do nothing outside it (0.474917ms)
+✔ ⌘D and ⌘⇧D split the editor in the editor and the pane outside it (0.1455ms)
+✔ sprint 457: with the right-click menu open, Escape closes it before anything else, and ↑ ↓ ↵ are the menu's (0.136208ms)
+✔ the selected turn is the last message's at or before the seq (0.947917ms)
+✔ keys: ↑ ↓ between turns from the last with no selection, ← → between lanes, ↵ to the stream (0.247292ms)
+✔ the link under a column (0.867708ms)
+✔ kinds (0.180292ms)
+✔ relative paths resolve inside the workspace (0.573666ms)
+✔ heading anchors as GitHub writes them (1.037667ms)
+✔ leaving the stream resets the direction to down; the stream keeps it (1.341834ms)
+✔ a pick toggles the seq; a select sets it (0.298167ms)
+✔ each change of direction, level or lit seq is written once, in its pane; a set to the value shown writes none (0.404959ms)
+✔ the split follows the drag in proportion and stays within its bounds (0.154667ms)
+✔ ⌘M swaps panes and meta and closes a page, as revealed = !revealed, surface = null did (1.176542ms)
+✔ a page opens over the base view, closes on its own key or Escape, and returns to that view (0.170834ms)
+✔ a split shows panes, the design tool's view prop and /language show meta, each with no page (0.13925ms)
+✔ ⌘⇧E goes straight to the editor from panes, meta or a page, and back to panes from the editor (0.124208ms)
+✔ a page opens over the editor and closes back to it; ⌘M leaves the editor for meta (0.104291ms)
+✔ Escape in the editor shows the panes (0.071375ms)
+✔ a split halves the focused pane, doubling the axis's tracks when its span is one (1.144417ms)
+✔ no split past eight panes (0.198583ms)
+✔ a close gives the space to the neighbour sharing its edge; one left takes the grid (0.230333ms)
+✔ gutters trade weight between their two tracks, with floors; track lists and stops (0.242292ms)
+✔ the column offers the default, the shared sandbox, two recent folders and choose (1.353375ms)
+✔ a typed path leads; an inherited folder follows the default (0.187709ms)
+✔ an open row lists at most five sessions, and the keys walk them (0.24975ms)
+✔ with a folder armed the column lights it and shows → (0.113125ms)
+✔ ⇥ fills from the nearest recent, inherited or sandbox folder (0.108083ms)
+✔ shapes: the pane's own before the server's; a git folder reads git (F339) (0.09725ms)
+✔ a control line's keys (0.140625ms)
+✔ capitals, lower case, a capital first letter, a lower first letter (0.625292ms)
+✔ hyphen and underscore parts are cased one by one (0.129292ms)
+✔ name matches first, letters together before apart, earlier, shorter (1.111083ms)
+✔ the lit letters are indexes in the path (0.20625ms)
+✔ no query, no match; case ignored (0.117041ms)
+✔ one group per workspace, scratch folders left out, sandboxes counted together (1.216041ms)
+✔ an open group lists its page, its total and what is left (0.294959ms)
+✔ relative times are the template's: the floored clock less the fractional start (0.109ms)
+✔ refused sends are counted and reported as one TRACE_LOST after the next good send (39.205917ms)
+✔ one row per match, at the server's ranges, the indent dropped (1.092417ms)
+✔ a match far along a line is shown with the text just before it (0.156375ms)
+✔ a name row: the name and its folder, the lit ranges split between them (0.2155ms)
+✔ a slash lists the commands; a command that takes text fills the bar (1.094959ms)
+✔ one match closes the menu; its hint sits in the column (0.301125ms)
+✔ a command's choices, with their notes and the current one, by name or alias (0.192709ms)
+✔ Tab completes one match, or the longest common prefix (0.167542ms)
+✔ the base is the file with its -U0 hunks undone: a change, an insertion, a removal (1.43675ms)
+✔ the mode label, vim only (0.128542ms)
+✔ the snapshot is the same object until a field changes (1.135125ms)
+✔ listeners run once per change and not on a set that changes nothing (0.13725ms)
+✔ a patch can be a function of the current state (0.09175ms)
+✔ unsubscribe stops the listener, including from inside a notification (0.115208ms)
+✔ React reads the store through useSyncExternalStore (1.9185ms)
+✔ rows keep the wire kind for logic and write the kind without its prefix (F333) (1.687458ms)
+✔ spans: the model while open, a tool call to its result, the wait to the next message (0.402333ms)
+✔ lanes, connectors and cells (0.631459ms)
+✔ a resumed session has a model span per open stretch; the side graph lists tools and turn ends (0.430666ms)
+✔ the inspector shows the record's payload as it arrived; the producer has its own line (F328) (0.206375ms)
+✔ lens rows: the app level hides plumbing, find dims the rest, the lit row, times from the record (0.697458ms)
+✔ the side graph's axis runs first seq to last; a segment's box is its share of it (0.178458ms)
+✔ producers carry their tags; an instrument is a trigger named for what it starts (1.373333ms)
+✔ events: the topology's kinds, then the runtime's; who emits each, what it fires (0.243125ms)
+✔ views, ends, routes, run; no graph is empty (0.178166ms)
+✔ continuous and fuzzy matching, case ignored (0.974625ms)
+✔ the filtered tree: each match and the folders above it, folders first (9.863458ms)
+✔ a collapsed folder counts the matches below it (0.153375ms)
+✔ ↑ ↓ move and wrap (0.951083ms)
+✔ → opens a closed row; ← folds an open one, and on a session folds its row (0.144375ms)
+✔ ⇧↵ and ⌥↵ open or fold; ↵ picks (0.114333ms)
+✔ an editor keeps its document, undo history and cursor through an unmount and a remount (143.429625ms)
+✔ an unbound pane has no workspace yet (1.033625ms)
+✔ the server's folder wins, home written ~ (0.151083ms)
+✔ before the server reports one: the bound folder, else the default sandbox by name (0.095042ms)
+✔ the shape and branch read as the template drew them (sprint 334) (0.09525ms)
+✔ a live harness turn counts its calls and names the one still running (0.887917ms)
+✔ a finished harness turn's recap counts its calls (0.214042ms)
+✔ the scan runs once per snapshot; the clock moves only the seconds (F350) (0.209917ms)
+✔ the 256-colour palette: the theme's 16, the cube, the grey ramp (0.6495ms)
+✔ 38;5;n and 38;2;r;g;b set the colour; 2 inside a truecolor is not dim (0.962833ms)
+✔ the listing maps substrate's fields and emits ASSAYS_LOADED (1.535417ms)
+✔ a report maps its arms, control check and provenance and emits ASSAY_REPORT_LOADED (0.535167ms)
+✔ a refused report is null, sets lastError and emits nothing (0.238708ms)
+✔ the reference lines are by reference; content and listings are not (0.557958ms)
+✔ the hover is the path, and for a reference the reason under it (0.126167ms)
+✔ batch fold: 30,000 envelopes produce fewer listener calls, correct state (538.172542ms)
+✔ batch fold: drainBatch is idempotent on an empty queue (0.118084ms)
+✔ the step runs after the echo and before TURN_SUBMITTED and the POST, and the turn counts its saves (2.016875ms)
+✔ with no step registered the turn saved nothing (0.303875ms)
+✔ a refused save is one warning row, and it stays under its message when the record's message arrives (1.199667ms)
+✔ a step that throws still lets the message go, and says so under it (0.346833ms)
+✔ a refusal's message is the server's `error` field, not the raw JSON (51.131708ms)
+✔ a refused echo is not taken by a later message with the same words, and its warning stays under it (3.56975ms)
+✔ the record's message replaces its own echo, oldest first (0.609792ms)
+✔ a message with no waiting echo (another client's, or a replay) is added as its own row (0.254791ms)
+✔ a refused turn is not counted: the next message has the turn index the refused one had (0.369833ms)
+✔ a reconnect's replay appends nothing; new seqs append in order (2.327875ms)
+✔ a harness's own call and its MCP call to Substrate each make one card, labelled (2.546291ms)
+✔ Substrate's own ToolCall rows still count as tool cards (0.134417ms)
+✔ a compaction row shows the range the kernel wrote (0.228875ms)
+✔ a v0.7 compaction row names the cleared tool output (§ S.4) (0.161959ms)
+✔ a repeated cut adds no row (the codex record repeats 17–146 three times) (0.303833ms)
+✔ an earlier fetch that resolves last does not replace the later view (0.773792ms)
+✔ one lane per watched measure, in groups (3.052666ms)
+✔ turns down, the change rule above the turn it applies to (0.424667ms)
+✔ the shift mark sits at its reply and names the setting's stated intent (0.327584ms)
+✔ bars scale to the lane's highest value so far and zero draws nothing (1.805875ms)
+✔ the readout is the selected turn's values, the last by default (0.476708ms)
+✔ one window curve per lane with window values (0.377291ms)
+✔ no view, and a view with no turns, say so (0.144708ms)
+✔ numbers read plainly (0.104875ms)
+✔ deviation: bars from the lane's centre in warm-up SDs, emphasised past ±2, guides drawn (0.450666ms)
+✔ turns offer side by side and measures; a view the stream lacks falls back to its first (0.192ms)
+✔ ribbons: width is the window, the hairline is the reply's own value, both centred (0.334125ms)
+✔ signed numbers (0.090958ms)
+✔ round tops (0.088083ms)
+✔ a lane above its catalog range scales to its own values and never sits at full width (0.649834ms)
+✔ an all-zero lane has no scale and says so; the header names the unit (0.29475ms)
+✔ a divider at each lane's left edge, stronger where a group starts (0.269833ms)
+✔ deviation before the warm-up says when it starts and how far the session is (0.384ms)
+✔ side by side: the message left of centre, the reply right, one scale for both (0.4155ms)
+✔ measures: the pair measures in the palette's colours, grouped LENGTH, ECHO, STYLE (16.043583ms)
+✔ style match before its threshold: the shorter side's progress, both sides named (0.466166ms)
+✔ mdBlocks: empty string yields no blocks (1.516042ms)
+✔ mdBlocks: single paragraph (0.378708ms)
+✔ mdBlocks: fenced code block with lang (0.240541ms)
+✔ mdBlocks: fenced code block without lang (0.553334ms)
+✔ mdBlocks: unordered list with three items (0.343083ms)
+✔ mdBlocks: ordered list (0.1275ms)
+✔ mdBlocks: heading levels 1-4 (0.13375ms)
+✔ mdBlocks: paragraph then fence then paragraph (0.197833ms)
+✔ mdInlines: plain text yields one segment (0.360916ms)
+✔ mdInlines: inline code, bold, italic (0.212959ms)
+✔ renderInline: code segment applies mono font + dark bg (0.216583ms)
+✔ renderBlock: heading level 1 → 17px (0.802541ms)
+✔ renderBlock: heading level 2 → 15px, level 3+ → 13px (0.123583ms)
+✔ renderBlock: code block carries lang + text + hasLang (0.074166ms)
+✔ mdBlocks: a fence's language may hold +, - and the like (sprint 343, F358) (0.178917ms)
+✔ sprint 503: links read only when asked; the transcript's parse is unchanged (0.487584ms)
+✔ sprint 503: an image reads as one segment in link mode, not as a stray ! and a link (0.265334ms)
+✔ sprint 512: an open fence is a code block, not closed, with its language and lines so far (0.23ms)
+✔ a timeout names the attempts the responder made; with no count it reads as before (0.816167ms)
+✔ each setting is named (0.731459ms)
+✔ a shift follows the setting its measure answers to (0.323417ms)
+✔ only the replies' shifts since the last setting change, and since /language clear (0.187292ms)
+✔ /language off hides them; more than two in a group collapse to a count (0.132584ms)
+✔ past the cap the oldest signals go, in order (103.327042ms)
+✔ the unit fits the span (0.810792ms)
+✔ a ticking clock counts whole seconds, then the two largest units (0.137542ms)
+✔ the column only increases; the detail adds the time into the turn (0.94425ms)
+✔ a call's file, from a harness call and a kernel call (1.220875ms)
+✔ formats by tool (0.613334ms)
+✔ line-number prefixes become a gutter (0.228041ms)
+✔ JSON is pretty-printed when on one line, kept when laid out (0.095208ms)
+✔ which text the terminal draws (0.103291ms)
+✔ a kernel bash result is read apart; other output is not (0.11ms)
+✔ a closed card's summary: a command, a path, a first arg, never a key (0.135125ms)
+✔ sprint 510: shell words (0.125125ms)
+✔ sprint 510: a command's output format (0.334125ms)
+✔ sprint 510: diffs and grep hits are read by their shape (0.426666ms)
+✔ sprint 511: grep of one file, as Claude Code's Bash ran it (0.192875ms)
+✔ sprint 511: a shell's error is not a grep hit (0.053417ms)
+✔ before the first flip a card opens only while its tool runs (0.532792ms)
+✔ a flip applies to every card, running or finished, and counts a generation (0.941125ms)
+✔ two copies of the module share one setting (0.124125ms)
+✔ each application is written with its cause, the mode already set included (0.6155ms)
+✔ a turn with no Park and no known failure is live and pulses (1.012667ms)
+✔ a failed turn stops pulsing and says how it ended (0.246042ms)
+✔ a turn sent after the failure is live again (0.113292ms)
+✔ a parked turn is a recap regardless of an old failure (0.101375ms)
+✔ tool calls that reuse a call id across turns keep their own result and progress (1.896542ms)
+✔ a failed turn request records the failure on the snapshot (0.378625ms)
+✔ a replayed envelope (stream reconnect) does not append its row again (0.193917ms)
+✔ a background task that ended shows as a row (0.171834ms)
+✔ background tasks: refresh fills the snapshot; stop posts and refreshes (0.357375ms)
+✔ a turn that ended with Returned is over: no pulse, no ticking clock (0.190333ms)
+✔ an interrupted session says a message continues it (sprint 522) (0.671959ms)
+ℹ tests 268
+ℹ suites 0
+ℹ pass 268
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1216.73675
+=== 6 vm_smoke ===
+  · driver roster loads … ok — 20 entries, default kimi-k2.7-code:cloud
+  · session opens on deterministic … ok — s_9f2bdac93e3d495daac3de99
+  · transcript grows past the local echo … ok — 3 rows
+  · UserMessage, ModelReply, Returned envelopes on the stream … ok — saw substrate.RunStarted, substrate.TriggerFired, substrate.ProducerStarted, SessionStarted, substrate.ProducerCompleted, PromptFragment, UserMessage, PromptComposed, ModelReply, LanguageProfile, Returned, substrate.TerminationMatched
+  · park reason recorded … ok — replied
+  · /help renders a slash-command listing … ok — 16 commands, first /exit
+  · /model sets driver … ok — deterministic
+  · /ls appends a transcript row from loadLiveSessions … ok — 1 session: s_9f2bdac93e… (parked)
+  · unknown slash surfaces a warning row … ok — unknown slash: /unknownslash. /help for the list.
+  · session ends cleanly (client) … ok — smoke_test_done
+  · session ended on the server … ok — ended
+  · controller emits every declared tag … ok — saw 17 distinct
+
+summary: 12 steps, all pass
+=== 7 test:py ===
+
+> substrate-ui-e2e@1.1.0 test:py
+> uv run --project ../substrate python -m pytest tests/ -q -p no:cacheprovider
+
+.......................................................ssss.s........... [ 16%]
+....................................................................F... [ 32%]
+........................................................................ [ 48%]
+........................................................................ [ 64%]
+........................................................................ [ 80%]
+........................................................................ [ 96%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+______________ test_ui_imports_only_sanctioned_substrate_surfaces ______________
+
+    def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
+        # review #43: protect the UI->substrate boundary MECHANICALLY. substrate enforces its own kernel/app
+        # boundary with a CI gate (import-linter + an AST test); the UI's was convention + a grep. The UI may
+        # import ONLY substrate's PUBLIC surfaces — substrate.api, substrate.app, the Responders in
+        # substrate.adapters, the bundled topologies, and the assay PROJECTION readers — never a kernel
+        # internal (runtime/sequencer/record/encoding/attach/...).
+        #
+        # C-3 (2026-08-03): this test used to scan `Path(__file__).parent` == tests/, which holds only this
+        # file — so it opened NOTHING it was meant to check and stayed green over an empty scan (Addendum B4:
+        # verify the verifier). It now scans the actual UI source at the REPO ROOT. That immediately surfaced
+        # server.py's real dependency on `substrate.assay.cells`; `substrate.assay` is added to the sanctioned
+        # set as a decision, not a workaround — its `cells` module is a READ-ONLY projection over committed
+        # assay result files (read_meta / read_rows / report_from_cells), the same kind of public read surface
+        # as records, and the assay VIEW (sprint 013/014) legitimately consumes it. Kernel internals stay out.
+        import ast
+    
+        sanctioned = {
+            "substrate.api",
+            "substrate.app",
+            "substrate.adapters",
+            "substrate.topologies",
+            "substrate.assay",
+        }
+        ui_root = Path(__file__).resolve().parent.parent  # the repo root, where the UI source lives
+        # The repo-root modules and scripts/ (lens audit F420: scripts/gen_kinds.py imported
+        # substrate.constants, unseen because only the root was scanned).
+        sources = [
+            p
+            for p in [*sorted(ui_root.glob("*.py")), *sorted((ui_root / "scripts").glob("*.py"))]
+            if not p.name.startswith("test_")
+        ]
+        assert sources, "no UI source files found to scan — the boundary test would be vacuous"
+        offenders = []
+        for py in sources:
+            tree = ast.parse(py.read_text(), filename=str(py))
+            for node in ast.walk(tree):
+                mods: list[str] = []
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    mods = [node.module]
+                    # UI sprint 107: a private NAME is a kernel internal too, even from a sanctioned
+                    # module, and `from substrate import _x` passed the module check below
+                    # (`substrate._daemon`, `delegate._prefix_context_slice` both did).
+                    if node.module == "substrate" or node.module.startswith("substrate."):
+                        offenders += [
+                            f"{py.name}: {node.module}.{a.name}"
+                            for a in node.names
+                            if a.name.startswith("_")
+                        ]
+                elif isinstance(node, ast.Import):
+                    mods = [a.name for a in node.names]
+                for m in mods:
+                    if (m == "substrate" or m.startswith("substrate.")) and m != "substrate":
+                        top2 = ".".join(m.split(".")[:2])
+                        if top2 not in sanctioned:
+                            offenders.append(f"{py.name}: {m}")
+>       assert not offenders, (
+            f"UI reached past substrate's public surfaces into kernel internals: {offenders}"
+        )
+E       AssertionError: UI reached past substrate's public surfaces into kernel internals: ['substrate_boundary.py: substrate.constants', 'substrate_boundary.py: substrate.errors', 'substrate_boundary.py: substrate.testing', 'substrate_boundary.py: substrate.topologies.session_registry._record_state', 'substrate_boundary.py: substrate.topologies.session_registry._scan_record_status']
+E       assert not ['substrate_boundary.py: substrate.constants', 'substrate_boundary.py: substrate.errors', 'substrate_boundary.py: subs...es.session_registry._record_state', 'substrate_boundary.py: substrate.topologies.session_registry._scan_record_status']
+
+tests/test_server.py:395: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_driver_profile_120.py:142: a real Codex turn; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [3] tests/test_driver_profile_120.py:156: real driver turns; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/test_driver_profile_120.py:195: a real Claude turn and commit; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+FAILED tests/test_server.py::test_ui_imports_only_sanctioned_substrate_surfaces
+1 failed, 443 passed, 5 skipped in 200.53s (0:03:20)

@@ -1,0 +1,27 @@
+[shakeout] server up on http://127.0.0.1:54234
+
+[shakeout] flow: cold_boot × 1
+  · run 0 … ok (26ms, 4 emits)
+
+[shakeout] flow: chat_one_turn × 1
+  · run 0 … ok (1039ms, 55 emits)
+
+[shakeout] flow: slash_router × 1
+  · run 0 … ok (2189ms, 25 emits)
+
+[shakeout] flow: bundle_picked × 1
+  · run 0 … ok (4ms, 2 emits)
+
+[shakeout] flow: attach_existing × 1
+  · run 0 … ok (2923ms, 40 emits)
+
+[shakeout] flow: refused_turn × 1
+  · run 0 … ok (2554ms, 8 emits)
+
+[shakeout] flow: refused_open × 1
+  · run 0 … ok (2474ms, 2 emits)
+
+[shakeout] flow: stream_reconnect × 1
+  · run 0 … ok (3530ms, 57 emits)
+
+[shakeout] flow: cli_discovery × 1
