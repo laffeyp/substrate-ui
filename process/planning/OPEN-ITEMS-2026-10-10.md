@@ -130,3 +130,7 @@ Items 1–3 closed on 2026-10-10 (roadmap `substrate/process/planning/ROADMAP-20
 
 36. **The core stalls.** Esc while a turn loads, the quit, the session the app stopped mid-turn. Roadmap `2026-11-18-core-stalls/ROADMAP-2026-11-18-core-stalls-r1.md`; C1–C5 built (sprints 518–522, kernel 354–357); the Substrate Next install remains.
 37. **The window layer productionized.** The grey screen (the page died twice on 2026-11-18 holding a 28,513-envelope session) and ⌘Q that sometimes does not quit are cases of one finding: the window is still partly prototype. Research first — the patterns the code follows, the standard parts missing, the design questions, then the architecture against Electron's, React's and comparable apps' published practice — then a roadmap and cards. Folder `2026-11-18-window-productionizing/`.
+
+## The model reads images (2026-11-28)
+
+38. **Vision tools for the session.** kimi-k3:cloud reports `vision` in its `/api/show` capabilities and answered a live image probe on 2026-11-28; the kernel's `ModelRequest` has no images field and the tool suite has no image tool. Research and plan: `2026-11-28-vision-tools/` (`RESEARCH-2026-11-28-vision-tools.md`, `PLAN-2026-11-28-vision-tools-r1.md`). V1–V5 touch no file the kernel's stage-7 refactor is moving; V6 (the session topology's attachment branch) sequences after the registry split. A prior step for any work that needs a page or screen read as pixels; the website research's visual pass (`2026-11-28-website/`) is one consumer and runs in parallel.
