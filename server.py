@@ -1025,8 +1025,9 @@ def _build_session_topology_from_manifest(
         ),
         mcp=mcp_on,
         # Kernel K310-K311 (vocabulary v0.11 § W): each turn's language is measured before it
-        # returns, and LanguageProfile / LanguageDrift land on the record.
-        language=True,
+        # returns, and LanguageProfile / LanguageDrift land on the record. Sprint 551: the
+        # manifest flag, so the kill switch reaches the next turn's topology.
+        language=manifest.language,
         # The role prompt resolves against the session's workspace, the same root the create-time
         # check used. Before 2026-10-08 neither argument was passed and no UI session carried its
         # role's prompt (lens audit F316, N004).
@@ -5781,6 +5782,7 @@ class Handler(BaseHTTPRequestHandler):
                 Control.LENGTH: manifest.length,  # kernel K296
                 Control.TONE: manifest.tone,
                 Control.HANDOFF: manifest.handoff,  # kernel K334
+                "language": manifest.language,  # sprint 551: the kill switch
                 "record": manifest.record_root,
                 "created_at": manifest.created_at,
                 "status": manifest.status,
@@ -5917,6 +5919,19 @@ class Handler(BaseHTTPRequestHandler):
         manifest = self.app.registry.get(session_id)
         if manifest is None:
             self._error(404, f"unknown session_id {session_id!r}")
+            return
+        if not manifest.language:
+            # Sprint 551: the language module is off. Answer the empty view without reading or
+            # profiling the record — this is the read-face gate that stops a stalled app.
+            self._json(
+                {
+                    "lines": [],
+                    "lanes": {},
+                    "shifts": [],
+                    "changes": [],
+                    "last_seq": -1,
+                }
+            )
             return
         record_root = Path(manifest.record_root)
         size = (
@@ -6475,6 +6490,7 @@ class Handler(BaseHTTPRequestHandler):
             "per_turn",
             "bundle",
             "guidance",  # UI sprint 161: a level, set as its bundle (vocabulary § U)
+            "language",
             "driver_params",
             *Control,
         }
@@ -6581,6 +6597,15 @@ class Handler(BaseHTTPRequestHandler):
                 levels = ", ".join(["auto", *(str(lv) for lv in GuidanceLevel)])
                 self._error(400, f"unknown guidance level {level_raw!r}; one of {levels}")
                 return
+        if "language" in body:
+            # Sprint 551 (language kill switch): on/off the language module. False stops the
+            # per-turn LanguageProfile write and the /language view; the next turn's topology
+            # build reads manifest.language. Frames already on the record stay.
+            lang = body["language"]
+            if not isinstance(lang, bool):
+                self._error(400, "language must be a boolean")
+                return
+            updated = self.app.registry.set_language(session_id, lang)
         if any(control in body for control in Control):
             # Kernel K296: either control; null returns it to the default. The next turn records
             # SessionChanged and writes the `control` text again (vocabulary § T.3).

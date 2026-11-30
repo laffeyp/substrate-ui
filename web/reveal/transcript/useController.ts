@@ -40,6 +40,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   viewOnly: null,
   language: null,
   languageOff: false,
+  languageEnabled: true,
   languageClearedSeq: -1,
   languageOpenTick: 0,
   endedReason: null,

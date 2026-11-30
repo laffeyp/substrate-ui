@@ -28,6 +28,9 @@ export function LanguageLens({ paneId }: { paneId: number }): React.ReactElement
   const selTurn = useMemo(() => selectedTurn(st.envelopes, sel), [st.envelopes, sel]);
   const lens = useMemo(() => buildLanguageLens(st.language, { stream: lg.stream, selTurn, lane: lg.lane, view: lg.view }), [st.language, lg.stream, lg.lane, lg.view, selTurn]);
   const viewNow = languageView(lg.stream, lg.view);
+  const vm = (window as unknown as { __vm?: { get?(id: number): { snapshot?(): { languageEnabled?: boolean }; setLanguage?(on: boolean): void } | null } }).__vm;
+  const ctl = vm?.get?.(paneId) ?? null;
+  const enabled = ctl?.snapshot?.().languageEnabled ?? true;
   return (
     <div data-lang="1" style={{ padding: "0 16px 16px", fontSize: 11 }}>
       <div style={{ display: "flex", gap: 12, padding: "0 0 8px", fontSize: 11, alignItems: "center" }}>
@@ -39,6 +42,9 @@ export function LanguageLens({ paneId }: { paneId: number }): React.ReactElement
             <span key={view} data-lang-view={view} onClick={() => setLanguageView(view, paneId)} style={{ cursor: "pointer", padding: "2px 9px", color: viewNow === view ? ON : OFF, background: viewNow === view ? "#2e3138" : "transparent" }}>{view}</span>
           ))}
         </span>
+        <span style={{ marginLeft: 6, cursor: "pointer", color: enabled ? ON : OFF, border: "1px solid rgba(255,255,255,.09)", borderRadius: 4, padding: "2px 9px" }}
+          onClick={() => ctl?.setLanguage?.(!enabled)}
+          title="kill switch: stop the language module measuring and reading this session">{enabled ? "language on" : "language off"}</span>
       </div>
       {!lens.has && <div data-lang-empty="1" style={{ color: OFF, fontSize: 11.5 }}>{lens.empty}</div>}
       {lens.has && <>

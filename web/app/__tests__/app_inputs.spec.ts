@@ -16,7 +16,7 @@ const base: Snapshot = {
   sessionId: null, sessionName: null, driver: null, bundleSlug: null, length: null, tone: null,
   handoff: null, workspacePath: null, workspaceShape: null, turnIndex: 0, transcript: [],
   parkReason: null, turnFailure: null, backgroundTasks: [], runs: [], viewOnly: null,
-  language: null, languageOff: false, languageClearedSeq: 0, languageOpenTick: 0, endedReason: null,
+  language: null, languageOff: false, languageEnabled: true, languageClearedSeq: 0, languageOpenTick: 0, endedReason: null,
   driverRoster: [], driverDefault: null, driverGroups: [], cliVersions: null, driverVersion: {},
   liveSessions: [], recentWorkspaces: [], bundleRoster: [], connection: PaneDrawnConnection.IDLE,
   lastError: null, topologyGraph: null, rawEnvelopes: [], progressByCallId: {}, envelopeCount: 0,

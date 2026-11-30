@@ -221,6 +221,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
       viewOnly: null,
   language: null,
   languageOff: false,
+  languageEnabled: true,
   languageClearedSeq: -1,
   languageOpenTick: 0,
   endedReason: null,
@@ -670,6 +671,7 @@ export class SessionController {
       viewOnly: null,
       language: null,
       languageOff: false,
+      languageEnabled: true,
       languageClearedSeq: -1,
       languageOpenTick: 0,
       endedReason: null,
@@ -928,6 +930,7 @@ export class SessionController {
       viewOnly: null,
       language: null,
       languageOff: false,
+      languageEnabled: true,
       languageClearedSeq: -1,
       languageOpenTick: 0,
       endedReason: null,
@@ -975,6 +978,7 @@ export class SessionController {
       length?: string | null;
       tone?: string | null;
       handoff?: string | null;
+      language?: boolean;
       next_turn_index?: number;
     }>(`/api/session/${encodeURIComponent(sessionId)}`);
     if (!result.ok) {
@@ -1000,6 +1004,7 @@ export class SessionController {
       length: manifest.length ?? null,
       tone: manifest.tone ?? null,
       handoff: manifest.handoff ?? null,
+      languageEnabled: manifest.language ?? true,
       workspacePath: manifest.workspace ?? null,
       workspaceShape: manifest.workspace_shape ?? null,
       // Sprint 507: the record's next turn, not 0, so a turn sent before the replay lands is keyed right.
@@ -1408,6 +1413,21 @@ export class SessionController {
       handoff: result.data.handoff ?? null,
     });
     this.controlRow(`${field} set to ${value}; it applies from the next message`, false);
+  }
+
+  /** Sprint 552 — the language kill switch. PATCH /api/session/<id> {language}. The server's
+   *  flag stops the per-turn LanguageProfile write and makes /language answer empty; the next
+   *  turn's topology reads it. */
+  async setLanguage(on: boolean): Promise<void> {
+    const sessionId = this.snap.sessionId;
+    if (!sessionId) return;
+    const result = await this.client.fetchJson<{ language?: boolean }>(
+      `/api/session/${encodeURIComponent(sessionId)}`,
+      { method: "PATCH", body: { language: on } },
+    );
+    if (!result.ok) { this.controlRow(`language not changed: ${result.detail}`, true); return; }
+    this.patch({ languageEnabled: result.data.language ?? on });
+    this.controlRow(`language ${on ? "on" : "off"}; it applies from the next turn`, false);
   }
 
   private controlRow(text: string, refused: boolean): void {

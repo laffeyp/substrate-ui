@@ -242,6 +242,9 @@ export interface Snapshot {
   /** UI sprint 172 — `/language off` hides the bar line's shifts; `/language clear` hides those
    *  recorded up to this seq; `/language` (or `open`) bumps the tick and the meta view opens the lens. */
   languageOff: boolean;
+  /** Sprint 552 — the kill switch: the server's `language` flag. False means the language
+   *  module is off (no per-turn LanguageProfile write, /language answers empty). */
+  languageEnabled: boolean;
   languageClearedSeq: number;
   languageOpenTick: number;
   endedReason: string | null;
