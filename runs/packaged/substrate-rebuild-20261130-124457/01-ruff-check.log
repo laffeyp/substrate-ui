@@ -1,0 +1,12 @@
+E402 Module level import not at top of file
+  --> scripts/read_trace.py:57:1
+   |
+55 | sys.path.insert(0, str(ROOT))
+56 |
+57 | from substrate_boundary import read_record
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+58 | VOCAB = ROOT / "web" / "vm" / "signals" / "versions" / "current.json"
+59 | # Sprint 532: STREAM_ENVELOPE_APPENDED and TRANSCRIPT_ROW_SKIPPED became per-batch summaries
+   |
+
+Found 1 error.
