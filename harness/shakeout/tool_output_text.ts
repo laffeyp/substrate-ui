@@ -7,8 +7,9 @@
 //
 // The workspace is the large fixture set (lib/multipane.ts). One scripted deterministic turn makes five real tool
 // calls through the kernel's tools: read_file of the real models.py, write_file of a TypeScript body, bash cat of
-// a one-line JSON file, a bash loop printing a line a second (a stream), and `seq 1 9000` (38 KB, past the bash
-// result's 8,000-byte stdout cap, tools.py _BASH_STDOUT_BYTES). These agree:
+// a one-line JSON file, a bash loop printing a line a second (a stream), and `seq 1 9000` (43,893 bytes). The
+// kernel's bash caps moved from 8,000 to 48,000 bytes (tools.py _BASH_STDOUT_BYTES, kernel cbf54b3e), so this
+// stream no longer trips them; what it still proves is the window's own bound. These agree:
 //   default — Settings opens with the `cards` chip lit;
 //   text    — with the `text` chip picked: no [data-tool-card-body] element, one [data-tool-plain] block per call
 //             on the inset's ground (#1a1c20, decoded); the read's output is code with its gutter, a Python
@@ -134,20 +135,22 @@ async function main(): Promise<void> {
     if (counts.args !== 0) errs.push(`${counts.args} arg rows under text`);
     if (counts.footer) errs.push("a plain block holds the call_id footer");
 
-    // A 9000-line stream is bounded, not drawn whole: the live stream trims to its last 1000 lines
-    // (session_controller.ts STREAM_LINE_LIMIT) and the kernel caps a bash result at 8000 bytes, so the
-    // block shows far fewer than 9000 lines and says so — the dropped-lines note or the stdout-cut note.
-    // This is the memory bound the window-productionizing project exists for; drawing all 9000 is the
-    // crash it removes.
+    // A 9000-line stream is bounded, not drawn whole: the live stream keeps its last 1000 lines
+    // (session_controller.ts STREAM_LINE_LIMIT), writes "N earlier lines not shown", and holds the tail.
+    // The kernel's own stdout-cut note is a different note, on the model's copy: since kernel cbf54b3e
+    // raised the bash cap to 48,000 bytes, a 43,893-byte stream no longer trips it, and its JSON-encoded
+    // result trips the 48,000-byte inline guard instead ("too large to inline; narrow the request" — the
+    // caps item deferred on BLACKBOARD 2026-11-21). The window's bound is what this gate proves: the
+    // block is under 20,000 characters, says earlier lines were dropped, and ends at line 9000.
     const big = await win.evaluate(() => {
       // Rows render as separate elements, so textContent carries no "\n"; measure the bound by size,
       // not by counting newlines. The seq block drops its earlier lines to a note and holds the tail.
       const el = Array.from(document.querySelectorAll("[data-tool-plain]")).find((e) => (e.textContent ?? "").includes("earlier lines not shown"));
       const t = el?.textContent ?? "";
-      return { found: !!el, len: t.length, bounded: t.length < 20_000, cut: /earlier lines not shown/.test(t) && /head, tail or grep|stdout cut/.test(t) };
+      return { found: !!el, len: t.length, bounded: t.length < 20_000, tail: t.includes("9000") };
     });
-    if (!(big.found && big.bounded && big.cut)) errs.push(`the long stream: found ${big.found}, ${big.len} chars, bounded under 20000: ${big.bounded}, truncation note: ${big.cut}`);
-    else seen.push(`the 9000-line stream bounded to ${big.len} chars, earlier lines dropped to a note`);
+    if (!(big.found && big.bounded && big.tail)) errs.push(`the long stream: found ${big.found}, ${big.len} chars, bounded under 20000: ${big.bounded}, holds the tail: ${big.tail}`);
+    else seen.push(`the 9000-line stream bounded to ${big.len} chars, earlier lines dropped to a note and the tail held`);
 
     // Open every card to read its output, as a person clicks one open. A completed tool defaults closed
     // (web/vm/tool_output_mode.ts defaultOpen: auto opens a card only while its tool runs), in the text

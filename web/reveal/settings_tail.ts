@@ -21,6 +21,8 @@ const VALUE = "#9aa0a8";
 const MAX_LISTED = 2;
 const HANDOFF_NOTE =
   "how readily the model hands work to delegate, review or build instead of doing it itself; /handoff rare|normal|eager";
+const THINK_NOTE =
+  "whether the model's thinking output is asked for: on, off, or auto (the per-model probe decides); /think on|off|auto";
 
 /** The text between two settings; sprint 461: the bar line may wrap at it, and nowhere else in the tail. */
 export const TAIL_SEPARATOR = " · ";
@@ -30,6 +32,8 @@ export function settingsTail(opts: {
   length: string;
   tone: string;
   handoff: string;
+  /** Sprint 553 — the model's thinking switch: on, off, or auto (the per-model probe decides). */
+  think: string;
   language: LanguageView | null;
   off: boolean;
   clearedSeq: number;
@@ -68,5 +72,9 @@ export function settingsTail(opts: {
   segs.push({ text: TAIL_SEPARATOR, color: NAME, title: "", shift: false });
   segs.push({ text: "handoff ", color: NAME, title: HANDOFF_NOTE, shift: false });
   segs.push({ text: opts.handoff, color: VALUE, title: HANDOFF_NOTE, shift: false });
+  // Sprint 553 — the model's thinking switch, after handoff; it carries no language measure either.
+  segs.push({ text: TAIL_SEPARATOR, color: NAME, title: "", shift: false });
+  segs.push({ text: "think ", color: NAME, title: THINK_NOTE, shift: false });
+  segs.push({ text: opts.think, color: VALUE, title: THINK_NOTE, shift: false });
   return segs;
 }

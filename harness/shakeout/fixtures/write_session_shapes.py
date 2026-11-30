@@ -14,12 +14,19 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 import uuid
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
+
+# Run as a script (`uv run ... python harness/shakeout/fixtures/write_session_shapes.py`), sys.path[0]
+# is fixtures/, not the repo root, so `substrate_boundary` (sprints 541-543 routed the kernel imports
+# through it) is not importable. Put the root on the path first; the same fix `scripts/gen_kinds.py`
+# carries (BLACKBOARD 2026-11-28).
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from substrate_boundary import api
 from substrate_boundary import (

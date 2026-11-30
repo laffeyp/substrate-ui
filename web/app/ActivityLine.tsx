@@ -65,6 +65,8 @@ export function ActivityLine({ paneId, view }: { paneId: number; view: PaneView 
   const segs = snap.sessionId ? settingsTail({
     guidance: level || snap.bundleSlug || "none", length: snap.length || LENGTH_DEFAULT, tone: snap.tone || TONE_DEFAULT,
     handoff: snap.handoff || HANDOFF_DEFAULT,
+    // Sprint 553 — the thinking switch's tri-state; null is unset, so the per-model probe decides.
+    think: snap.think === null ? "auto" : snap.think ? "on" : "off",
     language: snap.language || null, off: !!snap.languageOff, clearedSeq: snap.languageClearedSeq ?? -1,
   }) : [];
   return (

@@ -64,6 +64,13 @@ export function SearchTab({ sessionId, paneId }: { sessionId: string; paneId: nu
   const [done, setDone] = React.useState<Done | null>(null);
   const queryBox = React.useRef<HTMLInputElement>(null);
   const asked = React.useRef(0);
+  // S11 (BLACKBOARD 2026-11-21 drift, resolved 2026-11-30): every editor record of a pane must land
+  // inside the pane's editor run. A search's response can arrive after the editor view closed, and the
+  // late emit then breaks S11 — the run is over, and the search drew nothing, so it is swallowed. The
+  // layout-effect cleanup flushes in the same commit that removes the tab, before the response's
+  // continuation can run.
+  const live = React.useRef(true);
+  React.useLayoutEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const sid = encodeURIComponent(sessionId);
   const set = (patch: Partial<typeof spec>) => editor.set({ search: { ...editor.getSnapshot().search, ...patch } });
 
@@ -76,7 +83,7 @@ export function SearchTab({ sessionId, paneId }: { sessionId: string; paneId: nu
     if (n !== asked.current || !r) return;
     if (!r.ok) { setResult(null); setAt(-1); setError(((await r.json().catch(() => ({}))) as { error?: string }).error || `search refused (${r.status})`); return; }
     const out = (await r.json()) as SearchResult;
-    if (n !== asked.current) return;
+    if (n !== asked.current || !live.current) return;
     setError(null);
     setResult(out);
     setAt(-1);

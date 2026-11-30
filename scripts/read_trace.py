@@ -47,9 +47,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from substrate_boundary import read_record
-
 ROOT = Path(__file__).resolve().parent.parent
+# Run as a script (`python scripts/read_trace.py`, from the runbook and from the trace_reader gate),
+# sys.path[0] is scripts/, not the repo root, so `substrate_boundary` (sprints 541-543 routed the
+# kernel imports through it) is not importable. Put the root on the path first; the same fix
+# `scripts/gen_kinds.py` carries (BLACKBOARD 2026-11-28).
+sys.path.insert(0, str(ROOT))
+
+from substrate_boundary import read_record
 VOCAB = ROOT / "web" / "vm" / "signals" / "versions" / "current.json"
 # Sprint 532: STREAM_ENVELOPE_APPENDED and TRANSCRIPT_ROW_SKIPPED became per-batch summaries
 # (STREAM_BATCH_FOLDED, TRANSCRIPT_ROWS_SKIPPED) that carry no single per-row seq or session, so only

@@ -28,9 +28,17 @@ export const TONE_META: Record<string, string> = {
   [TonePosition.DRY]: "understated and factual",
 };
 
+/** Sprint 553 — the thinking switch's three positions: what each asks the model for. */
+export const THINK_META: Record<string, string> = {
+  on: "the model thinks before it answers; costs more tokens and time",
+  off: "answer directly; the cheapest and fastest call",
+  auto: "the per-model probe decides (on for every daily driver today)",
+};
+
 /** The notes the slash menu shows beside a command's choices, by command name. */
 export const CHOICE_NOTES: Record<string, Record<string, string>> = {
   guidance: { auto: GUIDANCE_AUTO_META, ...GUIDANCE_META },
   length: LENGTH_META,
   tone: TONE_META,
+  think: THINK_META,
 };

@@ -53,10 +53,10 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win);
     await turn(win, "hello");
     const start = await win.evaluate(BAR) as string;
-    if (!/ · guidance \S+ · length normal · tone neutral · handoff normal$/.test(start)) throw new Error(`the bar line reads ${JSON.stringify(start)}`);
+    if (!/ · guidance \S+ · length normal · tone neutral · handoff normal · think auto$/.test(start)) throw new Error(`the bar line reads ${JSON.stringify(start)}`);
 
     await type(win, "/tone blunt");
-    await win.waitForFunction(`/ · tone blunt · handoff normal$/.test(${BAR})`, undefined, { timeout: 5_000 })
+    await win.waitForFunction(`/ · tone blunt · handoff normal · think auto$/.test(${BAR})`, undefined, { timeout: 5_000 })
       .catch(async () => { throw new Error(`after /tone blunt the bar line reads ${JSON.stringify(await win.evaluate(BAR))}`); });
     if ((await manifest(win)).tone !== "blunt") throw new Error(`the manifest's tone is ${JSON.stringify((await manifest(win)).tone)}`);
     await turn(win, "again");
@@ -64,7 +64,7 @@ async function main(): Promise<void> {
     if (!tone || tone.old !== "neutral" || tone.new !== "blunt") throw new Error(`the record's changes: ${JSON.stringify(await changes(win))}`);
 
     await type(win, "/guidance low");
-    await win.waitForFunction(`/ · guidance low · length normal · tone blunt · handoff normal$/.test(${BAR})`, undefined, { timeout: 5_000 })
+    await win.waitForFunction(`/ · guidance low · length normal · tone blunt · handoff normal · think auto$/.test(${BAR})`, undefined, { timeout: 5_000 })
       .catch(async () => { throw new Error(`after /guidance low the bar line reads ${JSON.stringify(await win.evaluate(BAR))}; last rows ${await win.evaluate(`JSON.stringify(window.__vm.get(1).snapshot().transcript.slice(-2).map((r) => r.text))`)}`); });
     if ((await manifest(win)).bundle !== "standard-low") throw new Error(`the manifest's bundle is ${JSON.stringify((await manifest(win)).bundle)}`);
     await turn(win, "once more");
@@ -73,7 +73,7 @@ async function main(): Promise<void> {
 
     // UI sprint 184 (kernel K334): /handoff eager, as the other controls.
     await type(win, "/handoff eager");
-    await win.waitForFunction(`/ · handoff eager$/.test(${BAR})`, undefined, { timeout: 5_000 })
+    await win.waitForFunction(`/ · handoff eager · think auto$/.test(${BAR})`, undefined, { timeout: 5_000 })
       .catch(async () => { throw new Error(`after /handoff eager the bar line reads ${JSON.stringify(await win.evaluate(BAR))}`); });
     if ((await manifest(win)).handoff !== "eager") throw new Error(`the manifest's handoff is ${JSON.stringify((await manifest(win)).handoff)}`);
     await turn(win, "hand it off");

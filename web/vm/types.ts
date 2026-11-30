@@ -219,6 +219,9 @@ export interface Snapshot {
   tone: string | null;
   /** Kernel K334 (vocabulary § Y): how readily the model hands work to a topology; null is the default. */
   handoff: string | null;
+  /** Sprint 553 — the model's thinking switch: `driver_params.think`. null is unset, so the
+   *  per-model probe decides (on for every daily driver today). */
+  think: boolean | null;
   workspacePath: string | null;
   workspaceShape: string | null;
   turnIndex: number;

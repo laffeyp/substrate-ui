@@ -210,6 +210,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   length: null,
   tone: null,
   handoff: null,
+  think: null,
   workspacePath: null,
   workspaceShape: null,
   turnIndex: 0,
@@ -602,6 +603,9 @@ export class SessionController {
     if (chosenVersion && params.driver_version == null) {
       params.driver_version = chosenVersion;
     }
+    // Sprint 553: a thinking pick made before the session opened rides the open. An explicit
+    // request.driverParams.think wins; the snapshot holds the tri-state pick.
+    if (this.snap.think !== null && params.think == null) params.think = this.snap.think;
     if (Object.keys(params).length > 0) body.driver_params = params;
     // Sprint 086 followup — the picker sets snap.workspacePath via
     // pickWorkspace when the user picks a real folder. Fall back to
@@ -674,6 +678,9 @@ export class SessionController {
       languageEnabled: true,
       languageClearedSeq: -1,
       languageOpenTick: 0,
+      // Sprint 553: the thinking switch as the open left it. A pre-session pick rode the POST and
+      // the server echoes it back in the ack's driver_params; a non-bool reads as "auto".
+      think: typeof ack.driver_params?.think === "boolean" ? ack.driver_params.think : null,
       endedReason: null,
     });
     this.attachStream(ack.session_id);
@@ -933,6 +940,7 @@ export class SessionController {
       languageEnabled: true,
       languageClearedSeq: -1,
       languageOpenTick: 0,
+      think: null,
       endedReason: null,
       connection: PaneDrawnConnection.CONNECTING,
     });
@@ -979,6 +987,7 @@ export class SessionController {
       tone?: string | null;
       handoff?: string | null;
       language?: boolean;
+      driver_params?: Record<string, unknown> | null;
       next_turn_index?: number;
     }>(`/api/session/${encodeURIComponent(sessionId)}`);
     if (!result.ok) {
@@ -1004,6 +1013,9 @@ export class SessionController {
       length: manifest.length ?? null,
       tone: manifest.tone ?? null,
       handoff: manifest.handoff ?? null,
+      // Sprint 553: the thinking switch read from the manifest's driver_params. A non-bool (unset,
+      // or a record from before the key) reads as null, the tri-state's "auto".
+      think: typeof manifest.driver_params?.think === "boolean" ? manifest.driver_params.think : null,
       languageEnabled: manifest.language ?? true,
       workspacePath: manifest.workspace ?? null,
       workspaceShape: manifest.workspace_shape ?? null,
@@ -1285,6 +1297,26 @@ export class SessionController {
       // UI sprint 184 (kernel K334): how readily the model hands work to delegate, review or build.
       control("handoff", "how readily the model hands work to delegate, review or build", Object.values(HandoffPosition), () => this.snap.handoff ?? HANDOFF_DEFAULT),
       {
+        // Sprint 553: the model's thinking switch (research r2 §4). Tri-state: unset is "auto" (the
+        // per-model probe decides). The setter merges over the manifest's whole driver_params.
+        names: ["think"], usage: "/think <on|off|auto>",
+        about: "the model's thinking output: on, off, or auto (the per-model probe decides)",
+        choices: ["on", "off", "auto"],
+        current: () => (this.snap.think === null ? "auto" : this.snap.think ? "on" : "off"),
+        run: (rest: string) => {
+          const arg = rest.trim();
+          if (!arg) {
+            this.controlRow(`think: ${this.snap.think === null ? "auto" : this.snap.think ? "on" : "off"}. use /think <on|off|auto>.`, false);
+            return;
+          }
+          if (arg !== "on" && arg !== "off" && arg !== "auto") {
+            this.controlRow(`think: unknown option ${JSON.stringify(arg)}. use /think <on|off|auto>.`, true);
+            return;
+          }
+          return this.setThink(arg);
+        },
+      },
+      {
         // UI sprint 122: load the dellm skill for this session and send the text after it as the
         // turn (kernel K277). The skill stays loaded for the rest of the session.
         names: ["dellm"], usage: "/dellm <text>", about: "load the plain-prose editing skill and send the text",
@@ -1428,6 +1460,35 @@ export class SessionController {
     if (!result.ok) { this.controlRow(`language not changed: ${result.detail}`, true); return; }
     this.patch({ languageEnabled: result.data.language ?? on });
     this.controlRow(`language ${on ? "on" : "off"}; it applies from the next turn`, false);
+  }
+
+  /** Sprint 553 — the model's thinking switch (research r2 §4). PATCH /api/session/<id> replaces
+   *  the whole `driver_params` dict, so this reads the session's current params first and changes
+   *  the one key: a picked `driver_version` or `num_ctx` survives. `auto` deletes `think`, which
+   *  hands the decision back to the per-model probe. Before a session opens it is the pick the
+   *  open carries (`openSession` folds `snap.think` into `params`). */
+  async setThink(value: "on" | "off" | "auto"): Promise<void> {
+    const sessionId = this.snap.sessionId;
+    if (!sessionId) {
+      this.patch({ think: value === "auto" ? null : value === "on" });
+      this.controlRow(`think ${value} for the session this pane opens`, false);
+      return;
+    }
+    const current = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
+      `/api/session/${encodeURIComponent(sessionId)}`,
+    );
+    if (!current.ok) { this.controlRow(`think not changed: ${current.detail}`, true); return; }
+    const params: Record<string, unknown> = { ...(current.data.driver_params ?? {}) };
+    if (value === "auto") delete params.think;
+    else params.think = value === "on";
+    const result = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
+      `/api/session/${encodeURIComponent(sessionId)}`,
+      { method: "PATCH", body: { driver_params: Object.keys(params).length ? params : null } },
+    );
+    if (!result.ok) { this.controlRow(`think not changed: ${result.detail}`, true); return; }
+    const saved = result.data.driver_params?.think;
+    this.patch({ think: typeof saved === "boolean" ? saved : null });
+    this.controlRow(`think ${value}; it applies from the next message`, false);
   }
 
   private controlRow(text: string, refused: boolean): void {
