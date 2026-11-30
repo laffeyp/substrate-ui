@@ -998,7 +998,10 @@ def _build_session_topology_from_manifest(
         tools=session_tools,
         per_turn=manifest.per_turn,
         max_turns=200,
-        turn_max_steps=24,
+        # Sprint 549: 200, matching max_turns. The prototype-era 24 cut off a third of the
+        # installed session's real work turns (research r3, 2026-11-29); the distant
+        # backstop stays, the work stoppage goes.
+        turn_max_steps=200,
         session_id=manifest.session_id,
         workspace_path=manifest.workspace,
         # Sprint 240 wires SessionStarted; thread the manifest fields
