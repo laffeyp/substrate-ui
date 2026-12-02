@@ -17,6 +17,7 @@ export const EnvelopeKind = {
   LanguageDrift: "LanguageDrift",
   LanguageProfile: "LanguageProfile",
   ModelReply: "ModelReply",
+  ModelThinking: "ModelThinking",
   Park: "Park",
   PredicateQuarantined: "substrate.PredicateQuarantined",
   ProducerCancelled: "substrate.ProducerCancelled",

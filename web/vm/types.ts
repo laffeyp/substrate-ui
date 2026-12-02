@@ -23,7 +23,7 @@ export interface RecordEnvelope {
 export interface TranscriptRow {
   seq: number;
   kind: string;
-  role: "user" | "model" | "system" | "tool" | "park" | "ended" | "warning" | "compacted";
+  role: "user" | "model" | "system" | "tool" | "park" | "ended" | "warning" | "compacted" | "thinking";
   text: string;
   toolName?: string;
   toolOk?: boolean;

@@ -16,6 +16,7 @@ import * as React from "react";
 import type { TranscriptRow } from "../../vm";
 import { isToolCallRow } from "../../vm";
 import { ModelReply } from "./ModelReply";
+import { ThinkingCard } from "./ThinkingCard";
 import { ToolCard } from "./ToolCard";
 import { AuthPromptCard } from "./AuthPromptCard";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
@@ -60,6 +61,10 @@ function styleFor(row: TranscriptRow): Style {
     }
     case "park":
       return { glyph: "◐", glyphColor: "#82a5c8", textColor: "#82a5c8", marginTop: "10px" };
+    case "thinking":
+      // Sprint 555: the model's thinking, dimmed below the reply. Same text container as model
+      // output at one step dimmer (the plumbing grey family), live while the step runs.
+      return { glyph: "✎", glyphColor: "#4a4e55", textColor: "#62676f", marginTop: "4px" };
     case "ended":
       return { glyph: "◇", glyphColor: "#62676f", textColor: "#62676f", marginTop: "10px" };
     case "warning":
@@ -82,6 +87,7 @@ const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, 
   const text = row.text ?? "";
   const isModel = row.role === "model";
   const isTool = row.role === "tool" && isToolCallRow(row);
+  const isThinking = row.role === "thinking";
   const isAuthPrompt = row.role === "system" && row.kind === "AuthPrompt";
   const streamingShow = progressText.length > 0;
   // T4 (v0.12): a row on screen is TRANSCRIPT_ROW_DRAWN, once per mount; Transcript keys rows by
@@ -106,6 +112,8 @@ const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, 
       <span style={{ color: style.glyphColor, marginRight: 6, verticalAlign: "top" }}>{style.glyph}</span>
       {isModel ? (
         <ModelReply text={text} />
+      ) : isThinking ? (
+        <ThinkingCard text={text} seq={Number.isInteger(row.seq) ? row.seq : null} />
       ) : isTool ? (
         <ToolCard
           call={row}

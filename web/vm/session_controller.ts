@@ -104,6 +104,8 @@ const KIND_DISPOSITION: Record<EnvelopeKindValue, "rendered" | "ignored"> = {
   [EnvelopeKind.PromptComposed]: "ignored",
   // Kernel K310 (vocabulary § W): measurements of the turn, not part of the conversation.
   [EnvelopeKind.LanguageProfile]: "ignored",
+  // Kernel sprint 554 (vocabulary § AI): the model's thinking, drawn as its own dimmed row (sprint 555).
+  [EnvelopeKind.ModelThinking]: "rendered",
   [EnvelopeKind.LanguageDrift]: "ignored",
   [EnvelopeKind.InterruptRequested]: "ignored",
   [EnvelopeKind.SessionEndRequested]: "ignored",
@@ -322,6 +324,9 @@ export class SessionController {
   private openCallKey = new Map<string, string>();
   /** UI sprint 129: a harness call's tool name by call id, for its result row. */
   private harnessToolNames = new Map<string, string>();
+  /** Sprint 555: a thinking step's transcript row seq, keyed `turn:step`, so its chunks fold
+   *  into one dimmed row (kernel sprint 554 emits one frame under 64 KiB, several above it). */
+  private thinkingRowSeq = new Map<string, number>();
   /** UI sprint 105: the refresh timer that runs while a background task is running. */
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -644,6 +649,7 @@ export class SessionController {
     this.openCallKey.clear();
     this.activityOutstanding.clear();
     this.harnessToolNames.clear();
+    this.thinkingRowSeq.clear();
     this.endedEmittedFor = null;
     this.lastCompactionCut = null;
     // Sprint 085b follow-up: AuthPrompt rows persist across session boundaries
@@ -914,6 +920,7 @@ export class SessionController {
     this.openCallKey.clear();
     this.activityOutstanding.clear();
     this.harnessToolNames.clear();
+    this.thinkingRowSeq.clear();
     this.endedEmittedFor = null;
     this.lastCompactionCut = null;
     this.patch({
@@ -1003,6 +1010,7 @@ export class SessionController {
     this.openCallKey.clear();
     this.activityOutstanding.clear();
     this.harnessToolNames.clear();
+    this.thinkingRowSeq.clear();
     this.endedEmittedFor = null;
     this.lastCompactionCut = null;
     this.patch({
@@ -1883,6 +1891,27 @@ export class SessionController {
           seq: env.seq, kind: env.kind, role: "model",
           text: String(payload.text ?? ""),
         });
+        return;
+      }
+      case EnvelopeKind.ModelThinking: {
+        // Kernel sprint 554 (vocabulary § AI): the model's thinking, drawn as one dimmed row per
+        // (turn, step). The kernel emits one frame under 64 KiB and several above it; the chunks
+        // fold by `turn:step` so the transcript shows one row that grows as later chunks land.
+        const turn = typeof payload.turn_index === "number" ? payload.turn_index : 0;
+        const step = typeof payload.step === "number" ? payload.step : 0;
+        const chunk = typeof payload.chunk === "string" ? payload.chunk : "";
+        const key = `${turn}:${step}`;
+        const seq = this.thinkingRowSeq.get(key);
+        if (seq !== undefined) {
+          this.patch({
+            transcript: this.snap.transcript.map((r) =>
+              r.seq === seq ? { ...r, text: r.text + chunk } : r,
+            ),
+          });
+          return;
+        }
+        this.appendTranscript({ seq: env.seq, kind: env.kind, role: "thinking", text: chunk });
+        if (typeof env.seq === "number") this.thinkingRowSeq.set(key, env.seq);
         return;
       }
       case EnvelopeKind.FinalAnswer: {

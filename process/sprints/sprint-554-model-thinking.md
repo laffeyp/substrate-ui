@@ -6,31 +6,35 @@ id: 554
 status: active
 phase: thinking-output
 pass_kind: functional
-depends_on: [553]
+depends_on: [553, 554a]
 plan: process/planning/2026-11-29-thinking-output/RESEARCH-2026-11-29-thinking-output-r2.md
+supersedes_part_of: 554a
 ---
 ```
 
 ## scope
 
-In the kernel (`../substrate`), one new envelope kind `ModelThinking`, emitted by the model producer as coalesced chunks while an Ollama call streams. Three pieces: `OllamaResponder` gains a streaming path that reads `/api/chat` with `stream: true` and yields thinking deltas, content deltas and a final usage line; the model step, when the driver is an `OllamaResponder` that will think, consumes that path and yields `ModelThinking` frames at a ~250 ms cadence before the step's `ModelReply`; and the kind enters the session vocabulary as v0.24 § AI, registering on the model producer's schema list so `scripts/gen_kinds.py` carries it to the window. The prompt must stay clean by construction: `TURN_EVENT_KINDS` does not gain the kind, and a test pins that a record full of thinking produces a prompt with none of it. Everything outside this path is byte-identical, including the deterministic driver's golden master.
+In the kernel (`../substrate`), one new envelope kind `ModelThinking`, written by the model producer from the thinking the provider returned on the **single-shot** response, before that step's `ModelReply`. Two seams: `ModelResponse` gains a `thinking: str = ""` field that `OllamaResponder.respond` fills from `message.thinking`, so the no-tools path carries it; and the native tool path reads `message.thinking` straight off the `achat_tools_metered` result (which already returns the full `message` dict). The model step emits `ModelThinking` frame(s) once, before its `ModelReply`, split into <64 KiB chunks only when the text is large. The kind enters the session vocabulary as v0.24 § AI, registering on the model producer's schema list so `scripts/gen_kinds.py` carries it to the window. The prompt stays clean by construction: `TURN_EVENT_KINDS` does not gain the kind, and a test pins that a record full of thinking produces a prompt with none of it. The deterministic driver's golden master stays byte-identical (it emits no thinking, so no frames and no record change).
+
+Do **not** build persistence on the streaming path. `astream_chat` (554a) serves sprint 555's live display; the model step never calls it, so a streaming read would persist nothing.
 
 ## prerequisites
 
 - 553 (`/think` writes `driver_params.think`; the switch that turns this on and off).
+- 554a (`OllamaResponder.thinking` read; `astream_chat`/`streamed_reply` exist but are not used here).
 
 ## context_files
 
-- `process/planning/2026-11-29-thinking-output/RESEARCH-2026-11-29-thinking-output-r2.md` (§2.2 the `ToolProgress` correction, §2.3 the streaming shape, §4 the deferred record question, §5 the build order)
-- `../substrate/src/substrate/adapters/models.py` (`OllamaResponder._request`, `_content`, `_usage`, `_chat`/`_achat`/`respond`, the `StreamingResponder` protocol at ~110, the stale comment beside `"think": self._think`)
-- `../substrate/src/substrate/topologies/session/__init__.py` (`_model_factory`, the `_model` async generator, the single-shot `driver.respond` branch at ~815, `_streams` at ~868, the model producer's `schemas=` registration, the module `__all__` near the end)
-- `../substrate/src/substrate/topologies/session/transcript.py` (`TURN_EVENT_KINDS` at 82, `compose_model_prompt`)
-- `../substrate/src/substrate/topologies/tool_loop/__init__.py` (`ToolProgress` at 110 and `INJECTED_EVENT_KINDS` at 137 — read for the chunk contract and for what NOT to copy: inject_event, a worker thread, a client side-channel)
+- `process/planning/2026-11-29-thinking-output/RESEARCH-2026-11-29-thinking-output-r2.md` (§2.2 the `ToolProgress` correction, §4 the deferred record question, §5 the build order)
+- `../substrate/src/substrate/types.py` (`ModelResponse` at ~159 — add the field here with a default)
+- `../substrate/src/substrate/adapters/models.py` (`OllamaResponder.respond` at ~589, `_content` at 396, `achat_tools_metered` at 609 — the full `message` dict already carries `thinking`)
+- `../substrate/src/substrate/topologies/session/__init__.py` (`_model`'s native branch at ~755, the single-shot `respond` branch at ~793, the two `ModelReply` yields at ~807 and ~817, the model producer's schemas tuple at ~1526, `__all__` at ~2060)
+- `../substrate/src/substrate/topologies/session/transcript.py` (`TURN_EVENT_KINDS` at 82)
 - `../substrate/process/signals/session-vocabulary.md` (the status block at the top; § AH is the last section, v0.23)
-- `../substrate/src/substrate/constants.py` (`BLOB_THRESHOLD_BYTES`)
-- `../substrate/tests/` — the golden-master test and any session-model test, for the shape a kernel test takes
+- `../substrate/src/substrate/constants.py` (`BLOB_THRESHOLD_BYTES` = 64 KiB)
 - `../substrate-ui/scripts/gen_kinds.py` (reads `reg.producer_kinds.values()[...].schemas.keys()`)
-- `BLACKBOARD.md` (2026-11-29 `user` persist-all and cadence; 2026-11-30 `surfaced` correction)
+- `../substrate/tests/` — the golden-master test (`test_golden_master_18_360.py`) and a session-model test, for the shape a kernel test takes
+- `BLACKBOARD.md` (2026-11-29 `user` persist-all and cadence; 2026-11-30 `surfaced` post-mortem on 554b)
 
 ## signal contract
 
@@ -40,16 +44,16 @@ In the kernel (`../substrate`), one new envelope kind `ModelThinking`, emitted b
 
 ### Consumes
 
-- Ollama's `/api/chat` NDJSON under `stream: true` (`message.thinking`, `message.content`, the final line's `eval_count`, `prompt_eval_count`, `done_reason`, the duration fields)
+- Ollama's single-shot `/api/chat` response field `message.thinking` (already returned; the one-shot call drops it today)
 
 ### Invariants
 
-- For one `(turn_index, step)` that produced thinking: at least one `ModelThinking`; `offset` starts at 0 and is the running sum of prior `chunk` lengths; exactly one frame has `eof: true`, and it is last. The concatenation of `chunk` equals the thinking the provider streamed, in order.
-- No `ModelThinking` when: the driver is not an `OllamaResponder`; the driver will not think (`think` off, or the model advertises none); or the call produced no thinking text.
+- For one `(turn_index, step)` that produced thinking: at least one `ModelThinking`; `offset` starts at 0 and is the running sum of prior `chunk` lengths; exactly one frame has `eof: true`, and it is last. The concatenation of `chunk` equals the thinking the provider returned, in order.
+- No `ModelThinking` when: the driver is not an `OllamaResponder`; the driver will not think (`think` off, or the model advertises none); or the call returned no `message.thinking`.
 - `ModelThinking` never enters the model's prompt: `TURN_EVENT_KINDS` is unchanged, and a test proves a record holding thinking yields a prompt without it.
 - The deterministic driver's record is unchanged; the golden master stays byte-identical.
 - The kind registers on the model producer's schema list (not `INJECTED_EVENT_KINDS`), so `gen_kinds` carries it. Its envelope carries the model producer, unlike `ToolProgress`.
-- Each coalesced chunk is far under 64 KiB, so no blob offload and no redemption cost.
+- Each `chunk` is under 64 KiB, so no blob offload and no redemption cost.
 - No change to substrate-ui's own vocabulary (`web/vm/signals/versions/current.json`).
 
 ## artifact contract
@@ -60,6 +64,7 @@ In the kernel (`../substrate`), one new envelope kind `ModelThinking`, emitted b
 
 ### Files modified
 
+- `../substrate/src/substrate/types.py`
 - `../substrate/src/substrate/adapters/models.py`
 - `../substrate/src/substrate/topologies/session/__init__.py`
 - `../substrate/process/signals/session-vocabulary.md`
@@ -67,13 +72,14 @@ In the kernel (`../substrate`), one new envelope kind `ModelThinking`, emitted b
 
 ### Content assertions
 
+- `types.py`: `ModelResponse` carries `thinking: str = ""`.
+- `models.py`: `respond` fills `ModelResponse(..., thinking=<message.thinking>)`.
 - `session/__init__.py` contains `class ModelThinking(Struct, frozen=True)` with exactly the five fields named above.
-- The model producer's schema registration names `ModelThinking`.
+- The model producer's schemas tuple names `ModelThinking`.
 - `TURN_EVENT_KINDS` in `transcript.py` does not name `ModelThinking`.
 - `session-vocabulary.md` contains a `## AI. v0.24` section naming the kind, its stratum (event, per occurrence), its fields and the invariants above, and a matching status line at the top.
 - `envelope_kinds.gen.ts` contains `ModelThinking: "ModelThinking",`.
-- `models.py` carries a streaming path used by the model step, and the comment beside `"think": self._think` no longer claims the parameter hides output.
-- `test_model_thinking.py` contains a test that drives a fake stream through a session and asserts the emitted frames (offsets, one eof, text), and a test that the thinking text is absent from the next prompt.
+- `test_model_thinking.py` contains a test that drives a fake `message.thinking` through a session and asserts the emitted frames (offsets, one eof, text), and a test that the thinking text is absent from the next prompt.
 
 ### Command exit codes
 
@@ -96,24 +102,24 @@ If no live model is reachable, report that plainly and say which checks the unit
 
 ## done criteria
 
-A thinking model's thinking lands on the record, in full, as coalesced `ModelThinking` frames inside the model step, before its `ModelReply`; the prompt is provably free of it; the vocabulary carries it at v0.24 § AI; `gen_kinds` regenerates the window's names; and the kernel suite plus the golden master are green.
+A thinking model's thinking lands on the record, in full, as `ModelThinking` frames inside the model step, before its `ModelReply`; the prompt is provably free of it; the vocabulary carries it at v0.24 § AI; `gen_kinds` regenerates the window's names; and the kernel suite plus the golden master are green.
 
 ## notes
 
-- **The streaming seam is a branch, not the protocol.** Do not make `OllamaResponder` satisfy `StreamingResponder`: `_streams` at ~868 narrows on it and `parser_for` keys on `stream_format`, and the harness parsers would then be in the path. Branch in the model step on `isinstance(driver, OllamaResponder)` plus a public readiness probe (add a read-only `thinking` property returning `self._think`).
-- **Mirror the non-streaming parse exactly.** The final streamed line carries `done_reason`, `eval_count`, `prompt_eval_count` and the duration fields; reuse `_content`'s `done_reason == "length"` refusal and `_usage`. A stream that ends without a done line is an error, not an empty reply.
-- **Images still work.** `ModelRequest.images` reaches Ollama as the user message's `images` array; the streaming path must accept and forward it when the driver is `VisionCapable`.
-- **Coalescing is a cadence, not a filter.** Buffer the thinking deltas and flush on a ~250 ms boundary (monotonic clock) and once more at the end. Nothing is dropped; every byte lands. A step with no thinking yields no frames.
-- **The `ToolProgress` shape transfers only its chunk contract.** Not `inject_event`, not `INJECTED_EVENT_KINDS`, not a client side-channel keyed by call id. The model producer yields these directly from its async generator, as the harness path already yields `HarnessToolCall` mid-call.
+- **Persistence reads the single-shot response, never the stream.** `OllamaResponder` is a `ToolCallingResponder`, so every tool-using session runs the native branch (`achat_tools_metered`, single-shot) and every tool-less session runs single-shot `respond()`. Both already carry `message.thinking`; read it there. `astream_chat` is 554a's, for 555's live display only.
+- **Two reads, one kind.** Native path: `message.get("thinking", "")` off the `achat_tools_metered` result. Non-native path: `reply.thinking` off `ModelResponse`. Emit the frame(s) once, before the first `ModelReply` yield.
+- **The `thinking=""` default is what keeps the golden master still.** `DeterministicResponder.respond` and the harness/script paths never set `thinking`, so they emit no frames and their records are byte-identical. Do not touch those responders.
+- **Chunking is a size guard, not a cadence.** Single-shot gives the whole text at once. Emit one frame when `len(thinking) < BLOB_THRESHOLD_BYTES`; split only when larger, `eof: true` on the last. Nothing is dropped.
+- **Do not regenerate the CI records.** The 554b post-mortem failed by regenerating all 18 bundled records and drowning the intended change in noise. The golden master must stay byte-identical; if it does not, the defect is in this sprint, not the records.
 - **Vocabulary version.** v0.23 § AH is the last ratified section; v0.17 is `FileWritten`. The proposal is v0.24 § AI.
 - **Do not bump the window's vocabulary.** `web/vm/signals/versions/current.json` (v0.76) is a different file; the renderer's fold tag, if any, is sprint 555's.
 - Leave the changes uncommitted; the Supervisor grades by re-running and commits.
 
 ## self-review checklist
 
-- [x] Scope is concrete and bounded (one kind, one streaming path, one vocabulary section, one test).
+- [x] Scope is concrete and bounded (one kind, two reads, one vocabulary section, one test).
 - [x] `context_files` covers the seams; the kernel repo is named by path.
 - [x] Signal contract names the new kind with its payload; invariants are checkable.
 - [x] Artifact contract is gradable: content assertions greppable, commands runnable.
 - [x] Observation contract present (behavior-touching).
-- [x] Sprint size: one concept (thinking on the record) across the kernel's three seams; normal-sized per the 2026-11-29 cadence ruling.
+- [x] Sprint size: one concept (thinking on the record) across the kernel's seams; normal-sized per the 2026-11-29 cadence ruling.
