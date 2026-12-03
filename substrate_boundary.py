@@ -83,7 +83,7 @@ from substrate.topologies.session.model_class import (
 )
 from substrate.topologies.session.roles import resolve_role_prompt
 from substrate.topologies.session.skills import make_skill_tool
-from substrate.topologies.session.transcript import resolve_driver_context
+from substrate.topologies.session.transcript import DriverContextCache, resolve_driver_context
 from substrate.topologies.session.vocabulary import (
     Attachment,
     Control,
@@ -143,6 +143,7 @@ __all__ = [
     "Control",
     "DEFAULT_ROLES",
     "DeterministicResponder",
+    "DriverContextCache",
     "DriverParamKey",
     "FILE_WRITTEN",
     "FileWritten",

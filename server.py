@@ -72,6 +72,7 @@ from substrate_boundary import (
     TONE_DEFAULT,
     Control,
 )
+from substrate_boundary import DriverContextCache
 from substrate_boundary import SUBSTRATE_MCP_SERVER
 from substrate_boundary import handle_jsonrpc
 from substrate_boundary import (
@@ -169,6 +170,9 @@ class App:
     )
     record_summary_lock: threading.Lock = field(default_factory=threading.Lock)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
+    # Drivers' advertised context windows by (driver class, model tag), 60 s TTL; cross-session
+    # driver data, so one per daemon (sprint 444).
+    driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
     # The address a harness driver reaches this daemon's MCP endpoint on (UI sprint 129); set when
     # the TCP server binds. None: no TCP server, so no driver is given MCP.
     mcp_base: str | None = None
@@ -983,7 +987,9 @@ def _build_session_topology_from_manifest(
     if allowed is not None:
         session_tools = {name: tool for name, tool in session_tools.items() if name in allowed}
     # § S.9: the window and the layer it came from (CLI settings, documented, config, default).
-    context_tokens, context_source = resolve_driver_context(manifest.driver, responder)
+    context_tokens, context_source = resolve_driver_context(
+        manifest.driver, responder, cache=app.driver_context_cache
+    )
     topo = session_topology(
         driver=responder,
         driver_name=manifest.driver,
@@ -1061,7 +1067,11 @@ def _run_driver(app: App, manifest: Any) -> tuple[Callable[[Path], Any], int]:
             app, manifest.driver, manifest.driver_params, workspace=str(worktree)
         )
 
-    tokens, _ = resolve_driver_context(manifest.driver, driver_for(Path(manifest.workspace)))
+    tokens, _ = resolve_driver_context(
+        manifest.driver,
+        driver_for(Path(manifest.workspace)),
+        cache=app.driver_context_cache,
+    )
     return driver_for, tokens
 
 
