@@ -1065,7 +1065,7 @@ def _run_driver(app: App, manifest: Any) -> tuple[Callable[[Path], Any], int]:
     return driver_for, tokens
 
 
-def _start_build(app: App, manifest: Any, card: Any) -> tuple[str, str]:
+def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[str, str]:
     """Start a build of `card` on the session's repository, on the session's model, guidance
     bundle and model class. Records go under `<sessions>/runs/`, worktrees under `<sessions>/wt/`."""
     driver_for, tokens = _run_driver(app, manifest)
@@ -1083,10 +1083,13 @@ def _start_build(app: App, manifest: Any, card: Any) -> tuple[str, str]:
         bundle=manifest.bundle,
         worktrees=base / "wt",
         records=base / "runs",
+        ctx=ctx,
     )
 
 
-def _start_review(app: App, manifest: Any, target: str, styles: list[str], focus: str) -> list[str]:
+def _start_review(
+    app: App, manifest: Any, target: str, styles: list[str], focus: str, ctx: Any = None
+) -> list[str]:
     """Start the session's reviewers on its workspace's repository, each on the session's model
     run in its own worktree. Records go under `<sessions>/runs/`, worktrees under `<sessions>/wt/`."""
     driver_for, tokens = _run_driver(app, manifest)
@@ -1104,6 +1107,7 @@ def _start_review(app: App, manifest: Any, target: str, styles: list[str], focus
         driver_context_tokens=tokens,
         worktrees=base / "wt",
         records=base / "runs",
+        ctx=ctx,
     )
 
 
