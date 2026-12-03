@@ -72,7 +72,6 @@ from substrate.topologies.session import (
 )
 from substrate.topologies.session.config import SessionConfig
 from substrate.topologies.session.environment import session_baseline
-from substrate.topologies.session.mcp_channel import handle_jsonrpc
 from substrate.topologies.session.model_class import (
     GuidanceLevel,
     LEVEL_BUNDLES,
@@ -207,7 +206,6 @@ __all__ = [
     "full_suite",
     "guidance_bundle",
     "guidance_level",
-    "handle_jsonrpc",
     "language_catalog",
     "language_drift",
     "language_view",

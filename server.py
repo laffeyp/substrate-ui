@@ -74,7 +74,6 @@ from substrate_boundary import (
 )
 from substrate_boundary import DriverContextCache
 from substrate_boundary import SUBSTRATE_MCP_SERVER
-from substrate_boundary import handle_jsonrpc
 from substrate_boundary import (
     GuidanceLevel,
     class_variant,
@@ -1030,6 +1029,7 @@ def _build_session_topology_from_manifest(
             else None
         ),
         mcp=mcp_on,
+        channels=app.registry.channels if app.registry is not None else None,
         # Kernel K310-K311 (vocabulary v0.11 § W): each turn's language is measured before it
         # returns, and LanguageProfile / LanguageDrift land on the record. Sprint 551: the
         # manifest flag, so the kill switch reaches the next turn's topology.
@@ -5034,14 +5034,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _session_mcp(self, session_id: str) -> None:
         """UI sprint 129: POST /api/session/<id>/mcp, the MCP endpoint a harness driver calls
-        (streamable HTTP, JSON responses). Each JSON-RPC message goes to the kernel's
-        `handle_jsonrpc`; a `tools/call` waits while the session's running model step runs the
-        tool and records it (kernel K284). A notification gets 202 and no body."""
+        (streamable HTTP, JSON responses). Each JSON-RPC message goes to the registry's
+        `channels.handle_jsonrpc`; a `tools/call` waits while the session's running model step
+        runs the tool and records it (kernel K284). A notification gets 202 and no body."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session_id {session_id!r}")
             return
         message = self._read_json_body()
-        reply = handle_jsonrpc(session_id, message)
+        reply = self.app.registry.channels.handle_jsonrpc(session_id, message)
         if reply is None:
             self._send(202, b"", "application/json")
             return
