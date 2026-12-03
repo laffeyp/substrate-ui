@@ -12,7 +12,7 @@ The causes, from the failed runs' logs of 2026-12-01:
 - **substrate-ui, the web job.** `npm run build` runs `uv run --project ../substrate mypy server.py`. The job installs substrate without its `dev` extras, so `mypy` is not installed and the step fails with `Failed to spawn: mypy`.
 - **substrate-ui, the lint job.** The run of 2026-12-01 failed on ruff `E402` in `scripts/read_trace.py`. Commit `b78bc87` of 2026-12-02 fixes it locally, but it is not pushed.
 
-Neither repository is pushed: substrate's `main` is 49 commits ahead of `origin/main`, and substrate-ui's is 18 ahead. So the remote has not seen a month of the kernel's refactor.
+Neither repository is pushed past 2026-11-30: on 2026-12-03 substrate's `main` was 58 commits ahead of `origin/main` and substrate-ui's 19, all dated 2026-12-02 and 2026-12-03.
 
 The local hooks and CI also run different checks:
 
