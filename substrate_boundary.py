@@ -105,7 +105,7 @@ from substrate.topologies.session_registry import (
     _scan_record_status,
 )
 from substrate.topologies.tool_loop import INJECTED_EVENT_KINDS, tool_loop_topology
-from substrate.topologies.tool_loop.background import TABLE, TaskStatus
+from substrate.topologies.tool_loop.background import TaskStatus
 from substrate.topologies.tool_loop.delegate import (
     SESSION_ENDED_MID_DELEGATE,
     make_delegate,
@@ -179,7 +179,6 @@ __all__ = [
     "SessionStatus",
     "SessionWarning",
     "Subscription",
-    "TABLE",
     "TONE_DEFAULT",
     "TOPOLOGY_RUN_STARTED",
     "TURN_END_KINDS",

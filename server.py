@@ -702,9 +702,7 @@ def _shutdown_all_sessions(
     # UI sprint 103: background commands do not outlive the daemon (Claude Code cleans its
     # background tasks up at exit). This runs first and the sweep below cannot undo it.
     try:
-        from substrate_boundary import TABLE as _BG
-
-        result["background_stopped"] = _BG.stop_all("the app quit")
+        result["background_stopped"] = app.registry.tasks.stop_all("the app quit")
     except Exception as exc:  # noqa: BLE001 — shutdown must not raise
         traceback.print_exception(exc)
     for manifest in list(app.registry.list_all()):
@@ -742,7 +740,7 @@ def _shutdown_all_sessions(
     return result
 
 
-def _tools_for_manifest(manifest: Any) -> dict[str, Any]:
+def _tools_for_manifest(manifest: Any, tasks: Any = None) -> dict[str, Any]:
     """Pure function: given a session manifest, return the tool dict the
     session topology will bind. Extracted so tests can observe the filter
     without wiring an in-process daemon.
@@ -755,7 +753,7 @@ def _tools_for_manifest(manifest: Any) -> dict[str, Any]:
 
     # UI sprint 103: the session id owns the bash tool's background tasks, so this session's tools
     # see only its tasks and ending or deleting the session stops them.
-    all_tools = full_suite(Path(manifest.workspace), owner=manifest.session_id)
+    all_tools = full_suite(Path(manifest.workspace), owner=manifest.session_id, tasks=tasks)
     allowed = _allowed_tool_names(manifest)
     if allowed is None:
         return all_tools
@@ -931,7 +929,9 @@ def _build_session_topology_from_manifest(
     mcp_on = bool(_mcp_flags(app, manifest.driver, manifest.session_id, manifest.workspace))
     if mcp_on:
         _write_mcp_config(app, manifest.driver, manifest.session_id, manifest.workspace)
-    session_tools = _tools_for_manifest(manifest)
+    session_tools = _tools_for_manifest(
+        manifest, app.registry.tasks if app.registry is not None else None
+    )
     # Sprint 228: fold the substrate toolkit (piece F sprints 226-228)
     # into every session's tool suite alongside full_suite. The tools
     # accept an injected daemon client + registries — substrate._daemon
@@ -1030,6 +1030,7 @@ def _build_session_topology_from_manifest(
         ),
         mcp=mcp_on,
         channels=app.registry.channels if app.registry is not None else None,
+        tasks=app.registry.tasks if app.registry is not None else None,
         # Kernel K310-K311 (vocabulary v0.11 § W): each turn's language is measured before it
         # returns, and LanguageProfile / LanguageDrift land on the record. Sprint 551: the
         # manifest flag, so the kill switch reaches the next turn's topology.
@@ -1094,6 +1095,7 @@ def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[s
         worktrees=base / "wt",
         records=base / "runs",
         ctx=ctx,
+        tasks=app.registry.tasks if app.registry is not None else None,
     )
 
 
@@ -5580,28 +5582,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def _session_tasks(self, session_id: str) -> None:
         """UI sprint 105: GET /api/session/<id>/tasks — the session's bash background tasks."""
-        from substrate_boundary import TABLE as _BG
-
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
-        self._json({"tasks": [t.describe() for t in _BG.tasks_of(session_id)]})
+        self._json({"tasks": [t.describe() for t in self.app.registry.tasks.tasks_of(session_id)]})
 
     def _session_task_stop(self, session_id: str, task_id: str) -> None:
         """UI sprint 105: POST /api/session/<id>/tasks/<task_id>/stop — stop it from the app. The
         model hears about it at its next step (sprint 104), as Claude Code's agent moves on when the
         user stops a task from /tasks."""
-        from substrate_boundary import TABLE as _BG
-
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
         try:
-            task = _BG.get(session_id, task_id)
+            task = self.app.registry.tasks.get(session_id, task_id)
         except KeyError:
             self._error(404, f"unknown task {task_id!r} in session {session_id!r}")
             return
-        _BG.stop(task, "stopped from the app")
+        self.app.registry.tasks.stop(task, "stopped from the app")
         self._json(task.describe())
 
     def _session_children(self, session_id: str) -> None:

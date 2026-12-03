@@ -14,7 +14,6 @@ from types import SimpleNamespace
 import pytest
 
 from substrate_boundary import SessionRegistry  # noqa: E402
-from substrate_boundary import TABLE  # noqa: E402
 
 import server  # noqa: E402
 
@@ -34,12 +33,13 @@ def test_allow_list_with_bash_brings_the_task_tools(tmp_path: Path) -> None:
 def test_session_tools_own_tasks_by_session_id_and_quit_stops_them(
     app: server.App, tmp_path: Path, request: pytest.FixtureRequest
 ) -> None:
-    tools = server._tools_for_manifest(_manifest(tmp_path, "s_00000000000000aa", None))
-    r = tools["bash"].run(tools["bash"].args_type("sleep 30", run_in_background=True))
-    task = TABLE.get("s_00000000000000aa", r["task_id"])
-    request.addfinalizer(lambda: TABLE.stop_owner("s_00000000000000aa", "test teardown"))
-    assert tools["bash_tasks"].run(tools["bash_tasks"].args_type())[0]["task_id"] == r["task_id"]
     app.registry = SessionRegistry(base=tmp_path / "sessions")
+    tasks = app.registry.tasks
+    tools = server._tools_for_manifest(_manifest(tmp_path, "s_00000000000000aa", None), tasks)
+    r = tools["bash"].run(tools["bash"].args_type("sleep 30", run_in_background=True))
+    task = tasks.get("s_00000000000000aa", r["task_id"])
+    request.addfinalizer(lambda: tasks.stop_owner("s_00000000000000aa", "test teardown"))
+    assert tools["bash_tasks"].run(tools["bash_tasks"].args_type())[0]["task_id"] == r["task_id"]
     outcome = server._shutdown_all_sessions(app, per_session_timeout=5.0)
     assert outcome["background_stopped"] >= 1
     assert task.poll() == "stopped" and task.stopped_because == "the app quit"
