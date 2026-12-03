@@ -193,7 +193,7 @@ The window's `language_fetch_order.spec.ts` stays until the host folds the proje
 - **The command table.** One table generates the menu template, the preload's channels, the keymap's dispatch, `ShellCommand`, `reveal.ts`'s command list and the settings key list.
 - **Enums the server owns.** One `StrEnum` each for workspace shape and for encoding (with codec and label), generated into TypeScript; the translation tables go.
 - **The vocabulary's value types.** A typed proposal of kind restructure: named value types, fields referencing them, `gen_signals.py` reading structures. The twin enums become one each.
-- **The checker.** A vocabulary proposal gives the second `S8` its own id and rewrites T4 over the batch tags. The checker's rule ids and pairings, `invariants.spec.ts`'s tags and `read_trace.py`'s pairs come from the vocabulary.
+- **The checker.** A vocabulary proposal splits `S8`'s two clauses into two ids and rewrites T4 over the batch tags. The checker's rule ids and pairings, `invariants.spec.ts`'s tags and `read_trace.py`'s pairs come from the vocabulary.
 - **One name per state.** The column mode gets one enum (a rename proposal on one side); the picker groups get ids; synthetic transcript rows carry `source: "local"` and stop forging sequence numbers.
 - **Lint.** The ESLint literal ban extends to every generated set and covers `harness/`.
 - **Constants shared across languages.** One generated constants file for the clocks `test_quit_clocks_519.py` regex-reads.
