@@ -91,12 +91,13 @@ def test_isolate_write_lands_in_isolated_dir_not_caller_path(
     isolated_ws = Path(manifest.workspace)
     assert isolated_ws != caller_ws
     # The tool suite the session would bind — same shape the session
-    # topology builds. write_file's `run` takes positional args
-    # `[path, text]` and returns a status string on success; a failure
+    # topology builds. write_file's `run` takes the `WriteFile`
+    # Struct `(path, text)` and returns a status string on success; a failure
     # raises. See Tool.run signature at
     # substrate/src/substrate/topologies/tool_loop/tools.py:58.
     session_tools = server._tools_for_manifest(manifest)
-    session_tools["write_file"].run(["foo.txt", "hi"])
+    write = session_tools["write_file"]
+    write.run(write.args_type("foo.txt", "hi"))
     # The file is under the isolated workspace, NOT the caller's.
     assert (isolated_ws / "foo.txt").is_file()
     assert (isolated_ws / "foo.txt").read_text() == "hi"

@@ -52,11 +52,11 @@ def test_list_and_stop_a_sessions_task(base: str, tmp_path: Path) -> None:
     tools = server._tools_for_manifest(
         SimpleNamespace(session_id="s_00000000000105aa", workspace=str(tmp_path), tools=None)
     )
-    r = tools["bash"].run(["sleep 60", None, True])
+    r = tools["bash"].run(tools["bash"].args_type("sleep 60", run_in_background=True))
     other = server._tools_for_manifest(
         SimpleNamespace(session_id="s_00000000000105bb", workspace=str(tmp_path), tools=None)
     )
-    other["bash"].run(["sleep 60", None, True])
+    other["bash"].run(other["bash"].args_type("sleep 60", run_in_background=True))
 
     code, body = _get(f"{base}/api/session/s_00000000000105aa/tasks")
     assert code == 200
