@@ -977,7 +977,9 @@ def _build_session_topology_from_manifest(
         review.REVIEW_TOOL_NAME: review.make_review_tool(
             functools.partial(_start_review, app, manifest)
         ),
-        run_hold.RUN_TOOL_NAME: run_hold.make_run_tool(manifest.session_id),
+        run_hold.RUN_TOOL_NAME: run_hold.make_run_tool(
+            manifest.session_id, app.registry.runs if app.registry is not None else None
+        ),
     }
     # Kernel K277: the `skill` tool loads a named guide (dellm) when the user asks for it.
     model_class = _model_class(manifest.driver)
@@ -1031,6 +1033,7 @@ def _build_session_topology_from_manifest(
         mcp=mcp_on,
         channels=app.registry.channels if app.registry is not None else None,
         tasks=app.registry.tasks if app.registry is not None else None,
+        runs=app.registry.runs if app.registry is not None else None,
         # Kernel K310-K311 (vocabulary v0.11 § W): each turn's language is measured before it
         # returns, and LanguageProfile / LanguageDrift land on the record. Sprint 551: the
         # manifest flag, so the kill switch reaches the next turn's topology.
@@ -1082,7 +1085,7 @@ def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[s
     driver_for, tokens = _run_driver(app, manifest)
     base = _sessions_base()
     return build.start_build(
-        run_hold.TABLE,
+        app.registry.runs if app.registry is not None else run_hold.RunTable(),
         owner=manifest.session_id,
         run_id=f"r_{uuid.uuid4().hex[:12]}",
         repo=Path(manifest.workspace),
@@ -1107,7 +1110,7 @@ def _start_review(
     driver_for, tokens = _run_driver(app, manifest)
     base = _sessions_base()
     return review.start_review(
-        run_hold.TABLE,
+        app.registry.runs if app.registry is not None else run_hold.RunTable(),
         owner=manifest.session_id,
         run_id=f"r_{uuid.uuid4().hex[:12]}",
         repo=Path(manifest.workspace),
@@ -5628,7 +5631,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
-        self._json({"runs": run_hold.TABLE.listing(session_id)})
+        self._json({"runs": self.app.registry.runs.listing(session_id)})
 
     def _session_run_stop(self, session_id: str, run_id: str) -> None:
         """UI sprint 182: POST /api/session/<id>/runs/<run_id>/stop — the caller stops its run from
@@ -5638,11 +5641,11 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, f"unknown session {session_id!r}")
             return
         try:
-            run_hold.TABLE.stop(session_id, run_id)
+            self.app.registry.runs.stop(session_id, run_id)
         except KeyError:
             self._error(404, f"unknown run {run_id!r} in session {session_id!r}")
             return
-        self._json({"runs": run_hold.TABLE.listing(session_id)})
+        self._json({"runs": self.app.registry.runs.listing(session_id)})
 
     def _session_interrupt(self, session_id: str) -> None:
         """Sprint 217d: POST /api/session/<id>/interrupt. Cancels the running
