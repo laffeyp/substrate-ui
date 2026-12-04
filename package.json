@@ -55,7 +55,7 @@
     "eslint": "^10.11.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "jscpd": "4.3.0",
-    "jsdom": "29.1.1",
+    "jsdom": "31.0.1",
     "knip": "6.51.0",
     "pixelmatch": "^8.0.0",
     "playwright": "^1.49.0",
