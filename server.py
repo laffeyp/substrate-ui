@@ -65,6 +65,7 @@ from signals_gen import (
 )
 from substrate_boundary import api
 from substrate_boundary import bundled
+from substrate_boundary import Topology
 from substrate_boundary import session_baseline
 from substrate_boundary import (
     HANDOFF_DEFAULT,
@@ -105,6 +106,7 @@ from substrate_boundary import (
     review,
     run_hold,
 )
+from substrate_boundary import TaskTable
 from substrate_boundary import daemon_client as _substrate_daemon_client
 from substrate_boundary import DriverParamKey
 from substrate_boundary import (
@@ -141,6 +143,12 @@ class App:
 
     # The session catalog and its per-session locks; None until `install_registry`.
     registry: SessionRegistry | None = None
+    # The tables this daemon owns (cycle cause 4, design r4:577): the bash tool's background tasks
+    # and the topology runs a session holds, by session id. The session build binds each into its
+    # tools and model step, the endpoints read them, and `install_registry` registers the
+    # end-of-session callbacks that stop a session's tasks and runs in these same instances.
+    tasks: TaskTable = field(default_factory=TaskTable)
+    runs: run_hold.RunTable = field(default_factory=run_hold.RunTable)
     # Application manifests (`GET /api/applications`); empty answers `[]`, not 500.
     applications: dict[str, Any] = field(default_factory=dict)
     # run_id -> {"record_root", "thread", "started_at", "application", "await_completion"} for
@@ -186,7 +194,22 @@ class App:
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
         )
+        self.register_session_end_cleanups(self.registry)
         return self.registry
+
+    def register_session_end_cleanups(self, registry: SessionRegistry) -> None:
+        """Stop a session's background tasks and runs, in this App's tables, when the registry ends
+        or deletes it. The tools write into `self.tasks` and `self.runs`; these callbacks stop in
+        the same two instances."""
+
+        def stop_tasks(session_id: str, because: str) -> None:
+            self.tasks.stop_owner(session_id, because)
+
+        def stop_runs(session_id: str, _because: str) -> None:
+            self.runs.stop_owner(session_id)
+
+        registry.register_on_session_end(stop_tasks)
+        registry.register_on_session_end(stop_runs)
 
 
 class AppHTTPServer(ThreadingHTTPServer):
@@ -702,7 +725,7 @@ def _shutdown_all_sessions(
     # UI sprint 103: background commands do not outlive the daemon (Claude Code cleans its
     # background tasks up at exit). This runs first and the sweep below cannot undo it.
     try:
-        result["background_stopped"] = app.registry.tasks.stop_all("the app quit")
+        result["background_stopped"] = app.tasks.stop_all("the app quit")
     except Exception as exc:  # noqa: BLE001 — shutdown must not raise
         traceback.print_exception(exc)
     for manifest in list(app.registry.list_all()):
@@ -775,9 +798,7 @@ def _allowed_tool_names(manifest: Any) -> set[str] | None:
 # ── sprint 225a: application dispatch — one-shot topology launcher ──────
 
 
-def _build_code_review_from_inputs(
-    app: App, inputs: dict[str, Any], folder: Path
-) -> Callable[..., Any]:
+def _build_code_review_from_inputs(app: App, inputs: dict[str, Any], folder: Path) -> Topology:
     """`fanout_review_topology` — inputs.<role>_model per DEFAULT_ROLES
     resolve into the `responders` dict; `judge_model` into `judge`. A CLI
     role runs in the repo under review, not the run folder (sprint 115)."""
@@ -801,7 +822,7 @@ def _build_code_review_from_inputs(
 
 def _build_best_of_n_verified_from_inputs(
     app: App, inputs: dict[str, Any], folder: Path
-) -> Callable[..., Any]:
+) -> Topology:
     """`best_of_n_verified_topology` — drafter_model + verify_model both
     resolve into Responders. The verify=Check | Responder union collapses
     to Responder here; a deterministic-check variant is a future card."""
@@ -816,9 +837,7 @@ def _build_best_of_n_verified_from_inputs(
     )
 
 
-def _build_research_sweep_from_inputs(
-    app: App, inputs: dict[str, Any], folder: Path
-) -> Callable[..., Any]:
+def _build_research_sweep_from_inputs(app: App, inputs: dict[str, Any], folder: Path) -> Topology:
     """`research_sweep_topology` — three role-model kwargs; documents is a
     list of {label, text} dicts on the wire, translated here to the
     [(label, text), ...] tuple shape the topology expects."""
@@ -846,7 +865,7 @@ def _build_research_sweep_from_inputs(
 # topology kwargs (including the role-to-Responder mapping). `folder` is the
 # run's own directory, where a CLI role runs (sprint 115); the launcher makes it
 # and removes it when the run ends.
-_APP_BUILDERS: dict[str, Callable[[App, dict[str, Any], Path], Callable[..., Any]]] = {
+_APP_BUILDERS: dict[str, Callable[[App, dict[str, Any], Path], Topology]] = {
     "code_review": _build_code_review_from_inputs,
     "best_of_n_verified": _build_best_of_n_verified_from_inputs,
     "research_sweep": _build_research_sweep_from_inputs,
@@ -929,9 +948,7 @@ def _build_session_topology_from_manifest(
     mcp_on = bool(_mcp_flags(app, manifest.driver, manifest.session_id, manifest.workspace))
     if mcp_on:
         _write_mcp_config(app, manifest.driver, manifest.session_id, manifest.workspace)
-    session_tools = _tools_for_manifest(
-        manifest, app.registry.tasks if app.registry is not None else None
-    )
+    session_tools = _tools_for_manifest(manifest, app.tasks)
     # Sprint 228: fold the substrate toolkit (piece F sprints 226-228)
     # into every session's tool suite alongside full_suite. The tools
     # accept an injected daemon client + registries — substrate._daemon
@@ -977,9 +994,7 @@ def _build_session_topology_from_manifest(
         review.REVIEW_TOOL_NAME: review.make_review_tool(
             functools.partial(_start_review, app, manifest)
         ),
-        run_hold.RUN_TOOL_NAME: run_hold.make_run_tool(
-            manifest.session_id, app.registry.runs if app.registry is not None else None
-        ),
+        run_hold.RUN_TOOL_NAME: run_hold.make_run_tool(manifest.session_id, app.runs),
     }
     # Kernel K277: the `skill` tool loads a named guide (dellm) when the user asks for it.
     model_class = _model_class(manifest.driver)
@@ -1032,8 +1047,8 @@ def _build_session_topology_from_manifest(
         ),
         mcp=mcp_on,
         channels=app.registry.channels if app.registry is not None else None,
-        tasks=app.registry.tasks if app.registry is not None else None,
-        runs=app.registry.runs if app.registry is not None else None,
+        tasks=app.tasks,
+        runs=app.runs,
         # Kernel K310-K311 (vocabulary v0.11 § W): each turn's language is measured before it
         # returns, and LanguageProfile / LanguageDrift land on the record. Sprint 551: the
         # manifest flag, so the kill switch reaches the next turn's topology.
@@ -1085,7 +1100,7 @@ def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[s
     driver_for, tokens = _run_driver(app, manifest)
     base = _sessions_base()
     return build.start_build(
-        app.registry.runs if app.registry is not None else run_hold.RunTable(),
+        app.runs,
         owner=manifest.session_id,
         run_id=f"r_{uuid.uuid4().hex[:12]}",
         repo=Path(manifest.workspace),
@@ -1098,7 +1113,7 @@ def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[s
         worktrees=base / "wt",
         records=base / "runs",
         ctx=ctx,
-        tasks=app.registry.tasks if app.registry is not None else None,
+        tasks=app.tasks,
     )
 
 
@@ -1110,7 +1125,7 @@ def _start_review(
     driver_for, tokens = _run_driver(app, manifest)
     base = _sessions_base()
     return review.start_review(
-        app.registry.runs if app.registry is not None else run_hold.RunTable(),
+        app.runs,
         owner=manifest.session_id,
         run_id=f"r_{uuid.uuid4().hex[:12]}",
         repo=Path(manifest.workspace),
@@ -5588,7 +5603,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
-        self._json({"tasks": [t.describe() for t in self.app.registry.tasks.tasks_of(session_id)]})
+        self._json({"tasks": [t.describe() for t in self.app.tasks.tasks_of(session_id)]})
 
     def _session_task_stop(self, session_id: str, task_id: str) -> None:
         """UI sprint 105: POST /api/session/<id>/tasks/<task_id>/stop — stop it from the app. The
@@ -5598,11 +5613,11 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, f"unknown session {session_id!r}")
             return
         try:
-            task = self.app.registry.tasks.get(session_id, task_id)
+            task = self.app.tasks.get(session_id, task_id)
         except KeyError:
             self._error(404, f"unknown task {task_id!r} in session {session_id!r}")
             return
-        self.app.registry.tasks.stop(task, "stopped from the app")
+        self.app.tasks.stop(task, "stopped from the app")
         self._json(task.describe())
 
     def _session_children(self, session_id: str) -> None:
@@ -5631,7 +5646,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
-        self._json({"runs": self.app.registry.runs.listing(session_id)})
+        self._json({"runs": self.app.runs.listing(session_id)})
 
     def _session_run_stop(self, session_id: str, run_id: str) -> None:
         """UI sprint 182: POST /api/session/<id>/runs/<run_id>/stop — the caller stops its run from
@@ -5641,11 +5656,11 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, f"unknown session {session_id!r}")
             return
         try:
-            self.app.registry.runs.stop(session_id, run_id)
+            self.app.runs.stop(session_id, run_id)
         except KeyError:
             self._error(404, f"unknown run {run_id!r} in session {session_id!r}")
             return
-        self._json({"runs": self.app.registry.runs.listing(session_id)})
+        self._json({"runs": self.app.runs.listing(session_id)})
 
     def _session_interrupt(self, session_id: str) -> None:
         """Sprint 217d: POST /api/session/<id>/interrupt. Cancels the running

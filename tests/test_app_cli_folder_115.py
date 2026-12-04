@@ -58,7 +58,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(server, "_sessions_base", lambda: sb)
-    app.install_registry(base=sb)  # the registry owns the run table the run and the drain share
+    app.install_registry(base=sb)  # the App owns the run table the run and the drain share
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -73,10 +73,10 @@ def test_each_reviewer_runs_in_its_own_worktree(
     )
     run_ids = server._start_review(app, manifest, "feature", ["defects", "design"], "")
     deadline = time.monotonic() + 60
-    while any(app.registry.runs.running("s_rev_115", rid) for rid in run_ids):
+    while any(app.runs.running("s_rev_115", rid) for rid in run_ids):
         assert time.monotonic() < deadline, "the reviews did not end"
         time.sleep(0.05)
-    ended = {e.run_id: e for e in app.registry.runs.drain_ended("s_rev_115")}
+    ended = {e.run_id: e for e in app.runs.drain_ended("s_rev_115")}
     for rid in run_ids:
         wt = (sb / "wt" / rid).resolve()
         report = ended[rid].report
@@ -100,7 +100,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(server, "_sessions_base", lambda: sb)
-    app.install_registry(base=sb)  # the registry owns the run table the run and the drain share
+    app.install_registry(base=sb)  # the App owns the run table the run and the drain share
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -115,10 +115,10 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     card = build.card_from_form({"task": "look at a.py"}, repo)
     run_id, branch = server._start_build(app, manifest, card)
     deadline = time.monotonic() + 60
-    while app.registry.runs.running("s_build_115", run_id):
+    while app.runs.running("s_build_115", run_id):
         assert time.monotonic() < deadline, "the build did not end"
         time.sleep(0.05)
-    (ended,) = app.registry.runs.drain_ended("s_build_115")
+    (ended,) = app.runs.drain_ended("s_build_115")
     wt = (sb / "wt" / run_id).resolve()
     assert ended.outcome.value == "done" and ended.report.branch == branch
     assert Path(ended.report.reply.strip()).resolve() == wt  # the stand-in printed its cwd

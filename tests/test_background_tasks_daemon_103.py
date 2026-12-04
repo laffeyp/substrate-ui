@@ -34,7 +34,8 @@ def test_session_tools_own_tasks_by_session_id_and_quit_stops_them(
     app: server.App, tmp_path: Path, request: pytest.FixtureRequest
 ) -> None:
     app.registry = SessionRegistry(base=tmp_path / "sessions")
-    tasks = app.registry.tasks
+    app.register_session_end_cleanups(app.registry)
+    tasks = app.tasks
     tools = server._tools_for_manifest(_manifest(tmp_path, "s_00000000000000aa", None), tasks)
     r = tools["bash"].run(tools["bash"].args_type("sleep 30", run_in_background=True))
     task = tasks.get("s_00000000000000aa", r["task_id"])
