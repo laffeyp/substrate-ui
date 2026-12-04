@@ -9,7 +9,7 @@
 # command as found on the machine, in no environment of pre-commit's own.
 #
 # pass_filenames is false for the whole-project commands (tsc, the vocabulary parity check, ESLint over
-# web/, gen_kinds --check and the status-literal gate, which name their own inputs). ruff takes the
+# web/ and harness/, gen_kinds --check and the status-literal gate, which name their own inputs). ruff takes the
 # staged Python file names; --force-exclude makes it honour ruff.toml's extend-exclude (_deprecated,
 # process) for files named on the command line, as it does for a directory walk.
 minimum_pre_commit_version: '4.7.0'
@@ -41,8 +41,23 @@ repos:
         pass_filenames: false
       - id: eslint
         name: eslint
-        description: eslint (web/)
+        description: eslint (web/ and harness/)
         entry: npm run --silent lint
+        language: unsupported
+        pass_filenames: false
+      # Sprint 613: an `eslint-disable`, `eslint-disable-line` or `eslint-disable-next-line` comment names
+      # why the rule does not apply there: two or more `-` then text, on the same line (ESLint's comment
+      # descriptions, https://eslint.org/docs/latest/use/configure/rules). The bulk suppressions file is the
+      # one place a finding is silenced without a written reason. The TypeScript side of the kernel's
+      # `noqa: BLE001` rationale gate. harness/fixtures/ holds test inputs read as given.
+      - id: eslint-directive-reasons
+        name: eslint-directive-reasons
+        description: every eslint-disable comment states its reason after --
+        entry: >-
+          bash -c 'bad=$(grep -rnE --include="*.ts" --include="*.tsx" --include="*.mts" --include="*.js" --include="*.mjs" --include="*.cjs"
+          --exclude-dir=node_modules --exclude-dir=dist "(//|/[*])[[:space:]]*eslint-disable" web harness electron
+          | grep -vE "^(harness/fixtures/|web/dist/)" | grep -vE "[[:space:]]-{2,}[[:space:]]+[^[:space:]]");
+          if [ -n "$bad" ]; then printf "%s\n" "$bad"; echo "eslint-directive-reasons: the comments above carry no reason; add -- <why the rule does not apply here>" >&2; exit 1; fi'
         language: unsupported
         pass_filenames: false
       - id: ruff-check

@@ -26,8 +26,8 @@ if ! command -v uvx >/dev/null 2>&1; then
   exit 1
 fi
 
-# The ten hooks are listed in .pre-commit-config.yaml: typecheck, signals, status-literals, eslint,
-# ruff-check, ruff-format, gen-kinds, complexity-python, ShellCheck and gitleaks. The status-literal gate (lens audit F292) is one script kept in
+# The eleven hooks are listed in .pre-commit-config.yaml: typecheck, signals, status-literals, eslint,
+# eslint-directive-reasons, ruff-check, ruff-format, gen-kinds, complexity-python, ShellCheck and gitleaks. The status-literal gate (lens audit F292) is one script kept in
 # the kernel repo, so a UI-only commit still runs it.
 echo "[pre-commit] running .pre-commit-config.yaml..." >&2
 if ! uvx pre-commit@4.7.0 run; then

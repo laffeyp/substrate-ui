@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && tsc -p harness && rm -rf dist-main && tsc -p electron && uv run --project ../substrate mypy server.py && npm run lint && vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint web/",
+    "lint": "eslint web/ harness/",
     "smoke:vm": "npx tsx harness/vm_smoke.ts",
     "pixel:capture": "npx tsx harness/pixel/capture.ts",
     "pixel:diff": "npx tsx harness/pixel/diff.ts",
@@ -43,11 +43,13 @@
     "electron": "^44.4.5",
     "electron-builder": "^26.15.3",
     "eslint": "^10.11.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "jsdom": "29.1.1",
     "pixelmatch": "^8.0.0",
     "playwright": "^1.49.0",
     "tsx": "^4.23.12",
     "typescript": "^5",
+    "typescript-eslint": "8.70.1",
     "vite": "^5"
   },
   "dependencies": {

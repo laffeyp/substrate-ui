@@ -11,8 +11,23 @@
 // Kept narrow on purpose. Not turning on `@typescript-eslint/recommended`
 // yet; that pulls in a wave of style rules that fight the existing
 // codebase. This config lands two rules that catch real bugs.
+//
+// Sprint 611: typescript-eslint's `recommended-type-checked` and the React hooks plugin's
+// `rules-of-hooks` and `exhaustive-deps` are on for web/**. The type-aware rules read the
+// TypeScript program through `parserOptions.projectService` (typescript-eslint.io/getting-started/typed-linting);
+// the reports that stood on the day this landed are the baseline in eslint-suppressions.json.
 
 import tsParser from "@typescript-eslint/parser";
+import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
+
+const webFiles = ["web/**/*.ts", "web/**/*.tsx"];
+// Sprint 612: the gates under harness/ take `id-length`, `complexity` and `recommended-type-checked`
+// (a gate is code, and the observer is held to the bar of the observed). Not the hooks rules: harness/
+// holds no React component (no .tsx, no import of react). Not the envelope-kind ban: no gate imports
+// EnvelopeKind, and the gates compare against the raw wire strings (128 literal uses in 58 files).
+const harnessFiles = ["harness/**/*.ts"];
+const checkedFiles = [...webFiles, ...harnessFiles];
 
 // Sprint 096: the banned literals are every generated envelope kind, read from the generated
 // file, so the list can no longer drift from the kernel (it used to be a third hand copy).
@@ -23,13 +38,15 @@ const restrictedKindLiterals = [
 ].map((m) => m[1].replace(/[.]/g, "\\."));
 
 export default [
+  // Sprint 611: the shared config is an array of config objects with no `files`; each is scoped to web/ and harness/.
+  ...tseslint.configs.recommendedTypeChecked.map((config) => ({ ...config, files: checkedFiles })),
   {
     // Sprint 330: the React areas (.tsx) are linted too; before, the glob read .ts only, so neither
     // rule had checked a component.
-    files: ["web/**/*.ts", "web/**/*.tsx"],
+    files: checkedFiles,
     languageOptions: {
       parser: tsParser,
-      parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
+      parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true }, projectService: true, tsconfigRootDir: import.meta.dirname },
       globals: { window: "readonly", document: "readonly", console: "readonly", performance: "readonly", setTimeout: "readonly", clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly", requestAnimationFrame: "readonly", fetch: "readonly", URL: "readonly", URLSearchParams: "readonly", MutationObserver: "readonly", AbortController: "readonly", EventSource: "readonly", HTMLElement: "readonly", HTMLInputElement: "readonly", HTMLDivElement: "readonly", ParentNode: "readonly" },
     },
     rules: {
@@ -46,6 +63,17 @@ export default [
       // fails `npm run lint`. A fixed function leaves an unused suppression, which also fails
       // lint until `eslint web/ --prune-suppressions` removes it.
       complexity: ["error", 10],
+    },
+  },
+  {
+    // web/ only (sprints 096, 611, 612): the envelope-kind ban and the hooks rules.
+    files: webFiles,
+    plugins: { "react-hooks": reactHooks },
+    rules: {
+      // Sprint 611: only the two fundamental hooks rules, not the plugin's `recommended` preset, which in
+      // 7.x also turns on the React Compiler diagnostics (react.dev/reference/eslint-plugin-react-hooks).
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
       "no-restricted-syntax": [
         "error",
         {
@@ -56,6 +84,7 @@ export default [
     },
   },
   {
-    ignores: ["node_modules/**", "web/dist/**", "_deprecated/**", "harness/**", "app/**"],
+    // harness/fixtures/ holds test inputs the gates read as given, not source (sprint 612).
+    ignores: ["node_modules/**", "web/dist/**", "_deprecated/**", "harness/fixtures/**", "app/**"],
   },
 ];

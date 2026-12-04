@@ -57,7 +57,7 @@ const SEARCH = "this.items.push(item);";
 const REPLACE = "this.items.push({ ...item });";
 const HAND = "// cart: the items and their total\n// kept by hand\n";
 
-async function call(win: Page, method: string, url: string, body?: unknown): Promise<{ status: number; data: any }> { // eslint-disable-line @typescript-eslint/no-explicit-any
+async function call(win: Page, method: string, url: string, body?: unknown): Promise<{ status: number; data: any }> { // eslint-disable-line @typescript-eslint/no-explicit-any -- data is the parsed JSON body of several endpoints (session, file read, file write), each with different fields; callers read the field they need and coerce it with String() or an `as` cast
   return win.evaluate(async ([m, u, b]) => {
     const r = await fetch(u as string, { method: m as string, headers: { "Content-Type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) });
     return { status: r.status, data: await r.json().catch(() => null) };
@@ -83,7 +83,7 @@ async function drawn(win: Page): Promise<Drawn> {
   })()`);
 }
 
-interface Env { seq: number; kind: string; payload: Record<string, any> } // eslint-disable-line @typescript-eslint/no-explicit-any
+interface Env { seq: number; kind: string; payload: Record<string, any> } // eslint-disable-line @typescript-eslint/no-explicit-any -- payload shape differs per envelope kind (ToolCall args, ToolResult ok and output, FileWritten path); each read below coerces with String() or Number()
 
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;

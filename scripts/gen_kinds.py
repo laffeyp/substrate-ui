@@ -114,7 +114,7 @@ def render(kinds: set[str]) -> str:
         "// Do not edit. Regenerate: uv run --project ../substrate python scripts/gen_kinds.py",
         "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
         "",
-        "/* eslint-disable no-restricted-syntax */",
+        "/* eslint-disable no-restricted-syntax -- this file defines the kind strings the rule bans; EnvelopeKind.* cannot name itself */",
         "export const EnvelopeKind = {",
         *[f'  {key(k)}: "{k}",' for k in keys],
         "} as const;",
