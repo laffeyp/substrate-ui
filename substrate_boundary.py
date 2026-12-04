@@ -109,7 +109,7 @@ from substrate.topologies.session.registry import (
 )
 from substrate.topologies.tool_loop import INJECTED_EVENT_KINDS, tool_loop_topology
 from substrate.topologies.tool_loop.background import TaskStatus, TaskTable
-from substrate.topologies.tool_loop.delegate import (
+from substrate.topologies.session.delegate import (
     SESSION_ENDED_MID_DELEGATE,
     make_delegate,
     prefix_context_slice,
