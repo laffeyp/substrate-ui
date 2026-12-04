@@ -22,6 +22,7 @@ import asyncio
 import threading
 import time
 from collections.abc import AsyncIterator
+from enum import StrEnum
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,15 @@ from _serving import call, serving  # noqa: E402
 from msgspec import Struct
 from substrate_boundary import api  # noqa: E402
 from substrate_boundary import PRODUCER_CANCELLED, PRODUCER_STARTED  # noqa: E402
-from substrate_boundary import SessionRegistry  # noqa: E402
+from substrate_boundary import (  # noqa: E402
+    Initial,
+    Producer,
+    ProducerCancelled,
+    SessionRegistry,
+    Topology,
+    Trigger,
+    UserMessage,
+)
 
 import server  # noqa: E402
 
@@ -53,55 +62,48 @@ def _interruptible_topology() -> object:
         reason = inp.get("reason", "unknown") if hasattr(inp, "get") else "unknown"
         yield Park(awaiting="UserMessage", turn_index=0, reason=reason)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "model",
-            schemas=[SlowReply],
-            schema_version=1,
-            factory=lambda: _slow_model,
-            deterministic=True,
-        )
-        b.producer_kind(
-            "park",
-            schemas=[Park],
-            schema_version=1,
-            factory=lambda: _park,
-            deterministic=True,
-        )
-        b.trigger(
-            "park-on-interrupt",
-            subscription=api.Subscription(kinds=frozenset({PRODUCER_CANCELLED})),
-            predicate=lambda ctx: True,
-            starts="park",
-            input_builder=lambda ctx: {"reason": "interrupt"},
-            policy=api.PerEvent(),
-        )
-        b.trigger(
-            "resume-on-user",
-            subscription=api.Subscription(kinds=frozenset({"UserMessage"})),
-            predicate=lambda ctx: True,
-            starts="model",
-            input_builder=lambda ctx: {},
-            policy=api.PerEvent(),
-        )
-        b.initial("model", input={})
-        b.termination(
-            api.any_of(
-                api.pause_await_input(
-                    when=lambda tctx: tctx.event is not None and tctx.event.kind == "Park",
-                    resume_condition="UserMessage",
-                ),
-                api.quiescence(),
-            )
-        )
+    class Kind(StrEnum):
+        MODEL = "model"
+        PARK = "park"
+        PARK_ON_INTERRUPT = "park-on-interrupt"
+        RESUME_ON_USER = "resume-on-user"
 
-    return topo
+    model = Producer(_slow_model, (SlowReply,), deterministic=True, name=Kind.MODEL)
+    park = Producer(_park, (Park,), deterministic=True, name=Kind.PARK)
+    return Topology(
+        producers=(model, park),
+        triggers=(
+            Trigger(
+                on=ProducerCancelled,
+                start=park,
+                input=lambda ctx: {"reason": "interrupt"},
+                policy=api.PerEvent(),
+                name=Kind.PARK_ON_INTERRUPT,
+            ),
+            Trigger(
+                on=UserMessage,
+                start=model,
+                input=lambda ctx: {},
+                policy=api.PerEvent(),
+                name=Kind.RESUME_ON_USER,
+            ),
+        ),
+        initial=(Initial(model, {}),),
+        termination=api.any_of(
+            api.pause_await_input(
+                when=lambda tctx: tctx.event is not None and tctx.event.kind == "Park",
+                resume_condition="UserMessage",
+            ),
+            api.quiescence(),
+        ),
+        external=(ProducerCancelled, UserMessage),
+    )
 
 
 def _test_factory(manifest: object, first_turn_user_message: object = None) -> object:
     # This is a raw test topology; its `session_open`/`resume-on-user`/`park-on-interrupt`
     # producers are enough to exercise the interrupt seam. First-turn UserMessage is
-    # unused because `_interruptible_topology` already declares `b.initial("model")` —
+    # unused because `_interruptible_topology` already declares `Initial(model, {})` —
     # the model producer opens directly and awaits inside `_slow_model`. Fine for the
     # interrupt-endpoint test; the daemon path (session_topology proper) uses the arg.
     del first_turn_user_message

@@ -16,7 +16,7 @@ import json
 import os
 import sys
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -31,12 +31,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from substrate_boundary import api
 from substrate_boundary import (
     FinalAnswer,
+    Initial,
     ModelReply,
     Park,
+    Producer,
     Returned,
     SessionWarning,
     ToolCall,
     ToolResult,
+    Topology,
     UserMessage,
 )
 from substrate_boundary import SessionRegistry
@@ -102,24 +105,19 @@ def _new() -> list[Any]:
     ]
 
 
-def _topology(events: list[Any]) -> Callable[[api.TopologyBuilder], None]:
-    schemas = list({type(e).__name__: type(e) for e in events}.values())
+def _topology(events: list[Any]) -> Topology:
+    schemas = tuple({type(e).__name__: type(e) for e in events}.values())
 
-    def factory() -> Callable[[Any], AsyncIterator[Any]]:
-        async def body(_inp: Any) -> AsyncIterator[Any]:
-            for e in events:
-                yield e
+    async def fixture(_inp: Any) -> AsyncIterator[Any]:
+        for e in events:
+            yield e
 
-        return body
-
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "fixture", schemas=schemas, schema_version=1, factory=factory, deterministic=True
-        )
-        b.initial("fixture", input={})
-        b.termination(api.all_completed())
-
-    return topo
+    producer = Producer(fixture, schemas, deterministic=True)
+    return Topology(
+        producers=(producer,),
+        initial=(Initial(producer, {}),),
+        termination=api.all_completed(),
+    )
 
 
 def main() -> None:
