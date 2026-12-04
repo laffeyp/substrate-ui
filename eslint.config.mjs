@@ -85,6 +85,8 @@ export default [
   },
   {
     // harness/fixtures/ holds test inputs the gates read as given, not source (sprint 612).
-    ignores: ["node_modules/**", "web/dist/**", "_deprecated/**", "harness/fixtures/**", "app/**"],
+    // harness/shakeout/.scratch/ holds the files the gates write while they run (the editor gates write .ts
+    // files there); git ignores it, and a lint run during a gate run must not read them.
+    ignores: ["node_modules/**", "web/dist/**", "_deprecated/**", "harness/fixtures/**", "harness/shakeout/.scratch/**", "app/**"],
   },
 ];

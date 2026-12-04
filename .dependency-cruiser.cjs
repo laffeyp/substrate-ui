@@ -25,7 +25,7 @@ module.exports = {
     // Edges into node_modules are kept in the graph but not followed: the cycle check is over this repository.
     doNotFollow: { path: "node_modules" },
     // harness/fixtures/ holds test inputs the gates read as given; web/dist and dist-main are build output.
-    exclude: { path: "^(harness/fixtures|web/dist|dist-main)/" },
+    exclude: { path: "^(harness/fixtures|harness/shakeout/\\.scratch|web/dist|dist-main)/" }, // .scratch: files the gates write while running
     // Resolve imports the way the compiler does (moduleResolution Bundler in tsconfig.json; harness/ extends it).
     tsConfig: { fileName: "tsconfig.json" },
     // options-reference, tsPreCompilationDeps: false (the default) drops an import the compiler erases, such as

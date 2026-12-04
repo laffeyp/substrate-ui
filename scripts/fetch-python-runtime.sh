@@ -209,7 +209,7 @@ SIZE="$(du -sh "$OUT" | awk '{print $1}')"
 COUNT="$(find "$OUT" -type f | wc -l | tr -d ' ')"
 echo "[fetch-python-runtime] ready — $SIZE, $COUNT files at $OUT"
 "$PY" -c "import substrate, msgspec, rich, click, pygments; import ulid; from markdown_it import MarkdownIt; import rfc8785; print('imports ok:', substrate.__file__)"
-"$PY" -c "from substrate.topologies.session.token_count import count_tokens; n = count_tokens('hello world'); assert n == 2, n; print('token count ok: hello world =', n)"
+"$PY" -c "from substrate.language.token_count import count_tokens; n = count_tokens('hello world'); assert n == 2, n; print('token count ok: hello world =', n)"
 
 # 8. Reachable-import gate. Every adapter module in the bundled runtime
 #    must import cleanly against the bundled site-packages — this is the

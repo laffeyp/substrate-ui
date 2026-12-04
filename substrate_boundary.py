@@ -51,14 +51,15 @@ from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, Vie
 from substrate.kernel.errors import RecordGapError
 from substrate.lifecycle import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
-from substrate.topologies import bundled, session as session_pkg, session_registry
+from substrate.topologies import bundled, session as session_pkg
 from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
 from substrate.topologies.applications.fanout_review import fanout_review_topology
 from substrate.topologies.applications.pair_coding_composite import pair_coding_application
 from substrate.topologies.applications.registry import load_manifests, spec_to_wire
 from substrate.topologies.applications.research_sweep import research_sweep_topology
 from substrate.topologies.code_review import DEFAULT_ROLES
-from substrate.topologies.runs.run import RunSpec
+from substrate.topologies.session.run import RunSpec
+from substrate.topologies.session import registry as session_registry
 from substrate.topologies.session import (
     FileWritten,
     FinalAnswer,
@@ -100,7 +101,7 @@ from substrate.topologies.session.vocabulary import (
     TURN_END_KINDS,
     TonePosition,
 )
-from substrate.topologies.session_registry import (
+from substrate.topologies.session.registry import (
     PENDING_INTERRUPT,
     SessionBusy,
     _record_state,
@@ -108,7 +109,7 @@ from substrate.topologies.session_registry import (
 )
 from substrate.topologies.tool_loop import INJECTED_EVENT_KINDS, tool_loop_topology
 from substrate.topologies.tool_loop.background import TaskStatus, TaskTable
-from substrate.topologies.tool_loop.delegate import (
+from substrate.topologies.session.delegate import (
     SESSION_ENDED_MID_DELEGATE,
     make_delegate,
     prefix_context_slice,
