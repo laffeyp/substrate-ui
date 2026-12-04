@@ -1,0 +1,264 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""scripts/check_complexity.py (sprint 610; tests sprint 620): each verdict of the complexity gate on
+fixture data. Ruff's JSON is a fixture in the test, never a run of ruff: `run_ruff` is replaced, or
+(for its own two branches) `subprocess.run` is replaced by a fake that returns canned output."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+SPEC = importlib.util.spec_from_file_location(
+    "check_complexity",
+    Path(__file__).resolve().parent.parent / "scripts" / "check_complexity.py",
+)
+assert SPEC and SPEC.loader
+cc = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(cc)
+
+
+def _finding(path: Path, name: str, complexity: int, row: int, code: str = "C901") -> dict:
+    return {
+        "code": code,
+        "filename": str(path),
+        "message": f"`{name}` is too complex ({complexity} > 10)",
+        "location": {"row": row, "column": 5},
+    }
+
+
+@pytest.fixture
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A repository root of its own: the script's ROOT and BASELINE point into tmp_path."""
+    (tmp_path / "scripts").mkdir()
+    monkeypatch.setattr(cc, "ROOT", tmp_path)
+    monkeypatch.setattr(cc, "BASELINE", tmp_path / "scripts" / "complexity_baseline.json")
+    return tmp_path
+
+
+def _module(repo: Path) -> Path:
+    """a.py: `big` at line 2, `Box.method` at line 6, `outer.inner` at line 14."""
+    path = repo / "a.py"
+    path.write_text(
+        "import os\n"  # 1
+        "def big():\n"  # 2
+        "    return os\n"  # 3
+        "\n"  # 4
+        "class Box:\n"  # 5
+        "    def method(self):\n"  # 6
+        "        return 1\n"  # 7
+        "\n"  # 8
+        "    class Nested:\n"  # 9
+        "        async def far(self):\n"  # 10
+        "            return 2\n"  # 11
+        "\n"  # 12
+        "def outer():\n"  # 13
+        "    def inner():\n"  # 14
+        "        return 3\n"  # 15
+        "    return inner\n",  # 16
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_qualified_names_gives_class_method_nested_and_inner(repo: Path) -> None:
+    names = cc.qualified_names(_module(repo))
+    assert names == {
+        2: "big",
+        6: "Box.method",
+        10: "Box.Nested.far",
+        13: "outer",
+        14: "outer.inner",
+    }
+
+
+def test_a_function_over_the_limit_and_not_in_the_baseline_fails() -> None:
+    found = {("a.py", "big"): (12, 2)}
+    assert cc.failures(found, {}) == ["a.py:2 big complexity 12 (not in baseline)"]
+
+
+def test_a_baselined_function_whose_complexity_rose_fails() -> None:
+    found = {("a.py", "big"): (14, 2)}
+    assert cc.failures(found, {("a.py", "big"): 12}) == ["a.py:2 big complexity 14 (baseline 12)"]
+
+
+def test_a_baselined_function_at_or_below_its_number_passes() -> None:
+    baseline = {("a.py", "big"): 12, ("a.py", "other"): 15}
+    found = {("a.py", "big"): (12, 2), ("a.py", "other"): (11, 30)}  # equal, and simpler
+    assert cc.failures(found, baseline) == []
+
+
+def test_a_stale_entry_fails_with_line_zero() -> None:
+    """The function is gone, or is now at or under the limit so ruff no longer reports it."""
+    out = cc.failures({}, {("a.py", "gone"): 13})
+    assert out == ["a.py:0 gone complexity 13 (stale)"]
+
+
+def test_failures_come_out_sorted_by_path_then_name_findings_before_stale() -> None:
+    found = {("b.py", "z"): (11, 1), ("a.py", "y"): (11, 2)}
+    out = cc.failures(found, {("c.py", "w"): 10})
+    assert [line.split(" ")[0] for line in out] == ["a.py:2", "b.py:1", "c.py:0"]
+
+
+def test_pruned_drops_stale_lowers_and_never_adds_or_raises() -> None:
+    baseline = {
+        ("a.py", "kept"): 12,
+        ("a.py", "simpler"): 15,
+        ("a.py", "gone"): 11,
+        ("a.py", "rose"): 11,
+    }
+    found = {
+        ("a.py", "kept"): (12, 1),
+        ("a.py", "simpler"): (13, 2),
+        ("a.py", "rose"): (20, 3),
+        ("a.py", "new"): (30, 4),
+    }
+    assert cc.pruned(found, baseline) == {
+        ("a.py", "kept"): 12,
+        ("a.py", "simpler"): 13,
+        ("a.py", "rose"): 11,
+    }
+
+
+def test_load_baseline_is_empty_without_a_file_and_round_trips_write(repo: Path) -> None:
+    assert cc.load_baseline() == {}
+    entries = {("b.py", "f"): 12, ("a.py", "g"): 11}
+    cc.write_baseline(entries)
+    assert cc.load_baseline() == entries
+    document = json.loads(cc.BASELINE.read_text(encoding="utf-8"))
+    assert document["limit"] == 10
+    assert [e["path"] for e in document["functions"]] == ["a.py", "b.py"]  # sorted
+    assert cc.BASELINE.read_text(encoding="utf-8").endswith("}\n")
+
+
+def test_current_findings_names_by_line_and_skips_other_codes(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _module(repo)
+    monkeypatch.setattr(
+        cc,
+        "run_ruff",
+        lambda: [
+            _finding(path, "method", 12, 6),  # ruff's own short name, replaced by the qualified one
+            _finding(path, "inner", 11, 14),
+            _finding(path, "unknown", 13, 99),  # no def at that line: ruff's name is kept
+            _finding(path, "big", 40, 2, code="E501"),  # not C901: skipped
+        ],
+    )
+    assert cc.current_findings() == {
+        ("a.py", "Box.method"): (12, 6),
+        ("a.py", "outer.inner"): (11, 14),
+        ("a.py", "unknown"): (13, 99),
+    }
+
+
+def test_an_unrecognised_c901_message_exits_naming_it(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _module(repo)
+    bad = _finding(path, "big", 12, 2)
+    bad["message"] = "too complicated"
+    monkeypatch.setattr(cc, "run_ruff", lambda: [bad])
+    with pytest.raises(SystemExit) as raised:
+        cc.current_findings()
+    assert "unrecognised C901 message: 'too complicated'" in str(raised.value)
+
+
+def _fake_run(returncode: int, stdout: str, stderr: str = "") -> object:
+    def run(command: list[str], **kwargs: object) -> SimpleNamespace:
+        run.command = command  # type: ignore[attr-defined]
+        run.kwargs = kwargs  # type: ignore[attr-defined]
+        return SimpleNamespace(returncode=returncode, stdout=stdout, stderr=stderr)
+
+    return run
+
+
+def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / "scripts" / "b_tool.py").write_text("", encoding="utf-8")
+    (repo / "scripts" / "a_tool.py").write_text("", encoding="utf-8")
+    fake = _fake_run(0, '[{"code": "C901"}]')
+    monkeypatch.setattr(subprocess, "run", fake)
+    assert cc.run_ruff() == [{"code": "C901"}]
+    command = fake.command  # type: ignore[attr-defined]
+    assert command[command.index("--select") + 1] == "C901"
+    assert command[command.index("--config") + 1] == "lint.mccabe.max-complexity = 10"
+    assert "--exit-zero" in command
+    files = command[command.index("--force-exclude") + 2 :]
+    assert files == [*cc.MODULES, "scripts/a_tool.py", "scripts/b_tool.py"]
+    assert fake.kwargs["cwd"] == repo  # type: ignore[attr-defined]
+
+
+def test_run_ruff_exits_when_ruff_itself_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(subprocess, "run", _fake_run(2, "", "boom\n"))
+    with pytest.raises(SystemExit) as raised:
+        cc.run_ruff()
+    assert str(raised.value) == "check_complexity: ruff exited 2: boom"
+
+
+def _ruff_reports(
+    monkeypatch: pytest.MonkeyPatch, repo: Path, rows: list[tuple[str, int, int]]
+) -> None:
+    path = repo / "a.py"
+    monkeypatch.setattr(
+        cc, "run_ruff", lambda: [_finding(path, name, n, row) for name, n, row in rows]
+    )
+
+
+def test_main_exits_0_when_findings_match_the_baseline(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _module(repo)
+    cc.write_baseline({("a.py", "big"): 12})
+    _ruff_reports(monkeypatch, repo, [("big", 12, 2)])
+    assert cc.main([]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_main_exits_1_and_prints_each_failure(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _module(repo)
+    cc.write_baseline({("a.py", "big"): 12, ("a.py", "gone"): 11})
+    _ruff_reports(monkeypatch, repo, [("big", 13, 2), ("method", 11, 6)])
+    assert cc.main([]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "a.py:6 Box.method complexity 11 (not in baseline)",  # keys sort: "Box" before "big"
+        "a.py:2 big complexity 13 (baseline 12)",
+        "a.py:0 gone complexity 11 (stale)",
+    ]
+
+
+def test_main_without_prune_never_writes(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _module(repo)
+    _ruff_reports(monkeypatch, repo, [("big", 12, 2)])
+    assert cc.main([]) == 1  # not in baseline, and no baseline file
+    assert not cc.BASELINE.exists()
+
+
+def test_main_prune_writes_the_first_baseline_from_every_finding(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _module(repo)
+    _ruff_reports(monkeypatch, repo, [("big", 12, 2), ("method", 14, 6)])
+    assert cc.main(["--prune"]) == 0
+    assert "check_complexity: wrote scripts/complexity_baseline.json" in capsys.readouterr().out
+    assert cc.load_baseline() == {("a.py", "big"): 12, ("a.py", "Box.method"): 14}
+
+
+def test_main_prune_lowers_and_drops_but_does_not_add_or_raise(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _module(repo)
+    cc.write_baseline({("a.py", "big"): 15, ("a.py", "gone"): 11})
+    _ruff_reports(monkeypatch, repo, [("big", 12, 2), ("method", 14, 6)])
+    assert cc.main(["--prune"]) == 1  # Box.method is over the limit and still not in the baseline
+    out = capsys.readouterr().out
+    assert "a.py:6 Box.method complexity 14 (not in baseline)" in out
+    assert cc.load_baseline() == {("a.py", "big"): 12}

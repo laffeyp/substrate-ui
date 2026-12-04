@@ -114,13 +114,15 @@ jobs:
       - name: The pre-commit list (every hook, whole tree)
         working-directory: substrate-ui
         run: uvx pre-commit@4.7.0 run --all-files
-      - name: Build (tsc, eslint, vite)
-        working-directory: substrate-ui
-        run: npm run build
+      # Sprint 621: the three measuring steps below (jscpd, client-spec coverage, LCOV diff-cover) come
+      # before the build. A step runs only while every earlier step succeeded (the default `success()`
+      # status check, docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions:
+      # "A default status check of `success()` is applied unless you include one of these functions"), so
+      # with the build ahead of them a failing build (today: mypy on server.py) kept all three from running.
       # Sprint 619: jscpd (pinned 4.3.0 in package.json) finds copied blocks in web/, electron/, harness/,
       # the top-level Python modules and scripts/ (.jscpd.json). It exits non-zero when the share of
-      # duplicated lines is above `threshold` (8.95, the figure on 2026-12-03). It runs after the build,
-      # whose output (web/dist/, dist-main/) the config ignores.
+      # duplicated lines is above `threshold` (8.95, the figure on 2026-12-03). The build's output
+      # (web/dist/, dist-main/) is ignored by the config, so it does not matter that it runs first.
       - name: Duplicate code (jscpd)
         working-directory: substrate-ui
         run: npm run dup
@@ -138,6 +140,9 @@ jobs:
       - name: Coverage of changed lines (diff-cover, LCOV)
         working-directory: substrate-ui
         run: uvx diff-cover@12.0.0 coverage/lcov.info --compare-branch=origin/main --fail-under=90
+      - name: Build (tsc, eslint, vite)
+        working-directory: substrate-ui
+        run: npm run build
 
   secrets:
     name: secrets (gitleaks over the full history)
