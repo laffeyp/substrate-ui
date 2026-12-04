@@ -7,12 +7,16 @@ continuation (stage2) to a terminal — the same record, the same dense seq sequ
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
 from substrate_boundary import (
+    Initial,
     PerEvent,
-    Subscription,
+    Producer,
+    Topology,
+    Trigger,
     any_of,
     pause_await_input,
     quiescence,
@@ -47,23 +51,33 @@ def _paused_when(ctx: Any) -> bool:
     return ctx.counts("Stage1Done") >= 1 and ctx.counts("ApprovalGranted") == 0
 
 
-def resumable_topology(b: Any) -> None:
-    b.producer_kind("stage1", schemas=[Stage1Done], schema_version=1, start=_stage1)
-    b.producer_kind("stage2", schemas=[Stage2Done], schema_version=1, start=_stage2)
-    b.initial("stage1")
-    b.trigger(
-        "on-approval",
-        subscription=Subscription(kinds=frozenset({"ApprovalGranted"})),
-        predicate=lambda ctx: bool(ctx.event.payload.get("approved")),
-        starts="stage2",
-        input_builder=lambda ctx: {"value": 1},
+class _DemoVocab(StrEnum):
+    """The resume Trigger's id, pinned to the name the records carry."""
+
+    T_ON_APPROVAL = "on-approval"
+
+
+def resumable_topology() -> Topology:
+    stage1: Producer[Any, Any] = Producer(_stage1, (Stage1Done,))
+    stage2: Producer[Any, Any] = Producer(_stage2, (Stage2Done,))
+    on_approval: Trigger[ApprovalGranted, Any] = Trigger(
+        on=ApprovalGranted,
+        start=stage2,
+        when=lambda c: bool(c.event.approved),
+        input=lambda c: {"value": 1},
+        name=_DemoVocab.T_ON_APPROVAL,
         policy=PerEvent(),
     )
-    b.termination(
-        any_of(
+    return Topology(
+        producers=(stage1, stage2),
+        triggers=(on_approval,),
+        initial=(Initial(stage1, None),),
+        termination=any_of(
             pause_await_input(_paused_when, resume_condition="ApprovalGranted"),
             quiescence(),
-        )
+        ),
+        # ApprovalGranted arrives from outside (the resume event), so no Producer emits it.
+        external=(ApprovalGranted,),
     )
 
 
