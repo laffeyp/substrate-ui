@@ -10,14 +10,18 @@ Per-clone (git tracks the setting in `.git/config`, not in the tree).
 
 ## What runs
 
-`pre-commit`, in order:
+`pre-commit` runs `uvx pre-commit@4.7.0 run` on the staged files. The list of checks lives in `.pre-commit-config.yaml` (seven `repo: local` hooks, run in this order):
 
-1. `npm run typecheck` (`tsc --noEmit`).
-2. `npm run signals` — every `emit(...)` names a tag in `web/vm/signals/versions/0.1.json`.
-3. `../substrate/scripts/check_status_literals.sh` on `*.py`, `scripts/`, `web/` — fails on a status compared against a bare string literal.
+1. `typecheck` — `npm run typecheck` (`tsc --noEmit`).
+2. `signals` — `npm run signals`: every `emit(...)` names a tag in `web/vm/signals/versions/current.json`.
+3. `status-literals` — `../substrate/scripts/check_status_literals.sh` on `*.py`, `scripts/`, `web/`: fails on a status compared against a bare string literal, and fails naming the script when the kernel checkout is missing.
+4. `eslint` — `npm run lint` (`eslint web/`).
+5. `ruff-check` — `uv run --project ../substrate ruff check` on the staged Python files.
+6. `ruff-format` — `uv run --project ../substrate ruff format --check` on the staged Python files.
+7. `gen-kinds` — `uv run --project ../substrate python scripts/gen_kinds.py --check`: the generated kernel names are current.
 
-Any step fails, the commit aborts.
+Any hook fails, the commit aborts. The same list on the whole tree: `uvx pre-commit@4.7.0 run --all-files`. Do not run `pre-commit install`; git reads this directory through `core.hooksPath`.
 
 ## Bypass
 
-`git commit --no-verify` skips every hook. Reserve for when you have already run `npm run typecheck` and `npm run signals` and know the failure sits in code you are not committing.
+`git commit --no-verify` skips every hook. Reserve for when you have already run `uvx pre-commit@4.7.0 run` and know the failure sits in code you are not committing.

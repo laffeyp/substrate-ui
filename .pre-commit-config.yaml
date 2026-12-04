@@ -1,0 +1,64 @@
+# The list of checks a commit must pass. One list: `.githooks/pre-commit` runs it on the staged files
+# through `uvx pre-commit@4.7.0 run`; `uvx pre-commit@4.7.0 run --all-files` runs it on the whole tree.
+#
+# Every hook is `repo: local`: the tools come from this repository's own lockfiles (Node tools from
+# package-lock.json, ruff from ../substrate/uv.lock through `uv run --project ../substrate`), so
+# pre-commit installs no hook environments and fetches no hook repository at a floating version.
+# `language: unsupported` is pre-commit's name (4.4.0 on) for what `language: system` was: run the
+# command as found on the machine, in no environment of pre-commit's own.
+#
+# pass_filenames is false for the whole-project commands (tsc, the vocabulary parity check, ESLint over
+# web/, gen_kinds --check and the status-literal gate, which name their own inputs). ruff takes the
+# staged Python file names; --force-exclude makes it honour ruff.toml's extend-exclude (_deprecated,
+# process) for files named on the command line, as it does for a directory walk.
+minimum_pre_commit_version: '4.7.0'
+repos:
+  - repo: local
+    hooks:
+      - id: typecheck
+        name: typecheck
+        description: typecheck (tsc --noEmit)
+        entry: npm run --silent typecheck
+        language: unsupported
+        pass_filenames: false
+      - id: signals
+        name: signals
+        description: signal vocabulary parity
+        entry: npm run --silent signals
+        language: unsupported
+        pass_filenames: false
+      # One copy of the gate, kept in the kernel repository beside this one. It fails, naming the
+      # file, when the kernel checkout is missing (the old hook skipped the gate silently).
+      - id: status-literals
+        name: status-literals
+        description: status-literal gate
+        entry: >-
+          bash -c 'gate=../substrate/scripts/check_status_literals.sh;
+          [ -f "$gate" ] || { echo "status-literals: missing $gate (the kernel checkout beside this repository)" >&2; exit 1; };
+          bash "$gate" *.py scripts web'
+        language: unsupported
+        pass_filenames: false
+      - id: eslint
+        name: eslint
+        description: eslint (web/)
+        entry: npm run --silent lint
+        language: unsupported
+        pass_filenames: false
+      - id: ruff-check
+        name: ruff-check
+        description: ruff check
+        entry: uv run --project ../substrate ruff check --force-exclude
+        language: unsupported
+        types: [python]
+      - id: ruff-format
+        name: ruff-format
+        description: ruff format --check
+        entry: uv run --project ../substrate ruff format --check --force-exclude
+        language: unsupported
+        types: [python]
+      - id: gen-kinds
+        name: gen-kinds
+        description: generated kernel names are current
+        entry: uv run --project ../substrate python scripts/gen_kinds.py --check
+        language: unsupported
+        pass_filenames: false

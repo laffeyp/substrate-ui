@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Pre-commit hook: block any commit that would land a tsc error.
+# Pre-commit hook: block any commit that would land a tsc error, a signal-vocabulary break, a status
+# compared against a string literal, an ESLint or ruff finding, or a stale generated-kinds file.
 # Ratified 2026-08-29 (Architect: zero tsc errors baseline).
 #
 # Wired via `git config core.hooksPath .githooks` (see .githooks/README.md).
-# The hook runs `npm run typecheck` (which is `tsc --noEmit`) from the
-# substrate-ui directory. On failure it prints the error list and exits
-# non-zero, aborting the commit. Fix the errors and re-commit.
+# The list of checks is `.pre-commit-config.yaml`; this hook runs it on the staged files through
+# pre-commit, run by `uvx` at a pinned version (not a project dependency). On failure pre-commit prints
+# the failing hook and its output and the hook exits non-zero, aborting the commit. Fix the errors and
+# re-commit. Never run `pre-commit install`: git reads this directory through core.hooksPath.
 #
 # To bypass in a genuine emergency: `git commit --no-verify`. Do so only
-# when you have already run `npm run typecheck` and know the failure is
+# when you have already run `uvx pre-commit@4.7.0 run` and know the failure is
 # in code you are not committing. Every such use is a red flag.
 
 set -euo pipefail
@@ -19,33 +21,17 @@ REPO_ROOT="$(cd "$HOOK_DIR/.." && pwd)"
 
 cd "$REPO_ROOT"
 
-if ! [ -f package.json ]; then
-  echo "[pre-commit] no package.json at $REPO_ROOT — skipping typecheck" >&2
-  exit 0
+if ! command -v uvx >/dev/null 2>&1; then
+  echo "[pre-commit] BLOCKED — uvx is not on PATH; the checks run through it (https://docs.astral.sh/uv/)." >&2
+  exit 1
 fi
 
-echo "[pre-commit] running typecheck..." >&2
-if ! npm run --silent typecheck; then
+# The seven hooks (typecheck, signals, status-literals, eslint, ruff-check, ruff-format, gen-kinds) are
+# listed in .pre-commit-config.yaml. The status-literal gate (lens audit F292) is one script kept in
+# the kernel repo, so a UI-only commit still runs it.
+echo "[pre-commit] running .pre-commit-config.yaml..." >&2
+if ! uvx pre-commit@4.7.0 run; then
   echo "" >&2
-  echo "[pre-commit] BLOCKED — tsc reported errors. Fix them or --no-verify at your peril." >&2
+  echo "[pre-commit] BLOCKED — a hook above failed. Fix it or --no-verify at your peril." >&2
   exit 1
-fi
-echo "[pre-commit] typecheck clean." >&2
-
-# The signal-vocabulary parity check (every emit is a locked tag); it had no runner after phase 6.
-echo "[pre-commit] signal vocabulary parity..." >&2
-if ! npm run --silent signals; then
-  echo "[pre-commit] BLOCKED — an emit names a tag the locked vocabulary does not have." >&2
-  exit 1
-fi
-
-# The status-literal gate also runs here (lens audit F292: it lived only in the kernel's hook,
-# so a UI-only commit never ran it). One script, kept in the kernel repo.
-GATE="$REPO_ROOT/../substrate/scripts/check_status_literals.sh"
-if [ -f "$GATE" ]; then
-  echo "[pre-commit] status-literal gate..." >&2
-  bash "$GATE" "$REPO_ROOT"/*.py "$REPO_ROOT/scripts" "$REPO_ROOT/web" || {
-    echo "[pre-commit] BLOCKED — a status compared against a string literal." >&2
-    exit 1
-  }
 fi
