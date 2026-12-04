@@ -1,6 +1,6 @@
 # Analysis tooling and a green CI for substrate-ui — plan
 
-*2026-12-03, round 1. Source: `../2026-12-02-substrate-ui-refactor/RESEARCH-2026-12-03-standard-analysis-tooling.md` ("Standard analysis tooling: what substrate and substrate-ui run, and the ten they do not"), applied to substrate-ui. The kernel's half is `../../../../substrate/process/planning/2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling-r2.md`; several cards below depend on its cards, named as `kernel A3`, `kernel B1` and so on. Method: `../../../../sdd-kit-3/AGENTS.md`. Each card below becomes a sprint card in `process/sprints/` under the next free number when it is drafted, from `../../../../sdd-kit-3/templates/SPRINT_CARD.md` with every section kept (`WORKING_AGREEMENT.md` "Documents").*
+*2026-12-03, round 1. Source: `../2026-12-02-substrate-ui-refactor/RESEARCH-2026-12-03-standard-analysis-tooling.md` ("Standard analysis tooling: what substrate and substrate-ui run, and the ten they do not"), applied to substrate-ui only. Method: `../../../../sdd-kit-3/AGENTS.md`. Each card below becomes a sprint card in `process/sprints/` under the next free number when it is drafted, from `../../../../sdd-kit-3/templates/SPRINT_CARD.md` with every section kept (`WORKING_AGREEMENT.md` "Documents").*
 
 ## Goal
 
@@ -8,7 +8,7 @@ Every check in the source document that applies to substrate-ui runs automatical
 
 ## Scope
 
-The plan installs, configures and wires tools. It does not read the code to judge it. Each measuring tool lands with a baseline file that records what the tool reports on the day it lands. The gate fails only on a change that makes the count worse. Fixing what a baseline lists is refactor work, carded later from the tool's own output, mostly by the stages of `../2026-12-02-substrate-ui-refactor/SEQUENCE-2026-12-02-substrate-ui-refactor.md`.
+The plan installs, configures and wires tools in substrate-ui. It changes no file in `../substrate`. It does not read the code to judge it. Each measuring tool lands with a baseline file that records what the tool reports on the day it lands. The gate fails only on a change that makes the count worse. Fixing what a baseline lists is refactor work, carded later from the tool's own output, mostly by the stages of `../2026-12-02-substrate-ui-refactor/SEQUENCE-2026-12-02-substrate-ui-refactor.md`.
 
 Every card opens with a **Verify first** line: the first-party documentation the worker reads for the pinned version before writing any configuration. A flag, a config key or a default that the card names is checked there, not taken from this plan.
 
@@ -31,7 +31,7 @@ Read on 2026-12-03 from `.github/workflows/ci.yml`, `.githooks/pre-commit`, `pac
 - `tsconfig.json` sets `strict` for `web/` and `tools/`; `harness/tsconfig.json` extends it. `electron/tsconfig.json` does not set `strict`.
 - No `.pre-commit-config.yaml`, no `.github/dependabot.yml`, no coverage run, no duplicate, dead-code or audit step.
 - Four shell scripts: `scripts/fetch-python-runtime.sh`, `scripts/relaunch.sh`, `scripts/release.sh`, `scripts/sync-kernel.sh`; and the shell hook `.githooks/pre-commit`.
-- Python runs through the kernel's environment (`uv run --project ../substrate`). A Python tool substrate-ui uses comes from the kernel's `dev` extras and is pinned by the kernel's `uv.lock`. Node tools are `devDependencies`, pinned by `package-lock.json`.
+- Python runs through the kernel's environment (`uv run --project ../substrate`). The Python tools substrate-ui uses today come from the kernel's `dev` extras, pinned by the kernel's `uv.lock`. A Python tool this plan adds runs at a pinned version through `uvx <tool>@<version>`, or through `uv run --project ../substrate --with <tool>==<version>` where it must import the code, so no kernel file changes. CI already runs ruff this way (`uvx ruff@0.15.17`). Node tools are `devDependencies`, pinned by `package-lock.json`.
 
 ## Wave A — CI green
 
@@ -43,16 +43,16 @@ Read on 2026-12-03 from `.github/workflows/ci.yml`, `.githooks/pre-commit`, `pac
 **A2. The local run of every CI step on a clean tree.** Run the runbook's "Build and install — no Apple" steps 1–7 to conclusion. Hosted CI has stopped at the build since 2026-11-08, so failures may sit behind the mypy step. Each one becomes its own card, fixed at its cause.
 - Done: all seven exit 0.
 
-**A3. Push and the hosted run.** Prerequisite: kernel A3, so CI's checkout of `laffeyp/substrate` carries the kernel commits substrate-ui's 20 depend on. Pushing is on the kit's closed list of user-only acts (`AGENTS.md` "Questions only the user can answer"), so the card asks in chat once and continues with Wave B meanwhile. Watch the three jobs to conclusion; a failure seen only on GitHub becomes its own card.
+**A3. Push and the hosted run.** CI checks out `laffeyp/substrate` from GitHub, so the run tests substrate-ui's 20 commits against the kernel's pushed `main`; a failure that comes from a kernel commit not yet pushed is named as such in the card's Signal Report. Pushing is on the kit's closed list of user-only acts (`AGENTS.md` "Questions only the user can answer"), so the card asks in chat once and continues with Wave B meanwhile. Watch the three jobs to conclusion; a failure seen only on GitHub becomes its own card.
 - Done: `gh run list -L 1` reads `completed success`.
 
 ## Wave B — one list of checks
 
-**B1. `.pre-commit-config.yaml`.** Files: `.pre-commit-config.yaml`, `.githooks/pre-commit`. Prerequisite: kernel B1, which adds `pre-commit` to the kernel's `dev` extras.
-- Verify first: pre-commit's documentation for `repo: local` hooks, `language: system`, `pass_filenames` and `types_or`.
+**B1. `.pre-commit-config.yaml`.** Files: `.pre-commit-config.yaml`, `.githooks/pre-commit`.
+- Verify first: pre-commit's documentation for `repo: local` hooks, `language: system`, `pass_filenames` and `types_or`; its current release, which the card pins.
 - Today's hook steps become `repo: local` hooks: `npm run typecheck`, `npm run signals`, the status-literal gate. They are joined by `uv run --project ../substrate ruff check`, `ruff format --check` and `python scripts/gen_kinds.py --check`. Each tool keeps the version its lockfile pins.
-- `.githooks/pre-commit` keeps `core.hooksPath` and calls `uv run --project ../substrate pre-commit run`.
-- Done: a staged file with an `E402` is refused by the hook; `uv run --project ../substrate pre-commit run --all-files` exits 0.
+- `.githooks/pre-commit` keeps `core.hooksPath` and calls `uvx pre-commit@<version> run`.
+- Done: a staged file with an `E402` is refused by the hook; `uvx pre-commit@<version> run --all-files` exits 0.
 
 **B2. CI calls the list.** File: `.github/workflows/ci.yml`. The `lint` job's two ruff steps and the `web` job's `gen_kinds.py --check` and parity steps become one `pre-commit run --all-files` step in a job that checks out both repositories, since the status-literal gate lives in `../substrate/scripts/`. `npm run build`, `npm run test:unit` and the pytest suite stay as they are.
 - Done: the hook and CI run the same hook ids; hosted run green.
@@ -71,10 +71,10 @@ Read on 2026-12-03 from `.github/workflows/ci.yml`, `.githooks/pre-commit`, `pac
 
 No new tool in this wave: each card changes the configuration of ESLint, tsc or ruff.
 
-**C1. A complexity limit.** Files: `eslint.config.mjs`, the suppressions file ESLint writes; `.pre-commit-config.yaml` for Python.
-- Verify first: ESLint's `complexity` rule and its bulk-suppressions feature (`eslint-suppressions.json`) for the pinned ESLint 10; the kernel's `scripts/check_complexity.py` from kernel C1.
+**C1. A complexity limit.** Files: `eslint.config.mjs`, the suppressions file ESLint writes; for Python, `scripts/check_complexity.py` and `scripts/complexity_baseline.json`.
+- Verify first: ESLint's `complexity` rule and its bulk-suppressions feature (`eslint-suppressions.json`) for the pinned ESLint 10; ruff's `C901` rule, `lint.mccabe.max-complexity` and its JSON output format for ruff 0.15.17.
 - TypeScript: `complexity` at 10, McCabe's limit as the source document gives it. Today's functions over 10 go into the suppressions file, which is the baseline; a new function over 10 fails lint.
-- Python: the kernel's `check_complexity.py` runs over `server.py`, `session_errors.py`, `demo_topologies.py`, `substrate_boundary.py`, `signals_gen.py`, `gen_demo_records.py` and `scripts/*.py`, with a baseline file of its own in this repository, called by path as the status-literal gate already is.
+- Python: `scripts/check_complexity.py` runs `ruff check --select C901 --output-format json` with `max-complexity` 10 over `server.py`, `session_errors.py`, `demo_topologies.py`, `substrate_boundary.py`, `signals_gen.py`, `gen_demo_records.py` and `scripts/*.py`. It fails on a function over 10 that is not in the baseline, and on a baselined function whose complexity rose; a baselined function that drops to 10 or below leaves the baseline.
 - Runs in: the hook and CI.
 
 **C2. Type-aware TypeScript lint and the React hooks rules.** Files: `eslint.config.mjs`, `package.json` and `package-lock.json` (`typescript-eslint`, `eslint-plugin-react-hooks`), the suppressions file.
@@ -94,9 +94,9 @@ No new tool in this wave: each card changes the configuration of ESLint, tsc or 
 
 ## Wave D — new measuring tools
 
-**D1. Python coverage and coverage of changed lines.** Files: `.github/workflows/ci.yml`, a `.coveragerc` (or the section the kernel's coverage configuration reads). Prerequisite: kernel C3, which adds `diff-cover`.
-- Verify first: coverage.py's `--branch`, `[run] source` and `fail_under`; diff-cover's `--compare-branch` and `--fail-under`.
-- The `server-tests` job runs `coverage run --branch -m pytest ../substrate-ui/tests`, then `coverage report` and `coverage xml`. `fail_under` is the measured total, rounded down. diff-cover gates changed lines at the figure kernel C3 settles, so both repositories hold one rule.
+**D1. Python coverage and coverage of changed lines.** Files: `.github/workflows/ci.yml`, `.coveragerc`.
+- Verify first: coverage.py's `--branch`, `--rcfile`, `[run] source` and `fail_under`; diff-cover's `--compare-branch` and `--fail-under`.
+- The `server-tests` job runs `coverage run --rcfile=../substrate-ui/.coveragerc --branch -m pytest ../substrate-ui/tests`, then `coverage report` and `coverage xml`. `coverage` is already in the kernel's `dev` extras. `fail_under` is the measured total, rounded down. `uvx diff-cover@<version>` gates changed lines; the card sets the figure and cites the published source it takes it from.
 - Runs in: CI.
 
 **D2. Coverage of the client specs.** Files: `package.json` (`test:unit`), `.github/workflows/ci.yml`.
@@ -114,8 +114,9 @@ No new tool in this wave: each card changes the configuration of ESLint, tsc or 
 - Entry files: `web/reveal.ts`, `electron/main.ts`, `electron/preload.ts`, the `harness/` scripts that `package.json` runs, `web/vm/tools/check-vocabulary-parity.ts`, and the spec globs. What knip reports on the first run is the baseline, held in its ignore configuration with a reason per entry.
 - Runs in: CI.
 
-**D5. Dead Python: vulture.** Files: `vulture_whitelist.py`, `.pre-commit-config.yaml`. Prerequisite: kernel C4, which adds `vulture`.
-- `vulture` over the top-level Python modules and `scripts/` at `--min-confidence 80`. The whitelist names what is reached only by string, such as the HTTP route handlers in `server.py`, each entry with a comment saying why.
+**D5. Dead Python: vulture.** Files: `vulture_whitelist.py`, `.pre-commit-config.yaml`.
+- Verify first: vulture's README for `--min-confidence`, whitelists and its current release, which the card pins.
+- `uvx vulture@<version>` over the top-level Python modules and `scripts/` at `--min-confidence 80`. The whitelist names what is reached only by string, such as the HTTP route handlers in `server.py`, each entry with a comment saying why.
 - Runs in: the hook and CI.
 
 **D6. Import-graph rules for TypeScript.** Files: `.dependency-cruiser.cjs`, `package.json` and `package-lock.json`, the known-violations file.
@@ -125,14 +126,14 @@ No new tool in this wave: each card changes the configuration of ESLint, tsc or 
 
 **D7. Dependency audit and Dependabot.** Files: `.github/workflows/ci.yml`, `.github/dependabot.yml`.
 - Verify first: `npm audit`'s `--audit-level` and `--omit`; GitHub's Dependabot documentation for the `npm` and `github-actions` ecosystems.
-- CI runs `npm audit` over `package-lock.json`. substrate-ui's Python dependencies are the kernel's `uv.lock`, which kernel C6 audits.
+- CI runs `npm audit` over `package-lock.json`. substrate-ui's Python dependencies are the kernel's `uv.lock`, which lives in `../substrate` and is outside this plan.
 - `dependabot.yml` covers `npm` and `github-actions`, weekly. Electron is a `devDependency`, so its updates arrive here.
 - The bundled CPython (3.14.4, from `scripts/fetch-python-runtime.sh`) is outside every scanner here; the card records that in the runbook round of Wave F.
 - A finding is fixed by a lock bump in its own card.
 
-**D8. Mutation testing by hand.** Files: `stryker.config.json`, `scripts/mutate_changed.sh`; `package.json` and `package-lock.json` (StrykerJS and its TypeScript checker plugin). Prerequisite: kernel C7, which adds `mutmut`.
-- Verify first: which StrykerJS test runner fits `npx tsx --test` with `node:test` (its documentation lists the runners, including a command runner); the TypeScript checker plugin; mutmut's configuration keys for its pinned version.
-- The script lists the files changed against `origin/main`, runs StrykerJS on the TypeScript ones with the specs, and mutmut on the Python ones with `tests/`.
+**D8. Mutation testing by hand.** Files: `stryker.config.json`, `scripts/mutate_changed.sh`; `package.json` and `package-lock.json` (StrykerJS and its TypeScript checker plugin).
+- Verify first: which StrykerJS test runner fits `npx tsx --test` with `node:test` (its documentation lists the runners, including a command runner); the TypeScript checker plugin; mutmut's configuration keys and command line for the version the card pins.
+- The script lists the files changed against `origin/main`, runs StrykerJS on the TypeScript ones with the specs, and mutmut on the Python ones with `tests/`, through `uv run --project ../substrate --with mutmut==<version>`.
 - Runs in: by hand. It is too slow for each commit (Petrović and Ivanković, ICSE-SEIP 2018).
 
 **D9. GitHub-side scanning.** No files.
@@ -158,16 +159,17 @@ Electronegativity automated Electron's security checklist and is no longer maint
 
 The card that applies each one appends it to `BLACKBOARD.md` as an `agent-resolved` entry.
 
-- Baselines and suppressions files instead of inline disables for complexity, lint, duplication, dead code and cycles. Grounds: the refactor's stages edit the same files (`SEQUENCE-2026-12-02-substrate-ui-refactor.md`); the source document's ratchet recommendation; kernel plan, "Ratchet baselines".
-- `pre-commit` with `repo: local` hooks run from the kernel's environment. Grounds: one list for hook and CI (the source document's finding that ruff ran only in CI); the kernel's `uv.lock` and this repository's `package-lock.json` keep the versions; kernel B1 uses the same form.
-- jscpd for duplicates here, pylint in the kernel. Grounds: substrate-ui is mostly TypeScript and has Node; jscpd reads both languages (its npm page, checked in D3).
+- Baselines and suppressions files instead of inline disables for complexity, lint, duplication, dead code and cycles. Grounds: the refactor's stages edit the same files (`SEQUENCE-2026-12-02-substrate-ui-refactor.md`); the source document's ratchet recommendation.
+- `pre-commit` with `repo: local` hooks. Grounds: one list for hook and CI (the source document's finding that ruff ran only in CI); the kernel's `uv.lock`, this repository's `package-lock.json` and the pinned `uvx` versions keep the versions.
+- New Python tools run through `uvx` or `uv run --with` at a pinned version. Grounds: the plan changes no file in `../substrate`; CI already runs `uvx ruff@0.15.17`.
+- jscpd for duplicates. Grounds: substrate-ui is mostly TypeScript and has Node; jscpd reads both languages (its npm page, checked in D3).
 - `strict` for `electron/` fixed per file rather than baselined. Grounds: three files; tsc has no per-error baseline.
 - mypy `--strict` arrives with the server split rather than on `server.py` now. Grounds: refactor stage 4 splits `server.py`; the ratchet rule applies new code from its first day.
 - The Electron checklist is a gate where the setting is readable at runtime and a recorded review only where it is not. Grounds: Electronegativity is unmaintained (its README); kit Addendum A7 (structural assertions live in the gated harness).
 
 ## Order
 
-A1 → A2 → A3 (A3 after kernel A3), then B1 → B2 → B3 → B4 (B1 after kernel B1). Wave C and Wave D cards follow in any order once B2 lands, each after the kernel card it names. Then D9, E1, E2 and F1.
+A1 → A2 → A3, then B1 → B2 → B3 → B4. Wave C and Wave D cards follow in any order once B2 lands. Then D9, E1, E2 and F1.
 
 Cards that edit `package.json` sequence after the refactor's stage-0 card that adds the gate runner, or rebase on it, because both edit `gates:electron` and the `scripts` block.
 
