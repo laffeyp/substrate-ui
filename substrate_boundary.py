@@ -6,6 +6,8 @@ for sprint 540 (stage 0 of the import-boundary refactor); the names are
 enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 """
 
+from typing import Final
+
 from substrate import api
 from substrate.adapters import (
     CliResponder,
@@ -70,6 +72,7 @@ from substrate.topologies.session import (
     SessionWarning,
     ToolCall,
     ToolResult,
+    TopologyRunStarted,
     UserMessage,
     session_topology as _session_topology,
 )
@@ -89,7 +92,6 @@ from substrate.topologies.session.transcript import DriverContextCache, resolve_
 from substrate.topologies.session.vocabulary import (
     Attachment,
     Control,
-    FILE_WRITTEN,
     HANDOFF_DEFAULT,
     HandoffPosition,
     LANGUAGE_INTENTS,
@@ -97,7 +99,6 @@ from substrate.topologies.session.vocabulary import (
     LENGTH_DEFAULT,
     LengthPosition,
     TONE_DEFAULT,
-    TOPOLOGY_RUN_STARTED,
     TURN_END_KINDS,
     TonePosition,
 )
@@ -124,6 +125,9 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology_poll,
 )
 from substrate.topologies.tool_loop.tools import Tool, full_suite
+
+FILE_WRITTEN: Final[str] = FileWritten.__name__
+TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__
 
 
 def session_topology(**settings):
@@ -199,6 +203,7 @@ __all__ = [
     "Tool",
     "ToolCall",
     "ToolResult",
+    "TopologyRunStarted",
     "TornRecordOnResume",
     "UserMessage",
     "_record_state",
