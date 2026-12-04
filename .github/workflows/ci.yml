@@ -16,27 +16,19 @@ concurrency:
 #
 # UI sprint 106 (2026-10-07): every run had failed since at least 2026-09-28. The e2e job called
 # four npm scripts deleted with the classic tree on 2026-09-22; the lint job ran an unpinned
-# `uvx ruff`, whose newer default rules reported 231 errors the project's pinned ruff does not; the
+# ruff fetched through uvx with no version, whose newer default rules reported 231 errors the project's pinned ruff does not; the
 # two checkout jobs failed on an expired CROSS_REPO_TOKEN, unneeded for a public repo. The jobs below
 # run the checks that exist.
+#
+# Sprint 604: the commit hook and CI read one list of checks, .pre-commit-config.yaml. The `web` job
+# runs it as one step over the whole tree: typecheck, signals, status-literals, eslint, ruff-check,
+# ruff-format and gen-kinds. That replaced the `lint` job (a pinned ruff check and a format check,
+# run without the kernel) and the `web` job's separate generated-kinds and vocabulary-parity steps.
+# Ruff now runs through `uv run --project ../substrate`, so CI runs the ruff that ../substrate/uv.lock
+# pins (0.15.17), the same as the hook does. Jobs: `server-tests` (pytest against the real kernel)
+# and `web` (the list, the build, the client specs).
 
 jobs:
-  lint:
-    name: lint (ruff, pinned)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
-      # Pinned to the ruff in substrate's uv.lock, which the local `uv run --project ../substrate
-      # ruff check .` uses (Twelve-Factor II: declare dependencies exactly). ruff.toml excludes
-      # _deprecated/.
-      - name: Ruff
-        run: uvx ruff@0.15.17 check .
-      # UI sprint 107: the kernel's CI checked formatting and this repo's did not (53 of 58 files
-      # had drifted).
-      - name: Ruff format
-        run: uvx ruff@0.15.17 format --check .
-
   server-tests:
     name: server tests (real substrate.api)
     runs-on: ubuntu-latest
@@ -61,7 +53,7 @@ jobs:
         run: uv run python -m pytest ../substrate-ui/tests -q
 
   web:
-    name: web (generated kinds, build, client specs, vocabulary)
+    name: web (the pre-commit list, build, client specs)
     runs-on: ubuntu-latest
     steps:
       - name: Check out substrate-ui
@@ -85,15 +77,14 @@ jobs:
       - name: Install web deps (pinned by package-lock)
         working-directory: substrate-ui
         run: npm ci
-      - name: Envelope kinds generated from the kernel are current
+      # The list the commit hook runs (.pre-commit-config.yaml), over the whole tree. Its hooks call
+      # npm and uv, which the steps above installed, and read ../substrate, the checkout beside this one.
+      - name: The pre-commit list (every hook, whole tree)
         working-directory: substrate-ui
-        run: uv run --project ../substrate python scripts/gen_kinds.py --check
+        run: uvx pre-commit@4.7.0 run --all-files
       - name: Build (tsc, eslint, vite)
         working-directory: substrate-ui
         run: npm run build
       - name: Client unit specs
         working-directory: substrate-ui
         run: npm run test:unit
-      - name: Signal vocabulary parity
-        working-directory: substrate-ui
-        run: npx tsx web/vm/tools/check-vocabulary-parity.ts
