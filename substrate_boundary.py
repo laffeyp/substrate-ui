@@ -58,7 +58,7 @@ from substrate.topologies.applications.pair_coding_composite import pair_coding_
 from substrate.topologies.applications.registry import load_manifests, spec_to_wire
 from substrate.topologies.applications.research_sweep import research_sweep_topology
 from substrate.topologies.code_review import DEFAULT_ROLES
-from substrate.topologies.runs.run import RunSpec
+from substrate.topologies.session.run import RunSpec
 from substrate.topologies.session import registry as session_registry
 from substrate.topologies.session import (
     FileWritten,
