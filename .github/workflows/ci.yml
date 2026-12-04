@@ -52,11 +52,9 @@ jobs:
           path: substrate
       - name: Install uv
         uses: astral-sh/setup-uv@v6
-      - name: Install substrate (editable, with dev extras)
+      - name: Install substrate (locked environment, with dev extras)
         working-directory: substrate
-        run: |
-          uv venv --python 3.14
-          uv pip install -e ".[dev]"
+        run: uv sync --locked --extra dev --python 3.14
       # tests/conftest.py gives the run a fresh SUBSTRATE_HOME and generates the demo records.
       - name: substrate-ui tests
         working-directory: substrate
@@ -77,11 +75,9 @@ jobs:
           path: substrate
       - name: Install uv
         uses: astral-sh/setup-uv@v6
-      - name: Install substrate (editable)
+      - name: Install substrate (locked environment, with dev extras)
         working-directory: substrate
-        run: |
-          uv venv --python 3.14
-          uv pip install -e .
+        run: uv sync --locked --extra dev --python 3.14
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
