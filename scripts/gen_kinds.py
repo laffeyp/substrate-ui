@@ -6,7 +6,7 @@ The client used to hand-copy envelope kind strings (`web/vm/kinds.ts`); the copy
 (`"RunFinalised"` for the kernel's `"substrate.RunFinalised"`, Sep 23 to Oct 1) and the client
 handled a kind no producer emits (`RateLimitedWaiting`). Hunt & Thomas, DRY: one authoritative
 representation. The authority is the kernel's own registration of the session topology, read
-through its public TopologyBuilder:
+through `Topology.to_registration()`:
 
   - every schema a Producer kind registers (what Producers can emit),
   - every kind a Trigger or View subscribes to (what can be injected: UserMessage, ...),
@@ -69,9 +69,7 @@ def session_kinds() -> set[str]:
                 language=True,  # vocabulary v0.11 (§ W): LanguageProfile, LanguageDrift
                 run=run,
             )
-        b = api.TopologyBuilder()
-        topo(b)
-        reg = b.build()
+        reg = topo.to_registration()
         for pk in reg.producer_kinds.values():
             kinds.update(pk.schemas.keys())
         for t in reg.triggers:

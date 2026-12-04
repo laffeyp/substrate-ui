@@ -128,7 +128,7 @@ export async function doValidate(): Promise<void> {
   const v = vm();
   if (!v || typeof v.validateSpec !== "function") { studio.set({ studioOut: "controller unavailable", studioOutColor: "#c26058" }); return; }
   const r = await v.validateSpec(studioSpec(studio.getSnapshot()));
-  if (r.valid) studio.set({ studioOut: "ok — builds through the real TopologyBuilder", studioOutColor: "#82a5c8" });
+  if (r.valid) studio.set({ studioOut: "ok — builds as a real Topology declaration", studioOutColor: "#82a5c8" });
   else studio.set({ studioOut: "invalid — " + (r.error || ""), studioOutColor: "#c26058" });
 }
 
