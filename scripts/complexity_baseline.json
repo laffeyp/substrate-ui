@@ -1,0 +1,140 @@
+{
+  "limit": 10,
+  "functions": [
+    {
+      "path": "gen_demo_records.py",
+      "function": "main",
+      "complexity": 12
+    },
+    {
+      "path": "scripts/read_trace.py",
+      "function": "main",
+      "complexity": 19
+    },
+    {
+      "path": "scripts/read_trace.py",
+      "function": "merge",
+      "complexity": 18
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._agent",
+      "complexity": 11
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._record_events_by_path",
+      "complexity": 12
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._session_create",
+      "complexity": 29
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._session_end",
+      "complexity": 12
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._session_events",
+      "complexity": 11
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._session_file_write",
+      "complexity": 18
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._session_interrupt",
+      "complexity": 12
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._session_patch",
+      "complexity": 36
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._session_turn",
+      "complexity": 23
+    },
+    {
+      "path": "server.py",
+      "function": "Handler._topology_run",
+      "complexity": 16
+    },
+    {
+      "path": "server.py",
+      "function": "Handler.do_GET",
+      "complexity": 47
+    },
+    {
+      "path": "server.py",
+      "function": "Handler.do_POST",
+      "complexity": 22
+    },
+    {
+      "path": "server.py",
+      "function": "_attachment_text",
+      "complexity": 16
+    },
+    {
+      "path": "server.py",
+      "function": "_claude_code_continuation",
+      "complexity": 21
+    },
+    {
+      "path": "server.py",
+      "function": "_cli_pty_start",
+      "complexity": 16
+    },
+    {
+      "path": "server.py",
+      "function": "_cli_pty_start._drain",
+      "complexity": 11
+    },
+    {
+      "path": "server.py",
+      "function": "_parse_cursor_agent_list_models",
+      "complexity": 12
+    },
+    {
+      "path": "server.py",
+      "function": "_recent_workspaces",
+      "complexity": 20
+    },
+    {
+      "path": "server.py",
+      "function": "_remember_workspace",
+      "complexity": 11
+    },
+    {
+      "path": "server.py",
+      "function": "_resolve_attachments",
+      "complexity": 16
+    },
+    {
+      "path": "server.py",
+      "function": "_scan_lines",
+      "complexity": 17
+    },
+    {
+      "path": "server.py",
+      "function": "_workspace_files",
+      "complexity": 14
+    },
+    {
+      "path": "server.py",
+      "function": "_workspace_files.walk",
+      "complexity": 11
+    },
+    {
+      "path": "server.py",
+      "function": "main",
+      "complexity": 31
+    }
+  ]
+}

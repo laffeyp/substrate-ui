@@ -1,0 +1,252 @@
+{
+  "web/app/ActivityLine.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/App.tsx": {
+    "complexity": {
+      "count": 12
+    }
+  },
+  "web/app/InputBar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/LanguageLens.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/derive/activity_files.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/derive/app_inputs.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "web/app/derive/driver_label.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/app/derive/follow.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/app/derive/footer.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/derive/inspector.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "web/app/derive/md_links.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/derive/panes.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/derive/picker.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/app/derive/records.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/derive/scene.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/derive/stream.ts": {
+    "complexity": {
+      "count": 6
+    }
+  },
+  "web/app/derive/structure.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/derive/tree_key.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/editor/BytesView.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "web/app/editor/Centre.tsx": {
+    "complexity": {
+      "count": 13
+    }
+  },
+  "web/app/editor/EditorView.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "web/app/editor/FileTree.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/app/editor/Inspector.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/app/editor/LinesView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/editor/MarkdownView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/editor/Search.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "web/app/editor/StatusLine.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/editor/chips.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/editor/links.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/keymap.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/state/input_bar.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/state/settings.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/state/studio.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/reveal.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/reveal/__tests__/turn_state.spec.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/reveal/activity.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/reveal/language_lens.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "web/reveal/markdown.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "web/reveal/tool_format.ts": {
+    "complexity": {
+      "count": 6
+    }
+  },
+  "web/reveal/transcript/AuthPromptCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/reveal/transcript/Row.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/reveal/transcript/ToolCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/reveal/transcript/ToolText.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "web/reveal/transcript/Transcript.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "web/reveal/transcript/ansi.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "web/reveal/transcript/useScrollAnchor.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/vm/client.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/vm/instrumentation/sdd.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/vm/session_controller.ts": {
+    "complexity": {
+      "count": 12
+    }
+  },
+  "web/vm/tools/check-vocabulary-parity.ts": {
+    "complexity": {
+      "count": 3
+    }
+  }
+}

@@ -38,6 +38,14 @@ export default [
         exceptions: ["_", "x", "y", "i", "j", "k", "n", "m", "s", "p", "e", "t", "r", "v", "c", "a", "b", "d", "f", "q", "l"],
         properties: "never",
       }],
+      // Sprint 609: cyclomatic complexity at most 10, McCabe's limit (NIST SP 500-235 as quoted by
+      // the plan's source document; ESLint's own default is 20). The functions over 10 on the day
+      // this landed are the baseline, held in eslint-suppressions.json (written by
+      // `eslint web/ --suppress-rule complexity`): ESLint matches them by file path and rule,
+      // so a new function over 10, or a new violation in a file whose suppressed count is used up,
+      // fails `npm run lint`. A fixed function leaves an unused suppression, which also fails
+      // lint until `eslint web/ --prune-suppressions` removes it.
+      complexity: ["error", 10],
       "no-restricted-syntax": [
         "error",
         {

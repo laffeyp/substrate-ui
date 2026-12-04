@@ -63,6 +63,15 @@ repos:
         entry: uv run --project ../substrate python scripts/gen_kinds.py --check
         language: unsupported
         pass_filenames: false
+      # Sprint 610: McCabe complexity at most 10 for the top-level Python modules and scripts/*.py.
+      # ruff has no baseline, so scripts/check_complexity.py compares ruff's C901 findings with
+      # scripts/complexity_baseline.json; the gate never writes (`--prune` does, by hand).
+      - id: complexity-python
+        name: complexity-python
+        description: Python complexity limit (C901 at 10, with a baseline)
+        entry: uv run --project ../substrate python scripts/check_complexity.py
+        language: unsupported
+        pass_filenames: false
   # ShellCheck, from the shellcheck-py wheel (a PyPI package that carries the ShellCheck binary), so no
   # system install is needed here or on the CI runner. The one hook repository in this list: pinned by
   # release tag. `types: [shell]` is pre-commit's `identify` classification, which takes the `.sh`
