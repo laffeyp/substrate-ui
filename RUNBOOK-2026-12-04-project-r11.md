@@ -263,6 +263,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 - Window source: edit `web/reveal.html`, `web/reveal.ts`, `web/app/**/*.tsx` and `*.ts`, `web/vm/*.ts`, `web/reveal/transcript/*.tsx`. The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
 - Backend source: edit `server.py`, `session_errors.py`, `demo_topologies.py`. Restart `npm run electron`.
 - Kernel source: edit `../substrate/src/substrate/`. The editable install picks it up.
+- After a pull that changes `package.json` or `package-lock.json`, run `npm ci` before the next commit. The hook's `eslint` and `dead-code` checks load dev packages that only `npm ci` installs.
 
 ---
 
