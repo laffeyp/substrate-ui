@@ -1,0 +1,37 @@
+{
+  "path": [
+    "web",
+    "electron",
+    "harness",
+    "server.py",
+    "session_errors.py",
+    "signals_gen.py",
+    "substrate_boundary.py",
+    "demo_topologies.py",
+    "gen_demo_records.py",
+    "scripts"
+  ],
+  "format": [
+    "typescript",
+    "tsx",
+    "javascript",
+    "jsx",
+    "python"
+  ],
+  "ignore": [
+    "**/harness/fixtures/**",
+    "**/node_modules/**",
+    "**/web/dist/**",
+    "**/dist-main/**",
+    "**/_deprecated/**"
+  ],
+  "threshold": 8.95,
+  "reporters": [
+    "console",
+    "json"
+  ],
+  "output": "./.jscpd-report",
+  "gitignore": true,
+  "noSymlinks": true,
+  "noTips": true
+}

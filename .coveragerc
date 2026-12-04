@@ -1,0 +1,29 @@
+# Python coverage for substrate-ui (sprint 617), read by the CI job `server-tests`:
+#   cd ../substrate && uv run coverage run --rcfile=../substrate-ui/.coveragerc --branch -m pytest ../substrate-ui/tests
+# The run starts in the kernel checkout beside this one, and coverage.py reads a pattern that does not
+# start with a wildcard as relative to the current directory (coverage.readthedocs.io, "Specifying
+# source files"), so `source` is written from ../substrate. The omit patterns lead with `*/`, which is
+# used as-is from any directory.
+#
+# Measured: server.py and the other top-level modules (demo_topologies.py, gen_demo_records.py,
+# session_errors.py, signals_gen.py, substrate_boundary.py) and scripts/*.py. `source` also makes a
+# module no test imports show as 0% instead of vanishing from the report. scripts/ is listed
+# separately because it has no __init__.py, and coverage.py finds unexecuted files only at the root
+# of a source directory or in a package.
+# Not measured: the kernel (it is outside both source directories), tests/, _deprecated/,
+# node_modules/ (build tools there ship .py files). web/, electron/ and harness/ hold no Python.
+[run]
+branch = True
+source =
+    ../substrate-ui
+    ../substrate-ui/scripts
+omit =
+    */substrate-ui/tests/*
+    */substrate-ui/_deprecated/*
+    */substrate-ui/node_modules/*
+
+[report]
+# Total (line + branch) coverage measured 2026-12-03 on this tree: 74.415% (5021 statements, 1522
+# branches). Rounded down to a whole percent. Raise it when the total rises; a drop below it exits 2.
+fail_under = 74
+skip_empty = True

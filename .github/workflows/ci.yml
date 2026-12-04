@@ -38,10 +38,13 @@ jobs:
     name: server tests (real substrate.api)
     runs-on: ubuntu-latest
     steps:
-      - name: Check out substrate-ui
+      # fetch-depth: 0 fetches all history for all branches and tags (actions/checkout's README; the
+      # default is one commit), so `origin/main` and the merge base exist for diff-cover below.
+      - name: Check out substrate-ui (all history, for diff-cover)
         uses: actions/checkout@v5
         with:
           path: substrate-ui
+          fetch-depth: 0
       - name: Check out substrate (the library the console consumes)
         uses: actions/checkout@v5
         with:
@@ -53,18 +56,42 @@ jobs:
         working-directory: substrate
         run: uv sync --locked --extra dev --python 3.14
       # tests/conftest.py gives the run a fresh SUBSTRATE_HOME and generates the demo records.
-      - name: substrate-ui tests
+      # Sprint 617: the suite runs under coverage.py with branch measurement. `.coveragerc` (in
+      # substrate-ui) names what is measured and holds `fail_under`; every coverage command reads it
+      # through --rcfile because each starts in the kernel checkout, whose own configuration is not
+      # this one. The data file (.coverage) and coverage.xml are written to the kernel checkout.
+      - name: substrate-ui tests (under coverage, branch)
         working-directory: substrate
-        run: uv run python -m pytest ../substrate-ui/tests -q
+        run: uv run coverage run --rcfile=../substrate-ui/.coveragerc --branch -m pytest ../substrate-ui/tests -q
+      # Exits 2 when total (line + branch) coverage is under `fail_under` in .coveragerc.
+      - name: Coverage floor (coverage report)
+        working-directory: substrate
+        run: uv run coverage report --rcfile=../substrate-ui/.coveragerc
+      - name: Coverage XML
+        working-directory: substrate
+        run: uv run coverage xml --rcfile=../substrate-ui/.coveragerc
+      # Changed lines: diff-cover reads coverage.xml and the git diff of origin/main...HEAD, and exits
+      # non-zero when under 90% of the changed Python lines that the XML has data for ran in the suite.
+      # 90% is Google's "good lower threshold" for per-commit coverage (Google Testing Blog, "Code
+      # Coverage Best Practices", 2020: "per-commit coverage goals of 99% are reasonable, and 90% is a
+      # good lower threshold"). diff-cover runs in substrate-ui, the git repository whose diff it
+      # reads, and finds each changed file through the XML's <sources> entries (absolute paths of the
+      # two source directories in .coveragerc); the XML itself sits in the kernel checkout. Staged and
+      # unstaged changes count by default (none exist in a CI checkout); untracked files do not.
+      - name: Coverage of changed lines (diff-cover)
+        working-directory: substrate-ui
+        run: uvx diff-cover@12.0.0 ../substrate/coverage.xml --compare-branch=origin/main --fail-under=90
 
   web:
     name: web (the pre-commit list, build, client specs)
     runs-on: ubuntu-latest
     steps:
-      - name: Check out substrate-ui
+      # fetch-depth: 0 (all history, all branches) so `origin/main` exists for the diff-cover step below.
+      - name: Check out substrate-ui (all history, for diff-cover)
         uses: actions/checkout@v5
         with:
           path: substrate-ui
+          fetch-depth: 0
       - name: Check out substrate
         uses: actions/checkout@v5
         with:
@@ -90,9 +117,27 @@ jobs:
       - name: Build (tsc, eslint, vite)
         working-directory: substrate-ui
         run: npm run build
-      - name: Client unit specs
+      # Sprint 619: jscpd (pinned 4.3.0 in package.json) finds copied blocks in web/, electron/, harness/,
+      # the top-level Python modules and scripts/ (.jscpd.json). It exits non-zero when the share of
+      # duplicated lines is above `threshold` (8.95, the figure on 2026-12-03). It runs after the build,
+      # whose output (web/dist/, dist-main/) the config ignores.
+      - name: Duplicate code (jscpd)
         working-directory: substrate-ui
-        run: npm run test:unit
+        run: npm run dup
+      # Sprint 618: the specs run under Node's built-in coverage (`npm run test:unit:coverage`, the same
+      # specs as `test:unit`), with a threshold each for lines, branches and functions over `web/`
+      # (nodejs.org/api/cli.html: "the process will exit with code 1" below a threshold; added in
+      # Node 22.8.0, and CI's Node 22 resolves to a later 22.x). The same run writes
+      # coverage/lcov.info, which diff-cover reads next.
+      - name: Client unit specs (under coverage, thresholds)
+        working-directory: substrate-ui
+        run: npm run test:unit:coverage
+      # Changed TypeScript lines, gated at the same 90% as the Python step in `server-tests` (sprint 617;
+      # source: Google Testing Blog, "Code Coverage Best Practices", 2020). Node's coverage lists only
+      # files a spec loads, so a changed line in a file no spec imports has no data here and is not counted.
+      - name: Coverage of changed lines (diff-cover, LCOV)
+        working-directory: substrate-ui
+        run: uvx diff-cover@12.0.0 coverage/lcov.info --compare-branch=origin/main --fail-under=90
 
   secrets:
     name: secrets (gitleaks over the full history)
