@@ -126,20 +126,30 @@ jobs:
       - name: Duplicate code (jscpd)
         working-directory: substrate-ui
         run: npm run dup
-      # Sprint 618: the specs run under Node's built-in coverage (`npm run test:unit:coverage`, the same
-      # specs as `test:unit`), with a threshold each for lines, branches and functions over `web/`
-      # (nodejs.org/api/cli.html: "the process will exit with code 1" below a threshold; added in
-      # Node 22.8.0, and CI's Node 22 resolves to a later 22.x). The same run writes
-      # coverage/lcov.info, which diff-cover reads next.
+      # Sprint 618, then sprint 622: the specs run under c8 (`npm run test:unit:coverage`, the same specs
+      # as `test:unit`; c8 12.0.0, pinned in package.json), which reads V8's own coverage and, with
+      # `--all`, counts every file under `web/` (129 on 2026-12-03), loaded by a spec or not. Its
+      # `--check-coverage` thresholds for lines, branches and functions (42, 80, 78, the measured levels
+      # rounded down) fail the step with exit 1 (c8's lib/commands/check-coverage.js sets exitCode 1).
+      # Node's own coverage merge gave different totals from run to run (sprint 618); c8's totals and
+      # covered sets were identical in 40 runs (sprint 621) and in five more (sprint 622). The same run
+      # writes coverage/lcov.info, which diff-cover reads next.
       - name: Client unit specs (under coverage, thresholds)
         working-directory: substrate-ui
         run: npm run test:unit:coverage
       # Changed TypeScript lines, gated at the same 90% as the Python step in `server-tests` (sprint 617;
-      # source: Google Testing Blog, "Code Coverage Best Practices", 2020). Node's coverage lists only
-      # files a spec loads, so a changed line in a file no spec imports has no data here and is not counted.
+      # source: Google Testing Blog, "Code Coverage Best Practices", 2020). c8's LCOV (`--all`) lists every
+      # file under `web/`, so a changed line in a file no spec imports counts as missing here (sprint 622).
       - name: Coverage of changed lines (diff-cover, LCOV)
         working-directory: substrate-ui
         run: uvx diff-cover@12.0.0 coverage/lcov.info --compare-branch=origin/main --fail-under=90
+      # Sprint 623: knip (6.51.0, pinned in package.json) walks from the entry files in knip.jsonc and exits 1
+      # when it finds an unused file, export, type, enum member or dependency that knip.jsonc does not hold
+      # with a reason (https://knip.dev/reference/cli: exit code 1 "Knip ran successfully, but there is at
+      # least one lint issue"). It reads source, not the build's output, so it runs before the build.
+      - name: Dead code and dependencies (knip)
+        working-directory: substrate-ui
+        run: npm run knip
       - name: Build (tsc, eslint, vite)
         working-directory: substrate-ui
         run: npm run build

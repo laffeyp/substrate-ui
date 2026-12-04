@@ -1,0 +1,113 @@
+// knip (6.51.0): unused files, exports, types, enum members and dependencies in the TypeScript project.
+// Sprint 623. Docs: https://knip.dev/reference/configuration. Run as `npm run knip` (CI job `web`, before the build).
+// Every ignore below is a finding from the first run on 2026-12-03, held with its reason. Nothing is deleted or fixed here.
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+
+  // Entry files. The app, Electron's main and preload, and the specs are named here. Knip also reads the
+  // `scripts` of package.json (https://knip.dev/features/script-parser: "The first positional argument is
+  // usually an entry file"), which supplies web/vm/tools/check-vocabulary-parity.ts (`signals`) and the 140
+  // harness scripts run as `npx tsx harness/...`. A first run that listed all 141 explicitly drew 141
+  // "Remove redundant pattern ... entry" hints, one for each, so they are not repeated here. A harness script
+  // dropped from package.json becomes an unused file, as the 29 below are.
+  "entry": [
+    "web/reveal.ts",
+    "electron/main.ts",
+    "electron/preload.ts",
+    "web/reveal/__tests__/*.spec.ts",
+    "web/app/__tests__/*.spec.ts"
+  ],
+  "project": ["web/**/*.{ts,tsx}", "electron/**/*.ts", "harness/**/*.ts"],
+
+  // An export that its own file also uses is not reported (knip's `ignoreExportsUsedInFile`). The first run
+  // without it listed 62 unused exports and 162 unused types; 7 and 28 remain with it. An export no file
+  // uses, inside or outside, is still reported.
+  "ignoreExportsUsedInFile": true,
+
+  // Unused files (29): harness scripts that no package.json script runs. Each is run by hand with
+  // `npx tsx <file>`, or is a helper of one that is.
+  "ignoreFiles": [
+    // Live gates and probes: need a real model or Claude Code on this machine (the file's header says which).
+    "harness/shakeout/attachments_by_reference_live.ts",
+    "harness/shakeout/handoff_live.ts",
+    "harness/shakeout/image_chip_claude.ts",
+    "harness/shakeout/reply_code_claude.ts",
+    "harness/shakeout/tool_output_claude.ts",
+    "harness/shakeout/topologies_live.ts",
+    // Diagnosis probes, not gates (harness/shakeout/probes/).
+    "harness/shakeout/probes/choose_folder_live.ts",
+    "harness/shakeout/probes/edit_menu_probe.ts",
+    "harness/shakeout/probes/vim_mode_probe.ts",
+    // Measurements of the running app, run by hand (window, startup, memory, quit key, type metrics, line spacing, two installs).
+    "harness/measure_window.ts",
+    "harness/quit_key.ts",
+    "harness/replay_memory.ts",
+    "harness/startup_timing.ts",
+    "harness/shakeout/type_metrics.ts",
+    "harness/shakeout/transcript_spacing.ts",
+    "harness/shakeout/two_installs.ts",
+    // Gates written for one sprint's question and never added to the `gates:electron` chain.
+    "harness/shakeout/editor_colours_seen.ts",
+    "harness/shakeout/editor_large_text.ts",
+    "harness/shakeout/editor_open_frames.ts",
+    "harness/shakeout/long_session_open.ts",
+    "harness/shakeout/message_refused_order.ts",
+    "harness/shakeout/narrow_text.ts",
+    "harness/shakeout/renderer_crash_recovery.ts",
+    "harness/shakeout/sent_message_chips.ts",
+    "harness/shakeout/session_hunks.ts",
+    "harness/shakeout/trace_inherit.ts",
+    // Design-sheet frame renderer (sprint 403), run by hand.
+    "harness/design/render_frames.ts",
+    // Helpers and fixtures of the files above: lib/long_session.ts is imported only by long_session_open.ts; fixtures/code/bytes.ts is a sample file the colours gate reads by path.
+    "harness/shakeout/lib/long_session.ts",
+    "harness/fixtures/code/bytes.ts"
+  ],
+
+  // Unused and unlisted dependencies (2 + 7 + 2).
+  "ignoreDependencies": [
+    // Pinned by the Dependency policy in WORKING_AGREEMENT.md (sprints 347, 419); no file in web/ imports them.
+    // @codemirror/language-data loads the lang-* grammars itself, by name, inside that package.
+    "@codemirror/lang-css",
+    "@codemirror/lang-html",
+    "@codemirror/lang-javascript",
+    "@codemirror/lang-json",
+    "@codemirror/lang-markdown",
+    "@codemirror/lang-python",
+    "@codemirror/legacy-modes",
+    // electron-builder loads it when `mac.notarize` is true (electron-builder.config.js line 161); no direct import.
+    "@electron/notarize",
+    // Declared beside typescript-eslint 8.70.1, which depends on it; eslint.config.mjs imports only
+    // @typescript-eslint/parser and the typescript-eslint package. No file uses it by name.
+    "@typescript-eslint/eslint-plugin",
+    // Imported directly by web/app/editor/Centre.tsx and web/reveal/transcript/ToolText.tsx but not declared
+    // in package.json; it arrives through @codemirror/language. A finding to fix by declaring it.
+    "@lezer/highlight"
+  ],
+
+  // Unlisted binaries (6): `uv` runs in package.json scripts (`test:py`, `build`) and in five harness gates.
+  // It is installed beside Node on the machine (astral-sh/setup-uv in CI), not through npm.
+  "ignoreBinaries": ["uv"],
+
+  // Unused exports and types that remain (7 exports, 28 types, 56 enum members), by file.
+  "ignoreIssues": {
+    // Generated by scripts/gen_signals.py and scripts/gen_kinds.py: each emits the whole vocabulary (every
+    // cause, source and position value as a type, every tag's enum members), more than the code reads.
+    "**/*.gen.ts": ["exports", "types", "enumMembers"],
+    // Barrels: re-export names for views that so far import each name from its own file.
+    "web/vm/index.ts": ["exports", "types"],
+    "web/reveal/transcript/index.ts": ["types"],
+    // TranscriptRoleValue is defined beside TranscriptRole and read nowhere.
+    "web/vm/kinds.ts": ["types"],
+    // SearchSpec is an interface no other file imports.
+    "web/app/derive/search.ts": ["types"],
+    // withTiming and RunResult: no caller and no importer in harness/ (RunResult is imported from ./report).
+    "harness/shakeout/lib/flow.ts": ["exports", "types"],
+    // lineCount has no caller.
+    "harness/shakeout/lib/multipane.ts": ["exports"],
+    // TWEAK_PROPS has no reader.
+    "web/app/App.tsx": ["exports"],
+    // openExport has no caller.
+    "web/app/state/dialogs.ts": ["exports"]
+  }
+}

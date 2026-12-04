@@ -3,8 +3,8 @@
 #
 # Every hook but ShellCheck and gitleaks (the last two entries) is `repo: local`: the tools come from this repository's own
 # lockfiles (Node tools from package-lock.json, ruff from ../substrate/uv.lock through
-# `uv run --project ../substrate`), so pre-commit installs no hook environment for them and fetches no
-# hook repository at a floating version.
+# `uv run --project ../substrate`), except vulture, which runs through `uvx` at a pinned version; so pre-commit
+# installs no hook environment for them and fetches no hook repository at a floating version.
 # `language: unsupported` is pre-commit's name (4.4.0 on) for what `language: system` was: run the
 # command as found on the machine, in no environment of pre-commit's own.
 #
@@ -86,6 +86,25 @@ repos:
         description: Python complexity limit (C901 at 10, with a baseline)
         entry: uv run --project ../substrate python scripts/check_complexity.py
         language: unsupported
+        pass_filenames: false
+      # Sprint 624: vulture 2.16 (run through uvx at that version, like pre-commit; not a project
+      # dependency) reports unused functions, classes, methods, attributes and variables in the top-level
+      # modules and scripts/ at --min-confidence 60, the level where those are reported (its README: 60%
+      # for attribute, class, function, method, property and variable; 90% import; 100% argument and
+      # unreachable code, so a higher level would see no dead function). vulture_whitelist.py holds the
+      # names reached by name or by string, each with its reason, and the findings of 2026-12-03 as a
+      # dated baseline. Two modules are not scanned. signals_gen.py is generated (scripts/gen_signals.py):
+      # 523 of the 539 findings of the first run were its enum classes and members, and each vocabulary
+      # bump adds more. gen_demo_records.py has an unreachable `yield` that makes a function an async
+      # generator, a 100% finding that no whitelist can hold; its one caller-side name is in the whitelist.
+      - id: vulture
+        name: vulture
+        description: unused Python functions, classes, methods and variables (60% confidence and up)
+        entry: >-
+          uvx vulture@2.16 --min-confidence 60 server.py session_errors.py demo_topologies.py
+          substrate_boundary.py scripts vulture_whitelist.py
+        language: unsupported
+        types: [python]
         pass_filenames: false
   # ShellCheck, from the shellcheck-py wheel (a PyPI package that carries the ShellCheck binary), so no
   # system install is needed here or on the CI runner. The one hook repository in this list: pinned by
