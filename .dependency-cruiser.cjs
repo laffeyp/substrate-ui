@@ -1,0 +1,42 @@
+// dependency-cruiser 17.4.3 (pinned in package.json): the import graph of web/, electron/ and harness/ against rules.
+// Sprint 625. Docs: https://github.com/sverweij/dependency-cruiser/blob/v17.4.3/doc/rules-reference.md and
+// .../doc/options-reference.md. Run as `npm run cycles` (`depcruise web electron harness --config --ignore-known`).
+//
+// One rule, `no-circular` (rules-reference, "circular": `to: { circular: true }`): a module that can reach
+// itself through its imports. Cycles that exist today are in `.dependency-cruiser-known-violations.json`
+// (written by `depcruise-baseline`, read by `--ignore-known`); the command fails on a cycle that is not in
+// that file. The file names module paths, so a card that moves code in a cycle carries its entries to the new
+// paths in the same commit. Forbidden-edge rules ("web/app/derive imports nothing from web/app/editor") are
+// added by the refactor card that fixes each boundary.
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: "no-circular",
+      severity: "error",
+      comment:
+        "This module is part of a circular import. Break the cycle by moving what both sides need into a " +
+        "third module that imports neither, or by passing the value in instead of importing it.",
+      from: {},
+      to: { circular: true },
+    },
+  ],
+  options: {
+    // Edges into node_modules are kept in the graph but not followed: the cycle check is over this repository.
+    doNotFollow: { path: "node_modules" },
+    // harness/fixtures/ holds test inputs the gates read as given; web/dist and dist-main are build output.
+    exclude: { path: "^(harness/fixtures|web/dist|dist-main)/" },
+    // Resolve imports the way the compiler does (moduleResolution Bundler in tsconfig.json; harness/ extends it).
+    tsConfig: { fileName: "tsconfig.json" },
+    // options-reference, tsPreCompilationDeps: false (the default) drops an import the compiler erases, such as
+    // `import type`, so a cycle through one is not seen; true keeps it. See process/signal_reports/sprint-625-report.md.
+    tsPreCompilationDeps: true,
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["import", "require", "node", "default", "types"],
+    },
+    reporterOptions: {
+      text: { highlightFocused: true },
+    },
+  },
+};

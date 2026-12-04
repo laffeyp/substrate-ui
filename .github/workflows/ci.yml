@@ -143,13 +143,22 @@ jobs:
       - name: Coverage of changed lines (diff-cover, LCOV)
         working-directory: substrate-ui
         run: uvx diff-cover@12.0.0 coverage/lcov.info --compare-branch=origin/main --fail-under=90
-      # Sprint 623: knip (6.51.0, pinned in package.json) walks from the entry files in knip.jsonc and exits 1
-      # when it finds an unused file, export, type, enum member or dependency that knip.jsonc does not hold
-      # with a reason (https://knip.dev/reference/cli: exit code 1 "Knip ran successfully, but there is at
-      # least one lint issue"). It reads source, not the build's output, so it runs before the build.
-      - name: Dead code and dependencies (knip)
+      # Sprint 626: no separate knip step. Sprint 623's step ran `npm run knip`; the `dead-code` hook in the
+      # list above now runs knip (6.51.0, pinned in package.json) and vulture 2.16 through
+      # scripts/check_dead_code.py and compares each finding with scripts/dead_code_baseline.json, so the
+      # step ahead of this one covers both tools over the whole tree.
+      # Sprint 627: `npm audit` posts the lockfile's package tree to the registry's advisory endpoint and exits
+      # non-zero when it finds a vulnerability at or above `--audit-level` (npm docs, "npm-audit", "Exit Code";
+      # the level is one of info, low, moderate, high, critical). Level `high`, over the whole tree: `electron`
+      # is a devDependency (electron-builder bundles the runtime that version names), so `--omit=dev`, which
+      # audits what `dependencies` pulls in, finds 0 vulnerabilities at every level and would not see
+      # electron's high advisory. `moderate` is left out: 19 of the 25 vulnerable packages on 2026-12-03 are
+      # moderate (minimatch, fast-uri, esbuild and the packages that depend on them in dev tooling). The
+      # step fails today (6 packages at high or critical; process/signal_reports/sprint-627-report.md lists
+      # each with its fix), so it sits directly before the build: the measuring steps above it still run.
+      - name: Dependency advisories (npm audit, high and above)
         working-directory: substrate-ui
-        run: npm run knip
+        run: npm audit --audit-level=high
       - name: Build (tsc, eslint, vite)
         working-directory: substrate-ui
         run: npm run build

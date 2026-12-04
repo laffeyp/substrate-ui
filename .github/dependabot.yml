@@ -1,0 +1,17 @@
+# Dependabot version updates (sprint 627). Syntax: version 2; `package-ecosystem`, `directory` and
+# `schedule.interval` are the three required keys of each `updates` entry
+# (https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
+# The `npm` entry reads package.json and package-lock.json at the repository root; the `github-actions`
+# entry reads .github/workflows (for it, `directory: "/"` is the documented value). Dependabot runs on
+# GitHub against the default branch once this file is there. Python dependencies are the kernel's
+# uv.lock in ../substrate, a separate repository, and are not listed here.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

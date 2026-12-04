@@ -6,14 +6,12 @@ Passed to vulture as a path beside the modules, so each line below counts as a u
 (https://github.com/jendrikseipp/vulture#whitelists). Never imported or run. `_` stands for any object;
 vulture matches an attribute by its name only.
 
-Part 1: names reached by name or by string. Each line says by what.
-Part 2: findings of the first run on 2026-12-03 that nothing reaches; a baseline, to be deleted from
-the code and from this file, not added to.
+Each line names a name reached by name or by string, and says by what. Findings that nothing reaches
+are not here: scripts/dead_code_baseline.json holds them, one by one, and scripts/check_dead_code.py
+compares vulture's output with it (sprint 626).
 """
 
 _ = None  # stands for any object; vulture matches an attribute by its name only
-
-# Part 1: reached by name or by string.
 
 # http.server.BaseHTTPRequestHandler.handle_one_request builds the method name from the request line
 # (`mname = 'do_' + self.command`, http/server.py) and calls it; Handler in server.py defines these five.
@@ -44,11 +42,7 @@ _.server_port  # read through self.server by http.server
 # the same file version makes no scan. Only the tests read it.
 _.line_index_scans  # read by tests/test_file_lines_469.py
 
-# resumable_topology (demo_topologies.py) is called by gen_demo_records.py, which this hook does not scan:
-# vulture reports an intentional unreachable `yield` there (a 100% finding that a whitelist cannot hold).
-_.resumable_topology  # called by gen_demo_records.py
-
-# Part 2: baseline 2026-12-03.
-
-_.approval_event  # baseline 2026-12-03: demo_topologies.py:84, no reference anywhere in the repository
-_._is_test_fixture_workspace  # baseline 2026-12-03: server.py:3556, no reference anywhere in the repository
+# `deterministic` is a required member of the kernel's View protocol (substrate/src/substrate/protocols.py,
+# `class View(Protocol)`: `subscription: Subscription` and `deterministic: bool`); BoomView in
+# gen_demo_records.py sets it as a class attribute and nothing in this repository reads it by name.
+_.deterministic  # View protocol member, set by BoomView in gen_demo_records.py

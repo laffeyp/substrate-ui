@@ -3,7 +3,7 @@
 #
 # Every hook but ShellCheck and gitleaks (the last two entries) is `repo: local`: the tools come from this repository's own
 # lockfiles (Node tools from package-lock.json, ruff from ../substrate/uv.lock through
-# `uv run --project ../substrate`), except vulture, which runs through `uvx` at a pinned version; so pre-commit
+# `uv run --project ../substrate`), except vulture, which scripts/check_dead_code.py runs through `uvx` at a pinned version; so pre-commit
 # installs no hook environment for them and fetches no hook repository at a floating version.
 # `language: unsupported` is pre-commit's name (4.4.0 on) for what `language: system` was: run the
 # command as found on the machine, in no environment of pre-commit's own.
@@ -60,6 +60,16 @@ repos:
           if [ -n "$bad" ]; then printf "%s\n" "$bad"; echo "eslint-directive-reasons: the comments above carry no reason; add -- <why the rule does not apply here>" >&2; exit 1; fi'
         language: unsupported
         pass_filenames: false
+      # Sprint 625: dependency-cruiser 17.4.3 (pinned in package.json) reports a circular import among the
+      # modules of web/, electron/ and harness/ (harness/fixtures/ excluded) that is not one of the four
+      # recorded in .dependency-cruiser-known-violations.json (`--ignore-known`). Its own baseline file;
+      # `npx depcruise-baseline web electron harness` rewrites it by hand.
+      - id: import-cycles
+        name: import-cycles
+        description: no new circular imports (dependency-cruiser, with its known violations)
+        entry: npm run --silent cycles
+        language: unsupported
+        pass_filenames: false
       - id: ruff-check
         name: ruff-check
         description: ruff check
@@ -87,24 +97,22 @@ repos:
         entry: uv run --project ../substrate python scripts/check_complexity.py
         language: unsupported
         pass_filenames: false
-      # Sprint 624: vulture 2.16 (run through uvx at that version, like pre-commit; not a project
-      # dependency) reports unused functions, classes, methods, attributes and variables in the top-level
-      # modules and scripts/ at --min-confidence 60, the level where those are reported (its README: 60%
-      # for attribute, class, function, method, property and variable; 90% import; 100% argument and
-      # unreachable code, so a higher level would see no dead function). vulture_whitelist.py holds the
-      # names reached by name or by string, each with its reason, and the findings of 2026-12-03 as a
-      # dated baseline. Two modules are not scanned. signals_gen.py is generated (scripts/gen_signals.py):
-      # 523 of the 539 findings of the first run were its enum classes and members, and each vocabulary
-      # bump adds more. gen_demo_records.py has an unreachable `yield` that makes a function an async
-      # generator, a 100% finding that no whitelist can hold; its one caller-side name is in the whitelist.
-      - id: vulture
-        name: vulture
-        description: unused Python functions, classes, methods and variables (60% confidence and up)
-        entry: >-
-          uvx vulture@2.16 --min-confidence 60 server.py session_errors.py demo_topologies.py
-          substrate_boundary.py scripts vulture_whitelist.py
+      # Sprint 626 (replaces sprint 624's `vulture` hook and sprint 623's CI step for knip): one script,
+      # scripts/check_dead_code.py, runs knip (6.51.0, node_modules/.bin/knip, `--reporter json`) and
+      # vulture 2.16 (through `uvx`, `--min-confidence 60`, the level where its README reports unused
+      # attributes, classes, functions, methods, properties and variables; 90% is imports, 100% arguments
+      # and unreachable code) and compares each finding, keyed by file, kind and symbol, with
+      # scripts/dead_code_baseline.json. It fails on a finding the baseline does not list and on a baseline
+      # entry no finding matches; `--prune` removes stale entries and never adds. knip can hold an unused
+      # export only for a whole file, and a vulture whitelist cannot hold an unreachable-code line, so
+      # neither tool's own holds are used for those; knip.jsonc keeps only the generated `*.gen.ts` files
+      # out of the export check, and vulture_whitelist.py holds names reached by name or by string.
+      # signals_gen.py is not scanned: it is generated (523 of the 539 findings of vulture's first run).
+      - id: dead-code
+        name: dead-code
+        description: unused TypeScript exports, files and dependencies (knip) and Python names (vulture), with a per-finding baseline
+        entry: uv run --project ../substrate python scripts/check_dead_code.py
         language: unsupported
-        types: [python]
         pass_filenames: false
   # ShellCheck, from the shellcheck-py wheel (a PyPI package that carries the ShellCheck binary), so no
   # system install is needed here or on the CI runner. The one hook repository in this list: pinned by

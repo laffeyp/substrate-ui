@@ -1,0 +1,160 @@
+{
+  "findings": [
+    {
+      "file": "demo_topologies.py",
+      "kind": "unused function",
+      "symbol": "approval_event",
+      "note": "no reference anywhere in the repository (first seen 2026-12-03, line 84)"
+    },
+    {
+      "file": "gen_demo_records.py",
+      "kind": "unreachable code",
+      "symbol": "yield Ping(n=1)  # unreachable; makes this an async generator",
+      "note": "the yield after the raise makes boomer an async generator; unreachable by construction"
+    },
+    {
+      "file": "harness/shakeout/lib/flow.ts",
+      "kind": "exports",
+      "symbol": "withTiming",
+      "note": "no caller and no importer in harness/"
+    },
+    {
+      "file": "harness/shakeout/lib/flow.ts",
+      "kind": "types",
+      "symbol": "RunResult",
+      "note": "re-exported here; report.ts defines it and every importer takes it from ./report"
+    },
+    {
+      "file": "harness/shakeout/lib/multipane.ts",
+      "kind": "exports",
+      "symbol": "lineCount",
+      "note": "no caller"
+    },
+    {
+      "file": "server.py",
+      "kind": "unused function",
+      "symbol": "_is_test_fixture_workspace",
+      "note": "no reference anywhere in the repository (first seen 2026-12-03, line 3556)"
+    },
+    {
+      "file": "web/app/App.tsx",
+      "kind": "exports",
+      "symbol": "TWEAK_PROPS",
+      "note": "no reader"
+    },
+    {
+      "file": "web/app/derive/search.ts",
+      "kind": "types",
+      "symbol": "SearchSpec",
+      "note": "an interface no other file imports"
+    },
+    {
+      "file": "web/app/state/dialogs.ts",
+      "kind": "exports",
+      "symbol": "openExport",
+      "note": "no caller"
+    },
+    {
+      "file": "web/reveal/transcript/index.ts",
+      "kind": "types",
+      "symbol": "TranscriptProps",
+      "note": "barrel re-export; nothing imports it from the barrel"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "exports",
+      "symbol": "SessionController",
+      "note": "barrel re-export of SessionController; no file imports it through the barrel"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "ConnectionState",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "ControllerEvent",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "FetchOpts",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "FetchResult",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "OpenSessionRequest",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "PaneEvent",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "PaneRegistryDeps",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "ProducerNode",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "SessionRow",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "StreamHandlers",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "TopologyGraph",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "TriggerEdge",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "Unsubscribe",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/index.ts",
+      "kind": "types",
+      "symbol": "WorkspaceRow",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/vm/kinds.ts",
+      "kind": "types",
+      "symbol": "TranscriptRoleValue",
+      "note": "defined beside TranscriptRole and read nowhere"
+    }
+  ]
+}
