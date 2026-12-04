@@ -25,8 +25,9 @@ concurrency:
 # ruff-format and gen-kinds. That replaced the `lint` job (a pinned ruff check and a format check,
 # run without the kernel) and the `web` job's separate generated-kinds and vocabulary-parity steps.
 # Ruff now runs through `uv run --project ../substrate`, so CI runs the ruff that ../substrate/uv.lock
-# pins (0.15.17), the same as the hook does. Jobs: `server-tests` (pytest against the real kernel)
-# and `web` (the list, the build, the client specs).
+# pins (0.15.17), the same as the hook does. Jobs: `server-tests` (pytest under coverage against the
+# real kernel), `web` (the list, the measuring steps, the build, the client specs), `secrets` (gitleaks
+# over the history, sprint 607) and `audit` (npm audit, sprint 628).
 #
 # Sprint 607: job `secrets` scans the whole history with gitleaks 8.30.1, the release the hook's `rev`
 # names, so a commit made with --no-verify is still caught on GitHub. Its own job, because it needs only
@@ -147,21 +148,39 @@ jobs:
       # list above now runs knip (6.51.0, pinned in package.json) and vulture 2.16 through
       # scripts/check_dead_code.py and compares each finding with scripts/dead_code_baseline.json, so the
       # step ahead of this one covers both tools over the whole tree.
-      # Sprint 627: `npm audit` posts the lockfile's package tree to the registry's advisory endpoint and exits
-      # non-zero when it finds a vulnerability at or above `--audit-level` (npm docs, "npm-audit", "Exit Code";
-      # the level is one of info, low, moderate, high, critical). Level `high`, over the whole tree: `electron`
-      # is a devDependency (electron-builder bundles the runtime that version names), so `--omit=dev`, which
-      # audits what `dependencies` pulls in, finds 0 vulnerabilities at every level and would not see
-      # electron's high advisory. `moderate` is left out: 19 of the 25 vulnerable packages on 2026-12-03 are
-      # moderate (minimatch, fast-uri, esbuild and the packages that depend on them in dev tooling). The
-      # step fails today (6 packages at high or critical; process/signal_reports/sprint-627-report.md lists
-      # each with its fix), so it sits directly before the build: the measuring steps above it still run.
-      - name: Dependency advisories (npm audit, high and above)
-        working-directory: substrate-ui
-        run: npm audit --audit-level=high
       - name: Build (tsc, eslint, vite)
         working-directory: substrate-ui
         run: npm run build
+
+  # Sprint 628: the audit is its own job. Sprint 627 had it in `web` before the build; a step runs only
+  # while every earlier step succeeded (the default `success()` status check, docs.github.com/en/actions/
+  # reference/workflows-and-actions/expressions#status-check-functions), so a red audit skipped the build and
+  # everything after it. A job with no `needs` is not held by another job (docs.github.com/en/actions/
+  # reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds: `needs` lists "jobs that must complete
+  # successfully before this job will run"), so `audit` fails alone and the run still shows it red.
+  # It needs only this repository, Node 22 and `npm ci`.
+  # Sprint 627: `npm audit` posts the lockfile's package tree to the registry's advisory endpoint and exits
+  # non-zero when it finds a vulnerability at or above `--audit-level` (npm docs, "npm-audit", "Exit Code";
+  # the level is one of info, low, moderate, high, critical). Level `high`, over the whole tree: `electron`
+  # is a devDependency (electron-builder bundles the runtime that version names), so `--omit=dev`, which
+  # audits what `dependencies` pulls in, finds 0 vulnerabilities at every level and would not see
+  # electron's high advisory. `moderate` is left out: 19 of the 25 vulnerable packages on 2026-12-03 are
+  # moderate (minimatch, fast-uri, esbuild and the packages that depend on them in dev tooling).
+  # process/signal_reports/sprint-627-report.md lists the packages at high or critical with their fixes.
+  audit:
+    name: audit (npm audit, high and above)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out substrate-ui
+        uses: actions/checkout@v5
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install web deps (pinned by package-lock)
+        run: npm ci
+      - name: Dependency advisories (npm audit, high and above)
+        run: npm audit --audit-level=high
 
   secrets:
     name: secrets (gitleaks over the full history)
