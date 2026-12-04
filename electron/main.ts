@@ -13,7 +13,8 @@
 // Sprint 079 replaces the hard-coded 8765 with --port 0 + readback.
 
 import { app, BrowserWindow, shell, ipcMain, dialog, screen } from "electron";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync, type ChildProcessByStdio } from "node:child_process";
+import type { Readable } from "node:stream";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import * as os from "node:os";
@@ -45,9 +46,11 @@ const RAPID_CRASH_GUARD_MS = 60_000;
 const lastReopenAt = new Map<number, number>();
 const unresponsiveDialogShown = new Set<number>();
 const BOOT_ID = new Date().toISOString().replace(/[-:.]/g, "").replace("T", "-").slice(0, 15) + "-" + Math.random().toString(16).slice(2, 8);
+/** One trace file's state: its descriptor, byte and loss counts, and the lines waiting to be written. */
+type TraceFile = { fd: number | null; bytes: number; lost: number; unreported: number; announced: boolean; capped: boolean; queue: string[]; draining: boolean };
 const trace: { [key: string]: any } = { dir: null, opened: false, held: [], files: new Map(), written: 0, lost: 0, mainSeq: 0, windowSeq: new Map(), windowsOpened: 0, serverLost: 0, sealing: false };
 
-function traceFile(name) {
+function traceFile(name: string) {
   let f = trace.files.get(name);
   if (f) return f;
   f = { fd: null, bytes: 0, lost: 0, unreported: 0, announced: false, capped: false, queue: [], draining: false };
@@ -63,19 +66,19 @@ function traceFile(name) {
 // keep synchronous file I/O off the main thread; a 25,000-chunk streaming session stays responsive.
 // `trace.sealing` is set at the quit flush: the async drain stops continuing and flushTraceSync writes
 // what is left, so the trace is whole before the fds close.
-function drainTrace(f) {
+function drainTrace(f: TraceFile) {
   if (trace.sealing) return;
   if (f.fd === null) { f.queue.length = 0; f.draining = false; return; }
   if (f.queue.length === 0) { f.draining = false; return; }
   f.draining = true;
-  const line = f.queue.shift();
+  const line = f.queue.shift() as string;
   fs.write(f.fd, line, (err) => {
     if (err) { f.lost += 1; f.unreported += 1; trace.lost += 1; } else { trace.written += 1; }
     drainTrace(f);
   });
 }
 
-function traceWrite(name, record) {
+function traceWrite(name: string, record: unknown) {
   if (!trace.dir) return false;
   const f = traceFile(name);
   let line: string;
@@ -117,7 +120,7 @@ function flushTraceSync() {
 
 // A file's losses reach main.jsonl as TRACE_LOST: the first loss at once, later ones as one count
 // when that file next writes (a capped file never does; its total is on APP_QUIT_COMPLETED).
-function reportLoss(name, processName: TraceLostProcess, wrote) {
+function reportLoss(name: string, processName: TraceLostProcess, wrote: boolean) {
   const f = trace.files.get(name);
   if (!f || f.unreported === 0) return;
   if (f.announced && !wrote) return;
@@ -180,7 +183,7 @@ function mainRecord<K extends Signal>(tag: K, payload: SignalPayloads[K], window
   return writeMainRecord(tag, payload, windowId, new Date().toISOString());
 }
 
-function writeMainRecord(tag, payload, windowId, wall) {
+function writeMainRecord(tag: Signal, payload: SignalPayloads[Signal], windowId: number | null, wall: string) {
   const rec = { boot_id: BOOT_ID, process: "main", proc_seq: trace.mainSeq++, wall, window_id: windowId, name: tag, payload };
   const wrote = traceWrite("main.jsonl", rec);
   // The checker emits an INVARIANT_BROKEN through mainRecord when a record breaks a rule; that note
@@ -203,7 +206,7 @@ function traceEmit<K extends Signal>(tag: K, payload: SignalPayloads[K], windowI
 
 // A commit with uncommitted changes in the paths the build ships is "<sha>+dirty", so a trace never
 // names code it was not built from. The paths are scripts/release.sh's clean-tree check.
-function gitHead(dir, paths) {
+function gitHead(dir: string, paths: string[]) {
   try {
     const r = spawnSync("git", ["-C", dir, "rev-parse", "--short=12", "HEAD"], { encoding: "utf8", timeout: 2000 });
     if (r.status !== 0) return "unrecorded";
@@ -238,7 +241,7 @@ function openTrace() {
   } catch (err) {
     trace.dir = null;
     trace.lost += trace.held.length;
-    process.stderr.write("[electron] trace folder not created: " + err.message + "; " + trace.held.length + " held record(s) not written\n");
+    process.stderr.write("[electron] trace folder not created: " + (err as Error).message + "; " + trace.held.length + " held record(s) not written\n");
     trace.held = [];
     return;
   }
@@ -323,15 +326,15 @@ app.on("child-process-gone", (_e, details) => {
 
 // A window's records. The window stamps proc_seq and pane_id (sprint 352); main adds the launch and
 // window. Until a window stamps its own proc_seq, main numbers what it receives from that window.
-function writeWindowRecord(windowId, record) {
+function writeWindowRecord(windowId: number | null, record: unknown) {
   const key = "window-" + windowId + ".jsonl";
   const seq = trace.windowSeq.get(key) ?? 0;
   trace.windowSeq.set(key, seq + 1);
-  const r = record && typeof record === "object" ? record : {};
+  const r: Partial<CheckedRecord> & { proc_seq?: unknown } = record && typeof record === "object" ? record as Partial<CheckedRecord> & { proc_seq?: unknown } : {};
   const rec = { boot_id: BOOT_ID, process: "window", proc_seq: typeof r.proc_seq === "number" ? r.proc_seq : seq, wall: new Date().toISOString(), window_id: windowId, ...r };
   const wrote = traceWrite(key, rec);
   reportLoss(key, TraceLostProcess.WINDOW, wrote);
-  checkRecord(rec);
+  checkRecord(rec as CheckedRecord);
 }
 ipcMain.on("native:signal", (event, record) => {
   const win = BrowserWindow.fromWebContents(event.sender);
@@ -381,7 +384,7 @@ if (process.env.SUBSTRATE_HOME) {
     // An unusable SUBSTRATE_HOME (lifecycle gate F7 points it at a file). Throwing here killed the
     // app before the backend could fail and show its dialog; keep the run off the real ~/Library
     // with a temp root it removes at quit, and let the backend report the bad state.
-    process.stderr.write("[electron] SUBSTRATE_HOME unusable for app state: " + err.message + "\n");
+    process.stderr.write("[electron] SUBSTRATE_HOME unusable for app state: " + (err as Error).message + "\n");
     root = fs.mkdtempSync(path.join(os.tmpdir(), "substrate-electron-"));
     fs.mkdirSync(path.join(root, "profile"));
     app.on("will-quit", () => { try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* best-effort */ } });
@@ -438,7 +441,7 @@ function probeShellPath() {
         env: { ...process.env, DISABLE_AUTO_UPDATE: "true" },
         stdio: ["ignore", "pipe", "ignore"],
       });
-    } catch (err) { resolve({ shell, path: null, why: err.message }); return; }
+    } catch (err) { resolve({ shell, path: null, why: (err as Error).message }); return; }
     const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } }, 5_000);
     child.stdout.on("data", (c) => { out += c.toString("utf8"); });
     child.on("error", (err) => { clearTimeout(timer); resolve({ shell, path: null, why: err.message }); });
@@ -473,7 +476,7 @@ function setupLogFile() {
   try {
     logsDir = app.getPath("logs");
   } catch (err) {
-    process.stderr.write("[electron] setupLogFile: app.getPath('logs') threw: " + err.message + "\n");
+    process.stderr.write("[electron] setupLogFile: app.getPath('logs') threw: " + (err as Error).message + "\n");
     return null;
   }
   try {
@@ -481,7 +484,7 @@ function setupLogFile() {
     logPath = path.join(logsDir, "substrate.log");
     const stream = fs.createWriteStream(logPath, { flags: "a" });
     stream.write("\n=== " + new Date().toISOString() + " app boot ===\n");
-    const origWrite = process.stderr.write.bind(process.stderr);
+    const origWrite = process.stderr.write.bind(process.stderr) as (chunk: string | Uint8Array, ...rest: unknown[]) => boolean;
     process.stderr.write = (chunk, ...rest) => {
       try { stream.write(chunk); } catch { /* stream closed */ }
       return origWrite(chunk, ...rest);
@@ -489,7 +492,7 @@ function setupLogFile() {
     process.stderr.write("[electron] log file: " + logPath + "\n");
     return logPath;
   } catch (err) {
-    process.stderr.write("[electron] setupLogFile: mkdir/stream failed at " + logsDir + ": " + err.message + "\n");
+    process.stderr.write("[electron] setupLogFile: mkdir/stream failed at " + logsDir + ": " + (err as Error).message + "\n");
     return null;
   }
 }
@@ -511,15 +514,15 @@ const SOURCE_SERVER_PATH = path.resolve(__dirname, "..", "server.py");
 
 // UI sprint 147: any number of windows share the one backend. Commands act on the focused window,
 // or the most recently focused one when none is (a menu click with every window minimised).
-let lastFocused = null;
+let lastFocused: BrowserWindow | null = null;
 function currentWindow() {
   const focused = BrowserWindow.getFocusedWindow();
   if (focused) return focused;
   if (lastFocused && !lastFocused.isDestroyed()) return lastFocused;
   return BrowserWindow.getAllWindows()[0] || null;
 }
-let serverProc = null;
-let serverPort = null;
+let serverProc: ChildProcessByStdio<null, Readable, Readable> | null = null;
+let serverPort: number | null = null;
 let stdoutBuf = "";
 let serverLineBuf = "";
 // Sprint 081 — buffered-pending dispatch for deep-links that fire
@@ -527,9 +530,9 @@ let serverLineBuf = "";
 // (_deprecated/electron-bridge-2026-09-12/main.js). A window joins readyWindows on did-finish-load;
 // pending deep-links flush in order to the first window that loads.
 const readyWindows = new WeakSet();
-const pendingDeepLinks = [];
+const pendingDeepLinks: string[] = [];
 
-function log(...args) { process.stderr.write("[electron] " + args.join(" ") + "\n"); }
+function log(...args: unknown[]) { process.stderr.write("[electron] " + args.join(" ") + "\n"); }
 
 // Set from serverProc's "exit" event. ChildProcess.killed only turns
 // true when ChildProcess.kill() is used; the group kill below uses
@@ -620,7 +623,7 @@ function spawnServer() {
     // the difference to main.jsonl as TRACE_LOST (process server) and counts it on APP_QUIT_COMPLETED.
     serverLineBuf += text;
     const lines = serverLineBuf.split("\n");
-    serverLineBuf = lines.pop();
+    serverLineBuf = lines.pop() as string;
     for (const line of lines) {
       const m = SERVER_LOSS_RE.exec(line);
       if (!m) continue;
@@ -663,8 +666,8 @@ function spawnServer() {
   });
 }
 
-function waitForPortReadback(deadline) {
-  return new Promise((resolve, reject) => {
+function waitForPortReadback(deadline: number) {
+  return new Promise<number>((resolve, reject) => {
     const tick = () => {
       if (serverPort !== null) resolve(serverPort);
       else if (Date.now() > deadline) reject(new Error("port readback timed out after " + READBACK_TIMEOUT_MS + "ms"));
@@ -674,7 +677,7 @@ function waitForPortReadback(deadline) {
   });
 }
 
-function pollHealth(port, deadline) {
+function pollHealth(port: number, deadline: number) {
   return new Promise<void>((resolve, reject) => {
     const attempt = () => {
       const req = http.get({ host: "127.0.0.1", port, path: "/", timeout: 500 }, (res) => {
@@ -693,7 +696,7 @@ function pollHealth(port, deadline) {
   });
 }
 
-function forwardDeepLink(raw) {
+function forwardDeepLink(raw: string) {
   // The window resolves `substrate://` links; an install with its own scheme passes them on in that form.
   const url = String(raw).replace(new RegExp("^" + IDENTITY.scheme + "://", "i"), "substrate://");
   // The kind only: a link's path names a record or session, which the window resolves (E1).
@@ -856,7 +859,7 @@ function createWindow(cause: WindowOpenedCause) {
   // pages) as <a target="_blank">; users already have their vendor logins
   // in Safari/Chrome/Firefox. Anything not on the app's own origin gets
   // shell.openExternal + deny.
-  const isExternal = (url) => {
+  const isExternal = (url: string) => {
     if (!/^https?:\/\//i.test(url)) return false;
     try {
       const app_origin = new URL("http://127.0.0.1:" + serverPort).origin;
@@ -864,7 +867,7 @@ function createWindow(cause: WindowOpenedCause) {
     } catch (_) { return true; }
   };
   // Every refusal is NAVIGATION_BLOCKED with the target's kind, never its address (E1).
-  const targetKind = (url) => (isExternal(url) ? NavigationBlockedTargetKind.EXTERNAL : /^file:/i.test(url) ? NavigationBlockedTargetKind.FILE : NavigationBlockedTargetKind.UNKNOWN);
+  const targetKind = (url: string) => (isExternal(url) ? NavigationBlockedTargetKind.EXTERNAL : /^file:/i.test(url) ? NavigationBlockedTargetKind.FILE : NavigationBlockedTargetKind.UNKNOWN);
   win.webContents.setWindowOpenHandler(({ url }) => {
     traceEmit(Signal.NAVIGATION_BLOCKED, { target_kind: targetKind(url) }, windowId);
     if (isExternal(url)) shell.openExternal(url);
@@ -916,7 +919,7 @@ if (!singleInstanceLock) {
 }
 
 let serverUp = false; // set once the backend answered its health check
-let appLogPath = null;
+let appLogPath: string | null = null;
 
 // The launch's closing record (S2) and the trace files' close. will-quit runs it; so does
 // onBackendDied, whose app.exit skips will-quit.
@@ -939,7 +942,7 @@ function closeTrace() {
   for (const f of trace.files.values()) { if (f.fd !== null) { try { fs.closeSync(f.fd); } catch { /* closing at exit */ } } }
 }
 
-async function onBackendDied(code, signal) {
+async function onBackendDied(code: number | null, signal: NodeJS.Signals | null) {
   const how = signal ? "was killed (" + signal + ")" : "exited with code " + code;
   const where = appLogPath ? "\n\nLog: " + appLogPath : "\n\nSee the terminal output for the server's error.";
   const { response } = await dialog.showMessageBox({
@@ -980,7 +983,7 @@ app.whenReady().then(async () => {
     log("server up on http://127.0.0.1:" + port);
     serverUp = true;
   } catch (err) {
-    log("startup failed: " + err.message);
+    log("startup failed: " + (err as Error).message);
     // F7. On a packaged Finder-launched app, a silent quit leaves the
     // user with nothing. Show a dialog naming the failure + the log
     // path. Source-mode / terminal launches also get the dialog but
@@ -990,7 +993,7 @@ app.whenReady().then(async () => {
     const logHint = logPath ? "\n\nLog: " + logPath : "\n\nSee the terminal output for the server's error.";
     dialog.showErrorBox(
       "Substrate could not start",
-      "The backend server did not come up.\n\n" + err.message + logHint,
+      "The backend server did not come up.\n\n" + (err as Error).message + logHint,
     );
     killServerGroup();
     pendingQuitCause = AppQuitRequestedCause.STARTUP_FAILED;
@@ -999,7 +1002,7 @@ app.whenReady().then(async () => {
   }
   createWindow(WindowOpenedCause.BOOT);
   // The menu reports each command it sends to a window (MENU_COMMAND_SENT).
-  installMenu(currentWindow, () => createWindow(WindowOpenedCause.MENU), (command, win) => traceEmit(Signal.MENU_COMMAND_SENT, { command }, win.id));
+  installMenu(currentWindow, () => createWindow(WindowOpenedCause.MENU), (command: string, win: BrowserWindow) => traceEmit(Signal.MENU_COMMAND_SENT, { command }, win.id));
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(WindowOpenedCause.ACTIVATE);
   });
@@ -1058,7 +1061,7 @@ ipcMain.on("native:close-window", (event) => {
 // menu opened itself until then; the window attaches the picked record.
 ipcMain.handle("native:open-record", async (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
-  const r = await dialog.showOpenDialog(win, {
+  const r = await dialog.showOpenDialog(win as BrowserWindow, {
     title: "Open Record",
     properties: ["openDirectory"],
     buttonLabel: "Open",
@@ -1074,7 +1077,7 @@ ipcMain.handle("native:open-record", async (event) => {
 // a record.
 ipcMain.handle("native:pick-folder", async (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
-  const r = await dialog.showOpenDialog(win, {
+  const r = await dialog.showOpenDialog(win as BrowserWindow, {
     title: "Add workspace",
     properties: ["openDirectory"],
     buttonLabel: "Add",

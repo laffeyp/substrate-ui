@@ -6,12 +6,12 @@
 // already carries its mark from the build. A missing key reads "unrecorded".
 "use strict";
 
-function plistString(plist, key) {
+function plistString(plist: string, key: string) {
   const m = plist.match(new RegExp("<key>" + key + "</key>\\s*<string>([^<]*)</string>"));
   return m ? m[1] : "unrecorded";
 }
 
-function commitsFromPlist(plist) {
+function commitsFromPlist(plist: string) {
   const kernel = plistString(plist, "SubstrateKernelCommit");
   const kernelDirty = kernel !== "unrecorded" && plistString(plist, "SubstrateKernelReleasable") === "false";
   return { app_commit: plistString(plist, "SubstrateUICommit"), kernel_commit: kernel + (kernelDirty ? "+dirty" : "") };

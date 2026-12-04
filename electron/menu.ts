@@ -18,19 +18,19 @@
 // it (registerAccelerator is Linux/Windows only), and a registered one
 // would compete with the renderer's handler for the same press.
 
-import { Menu } from "electron";
+import { Menu, type BrowserWindow } from "electron";
 
 // onSent(command, win): main writes MENU_COMMAND_SENT for each command a window is sent (v0.7).
 let onSent: (command: string, win: any) => void = () => {};
 
-function send(win, command, payload?) {
+function send(win: BrowserWindow | null, command: string, payload?: unknown) {
   if (win && !win.isDestroyed()) {
     win.webContents.send("menu:" + command, payload ?? null);
     onSent(command, win);
   }
 }
 
-function buildTemplate(getWin, newWindow) {
+function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void) {
   const isMac = process.platform === "darwin";
   const appName = "substrate";
   return [
@@ -178,7 +178,7 @@ function buildTemplate(getWin, newWindow) {
   ];
 }
 
-function installMenu(getWin, newWindow, sent) {
+function installMenu(getWin: () => BrowserWindow | null, newWindow: () => void, sent?: (command: string, win: BrowserWindow) => void) {
   if (sent) onSent = sent;
   const template = buildTemplate(getWin, newWindow);
   const menu = Menu.buildFromTemplate(template as any);

@@ -40,14 +40,14 @@ ipcRenderer.on("menu:editor-focus", (_e, p) => dispatchMenu("editor-focus", p));
 ipcRenderer.on("menu:settings", (_e, p) => dispatchMenu("settings", p));
 ipcRenderer.on("deep-link", (_e, url) => dispatchDeepLink(url));
 
-function dispatchMenu(command, payload) {
+function dispatchMenu(command: string, payload: unknown) {
   for (const cb of menuListeners) {
     try { cb(command, payload); }
     catch (err) { console.error("[native] menu listener threw", err); }
   }
 }
 
-function dispatchDeepLink(url) {
+function dispatchDeepLink(url: string) {
   for (const cb of deepLinkListeners) {
     try { cb(url); }
     catch (err) { console.error("[native] deep-link listener threw", err); }
@@ -57,11 +57,11 @@ function dispatchDeepLink(url) {
 contextBridge.exposeInMainWorld("native", {
   platform: process.platform,
   isElectron: true,
-  onMenuCommand: (cb) => {
+  onMenuCommand: (cb: (command: string, payload: unknown) => void) => {
     menuListeners.add(cb);
     return () => menuListeners.delete(cb);
   },
-  onDeepLink: (cb) => {
+  onDeepLink: (cb: (url: string) => void) => {
     deepLinkListeners.add(cb);
     return () => deepLinkListeners.delete(cb);
   },
@@ -73,10 +73,10 @@ contextBridge.exposeInMainWorld("native", {
   pickFolder: () => ipcRenderer.invoke("native:pick-folder"),
   openRecordDialog: () => ipcRenderer.invoke("native:open-record"),
   // The window's vocabulary records; main writes them to this launch's trace folder (window-<id>.jsonl).
-  signal: (record) => ipcRenderer.send("native:signal", record),
+  signal: (record: unknown) => ipcRenderer.send("native:signal", record),
   // Sprint 532: one frame's records in one IPC. The window buffers records and flushes once per
   // animation frame (web/vm/instrumentation/sdd.ts), so the per-record IPC during a streaming flood
   // becomes one send per frame; main writes each in order (native:signals).
-  signalBatch: (records) => ipcRenderer.send("native:signals", records),
+  signalBatch: (records: unknown[]) => ipcRenderer.send("native:signals", records),
 });
 
