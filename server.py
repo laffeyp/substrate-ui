@@ -65,6 +65,7 @@ from signals_gen import (
 )
 from substrate_boundary import api
 from substrate_boundary import bundled
+from substrate_boundary import Topology
 from substrate_boundary import session_baseline
 from substrate_boundary import (
     HANDOFF_DEFAULT,
@@ -799,7 +800,7 @@ def _allowed_tool_names(manifest: Any) -> set[str] | None:
 
 def _build_code_review_from_inputs(
     app: App, inputs: dict[str, Any], folder: Path
-) -> Callable[..., Any]:
+) -> Topology:
     """`fanout_review_topology` — inputs.<role>_model per DEFAULT_ROLES
     resolve into the `responders` dict; `judge_model` into `judge`. A CLI
     role runs in the repo under review, not the run folder (sprint 115)."""
@@ -823,7 +824,7 @@ def _build_code_review_from_inputs(
 
 def _build_best_of_n_verified_from_inputs(
     app: App, inputs: dict[str, Any], folder: Path
-) -> Callable[..., Any]:
+) -> Topology:
     """`best_of_n_verified_topology` — drafter_model + verify_model both
     resolve into Responders. The verify=Check | Responder union collapses
     to Responder here; a deterministic-check variant is a future card."""
@@ -840,7 +841,7 @@ def _build_best_of_n_verified_from_inputs(
 
 def _build_research_sweep_from_inputs(
     app: App, inputs: dict[str, Any], folder: Path
-) -> Callable[..., Any]:
+) -> Topology:
     """`research_sweep_topology` — three role-model kwargs; documents is a
     list of {label, text} dicts on the wire, translated here to the
     [(label, text), ...] tuple shape the topology expects."""
@@ -868,7 +869,7 @@ def _build_research_sweep_from_inputs(
 # topology kwargs (including the role-to-Responder mapping). `folder` is the
 # run's own directory, where a CLI role runs (sprint 115); the launcher makes it
 # and removes it when the run ends.
-_APP_BUILDERS: dict[str, Callable[[App, dict[str, Any], Path], Callable[..., Any]]] = {
+_APP_BUILDERS: dict[str, Callable[[App, dict[str, Any], Path], Topology]] = {
     "code_review": _build_code_review_from_inputs,
     "best_of_n_verified": _build_best_of_n_verified_from_inputs,
     "research_sweep": _build_research_sweep_from_inputs,
