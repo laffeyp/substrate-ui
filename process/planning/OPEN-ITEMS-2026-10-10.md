@@ -142,3 +142,7 @@ Items 1–3 closed on 2026-10-10 (roadmap `substrate/process/planning/ROADMAP-20
 ## substrate-ui's own refactor (Architect, 2026-12-02)
 
 40. **Do for substrate-ui what the kernel's refactor papers did for substrate.** Three documents, in the kernel's form: a code design review of substrate-ui (architecture, design patterns, code patterns, code style; each pattern with what is there, what replaces it, why, and the published refactoring technique), as `../substrate/process/planning/substrate-boundary-and-runbook-2026-11-09/RESEARCH-2026-11-09-substrate-design-and-boundary-r4.md` did; the ordered stages of the refactor with their effect on substrate, as `SEQUENCE-2026-11-09-substrate-refactor.md` did; and the planning method from stage to sprint card, as `RESEARCH-2026-11-09-refactor-breakdown-workflow.md` did. The connection-architecture research and designs (item 39) are the starting research. The code is read in full by the author of the review. Folder `2026-12-02-substrate-ui-refactor/`.
+
+## Analysis tooling (Architect, 2026-12-03)
+
+41. **The standard analysis tools, run by the tools.** The research `2026-12-02-substrate-ui-refactor/RESEARCH-2026-12-03-standard-analysis-tooling.md` names ten stock checks neither repository runs, and finds hosted CI failing on every push in both. A plan in this project's structure gets them implemented: the tools do the analysis, each landing with a baseline. Plan: `2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling.md`; the kernel's half: `../substrate/process/planning/2026-12-03-analysis-tooling/`.
