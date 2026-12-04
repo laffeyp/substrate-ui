@@ -53,12 +53,12 @@ def test_the_caller_lists_and_stops_a_running_build(
         status, body = call("POST", f"{base}/api/session/s_caller_182/runs/{run_id}/stop", {})
         assert status == 200, body
         deadline = time.monotonic() + 20
-        while app.registry.runs.running("s_caller_182", run_id):
+        while app.runs.running("s_caller_182", run_id):
             assert time.monotonic() < deadline, "the stop did not end the build"
             time.sleep(0.05)
         status, body = call("GET", f"{base}/api/session/s_caller_182/runs")
         assert body["runs"][0]["outcome"] == "stopped"
         status, body = call("POST", f"{base}/api/session/s_caller_182/runs/r_none/stop", {})
         assert status == 404
-    (ended,) = app.registry.runs.drain_ended("s_caller_182")
+    (ended,) = app.runs.drain_ended("s_caller_182")
     assert ended.outcome.value == "stopped"
