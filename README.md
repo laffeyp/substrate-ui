@@ -42,7 +42,7 @@ xattr -dr com.apple.quarantine /Applications/Substrate.app
 open /Applications/Substrate.app
 ```
 
-The signed, notarized path is `scripts/release.sh --notarize --install`. `npm run pack:dev` builds the window, bundles the Python runtime and the kernel, and packages the app unsigned. The runbook has every step: `RUNBOOK-2026-11-12-project-r10.md` at the repo root.
+The signed, notarized path is `scripts/release.sh --notarize --install`. `npm run pack:dev` builds the window, bundles the Python runtime and the kernel, and packages the app unsigned. The runbook has every step: `RUNBOOK-2026-12-04-project-r11.md` at the repo root.
 
 ## Dev
 

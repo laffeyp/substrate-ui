@@ -49,7 +49,7 @@ function workspace(): { root: string; guide: string; runbook: string; models: st
   ].join("\n");
   mkdirSync(join(A.root, "docs"), { recursive: true });
   writeFileSync(join(A.root, "docs", "GUIDE.md"), guide);
-  const runbook = readFileSync(join(REPO, "RUNBOOK-2026-11-12-project-r10.md"), "utf8");
+  const runbook = readFileSync(join(REPO, "process", "archive", "RUNBOOK-2026-11-12-project-r10.md"), "utf8");
   writeFileSync(join(A.root, "docs", "RUNBOOK.md"), runbook);
   return { root: A.root, guide, runbook, models };
 }

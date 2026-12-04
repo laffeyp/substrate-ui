@@ -4,6 +4,16 @@ on:
   push:
   pull_request:
 
+# Sprint 639: the token's scope is set here, at the top level, for all four jobs. Without a `permissions`
+# key a job gets the repository's default token scope, which is read-write for repositories created before
+# February 2023 (CodeQL query help, actions/missing-workflow-permissions); CodeQL reported that on this file
+# (alerts 1-3, run 47303947757). Every job only checks out code with actions/checkout and runs checks, so
+# `contents: read` is all any of them needs. Naming a scope sets every unnamed scope to none (docs.github.com/
+# en/actions/reference/workflows-and-actions/workflow-syntax, `permissions`: "If you specify the access for
+# any of these permissions, all of those that are not specified are set to none").
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
