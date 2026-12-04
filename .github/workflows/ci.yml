@@ -52,12 +52,12 @@ jobs:
       # fetch-depth: 0 fetches all history for all branches and tags (actions/checkout's README; the
       # default is one commit), so `origin/main` and the merge base exist for diff-cover below.
       - name: Check out substrate-ui (all history, for diff-cover)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           path: substrate-ui
           fetch-depth: 0
       - name: Check out substrate (the library the console consumes)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: laffeyp/substrate
           path: substrate
@@ -99,12 +99,12 @@ jobs:
     steps:
       # fetch-depth: 0 (all history, all branches) so `origin/main` exists for the diff-cover step below.
       - name: Check out substrate-ui (all history, for diff-cover)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           path: substrate-ui
           fetch-depth: 0
       - name: Check out substrate
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: laffeyp/substrate
           path: substrate
@@ -190,7 +190,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out substrate-ui
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -205,7 +205,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out substrate-ui (all history)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # The release tarball, pinned by version and by the sha256 that the release's own
