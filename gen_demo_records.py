@@ -29,8 +29,13 @@ from typing import Any
 
 from msgspec import Struct
 from substrate_boundary import (
+    Initial,
+    Producer,
     Runtime,
     Subscription,
+    Topology,
+    View,
+    ViewName,
     pause_await_input,
     quiescence,
     threshold_count,
@@ -58,16 +63,20 @@ async def assistant(inp: Any) -> Any:
     yield Message(text=f"Three bullets on: {prompt[:40]} — (1) cause (2) impact (3) fix.")
 
 
-def topo_solo(b: Any) -> None:
-    """The base case: one Producer, a real INPUT seed in -> one Message out. Gives the I/O surface
-    a record with a non-empty resolved_input to render as the input document."""
-    b.producer_kind("assistant", schemas=[Message], schema_version=1, start=assistant)
-    b.initial("assistant", input={"prompt": "Summarize the Q3 incident report"})
-    b.baseline(dataset="q3_incidents", seed=42)  # the known-baseline channel (fixtures/seeds)
-    b.termination(threshold_count("Message", 1))
+_assistant: Producer[Any, Any] = Producer(assistant, (Message,))
+
+# The base case: one Producer, a real INPUT seed in -> one Message out. Gives the I/O surface
+# a record with a non-empty resolved_input to render as the input document.
+topo_solo = Topology(
+    producers=(_assistant,),
+    initial=(Initial(_assistant, {"prompt": "Summarize the Q3 incident report"}),),
+    # the known-baseline channel (fixtures/seeds)
+    baseline={"dataset": "q3_incidents", "seed": 42},
+    termination=threshold_count("Message", 1),
+)
 
 
-def topo_seq(values: list[int]) -> object:
+def topo_seq(values: list[int]) -> Topology:
     """A tiny deterministic topology emitting a fixed sequence — two runs with different sequences
     diverge at the first differing event (a real mid-run D-8 divergence for the diff surface)."""
 
@@ -75,12 +84,12 @@ def topo_seq(values: list[int]) -> object:
         for v in values:
             yield Num(n=v)
 
-    def topo(b: Any) -> None:
-        b.producer_kind("emitter", schemas=[Num], schema_version=1, start=emitter)
-        b.initial("emitter")
-        b.termination(threshold_count("Num", len(values)))
-
-    return topo
+    producer: Producer[Any, Any] = Producer(emitter, (Num,))
+    return Topology(
+        producers=(producer,),
+        initial=(Initial(producer, None),),
+        termination=threshold_count("Num", len(values)),
+    )
 
 
 async def pinger(_inp: Any) -> Any:
@@ -105,23 +114,27 @@ class BoomView:
         return None
 
 
-def topo_failed(b: Any) -> None:
-    b.producer_kind("pinger", schemas=[Ping], schema_version=1, start=pinger)
-    b.initial("pinger")
-    b.view("boom", BoomView())
-    b.termination(quiescence())
+_pinger: Producer[Any, Any] = Producer(pinger, (Ping,))
+_boomer: Producer[Any, Any] = Producer(boomer, (Ping,))
 
+topo_failed = Topology(
+    producers=(_pinger,),
+    views=(View(ViewName("boom"), BoomView, lambda raw: raw),),
+    initial=(Initial(_pinger, None),),
+    termination=quiescence(),
+)
 
-def topo_paused(b: Any) -> None:
-    b.producer_kind("pinger", schemas=[Ping], schema_version=1, start=pinger)
-    b.initial("pinger")
-    b.termination(pause_await_input(when=lambda ctx: True, resume_condition="HumanApproval"))
+topo_paused = Topology(
+    producers=(_pinger,),
+    initial=(Initial(_pinger, None),),
+    termination=pause_await_input(when=lambda ctx: True, resume_condition="HumanApproval"),
+)
 
-
-def topo_broken(b: Any) -> None:
-    b.producer_kind("boomer", schemas=[Ping], schema_version=1, start=boomer)
-    b.initial("boomer")
-    b.termination(quiescence())
+topo_broken = Topology(
+    producers=(_boomer,),
+    initial=(Initial(_boomer, None),),
+    termination=quiescence(),
+)
 
 
 async def main(runs: Path) -> None:
@@ -140,7 +153,7 @@ async def main(runs: Path) -> None:
         ),  # a real input seed -> one Message out (for the I/O surface)
         (
             "demo_resumable",
-            resumable_topology,
+            resumable_topology(),
             True,
         ),  # pauses awaiting approval -> resumable (control)
     ]
