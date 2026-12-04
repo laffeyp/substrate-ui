@@ -27,6 +27,11 @@ concurrency:
 # Ruff now runs through `uv run --project ../substrate`, so CI runs the ruff that ../substrate/uv.lock
 # pins (0.15.17), the same as the hook does. Jobs: `server-tests` (pytest against the real kernel)
 # and `web` (the list, the build, the client specs).
+#
+# Sprint 607: job `secrets` scans the whole history with gitleaks 8.30.1, the release the hook's `rev`
+# names, so a commit made with --no-verify is still caught on GitHub. Its own job, because it needs only
+# a full-history checkout of this repository (`fetch-depth: 0`, which actions/checkout's README gives as
+# the way to fetch all history), not the kernel, uv or Node that `web` installs.
 
 jobs:
   server-tests:
@@ -88,3 +93,26 @@ jobs:
       - name: Client unit specs
         working-directory: substrate-ui
         run: npm run test:unit
+
+  secrets:
+    name: secrets (gitleaks over the full history)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out substrate-ui (all history)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # The release tarball, pinned by version and by the sha256 that the release's own
+      # gitleaks_8.30.1_checksums.txt lists for it, so a changed asset fails the step.
+      - name: Install gitleaks 8.30.1
+        run: |
+          set -euo pipefail
+          archive=gitleaks_8.30.1_linux_x64.tar.gz
+          curl -sSfL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$archive"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/$archive" | sha256sum --check -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+      # gitleaks-baseline.json holds the 42 findings the history had on 2026-12-03, each a false
+      # positive (process/signal_reports/sprint-607-report.md gives the reason per group). --redact keeps a
+      # found secret out of the log; --verbose prints each finding's rule, file and commit.
+      - name: Scan the history
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner --baseline-path gitleaks-baseline.json .'

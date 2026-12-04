@@ -50,11 +50,14 @@ UI_DIRTY="$(git -C "$REPO" status --porcelain -- . ':!runs/packaged' ':!captures
 K_DIRTY="$(git -C "$KERNEL" status --porcelain -- src/ pyproject.toml)"
 if [ -n "$UI_DIRTY" ] || [ -n "$K_DIRTY" ]; then
   echo "[release] refusing: a release builds from commits, not a working tree." >&2
+  # shellcheck disable=SC2001 # sed anchors the indent at the start of every line; ${var//} cannot
   [ -n "$UI_DIRTY" ] && { echo "  substrate-ui:" >&2; echo "$UI_DIRTY" | sed 's/^/    /' >&2; }
+  # shellcheck disable=SC2001 # sed anchors the indent at the start of every line; ${var//} cannot
   [ -n "$K_DIRTY" ] && { echo "  substrate (src/, pyproject.toml):" >&2; echo "$K_DIRTY" | sed 's/^/    /' >&2; }
   exit 1
 fi
-export SUBSTRATE_UI_COMMIT="$(git -C "$REPO" rev-parse HEAD)"
+SUBSTRATE_UI_COMMIT="$(git -C "$REPO" rev-parse HEAD)"
+export SUBSTRATE_UI_COMMIT
 KERNEL_COMMIT="$(git -C "$KERNEL" rev-parse HEAD)"
 say "    substrate-ui $SUBSTRATE_UI_COMMIT, kernel $KERNEL_COMMIT"
 
@@ -73,6 +76,7 @@ LEAKED="$(find "$TEST_HOME" -mindepth 1 | head -20)"
 rm -rf "$TEST_HOME"
 if [ -n "$LEAKED" ]; then
   echo "[release] refusing: the test suite wrote into HOME (it must write only to its own temp dirs):" >&2
+  # shellcheck disable=SC2001 # sed anchors the indent at the start of every line; ${var//} cannot
   echo "$LEAKED" | sed "s|$TEST_HOME|~|; s/^/    /" >&2
   exit 1
 fi
@@ -121,6 +125,7 @@ GATE_LEAKS="$(find "$HOME/Library/Logs/Substrate Dev" "$HOME/Library/Application
 rm -f "$GATE_MARK"
 if [ -n "$GATE_LEAKS" ]; then
   echo "[release] refusing: a gate wrote outside its temp dirs:" >&2
+  # shellcheck disable=SC2001 # sed anchors the indent at the start of every line; ${var//} cannot
   echo "$GATE_LEAKS" | sed 's/^/    /' >&2
   exit 1
 fi

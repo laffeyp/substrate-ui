@@ -1,9 +1,10 @@
 # The list of checks a commit must pass. One list: `.githooks/pre-commit` runs it on the staged files
 # through `uvx pre-commit@4.7.0 run`; `uvx pre-commit@4.7.0 run --all-files` runs it on the whole tree.
 #
-# Every hook is `repo: local`: the tools come from this repository's own lockfiles (Node tools from
-# package-lock.json, ruff from ../substrate/uv.lock through `uv run --project ../substrate`), so
-# pre-commit installs no hook environments and fetches no hook repository at a floating version.
+# Every hook but ShellCheck and gitleaks (the last two entries) is `repo: local`: the tools come from this repository's own
+# lockfiles (Node tools from package-lock.json, ruff from ../substrate/uv.lock through
+# `uv run --project ../substrate`), so pre-commit installs no hook environment for them and fetches no
+# hook repository at a floating version.
 # `language: unsupported` is pre-commit's name (4.4.0 on) for what `language: system` was: run the
 # command as found on the machine, in no environment of pre-commit's own.
 #
@@ -62,3 +63,30 @@ repos:
         entry: uv run --project ../substrate python scripts/gen_kinds.py --check
         language: unsupported
         pass_filenames: false
+  # ShellCheck, from the shellcheck-py wheel (a PyPI package that carries the ShellCheck binary), so no
+  # system install is needed here or on the CI runner. The one hook repository in this list: pinned by
+  # release tag. `types: [shell]` is pre-commit's `identify` classification, which takes the `.sh`
+  # suffix or a shell shebang, so `.githooks/pre-commit` (no suffix, `#!/usr/bin/env bash`) is covered.
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+        # Not shell source of this repository: harness/fixtures/ holds test inputs the gates read as
+        # given (harness/fixtures/code/fetch-python-runtime.sh is an older copy of the script, kept
+        # byte-exact), and runs/ holds run records. Every other shell file is linted.
+        exclude: '^(harness/fixtures/|runs/)'
+  # gitleaks, from the project's own hook definition (its .pre-commit-hooks.yaml at this tag):
+  # `gitleaks git --pre-commit --redact --staged --verbose` over the staged diff. The definition is
+  # `language: golang`, so pre-commit builds the binary from the tagged source with `go install` and
+  # fetches a Go toolchain itself when none is installed (pre-commit 3.0.0 on); nothing here depends
+  # on a gitleaks on PATH. `--redact` keeps a found secret out of the terminal and the log. CI scans
+  # the pushed history with the same release (.github/workflows/ci.yml, job `secrets`), so a commit
+  # made with --no-verify is still caught.
+  # `--baseline-path` is the history scan's baseline (gitleaks-baseline.json). Passed here too, it makes
+  # gitleaks skip that file: a staged copy of it holds the very `APPLE_API_ISSUER=` lines it baselines,
+  # and without the flag the commit that adds or refreshes it is refused by its own hook.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        args: [--baseline-path, gitleaks-baseline.json]

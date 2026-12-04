@@ -28,6 +28,7 @@ kill_matching() {
   pids="$(pgrep -f "$pattern" || true)"
   if [ -n "$pids" ]; then
     echo "[relaunch] killing pattern='$pattern' pids: $pids"
+    # shellcheck disable=SC2086 # pgrep prints one pid per line; kill needs each as its own argument
     kill -9 $pids 2>/dev/null || true
   fi
 }
@@ -38,7 +39,7 @@ kill_matching "npm exec electron"
 kill_matching "electron/cli.js"
 
 # 2. Wait for everything to actually be gone.
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
   if ! pgrep -f "$ELECTRON_PATH" >/dev/null 2>&1 \
      && ! pgrep -f "$SERVER_PATH" >/dev/null 2>&1; then
     break
@@ -66,7 +67,7 @@ disown
 echo "[relaunch] launched; log: $LOG"
 
 # 4. Wait for the port readback so a subsequent `open` won't race.
-for i in $(seq 1 100); do
+for _ in $(seq 1 100); do
   if grep -q "server up on http" "$LOG" 2>/dev/null; then
     grep "port=" "$LOG" | head -1
     echo "[relaunch] up"

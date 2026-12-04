@@ -144,8 +144,9 @@ STDLIB="$OUT/lib/python${PY_MINOR}"
        "test/*" "tests/*" "idlelib/*" "turtledemo/*" )
 # Remove the .py sources that just got archived; preserve
 # site-packages/ and lib-dynload/ (each stays loose on disk).
-for d in $(ls -1 "$STDLIB" | grep -v "^site-packages$" | grep -v "^lib-dynload$"); do
-  rm -rf "$STDLIB/$d"
+for entry in "$STDLIB"/*; do
+  case "${entry##*/}" in site-packages|lib-dynload) continue ;; esac
+  rm -rf "$entry"
 done
 find "$STDLIB" -maxdepth 1 -type f -name "*.py" -delete 2>/dev/null
 
@@ -186,8 +187,9 @@ done
 mv "$SP"/substrate_kernel-*.dist-info "$KEEP/"
 "$PY" -m compileall -q -b -j 0 --invalidation-mode unchecked-hash "$SP" >/dev/null || true
 ( cd "$SP" && zip -q -r ./_bundle.zip . -x "_bundle.zip" )
-for entry in $(ls -1 "$SP" | grep -v "^_bundle.zip$"); do
-  rm -rf "$SP/$entry"
+for entry in "$SP"/*; do
+  [ "${entry##*/}" = "_bundle.zip" ] && continue
+  rm -rf "$entry"
 done
 for name in "${LOOSE[@]}"; do
   mv "$KEEP/$name" "$SP/$name"
