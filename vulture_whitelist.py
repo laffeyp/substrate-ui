@@ -51,3 +51,8 @@ _.deterministic  # View protocol member, set by BoomView in gen_demo_records.py
 # `socketserver` documentation, `BaseServer.request_queue_size`); `_UnixHTTPServer` and `AppHTTPServer` set it
 # to socket.SOMAXCONN (sprint 674) and nothing in this repository reads it by name.
 _.request_queue_size  # read by socketserver.BaseServer.server_activate
+
+# `protocol_version` is the HTTP version BaseHTTPRequestHandler answers with and the rule it keeps connections
+# open by (Python `http.server` documentation); `Handler` sets it to "HTTP/1.1" (sprint 684) and nothing in this
+# repository reads it by name.
+_.protocol_version  # read by http.server.BaseHTTPRequestHandler

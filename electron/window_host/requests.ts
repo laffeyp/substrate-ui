@@ -14,7 +14,10 @@
 //     not end a queued request when it is aborted: it emits the abort's error only once the agent hands the
 //     request a socket (measured on Node 25.9.0), so a deadline on a request queued behind held sockets would
 //     pass unanswered;
-//   - a connect the daemon refuses is retried with backoff inside the request's deadline and counted.
+//   - a connect the daemon refuses is retried with backoff inside the request's deadline and counted;
+//   - a request that fails with ECONNRESET on a connection an earlier request had used, before any byte of its
+//     answer, is sent once more (sprint 684): the daemon (HTTP/1.1, keep-alive) closed that idle connection
+//     as the request was sent on it, Node's documented keep-alive race. The retry takes a fresh connection.
 //
 // A deadline is an AbortController aborted from a timer: Node's `timeout` option only adds an event and
 // aborts nothing (Node 24.22.0 `http`, see WORKING_AGREEMENT.md). A request ends as one of four typed
@@ -239,7 +242,8 @@ class Operation {
 // ── the host's connection ─────────────────────────────────────────────────────────────────────────
 
 export class DaemonRequests {
-  private readonly socketPath: string;
+  /** The daemon's Unix socket this host's requests and streams go to. */
+  readonly socketPath: string;
   /** Short requests: keep-alive, `maxSockets` wide, one queue in arrival order. */
   private readonly requestAgent: http.Agent;
   /** Record streams: each holds a connection of its own while open, so none counts against the requests. */
@@ -251,6 +255,7 @@ export class DaemonRequests {
   /** Short requests waiting for a slot, oldest first. */
   private readonly waiting: Array<() => void> = [];
   private retriesTotal = 0;
+  private resetRetriesTotal = 0;
 
   constructor(options: DaemonRequestsOptions = {}) {
     this.socketPath = options.socketPath ?? daemonSocketPath();
@@ -261,6 +266,9 @@ export class DaemonRequests {
 
   /** Refused connects retried since this object was made. */
   get retries(): number { return this.retriesTotal; }
+
+  /** Requests sent a second time after ECONNRESET on a reused connection, since this object was made. */
+  get resetRetries(): number { return this.resetRetriesTotal; }
 
   /** What the short requests hold now: admitted and in flight, idle connections the agent keeps, requests
    *  waiting for a slot. */
@@ -375,7 +383,9 @@ export class DaemonRequests {
 
   /** Sends one request and retries it while the daemon refuses the connect (its listen queue is full, or it
    *  is restarting): after 10 ms, 20 ms, 40 ms and so on up to `CONNECT_BACKOFF_MAX_MS`, until the
-   *  operation's signal aborts, which ends the wait. Any other error, and every response, goes to the callbacks. */
+   *  operation's signal aborts, which ends the wait. A request that fails with ECONNRESET on a reused
+   *  connection before its response head is sent once more, once. Any other error, and every response, goes
+   *  to the callbacks. */
   private connect(
     op: Operation,
     agent: http.Agent,
@@ -384,11 +394,20 @@ export class DaemonRequests {
     on: { onResponse(res: http.IncomingMessage, req: http.ClientRequest): void; onFail(err: Error): void },
   ): void {
     let refusals = 0;
+    let resetRetried = false;
     const attempt = (): void => {
-      const req = http.request({ ...options, socketPath: this.socketPath, agent, signal: op.signal }, (res) => on.onResponse(res, req));
+      let answered = false;
+      const req = http.request({ ...options, socketPath: this.socketPath, agent, signal: op.signal }, (res) => {
+        answered = true;
+        on.onResponse(res, req);
+      });
       req.on("error", (err: NodeJS.ErrnoException) => {
         if (err.code === "ECONNREFUSED" && !op.signal.aborted) retryLater();
-        else on.onFail(err);
+        else if (err.code === "ECONNRESET" && req.reusedSocket && !answered && !resetRetried && !op.signal.aborted) {
+          resetRetried = true;
+          this.resetRetriesTotal += 1;
+          attempt();
+        } else on.onFail(err);
       });
       req.end(body);
     };

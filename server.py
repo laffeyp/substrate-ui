@@ -4328,6 +4328,16 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
 
 
 class Handler(BaseHTTPRequestHandler):
+    # Sprint 684: HTTP/1.1, so a client that keeps its connection alive (the window host's `http.Agent`)
+    # sends its next request on it. Python `http.server` documentation: with "HTTP/1.1" the handler
+    # keeps the connection open, and an answer then needs a Content-Length or `Connection: close`.
+    # Every non-stream answer goes through `_send` (a Content-Length) or sends its own `Content-Length: 0`;
+    # every stream sends `Connection: close` (`_begin_stream`) and holds its connection to its end.
+    protocol_version = "HTTP/1.1"
+    # Per request, reset in `handle_one_request`: a response was started; the request's body was read.
+    _answered = False
+    _body_read = False
+
     @property
     def app(self) -> App:
         """The App of the server this request arrived on (`AppHTTPServer`, `_UnixHTTPServer`)."""
@@ -4335,6 +4345,42 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, *args: object) -> None:  # quiet
         pass
+
+    def handle_one_request(self) -> None:
+        """One request on a connection that may carry many. A request whose handler returned without
+        starting a response ends its connection, as HTTP/1.0 did, so the client is not left waiting on
+        a connection that stays open."""
+        self._answered = False
+        self._body_read = False
+        super().handle_one_request()
+        if not self._answered:
+            self.close_connection = True
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self._answered = True
+        super().send_response(code, message)
+
+    def _body_unread(self) -> bool:
+        """True when the request declares a body its handler did not read (a refusal sent before the
+        route read it, or a chunked body, which no route reads). Those bytes would be taken for the
+        next request's start on a connection that stays open, so the answer closes the connection."""
+        if self.headers.get("Transfer-Encoding"):
+            return True
+        try:
+            declared = int(self.headers.get("Content-Length", "0") or "0")
+        except ValueError:
+            return True
+        return declared > 0 and not self._body_read
+
+    def _begin_stream(self) -> None:
+        """The head of a Server-Sent Events answer. `Connection: close`: the stream holds its connection
+        to its end, and the daemon closes it after (as HTTP/1.0 did), so it never serves a second request."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("Connection", "close")
+        self.end_headers()
 
     def _send(self, code: int, body: bytes, ctype: str) -> None:
         # Every /api/ refusal, from _error or a direct _json(..., 4xx/5xx): API_REFUSED (v0.11), its
@@ -4357,6 +4403,8 @@ class Handler(BaseHTTPRequestHandler):
         # must refresh after workspace reorganizations (sprint 514).
         # Cost is revalidation on each fetch, which is fine on 127.0.0.1.
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        if self._body_unread():
+            self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
 
@@ -4562,11 +4610,7 @@ class Handler(BaseHTTPRequestHandler):
         if session is None or session["cli"] != cli_name:
             self._error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
             return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("X-Accel-Buffering", "no")
-        self.end_headers()
+        self._begin_stream()
         emitted = 0
         try:
             while True:
@@ -4603,6 +4647,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length", "0") or "0")
         data = self.rfile.read(length) if length > 0 else b""
+        self._body_read = True
         ok = _cli_pty_write(self.app, sid, data)
         self._json({"ok": ok, "wrote": len(data) if ok else 0})
 
@@ -4650,6 +4695,7 @@ class Handler(BaseHTTPRequestHandler):
         if capped and length > _MAX_BODY_BYTES:
             raise BodyTooLarge(length)
         raw = self.rfile.read(length)
+        self._body_read = True
         try:
             data = msgspec.json.decode(raw)
         except msgspec.DecodeError as exc:
@@ -5257,11 +5303,7 @@ class Handler(BaseHTTPRequestHandler):
         root = self._session_workspace_root(session_id)
         if root is None:
             return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("X-Accel-Buffering", "no")
-        self.end_headers()
+        self._begin_stream()
         try:
             before, cut = _workspace_snapshot(root)
             sent = 0
@@ -5986,11 +6028,7 @@ class Handler(BaseHTTPRequestHandler):
         if not ok:
             self._error(403, f"path {raw_path!r} outside allowed record roots")
             return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("X-Accel-Buffering", "no")
-        self.end_headers()
+        self._begin_stream()
         try:
             # Sprint 095: the kernel redeems blob Claim Checks (substrate.api, F-API-6).
             follower = api.attach(resolved, resolve_blobs=True)
@@ -6111,12 +6149,8 @@ class Handler(BaseHTTPRequestHandler):
                 since_seq = max(since_seq, int(last_event_id))
             except ValueError:
                 pass
-        # SSE headers per the WHATWG spec: text/event-stream, no cache, keep-alive.
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("X-Accel-Buffering", "no")  # nginx/proxy hint if fronted
-        self.end_headers()
+        # SSE headers per the WHATWG spec: text/event-stream, no cache; `Connection: close` (sprint 684).
+        self._begin_stream()
         try:
             follower = api.attach(record_root, resolve_blobs=True)  # Sprint 095
             # Emit backlog first (frames already on the record past since_seq),

@@ -54,6 +54,24 @@ function dispatchDeepLink(url: string) {
   }
 }
 
+// Sprint 679 (connection refactor, stage 3): the ports main makes for this window's links. Main posts each with
+// webContents.postMessage("host-port", meta, [port]) (electron/main.ts, "a port per link"): one per pane, to its
+// window host, and one for the window, to the service host. A port cannot cross contextBridge, and the page's
+// world is isolated, so the preload hands it over with window.postMessage, the route the prototype measured to work
+// in this app's sandboxed, context-isolated windows (prototype/RESULTS.md section 6; Electron's message-ports
+// tutorial, "Communicating directly between the main process and the main world of a context-isolated page").
+// The page listens for a `message` event whose data has `hostPort` and whose `ports[0]` is the port. Nothing new is
+// exposed on `window.native`. targetOrigin is "*" because the page may be an http or a file page (an origin of
+// "null"); the message goes to this window only. Any script in the page can post the same shape to itself, so the
+// page's listener takes a port only from an event whose `source` is `window`, as prototype/page.js does, and whose
+// `hostPort` names a link it expects. The meta is copied field by field, so only the three fields main sends pass.
+ipcRenderer.on("host-port", (event, meta) => {
+  if (event.ports.length !== 1 || !meta || typeof meta !== "object") return;
+  const { link, window: windowId, pane } = meta as { link?: unknown; window?: unknown; pane?: unknown };
+  if (link !== "pane" && link !== "service") return;
+  window.postMessage({ hostPort: { link, window: windowId, ...(link === "pane" ? { pane } : {}) } }, "*", [...event.ports]);
+});
+
 contextBridge.exposeInMainWorld("native", {
   platform: process.platform,
   isElectron: true,
