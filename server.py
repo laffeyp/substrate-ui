@@ -5884,9 +5884,9 @@ class Handler(BaseHTTPRequestHandler):
 
         Safety: resolve the path, require it exists as a directory, and
         require it live under one of a known set of roots so a client
-        cannot read arbitrary files off disk. Allowed roots: _runs_dir(),
-        `~/.substrate/sessions`, `/tmp`, `/var/folders` (macOS temp
-        parents that hold delegate-runs in tests).
+        cannot read arbitrary files off disk. Allowed roots: _runs_dir() and
+        `<substrate home>/sessions` (`api.substrate_home()`); a path anywhere
+        else answers 403.
         """
         from pathlib import Path as _Path
 
