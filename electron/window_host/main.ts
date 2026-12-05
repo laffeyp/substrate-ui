@@ -19,8 +19,13 @@
 // `_openSse`) and harness/golden_master.ts records: `{ ev: "open" }`, `{ ev: "envelopes", envelopes }` (sprint 686: the envelopes of one socket read, in order, as one message), then one of
 // `{ ev: "close" }` or `{ ev: "error", reason }`. `{ op: "cancel", id }` ends the stream and nothing is posted for
 // it. A pane's port closing cancels every stream the pane holds.
+//
+// Sprint 687: a record stream by its directory runs the same way. The page posts `{ op: "stream_path", id, root,
+// since }`; the host opens `/api/records/by-path/events` and answers with the same events. The by-path route sends
+// no `end` event, so its stream ends as `{ ev: "error" }` when the socket closes (requests.ts), as `EventSource`
+// reported it.
 
-import { DaemonRequests, sessionEventsPath, type StreamEnd, type StreamHandle } from "./requests";
+import { DaemonRequests, recordEventsPath, sessionEventsPath, type StreamEnd, type StreamHandle } from "./requests";
 
 const parentPort = process.parentPort;
 
@@ -66,12 +71,14 @@ function attachPane(pane: number, port: Electron.MessagePortMain) {
     stream.handle?.cancel(why);
   };
   port.on("message", (ev) => {
-    const m = ev.data as { op?: string; id?: unknown; t?: number; session?: unknown; since?: unknown } | null;
+    const m = ev.data as { op?: string; id?: unknown; t?: number; session?: unknown; root?: unknown; since?: unknown } | null;
     if (!m) return;
     if (m.op === "ping") post({ ev: "pong", id: m.id, t: m.t, pid: process.pid });
-    else if (m.op === "stream") {
-      if (typeof m.id !== "string" || typeof m.session !== "string" || m.session === "" || !Number.isSafeInteger(m.since) || streams.has(m.id)) return;
+    else if (m.op === "stream" || m.op === "stream_path") {
+      const by = m.op === "stream" ? m.session : m.root;
+      if (typeof m.id !== "string" || typeof by !== "string" || by === "" || !Number.isSafeInteger(m.since) || streams.has(m.id)) return;
       const id = m.id;
+      const since = m.since as number;
       const stream: OpenStream = { handle: null, batch: [], scheduled: false, dropped: false };
       /** Posts the envelopes read since the last post as one message, in the order read. */
       const flush = (): void => {
@@ -83,7 +90,7 @@ function attachPane(pane: number, port: Electron.MessagePortMain) {
       };
       streams.set(id, stream);
       stream.handle = daemon.openStream({
-        path: sessionEventsPath(m.session, m.since as number),
+        path: m.op === "stream" ? sessionEventsPath(by, since) : recordEventsPath(by, since),
         openDeadlineMs: STREAM_OPEN_DEADLINE_MS,
         handlers: {
           onOpen: () => post({ id, ev: "open" }),

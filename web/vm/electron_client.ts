@@ -13,8 +13,8 @@
 // The port can arrive after the pane's first call, so a request made before it waits in a queue and is sent when
 // the port arrives; a stream cancelled before then is dropped from the queue and never sent.
 //
-// Only `streamRecord` moves in this card. `fetchJson` and `streamRecordByPath` go to the browser client until
-// stage 4 moves them over the same port.
+// `streamRecord` moved in sprint 681 and `streamRecordByPath` in sprint 687: both run in the window host. `fetchJson`
+// goes to the browser client until stage 4 moves it over the same port.
 
 import { BrowserSubstrateClient, type FetchOpts, type FetchResult, type StreamHandlers, type SubstrateClient, type Unsubscribe } from "./client";
 import type { RecordEnvelope } from "./types";
@@ -22,6 +22,7 @@ import type { RecordEnvelope } from "./types";
 /** What the page posts to a pane's host. */
 type ToHost =
   | { op: "stream"; id: string; session: string; since: number }
+  | { op: "stream_path"; id: string; root: string; since: number }
   | { op: "cancel"; id: string };
 
 /** What the host posts for a stream: `ev` is the call `EventSource` would have made on the client. */
@@ -74,13 +75,18 @@ export class ElectronSubstrateClient implements SubstrateClient {
   }
 
   streamRecordByPath(recordRoot: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe {
-    return this.browser.streamRecordByPath(recordRoot, sinceSeq, handlers);
+    return this.openStream({ op: "stream_path", root: recordRoot, since: sinceSeq }, handlers);
   }
 
   streamRecord(sessionId: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe {
+    return this.openStream({ op: "stream", session: sessionId, since: sinceSeq }, handlers);
+  }
+
+  /** Posts one stream request and returns its unsubscribe. */
+  private openStream(request: { op: "stream"; session: string; since: number } | { op: "stream_path"; root: string; since: number }, handlers: StreamHandlers): Unsubscribe {
     const id = `s${++this.nextId}`;
     this.streams.set(id, { handlers });
-    this.post({ op: "stream", id, session: sessionId, since: sinceSeq });
+    this.post({ ...request, id });
     return () => {
       if (!this.streams.delete(id)) return; // it ended already, or was cancelled
       const waiting = this.queue.findIndex((m) => m.op === "stream" && m.id === id);
