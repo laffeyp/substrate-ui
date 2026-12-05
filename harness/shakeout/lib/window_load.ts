@@ -49,6 +49,7 @@ export interface Tracked {
 }
 
 const isStream = (entry: Tracked) => entry.type === "eventsource";
+export const isTurnPost = (entry: { method: string; path: string }) => entry.method === "POST" && /^\/api\/session\/[^/?]+\/turn$/.test(entry.path);
 
 export class Network {
   readonly tracked: Tracked[] = [];
@@ -68,6 +69,13 @@ export class Network {
       && !this.closed.has(entry.win) && (win === undefined || entry.win === win));
   }
 
+  /** The turn POSTs the window sent that the daemon has not answered: `POST /api/session/<id>/turn` is answered when
+   *  the turn parks (server.py turn_sync), so each running turn the window started holds a connection beside its
+   *  stream, and a message queued behind it holds another (inventory row C17). */
+  heldTurns(win?: number): Tracked[] {
+    return this.pendingNow(win).filter(isTurnPost);
+  }
+
   /** A closed window's page takes its requests with it, with no event; its entries leave the open counts. */
   markClosed(win: number): void { this.closed.add(win); }
 
@@ -75,7 +83,9 @@ export class Network {
     const byRequest = new Map<Request, Tracked>();
     page.on("request", (request) => {
       const url = request.url();
-      if (!url.startsWith(`${origin}/api/`)) return;
+      // The API, the page's chunks (`/assets/`, a grammar the editor loads on a file's first open) and the page itself
+      // (`/`) share Chromium's pool with the streams (inventory rows P01, P02, M02).
+      if (!(url.startsWith(`${origin}/api/`) || url.startsWith(`${origin}/assets/`) || url === `${origin}/` || url.startsWith(`${origin}/?`))) return;
       const entry: Tracked = {
         win, method: request.method(), path: url.slice(origin.length), type: request.resourceType(), t0: Date.now(),
         tResponse: null, tEnd: null, streamsInWindow: this.streamsOpen(win).length, streamsTotal: this.streamsOpen().length,
@@ -114,12 +124,13 @@ export function chromiumConnections(port: string): number {
 
 // ── steps and their verdicts ──────────────────────────────────────────────────────────────────────
 
-export interface Verdict { name: string; bound: number; ms: number; ok: boolean; why: string; streams: string }
+export interface Verdict { name: string; bound: number; ms: number; ok: boolean; why: string; streams: string; pending?: string[] }
 
 export class Steps {
   readonly verdicts: Verdict[] = [];
-  /** `probe`: a line recorded at the start of each step (a gate that reports the streams open then). */
-  constructor(private readonly probe: () => string = () => "") {}
+  /** `probe`: a line recorded at the start of each step (a gate that reports the streams open then). `onMiss`: the
+   *  requests waiting when a step misses, read then, since a later step may leave the pane and end them. */
+  constructor(private readonly probe: () => string = () => "", private readonly onMiss: () => string[] = () => []) {}
 
   /** One named step with a bound. Returns whether it held; a miss is recorded, never thrown, so the steps
    *  that do not depend on it still run and the report holds every miss. */
@@ -131,7 +142,7 @@ export class Steps {
       this.verdicts.push({ name, bound, ms: Date.now() - started, ok: true, why: "", streams });
       return true;
     } catch (err) {
-      this.verdicts.push({ name, bound, ms: Date.now() - started, ok: false, why: (err as Error).message.split("\n")[0], streams });
+      this.verdicts.push({ name, bound, ms: Date.now() - started, ok: false, why: (err as Error).message.split("\n")[0], streams, pending: this.onMiss() });
       return false;
     }
   }
@@ -192,14 +203,14 @@ export async function setEditor(win: Page, on: boolean, bound: number): Promise<
 }
 
 const treeRows = (win: Page) => win.evaluate<string[]>("Array.from(document.querySelectorAll('[data-tree-row]')).filter(function (e) { return e.offsetParent !== null; }).map(function (e) { return e.getAttribute('data-tree-row'); })");
-const codeText = (win: Page) => win.evaluate<string>("(function () { var h = document.querySelector('[data-editor-code]'); var r = h && h.shadowRoot; var c = r && r.querySelector('.cm-content'); return c ? c.textContent : ''; })()");
+const codeText = (win: Page) => win.evaluate<string>("(function () { var h = Array.from(document.querySelectorAll('[data-editor-code]')).filter(function (e) { return e.offsetParent !== null; })[0] || document.querySelector('[data-editor-code]'); var r = h && h.shadowRoot; var c = r && r.querySelector('.cm-content'); return c ? c.textContent : ''; })()");
 const activeTab = (win: Page) => win.evaluate<string | null>("(function () { var t = document.querySelector('[data-editor-tab][data-active=\"1\"]'); return t ? t.getAttribute('data-editor-tab') : null; })()");
 const searchRows = (win: Page) => win.evaluate<number>("document.querySelectorAll('[data-search-line]').length");
 
 async function openTabNamed(win: Page, rel: string, shows: string): Promise<void> {
   await until(`the tree row ${rel}`, READ_BOUND, () => treeRows(win), (rows) => rows.includes(rel));
   await win.locator(`[data-tree-row="${rel}"]`).first().click();
-  await until(`${rel} active with its text`, READ_BOUND, async () => ({ tab: await activeTab(win), shown: (await codeText(win)).includes(shows) }), (read) => read.tab === rel && read.shown);
+  await until(`${rel} active with its text`, READ_BOUND, async () => { const code = await codeText(win); return { tab: await activeTab(win), shown: code.includes(shows), code: code.slice(0, 60) }; }, (read) => read.tab === rel && read.shown);
 }
 
 interface Answer { status?: number; error?: string }
@@ -226,13 +237,19 @@ export interface Workspace { root: string; session: string; pane: number; label:
 
 /** What one window's editor run needs: the page, the bookkeeping, how a save reaches this window, and
  *  (optional) a screenshot taken when the search has settled, with the editor still open. */
-export interface Ctx { win: Page; net: Network; steps: Steps; save: () => Promise<void>; shot?: () => Promise<void> }
+export interface Ctx {
+  win: Page; net: Network; steps: Steps; save: () => Promise<void>; shot?: () => Promise<void>;
+  /** The window's number in `net` (default 1). */
+  no?: number;
+  /** More of what a person does in the editor, run once the search has settled, with the editor still open. */
+  after?: (ws: Workspace) => Promise<void>;
+}
 
 const at = (ws: Workspace, what: string) => `${ws.label} ${what}`;
 
 async function typeAndSave(ctx: Ctx, ws: Workspace): Promise<void> {
   const typed = `budget-${ws.label.replace(/ /g, "-")}-needle `;
-  await ctx.win.locator("[data-editor-code]").first().click();
+  await ctx.win.locator("[data-editor-code]").filter({ visible: true }).first().click();
   await ctx.win.keyboard.press("Meta+ArrowUp");
   await ctx.win.keyboard.type(typed);
   await ctx.save();
@@ -240,7 +257,7 @@ async function typeAndSave(ctx: Ctx, ws: Workspace): Promise<void> {
 }
 
 async function scrollToEnd(win: Page): Promise<void> {
-  await win.locator("[data-editor-code]").first().click();
+  await win.locator("[data-editor-code]").filter({ visible: true }).first().click();
   await win.keyboard.press("Meta+ArrowDown");
   await until("the last line", READ_BOUND, () => codeText(win), (text) => text.includes(BIG_TEXT_LAST));
 }
@@ -293,6 +310,225 @@ export async function exercise(ctx: Ctx, ws: Workspace): Promise<void> {
   if (listed) await exerciseWatch(ctx, ws);
   await steps.step(at(ws, "search settles"), READ_BOUND, () => exerciseSearch(win));
   await ctx.shot?.();
+  await ctx.after?.(ws);
+  await steps.step(at(ws, "leave the editor"), READ_BOUND, () => setEditor(win, false, READ_BOUND));
+}
+
+// ── the editor families no round-1 step drives (card 657 round 2) ────────────────────────────────
+
+/** Files the families open, written into the workspace beside `editorWorkspace`'s. */
+export function addFamilyFiles(root: string): void {
+  writeFileSync(join(root, "app.ts"), "export const answer: number = 42;\nexport function twice(n: number): number { return n * 2; }\n");
+  writeFileSync(join(root, "big.py"), "def answer():\n    return 42\n");
+  writeFileSync(join(root, "GUIDE.md"), ["# Guide", "", "- [fam-py](big.py)", "- [fam-heading](#second-heading)", "", "## Second heading", "", "text under the heading", ""].join("\n"));
+}
+
+/** A request the window sent since `since` that the daemon answered; throws naming what is still pending. */
+async function answered(ctx: Ctx, since: number, what: string, bound: number, match: (entry: Tracked) => boolean): Promise<Tracked> {
+  const no = ctx.no ?? 1;
+  const found = () => ctx.net.tracked.find((entry) => entry.win === no && entry.t0 >= since && match(entry) && entry.tResponse !== null) ?? null;
+  const sent = () => ctx.net.tracked.filter((entry) => entry.win === no && entry.t0 >= since && match(entry));
+  try {
+    return await until(`${what} answered`, bound, () => Promise.resolve(found()), (entry) => entry !== null) as Tracked;
+  } catch (err) {
+    const mine = sent();
+    throw new Error(`${(err as Error).message.split("; last read")[0]}: ${mine.length ? mine.map((entry) => `${entry.method} ${entry.path} pending ${Date.now() - entry.t0} ms`).join(", ") : "no such request was sent"}`);
+  }
+}
+
+const diskText = (root: string, rel: string) => Promise.resolve(readFileSync(join(root, rel), "utf8"));
+const leftTab = (win: Page, tab: string) => win.locator(`[data-editor-left-tab="${tab}"]`).first().click();
+
+/** Search ▸ replace on a file on disk and undo; then on an unsaved buffer and undo (rows D09, D10, D11, D12, D04). */
+async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
+  const { win, steps } = ctx;
+  const query = win.locator('[data-search-input="query"]').first();
+  const replace = win.locator('[data-search-input="replace"]').first();
+  await steps.step(at(ws, "replace on a file on disk, then undo"), READ_BOUND * 2, async () => {
+    // Round 1 left big.txt shown; the replace works on save_me.txt, which is shown while its buffer is typed in.
+    await leftTab(win, "files");
+    await openTabNamed(win, "save_me.txt", "second line");
+    await leftTab(win, "search");
+    await query.fill("second line");
+    await until("a search row", READ_BOUND, () => searchRows(win), (rows) => rows > 0);
+    await replace.fill("2nd line");
+    await win.locator('[data-search-replace="all"]').first().click();
+    await until("the disk after the replace", READ_BOUND, () => diskText(ws.root, "save_me.txt"), (text) => text.includes("2nd line") && !text.includes("second line"));
+    await win.locator("[data-search-undo]").first().click();
+    await until("the disk after the undo", READ_BOUND, () => diskText(ws.root, "save_me.txt"), (text) => text.includes("second line") && !text.includes("2nd line"));
+    // The undo's write lands on the record and the centre reads the file again; typing before that read lands races it.
+    await until("the code after the undo's re-read", READ_BOUND, () => codeText(win), (text) => text.includes("second line") && !text.includes("2nd line"));
+    await sleep(300);
+  });
+  await steps.step(at(ws, "replace on an unsaved buffer, then undo"), READ_BOUND * 3, async () => {
+    await win.locator("[data-editor-code]").filter({ visible: true }).first().click();
+    await win.keyboard.press("Meta+ArrowDown");
+    await win.keyboard.type("\nbuffer-only third line");
+    await query.fill("buffer-only");
+    await until("a search row for the buffer", READ_BOUND, () => searchRows(win), (rows) => rows > 0);
+    await replace.fill("buffered");
+    await win.locator('[data-search-replace="all"]').first().click();
+    await until("the disk after the buffer replace", READ_BOUND, () => diskText(ws.root, "save_me.txt"), (text) => text.includes("buffered third line"));
+    await win.locator("[data-search-undo]").first().click();
+    await until("the buffer after the undo", READ_BOUND, () => codeText(win), (text) => text.includes("buffer-only third line"));
+    await ctx.save();
+    await until("the disk after the save", READ_BOUND, () => diskText(ws.root, "save_me.txt"), (text) => text.includes("buffer-only third line"));
+  });
+  // The next steps start with no replacement typed; a pane that never drew the field is already a miss above.
+  await replace.fill("", { timeout: 1_000 }).catch(() => undefined);
+}
+
+/** ⌥⌘F in the tree, and ⌘P (rows D03, D15, D16). */
+async function familyFindAndOpen(ctx: Ctx, ws: Workspace): Promise<void> {
+  const { win, steps } = ctx;
+  await steps.step(at(ws, "tree find (⌥⌘F)"), READ_BOUND, async () => {
+    await leftTab(win, "files");
+    await win.locator('[data-tree-row="save_me.txt"]').first().click();
+    const since = Date.now();
+    await win.keyboard.press("Meta+Alt+f");
+    const box = win.locator('[data-tree-find-input="1"]').first();
+    await box.waitFor({ state: "visible", timeout: READ_BOUND });
+    await box.fill("big");
+    await answered(ctx, since, "the tree find", READ_BOUND, (entry) => entry.method === "GET" && entry.path.includes(`${encodeURIComponent(ws.session)}/files/find?q=big`));
+    await win.keyboard.press("Escape");
+  });
+  await steps.step(at(ws, "quick open (⌘P)"), READ_BOUND, async () => {
+    const since = Date.now();
+    await win.keyboard.press("Meta+p");
+    const box = win.locator('[data-quick-input="1"]').first();
+    await box.waitFor({ state: "visible", timeout: READ_BOUND });
+    await answered(ctx, since, "the quick-open file list", READ_BOUND, (entry) => entry.path.includes("/files/list"));
+    await answered(ctx, since, "the quick-open diff", READ_BOUND, (entry) => entry.path.endsWith("/diff"));
+    await box.fill("save_me");
+    await until("the quick-open row save_me.txt", READ_BOUND, () => win.evaluate<string[]>("Array.from(document.querySelectorAll('[data-quick-row=\"match\"]')).map(function (e) { return e.getAttribute('data-path'); })"), (rows) => rows.includes("save_me.txt"));
+    await win.keyboard.press("Escape");
+  });
+}
+
+const languageName = (win: Page) => win.evaluate<string | null>("(function () { var e = document.querySelector('[data-status-language]'); return e ? e.textContent : null; })()");
+
+/** A file in a language the editor loads a grammar for (row P02): the chunk comes from the daemon's origin. */
+async function familyGrammar(ctx: Ctx, ws: Workspace): Promise<void> {
+  const { win, net, steps } = ctx;
+  const no = ctx.no ?? 1;
+  await steps.step(at(ws, "a grammar chunk loads (app.ts)"), READ_BOUND, async () => {
+    const since = Date.now();
+    await leftTab(win, "files");
+    await win.locator('[data-tree-row="app.ts"]').first().click();
+    await until("the status line names the language", READ_BOUND, () => languageName(win), (name) => !!name);
+    // The chunk's request starts with the placement; give it a moment to be sent, then it must not be waiting.
+    await sleep(500);
+    const chunks = () => net.tracked.filter((entry) => entry.win === no && entry.t0 >= since && entry.path.startsWith("/assets/"));
+    await until("no chunk request pending", READ_BOUND, () => Promise.resolve(chunks().filter((entry) => entry.tResponse === null && entry.tEnd === null)), (waiting) => waiting.length === 0)
+      .catch((err: unknown) => { throw new Error(`${(err as Error).message.split("; last read")[0]}: ${chunks().filter((entry) => entry.tResponse === null).map((entry) => `${entry.method} ${entry.path} pending ${Date.now() - entry.t0} ms`).join(", ")}`); });
+    console.log(`  ${at(ws, "grammar")}: language ${JSON.stringify(await languageName(win))}; ${chunks().length} chunk request(s) from /assets/`);
+  });
+}
+
+/** The code position of `label` in the shown code, for a click. */
+const labelInCode = (win: Page, label: string) => win.evaluate<{ x: number; y: number } | null>(`(function () {
+  var root = (Array.from(document.querySelectorAll("[data-editor-code]")).filter(function (e) { return e.offsetParent !== null; })[0] || document.querySelector("[data-editor-code]")).shadowRoot;
+  var walker = document.createTreeWalker(root.querySelector(".cm-content"), NodeFilter.SHOW_TEXT), n;
+  while ((n = walker.nextNode())) {
+    var i = n.textContent.indexOf(${JSON.stringify(label)});
+    if (i >= 0) { var r = document.createRange(); r.setStart(n, i + 1); r.setEnd(n, i + 2); var b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
+  }
+  return null;
+})()`);
+
+/** A link followed from code (⌘-click) and from rendered Markdown (a click), row D17. */
+async function familyLinks(ctx: Ctx, ws: Workspace): Promise<void> {
+  const { win, steps } = ctx;
+  const opened = (rel: string) => until(`${rel} active`, READ_BOUND, () => activeTab(win), (tab) => tab === rel);
+  const showGuide = async () => {
+    await leftTab(win, "files");
+    await win.locator('[data-tree-row="GUIDE.md"]').first().click();
+    await opened("GUIDE.md");
+  };
+  await steps.step(at(ws, "a link followed from code (⌘-click)"), READ_BOUND, async () => {
+    await showGuide();
+    const since = Date.now();
+    const point = await until("fam-py drawn in the code", READ_BOUND, () => labelInCode(win, "fam-py"), (found) => found !== null) as { x: number; y: number };
+    await win.keyboard.down("Meta");
+    await win.mouse.click(point.x, point.y);
+    await win.keyboard.up("Meta");
+    await answered(ctx, since, "the link's file read", READ_BOUND, (entry) => entry.method === "GET" && entry.path.includes("/file?path=big.py"));
+    await opened("big.py");
+  });
+  await steps.step(at(ws, "a link followed from rendered Markdown"), READ_BOUND, async () => {
+    await showGuide();
+    await win.locator('[data-editor-tab="GUIDE.md"]').first().click({ button: "right" });
+    await win.locator("[data-context-menu]").first().waitFor({ state: "visible", timeout: READ_BOUND });
+    await win.locator('[data-context-item="show rendered"]').first().click();
+    await win.locator("[data-md-view]").first().waitFor({ state: "visible", timeout: READ_BOUND });
+    const since = Date.now();
+    await win.locator("[data-md-link]").first().click();
+    await answered(ctx, since, "the link's file read", READ_BOUND, (entry) => entry.method === "GET" && entry.path.includes("/file?path=big.py"));
+    await opened("big.py");
+  });
+}
+
+/** The two views the card names, reached through the window. The server reads every file whole (`_workspace_read`: no size
+ *  bound, no `too_large`), and the centre asks for Latin-1 text (`Centre.tsx:861`), so `text` is null only for no file:
+ *  `LinesView` never mounts, and `BytesView` is handed the centre's buffer and issues no `/bytes` request. What the window
+ *  does for a 3 MiB file the centre shows by its bytes is the whole-file read, which this step loads. */
+async function familyBytes(ctx: Ctx, ws: Workspace): Promise<void> {
+  const { win, net, steps } = ctx;
+  const no = ctx.no ?? 1;
+  await steps.step(at(ws, "big.bin shown by its bytes, scrolled to its end"), READ_BOUND * 2, async () => {
+    const since = Date.now();
+    await leftTab(win, "files");
+    await win.locator('[data-tree-row="big.bin"]').first().click();
+    await until("big.bin active with its bytes view", READ_BOUND, () => win.evaluate<{ tab: string | null; view: boolean }>("({ tab: (function () { var t = document.querySelector('[data-editor-tab][data-active=\"1\"]'); return t ? t.getAttribute('data-editor-tab') : null; })(), view: !!document.querySelector('[data-bytes-view=\"big.bin\"]') })"), (read) => read.tab === "big.bin" && read.view);
+    await win.evaluate("(function () { var e = document.querySelector('[data-bytes-view]'); e.scrollTop = e.scrollHeight; })()");
+    await until("the last rows of big.bin drawn with bytes", READ_BOUND, () => win.evaluate<boolean>("(function () { var v = document.querySelector('[data-bytes-view]'); var rows = Number(v.getAttribute('data-bytes-rows')); return Array.from(v.querySelectorAll('[data-bytes-row]')).some(function (e) { return Number(e.getAttribute('data-bytes-row')) >= rows - 3 && e.textContent !== '…'; }); })()"), (drawn) => drawn);
+    const reads = (part: string) => net.tracked.filter((entry) => entry.win === no && entry.t0 >= since && entry.path.includes(part)).length;
+    const mounted = await win.evaluate<number>("document.querySelectorAll('[data-lines-view]').length");
+    console.log(`  ${at(ws, "bytes view")}: requests from the window: /file ${reads("/file?path=big.bin")}, /bytes ${reads("/bytes")}, /lines ${reads("/lines")}; LinesView mounted ${mounted}`);
+  });
+}
+
+/** Everything the card names that no round-1 step drives, in one editor, with the editor open. */
+export async function exerciseFamilies(ctx: Ctx, ws: Workspace): Promise<void> {
+  await familyReplace(ctx, ws);
+  await familyFindAndOpen(ctx, ws);
+  await familyGrammar(ctx, ws);
+  await familyLinks(ctx, ws);
+  await familyBytes(ctx, ws);
+}
+
+/** Edit a file in the editor, send a message from the pane, and the file is on disk before the turn's first envelope
+ *  (`saveForSend`, row D05). `ws.session` must not be running a turn, so the message's POST answers when its turn parks. */
+export async function saveBeforeSend(ctx: Ctx, ws: Workspace): Promise<void> {
+  const { win, steps } = ctx;
+  const no = ctx.no ?? 1;
+  if (!await steps.step(at(ws, "focus the pane"), READ_BOUND, () => focusPane(win, ws.pane))) return;
+  if (!await steps.step(at(ws, "open the editor"), READ_BOUND, () => setEditor(win, true, READ_BOUND))) return;
+  const shown = await steps.step(at(ws, "open note.txt"), READ_BOUND, () => openTabNamed(win, "note.txt", "a workspace").catch((err: unknown) => {
+    const state = `${ctx.net.streamsOpen(no).length} streams open, pending ${ctx.net.pendingNow(no).map((entry) => `${entry.method} ${entry.path} ${Date.now() - entry.t0} ms`).join(", ") || "none"}; the file on disk: ${readFileSync(join(ws.root, "note.txt"), "utf8").slice(0, 40)}`;
+    throw new Error(`${(err as Error).message}; ${state}`);
+  }));
+  if (shown) {
+    await steps.step(at(ws, "an edit is on disk before the sent turn's first envelope"), REPLY_BOUND, async () => {
+      const typed = `budget-${ws.label.replace(/ /g, "-")}-sent `;
+      const before = (await paneState(win, ws.pane))?.envelopes ?? 0;
+      const since = Date.now();
+      await win.locator("[data-editor-code]").filter({ visible: true }).first().click();
+      await win.keyboard.press("Meta+ArrowUp");
+      await win.keyboard.type(typed);
+      const bar = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
+      await bar.fill("hello again");
+      await win.keyboard.press("Enter");
+      await until("the first envelope of the sent turn", REPLY_BOUND, () => paneState(win, ws.pane), (state) => (state?.envelopes ?? 0) > before);
+      const text = readFileSync(join(ws.root, "note.txt"), "utf8");
+      if (!text.startsWith(typed)) throw new Error(`the turn's first envelope arrived and note.txt on disk reads ${JSON.stringify(text.slice(0, 80))}`);
+      const mine = (entry: Tracked) => entry.win === no && entry.t0 >= since && entry.path.includes(encodeURIComponent(ws.session));
+      const put = ctx.net.tracked.find((entry) => mine(entry) && entry.method === "PUT" && entry.path.includes("/file?path=note.txt"));
+      const post = ctx.net.tracked.find((entry) => mine(entry) && isTurnPost(entry));
+      if (!put || !post) throw new Error(`the sent turn's requests: PUT ${put ? "seen" : "missing"}, POST ${post ? "seen" : "missing"}`);
+      if (put.tEnd === null || put.tEnd > post.t0) throw new Error(`the turn's POST left at ${post.t0} before the save's PUT ended at ${String(put.tEnd)}`);
+    });
+  }
   await steps.step(at(ws, "leave the editor"), READ_BOUND, () => setEditor(win, false, READ_BOUND));
 }
 
@@ -336,9 +572,21 @@ export async function createSession(api: Session, name: string, workspace: strin
   return made.session_id as string;
 }
 
+/** Who starts the streaming turns: `node` the gate's own process (a request outside the window's pool), `window` the
+ *  pane's input bar, as a person does. */
+export type TurnStart = "node" | "window";
+
+/** Types `text` in pane `pane`'s input bar and sends it. */
+export async function sendFromPane(win: Page, pane: number, text: string): Promise<void> {
+  const bar = win.locator(`[data-pane="${pane}"] textarea[data-input-bar]`).first();
+  await bar.waitFor({ state: "visible", timeout: READ_BOUND });
+  await bar.fill(text);
+  await win.keyboard.press("Enter");
+}
+
 /** The session panes of one window, one stream each, then every session's turn running. `prefix` names the
  *  window in the steps ("w2 "); empty for a gate with one window. */
-export async function startStreams(win: Page, api: Session, steps: Steps, sessions: string[], prefix: string): Promise<void> {
+export async function startStreams(win: Page, api: Session, steps: Steps, sessions: string[], prefix: string, turns: TurnStart = "node"): Promise<void> {
   for (let pane = 1; pane <= sessions.length; pane++) {
     if (pane > 1) await splitPane(win, pane);
     await startAttach(win, pane, sessions[pane - 1]);
@@ -347,8 +595,14 @@ export async function startStreams(win: Page, api: Session, steps: Steps, sessio
     });
   }
   const before = await Promise.all(sessions.map((_, index) => paneState(win, index + 1)));
-  // POST /turn answers when the turn parks, which is after the five minutes the script runs: not awaited.
-  for (const id of sessions) void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
+  if (turns === "node") {
+    // POST /turn answers when the turn parks, which is after the five minutes the script runs: not awaited.
+    for (const id of sessions) void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
+  } else {
+    // From the window, as a person sends it: the input bar of the pane, so SessionController.sendTurn posts the turn and
+    // the request stays open until the turn parks.
+    for (let pane = 1; pane <= sessions.length; pane++) await steps.step(`${prefix}pane ${pane} sends its message`, READ_BOUND, () => sendFromPane(win, pane, "run the script"));
+  }
   for (let pane = 1; pane <= sessions.length; pane++) {
     await steps.step(`${prefix}pane ${pane} receives its streaming turn`, ATTACH_BOUND, async () => {
       await until(`pane ${pane} envelopes grow`, ATTACH_BOUND, () => paneState(win, pane), (state) => (state?.envelopes ?? 0) >= (before[pane - 1]?.envelopes ?? 0) + 5);

@@ -24,23 +24,37 @@
 // The drivers (the editor run, the streaming panes, the request bookkeeping) are in lib/window_load.ts, shared with
 // four_windows_load.ts (sprint 664).
 //
-// Today it exits 1 with six panes. With BUDGET_PANES=3 it exits 0. It joins gates:electron at milestone 1,
-// when the renderer holds no long-lived socket. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// Round 2 (sprint 657 r2; inventory 2026-12-05, gaps C17, D03-D05, D10-D18, P02) adds what the window's own code holds
+// open, with no round-1 step changed:
+//   BUDGET_TURNS=node (default) starts each streaming turn from this process, as round 1 did: the turn's POST is outside
+//   the window's pool. BUDGET_TURNS=window starts it from the pane's input bar, so SessionController.sendTurn posts it and
+//   the request stays open until the turn parks (POST /api/session/<id>/turn, server.py turn_sync): each running turn
+//   holds a connection beside its stream. In that mode a second message is queued behind pane 1's running turn.
+//   In each editor, after the search: replace on a file on disk and on an unsaved buffer, each undone; the tree's find;
+//   quick open; a file with a grammar (a chunk from /assets/); a link followed from code and from rendered Markdown;
+//   a binary file shown by its bytes. Before the streams open, on a session that runs no turn: an edit sent with a message
+//   is on disk before the turn's first envelope (a second editor over four panes' streams would itself need a seventh
+//   connection, so this step is taken unloaded). The network watch covers /api/, /assets/ and the page itself.
+//
+// Today it exits 1 with six panes. With BUDGET_PANES=3 and BUDGET_TURNS=node it exits 0; with BUDGET_TURNS=window it exits
+// 1, naming the held turn POSTs. It joins gates:electron at milestone 1, when the renderer holds no long-lived socket,
+// in both modes. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication } from "playwright";
-import { Signal } from "../../web/vm/signals.gen";
+import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
 import { launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import {
-  QUIT_BOUND, Network, Steps, createSession, editorWorkspace, exercise, extraSession, paneState, quit,
-  sessionApi, smallWorkspace, startStreams,
+  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, isTurnPost, Steps, addFamilyFiles, createSession, editorWorkspace, exercise, exerciseFamilies, extraSession,
+  paneState, quit, saveBeforeSend, sendFromPane, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type Session, type TurnStart,
 } from "./lib/window_load";
 
 const PANES = Number(process.env.BUDGET_PANES ?? 6);
+const TURNS = (process.env.BUDGET_TURNS ?? "node") as TurnStart;
 
 const net = new Network();
-const steps = new Steps();
+const steps = new Steps(undefined, () => net.pendingNow().map((entry) => `${isTurnPost(entry) ? "HELD " : ""}${entry.method} ${entry.path} (${entry.type}), ${isTurnPost(entry) ? "held" : "pending"} ${Date.now() - entry.t0} ms`));
 const verdicts = steps.verdicts;
 
 const streamsOpen = () => net.streamsOpen();
@@ -61,57 +75,113 @@ function printTrace(launch: Launch): void {
   console.log(`connection_budget: trace — STREAM_ATTACHED ${attached}; FILES_LISTED ${count(Signal.FILES_LISTED)}, FILE_READ ${count(Signal.FILE_READ)}, FILES_SEARCHED ${count(Signal.FILES_SEARCHED)}, FILE_WRITTEN ${count(Signal.FILE_WRITTEN)}, FILE_LINES_READ ${count(Signal.FILE_LINES_READ)}, FILE_BYTES_READ ${count(Signal.FILE_BYTES_READ)}, FILES_WATCH_OPENED ${count(Signal.FILES_WATCH_OPENED)}`);
 }
 
-/** The exit code and what is printed for it. The pending list is read before the quit changes it. */
-function verdict(pending: string[], open: string[]): number {
+/** The held turn POSTs, one line each with its age: requests the daemon answers when the turn parks. */
+function heldLines(): string[] {
+  return net.heldTurns().map((entry) => `${entry.method} ${entry.path} (${entry.type}), held ${Date.now() - entry.t0} ms`);
+}
+
+/** What a step's miss found waiting, apart from the held turn POSTs, which the step recorded with a `HELD ` prefix. */
+const waited = (entry: { pending?: string[] }) => (entry.pending ?? []).filter((line) => !line.startsWith("HELD "));
+
+/** The first miss names every request waiting then (the held turn POSTs among them); later misses are the same queue, longer. */
+function printWaiting(missed: { name: string; pending?: string[] }[]): void {
+  const first = missed.find((entry) => waited(entry).length > 0);
+  for (const line of first?.pending ?? []) console.error(`  waiting when "${first?.name}" missed: ${line}`);
+  for (const entry of missed.filter((later) => later !== first && waited(later).length > 0)) console.error(`  waiting when "${entry.name}" missed: ${waited(entry).length} request(s)`);
+}
+
+/** The exit code and what is printed for it. The pending list is read before the quit changes it; the held turn POSTs
+ *  are listed beside it and are not what makes a miss a budget miss: a miss is the budget's when some other request
+ *  waited. */
+function verdict(pending: string[], open: string[], held: string[]): number {
   const missed = verdicts.filter((entry) => !entry.ok);
   if (missed.length === 0) {
-    console.log(`connection_budget: ok — ${PANES} session panes streaming (peak ${net.peakTotal} streams open), two editors read, searched, saved and watched, the extra session replied, quit in ${verdicts[verdicts.length - 1].ms} ms`);
+    console.log(`connection_budget: ok — ${PANES} session panes streaming, turns started from the ${TURNS} (peak ${net.peakTotal} streams open, ${held.length} turn POSTs held), two editors read, searched, replaced, saved and watched, the extra session replied, quit in ${verdicts[verdicts.length - 1].ms} ms`);
     return 0;
   }
-  const budget = pending.length > 0 && missed.some((entry) => entry.name !== "quit");
-  console.error(`connection_budget: FAIL (${budget ? "budget" : "not the budget"}) — ${missed.length} step(s) missed; ${open.length} streams open at the end (peak ${net.peakTotal}); ${pending.length} request(s) pending`);
+  const budget = (pending.length > 0 || missed.some((entry) => waited(entry).length > 0)) && missed.some((entry) => entry.name !== "quit");
+  console.error(`connection_budget: FAIL (${budget ? "budget" : "not the budget"}) — ${missed.length} step(s) missed; turns started from the ${TURNS}; ${open.length} streams open at the end (peak ${net.peakTotal}); ${held.length} turn POST(s) held; ${pending.length} other request(s) pending`);
+  for (const line of held) console.error(`  held: ${line}`);
   for (const line of pending) console.error(`  pending: ${line}`);
+  printWaiting(missed);
   for (const entry of missed) console.error(`  missed: ${entry.name} (bound ${entry.bound} ms): ${entry.why}`);
   return budget ? 1 : 2;
+}
+
+/** Save before send, on a session that runs no turn, before the streams open: the check is the order of two requests, the
+ *  edit's PUT then the turn's POST, and a message to a streaming session would start its five-minute turn. The PUT is the
+ *  request round 1's "type and save" loads under six streams. */
+async function quietSaveBeforeSend(ctx: Ctx, api: Session): Promise<void> {
+  const win = ctx.win;
+  const quiet = await createSession(api, "budget-send", smallWorkspace("send"), false);
+  await startAttach(win, 1, quiet);
+  await until("pane 1 on the quiet session", ATTACH_BOUND, () => paneState(win, 1), (state) => state?.sessionId === quiet && state.connection === String(PaneDrawnConnection.CONNECTED));
+  const state = await paneState(win, 1);
+  await saveBeforeSend(ctx, { root: state?.workspacePath ?? "", session: quiet, pane: 1, label: "send" });
+}
+
+/** A second message while pane 1's turn runs: the daemon serializes on the session's lock, so its POST holds a connection too. */
+async function queueSecondMessage(win: Page): Promise<void> {
+  const before = net.tracked.filter(isTurnPost).length;
+  await steps.step("a second message queues behind pane 1's running turn", READ_BOUND, async () => {
+    await sendFromPane(win, 1, "and then this");
+    await until("the queued turn's POST sent", READ_BOUND, () => Promise.resolve(net.tracked.filter(isTurnPost).length), (sent) => sent > before);
+  });
+}
+
+/** The editor in panes 1 and 2, each on its own workspace. */
+async function driveEditors(ctx: Ctx, roots: string[], sessions: string[]): Promise<void> {
+  for (let index = 0; index < 2; index++) {
+    const state = await paneState(ctx.win, index + 1);
+    await exercise(ctx, { root: state?.workspacePath ?? roots[index], session: sessions[index], pane: index + 1, label: `editor ${index + 1}` });
+  }
 }
 
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
   const win = await app.firstWindow({ timeout: 30_000 });
   await waitForApp(win);
+  // A click or fill on an element a queued request never drew fails in a step's bound, not in Playwright's 30 s.
+  win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
   const origin = new URL(win.url()).origin;
   net.watch(win, origin, 1);
   // ⌘S is the File ▸ Save menu item (menu-save): a native accelerator, which the page's key events do not reach.
-  const ctx = { win, net, steps, save: () => app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); }) };
+  const ctx: Ctx = { win, net, steps, save: () => app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); }) };
+  ctx.after = (ws) => exerciseFamilies(ctx, ws);
   const api = sessionApi(origin);
-  const roots = [editorWorkspace("alpha"), editorWorkspace("beta"), ...Array.from({ length: PANES - 2 }, (_, index) => smallWorkspace(`p${index + 3}`))];
+  const editorRoots = [editorWorkspace("alpha"), editorWorkspace("beta")];
+  for (const root of editorRoots) addFamilyFiles(root);
+  const roots = [...editorRoots, ...Array.from({ length: PANES - 2 }, (_, index) => smallWorkspace(`p${index + 3}`))];
   const sessions = await Promise.all(roots.map((root, index) => createSession(api, `budget-${index + 1}`, root, true)));
   const extra = await createSession(api, "budget-extra", smallWorkspace("extra"), false);
 
-  await startStreams(win, api, steps, sessions, "");
-  console.log(`connection_budget: ${PANES} session panes; ${streamsOpen().length} streams open in the window before the editors (peak ${net.peakTotal})`);
+  await quietSaveBeforeSend(ctx, api);
+  await startStreams(win, api, steps, sessions, "", TURNS);
+  if (TURNS === "window") await queueSecondMessage(win);
+  console.log(`connection_budget: ${PANES} session panes, turns from the ${TURNS}; ${streamsOpen().length} streams open in the window before the editors (peak ${net.peakTotal}), ${net.heldTurns().length} turn POSTs held`);
   await win.screenshot({ path: join(shots, "panes.png") });
-  for (let index = 0; index < 2; index++) {
-    const state = await paneState(win, index + 1);
-    await exercise(ctx, { root: state?.workspacePath ?? roots[index], session: sessions[index], pane: index + 1, label: `editor ${index + 1}` });
-  }
+  await driveEditors(ctx, roots, sessions);
   await extraSession(win, steps, extra, PANES + 1, "");
   await win.screenshot({ path: join(shots, "end.png") });
 
-  const pending = pendingNow().map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`);
+  const pending = pendingNow().filter((entry) => !isTurnPost(entry)).map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`);
+  const held = heldLines();
   const open = streamsOpen().map((entry) => entry.path);
   printVerdicts();
-  console.log(`connection_budget: streams open at the end ${open.length}, peak ${net.peakTotal}`);
+  console.log(`connection_budget: streams open at the end ${open.length}, peak ${net.peakTotal}; turn POSTs held ${held.length}`);
   for (const path of open) console.log(`  stream open: ${path}`);
+  for (const line of held) console.log(`  held: ${line}`);
+  for (const entry of net.tracked.filter(isTurnPost)) console.log(`  turn POST ${entry.path}: sent +${entry.t0 - net.tracked[0].t0} ms, response ${entry.tResponse === null ? "none" : `+${entry.tResponse - entry.t0} ms`}, ended ${entry.tEnd === null ? "no" : `+${entry.tEnd - entry.t0} ms`}`);
   await quit(app, launch, steps, QUIT_BOUND, "connection_budget");
   printTrace(launch);
-  return verdict(pending, open);
+  return verdict(pending, open, held);
 }
 
 async function main(): Promise<void> {
+  if (TURNS !== "node" && TURNS !== "window") throw new Error(`BUDGET_TURNS=${String(process.env.BUDGET_TURNS)}: "node" or "window"`);
   if (!Number.isInteger(PANES) || PANES < 2) throw new Error(`BUDGET_PANES=${String(process.env.BUDGET_PANES)}: two session panes at least, one for each editor`);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-657-${stamp}-${PANES}-panes`);
+  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-657-${stamp}-${PANES}-panes-${TURNS}`);
   mkdirSync(shots, { recursive: true });
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
