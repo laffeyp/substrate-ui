@@ -8,18 +8,32 @@
 // the language block's in the dc-runtime template (`web/reveal.html` at `d4322e1`).
 
 import * as React from "react";
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { buildLanguageLens, LANGUAGE_STREAM_TABS, languageView, languageViewTabs } from "../reveal/language_lens";
 import { selectedTurn } from "./derive/language_keys";
 import { language, setLanguageStream, setLanguageView } from "./state/language";
 import { stream } from "./state/stream";
 import { meta, selectSeq } from "./state/meta";
 import { SeqSelectedHow } from "../vm/signals.gen";
+import type { PaneRegistry } from "../vm/pane_registry";
+import type { SessionController } from "../vm/session_controller";
 
 const ON = "#d7dade";
 const OFF = "#62676f";
 const abs: React.CSSProperties = { position: "absolute" };
 const line = (left: number, color: string): React.CSSProperties => ({ position: "absolute", top: 0, bottom: 0, left, width: 1, background: color, pointerEvents: "none" });
+
+/** The pane's language switch, read from its controller. The controller's snapshot is the one place the switch lives
+ *  (`setLanguage` patches `languageEnabled` there), so the lens subscribes to the controller and reads it from there, and keeps no
+ *  copy. `useSyncExternalStore` compares the boolean it reads with `Object.is`: the controller notifies on every envelope, and
+ *  only a flip of the switch redraws this lens. Sprint 703: the header stayed "language on" after the switch was turned off,
+ *  because it was read from `snapshot()` during a render that only a change to the stream store caused, and a flip of the
+ *  switch changes none of the fields that store holds. */
+function useLanguageEnabled(ctl: SessionController | undefined): boolean {
+  const subscribe = useCallback((onChange: () => void) => (ctl ? ctl.subscribe(onChange) : () => undefined), [ctl]);
+  const read = useCallback(() => ctl?.snapshot().languageEnabled ?? true, [ctl]);
+  return useSyncExternalStore(subscribe, read);
+}
 
 export function LanguageLens({ paneId }: { paneId: number }): React.ReactElement {
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
@@ -28,9 +42,8 @@ export function LanguageLens({ paneId }: { paneId: number }): React.ReactElement
   const selTurn = useMemo(() => selectedTurn(st.envelopes, sel), [st.envelopes, sel]);
   const lens = useMemo(() => buildLanguageLens(st.language, { stream: lg.stream, selTurn, lane: lg.lane, view: lg.view }), [st.language, lg.stream, lg.lane, lg.view, selTurn]);
   const viewNow = languageView(lg.stream, lg.view);
-  const vm = (window as unknown as { __vm?: { get?(id: number): { snapshot?(): { languageEnabled?: boolean }; setLanguage?(on: boolean): void } | null } }).__vm;
-  const ctl = vm?.get?.(paneId) ?? null;
-  const enabled = ctl?.snapshot?.().languageEnabled ?? true;
+  const ctl = (window as unknown as { __vm?: PaneRegistry }).__vm?.get(paneId);
+  const enabled = useLanguageEnabled(ctl);
   return (
     <div data-lang="1" style={{ padding: "0 16px 16px", fontSize: 11 }}>
       <div style={{ display: "flex", gap: 12, padding: "0 0 8px", fontSize: 11, alignItems: "center" }}>
@@ -43,7 +56,7 @@ export function LanguageLens({ paneId }: { paneId: number }): React.ReactElement
           ))}
         </span>
         <span style={{ marginLeft: 6, cursor: "pointer", color: enabled ? ON : OFF, border: "1px solid rgba(255,255,255,.09)", borderRadius: 4, padding: "2px 9px" }}
-          onClick={() => ctl?.setLanguage?.(!enabled)}
+          onClick={() => { void ctl?.setLanguage(!enabled); }}
           title="kill switch: stop the language module measuring and reading this session">{enabled ? "language on" : "language off"}</span>
       </div>
       {!lens.has && <div data-lang-empty="1" style={{ color: OFF, fontSize: 11.5 }}>{lens.empty}</div>}

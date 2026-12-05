@@ -2336,9 +2336,6 @@
   "web/app/LanguageLens.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 6
-    },
-    "complexity": {
-      "count": 1
     }
   },
   "web/app/MetaView.tsx": {
