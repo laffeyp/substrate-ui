@@ -39,7 +39,7 @@ Each step keeps round 1's shape: a bound (5 s for reads, 2 s for a watch change,
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md`, `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r6.md`, `SEQUENCE-2026-12-05-connection-architecture-refactor-r8.md`.
 - `process/sprints/sprint-657-connection-budget-gate.md`.
 - `harness/shakeout/connection_budget.ts` and `harness/shakeout/lib/`.
 - `web/vm/session_controller.ts` (`sendTurn`, `:822-900`; `attachStream`); `web/app/editor/Centre.tsx` (`saveForSend`, the language load, `LinesView` and `BytesView` mounts at `:1153-1181`); `FileTree.tsx`; `Search.tsx`; `QuickOpen.tsx`; `links.ts`; `LinesView.tsx`; `BytesView.tsx`.

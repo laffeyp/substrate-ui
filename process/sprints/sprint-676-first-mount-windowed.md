@@ -28,7 +28,7 @@ Verifiable property: card 667's gate, with its view-switch block judged, shows n
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md` (the design canon rows); `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md`; `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r6.md`; `SEQUENCE-2026-12-05-connection-architecture-refactor-r8.md`.
 - `web/reveal/transcript/Transcript.tsx` whole; `computeVisibleRange` and its spec; sprint 529 and 536 notes on `BLACKBOARD.md`.
 - `harness/shakeout/drawing_thread_free.ts`, `harness/shakeout/long_session_open.ts`, `harness/shakeout/window_trace_characterization.ts`.
 

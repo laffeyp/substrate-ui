@@ -22,7 +22,7 @@ The window turns every envelope into rows and folds on its one thread (`SessionC
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r6.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r8.md`.
 - `web/vm/session_controller.ts` (`drainBatch` and its callers), `harness/shakeout/long_session_open.ts`, card 657's gate and `harness/shakeout/lib/`.
 
 ## signal contract

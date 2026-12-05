@@ -29,7 +29,7 @@ Verifiable property: a table of measured peak, chosen count and maximum queue wa
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md` (the Node 24.22.0 `http` bridge mapping); `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` ("How a host connects to the daemon") and `prototype/RESULTS.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r6.md` ("How a host connects to the daemon") and `prototype/RESULTS.md`.
 - `electron/window_host/requests.ts`, `electron/service_host/`, the load gates' files.
 
 ## signal contract

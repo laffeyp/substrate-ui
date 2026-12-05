@@ -36,7 +36,7 @@ Verifiable property: with the switch on, the gate reports `/language` holding a 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and tail.
 - `process/planning/2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-language-stage.md` (whole).
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` ("Projections re-read after frames", "Request-time caches").
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r6.md` ("Projections re-read after frames", "Request-time caches").
 - `server.py` `_session_language` and the language PATCH route; `../substrate/src/substrate/session/language_view.py`, `language_lines.py`.
 - `web/vm/session_controller.ts` (the language requests and the `languageOff` display flag `:1353–1360`); `web/app/LanguageLens.tsx` (the header toggle).
 - `harness/golden_master.ts` (record framing); card 657's gate and `harness/shakeout/lib/`.

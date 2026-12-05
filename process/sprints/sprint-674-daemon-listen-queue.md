@@ -28,7 +28,7 @@ This changes no answer the window sees. It only stops refusing connections the w
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` ("The daemon's listen queue").
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r6.md` ("The daemon's listen queue").
 - `process/planning/2026-12-04-connection-architecture-refactor/prototype/RESULTS.md` and `runs/backlog_probe.txt`.
 - `server.py` (`:110–140`, `:270–290`, `main()`'s listener setup near `:7284`).
 

@@ -22,7 +22,7 @@ Pin, in the Electron shell, what stage 8 changes: `pollHealth` (`electron/main.t
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries and tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r6.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r8.md`.
 - `electron/main.ts`; `web/reveal.html`; `harness/shakeout/csp_holds.ts` (pattern to follow).
 
 ## signal contract
