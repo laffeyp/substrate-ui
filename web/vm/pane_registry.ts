@@ -22,7 +22,12 @@ function paneLink(paneId: number, op: "open" | "close"): void {
 }
 
 export interface PaneRegistryDeps {
-  makeClient: () => SubstrateClient;
+  /** Builds a pane's client. Sprint 681: it is given the pane's id, because the Electron shell's client is the one
+   *  that talks over that pane's port to its window host. */
+  makeClient: (paneId: number) => SubstrateClient;
+  /** Called when a pane is dropped, after its controller has disconnected: the Electron shell's client closes its
+   *  end of the pane's port here. */
+  releaseClient?: (paneId: number) => void;
 }
 
 /** One typed event, tagged with the pane it fired on. Views and
@@ -47,7 +52,7 @@ export class PaneRegistry {
   spawn(paneId: number): SessionController {
     const existing = this.byPane.get(paneId);
     if (existing) return existing;
-    const controller = new SessionController(this.deps.makeClient());
+    const controller = new SessionController(this.deps.makeClient(paneId));
     controller.paneId = paneId;
     controller.subscribe((snap) => {
       for (const l of this.paneListeners) l(paneId, snap);
@@ -74,6 +79,7 @@ export class PaneRegistry {
     controller.disconnect();
     this.byPane.delete(paneId);
     paneLink(paneId, "close");
+    this.deps.releaseClient?.(paneId);
     if (this.activePaneId === paneId) {
       const first = this.byPane.keys().next();
       this.activePaneId = first.done ? null : first.value;
