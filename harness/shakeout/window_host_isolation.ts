@@ -24,7 +24,7 @@
 //     `since_seq` and replayed nothing. Its editor answers again.
 //   - main.jsonl, per kill: WINDOW_HOST_STOPPED (reason crashed, the killed pid) then WINDOW_HOST_STARTED (reason restarted,
 //     another pid) for window 1 and for no other window, no SERVICE_HOST_* tag, and PORT_CLOSED then PORT_OPENED
-//     (host_restarted) for window 1's two panes only. Kill 3 mirrors it for SERVICE_HOST_* and each window's service port, with
+//     (host_restarted) for window 1's two panes and for window 1's own window-level link (sprint 689) only. Kill 3 mirrors it for SERVICE_HOST_* and each window's service port, with
 //     no WINDOW_HOST_* tag, and each window's page receives a service port whose host answers with the new pid.
 //   - No INVARIANT_BROKEN in main.jsonl (lib/electron.ts `launchArgs` fails the gate at cleanup on one).
 //
@@ -365,7 +365,12 @@ function windowKillFindings(main: Rec[], one: number, kill: Kill): string[] {
   const problems = hostPairFindings(main, one, kill);
   const service = [...named(main, Signal.SERVICE_HOST_STOPPED, from, to), ...named(main, Signal.SERVICE_HOST_STARTED, from, to)];
   if (service.length > 0) problems.push(`the service host was touched: ${service.map((rec) => rec.name).join(", ")}`);
-  problems.push(...portFindings(named(main, Signal.PORT_CLOSED, from, to), named(main, Signal.PORT_OPENED, from, to), PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "pane_id", PANES));
+  // A window host's ports are its panes' (pane_id) and, since sprint 689, its window's own link (window_id, no pane_id).
+  const closed = named(main, Signal.PORT_CLOSED, from, to), opened = named(main, Signal.PORT_OPENED, from, to);
+  const ofPane = (rec: Rec<Signal.PORT_CLOSED> | Rec<Signal.PORT_OPENED>) => rec.payload.pane_id !== undefined;
+  problems.push(...portFindings(closed.filter(ofPane), opened.filter(ofPane), PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "pane_id", PANES));
+  problems.push(...portFindings(closed.filter((rec) => !ofPane(rec)), opened.filter((rec) => !ofPane(rec)), PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "window_id", [one]));
+  if (closed.length > 0 && opened.length > 0 && Math.max(...closed.map((rec) => rec.proc_seq)) > Math.min(...opened.map((rec) => rec.proc_seq))) problems.push("a PORT_OPENED came before the last PORT_CLOSED (panes and window link together)");
   return problems;
 }
 

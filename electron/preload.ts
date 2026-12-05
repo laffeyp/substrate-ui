@@ -68,7 +68,9 @@ function dispatchDeepLink(url: string) {
 ipcRenderer.on("host-port", (event, meta) => {
   if (event.ports.length !== 1 || !meta || typeof meta !== "object") return;
   const { link, window: windowId, pane } = meta as { link?: unknown; window?: unknown; pane?: unknown };
-  if (link !== "pane" && link !== "service") return;
+  // Sprint 689: "window" is the window's own link to its window host, for requests that belong to no pane; the page tells it
+  // from a pane's port by this meta. It carries the window's id and no pane.
+  if (link !== "pane" && link !== "service" && link !== "window") return;
   window.postMessage({ hostPort: { link, window: windowId, ...(link === "pane" ? { pane } : {}) } }, "*", [...event.ports]);
 });
 

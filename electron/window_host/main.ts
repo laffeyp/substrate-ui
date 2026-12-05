@@ -34,7 +34,13 @@
 // same tick, and the daemon must still get the end. The answer to a request whose port has closed goes nowhere.
 // Cancelling requests with their pane, route by route, is card 692's.
 //
-// The module's port handling is `attachPane`, exported with the daemon connection as a parameter, so the host's side
+// Sprint 689: the window's own requests (the editor, the sign-in card, the bars: those that belong to the window and to
+// no pane) get a link of their own. Main posts `{ type: "window", window }` with one end of a MessageChannelMain; the
+// host serves that port with the same handler as a pane's (`serveLink`), so the ops, the answers and the cancel rules
+// are one set. The page tells the two kinds of port apart by the meta the preload hands over (`link: "window"` against
+// `link: "pane"`); the host tells them by the message that brought each.
+//
+// The module's port handling is `attachPane` and `attachWindow`, both over `serveLink`, exported with the daemon connection as a parameter, so the host's side
 // of the protocol runs in a plain Node test (harness/fetch_json_parity.ts) over a real port. The ports and the parent
 // port are the structural shapes the host uses (`HostPort`, `ParentPortLike`): Electron's `MessagePortMain` and
 // `ParentPort` satisfy them, and a test's `MessageChannel` end behind a small adapter does too.
@@ -91,6 +97,8 @@ function endEvent(end: StreamEnd): { ev: "close" } | { ev: "error"; reason: stri
 
 /** The pane links this host holds, by pane id: the end of each pane's channel that main posted here. */
 const paneLinks = new Map<number, HostPort>();
+/** The window's own link, the end of its channel that main posted here (sprint 689); null until one arrives. */
+let windowLink: HostPort | null = null;
 
 /** The daemon's answer to a fetch, as the page is told it: the status and the body as text. `TextDecoder` decodes as
  *  UTF-8 and drops a leading byte-order mark, as `Response.text()` does. */
@@ -114,7 +122,23 @@ export function attachPane(pane: number, port: HostPort, daemon: DaemonLike = de
   const old = paneLinks.get(pane);
   if (old && old !== port) { try { old.close(); } catch { /* already closed */ } }
   paneLinks.set(pane, port);
-  /** A stream this pane holds open: its handle, and the envelopes read from the socket and not yet posted. */
+  serveLink(port, daemon, () => { if (paneLinks.get(pane) === port) paneLinks.delete(pane); });
+}
+
+/** The window's own link (sprint 689): the port for requests that belong to the window and to no pane. A window has
+ *  one; a link posted again (its page reloaded, or main restarted this host) replaces the old one. It is served by the
+ *  same handler as a pane's link, `serveLink`, so a request or stream means the same on either. */
+export function attachWindow(port: HostPort, daemon: DaemonLike = defaultDaemon) {
+  const old = windowLink;
+  if (old && old !== port) { try { old.close(); } catch { /* already closed */ } }
+  windowLink = port;
+  serveLink(port, daemon, () => { if (windowLink === port) windowLink = null; });
+}
+
+/** The one request-and-stream handler of this host: everything a pane's link or the window's link carries (ping,
+ *  fetch, stream, stream_path, cancel). `onClosed` runs when the port closes, before the link's streams are dropped. */
+function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
+  /** A stream this link holds open: its handle, and the envelopes read from the socket and not yet posted. */
   interface OpenStream { handle: StreamHandle | null; batch: unknown[]; scheduled: boolean; dropped: boolean }
   /** The streams this pane holds open, by the id the page gave each. */
   const streams = new Map<string, OpenStream>();
@@ -198,7 +222,7 @@ export function attachPane(pane: number, port: HostPort, daemon: DaemonLike = de
   });
   // The port's `close` event is the host's only signal that the pane's side is gone (prototype section 3).
   port.on("close", () => {
-    if (paneLinks.get(pane) === port) paneLinks.delete(pane);
+    onClosed();
     for (const stream of streams.values()) drop(stream, "the pane's port closed");
     streams.clear();
   });
@@ -227,8 +251,9 @@ function fetchMessage(m: Record<string, unknown>): FetchMessage | null {
 
 if (parentPort) {
   parentPort.on("message", (ev) => {
-    const m = ev.data as { type?: string; pane?: number } | null;
+    const m = ev.data as { type?: string; pane?: number; window?: number } | null;
     if (m && m.type === "pane" && typeof m.pane === "number" && ev.ports.length > 0) attachPane(m.pane, ev.ports[0]);
+    else if (m && m.type === "window" && typeof m.window === "number" && ev.ports.length > 0) attachWindow(ev.ports[0]);
   });
   parentPort.postMessage({ type: "ready", pid: process.pid });
 }
