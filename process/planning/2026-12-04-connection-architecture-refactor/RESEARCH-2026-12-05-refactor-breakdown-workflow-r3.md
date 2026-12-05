@@ -1,7 +1,7 @@
 # Breaking the connection-architecture refactor into epics, waves and sprint cards (round 3)
 
 2026-12-05, round 3. Round 2 is in `superseded/`. Changes:
-- The stage list follows `SEQUENCE-2026-12-05-connection-architecture-refactor-r6.md`.
+- The stage list follows `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md`.
 - The research list gains three items: the behaviour bar, the load test behind each claim, and the inventory.
 - Mechanical work goes in batches, not cards.
 - Builders run only their own card's tests.

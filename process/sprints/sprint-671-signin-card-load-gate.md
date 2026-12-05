@@ -38,7 +38,7 @@ It runs as `npm run gate:signin-load`, outside `gates:electron` until milestone 
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r6.md` (stage 6).
+- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md` (stage 6).
 - `web/reveal/transcript/AuthPromptCard.tsx` (whole); `web/vm/session_controller.ts` (`pickDriver`, `maybeOpenAuthPrompt`, `openAuthPrompt`).
 - `server.py` `_cli_pty_start_endpoint` through `_cli_pty_stdin_endpoint` and the CLI table; the test file card 653 writes.
 - `harness/shakeout/cli_login_signals.ts` (the page-level fake this card does not use), `connection_budget.ts`, `harness/shakeout/lib/`.

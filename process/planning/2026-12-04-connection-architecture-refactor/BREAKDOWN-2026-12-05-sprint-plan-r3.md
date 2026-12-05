@@ -1,7 +1,7 @@
 # Connection-architecture refactor: sprint plan (round 3)
 
 2026-12-05, round 3. Round 2 is in `superseded/`. Change from round 2: card 665's inventory (`INVENTORY-2026-12-05-window-connections.md`) added cards 669 to 673 and new rounds of 657, 663 and 664; 652, 659 r2, 660 r2, 664 and 665 are built. Round 2 followed round 1, which is also in `superseded/`. Built from:
-- `SEQUENCE-2026-12-05-connection-architecture-refactor-r6.md`;
+- `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md`;
 - `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md`;
 - `RESEARCH-2026-12-05-refactor-breakdown-workflow-r3.md`.
 

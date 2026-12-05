@@ -35,7 +35,7 @@ It runs as `npm run gate:fanout`, outside `gates:electron` until milestone 1, wh
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r6.md` (stage 7).
+- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md` (stage 7).
 - `web/vm/session_controller.ts` (`:699-770`, `:1947-1955`, `:2018-2065`, `:2111-2146`); `web/app/App.tsx` (the delegate and run pane wiring, `:600-632`); `web/app/ActivityLine.tsx`.
 - `harness/shakeout/delegate_pane.ts`, `run_panes.ts`, `tool_delegate_many.ts`, `connection_budget.ts`, `harness/shakeout/lib/`.
 - The kernel's `bash` tool and `delegate` tool arguments.
