@@ -18,7 +18,8 @@
 // What it asserts, each against its bound:
 //   - Window 2, around each window-host kill: neither pane has a gap between envelopes, in the 4 s after the kill, larger than
 //     either pane's largest gap before it (all samples since the panes attached) plus 250 ms (the page's own count, sampled every 20 ms; both numbers are printed),
-//     window 2's editor steps all settle in their 5 s bounds, and its trace holds no STREAM_RECONNECTING.
+//     window 2's editor steps all settle in their 5 s bounds, and its trace holds no STREAM_RECONNECTING from the launch to the end of the last kill (the quit is
+//     the daemon's exit and draws one in every pane; it is printed, not judged).
 //   - Window 1: each pane draws STREAM_RECONNECTING, then is connected again within 5 s of the kill, and each pane's
 //     STREAM_BATCH_FOLDED records over the whole run run on from seq 0 with no gap and no duplicate, so the stream resumed by
 //     `since_seq` and replayed nothing. Its editor answers again.
@@ -52,7 +53,7 @@ import {
 import { launchArgs, waitForApp, type Launch } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
 import {
-  Network, Steps, createSession, editorWorkspace, exercise, paneState, sessionApi, sleep, smallWorkspace, startStreams, until,
+  Network, Steps, createSession, editorWorkspace, exercise, paneState, reportTracker, sessionApi, sleep, smallWorkspace, startStreams, until,
   type Ctx, type Session, type TurnStart, type Workspace,
 } from "./lib/window_load";
 
@@ -134,10 +135,10 @@ function hostPid(launch: Launch, kind: KillKind, windowId: number): number {
 // ── the planted copy of main.js ───────────────────────────────────────────────────────────────────
 
 /** The line in the compiled main where a window host that ended on its own is replaced, and the `resolve()` after it. */
-const RESTART_SITE = /restartWindowHost\(win, panes\);(\s*)resolve\(\);/g;
+const RESTART_SITE = /restartWindowHost\(win, panes, hadWindowLink\);(\s*)resolve\(\);/g;
 /** What the plant adds after that restart: kill every other window host and the service host, once. Each ends on its own (main did
  *  not stop it), so main restarts each as it does a host that crashed. */
-const KILL_ALL = `restartWindowHost(win, panes);
+const KILL_ALL = `restartWindowHost(win, panes, hadWindowLink);
             if (restart && !globalThis.__plantedRestartAll) {
                 globalThis.__plantedRestartAll = true;
                 for (const [otherWindow, otherHost] of windowHosts) if (otherWindow !== windowId) otherHost.proc.kill();
@@ -197,6 +198,10 @@ async function bringUpWindow(app: ElectronApplication, page: Page, no: number, c
   const id = await bw.evaluate((handle) => (handle as unknown as { id: number }).id);
   await bw.evaluate((handle) => (handle as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
   ctxParts.net.watch(page, origin, no);
+  // The editor's file watch is an `events` stream on the window link (sprint 691): Chromium's network carries none of it, so the watch step reads
+  // it at the client boundary, which must be watched before the editor opens (sprint 705; this gate installed no tracker, so its six watch steps
+  // read an empty list).
+  await ctxParts.net.watchClient(page, no);
   const save = () => bw.evaluate((handle) => { (handle as unknown as { webContents: { send(channel: string, payload: unknown): void } }).webContents.send("menu:save", null); });
   const roots = [editorWorkspace(`w${no}`), smallWorkspace(`w${no}p2`)];
   const sessions = await Promise.all(roots.map((root, index) => createSession(api, `isolation-w${no}-p${index + 1}`, root, true)));
@@ -424,9 +429,16 @@ function traceFindings(launch: Launch, wins: [Win, Win], kills: Kill[]): { probl
     const found = isWindowKill(entry) ? [...windowKillFindings(main, one.id, entry), ...paneTraceFindings(window1, entry)] : serviceKillFindings(main, [one.id, two.id], entry);
     problems.push(...found.map((message) => `${entry.kind}: ${message}`));
   }
-  const lost2 = named(window2, Signal.STREAM_RECONNECTING).length;
-  if (lost2 > 0) problems.push(`window 2 drew STREAM_RECONNECTING ${lost2} time(s)`);
-  const seen: string[] = [];
+  // Window 2 is judged from the launch to the end of the last kill (`until`, taken before `app.close()`). The quit is not a host's death: main
+  // ends the daemon first, the daemon exits once its sweep has ended every session, and a stream whose thread had not yet polled the record's
+  // RunFinalised ends without its `end` event, so every pane of every window draws STREAM_RECONNECTING as the daemon goes (sprint 705: window 2's
+  // two at t=36.413, 112 ms after SERVER_STOPPED and 1 ms before SERVER_EXITED, with window 1's two; none at any of the three kills). It is
+  // counted and printed below, not judged.
+  const judgedTo = kills[kills.length - 1].until;
+  const lost2 = named(window2, Signal.STREAM_RECONNECTING, -Infinity, judgedTo).length;
+  if (lost2 > 0) problems.push(`window 2 drew STREAM_RECONNECTING ${lost2} time(s) before the quit`);
+  const atQuit = [["window 1", window1], ["window 2", window2]].map(([label, recs]) => `${label as string} ${named(recs as Rec[], Signal.STREAM_RECONNECTING, judgedTo).length}`).join(", ");
+  const seen: string[] = [`STREAM_RECONNECTING at the quit, after the last kill (the daemon's exit, not judged): ${atQuit}`];
   for (const [label, recs] of [["window 1", window1], ["window 2", window2]] as const) {
     for (const pane of PANES) {
       const run = seqRun(recs, pane);
@@ -461,6 +473,7 @@ async function run(app: ElectronApplication, launch: Launch, steps: Steps): Prom
     kills.push(done);
   }
   kills[kills.length - 1].until = Date.now();
+  reportTracker("window_host_isolation", parts.net, steps, [one.no, two.no], null);
   await app.close();
   const found = traceFindings(launch, wins, kills);
   const missed = steps.verdicts.filter((entry) => !entry.ok).map((entry) => `${entry.name} (bound ${entry.bound} ms): ${entry.why}`);

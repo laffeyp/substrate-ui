@@ -171,6 +171,10 @@ export class Network {
   /** True when the pane clients are wrapped in window `win`: a gate that drives panes with it unwrapped is reading nothing of them. */
   clientWrapped(win: number): boolean { return this.boundary.get(win)?.wrapped === true; }
 
+  /** True when `watchClient` was called for window `win`. The window's watch streams run on the window link, which Chromium's network does not
+   *  carry; a step that waits for one reads nothing unless the client boundary is watched (sprint 705). */
+  clientWatched(win: number): boolean { return this.boundary.has(win); }
+
   private firstSeen(win: number): number {
     return this.tracked.find((entry) => entry.win === win && entry.via !== "network")?.t0 ?? 0;
   }
@@ -522,6 +526,9 @@ async function exerciseWatch(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, net, steps } = ctx;
   const watchPath = `/api/session/${encodeURIComponent(ws.session)}/files/watch`;
   const watching = await steps.step(at(ws, "the watch stream opens"), READ_BOUND, async () => {
+    // The watch is an `events` stream on the window link (sprint 691), read by the tracker; with the client boundary unwatched the list below
+    // never holds it and the step would report "last read 0" for a gate that forgot `net.watchClient` (sprint 705).
+    if (!net.clientWatched(ctx.no ?? 1)) throw new Error(`the client boundary of window ${ctx.no ?? 1} is not watched: the gate must call net.watchClient(page, ${ctx.no ?? 1}) before the editor opens, since the watch runs on the window link and not in Chromium's network`);
     await until("the files/watch response", READ_BOUND, () => Promise.resolve(net.tracked.filter((entry) => entry.path.startsWith(watchPath) && entry.tResponse !== null && entry.tEnd === null).length), (open) => open > 0);
     await sleep(800);
   });
