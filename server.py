@@ -30,6 +30,7 @@ import functools
 import hashlib
 import os
 import re
+import resource
 import select
 import shutil
 import signal
@@ -556,6 +557,22 @@ def _interrupt_then_end(
 # Electron (review 2026-11-18, § 3.1). tests/test_quit_clocks_519.py holds the order.
 SHUTDOWN_SWEEP_DEADLINE_S = 30.0
 SHUTDOWN_HARD_DEADLINE_S = 40.0
+
+
+class _DaemonStopping(Exception):
+    """A turn that was waiting for its session's lock got it after the shutdown began (sprint 699)."""
+
+
+def _refuse_turn_while_stopping(app: App) -> None:
+    """Called from a turn's `resume_event_builder`, which `turn_sync` runs under the session's lock. The
+    sweep (`_shutdown_all_sessions`) interrupts a running turn, which releases the lock, and a POST
+    /turn queued behind it takes the lock before the sweep's end turn can: it starts a new turn the sweep
+    never interrupts. That turn ends the sweep's wait for the lock with `SessionBusy` after 10 s, and its
+    tool thread keeps the interpreter from exiting until the hard deadline: 40.2 s with a second message
+    queued behind a running turn (sprint 699). `shutdown_started` is set before the sweep's first
+    interrupt (`_claim_shutdown`), so a turn that takes the lock after it never starts."""
+    if app.shutdown_started.is_set():
+        raise _DaemonStopping("the daemon is shutting down")
 
 
 # The domain an /api/ path belongs to (API_REFUSED.area, SERVER_FAULTED.area; vocabulary v0.11).
@@ -4955,6 +4972,24 @@ class Handler(BaseHTTPRequestHandler):
             }
         )
 
+    def _turn_sync_or_answer(
+        self, session_id: str, build: Callable[[Any, Path], Any]
+    ) -> tuple[Any, Any] | None:
+        """Run a turn under the session's lock, or answer the two refusals every turn route shares: the daemon is
+        stopping (503, sprint 699) or the session ended mid-turn (410). None means the answer is sent."""
+        try:
+            return cast(SessionRegistry, self.app.registry).turn_sync(
+                session_id, resume_event_builder=build
+            )
+        except _DaemonStopping as exc:
+            self._error(503, str(exc))
+        except SessionEndedMidTurn:
+            self._json(
+                {"ok": False, "status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN},
+                410,
+            )
+        return None
+
     def _session_turn(self, session_id: str) -> None:
         """Sprint 214a: POST /api/session/<id>/turn. Body:
             {"text": "hello"}
@@ -5094,6 +5129,7 @@ class Handler(BaseHTTPRequestHandler):
         from substrate_boundary import UserMessage as SessionUserMessage
 
         def _build(_manifest: Any, record_root_locked: Path) -> Any:
+            _refuse_turn_while_stopping(self.app)
             # F14: use the registry's in-memory counter instead of scanning
             # the entire record for the tail UserMessage.turn_index.
             next_turn_index = cast(SessionRegistry, self.app.registry).next_turn_index(session_id)
@@ -5130,20 +5166,10 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             try:
-                updated_manifest, root_after = self.app.registry.turn_sync(
-                    session_id,
-                    resume_event_builder=_build,
-                )
-            except SessionEndedMidTurn:
-                self._json(
-                    {
-                        "ok": False,
-                        "status": SessionStatus.ENDED,
-                        "error": SESSION_ENDED_MID_TURN,
-                    },
-                    410,
-                )
-                return
+                synced = self._turn_sync_or_answer(session_id, _build)
+                if synced is None:
+                    return
+                updated_manifest, root_after = synced
             except TornRecordOnResume as exc:
                 self._json(
                     {
@@ -6576,6 +6602,7 @@ class Handler(BaseHTTPRequestHandler):
         from substrate_boundary import UserMessage as SessionUserMessage
 
         def _build(_manifest: Any, _record_root: Path) -> Any:
+            _refuse_turn_while_stopping(self.app)
             next_turn_index = cast(SessionRegistry, self.app.registry).next_turn_index(session_id)
             # The turn is handed to the kernel now, under the session's lock (TURN_ACCEPTED).
             TRACE.emit(
@@ -6590,15 +6617,10 @@ class Handler(BaseHTTPRequestHandler):
             )
 
         try:
-            updated_manifest, root_after = self.app.registry.turn_sync(
-                session_id, resume_event_builder=_build
-            )
-        except SessionEndedMidTurn:
-            self._json(
-                {"ok": False, "status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN},
-                410,
-            )
-            return
+            synced = self._turn_sync_or_answer(session_id, _build)
+            if synced is None:
+                return
+            updated_manifest, root_after = synced
         except Exception as exc:  # noqa: BLE001 — bridge surfaces the class + text
             self._fault(exc)
             return
@@ -7203,8 +7225,65 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, target.read_bytes(), _CT.get(target.suffix, "application/octet-stream"))
 
 
+# The soft open-file limit the daemon asks for at start (sprint 698). A process launchd starts has a soft
+# limit of 256 (`launchctl limit maxfiles`); every connection a window host holds is one descriptor here,
+# beside record files, blobs, model sockets and pty descriptors. 1024 is `FD_SETSIZE`: `select.select`
+# raises `ValueError` for a descriptor number at or above it, and the daemon calls it on a pty master
+# (`_cli_pty_start`) and on a watch stream's socket (`_files_watch`), so a limit of 1024 keeps every
+# descriptor number below it. 1024 is 8 times the 124 connections four windows of six streaming panes hold
+# (card 675) and 4 times the limit launchd gives.
+OPEN_FILE_LIMIT_CAP = 1024
+
+
+def _kern_maxfilesperproc() -> int | None:
+    """macOS's per-process ceiling on a soft open-file limit (`sysctl kern.maxfilesperproc`), or None
+    where the system has no such name. `setrlimit(2)` on macOS fails with EINVAL above it."""
+    if sys.platform != "darwin":
+        return None
+    import ctypes
+
+    value = ctypes.c_int(0)
+    size = ctypes.c_size_t(ctypes.sizeof(value))
+    found = ctypes.CDLL(None).sysctlbyname(
+        b"kern.maxfilesperproc", ctypes.byref(value), ctypes.byref(size), None, ctypes.c_size_t(0)
+    )
+    return value.value if found == 0 else None
+
+
+def _raise_open_file_limit() -> str:
+    """Raise the soft `RLIMIT_NOFILE` toward `OPEN_FILE_LIMIT_CAP`, never above the hard limit or
+    `kern.maxfilesperproc`, never lowering it. Returns the line main logs: both limits, before and after.
+    Python's `resource` documentation: `setrlimit` raises `ValueError` for a soft limit above the hard
+    limit, and a hard limit of `RLIM_INFINITY` is a valid hard limit to stay under."""
+
+    def show(limit: int) -> str:
+        return "unlimited" if limit == resource.RLIM_INFINITY else str(limit)
+
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    per_proc = _kern_maxfilesperproc()
+    ceilings = [OPEN_FILE_LIMIT_CAP]
+    if hard != resource.RLIM_INFINITY:
+        ceilings.append(hard)
+    if per_proc is not None:
+        ceilings.append(per_proc)
+    target = min(ceilings)
+    seen = (
+        f"hard {show(hard)}, kern.maxfilesperproc "
+        f"{show(per_proc) if per_proc is not None else 'n/a'}, cap {OPEN_FILE_LIMIT_CAP}"
+    )
+    if soft == resource.RLIM_INFINITY or soft >= target:
+        return f"open-file limit: soft {show(soft)}, unchanged ({seen})"
+    try:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+    except (ValueError, OSError) as exc:
+        return f"open-file limit: soft {soft}, raise to {target} failed: {exc} ({seen})"
+    after, _ = resource.getrlimit(resource.RLIMIT_NOFILE)
+    return f"open-file limit: soft {soft} -> {after} ({seen})"
+
+
 def main() -> None:
     global HOST, PORT
+    open_file_limit = _raise_open_file_limit()
     # UI sprint 177: this interpreter found its home at startup; the processes the server starts (a
     # session's bash, a run's checks, a CLI driver) get the user's environment, not the bundle's.
     release_python_home()
@@ -7331,6 +7410,7 @@ def main() -> None:
     print(f"substrate-ui port={PORT}", flush=True)
     summary = summary.replace(f"http://{HOST}:{args.port}", f"http://{HOST}:{PORT}", 1)
     print(summary)
+    print(open_file_limit, flush=True)
     # v0.8 S1: the server's first record, written before either listener serves; the store's
     # counts follow in STORE_SCANNED when the background scan ends.
     TRACE.emit(Signal.SERVER_STARTED, {"port": PORT})
