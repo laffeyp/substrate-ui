@@ -56,7 +56,7 @@
 // No tag is added. Run from substrate-ui/: npm run gate:health-nav. Exit 0 held; 1 not held.
 
 
-import { chmodSync, copyFileSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
@@ -102,7 +102,7 @@ function plantedApp(from: string, to: string): string {
   const root = scratchDir("health-nav-plant-");
   const ui = join(root, "substrate-ui");
   mkdirSync(join(ui, "dist-main"), { recursive: true });
-  for (const name of readdirSync(join(REPO_ROOT, "dist-main"))) copyFileSync(join(REPO_ROOT, "dist-main", name), join(ui, "dist-main", name));
+  cpSync(join(REPO_ROOT, "dist-main"), join(ui, "dist-main"), { recursive: true });
   const main = join(ui, "dist-main", "main.js");
   const src = readFileSync(main, "utf8");
   if (src.split(from).length !== 2) throw new Error(`plant: ${JSON.stringify(from)} is not in dist-main/main.js exactly once`);
