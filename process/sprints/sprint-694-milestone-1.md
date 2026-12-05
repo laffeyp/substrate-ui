@@ -16,7 +16,7 @@ Run milestone 1 in full, by the Supervisor, one command at a time: every load ga
 
 ## prerequisites
 
-- 687 to 693, 675.
+- 687 to 693, 675, 695 to 707 (707 holds this card's code half: the queue hook wrap, pending fails, the load gates in the chain).
 
 ## context_files
 
