@@ -134,6 +134,63 @@ class _UnixHTTPServer(socketserver.ThreadingUnixStreamServer):
         self.app = app
 
 
+class _LanguageFlight:
+    """One language view in the making for a (session id, record size): the request that claimed it
+    computes, every other request for the same key waits on `done` and reads `view` or `error`."""
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
+        self.view: dict[str, Any] | None = None
+        self.error: BaseException | None = None
+
+
+class _LanguageFlights:
+    """Single-flight for `GET /api/session/<id>/language` (sprint 648): the first request for a
+    (session id, size) computes and later ones wait for its answer, so one record size is computed
+    once however many panes ask at once. `claim` and `settle` hold the lock only to read or change
+    the tables, never across the computation. A failed computation leaves no cache entry."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._flying: dict[tuple[str, int], _LanguageFlight] = {}
+
+    def claim(
+        self, cache: dict[str, tuple[int, dict[str, Any]]], session_id: str, size: int
+    ) -> tuple[_LanguageFlight, bool]:
+        """The flight to wait on, and whether the caller must compute it. A cached view for this
+        size comes back as a flight already done."""
+        with self._lock:
+            cached = cache.get(session_id)
+            if cached is not None and cached[0] == size:
+                hit = _LanguageFlight()
+                hit.view = cached[1]
+                hit.done.set()
+                return hit, False
+            flight = self._flying.get((session_id, size))
+            if flight is not None:
+                return flight, False
+            flight = self._flying[(session_id, size)] = _LanguageFlight()
+            return flight, True
+
+    def settle(
+        self,
+        cache: dict[str, tuple[int, dict[str, Any]]],
+        session_id: str,
+        size: int,
+        flight: _LanguageFlight,
+        view: dict[str, Any] | None,
+        error: BaseException | None,
+    ) -> None:
+        """End a flight the caller computed: cache a view, retire the flight, wake the waiters."""
+        with self._lock:
+            if view is not None:
+                cache[session_id] = (size, view)
+            del self._flying[(session_id, size)]
+        flight.view = view
+        flight.error = error
+        flight.done.set()
+
+
 @dataclass
 class App:
     """Everything the console's request handlers share, built once by `main()` and handed to both
@@ -159,6 +216,9 @@ class App:
     # UI sprint 168: session_id -> (the record's size on disk, its language view). The view is
     # recomputed only when the record has grown.
     language_cache: dict[str, tuple[int, dict[str, Any]]] = field(default_factory=dict)
+    # Sprint 648: the language views being computed now, by (session id, size), so concurrent
+    # requests for one record size share one computation.
+    language_flights: _LanguageFlights = field(default_factory=_LanguageFlights)
     # Responders by (driver name, params key), shared across sessions on purpose: an
     # OllamaResponder's connection pool is costly to rebuild per turn, and a rate-limit semaphore
     # must bound the whole process (REVIEW-2026-08-28 Q9). DeterministicResponder is never cached:
@@ -5969,21 +6029,33 @@ class Handler(BaseHTTPRequestHandler):
             if record_root.is_dir()
             else -1
         )
-        cached = self.app.language_cache.get(session_id)
-        if cached is not None and cached[0] == size:
-            self._json(cached[1])
-            return
-        if size < 0:
-            view: dict[str, Any] = {
-                "lines": [],
-                "lanes": {},
-                "shifts": [],
-                "changes": [],
-                "last_seq": -1,
-            }
+        cache = self.app.language_cache
+        flights = self.app.language_flights
+        flight, computes = flights.claim(cache, session_id, size)
+        if computes:
+            # Sprint 648: this request computes for its (session, size); a request that arrives
+            # meanwhile waits below. The computation stays in this method so a failure's
+            # SERVER_FAULTED.where still names it.
+            try:
+                if size < 0:
+                    view: dict[str, Any] = {
+                        "lines": [],
+                        "lanes": {},
+                        "shifts": [],
+                        "changes": [],
+                        "last_seq": -1,
+                    }
+                else:
+                    view = language_view(record_root)
+            except BaseException as exc:
+                flights.settle(cache, session_id, size, flight, None, exc)
+                raise
+            flights.settle(cache, session_id, size, flight, view, None)
         else:
-            view = language_view(record_root)
-        self.app.language_cache[session_id] = (size, view)
+            flight.done.wait()
+            if flight.error is not None:
+                raise flight.error
+            view = cast(dict[str, Any], flight.view)
         self._json(view)
 
     def _session_events(self, session_id: str, since_seq: int) -> None:
