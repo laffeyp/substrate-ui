@@ -46,7 +46,8 @@
     "gate:language-load": "npx tsx harness/shakeout/language_load.ts",
     "gate:write-rate": "npx tsx harness/shakeout/write_rate.ts",
     "gate:fanout": "npx tsx harness/shakeout/fanout_and_polls.ts",
-    "gate:signin-load": "npx tsx harness/shakeout/signin_load.ts"
+    "gate:signin-load": "npx tsx harness/shakeout/signin_load.ts",
+    "gate:controls-load": "npx tsx harness/shakeout/controls_load.ts"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.1",

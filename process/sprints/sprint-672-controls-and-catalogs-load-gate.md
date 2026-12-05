@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 672
-status: pending
+status: closed-partial
 phase: connection refactor stage 1
 pass_kind: observation
 plan: process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md (gap: C02, C04, C05, C07, C08, C10, C19, C21-C24, C26-C29, D19; card 665)
