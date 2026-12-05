@@ -32,8 +32,7 @@ import { MessageChannel, type MessagePort as NodePort } from "node:worker_thread
 import { setTimeout as sleep } from "node:timers/promises";
 import { BrowserSubstrateClient, type FetchOpts, type FetchResult } from "../web/vm/client";
 import { ElectronSubstrateClient, releasePaneClient } from "../web/vm/electron_client";
-import { ROUTE_DEADLINES_MS } from "../web/vm/route_family";
-import { RequestTimedOutRouteFamily } from "../web/vm/signals.gen";
+import { ROUTE_DEADLINES_MS, routeFamily } from "../web/vm/route_family";
 import { NO_DEADLINE_MS, attachPane, type DaemonLike, type HostPort } from "../electron/window_host/main";
 import { DaemonRequests, daemonSocketPath } from "../electron/window_host/requests";
 import { scratchDir } from "./shakeout/lib/scratch";
@@ -111,6 +110,14 @@ const seen: Array<{ url: string; method: string; cut: boolean }> = [];
 /** What a route of the stub is handed: the request, its body and the replies it can make. */
 interface Call { req: http.IncomingMessage; res: http.ServerResponse; url: URL; body: Buffer; send: (status: number, payload: string | Buffer, type?: string) => void }
 
+const slowRoute = ({ url, send }: Call): void => { setTimeout(() => send(200, JSON.stringify({ who: url.searchParams.get("who") })), Number(url.searchParams.get("ms") ?? "0")); };
+
+/** A path whose route family has no deadline: a turn's POST (web/vm/route_family.ts `ROUTE_DEADLINES_MS`, family `turn`). The stub answers it
+ *  as it answers `/slow`, after `ms`, so the request is held the way the daemon holds a turn until it parks. */
+const TURN_PATH = "/api/session/s_stub/turn";
+const turnHasNoDeadline = (): boolean => ROUTE_DEADLINES_MS[routeFamily(TURN_PATH)] === null;
+const heldUntilAnswered = (answer: FetchResult<{ who: string }>, since: number, ms: number): boolean => answer.ok && answer.data.who === "turn" && Date.now() - since >= ms;
+
 const stubRoutes: Record<string, (call: Call) => void> = {
   "/empty": ({ res }) => { res.writeHead(200); res.end(); },
   "/bom": ({ send }) => send(200, Buffer.concat([BOM, Buffer.from('{"a":"é✓"}', "utf8")])),
@@ -128,7 +135,8 @@ const stubRoutes: Record<string, (call: Call) => void> = {
     method: req.method, url: req.url, contentType: req.headers["content-type"] ?? null,
     contentLength: req.headers["content-length"] ?? null, xTest: req.headers["x-test"] ?? null, body: body.toString("utf8"),
   })),
-  "/slow": ({ url, send }) => { setTimeout(() => send(200, JSON.stringify({ who: url.searchParams.get("who") })), Number(url.searchParams.get("ms") ?? "0")); },
+  "/slow": slowRoute,
+  [TURN_PATH]: slowRoute,
   "/hold": () => undefined, // answered never
 };
 
@@ -244,15 +252,12 @@ async function checkFailures(dir: string, stubSocket: string, stubUrl: string): 
     JSON.stringify(timed) === JSON.stringify({ ok: false, status: 0, failureClass: "timeout", detail: "timed out after 300 ms (GET /hold)" }) && took >= 290 && took < 1500,
     `${show(timed)} after ${took.toFixed(0)} ms`);
   const held = Date.now();
-  // Sprint 692: a request that names none has its family's deadline, and the turn's family has none. The stub's path is a session path, so
-  // its family is given none for this request, as the turn's is (web/vm/route_family.ts).
-  const sessionDeadline = ROUTE_DEADLINES_MS[RequestTimedOutRouteFamily.SESSION];
-  ROUTE_DEADLINES_MS[RequestTimedOutRouteFamily.SESSION] = null;
-  const slow = await pane.client.fetchJson<{ who: string }>("/slow?who=turn&ms=1500", { method: "POST", body: { text: "go" } });
-  ROUTE_DEADLINES_MS[RequestTimedOutRouteFamily.SESSION] = sessionDeadline;
+  // Sprint 692: a request that names none has its family's deadline, and the turn's family has none. The path is a turn's (sprint 701; the
+  // check used `/slow`, which sprint 696 made family `other`, 30 s), so the family is the one that has none and nothing is set for the request.
+  const slow = await pane.client.fetchJson<{ who: string }>(`${TURN_PATH}?who=turn&ms=1500`, { method: "POST", body: { text: "go" } });
   check("deadline: a request that names none waits for its answer (the turn POST, held until the turn parks)",
-    slow.ok && slow.data.who === "turn" && Date.now() - held >= 1400, `${show(slow)} after ${Date.now() - held} ms`);
-  const noneSpec = daemon.specs.find((spec) => spec.path.startsWith("/slow"));
+    turnHasNoDeadline() && heldUntilAnswered(slow, held, 1400), `family ${routeFamily(TURN_PATH)}; ${show(slow)} after ${Date.now() - held} ms`);
+  const noneSpec = daemon.specs.find((spec) => spec.path.startsWith(TURN_PATH));
   check("deadline: the host's deadline for a family with none is the longest a timer takes (about 24.8 days)", noneSpec?.deadlineMs === NO_DEADLINE_MS && NO_DEADLINE_MS > 2_000_000_000, String(noneSpec?.deadlineMs));
   void stubUrl;
 }
