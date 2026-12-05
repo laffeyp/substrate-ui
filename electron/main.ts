@@ -738,7 +738,12 @@ function forkWindowHost(windowId: number, reason: WindowHostStartedReason) {
         const why = host.stopReason ?? (code === 0 ? WindowHostStoppedReason.EXITED : WindowHostStoppedReason.CRASHED);
         traceEmit(Signal.WINDOW_HOST_STOPPED, { window_id: windowId, pid: host.pid, reason: why }, windowId);
       }
-      closeHostLinks(host);
+      // Sprint 682: a host that ends on its own while its window lives is replaced, for that window only.
+      const win = windows.get(windowId);
+      const restart = host.stopReason === null && !quitNoted && !!win && !win.isDestroyed() && mayRestartHost("window " + windowId);
+      const panes = restart ? [...(windowLinks.get(windowId)?.panes ?? [])].filter(([, link]) => link.host === host).map(([pane]) => pane) : [];
+      closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
+      if (restart && win) restartWindowHost(win, panes);
       resolve();
     });
   });
@@ -759,6 +764,43 @@ function stopWindowHost(windowId: number, reason: WindowHostStoppedReason) {
   if (!host || host.stopReason !== null) return;
   host.stopReason = reason;
   host.proc.kill();
+}
+
+/** Sprint 682: the most restarts one host (a window's, or the service host) gets inside one minute. A host that dies at
+ *  once on each start would otherwise be forked as fast as it dies; past the bound main logs it and leaves the host
+ *  stopped, and the pane that cannot reach it keeps drawing STREAM_RECONNECTING. */
+const HOST_RESTART_LIMIT = 5;
+const HOST_RESTART_WINDOW_MS = 60_000;
+const hostRestartAt = new Map<string, number[]>();
+function mayRestartHost(who: string): boolean {
+  const now = Date.now();
+  const recent = (hostRestartAt.get(who) ?? []).filter((at) => now - at < HOST_RESTART_WINDOW_MS);
+  if (recent.length >= HOST_RESTART_LIMIT) {
+    hostRestartAt.set(who, recent);
+    log(who + " host ended " + (recent.length + 1) + " times in " + HOST_RESTART_WINDOW_MS / 1000 + " s; not restarted");
+    return false;
+  }
+  recent.push(now);
+  hostRestartAt.set(who, recent);
+  return true;
+}
+
+/** Sprint 682: a window's host ended on its own. Main forks a new one for that window only and posts a new port to each
+ *  pane that had one (the pane registry asked once; `windowLinks` holds which panes are linked). The page's end of each
+ *  old port closed with the host, and its client takes the new one (`web/vm/electron_client.ts`). */
+function restartWindowHost(win: BrowserWindow, panes: number[]) {
+  forkWindowHost(win.id, WindowHostStartedReason.RESTARTED);
+  for (const pane of panes) openPaneLink(win, pane, PortOpenedReason.HOST_RESTARTED);
+}
+
+/** Sprint 682: the service host ended on its own. Main forks a new one and posts a new service port to each window
+ *  that had one. A window whose page has not loaded yet gets its port at `did-finish-load`, from the new host. */
+function restartServiceHost(windowIds: number[]) {
+  forkServiceHost(ServiceHostStartedReason.RESTARTED);
+  for (const windowId of windowIds) {
+    const win = windows.get(windowId);
+    if (win && !win.isDestroyed()) openServiceLink(win, PortOpenedReason.HOST_RESTARTED);
+  }
 }
 
 /** Resolves once every live host has exited, or after `timeoutMs`. */
@@ -791,7 +833,11 @@ function forkServiceHost(reason: ServiceHostStartedReason) {
         const why = host.stopReason ?? (code === 0 ? ServiceHostStoppedReason.EXITED : ServiceHostStoppedReason.CRASHED);
         traceEmit(Signal.SERVICE_HOST_STOPPED, { pid: host.pid, reason: why });
       }
-      closeHostLinks(host);
+      // Sprint 682: a service host that ends on its own is replaced, and every window that had a service port gets a new one.
+      const restart = host.stopReason === null && !quitNoted && mayRestartHost("service");
+      const linked = restart ? [...windowLinks].filter(([, links]) => links.service?.host === host).map(([windowId]) => windowId) : [];
+      closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
+      if (restart) restartServiceHost(linked);
       resolve();
     });
   });
@@ -884,7 +930,7 @@ function whenSpawned(host: { pid: number | null; onSpawn: Array<() => void> }, p
 }
 
 /** A pane's link to its window's host, made once per pane per page: a second `open` for a linked pane is ignored. */
-function openPaneLink(win: BrowserWindow, pane: number) {
+function openPaneLink(win: BrowserWindow, pane: number, reason: PortOpenedReason = PortOpenedReason.PANE_BOUND) {
   const windowId = win.id;
   const host = windowHosts.get(windowId);
   if (!host || host.stopReason !== null) return;
@@ -905,12 +951,12 @@ function openPaneLink(win: BrowserWindow, pane: number) {
       return;
     }
     link.posted = true;
-    traceEmit(Signal.PORT_OPENED, { host: PortOpenedHost.WINDOW_HOST, reason: PortOpenedReason.PANE_BOUND, pane_id: pane }, windowId);
+    traceEmit(Signal.PORT_OPENED, { host: PortOpenedHost.WINDOW_HOST, reason, pane_id: pane }, windowId);
   });
 }
 
 /** A window's link to the service host, made once per page load, when the page has loaded. */
-function openServiceLink(win: BrowserWindow) {
+function openServiceLink(win: BrowserWindow, reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED) {
   const windowId = win.id;
   const host = serviceHost;
   if (!host || host.stopReason !== null) return;
@@ -930,7 +976,7 @@ function openServiceLink(win: BrowserWindow) {
       return;
     }
     link.posted = true;
-    traceEmit(Signal.PORT_OPENED, { host: PortOpenedHost.SERVICE_HOST, reason: PortOpenedReason.WINDOW_CREATED, window_id: windowId }, windowId);
+    traceEmit(Signal.PORT_OPENED, { host: PortOpenedHost.SERVICE_HOST, reason, window_id: windowId }, windowId);
   });
 }
 
@@ -958,11 +1004,12 @@ function closeWindowLinks(windowId: number, paneReason: PortClosedReason, servic
   closeServiceLink(windowId, serviceReason);
 }
 
-/** A host ended: every link that went to it ends with it. */
-function closeHostLinks(host: WindowHost | ServiceHost) {
+/** A host ended: every link that went to it ends with it, for `reason` (host_restarted when main replaces the host and
+ *  posts new ports, host_stopped when it does not). */
+function closeHostLinks(host: WindowHost | ServiceHost, reason: PortClosedReason) {
   for (const [windowId, links] of [...windowLinks]) {
-    for (const [pane, link] of [...links.panes]) if (link.host === host) closePaneLink(windowId, pane, PortClosedReason.HOST_STOPPED);
-    if (links.service && links.service.host === host) closeServiceLink(windowId, PortClosedReason.HOST_STOPPED);
+    for (const [pane, link] of [...links.panes]) if (link.host === host) closePaneLink(windowId, pane, reason);
+    if (links.service && links.service.host === host) closeServiceLink(windowId, reason);
   }
 }
 
