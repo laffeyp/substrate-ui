@@ -1642,6 +1642,26 @@
       "rationale": "The per-envelope tags name an event the system no longer admits: the window never folds one envelope at a time, so no code emits them. They stay in the vocabulary (retired, with deprecated_at and replaced_by) so a trace from before 0.76 still reads; the parity linter fails any code that emits a retired tag.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-11-20, sprint 532; grounds: project \u2014 W10 scope; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md TAG_DEPRECATION_PROPOSED (old names retired explicitly, never silently); practice \u2014 deprecate-then-remove, old names retired with a deprecation entry (TECHNIQUES.md #45)"
+    },
+    {
+      "id": "P-0.77-HOSTS",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "WINDOW_HOST_STARTED, WINDOW_HOST_STOPPED (window_id, pid, reason); SERVICE_HOST_STARTED, SERVICE_HOST_STOPPED (pid, reason); PORT_OPENED, PORT_CLOSED (host, reason; pane_id or window_id); REQUEST_TIMED_OUT (pane_id, route_family, deadline_ms); REQUEST_CANCELLED (pane_id, route_family, reason)",
+      "source": "process/planning/2026-12-04-connection-architecture-refactor/ RESEARCH-2026-12-05 design paper r3 and SEQUENCE r4 stage 2; sprint 659; the Architect, 2026-12-05: no request, stream or computation stalls the app because of how the work is placed",
+      "rationale": "Each state transition the hosts add has a name before the hosts exist: a window host and the service host start and stop, a port opens and closes, a request passes its deadline or is cancelled. The trace then says which host a pane's work ran in, when a host restarted, and why a request ended, so stage 3's gates read the isolation and deadline claims from the trace rather than from the screen. route_family reuses API_REFUSED's area names (less agent and unrouted, plus stream); a family the inventory (card 665) adds is a later PAYLOAD_FIELD_PROPOSED.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 659; grounds: project \u2014 design paper r3 \"Two kinds of host process\" and \"Tests that prove the rule\", sequence r4 stage 2, the user entry of 2026-12-05 (\"No limit is left\"); SDD \u2014 hard rule 2, grammar Layers 1\u20132, TECHNIQUES.md #53 (the spec enumerates state transitions, boring ones included); practice \u2014 VS Code runs one extension host per window and a shared process for terminals and file watching (code.visualstudio.com/blogs/2022/11/28/vscode-sandbox); Electron utilityProcess and MessageChannelMain (electronjs.org/docs/latest/tutorial/message-ports)"
+    },
+    {
+      "id": "P-0.77-HOSTS-SEQUENCE",
+      "kind": "SEQUENCE_RULE_PROPOSED",
+      "layer": 4,
+      "element": "A WINDOW_HOST_STARTED is followed by a WINDOW_HOST_STOPPED with the same window_id and pid; SERVICE_HOST_STARTED by SERVICE_HOST_STOPPED with the same pid; every PORT_OPENED by a PORT_CLOSED for the same pane_id or window_id; every REQUEST_TIMED_OUT and REQUEST_CANCELLED lies inside its pane's PORT_OPENED to PORT_CLOSED",
+      "source": "process/planning/2026-12-04-connection-architecture-refactor/ RESEARCH-2026-12-05 design paper r3 and SEQUENCE r4 stage 2; sprint 659; the Architect, 2026-12-05: no request, stream or computation stalls the app because of how the work is placed",
+      "rationale": "The pairings the hosts' lifecycle implies. They need emit sites to be checked by electron/invariants.ts, and none exists until stage 3 lands the hosts; a rule with no emitter would be unverifiable.",
+      "ratified": false,
+      "reason_open": "No emit site exists before stage 3 (sequence r4); ratify with the card that lands the hosts' tags and the checker rules together."
     }
   ]
 }

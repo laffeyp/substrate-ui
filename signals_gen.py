@@ -5,7 +5,7 @@ Regenerate: python3 scripts/gen_signals.py. tests/test_signals_generated.py fail
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.76"
+VOCAB_VERSION = "0.77"
 
 
 class Signal(StrEnum):
@@ -173,6 +173,14 @@ class Signal(StrEnum):
     EDITOR_GROUP_OPENED = "EDITOR_GROUP_OPENED"
     EDITOR_GROUP_CLOSED = "EDITOR_GROUP_CLOSED"
     EDITOR_TAB_MOVED = "EDITOR_TAB_MOVED"
+    WINDOW_HOST_STARTED = "WINDOW_HOST_STARTED"
+    WINDOW_HOST_STOPPED = "WINDOW_HOST_STOPPED"
+    SERVICE_HOST_STARTED = "SERVICE_HOST_STARTED"
+    SERVICE_HOST_STOPPED = "SERVICE_HOST_STOPPED"
+    PORT_OPENED = "PORT_OPENED"
+    PORT_CLOSED = "PORT_CLOSED"
+    REQUEST_TIMED_OUT = "REQUEST_TIMED_OUT"
+    REQUEST_CANCELLED = "REQUEST_CANCELLED"
 
 
 class TurnInterruptedTier(StrEnum):
@@ -857,3 +865,97 @@ class EditorGroupClosedHow(StrEnum):
     LAST_TAB = "last_tab"
     KEY = "key"
     MOVED = "moved"
+
+
+class WindowHostStartedReason(StrEnum):
+    CREATED = "created"
+    RESTARTED = "restarted"
+
+
+class WindowHostStoppedReason(StrEnum):
+    WINDOW_CLOSED = "window_closed"
+    APP_QUIT = "app_quit"
+    EXITED = "exited"
+    CRASHED = "crashed"
+    KILLED = "killed"
+
+
+class ServiceHostStartedReason(StrEnum):
+    BOOT = "boot"
+    RESTARTED = "restarted"
+
+
+class ServiceHostStoppedReason(StrEnum):
+    APP_QUIT = "app_quit"
+    EXITED = "exited"
+    CRASHED = "crashed"
+    KILLED = "killed"
+
+
+class PortOpenedHost(StrEnum):
+    WINDOW_HOST = "window_host"
+    SERVICE_HOST = "service_host"
+
+
+class PortOpenedReason(StrEnum):
+    PANE_BOUND = "pane_bound"
+    WINDOW_CREATED = "window_created"
+    HOST_RESTARTED = "host_restarted"
+
+
+class PortClosedHost(StrEnum):
+    WINDOW_HOST = "window_host"
+    SERVICE_HOST = "service_host"
+
+
+class PortClosedReason(StrEnum):
+    PANE_CLOSED = "pane_closed"
+    WINDOW_CLOSED = "window_closed"
+    HOST_STOPPED = "host_stopped"
+    HOST_RESTARTED = "host_restarted"
+
+
+class RequestTimedOutRouteFamily(StrEnum):
+    SESSION = "session"
+    TURN = "turn"
+    WORKSPACE = "workspace"
+    FILES = "files"
+    RECORDS = "records"
+    CLI = "cli"
+    RUNS = "runs"
+    TASKS = "tasks"
+    ASSAYS = "assays"
+    TOPOLOGY = "topology"
+    MODELS = "models"
+    BUNDLES = "bundles"
+    LANGUAGE = "language"
+    CHILDREN = "children"
+    MCP = "mcp"
+    DIFF = "diff"
+    STREAM = "stream"
+
+
+class RequestCancelledRouteFamily(StrEnum):
+    SESSION = "session"
+    TURN = "turn"
+    WORKSPACE = "workspace"
+    FILES = "files"
+    RECORDS = "records"
+    CLI = "cli"
+    RUNS = "runs"
+    TASKS = "tasks"
+    ASSAYS = "assays"
+    TOPOLOGY = "topology"
+    MODELS = "models"
+    BUNDLES = "bundles"
+    LANGUAGE = "language"
+    CHILDREN = "children"
+    MCP = "mcp"
+    DIFF = "diff"
+    STREAM = "stream"
+
+
+class RequestCancelledReason(StrEnum):
+    PANE_CLOSED = "pane_closed"
+    WINDOW_CLOSED = "window_closed"
+    SUPERSEDED = "superseded"
