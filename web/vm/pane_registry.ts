@@ -14,6 +14,13 @@ import type { ControllerEvent, OpenSessionRequest } from "./session_controller";
 import type { AssayReport, AssayRow, Snapshot } from "./types";
 import { TurnInterruptedTier, type RecordOpenedHow } from "./signals.gen";
 
+/** Sprint 685: tells Electron's main a pane opened or closed, so main makes or ends the pane's port to its window host.
+ *  Absent outside the app (vm_smoke, the browser harness), where it does nothing. */
+function paneLink(paneId: number, op: "open" | "close"): void {
+  if (typeof window === "undefined") return;
+  try { (window as unknown as { native?: { paneLink?: (id: number, op: "open" | "close") => void } }).native?.paneLink?.(paneId, op); } catch { /* the link is best-effort; the pane works without it */ }
+}
+
 export interface PaneRegistryDeps {
   makeClient: () => SubstrateClient;
 }
@@ -50,6 +57,7 @@ export class PaneRegistry {
       for (const l of this.paneEventListeners) l(tagged);
     });
     this.byPane.set(paneId, controller);
+    paneLink(paneId, "open");
     if (this.activePaneId === null) this.activePaneId = paneId;
     return controller;
   }
@@ -65,6 +73,7 @@ export class PaneRegistry {
     if (!controller) return;
     controller.disconnect();
     this.byPane.delete(paneId);
+    paneLink(paneId, "close");
     if (this.activePaneId === paneId) {
       const first = this.byPane.keys().next();
       this.activePaneId = first.done ? null : first.value;

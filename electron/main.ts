@@ -339,7 +339,6 @@ function writeWindowRecord(windowId: number | null, record: unknown) {
 ipcMain.on("native:signal", (event, record) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   writeWindowRecord(win ? win.id : null, record);
-  noteWindowRecord(event, record);
 });
 // Sprint 532: one frame's records, written in order. The window buffers its records and sends them
 // once per animation frame (web/vm/instrumentation/sdd.ts), so the per-record IPC during a streaming
@@ -349,7 +348,7 @@ ipcMain.on("native:signals", (event, records) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   const windowId = win ? win.id : null;
   if (!Array.isArray(records)) return;
-  for (const record of records) { writeWindowRecord(windowId, record); noteWindowRecord(event, record); }
+  for (const record of records) writeWindowRecord(windowId, record);
 });
 
 // Sprint 489: which install this is. electron/identity.json holds one record per install (sprint
@@ -840,15 +839,19 @@ async function stopAllHosts() {
 // that window's main frame, at the app's own origin (`senderWindow`). A page that main did not create, or a frame
 // inside one, is given nothing.
 //
-// How main learns of a pane. The window already sends main its records (`native:signal`, `native:signals`); the
-// PANE_OPENED and PANE_CLOSED among them name the pane (`noteWindowRecord`). The preload exposes nothing new.
+// How main learns of a pane (card 685). The page's pane registry asks for it: `native.paneLink(paneId, op)`, sent on
+// its own channel, `native:pane-link`, where it opens or closes a pane (`web/vm/pane_registry.ts`). Card 679 read
+// PANE_OPENED and PANE_CLOSED off the window's trace instead, which made observation records a control channel: a
+// change to how a pane's signals are written, batched or sampled would have broken its port. A signal reports what
+// happened and does not cause it (sdd-kit-3 foundations/02, "Signal Is Not Log"), so the trace records are written
+// as before and nothing acts on them.
 //
 // Ends. The host's end closes when the page's end does: the host's `close` event is its signal (prototype section
 // 3), and a page that is gone closes its ends. Main cannot close an end it has posted, so PORT_CLOSED records that
 // main's table dropped the link, for the reason named; the page closes its end when its pane or page goes.
 const HOST_PORT_CHANNEL = "host-port";
 /** A window holds at most 8 panes (web/app/derive/panes.ts MAX_PANES). Eight times that is the most links one
- *  window's messages can make main keep, so a page that sends PANE_OPENED for ids it never opens cannot grow
+ *  window's messages can make main keep, so a page that sends `open` for ids it never opens cannot grow
  *  main's table or its channels without bound. */
 const MAX_PANE_LINKS_PER_WINDOW = 64;
 /** Windows main created, by BrowserWindow id: createWindow adds each, and its `closed` removes it. */
@@ -880,7 +883,7 @@ function whenSpawned(host: { pid: number | null; onSpawn: Array<() => void> }, p
   if (host.pid !== null) post(); else host.onSpawn.push(post);
 }
 
-/** A pane's link to its window's host, made once per pane per page: a second PANE_OPENED for a linked pane is ignored. */
+/** A pane's link to its window's host, made once per pane per page: a second `open` for a linked pane is ignored. */
 function openPaneLink(win: BrowserWindow, pane: number) {
   const windowId = win.id;
   const host = windowHosts.get(windowId);
@@ -963,19 +966,17 @@ function closeHostLinks(host: WindowHost | ServiceHost) {
   }
 }
 
-/** The pane records a window sends: PANE_OPENED links the pane to its window host, PANE_CLOSED ends the link. The
- *  record is the page's own claim, so the sender is checked first and the pane id must be a non-negative integer. */
-function noteWindowRecord(event: Electron.IpcMainEvent, record: unknown) {
-  if (!record || typeof record !== "object") return;
-  const { name, payload } = record as { name?: unknown; payload?: unknown };
-  if (name !== Signal.PANE_OPENED && name !== Signal.PANE_CLOSED) return;
-  const pane = payload && typeof payload === "object" ? (payload as { pane_id?: unknown }).pane_id : undefined;
-  if (typeof pane !== "number" || !Number.isSafeInteger(pane) || pane < 0) return;
+/** `native:pane-link`: the page asks main to open or close one pane's link. The sender is checked first
+ *  (`senderWindow`: a window main created, its main frame, the app's origin), then both arguments: the pane id must be a
+ *  non-negative safe integer and `op` one of the two words. Anything else is dropped, with no reply. */
+ipcMain.on("native:pane-link", (event, paneId: unknown, op: unknown) => {
+  if (typeof paneId !== "number" || !Number.isSafeInteger(paneId) || paneId < 0) return;
+  if (op !== "open" && op !== "close") return;
   const win = senderWindow(event);
   if (!win) return;
-  if (name === Signal.PANE_OPENED) openPaneLink(win, pane);
-  else closePaneLink(win.id, pane, PortClosedReason.PANE_CLOSED);
-}
+  if (op === "open") openPaneLink(win, paneId);
+  else closePaneLink(win.id, paneId, PortClosedReason.PANE_CLOSED);
+});
 
 // cause: boot, menu (File ▸ New Window) or activate (the Dock with no window open); v0.10.
 function createWindow(cause: WindowOpenedCause) {
@@ -1026,7 +1027,7 @@ function createWindow(cause: WindowOpenedCause) {
     stopWindowHost(windowId, WindowHostStoppedReason.WINDOW_CLOSED);
   });
   // A page that loads, or reloads, has new ports: the old page's links end when its navigation starts, so the new
-  // page's PANE_OPENED records link its panes afresh, and its service link is made when it has loaded.
+  // page's `paneLink` calls link its panes afresh, and its service link is made when it has loaded.
   win.webContents.on("did-start-navigation", (details) => {
     if (details.isMainFrame && !details.isSameDocument) closeWindowLinks(windowId, PortClosedReason.PANE_CLOSED, PortClosedReason.WINDOW_CLOSED);
   });

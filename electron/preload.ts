@@ -96,5 +96,9 @@ contextBridge.exposeInMainWorld("native", {
   // animation frame (web/vm/instrumentation/sdd.ts), so the per-record IPC during a streaming flood
   // becomes one send per frame; main writes each in order (native:signals).
   signalBatch: (records: unknown[]) => ipcRenderer.send("native:signals", records),
+  // Sprint 685: the pane registry tells main where it opens or closes a pane, so main makes or ends that pane's port to
+  // its window host. Its own channel, not the trace: a signal reports what happened and does not cause it. Main checks
+  // the sender and both arguments (electron/main.ts, `native:pane-link`); nothing comes back.
+  paneLink: (paneId: number, op: "open" | "close") => ipcRenderer.send("native:pane-link", paneId, op),
 });
 
