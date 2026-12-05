@@ -6,7 +6,7 @@ id: 655
 status: pending
 phase: connection refactor stage 1
 pass_kind: observation
-plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-04-sprint-plan-r1.md (card 655)
+plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-05-sprint-plan-r2.md (card 655)
 ---
 ```
 
@@ -22,7 +22,7 @@ Pin, in the Electron shell, what stage 8 changes: `pollHealth` (`electron/main.t
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries and tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-04-connection-architecture-design-and-boundary-r2.md` and `SEQUENCE-2026-12-04-connection-architecture-refactor-r3.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r3.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r4.md`.
 - `electron/main.ts`; `web/reveal.html`; `harness/shakeout/csp_holds.ts` (pattern to follow).
 
 ## signal contract

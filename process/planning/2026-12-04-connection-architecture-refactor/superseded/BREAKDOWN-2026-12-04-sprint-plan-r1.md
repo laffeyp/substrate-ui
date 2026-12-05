@@ -1,6 +1,6 @@
 # Connection-architecture refactor: sprint plan (round 1)
 
-2026-12-04, round 1. Built from `SEQUENCE-2026-12-04-connection-architecture-refactor-r3.md`, `RESEARCH-2026-12-04-connection-architecture-design-and-boundary-r2.md`, `RESEARCH-2026-12-04-refactor-breakdown-workflow-r2.md`, `../2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-language-stage.md`, runbook r11 and `sdd-kit-3`. Code read on `main` at `957b1b8`.
+2026-12-04, round 1. Built from `SEQUENCE-2026-12-05-connection-architecture-refactor-r4.md`, `RESEARCH-2026-12-04-connection-architecture-design-and-boundary-r2.md`, `RESEARCH-2026-12-04-refactor-breakdown-workflow-r2.md`, `../2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-language-stage.md`, runbook r11 and `sdd-kit-3`. Code read on `main` at `957b1b8`.
 
 ## The rule this plan applies
 

@@ -6,7 +6,7 @@ id: 663
 status: pending
 phase: connection refactor stage 1
 pass_kind: observation
-plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-04-sprint-plan-r1.md (stage 1, added 2026-12-05 beside card 657)
+plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-05-sprint-plan-r2.md (stage 1, added 2026-12-05 beside card 657)
 ---
 ```
 
@@ -24,7 +24,7 @@ This card writes the test that shows that cost in the running app and will show 
 
 **3. The load around it, in the Electron shell from source.** Open the large session in one pane with the switch on, so the attach fires `/language`. While that answer is computing, attach five more session panes whose turns are streaming, as card 657 builds them, and open the editor on a workspace. Measure, with each request named: how long `/language` took; whether the editor's reads and the other panes' attaches stalled behind it, and for how long. Then turn the switch off from the lens header and repeat the same attach and editor steps. Measure the same, and record it as the comparison.
 
-Verifiable property: with the switch on, the gate reports `/language` holding a connection for at least 10 s, and at least one editor read or pane attach pending behind it. With the switch off, every request settles within 5 s. The gate runs as `npm run gate:language-load`, outside `gates:electron`. It is expected to fail with the switch on until stage 7, where the record host folds language and the window stops asking the daemon after frames. From then on it must pass with the switch on, and it joins the chain.
+Verifiable property: with the switch on, the gate reports `/language` holding a connection for at least 10 s, and at least one editor read or pane attach pending behind it. With the switch off, every request settles within 5 s. The gate runs as `npm run gate:language-load`, outside `gates:electron`. It is expected to fail with the switch on until stage 7, where the window host folds language and the window stops asking the daemon after frames. From then on it must pass with the switch on, and it joins the chain.
 
 ## prerequisites
 
@@ -36,7 +36,7 @@ Verifiable property: with the switch on, the gate reports `/language` holding a 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and tail.
 - `process/planning/2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-language-stage.md` (whole).
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-04-connection-architecture-design-and-boundary-r2.md` ("Projections re-read after frames", "Request-time caches").
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r3.md` ("Projections re-read after frames", "Request-time caches").
 - `server.py` `_session_language` and the language PATCH route; `../substrate/src/substrate/session/language_view.py`, `language_lines.py`.
 - `web/vm/session_controller.ts` (the language requests and the `languageOff` display flag `:1353–1360`); `web/app/LanguageLens.tsx` (the header toggle).
 - `harness/golden_master.ts` (record framing); card 657's gate and `harness/shakeout/lib/`.

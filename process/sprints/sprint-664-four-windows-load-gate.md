@@ -6,7 +6,7 @@ id: 664
 status: pending
 phase: connection refactor stage 1
 pass_kind: observation
-plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-04-sprint-plan-r1.md (stage 1, added 2026-12-05)
+plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-05-sprint-plan-r2.md (stage 1, added 2026-12-05)
 ---
 ```
 
@@ -20,7 +20,7 @@ Assert, each with a time bound and the request named on failure: every editor re
 
 It fails today: twelve streams compete for six connections. Verifiable property: today it fails, naming the pending requests by window and pane. With one window of two panes it passes. It runs as `npm run gate:windows`, outside `gates:electron` until milestone 1. From then on it must pass, and it joins the chain.
 
-The record host (stage 3) must serve all four windows. It has one host process, a port per pane in every window, and ports posted only to windows main created. This gate is the check that the host design holds for more than one window. Stage 3's cards cite it.
+The window hosts (stage 3), one per window, must each serve their own window, with ports posted only to windows main created. This gate is the check that the host design holds for more than one window. Stage 3's cards cite it.
 
 ## prerequisites
 
@@ -31,7 +31,7 @@ The record host (stage 3) must serve all four windows. It has one host process, 
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-04-connection-architecture-design-and-boundary-r2.md` ("Per-pane record streams", "The preload and main").
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r3.md` ("Per-pane record streams", "The preload and main").
 - `electron/main.ts` (window creation `:727`, the menu's new-window command, `isExternal`, the quit path); `harness/shakeout/new_window.ts`.
 - Card 657's gate and `harness/shakeout/lib/`.
 
