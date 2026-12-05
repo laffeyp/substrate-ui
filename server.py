@@ -4654,7 +4654,7 @@ class Handler(BaseHTTPRequestHandler):
         seed = str(body.get("seed_text") or body.get("seed") or "")
         # Sprint 054: default the session bundle to substrate's shipped
         # `session` bundle when the caller omits it. Without a bundle,
-        # substrate/session/__init__.py line 896 skips the
+        # substrate/topologies/session/__init__.py line 896 skips the
         # bundle_methodology + bundle_style producers and the daily
         # driver runs without its intended system-prompt fragments. Callers
         # can still pass `null` explicitly to opt out; only a MISSING field
