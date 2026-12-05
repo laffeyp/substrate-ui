@@ -54,6 +54,8 @@
     "test:window-host": "npx tsx harness/window_host_requests.ts",
     "test:fetch-parity": "npx tsx harness/fetch_json_parity.ts",
     "test:daemon-fetch-parity": "npx tsx harness/daemon_fetch_parity.ts",
+    "test:daemon-events-parity": "npx tsx --experimental-eventsource harness/daemon_events_parity.ts",
+    "gate:daemon-events": "npx tsx harness/shakeout/daemon_events_probe.ts",
     "gate:late-answer": "npx tsx harness/shakeout/late_answer.ts"
   },
   "devDependencies": {

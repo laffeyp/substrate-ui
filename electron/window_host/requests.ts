@@ -119,6 +119,12 @@ export interface StreamHandlers {
   onEnvelope(envelope: unknown): void;
   /** Exactly once, last. */
   onEnd(end: StreamEnd): void;
+  /** An event stream (`StreamSpec.events`): one event of any type, its data as sent. `onEnvelope` is not called. */
+  onEvent?(event: SseEvent): void;
+  /** An event stream: the server's `retry` field, as it is read. */
+  onRetry?(ms: number): void;
+  /** An event stream: the last event ID string changed (a blank line copied a new `id`, whether or not an event came with it). */
+  onId?(lastEventId: string): void;
 }
 
 export interface StreamSpec {
@@ -127,6 +133,11 @@ export interface StreamSpec {
   openDeadlineMs: number;
   signal?: AbortSignal;
   handlers: StreamHandlers;
+  /** Sprint 691: read the stream as a page's `EventSource` reads it. Every event reaches `onEvent` with its type and
+   *  data as sent (a frame is not parsed as JSON, and an `end` event is an event like any other); the response must be
+   *  200 with a `text/event-stream` content type, and any other answer ends the stream as `failed` with its status
+   *  (an `EventSource` fails for good on it); `lastEventId`, when it is not empty, is sent as `Last-Event-ID`. */
+  events?: { lastEventId: string };
 }
 
 export interface StreamHandle {
@@ -143,18 +154,36 @@ export interface DaemonRequestsOptions {
 
 // ── server-sent events ────────────────────────────────────────────────────────────────────────────
 
-export interface SseEvent { type: string; data: string }
+export interface SseEvent {
+  type: string;
+  data: string;
+  /** The stream's last event ID as it stood when this event was dispatched (the `id` field persists across events). */
+  lastEventId: string;
+}
 
 /** The WHATWG server-sent-events line protocol, as `EventSource` reads it: lines end in LF, CR or CRLF
  *  (a CRLF split between two chunks stays one terminator), a blank line dispatches, a line opening with
- *  `:` is a comment, `data` lines join with LF, `event` names the type (default `message`). `id` and
- *  `retry` are read and dropped: the host resumes by its own `since_seq`. */
+ *  `:` is a comment, `data` lines join with LF, `event` names the type (default `message`). The record streams
+ *  ignore `id` and `retry`: the host resumes them by its own `since_seq`. An event stream the page opens as an
+ *  `EventSource` (sprint 691) reads both, as the standard says: `id` (not holding U+0000) sets the last event ID
+ *  buffer, which a blank line copies to `lastEventId` whether or not an event is dispatched, and `retry` made of
+ *  ASCII digits only is the reconnection time in milliseconds, told to `onRetry` as soon as the line is read. */
 export class SseParser {
   private readonly decoder = new TextDecoder();
   private pending = "";
   private skipLf = false;
   private data: string[] = [];
   private type = "message";
+  private idBuffer = "";
+  /** The last event ID string: the buffer's value at the last blank line. */
+  lastEventId: string;
+
+  /** `lastEventId`: the event source's last event ID string when this connection opens. It is the buffer's first value, so the
+   *  first event after a reconnect that sets no `id` carries it, as Chrome's `EventSource` and undici's do. */
+  constructor(private readonly options: { onRetry?: (ms: number) => void; lastEventId?: string } = {}) {
+    this.idBuffer = options.lastEventId ?? "";
+    this.lastEventId = this.idBuffer;
+  }
 
   push(chunk: Uint8Array): SseEvent[] {
     let text = this.decoder.decode(chunk, { stream: true });
@@ -167,7 +196,8 @@ export class SseParser {
     const out: SseEvent[] = [];
     for (const line of lines) {
       if (line === "") {
-        if (this.data.length > 0) out.push({ type: this.type, data: this.data.join("\n") });
+        this.lastEventId = this.idBuffer;
+        if (this.data.length > 0) out.push({ type: this.type, data: this.data.join("\n"), lastEventId: this.lastEventId });
         this.data = [];
         this.type = "message";
       } else if (!line.startsWith(":")) {
@@ -176,6 +206,8 @@ export class SseParser {
         const value = at < 0 ? "" : line.slice(at + 1).replace(/^ /, "");
         if (field === "data") this.data.push(value);
         else if (field === "event") this.type = value;
+        else if (field === "id") { if (!value.includes("\u0000")) this.idBuffer = value; }
+        else if (field === "retry") { if (/^[0-9]+$/.test(value)) this.options.onRetry?.(Number(value)); }
       }
     }
     return out;
@@ -350,8 +382,10 @@ export class DaemonRequests {
     const fail = (err: Error): void => end(op.typed(err));
     op.onAbort(() => fail(new Error("aborted")));
     if (ended) return { cancel: () => undefined };
+    const headers: Record<string, string> = { Accept: "text/event-stream", "Cache-Control": "no-cache" };
+    if (spec.events?.lastEventId) headers["Last-Event-ID"] = spec.events.lastEventId;
     this.connect(op, this.streamAgent, {
-      path: spec.path, method: "GET", headers: { Accept: "text/event-stream", "Cache-Control": "no-cache" },
+      path: spec.path, method: "GET", headers,
     }, undefined, {
       onResponse: (res) => {
         if (res.statusCode !== 200) {
@@ -359,19 +393,27 @@ export class DaemonRequests {
           end({ kind: "failed", code: `HTTP_${res.statusCode}`, message: `the stream answered HTTP ${res.statusCode}`, status: res.statusCode });
           return;
         }
+        if (spec.events && !/^text\/event-stream\s*(;|$)/i.test(String(res.headers["content-type"] ?? ""))) {
+          res.resume();
+          end({ kind: "failed", code: "CONTENT_TYPE", message: `the stream answered ${String(res.headers["content-type"])}, not text/event-stream`, status: 200 });
+          return;
+        }
         op.clearDeadline();
         handlers.onOpen();
-        const parser = new SseParser();
+        const parser = new SseParser(spec.events ? { onRetry: (ms) => handlers.onRetry?.(ms), lastEventId: spec.events.lastEventId } : {});
         const stop = (value: StreamEnd): void => { end(value); res.destroy(); };
+        let reportedId = spec.events?.lastEventId ?? "";
         res.on("data", (chunk: Buffer) => {
           for (const event of parser.push(chunk)) {
             if (ended) return;
+            if (spec.events) { handlers.onEvent?.(event); continue; }
             if (event.type === "end") { stop({ kind: "close" }); return; }
             if (event.type !== "message") continue;
             let envelope: unknown;
             try { envelope = JSON.parse(event.data); } catch (err) { stop({ kind: "error", reason: `json: ${(err as Error).message}` }); return; }
             handlers.onEnvelope(envelope);
           }
+          if (spec.events && !ended && parser.lastEventId !== reportedId) { reportedId = parser.lastEventId; handlers.onId?.(reportedId); }
         });
         const over = (): void => end({ kind: "error", reason: "socket ended without an end event" });
         res.on("end", over);

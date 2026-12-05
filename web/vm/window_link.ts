@@ -15,17 +15,40 @@
 // loaded. As for a pane's port, the page takes it only from an event whose `source` is this window, that carries exactly
 // one port and names the window link.
 //
+// Sprint 691: the window's event streams (`daemonEvents`, web/vm/daemon.ts) run on the same port. `openWindowEvents` posts
+// `{ op: "events" }`; the host answers with `open`, batches of `events`, `retry`, `id` and a last `ended` (electron/window_host/
+// main.ts). It tells the caller each and holds no reconnect state: reconnecting is the caller's, as it is an `EventSource`'s own.
+// A port that closes under an open stream ends it as a stream that was cut ends: not fatal.
+//
 // A request the caller aborts is cancelled in the host (`{ op: "cancel" }`) and rejects with the signal's reason, as
 // `fetch`'s does. A request the host cannot answer, because its port closed or the daemon could not be reached, rejects
 // with `TypeError("Failed to fetch")`, which is what Chromium's `fetch` rejects with when it cannot reach the server.
 
-/** What the page posts to the window's host: the `fetch` op `electron/window_host/main.ts` reads, with `raw` set. */
+/** What the page posts to the window's host: the `fetch` op `electron/window_host/main.ts` reads, with `raw` set, the `events` op, and the cancel of either. */
 type ToHost =
   | { op: "fetch"; id: string; method: string; path: string; headers: Record<string, string>; body: string | undefined; timeoutMs: undefined; raw: true }
+  | { op: "events"; id: string; path: string; lastEventId: string }
   | { op: "cancel"; id: string };
 
-/** What the host posts for a request. */
-interface FromHost { id?: unknown; ev?: unknown; status?: unknown; statusText?: unknown; headers?: unknown; bytes?: unknown }
+/** What the host posts for a request or an event stream. */
+interface FromHost {
+  id?: unknown; ev?: unknown; status?: unknown; statusText?: unknown; headers?: unknown; bytes?: unknown;
+  events?: unknown; ms?: unknown; lastEventId?: unknown; fatal?: unknown; reason?: unknown;
+}
+
+/** One event of an event stream, as the host read it. */
+export interface WindowEvent { type: string; data: string; lastEventId: string }
+
+/** What an event stream tells its caller, in the order the host posts. `onEnded` is last, once. */
+export interface WindowEventsHandlers {
+  onOpen(): void;
+  onEvents(events: WindowEvent[]): void;
+  onRetry(ms: number): void;
+  /** The stream's last event ID moved with no event (a blank line after an `id` field). */
+  onId(lastEventId: string): void;
+  /** `fatal`: an answer an `EventSource` does not reconnect after. Not fatal: the stream was cut, or never opened. */
+  onEnded(fatal: boolean, reason: string): void;
+}
 
 /** The methods the host sends (`FETCH_METHODS`, electron/window_host/main.ts): any other it drops without an answer. */
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
@@ -49,6 +72,8 @@ let port: MessagePort | null = null;
 /** Messages posted before the port arrived, in order. */
 let queue: ToHost[] = [];
 const pending = new Map<string, Pending>();
+/** The event streams the page holds, by id: `sent` is true once the open went out on a port. */
+const eventStreams = new Map<string, { handlers: WindowEventsHandlers; sent: boolean }>();
 let nextId = 0;
 let listening = false;
 
@@ -56,6 +81,7 @@ function post(message: ToHost): void {
   if (port) {
     port.postMessage(message);
     if (message.op === "fetch") { const entry = pending.get(message.id); if (entry) entry.sent = true; }
+    if (message.op === "events") { const entry = eventStreams.get(message.id); if (entry) entry.sent = true; }
   } else queue.push(message);
 }
 
@@ -67,6 +93,38 @@ function drop(gone: MessagePort): void {
   if (port === gone) port = null;
   const held = [...pending.values()].filter((entry) => entry.sent);
   for (const entry of held) entry.settle(null);
+  for (const [id, entry] of [...eventStreams]) {
+    if (!entry.sent) continue;
+    eventStreams.delete(id);
+    entry.handlers.onEnded(false, "the window host's port closed");
+  }
+}
+
+/** The events of a host message that are events: a type, data and last event ID, each a string. */
+function wellFormedEvents(raw: unknown): WindowEvent[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as unknown[]).filter((e): e is WindowEvent => {
+    const x = e as Partial<WindowEvent> | null;
+    return !!x && typeof x.type === "string" && typeof x.data === "string" && typeof x.lastEventId === "string";
+  });
+}
+
+/** One event stream's message from the host, to its handlers. */
+function receiveEvents(id: string, m: FromHost): boolean {
+  const entry = eventStreams.get(id);
+  if (!entry) return false;
+  const { handlers } = entry;
+  switch (m.ev) {
+    case "open": handlers.onOpen(); break;
+    case "events": handlers.onEvents(wellFormedEvents(m.events)); break;
+    case "retry": if (typeof m.ms === "number") handlers.onRetry(m.ms); break;
+    case "id": if (typeof m.lastEventId === "string") handlers.onId(m.lastEventId); break;
+    case "ended":
+      eventStreams.delete(id);
+      handlers.onEnded(m.fatal === true, typeof m.reason === "string" ? m.reason : "");
+      break;
+  }
+  return true;
 }
 
 function setPort(next: MessagePort): void {
@@ -76,7 +134,7 @@ function setPort(next: MessagePort): void {
     if (port !== next) return;
     const id = ev.data?.id;
     if (typeof id !== "string") return;
-    pending.get(id)?.settle(ev.data);
+    if (!receiveEvents(id, ev.data)) pending.get(id)?.settle(ev.data);
   };
   next.addEventListener("close", () => { if (port === next) drop(next); });
   const waiting = queue;
@@ -172,4 +230,18 @@ export function windowFetch(input: string, init?: RequestInit): Promise<Response
     signal?.addEventListener("abort", onAbort, { once: true });
     post({ op: "fetch", id, method: request.method, path: input, headers: request.headers, body: request.body, timeoutMs: undefined, raw: true });
   });
+}
+
+/** Opens `path` as an event stream over the window's link. Returns the stream's cancel: it ends the stream in the host and the
+ *  handlers hear nothing more. A stream whose open is still queued (the port has not arrived) is dropped from the queue. */
+export function openWindowEvents(path: string, lastEventId: string, handlers: WindowEventsHandlers): () => void {
+  const id = `e${++nextId}`;
+  eventStreams.set(id, { handlers, sent: false });
+  post({ op: "events", id, path, lastEventId });
+  return () => {
+    if (!eventStreams.delete(id)) return; // it ended already, or was cancelled
+    const waiting = queue.findIndex((m) => m.op === "events" && m.id === id);
+    if (waiting >= 0) queue.splice(waiting, 1); // never sent: nothing to cancel
+    else post({ op: "cancel", id });
+  };
 }

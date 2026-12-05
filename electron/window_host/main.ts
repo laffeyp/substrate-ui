@@ -47,6 +47,17 @@
 // did. PUT joins the methods (the editor saves with it). `{ op: "cancel", id }` ends a request still in flight, as it ends
 // a stream: the caller's `AbortSignal` is how a page cancels one, and the host aborts the request to the daemon.
 //
+// Sprint 691: the window's event streams (`daemonEvents`, web/vm/daemon.ts: the two file watches and the sign-in card's pty
+// stream) run here, on the same link. The page posts `{ op: "events", id, path, lastEventId }`; the host opens `path` as an
+// `EventSource` does (requests.ts, `events`: `Accept: text/event-stream`, `Last-Event-ID` when the page has one, a 200 with a
+// `text/event-stream` content type or the stream fails for good) and posts back, for that id, `{ ev: "open" }`, then
+// `{ ev: "events", events: [{ type, data, lastEventId }] }` (the events of one socket read, in order, any type, the data as the
+// server sent it), `{ ev: "retry", ms }` when the server's `retry` field is read, `{ ev: "id", lastEventId }` when a blank line
+// moves the last event ID with no event, and last `{ ev: "ended", fatal, reason }`: `fatal` is an answer an `EventSource`
+// does not reconnect after (a status other than 200, another content type); any other end (the socket closed, the connect
+// failed, the open passed its deadline) is not fatal and the page reconnects, as `EventSource` does. The host holds no reconnect
+// state: each `events` op is one connection. `{ op: "cancel", id }` ends it and posts nothing.
+//
 // The module's port handling is `attachPane` and `attachWindow`, both over `serveLink`, exported with the daemon connection as a parameter, so the host's side
 // of the protocol runs in a plain Node test (harness/fetch_json_parity.ts) over a real port. The ports and the parent
 // port are the structural shapes the host uses (`HostPort`, `ParentPortLike`): Electron's `MessagePortMain` and
@@ -200,6 +211,42 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
       deadlineMs: timeoutMs ?? NO_DEADLINE_MS, signal: abort.signal,
     }).then(answer, () => answer({ kind: "failed", code: "request threw", message: "the request threw", retries: 0 }));
   };
+  /** One event stream, opened as an `EventSource` opens its connection. */
+  const openEvents = ({ id, path, lastEventId }: EventsMessage): void => {
+    let target: string;
+    try { target = requestTarget(path); } catch { post({ id, ev: "ended", fatal: false, reason: "the path is not a URL" }); return; }
+    const stream: OpenStream = { handle: null, batch: [], scheduled: false, dropped: false };
+    /** Posts the events read since the last post as one message, in the order read. */
+    const flush = (): void => {
+      stream.scheduled = false;
+      if (stream.dropped || stream.batch.length === 0) return;
+      const events = stream.batch;
+      stream.batch = [];
+      post({ id, ev: "events", events });
+    };
+    streams.set(id, stream);
+    stream.handle = daemon.openStream({
+      path: target,
+      openDeadlineMs: STREAM_OPEN_DEADLINE_MS,
+      events: { lastEventId },
+      handlers: {
+        onOpen: () => post({ id, ev: "open" }),
+        onEnvelope: () => undefined,
+        onEvent: (event) => {
+          stream.batch.push({ type: event.type, data: event.data, lastEventId: event.lastEventId });
+          if (!stream.scheduled) { stream.scheduled = true; queueMicrotask(flush); }
+        },
+        onRetry: (ms) => { flush(); if (!stream.dropped) post({ id, ev: "retry", ms }); },
+        onId: (moved) => { flush(); if (!stream.dropped) post({ id, ev: "id", lastEventId: moved }); },
+        onEnd: (end) => {
+          flush();
+          streams.delete(id);
+          const over = eventsEnd(end);
+          if (over) post({ id, ...over });
+        },
+      },
+    });
+  };
   port.on("message", (ev) => {
     const m = ev.data as { op?: string; id?: unknown; t?: number; session?: unknown; root?: unknown; since?: unknown } | null;
     if (!m) return;
@@ -243,6 +290,9 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
           },
         },
       });
+    } else if (m.op === "events") {
+      const event = eventsMessage(m as Record<string, unknown>);
+      if (event && !streams.has(event.id)) openEvents(event);
     } else if (m.op === "cancel" && typeof m.id === "string") {
       const stream = streams.get(m.id);
       streams.delete(m.id);
@@ -258,6 +308,30 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
     streams.clear();
   });
   port.start();
+}
+
+/** What the page is told when an event stream ends. An `EventSource` fails for good on an answer other than 200 or one that is
+ *  not `text/event-stream` (readyState CLOSED, no reconnect), which is `fatal`; a socket that closes, a connect that fails and
+ *  an open past its deadline leave it reconnecting. A cancel is the page's own act and is not reported. */
+function eventsEnd(end: StreamEnd): { ev: "ended"; fatal: boolean; reason: string } | null {
+  switch (end.kind) {
+    case "cancelled": return null;
+    case "close": return { ev: "ended", fatal: false, reason: "closed" };
+    case "error": return { ev: "ended", fatal: false, reason: end.reason };
+    case "timeout": return { ev: "ended", fatal: false, reason: `no response within ${end.deadlineMs} ms` };
+    case "failed": return { ev: "ended", fatal: end.status !== undefined, reason: end.message };
+  }
+}
+
+/** A well-formed `events` message, or null: a string id, a path that is a path, a last event ID that is a string a header can
+ *  carry (one it cannot is not sent, as the page sends none). */
+interface EventsMessage { id: string; path: string; lastEventId: string }
+function eventsMessage(m: Record<string, unknown>): EventsMessage | null {
+  const { id, path, lastEventId } = m;
+  if (typeof id !== "string" || typeof path !== "string" || !path.startsWith("/")) return null;
+  if (lastEventId !== undefined && typeof lastEventId !== "string") return null;
+  const carried = typeof lastEventId === "string" && /^[\t\x20-\x7e\x80-\xff]*$/.test(lastEventId) ? lastEventId : "";
+  return { id, path, lastEventId: carried };
 }
 
 /** Header names are RFC 9110 tokens and values carry no control character other than a tab: `http.request` throws on
