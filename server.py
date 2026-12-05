@@ -4239,6 +4239,13 @@ def _topology_graph(events: list[dict[str, Any]]) -> dict[str, Any]:
     return graph
 
 
+# The projections that never read an application payload: `run_graph`, `topology_graph` and
+# `summary` read each frame's kind and producer and the typed lifecycle payload (`TriggerFired`,
+# `ProducerStarted`, `RunStarted`'s manifest, `RunFinalised`'s reason), and `_topology_graph` adds
+# RunStarted's exports, baseline and config. `narrate`, `narrate_full`, `io`, `events`, `explain`
+# and the whole-run answer print or return application payloads, so they stay resolved.
+_RAW_PROJECTIONS = frozenset({"run_graph", "topology_graph", "summary"})
+
 # route name -> function(events) -> JSON-able
 _PROJECTIONS = {
     "events": lambda ev: ev,
@@ -7067,9 +7074,12 @@ class Handler(BaseHTTPRequestHandler):
         if record is None:
             self._error(404, f"no record {name!r}")
             return
-        events = list(
-            api.read_record(record, resolve_blobs=True)
-        )  # Sprint 095: the inspector shows payloads
+        # Sprint 095: the inspector shows payloads, so a projection that reads payload contents gets
+        # blobs resolved. `_RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only, and
+        # a lifecycle frame's payload is never a whole-payload blob stub (only an application
+        # event's is), so they read the record as written and never open the blob store.
+        route = parts[1] if len(parts) > 1 else ""
+        events = list(api.read_record(record, resolve_blobs=route not in _RAW_PROJECTIONS))
         if len(parts) == 1:  # the whole run: events + the manifest + the run-level status
             manifest = next(
                 (
@@ -7089,7 +7099,7 @@ class Handler(BaseHTTPRequestHandler):
                 }
             )
             return
-        sub = parts[1]
+        sub = route
         if sub == "explain" and len(parts) >= 3:
             self._explain(name, events, parts[2])
             return
