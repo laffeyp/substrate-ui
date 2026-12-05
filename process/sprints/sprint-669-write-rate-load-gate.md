@@ -38,7 +38,7 @@ It runs as `npm run gate:write-rate`, outside `gates:electron` until milestone 1
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r5.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r6.md`.
 - `web/app/editor/Centre.tsx` (`:690-960`), `FileTree.tsx`, `Search.tsx`; `web/vm/session_controller.ts` (`processEnvelope`, `:1745-1815`).
 - `harness/shakeout/connection_budget.ts`, `harness/shakeout/lib/`; `harness/shakeout/editor_follow.ts` (a session writing while the editor is open).
 

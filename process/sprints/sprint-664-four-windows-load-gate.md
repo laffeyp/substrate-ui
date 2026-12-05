@@ -31,7 +31,7 @@ The window hosts (stage 3), one per window, must each serve their own window, wi
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r4.md` ("Per-pane record streams", "The preload and main").
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` ("Per-pane record streams", "The preload and main").
 - `electron/main.ts` (window creation `:727`, the menu's new-window command, `isExternal`, the quit path); `harness/shakeout/new_window.ts`.
 - Card 657's gate and `harness/shakeout/lib/`.
 

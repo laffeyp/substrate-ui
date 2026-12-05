@@ -40,7 +40,7 @@ Verifiable property: the gate prints each request's name, the trigger, the pool'
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r5.md` (stage 4).
+- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r6.md` (stage 4).
 - `web/vm/session_controller.ts` (the methods named by the rows); `web/app/App.tsx` (`toggleSurface`, the picker's `toggle`, `newPane`); `web/app/state/records.ts`; `web/app/state/studio.ts`; `reveal.ts` (the deep link).
 - `harness/shakeout/controls_mid_session.ts`, `studio_page.ts`, `assay_page.ts`, `electron_deeplink.ts`, `escape_interrupts_queued.ts`, `connection_budget.ts`, `harness/shakeout/lib/`.
 

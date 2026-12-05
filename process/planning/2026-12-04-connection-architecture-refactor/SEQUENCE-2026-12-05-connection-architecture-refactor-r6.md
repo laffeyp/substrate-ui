@@ -1,0 +1,186 @@
+# Connection-architecture refactor: sequence (round 6)
+
+2026-12-05, round 6. Round 5 is in `superseded/`. Change from round 5: hosts reuse connections through a keep-alive agent per host, sized from measurement by card 675 in stage 4, and retry a refused connect with backoff within the request's deadline (design paper round 5, "How a host connects to the daemon"); card 674 is built. Round 5's header follows. Round 5: Change from round 4: stage 2a's prototype ran (card 661 r2, `prototype/RESULTS.md`), and stage 3 gains card 674, which raises the daemon's listen queue to `socket.SOMAXCONN` on both listeners, because the prototype saw about 30 of 50 simultaneous connects refused at the default of 5. Otherwise round 4's text, which orders the work in `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md`, which states the rule. The window draws and speaks only through ports. Main manages windows and input. Network, files, child processes and heavy computation run in a window host (one per window) or the shared service host.
+
+Changes from round 3:
+- Every request leaves the renderer, not only the streams.
+- One record host became a window host per window plus one service host.
+- Derivation leaves the drawing thread.
+- The trace and the daemon's liveness leave main.
+- Stage P ends with its behaviour-changing cards dropped.
+- Stage 1 gains the load tests that prove the rule.
+
+The Architect's ruling of 2026-12-05 is the bar: no limit is left.
+
+## Scope
+
+The refactor covers the moves in `../2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-r3.md` stages 3 and 5, carried to the whole app by the design paper's round 3. It preserves behaviour: what the window shows, what the record holds, and what each window signal means. That target's stage 4, the live path, adds behaviour and runs on its own roadmap after milestone 1.
+
+## Running the refactor alongside other work
+
+`main` keeps taking feature work. The refactor runs on branch `connection-refactor` in `worktrees/connection-refactor/`, beside a kernel worktree at the kernel's `main`. It merges `main` into itself before it lands. A milestone rolls into Substrate Next (runbook r11 chapter 5A).
+
+## Ordering constraints
+
+- **The door before the transport.** Stage 0 put every daemon call behind `web/vm/daemon.ts` and `client.ts`.
+- **Proof before the hosts.** The prototype shows a window host per window and the service host, ports to each, and requests and streams over Node `http`, delivering what today's path delivers.
+- **A host before anything moves into it.** Stage 3 lands both hosts, each with its first consumer.
+- **Moves before deletions.** A daemon route goes only after its gate runs against the host.
+- **Tests before the claim.** Each milestone names the load gates that must pass there. Each gate is written in stage 1, or in the stage that first makes it possible, and fails today for the stated reason.
+
+## Checks
+
+Builders run only their own card's tests. The full checks run once per stage, by the Supervisor, never two at once:
+- runbook r11 chapter 5 commands 1 to 7;
+- the pre-commit list;
+- `npm run gates:electron`;
+- the Electron checklist review when `main.ts` or `preload.ts` changed.
+
+A milestone adds the packaged commands 8 to 16 and 17a, plus the milestone's load gates. Baseline entries follow moved code in the same commit, and no baseline total rises.
+
+## Stages
+
+### P. Preconditions — closed 2026-12-05
+
+Built: 644 (kernel `8bb9c4c9`, turn index read raw), 648 (`/language` single-flight), 649 (record projections read raw where they read no payload), batch MP. Dropped as behaviour changes: 641, 642, 643, 662, 645, 646, 647 (`BLACKBOARD.md`). Check: pytest 500 passed, 5 skipped. Every Electron gate passed except `editor_follow`, which failed on one live-model reply.
+
+### 0. The renderer's one door — closed 2026-12-05
+
+Batch M0 (`8583435`).
+
+### 1. Safety net and load tests
+
+**Work.**
+- Built: 651 (Golden Master, `npm run golden-master`), 657 (many sessions and two editors, `npm run gate:budget`; fails today).
+- Characterization of what moves: 652 (file routes and watch), 653 (pty routes), 654 (the four re-read endpoints), 655 (health probe, navigation filter, CSP), 656 (the window trace of a scripted session).
+- 658: baselines for ⌘Q, W1 open and main's own load.
+- The load gates the milestones need, each failing today for its stated reason:
+  - 663, the language view under real load;
+  - 664, four windows each with panes and an editor;
+  - 666, main stays free: flood window signals and grow `server.jsonl` while measuring main's input latency and ⌘Q;
+  - 667, the drawing thread stays free: open the long-session gate's record in one pane while measuring frame times and input latency in another.
+- 665: the inventory of every connection the window opens, with the gate that loads each. Its gaps become cards here.
+
+**Done when.**
+- Altering one envelope makes 651 report it.
+- 652 to 656 pass today.
+- 657, 663, 664, 666 and 667 fail today for their stated reasons.
+- 665 has no row without a gate or a card.
+
+### 2. Vocabulary and documents
+
+**Work.**
+- Typed proposals for the hosts' tags: window host started and stopped, service host started and stopped, port opened and closed, request timed out and cancelled.
+- Proposals for each `emit_site` that moves: the trace writer, the liveness signals.
+- A version bump from 0.76 and the rationale entry.
+- Canonical home rows for `electron/window_host/`, `electron/service_host/` and `web/vm/electron_client.ts`.
+- Bridge mappings for `utilityProcess`, `MessageChannelMain`, `MessagePortMain`, `webContents.postMessage` and Node `http.Agent` over a Unix socket, read from the installed versions.
+
+**Done when.** The bumped vocabulary passes the parity gate; the rows and the mappings exist.
+
+### 2a. The prototype
+
+**Work.** A throwaway copy outside `electron/`, kept in this folder:
+- main forks a service host and two window hosts for two windows;
+- each window host serves one pane's record stream and a burst of 50 short requests over its port, by Node `http` on the Unix socket;
+- a script compares the envelopes with 651's capture;
+- killing one window host leaves the other window streaming;
+- a request past its deadline returns a typed timeout.
+
+**Done when.** Zero envelope differences; the 50 requests settle with six streams open in each window; the kill and timeout results are written into stage 3's requirements.
+
+### 3. The hosts and their ports
+
+**Work.**
+- 674 first: both daemon listeners set `request_queue_size = socket.SOMAXCONN`; a test opens 200 simultaneous connects to each and none is refused. Card 674 is built. Hosts reuse connections (design paper round 5).
+- `electron/window_host/` forked per window and `electron/service_host/` forked at start, both inheriting `STORE_ENV`.
+- A `MessageChannelMain` per link, posted only to windows main created.
+- The preload receives ports.
+- The walking skeleton: one newly attached pane's `streamRecord` through its window host.
+- Restart rules: the service host restarts on exit; a window host restarts for its window only.
+- The hosts' tags emit.
+- 668, written here because it needs the hosts: one window host's crash harms no other window.
+
+**Done when.**
+- A pane attached through its window host receives the Golden Master sequence.
+- The `STREAM_*` trace matches 656's.
+- Killing a window host yields `STREAM_RECONNECTING` and recovery in that window only, and 668 passes.
+- ⌘Q stays within 658's baseline; `gates:electron` passes; the checklist review is redone.
+
+### 4. Every request and stream over the port
+
+**Work.**
+- `ElectronSubstrateClient` implements every method behind the door over the pane's port: `streamRecord`, `streamRecordByPath`, `fetchJson`, `daemonFetch`, `daemonEvents`. Moved one family at a time under Branch by Abstraction.
+- Every request carries a deadline and is cancelled when its pane or window closes.
+- Each host sends requests through one keep-alive `http.Agent` with a fixed socket count; a refused connect retries with backoff within the request's deadline. 675 measures the peak in-flight requests per window under 657, 663, 664 and 669 to 673, sets the count at twice that, and checks the sum across hosts stays under the daemon's queue of 128 and no request waits in its host's queue over 50 ms.
+- The lint rule forbids `fetch` and `EventSource` in every module under `web/`.
+- The CSP sets `connect-src 'none'`, and `csp_holds` asserts a `fetch` from the window is refused.
+
+**Done when.** No renderer network event occurs in the Electron shell; the Golden Master is clean; the W1 gate passes.
+
+**Milestone 1: the window opens no connection.** 657, 664 and 668 pass and join `gates:electron`. The 665 inventory has no row left in the renderer. Packaged commands 8 to 16 and 17a.
+
+### 5. Files and the watch to the service host
+
+**Work.** Strangler Fig, route group by route group:
+- the watch, as one `fs.watch` per workspace shared by every subscribing window;
+- read, lines and bytes;
+- list and find;
+- diff;
+- search and replace;
+- write with `base_sha256`.
+
+Each window host forwards the pane's file calls to the service host over its port. Each route's 652 characterization runs against the service host.
+
+**Done when.** Every file characterization passes against the service host; no editor gate issues a daemon file request.
+
+### 6. CLI sign-in to the service host
+
+**Work.** The pty dependency decision and its bridge mapping; the service host spawns the pty and carries bytes and stdin over the window's port.
+
+**Done when.** 653 passes against the service host.
+
+### 7. Derivation into the window host
+
+**Work.**
+- Extract the derivation from `SessionController` and `web/app/derive/` into modules with no DOM dependency, then move them to the window host.
+- The pane's controller reads the derived state the host sends.
+- The four re-reads become host folds: tasks, runs, children, and language (a fold over `LanguageProfile` frames).
+- The controller starts no re-read of the daemon after a frame.
+
+**Done when.**
+- The derived state equals today's on every committed record, by 656's trace and 651's master.
+- Each fold equals its 654 endpoint answer.
+
+**Milestone 2: the drawing thread only draws.** 663 and 667 pass and join `gates:electron`. Packaged commands 8 to 16.
+
+### 8. Main keeps only windows and input
+
+**Work.**
+- The trace moves to the service host: the window's signal batches go on its service port; the host tails `server.jsonl` with non-blocking reads, writes the window files and runs the invariant checker. Main keeps its own `APP_*` signals and quit.
+- Liveness moves to the service host and asks a new daemon health route.
+- Model discovery moves to the service host.
+- The navigation filter keys to the page's `file://` origin.
+- Main loads the page with `win.loadFile`. The CSP keeps `connect-src 'none'`.
+
+**Done when.** 655's navigation tests pass; the model roster equals the daemon's; the window paints before the daemon's port is known; 666 passes.
+
+**Milestone 3: main manages windows and input only.** 666 joins `gates:electron`. Packaged commands 8 to 16 and 17a.
+
+### 9. Removal
+
+**Work.**
+- Deletions, in Mikado order, each after its gate moved: the daemon's file routes and watch; the pty routes with their table, lock and threads; the roster route; the static route; the by-path stream folded into the session stream route; the five caches the moved jobs filled. These are mechanical batches.
+- The stated behaviour changes, one card each: `/api/agent` with `demo_topologies.py`; the `/language off|on` display flag; the `interrupted` status.
+
+**Done when.** The daemon serves sessions, one record stream, topologies and applications, MCP, and the read routes the hosts call; `App` holds `responder_cache` and `driver_context_cache`; every gate passes.
+
+## Stages that can overlap
+
+- 1's characterization cards, load gates and 665 can run beside 2.
+- 2a needs 651 and 2.
+- 3 needs 2a.
+- 5 and 6 can overlap each other after 3.
+- 7 needs 4.
+- 8's page move needs only 0 and 1; its trace and liveness moves need 3.
+- 9 runs last.

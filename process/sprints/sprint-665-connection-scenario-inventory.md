@@ -35,7 +35,7 @@ Verifiable property: every `daemonFetch`, `daemonEvents`, `fetchJson` and stream
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r4.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r5.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r6.md`.
 - `web/vm/daemon.ts`, `web/vm/client.ts`, `web/vm/session_controller.ts`, every caller of `daemonFetch` and `daemonEvents`, `electron/main.ts`.
 - `package.json` (`gates:electron`) and the gates it chains.
 

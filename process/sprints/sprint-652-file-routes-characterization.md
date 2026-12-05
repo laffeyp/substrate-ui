@@ -22,7 +22,7 @@ Pin what the ten file routes (`/files`, `/file` GET and PUT, `/files/list`, `/fi
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries and tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r4.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r5.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r6.md`.
 - `server.py` `:5178–5600` and routing `:6809–6842`, `:4379–4397`, `:6729`.
 
 ## signal contract

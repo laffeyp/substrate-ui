@@ -46,3 +46,8 @@ _.line_index_scans  # read by tests/test_file_lines_469.py
 # `class View(Protocol)`: `subscription: Subscription` and `deterministic: bool`); BoomView in
 # gen_demo_records.py sets it as a class attribute and nothing in this repository reads it by name.
 _.deterministic  # View protocol member, set by BoomView in gen_demo_records.py
+
+# `request_queue_size` is the listen() backlog socketserver.BaseServer reads in server_activate (Python
+# `socketserver` documentation, `BaseServer.request_queue_size`); `_UnixHTTPServer` and `AppHTTPServer` set it
+# to socket.SOMAXCONN (sprint 674) and nothing in this repository reads it by name.
+_.request_queue_size  # read by socketserver.BaseServer.server_activate

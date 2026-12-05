@@ -1,0 +1,30 @@
+{
+  "entries": [
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"SESSION_ATTACH_STARTED"},
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_ATTACHED"},
+    {"pane":1,"payload":{"attachments":0,"saved":0,"session_id":"S1","text_length":6,"turn_index":0},"tag":"TURN_SUBMITTED"},
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"TURN_ACK"},
+    {"pane":1,"payload":{"attachments":0,"saved":0,"session_id":"S1","text_length":6,"turn_index":1},"tag":"TURN_SUBMITTED"},
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"TURN_ACK"},
+    {"pane":1,"payload":{"binding":"standard"},"tag":"EDITOR_OPENED"},
+    {"pane":1,"payload":{"activity_rows":0,"binding":"standard","bottom_folded":false,"conflict":false,"dock":"bottom","focus":false,"follow_marks":0,"groups":1,"history_rows":0,"hunks":0,"left_folded":false,"left_tab":"files","mode":"none","modified_dots":0,"outline_rows":0,"right_folded":false,"showing":"spine","sides_swapped":false,"tab_count":0,"tree_rows":0,"unsaved":0},"tag":"EDITOR_DRAWN"},
+    {"pane":1,"payload":{"activity_rows":0,"binding":"standard","bottom_folded":false,"conflict":false,"dock":"bottom","focus":false,"follow_marks":0,"groups":1,"history_rows":0,"hunks":0,"left_folded":false,"left_tab":"files","mode":"none","modified_dots":0,"outline_rows":0,"right_folded":false,"showing":"spine","sides_swapped":false,"tab_count":0,"tree_rows":1,"unsaved":0},"tag":"EDITOR_DRAWN"},
+    {"pane":1,"payload":{"activity_rows":0,"binding":"standard","bottom_folded":false,"conflict":false,"dock":"bottom","focus":false,"follow_marks":0,"groups":1,"history_rows":0,"hunks":0,"left_folded":false,"left_tab":"files","mode":"none","modified_dots":0,"outline_rows":0,"right_folded":false,"showing":"spine","sides_swapped":false,"tab_count":1,"tree_rows":1,"unsaved":0},"tag":"EDITOR_DRAWN"},
+    {"pane":1,"payload":{"how":"tree","tab_count":1},"tag":"EDITOR_FILE_OPENED"},
+    {"pane":1,"payload":{"activity_rows":0,"binding":"standard","bottom_folded":false,"conflict":false,"dock":"bottom","focus":false,"follow_marks":0,"groups":1,"history_rows":1,"hunks":0,"left_folded":false,"left_tab":"files","mode":"none","modified_dots":0,"outline_rows":0,"right_folded":false,"showing":"spine","sides_swapped":false,"tab_count":1,"tree_rows":1,"unsaved":0},"tag":"EDITOR_DRAWN"},
+    {"pane":1,"payload":{},"tag":"EDITOR_FILE_SHOWN"},
+    {"pane":1,"payload":{"activity_rows":0,"binding":"standard","bottom_folded":false,"conflict":false,"dock":"bottom","focus":false,"follow_marks":0,"groups":1,"history_rows":1,"hunks":0,"left_folded":false,"left_tab":"files","mode":"none","modified_dots":0,"outline_rows":0,"right_folded":false,"showing":"spine","sides_swapped":false,"tab_count":1,"tree_rows":2,"unsaved":0},"tag":"EDITOR_DRAWN"},
+    {"pane":1,"payload":{"tab_count":1},"tag":"EDITOR_CLOSED"},
+    {"pane":1,"payload":{"reason":"user_end","session_id":"S1"},"tag":"SESSION_END_REQUESTED"},
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_CLOSED"},
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_CLOSED"},
+    {"pane":1,"payload":{"count":59,"first_seq":0,"last_seq":58},"tag":"STREAM_BATCH_FOLDED"},
+    {"pane":1,"payload":{"record_root":"R2"},"tag":"STREAM_ATTACHED"},
+    {"pane":1,"payload":{"record_root":"R2"},"tag":"STREAM_RECONNECTING"},
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"SESSION_ATTACH_STARTED"},
+    {"pane":1,"payload":{"count":59,"first_seq":0,"last_seq":58},"tag":"STREAM_BATCH_FOLDED"},
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_ATTACHED"},
+    {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_CLOSED"},
+    {"pane":1,"payload":{"count":59,"first_seq":0,"last_seq":58},"tag":"STREAM_BATCH_FOLDED"}
+  ]
+}

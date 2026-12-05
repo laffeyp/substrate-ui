@@ -126,6 +126,10 @@ class _UnixHTTPServer(socketserver.ThreadingUnixStreamServer):
     """
 
     daemon_threads = True
+    # The listen backlog. socketserver's default is 5, and a client with no per-origin cap that
+    # opens more connections than that before the accept loop drains them has the rest refused
+    # (ECONNREFUSED); the window host's Node `http.Agent` is such a client (sprint 674).
+    request_queue_size = socket.SOMAXCONN
 
     def __init__(self, socket_path: str, app: App) -> None:
         super().__init__(socket_path, Handler)
@@ -274,6 +278,8 @@ class App:
 
 class AppHTTPServer(ThreadingHTTPServer):
     """The TCP listener; carries the App its handlers read."""
+
+    request_queue_size = socket.SOMAXCONN  # as `_UnixHTTPServer`: the default of 5 refuses bursts
 
     def __init__(self, address: tuple[str, int], app: App) -> None:
         super().__init__(address, Handler)
