@@ -1,0 +1,4994 @@
+{
+ "versions": {
+  "node": "24.22.0",
+  "acorn": "8.18.0",
+  "ada": "4.0.0",
+  "amaro": "1.1.11",
+  "ares": "1.34.8",
+  "brotli": "1.2.0",
+  "cldr": "48.0",
+  "icu": "78.2",
+  "llhttp": "9.4.3",
+  "merve": "1.2.2",
+  "modules": "149",
+  "napi": "10",
+  "nbytes": "0.1.4",
+  "ncrypto": "0.0.1",
+  "nghttp2": "1.70.0",
+  "nghttp3": "",
+  "ngtcp2": "",
+  "openssl": "0.0.0",
+  "simdjson": "4.6.11",
+  "simdutf": "7.7.0",
+  "sqlite": "3.53.4",
+  "tz": "2026d",
+  "undici": "7.29.1",
+  "unicode": "17.0",
+  "uv": "1.52.1",
+  "uvwasi": "0.0.23",
+  "v8": "15.2.124.43-electron.0",
+  "zlib": "1.3.2.1-motley",
+  "zstd": "1.6.0",
+  "electron": "44.9.1",
+  "chrome": "152.0.7977.167"
+ },
+ "timeline": [
+  {
+   "t": 1796466874593,
+   "k": "link-pane",
+   "n": 1,
+   "pane": 1,
+   "host": "w1"
+  },
+  {
+   "t": 1796466874593,
+   "k": "link-pane",
+   "n": 2,
+   "pane": 1,
+   "host": "w2"
+  },
+  {
+   "t": 1796466874594,
+   "k": "page-console",
+   "n": 1,
+   "level": "error",
+   "message": "Connecting to 'http://127.0.0.1:1/' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+  },
+  {
+   "t": 1796466874597,
+   "k": "page-console",
+   "n": 1,
+   "level": "error",
+   "message": "Fetch API cannot load http://127.0.0.1:1/. Refused to connect because it violates the document's Content Security Policy."
+  },
+  {
+   "t": 1796466874598,
+   "k": "page-console",
+   "n": 2,
+   "level": "error",
+   "message": "Connecting to 'http://127.0.0.1:1/' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+  },
+  {
+   "t": 1796466874598,
+   "k": "page-console",
+   "n": 2,
+   "level": "error",
+   "message": "Fetch API cannot load http://127.0.0.1:1/. Refused to connect because it violates the document's Content Security Policy."
+  },
+  {
+   "t": 1796466874598,
+   "k": "step",
+   "name": "ready",
+   "ms": 5
+  },
+  {
+   "t": 1796466874632,
+   "k": "step",
+   "name": "ping",
+   "ms": 34
+  },
+  {
+   "t": 1796466874701,
+   "k": "step",
+   "name": "envelopes",
+   "ms": 69
+  },
+  {
+   "t": 1796466877692,
+   "k": "step",
+   "name": "burst",
+   "ms": 2991
+  },
+  {
+   "t": 1796466881371,
+   "k": "step",
+   "name": "deadline",
+   "ms": 3679
+  }
+ ],
+ "steps": {
+  "ready": {
+   "w1": {
+    "meta": [
+     {
+      "link": "pane",
+      "window": 1,
+      "portIsMessagePort": true,
+      "portCount": 1,
+      "origin": "null",
+      "sourceIsWindow": true,
+      "at": 1796466874594
+     },
+     {
+      "link": "service",
+      "window": 1,
+      "portIsMessagePort": true,
+      "portCount": 1,
+      "origin": "null",
+      "sourceIsWindow": true,
+      "at": 1796466874594
+     }
+    ],
+    "fetchResult": "refused: TypeError: Failed to fetch",
+    "href": "file:///Users/peterlaffey/Documents/Claude/Projects/Agent%20Orchestration/worktrees/connection-refactor/substrate-ui/process/planning/2026-12-04-connection-architecture-refactor/prototype/page.html",
+    "paneCloseEventSupported": true,
+    "nativeBridge": "undefined",
+    "hasProcess": "undefined"
+   },
+   "w2": {
+    "meta": [
+     {
+      "link": "pane",
+      "window": 2,
+      "portIsMessagePort": true,
+      "portCount": 1,
+      "origin": "null",
+      "sourceIsWindow": true,
+      "at": 1796466874594
+     },
+     {
+      "link": "service",
+      "window": 2,
+      "portIsMessagePort": true,
+      "portCount": 1,
+      "origin": "null",
+      "sourceIsWindow": true,
+      "at": 1796466874594
+     }
+    ],
+    "fetchResult": "refused: TypeError: Failed to fetch",
+    "href": "file:///Users/peterlaffey/Documents/Claude/Projects/Agent%20Orchestration/worktrees/connection-refactor/substrate-ui/process/planning/2026-12-04-connection-architecture-refactor/prototype/page.html",
+    "paneCloseEventSupported": true,
+    "nativeBridge": "undefined",
+    "hasProcess": "undefined"
+   },
+   "pids": {
+    "main": 74600,
+    "service": 74603,
+    "host1": 74604,
+    "host2": 74605
+   }
+  },
+  "ping": {
+   "w1": {
+    "hostRtt": {
+     "n": 200,
+     "min": 0,
+     "median": 0,
+     "p95": 0.10000002384185791,
+     "max": 0.30000001192092896
+    },
+    "svcRtt": {
+     "n": 200,
+     "min": 0,
+     "median": 0,
+     "p95": 0.10000002384185791,
+     "max": 0.19999998807907104
+    },
+    "hostPid": 74604,
+    "svcPid": 74603
+   },
+   "w2": {
+    "hostRtt": {
+     "n": 200,
+     "min": 0,
+     "median": 0,
+     "p95": 0.10000002384185791,
+     "max": 0.2999999523162842
+    },
+    "svcRtt": {
+     "n": 200,
+     "min": 0,
+     "median": 0,
+     "p95": 0.10000002384185791,
+     "max": 0.19999998807907104
+    },
+    "hostPid": 74605,
+    "svcPid": 74603
+   },
+   "liveness": {
+    "ev": "liveness",
+    "id": "r403",
+    "status": 200,
+    "ms": 3.9772500000000264,
+    "roundTripMs": 4.399999976158142
+   }
+  },
+  "envelopes": {
+   "ms": 69,
+   "counts": {
+    "scripted-session/session": {
+     "w1": 166,
+     "w2": 166,
+     "w1End": "close",
+     "w2End": "close"
+    },
+    "scripted-session/by_path": {
+     "w1": 166,
+     "w2": 166,
+     "w1End": "error",
+     "w2End": "error"
+    },
+    "shape-new/session": {
+     "w1": 18,
+     "w2": 18,
+     "w1End": "close",
+     "w2End": "close"
+    },
+    "shape-new/by_path": {
+     "w1": 18,
+     "w2": 18,
+     "w1End": "error",
+     "w2End": "error"
+    },
+    "shape-old/session": {
+     "w1": 1,
+     "w2": 1,
+     "w1End": "failed",
+     "w2End": "failed"
+    },
+    "shape-old/by_path": {
+     "w1": 18,
+     "w2": 1,
+     "w1End": "error",
+     "w2End": "failed"
+    }
+   }
+  },
+  "burst": {
+   "raw_concurrent": {
+    "w1": {
+     "heldOpenedMs": [
+      1,
+      2,
+      3,
+      21
+     ],
+     "heldStillOpenAfterBurst": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      true
+     ],
+     "heldEnvelopes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "totalMs": 139.10000002384186,
+     "outcomes": {
+      "response:200": 2,
+      "failed:ECONNREFUSED": 48
+     },
+     "refusedAttempts": 48,
+     "attemptsMax": 1,
+     "roundTrip": {
+      "n": 50,
+      "min": 3.200000047683716,
+      "median": 3.5,
+      "p95": 3.700000047683716,
+      "max": 139
+     },
+     "hostTime": {
+      "n": 50,
+      "min": 1.006416999999999,
+      "median": 2.313625000000002,
+      "p95": 2.78779099999997,
+      "max": 138.32858300000004
+     },
+     "requestTimesMs": [
+      {
+       "i": 0,
+       "path": "/api/bundles",
+       "ms": 59,
+       "hostMs": 58.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 1,
+       "path": "/api/workspaces",
+       "ms": 3.3,
+       "hostMs": 2.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 2,
+       "path": "/api/records",
+       "ms": 3.3,
+       "hostMs": 2.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 3,
+       "path": "/api/session/<id>",
+       "ms": 3.3,
+       "hostMs": 2.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 4,
+       "path": "/api/bundles",
+       "ms": 3.3,
+       "hostMs": 2.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 5,
+       "path": "/api/workspaces",
+       "ms": 3.3,
+       "hostMs": 2.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 6,
+       "path": "/api/records",
+       "ms": 139,
+       "hostMs": 138.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 7,
+       "path": "/api/session/<id>",
+       "ms": 3.3,
+       "hostMs": 2.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 8,
+       "path": "/api/bundles",
+       "ms": 3.2,
+       "hostMs": 2.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 9,
+       "path": "/api/workspaces",
+       "ms": 3.2,
+       "hostMs": 2.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 10,
+       "path": "/api/records",
+       "ms": 3.4,
+       "hostMs": 2.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 11,
+       "path": "/api/session/<id>",
+       "ms": 3.4,
+       "hostMs": 2.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 12,
+       "path": "/api/bundles",
+       "ms": 3.4,
+       "hostMs": 2.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 13,
+       "path": "/api/workspaces",
+       "ms": 3.4,
+       "hostMs": 2.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 14,
+       "path": "/api/records",
+       "ms": 3.4,
+       "hostMs": 2.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 15,
+       "path": "/api/session/<id>",
+       "ms": 3.4,
+       "hostMs": 2.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 16,
+       "path": "/api/bundles",
+       "ms": 3.4,
+       "hostMs": 2.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 17,
+       "path": "/api/workspaces",
+       "ms": 3.4,
+       "hostMs": 2.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 18,
+       "path": "/api/records",
+       "ms": 3.4,
+       "hostMs": 2.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 19,
+       "path": "/api/session/<id>",
+       "ms": 3.4,
+       "hostMs": 2.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 20,
+       "path": "/api/bundles",
+       "ms": 3.4,
+       "hostMs": 2.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 21,
+       "path": "/api/workspaces",
+       "ms": 3.5,
+       "hostMs": 2.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 22,
+       "path": "/api/records",
+       "ms": 3.5,
+       "hostMs": 2.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 23,
+       "path": "/api/session/<id>",
+       "ms": 3.5,
+       "hostMs": 2.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 24,
+       "path": "/api/bundles",
+       "ms": 3.5,
+       "hostMs": 2.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 25,
+       "path": "/api/workspaces",
+       "ms": 3.5,
+       "hostMs": 2.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 26,
+       "path": "/api/records",
+       "ms": 3.5,
+       "hostMs": 2.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 27,
+       "path": "/api/session/<id>",
+       "ms": 3.5,
+       "hostMs": 2.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 28,
+       "path": "/api/bundles",
+       "ms": 3.5,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 29,
+       "path": "/api/workspaces",
+       "ms": 3.5,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 30,
+       "path": "/api/records",
+       "ms": 3.6,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 31,
+       "path": "/api/session/<id>",
+       "ms": 3.7,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 32,
+       "path": "/api/bundles",
+       "ms": 3.7,
+       "hostMs": 2.1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 33,
+       "path": "/api/workspaces",
+       "ms": 3.7,
+       "hostMs": 2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 34,
+       "path": "/api/records",
+       "ms": 3.7,
+       "hostMs": 1.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 35,
+       "path": "/api/session/<id>",
+       "ms": 3.7,
+       "hostMs": 1.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 36,
+       "path": "/api/bundles",
+       "ms": 3.7,
+       "hostMs": 1.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 37,
+       "path": "/api/workspaces",
+       "ms": 3.7,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 38,
+       "path": "/api/records",
+       "ms": 3.7,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 39,
+       "path": "/api/session/<id>",
+       "ms": 3.7,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 40,
+       "path": "/api/bundles",
+       "ms": 3.6,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 41,
+       "path": "/api/workspaces",
+       "ms": 3.6,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 42,
+       "path": "/api/records",
+       "ms": 3.7,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 43,
+       "path": "/api/session/<id>",
+       "ms": 3.7,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 44,
+       "path": "/api/bundles",
+       "ms": 3.7,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 45,
+       "path": "/api/workspaces",
+       "ms": 3.7,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 46,
+       "path": "/api/records",
+       "ms": 3.7,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 47,
+       "path": "/api/session/<id>",
+       "ms": 3.7,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 48,
+       "path": "/api/bundles",
+       "ms": 3.7,
+       "hostMs": 1.1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 49,
+       "path": "/api/workspaces",
+       "ms": 3.7,
+       "hostMs": 1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      }
+     ],
+     "agentBefore": {
+      "ev": "agent-state",
+      "id": "r416",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 4
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.09999996423721313
+     },
+     "agentAfter": {
+      "ev": "agent-state",
+      "id": "r467",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 4
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.19999998807907104
+     }
+    },
+    "w2": {
+     "heldOpenedMs": [
+      1,
+      2,
+      2,
+      21
+     ],
+     "heldStillOpenAfterBurst": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+     ],
+     "heldEnvelopes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "totalMs": 139.5,
+     "outcomes": {
+      "response:200": 5,
+      "failed:ECONNREFUSED": 45
+     },
+     "refusedAttempts": 45,
+     "attemptsMax": 1,
+     "roundTrip": {
+      "n": 50,
+      "min": 2.899999976158142,
+      "median": 3.299999952316284,
+      "p95": 36,
+      "max": 139.39999997615814
+     },
+     "hostTime": {
+      "n": 50,
+      "min": 1.2774579999999673,
+      "median": 1.7980830000000196,
+      "p95": 35.55183299999999,
+      "max": 138.84020900000002
+     },
+     "requestTimesMs": [
+      {
+       "i": 0,
+       "path": "/api/bundles",
+       "ms": 59.5,
+       "hostMs": 59.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 1,
+       "path": "/api/workspaces",
+       "ms": 36,
+       "hostMs": 35.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 2,
+       "path": "/api/records",
+       "ms": 139.4,
+       "hostMs": 138.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 3,
+       "path": "/api/session/<id>",
+       "ms": 24.6,
+       "hostMs": 24,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 4,
+       "path": "/api/bundles",
+       "ms": 2.9,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 5,
+       "path": "/api/workspaces",
+       "ms": 3,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 6,
+       "path": "/api/records",
+       "ms": 3,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 7,
+       "path": "/api/session/<id>",
+       "ms": 3,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 8,
+       "path": "/api/bundles",
+       "ms": 3,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 9,
+       "path": "/api/workspaces",
+       "ms": 2.9,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 10,
+       "path": "/api/records",
+       "ms": 3,
+       "hostMs": 2.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 11,
+       "path": "/api/session/<id>",
+       "ms": 32.6,
+       "hostMs": 31.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 12,
+       "path": "/api/bundles",
+       "ms": 3,
+       "hostMs": 2.1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 13,
+       "path": "/api/workspaces",
+       "ms": 3,
+       "hostMs": 2.1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 14,
+       "path": "/api/records",
+       "ms": 3,
+       "hostMs": 2.1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 15,
+       "path": "/api/session/<id>",
+       "ms": 3.1,
+       "hostMs": 2.1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 16,
+       "path": "/api/bundles",
+       "ms": 3.1,
+       "hostMs": 2.1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 17,
+       "path": "/api/workspaces",
+       "ms": 3.1,
+       "hostMs": 2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 18,
+       "path": "/api/records",
+       "ms": 3.1,
+       "hostMs": 2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 19,
+       "path": "/api/session/<id>",
+       "ms": 3.1,
+       "hostMs": 1.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 20,
+       "path": "/api/bundles",
+       "ms": 3.1,
+       "hostMs": 1.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 21,
+       "path": "/api/workspaces",
+       "ms": 3.1,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 22,
+       "path": "/api/records",
+       "ms": 3.1,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 23,
+       "path": "/api/session/<id>",
+       "ms": 3.1,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 24,
+       "path": "/api/bundles",
+       "ms": 3.2,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 25,
+       "path": "/api/workspaces",
+       "ms": 3.2,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 26,
+       "path": "/api/records",
+       "ms": 3.3,
+       "hostMs": 1.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 27,
+       "path": "/api/session/<id>",
+       "ms": 3.3,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 28,
+       "path": "/api/bundles",
+       "ms": 3.3,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 29,
+       "path": "/api/workspaces",
+       "ms": 3.3,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 30,
+       "path": "/api/records",
+       "ms": 3.3,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 31,
+       "path": "/api/session/<id>",
+       "ms": 3.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 32,
+       "path": "/api/bundles",
+       "ms": 3.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 33,
+       "path": "/api/workspaces",
+       "ms": 3.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 34,
+       "path": "/api/records",
+       "ms": 3.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 35,
+       "path": "/api/session/<id>",
+       "ms": 3.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 36,
+       "path": "/api/bundles",
+       "ms": 3.4,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 37,
+       "path": "/api/workspaces",
+       "ms": 3.4,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 38,
+       "path": "/api/records",
+       "ms": 3.4,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 39,
+       "path": "/api/session/<id>",
+       "ms": 3.4,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 40,
+       "path": "/api/bundles",
+       "ms": 3.4,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 41,
+       "path": "/api/workspaces",
+       "ms": 3.4,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 42,
+       "path": "/api/records",
+       "ms": 3.4,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 43,
+       "path": "/api/session/<id>",
+       "ms": 3.5,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 44,
+       "path": "/api/bundles",
+       "ms": 3.5,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 45,
+       "path": "/api/workspaces",
+       "ms": 3.5,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 46,
+       "path": "/api/records",
+       "ms": 3.5,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 47,
+       "path": "/api/session/<id>",
+       "ms": 3.5,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 48,
+       "path": "/api/bundles",
+       "ms": 3.5,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 49,
+       "path": "/api/workspaces",
+       "ms": 3.6,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      }
+     ],
+     "agentBefore": {
+      "ev": "agent-state",
+      "id": "r415",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 4
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.19999998807907104
+     },
+     "agentAfter": {
+      "ev": "agent-state",
+      "id": "r466",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 4
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.10000002384185791
+     }
+    }
+   },
+   "raw_alone": {
+    "w1": {
+     "heldOpenedMs": [
+      1,
+      1,
+      1,
+      2,
+      3,
+      3
+     ],
+     "heldStillOpenAfterBurst": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "heldEnvelopes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "totalMs": 30,
+     "outcomes": {
+      "response:200": 5,
+      "failed:ECONNREFUSED": 45
+     },
+     "refusedAttempts": 45,
+     "attemptsMax": 1,
+     "roundTrip": {
+      "n": 50,
+      "min": 1.300000011920929,
+      "median": 1.699999988079071,
+      "p95": 28.5,
+      "max": 29.900000035762787
+     },
+     "hostTime": {
+      "n": 50,
+      "min": 0.13675000000000637,
+      "median": 0.7636250000000473,
+      "p95": 28.39691599999992,
+      "max": 29.576124999999934
+     },
+     "requestTimesMs": [
+      {
+       "i": 0,
+       "path": "/api/bundles",
+       "ms": 28.5,
+       "hostMs": 28.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 1,
+       "path": "/api/workspaces",
+       "ms": 22.3,
+       "hostMs": 21.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 2,
+       "path": "/api/records",
+       "ms": 29.9,
+       "hostMs": 29.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 3,
+       "path": "/api/session/<id>",
+       "ms": 19.9,
+       "hostMs": 19.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 4,
+       "path": "/api/bundles",
+       "ms": 29,
+       "hostMs": 28.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 5,
+       "path": "/api/workspaces",
+       "ms": 1.4,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 6,
+       "path": "/api/records",
+       "ms": 1.4,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 7,
+       "path": "/api/session/<id>",
+       "ms": 1.4,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 8,
+       "path": "/api/bundles",
+       "ms": 1.4,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 9,
+       "path": "/api/workspaces",
+       "ms": 1.4,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 10,
+       "path": "/api/records",
+       "ms": 1.4,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 11,
+       "path": "/api/session/<id>",
+       "ms": 1.3,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 12,
+       "path": "/api/bundles",
+       "ms": 1.3,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 13,
+       "path": "/api/workspaces",
+       "ms": 1.3,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 14,
+       "path": "/api/records",
+       "ms": 1.3,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 15,
+       "path": "/api/session/<id>",
+       "ms": 1.7,
+       "hostMs": 0.9,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 16,
+       "path": "/api/bundles",
+       "ms": 1.7,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 17,
+       "path": "/api/workspaces",
+       "ms": 1.7,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 18,
+       "path": "/api/records",
+       "ms": 1.7,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 19,
+       "path": "/api/session/<id>",
+       "ms": 1.7,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 20,
+       "path": "/api/bundles",
+       "ms": 1.7,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 21,
+       "path": "/api/workspaces",
+       "ms": 1.7,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 22,
+       "path": "/api/records",
+       "ms": 1.7,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 23,
+       "path": "/api/session/<id>",
+       "ms": 1.8,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 24,
+       "path": "/api/bundles",
+       "ms": 1.8,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 25,
+       "path": "/api/workspaces",
+       "ms": 1.8,
+       "hostMs": 0.8,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 26,
+       "path": "/api/records",
+       "ms": 1.8,
+       "hostMs": 0.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 27,
+       "path": "/api/session/<id>",
+       "ms": 1.8,
+       "hostMs": 0.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 28,
+       "path": "/api/bundles",
+       "ms": 1.8,
+       "hostMs": 0.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 29,
+       "path": "/api/workspaces",
+       "ms": 1.7,
+       "hostMs": 0.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 30,
+       "path": "/api/records",
+       "ms": 1.7,
+       "hostMs": 0.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 31,
+       "path": "/api/session/<id>",
+       "ms": 1.7,
+       "hostMs": 0.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 32,
+       "path": "/api/bundles",
+       "ms": 1.7,
+       "hostMs": 0.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 33,
+       "path": "/api/workspaces",
+       "ms": 1.7,
+       "hostMs": 0.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 34,
+       "path": "/api/records",
+       "ms": 1.7,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 35,
+       "path": "/api/session/<id>",
+       "ms": 1.7,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 36,
+       "path": "/api/bundles",
+       "ms": 1.7,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 37,
+       "path": "/api/workspaces",
+       "ms": 1.7,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 38,
+       "path": "/api/records",
+       "ms": 1.7,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 39,
+       "path": "/api/session/<id>",
+       "ms": 1.7,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 40,
+       "path": "/api/bundles",
+       "ms": 1.7,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 41,
+       "path": "/api/workspaces",
+       "ms": 2.2,
+       "hostMs": 0.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 42,
+       "path": "/api/records",
+       "ms": 2.2,
+       "hostMs": 0.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 43,
+       "path": "/api/session/<id>",
+       "ms": 2.2,
+       "hostMs": 0.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 44,
+       "path": "/api/bundles",
+       "ms": 2.2,
+       "hostMs": 0.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 45,
+       "path": "/api/workspaces",
+       "ms": 2.2,
+       "hostMs": 0.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 46,
+       "path": "/api/records",
+       "ms": 2.2,
+       "hostMs": 0.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 47,
+       "path": "/api/session/<id>",
+       "ms": 2.2,
+       "hostMs": 0.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 48,
+       "path": "/api/bundles",
+       "ms": 2.3,
+       "hostMs": 0.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 49,
+       "path": "/api/workspaces",
+       "ms": 2.3,
+       "hostMs": 0.1,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      }
+     ],
+     "agentBefore": {
+      "ev": "agent-state",
+      "id": "r474",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 6
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0
+     },
+     "agentAfter": {
+      "ev": "agent-state",
+      "id": "r525",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 6
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.09999996423721313
+     }
+    }
+   },
+   "raw_noStreams": {
+    "w1": {
+     "heldOpenedMs": [],
+     "heldStillOpenAfterBurst": [],
+     "heldEnvelopes": [],
+     "totalMs": 62.60000002384186,
+     "outcomes": {
+      "response:200": 21,
+      "failed:ECONNREFUSED": 29
+     },
+     "refusedAttempts": 29,
+     "attemptsMax": 1,
+     "roundTrip": {
+      "n": 50,
+      "min": 2.399999976158142,
+      "median": 2.600000023841858,
+      "p95": 61.80000001192093,
+      "max": 62.60000002384186
+     },
+     "hostTime": {
+      "n": 50,
+      "min": 0.49337499999990087,
+      "median": 1.610290999999961,
+      "p95": 60.88833299999999,
+      "max": 61.81624999999997
+     },
+     "requestTimesMs": [
+      {
+       "i": 0,
+       "path": "/api/bundles",
+       "ms": 40.8,
+       "hostMs": 40.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 1,
+       "path": "/api/workspaces",
+       "ms": 24.3,
+       "hostMs": 23.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 2,
+       "path": "/api/records",
+       "ms": 61.8,
+       "hostMs": 61.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 3,
+       "path": "/api/session/<id>",
+       "ms": 3.6,
+       "hostMs": 3.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 4,
+       "path": "/api/bundles",
+       "ms": 49.7,
+       "hostMs": 49,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 5,
+       "path": "/api/workspaces",
+       "ms": 17.9,
+       "hostMs": 17.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 6,
+       "path": "/api/records",
+       "ms": 62.6,
+       "hostMs": 61.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 7,
+       "path": "/api/session/<id>",
+       "ms": 4.9,
+       "hostMs": 4.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 8,
+       "path": "/api/bundles",
+       "ms": 2.5,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 9,
+       "path": "/api/workspaces",
+       "ms": 2.5,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 10,
+       "path": "/api/records",
+       "ms": 61.8,
+       "hostMs": 60.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 11,
+       "path": "/api/session/<id>",
+       "ms": 2.5,
+       "hostMs": 1.7,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 12,
+       "path": "/api/bundles",
+       "ms": 46.1,
+       "hostMs": 45.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 13,
+       "path": "/api/workspaces",
+       "ms": 2.5,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 14,
+       "path": "/api/records",
+       "ms": 2.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 15,
+       "path": "/api/session/<id>",
+       "ms": 2.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 16,
+       "path": "/api/bundles",
+       "ms": 2.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 17,
+       "path": "/api/workspaces",
+       "ms": 2.4,
+       "hostMs": 1.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 18,
+       "path": "/api/records",
+       "ms": 61.8,
+       "hostMs": 60.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 19,
+       "path": "/api/session/<id>",
+       "ms": 2.5,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 20,
+       "path": "/api/bundles",
+       "ms": 2.5,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 21,
+       "path": "/api/workspaces",
+       "ms": 2.5,
+       "hostMs": 1.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 22,
+       "path": "/api/records",
+       "ms": 60.9,
+       "hostMs": 59.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 23,
+       "path": "/api/session/<id>",
+       "ms": 2.5,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 24,
+       "path": "/api/bundles",
+       "ms": 2.5,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 25,
+       "path": "/api/workspaces",
+       "ms": 2.5,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 26,
+       "path": "/api/records",
+       "ms": 2.5,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 27,
+       "path": "/api/session/<id>",
+       "ms": 2.6,
+       "hostMs": 1.4,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 28,
+       "path": "/api/bundles",
+       "ms": 47.6,
+       "hostMs": 46.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 29,
+       "path": "/api/workspaces",
+       "ms": 2.6,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 30,
+       "path": "/api/records",
+       "ms": 2.5,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 31,
+       "path": "/api/session/<id>",
+       "ms": 2.5,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 32,
+       "path": "/api/bundles",
+       "ms": 2.5,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 33,
+       "path": "/api/workspaces",
+       "ms": 18.4,
+       "hostMs": 17.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 34,
+       "path": "/api/records",
+       "ms": 2.6,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 35,
+       "path": "/api/session/<id>",
+       "ms": 2.6,
+       "hostMs": 1.3,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 36,
+       "path": "/api/bundles",
+       "ms": 47.3,
+       "hostMs": 46,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 37,
+       "path": "/api/workspaces",
+       "ms": 2.6,
+       "hostMs": 1.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 38,
+       "path": "/api/records",
+       "ms": 2.6,
+       "hostMs": 1.2,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 39,
+       "path": "/api/session/<id>",
+       "ms": 5.1,
+       "hostMs": 3.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 40,
+       "path": "/api/bundles",
+       "ms": 49.8,
+       "hostMs": 47.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 41,
+       "path": "/api/workspaces",
+       "ms": 21.2,
+       "hostMs": 19.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 42,
+       "path": "/api/records",
+       "ms": 2.5,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 43,
+       "path": "/api/session/<id>",
+       "ms": 2.5,
+       "hostMs": 0.6,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 44,
+       "path": "/api/bundles",
+       "ms": 51.5,
+       "hostMs": 49.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 45,
+       "path": "/api/workspaces",
+       "ms": 2.5,
+       "hostMs": 0.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 46,
+       "path": "/api/records",
+       "ms": 2.5,
+       "hostMs": 0.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 47,
+       "path": "/api/session/<id>",
+       "ms": 9.6,
+       "hostMs": 7.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 48,
+       "path": "/api/bundles",
+       "ms": 2.5,
+       "hostMs": 0.5,
+       "outcome": "failed",
+       "code": "ECONNREFUSED",
+       "attempts": 1,
+       "refused": 1
+      },
+      {
+       "i": 49,
+       "path": "/api/workspaces",
+       "ms": 25.8,
+       "hostMs": 23.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      }
+     ],
+     "agentBefore": {
+      "ev": "agent-state",
+      "id": "r526",
+      "sockets": {},
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.10000002384185791
+     },
+     "agentAfter": {
+      "ev": "agent-state",
+      "id": "r577",
+      "sockets": {},
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.09999996423721313
+     }
+    }
+   },
+   "retry_concurrent": {
+    "w1": {
+     "heldOpenedMs": [
+      1,
+      2,
+      2,
+      20
+     ],
+     "heldStillOpenAfterBurst": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+     ],
+     "heldEnvelopes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "totalMs": 973.5,
+     "outcomes": {
+      "response:200": 50
+     },
+     "refusedAttempts": 350,
+     "attemptsMax": 13,
+     "roundTrip": {
+      "n": 50,
+      "min": 15,
+      "median": 574,
+      "p95": 883.0999999642372,
+      "max": 973.3000000119209
+     },
+     "hostTime": {
+      "n": 50,
+      "min": 13.718582999999967,
+      "median": 573.2688330000001,
+      "p95": 880.823875,
+      "max": 970.8147500000001
+     },
+     "requestTimesMs": [
+      {
+       "i": 0,
+       "path": "/api/bundles",
+       "ms": 53.4,
+       "hostMs": 53.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 1,
+       "path": "/api/workspaces",
+       "ms": 166.4,
+       "hostMs": 165.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 2,
+       "path": "/api/records",
+       "ms": 82.3,
+       "hostMs": 81.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 3,
+       "path": "/api/session/<id>",
+       "ms": 159.2,
+       "hostMs": 158.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 4,
+       "path": "/api/bundles",
+       "ms": 176.2,
+       "hostMs": 175.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 5,
+       "path": "/api/workspaces",
+       "ms": 365.1,
+       "hostMs": 364.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 6,
+       "path": "/api/records",
+       "ms": 93.9,
+       "hostMs": 93.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 7,
+       "path": "/api/session/<id>",
+       "ms": 361.1,
+       "hostMs": 360.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 8,
+       "path": "/api/bundles",
+       "ms": 371.8,
+       "hostMs": 371.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 9,
+       "path": "/api/workspaces",
+       "ms": 573.9,
+       "hostMs": 573.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 9,
+       "refused": 8
+      },
+      {
+       "i": 10,
+       "path": "/api/records",
+       "ms": 495.2,
+       "hostMs": 494.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 11,
+       "path": "/api/session/<id>",
+       "ms": 261.6,
+       "hostMs": 261,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 12,
+       "path": "/api/bundles",
+       "ms": 580.2,
+       "hostMs": 579.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 9,
+       "refused": 8
+      },
+      {
+       "i": 13,
+       "path": "/api/workspaces",
+       "ms": 574,
+       "hostMs": 573.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 9,
+       "refused": 8
+      },
+      {
+       "i": 14,
+       "path": "/api/records",
+       "ms": 180.2,
+       "hostMs": 179.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 15,
+       "path": "/api/session/<id>",
+       "ms": 666.6,
+       "hostMs": 665.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 10,
+       "refused": 9
+      },
+      {
+       "i": 16,
+       "path": "/api/bundles",
+       "ms": 371.7,
+       "hostMs": 370.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 17,
+       "path": "/api/workspaces",
+       "ms": 270.1,
+       "hostMs": 269.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 18,
+       "path": "/api/records",
+       "ms": 76.7,
+       "hostMs": 75.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 19,
+       "path": "/api/session/<id>",
+       "ms": 667.2,
+       "hostMs": 666.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 10,
+       "refused": 9
+      },
+      {
+       "i": 20,
+       "path": "/api/bundles",
+       "ms": 678.6,
+       "hostMs": 677.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 10,
+       "refused": 9
+      },
+      {
+       "i": 21,
+       "path": "/api/workspaces",
+       "ms": 268.9,
+       "hostMs": 267.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 22,
+       "path": "/api/records",
+       "ms": 583.2,
+       "hostMs": 582.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 9,
+       "refused": 8
+      },
+      {
+       "i": 23,
+       "path": "/api/session/<id>",
+       "ms": 667,
+       "hostMs": 666,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 10,
+       "refused": 9
+      },
+      {
+       "i": 24,
+       "path": "/api/bundles",
+       "ms": 678.2,
+       "hostMs": 677.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 10,
+       "refused": 9
+      },
+      {
+       "i": 25,
+       "path": "/api/workspaces",
+       "ms": 671,
+       "hostMs": 670,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 10,
+       "refused": 9
+      },
+      {
+       "i": 26,
+       "path": "/api/records",
+       "ms": 790.7,
+       "hostMs": 789.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 11,
+       "refused": 10
+      },
+      {
+       "i": 27,
+       "path": "/api/session/<id>",
+       "ms": 768.6,
+       "hostMs": 767.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 11,
+       "refused": 10
+      },
+      {
+       "i": 28,
+       "path": "/api/bundles",
+       "ms": 785.8,
+       "hostMs": 784.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 11,
+       "refused": 10
+      },
+      {
+       "i": 29,
+       "path": "/api/workspaces",
+       "ms": 366.3,
+       "hostMs": 365.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 30,
+       "path": "/api/records",
+       "ms": 790.8,
+       "hostMs": 789.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 11,
+       "refused": 10
+      },
+      {
+       "i": 31,
+       "path": "/api/session/<id>",
+       "ms": 15,
+       "hostMs": 13.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 32,
+       "path": "/api/bundles",
+       "ms": 678.3,
+       "hostMs": 677,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 10,
+       "refused": 9
+      },
+      {
+       "i": 33,
+       "path": "/api/workspaces",
+       "ms": 167.5,
+       "hostMs": 166.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 34,
+       "path": "/api/records",
+       "ms": 790.8,
+       "hostMs": 789.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 11,
+       "refused": 10
+      },
+      {
+       "i": 35,
+       "path": "/api/session/<id>",
+       "ms": 362.6,
+       "hostMs": 361.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 36,
+       "path": "/api/bundles",
+       "ms": 785.7,
+       "hostMs": 784.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 11,
+       "refused": 10
+      },
+      {
+       "i": 37,
+       "path": "/api/workspaces",
+       "ms": 574.1,
+       "hostMs": 572.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 9,
+       "refused": 8
+      },
+      {
+       "i": 38,
+       "path": "/api/records",
+       "ms": 495.4,
+       "hostMs": 493.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 39,
+       "path": "/api/session/<id>",
+       "ms": 869.7,
+       "hostMs": 867.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 12,
+       "refused": 11
+      },
+      {
+       "i": 40,
+       "path": "/api/bundles",
+       "ms": 70.5,
+       "hostMs": 68.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 41,
+       "path": "/api/workspaces",
+       "ms": 873.1,
+       "hostMs": 870.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 12,
+       "refused": 11
+      },
+      {
+       "i": 42,
+       "path": "/api/records",
+       "ms": 883.1,
+       "hostMs": 880.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 12,
+       "refused": 11
+      },
+      {
+       "i": 43,
+       "path": "/api/session/<id>",
+       "ms": 159.9,
+       "hostMs": 157.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 44,
+       "path": "/api/bundles",
+       "ms": 880.5,
+       "hostMs": 878.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 12,
+       "refused": 11
+      },
+      {
+       "i": 45,
+       "path": "/api/workspaces",
+       "ms": 670.6,
+       "hostMs": 668.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 10,
+       "refused": 9
+      },
+      {
+       "i": 46,
+       "path": "/api/records",
+       "ms": 883.2,
+       "hostMs": 880.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 12,
+       "refused": 11
+      },
+      {
+       "i": 47,
+       "path": "/api/session/<id>",
+       "ms": 870.5,
+       "hostMs": 868.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 12,
+       "refused": 11
+      },
+      {
+       "i": 48,
+       "path": "/api/bundles",
+       "ms": 973.3,
+       "hostMs": 970.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 13,
+       "refused": 12
+      },
+      {
+       "i": 49,
+       "path": "/api/workspaces",
+       "ms": 167.8,
+       "hostMs": 165.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      }
+     ],
+     "agentBefore": {
+      "ev": "agent-state",
+      "id": "r584",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 4
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.10000002384185791
+     },
+     "agentAfter": {
+      "ev": "agent-state",
+      "id": "r635",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 4
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.09999996423721313
+     }
+    },
+    "w2": {
+     "heldOpenedMs": [
+      1,
+      2,
+      19
+     ],
+     "heldStillOpenAfterBurst": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+     ],
+     "heldEnvelopes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "totalMs": 583.9000000357628,
+     "outcomes": {
+      "response:200": 50
+     },
+     "refusedAttempts": 199,
+     "attemptsMax": 9,
+     "roundTrip": {
+      "n": 50,
+      "min": 14,
+      "median": 180.60000002384186,
+      "p95": 574,
+      "max": 583.6000000238419
+     },
+     "hostTime": {
+      "n": 50,
+      "min": 13.325249999999983,
+      "median": 179.9911249999999,
+      "p95": 571.94525,
+      "max": 581.5094159999999
+     },
+     "requestTimesMs": [
+      {
+       "i": 0,
+       "path": "/api/bundles",
+       "ms": 43.5,
+       "hostMs": 43.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 1,
+       "path": "/api/workspaces",
+       "ms": 21,
+       "hostMs": 20.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 2,
+       "path": "/api/records",
+       "ms": 87.4,
+       "hostMs": 86.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 3,
+       "path": "/api/session/<id>",
+       "ms": 14,
+       "hostMs": 13.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 4,
+       "path": "/api/bundles",
+       "ms": 48.1,
+       "hostMs": 47.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 5,
+       "path": "/api/workspaces",
+       "ms": 50,
+       "hostMs": 49.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 6,
+       "path": "/api/records",
+       "ms": 93.5,
+       "hostMs": 93,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 7,
+       "path": "/api/session/<id>",
+       "ms": 36.4,
+       "hostMs": 36,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 8,
+       "path": "/api/bundles",
+       "ms": 71.4,
+       "hostMs": 70.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 9,
+       "path": "/api/workspaces",
+       "ms": 50,
+       "hostMs": 49.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 10,
+       "path": "/api/records",
+       "ms": 102.4,
+       "hostMs": 101.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 11,
+       "path": "/api/session/<id>",
+       "ms": 77,
+       "hostMs": 76.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 12,
+       "path": "/api/bundles",
+       "ms": 95.7,
+       "hostMs": 95.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 13,
+       "path": "/api/workspaces",
+       "ms": 85.5,
+       "hostMs": 84.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 14,
+       "path": "/api/records",
+       "ms": 102.3,
+       "hostMs": 101.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 15,
+       "path": "/api/session/<id>",
+       "ms": 79.3,
+       "hostMs": 78.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 16,
+       "path": "/api/bundles",
+       "ms": 51.2,
+       "hostMs": 50.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 17,
+       "path": "/api/workspaces",
+       "ms": 168.7,
+       "hostMs": 167.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 18,
+       "path": "/api/records",
+       "ms": 180.6,
+       "hostMs": 180,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 19,
+       "path": "/api/session/<id>",
+       "ms": 159.4,
+       "hostMs": 158.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 20,
+       "path": "/api/bundles",
+       "ms": 277.3,
+       "hostMs": 276.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 21,
+       "path": "/api/workspaces",
+       "ms": 270.6,
+       "hostMs": 269.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 22,
+       "path": "/api/records",
+       "ms": 93.2,
+       "hostMs": 92.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 23,
+       "path": "/api/session/<id>",
+       "ms": 261.7,
+       "hostMs": 261,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 24,
+       "path": "/api/bundles",
+       "ms": 277.3,
+       "hostMs": 276.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 25,
+       "path": "/api/workspaces",
+       "ms": 269.3,
+       "hostMs": 268.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 26,
+       "path": "/api/records",
+       "ms": 102.5,
+       "hostMs": 101.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 27,
+       "path": "/api/session/<id>",
+       "ms": 14.2,
+       "hostMs": 13.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 28,
+       "path": "/api/bundles",
+       "ms": 177.1,
+       "hostMs": 176.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 29,
+       "path": "/api/workspaces",
+       "ms": 271.2,
+       "hostMs": 270.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 30,
+       "path": "/api/records",
+       "ms": 278.2,
+       "hostMs": 277.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 31,
+       "path": "/api/session/<id>",
+       "ms": 361.4,
+       "hostMs": 360.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 32,
+       "path": "/api/bundles",
+       "ms": 372.3,
+       "hostMs": 371.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 33,
+       "path": "/api/workspaces",
+       "ms": 366.8,
+       "hostMs": 365.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 34,
+       "path": "/api/records",
+       "ms": 496.4,
+       "hostMs": 495.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 35,
+       "path": "/api/session/<id>",
+       "ms": 259.9,
+       "hostMs": 258.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 36,
+       "path": "/api/bundles",
+       "ms": 485.3,
+       "hostMs": 484.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 37,
+       "path": "/api/workspaces",
+       "ms": 269.2,
+       "hostMs": 268,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 38,
+       "path": "/api/records",
+       "ms": 495.7,
+       "hostMs": 494.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 39,
+       "path": "/api/session/<id>",
+       "ms": 261.1,
+       "hostMs": 259.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 40,
+       "path": "/api/bundles",
+       "ms": 487.4,
+       "hostMs": 485.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 41,
+       "path": "/api/workspaces",
+       "ms": 272,
+       "hostMs": 270.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 42,
+       "path": "/api/records",
+       "ms": 83,
+       "hostMs": 81,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 43,
+       "path": "/api/session/<id>",
+       "ms": 463.8,
+       "hostMs": 461.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 44,
+       "path": "/api/bundles",
+       "ms": 485.3,
+       "hostMs": 483.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 45,
+       "path": "/api/workspaces",
+       "ms": 574,
+       "hostMs": 571.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 9,
+       "refused": 8
+      },
+      {
+       "i": 46,
+       "path": "/api/records",
+       "ms": 583.6,
+       "hostMs": 581.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 9,
+       "refused": 8
+      },
+      {
+       "i": 47,
+       "path": "/api/session/<id>",
+       "ms": 464.1,
+       "hostMs": 462,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 48,
+       "path": "/api/bundles",
+       "ms": 580.9,
+       "hostMs": 578.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 9,
+       "refused": 8
+      },
+      {
+       "i": 49,
+       "path": "/api/workspaces",
+       "ms": 85.9,
+       "hostMs": 84,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      }
+     ],
+     "agentBefore": {
+      "ev": "agent-state",
+      "id": "r473",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 3
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.09999996423721313
+     },
+     "agentAfter": {
+      "ev": "agent-state",
+      "id": "r524",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 3
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.09999996423721313
+     }
+    }
+   },
+   "retry_alone": {
+    "w1": {
+     "heldOpenedMs": [
+      1,
+      1,
+      1,
+      1,
+      2,
+      3
+     ],
+     "heldStillOpenAfterBurst": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "heldEnvelopes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "totalMs": 463.69999998807907,
+     "outcomes": {
+      "response:200": 50
+     },
+     "refusedAttempts": 173,
+     "attemptsMax": 8,
+     "roundTrip": {
+      "n": 50,
+      "min": 22.299999952316284,
+      "median": 157.39999997615814,
+      "p95": 373.60000002384186,
+      "max": 463.60000002384186
+     },
+     "hostTime": {
+      "n": 50,
+      "min": 21.984208999999964,
+      "median": 156.2158340000001,
+      "p95": 372.41550000000007,
+      "max": 462.36958400000026
+     },
+     "requestTimesMs": [
+      {
+       "i": 0,
+       "path": "/api/bundles",
+       "ms": 41.4,
+       "hostMs": 41.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 1,
+       "path": "/api/workspaces",
+       "ms": 28,
+       "hostMs": 27.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 2,
+       "path": "/api/records",
+       "ms": 59.2,
+       "hostMs": 58.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 3,
+       "path": "/api/session/<id>",
+       "ms": 22.3,
+       "hostMs": 22,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 4,
+       "path": "/api/bundles",
+       "ms": 44,
+       "hostMs": 43.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 5,
+       "path": "/api/workspaces",
+       "ms": 27.4,
+       "hostMs": 27,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 6,
+       "path": "/api/records",
+       "ms": 60,
+       "hostMs": 59.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 7,
+       "path": "/api/session/<id>",
+       "ms": 34.2,
+       "hostMs": 33.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 8,
+       "path": "/api/bundles",
+       "ms": 53.6,
+       "hostMs": 53.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 9,
+       "path": "/api/workspaces",
+       "ms": 41.7,
+       "hostMs": 41.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 10,
+       "path": "/api/records",
+       "ms": 60.5,
+       "hostMs": 60.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 11,
+       "path": "/api/session/<id>",
+       "ms": 35.3,
+       "hostMs": 34.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 12,
+       "path": "/api/bundles",
+       "ms": 54.3,
+       "hostMs": 53.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 13,
+       "path": "/api/workspaces",
+       "ms": 84.1,
+       "hostMs": 83.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 14,
+       "path": "/api/records",
+       "ms": 101.3,
+       "hostMs": 100.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 15,
+       "path": "/api/session/<id>",
+       "ms": 76.8,
+       "hostMs": 76.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 16,
+       "path": "/api/bundles",
+       "ms": 97.7,
+       "hostMs": 97.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 17,
+       "path": "/api/workspaces",
+       "ms": 82.9,
+       "hostMs": 82.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 18,
+       "path": "/api/records",
+       "ms": 101.3,
+       "hostMs": 100.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 19,
+       "path": "/api/session/<id>",
+       "ms": 157.4,
+       "hostMs": 156.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 20,
+       "path": "/api/bundles",
+       "ms": 173.6,
+       "hostMs": 172.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 21,
+       "path": "/api/workspaces",
+       "ms": 165,
+       "hostMs": 164.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 22,
+       "path": "/api/records",
+       "ms": 176.9,
+       "hostMs": 176.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 23,
+       "path": "/api/session/<id>",
+       "ms": 157.8,
+       "hostMs": 157.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 24,
+       "path": "/api/bundles",
+       "ms": 97.5,
+       "hostMs": 96.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 25,
+       "path": "/api/workspaces",
+       "ms": 164.5,
+       "hostMs": 163.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 26,
+       "path": "/api/records",
+       "ms": 278.1,
+       "hostMs": 277.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 27,
+       "path": "/api/session/<id>",
+       "ms": 76.1,
+       "hostMs": 75.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 28,
+       "path": "/api/bundles",
+       "ms": 272.8,
+       "hostMs": 272.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 29,
+       "path": "/api/workspaces",
+       "ms": 264.1,
+       "hostMs": 263.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 30,
+       "path": "/api/records",
+       "ms": 59.9,
+       "hostMs": 59.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 31,
+       "path": "/api/session/<id>",
+       "ms": 260.2,
+       "hostMs": 259.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 32,
+       "path": "/api/bundles",
+       "ms": 174.1,
+       "hostMs": 173.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 33,
+       "path": "/api/workspaces",
+       "ms": 83.7,
+       "hostMs": 82.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 34,
+       "path": "/api/records",
+       "ms": 278.3,
+       "hostMs": 277.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 35,
+       "path": "/api/session/<id>",
+       "ms": 261.3,
+       "hostMs": 260.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 36,
+       "path": "/api/bundles",
+       "ms": 372.5,
+       "hostMs": 371.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 37,
+       "path": "/api/workspaces",
+       "ms": 367.2,
+       "hostMs": 366,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 38,
+       "path": "/api/records",
+       "ms": 373.6,
+       "hostMs": 372.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 39,
+       "path": "/api/session/<id>",
+       "ms": 157.4,
+       "hostMs": 156.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 40,
+       "path": "/api/bundles",
+       "ms": 372.7,
+       "hostMs": 371.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 41,
+       "path": "/api/workspaces",
+       "ms": 366.3,
+       "hostMs": 365,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 42,
+       "path": "/api/records",
+       "ms": 176.5,
+       "hostMs": 175.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 43,
+       "path": "/api/session/<id>",
+       "ms": 363.2,
+       "hostMs": 362,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 44,
+       "path": "/api/bundles",
+       "ms": 96.1,
+       "hostMs": 94.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 45,
+       "path": "/api/workspaces",
+       "ms": 463.6,
+       "hostMs": 462.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 46,
+       "path": "/api/records",
+       "ms": 278.7,
+       "hostMs": 277.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 47,
+       "path": "/api/session/<id>",
+       "ms": 463.4,
+       "hostMs": 462,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 8,
+       "refused": 7
+      },
+      {
+       "i": 48,
+       "path": "/api/bundles",
+       "ms": 97,
+       "hostMs": 95.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 49,
+       "path": "/api/workspaces",
+       "ms": 163.4,
+       "hostMs": 162,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      }
+     ],
+     "agentBefore": {
+      "ev": "agent-state",
+      "id": "r642",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 6
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.10000002384185791
+     },
+     "agentAfter": {
+      "ev": "agent-state",
+      "id": "r693",
+      "sockets": {
+       "localhost:80::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock": 6
+      },
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.09999996423721313
+     }
+    }
+   },
+   "retry_noStreams": {
+    "w1": {
+     "heldOpenedMs": [],
+     "heldStillOpenAfterBurst": [],
+     "heldEnvelopes": [],
+     "totalMs": 361.69999998807907,
+     "outcomes": {
+      "response:200": 50
+     },
+     "refusedAttempts": 116,
+     "attemptsMax": 7,
+     "roundTrip": {
+      "n": 50,
+      "min": 2.300000011920929,
+      "median": 54.30000001192093,
+      "p95": 277.9000000357628,
+      "max": 361.39999997615814
+     },
+     "hostTime": {
+      "n": 50,
+      "min": 1.4051250000002256,
+      "median": 53.7369590000003,
+      "p95": 276.86950000000024,
+      "max": 360.4837910000001
+     },
+     "requestTimesMs": [
+      {
+       "i": 0,
+       "path": "/api/bundles",
+       "ms": 17.6,
+       "hostMs": 17.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 1,
+       "path": "/api/workspaces",
+       "ms": 7.7,
+       "hostMs": 7.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 2,
+       "path": "/api/records",
+       "ms": 34,
+       "hostMs": 33.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 3,
+       "path": "/api/session/<id>",
+       "ms": 2.4,
+       "hostMs": 1.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 4,
+       "path": "/api/bundles",
+       "ms": 19.2,
+       "hostMs": 18.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 5,
+       "path": "/api/workspaces",
+       "ms": 8.6,
+       "hostMs": 8.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 6,
+       "path": "/api/records",
+       "ms": 54.3,
+       "hostMs": 53.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 7,
+       "path": "/api/session/<id>",
+       "ms": 13.2,
+       "hostMs": 12.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 8,
+       "path": "/api/bundles",
+       "ms": 29.7,
+       "hostMs": 29.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 9,
+       "path": "/api/workspaces",
+       "ms": 19.2,
+       "hostMs": 18.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 10,
+       "path": "/api/records",
+       "ms": 51.7,
+       "hostMs": 51.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 11,
+       "path": "/api/session/<id>",
+       "ms": 14.5,
+       "hostMs": 13.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 12,
+       "path": "/api/bundles",
+       "ms": 52.5,
+       "hostMs": 51.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 13,
+       "path": "/api/workspaces",
+       "ms": 42.3,
+       "hostMs": 41.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 14,
+       "path": "/api/records",
+       "ms": 55.4,
+       "hostMs": 54.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 15,
+       "path": "/api/session/<id>",
+       "ms": 33.7,
+       "hostMs": 33.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 16,
+       "path": "/api/bundles",
+       "ms": 52.8,
+       "hostMs": 52.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 17,
+       "path": "/api/workspaces",
+       "ms": 39.5,
+       "hostMs": 38.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 18,
+       "path": "/api/records",
+       "ms": 32.5,
+       "hostMs": 31.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 19,
+       "path": "/api/session/<id>",
+       "ms": 34.9,
+       "hostMs": 34.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 20,
+       "path": "/api/bundles",
+       "ms": 89.5,
+       "hostMs": 88.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 21,
+       "path": "/api/workspaces",
+       "ms": 81.6,
+       "hostMs": 80.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 22,
+       "path": "/api/records",
+       "ms": 94.3,
+       "hostMs": 93.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 23,
+       "path": "/api/session/<id>",
+       "ms": 75.5,
+       "hostMs": 74.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 24,
+       "path": "/api/bundles",
+       "ms": 20.5,
+       "hostMs": 19.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 25,
+       "path": "/api/workspaces",
+       "ms": 81.5,
+       "hostMs": 80.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 26,
+       "path": "/api/records",
+       "ms": 94.2,
+       "hostMs": 93.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 27,
+       "path": "/api/session/<id>",
+       "ms": 156.5,
+       "hostMs": 155.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 28,
+       "path": "/api/bundles",
+       "ms": 53.6,
+       "hostMs": 52.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 3,
+       "refused": 2
+      },
+      {
+       "i": 29,
+       "path": "/api/workspaces",
+       "ms": 160.1,
+       "hostMs": 159.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 30,
+       "path": "/api/records",
+       "ms": 166.6,
+       "hostMs": 165.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 31,
+       "path": "/api/session/<id>",
+       "ms": 156.8,
+       "hostMs": 156,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 32,
+       "path": "/api/bundles",
+       "ms": 165.4,
+       "hostMs": 164.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 33,
+       "path": "/api/workspaces",
+       "ms": 7,
+       "hostMs": 6.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 34,
+       "path": "/api/records",
+       "ms": 48.9,
+       "hostMs": 48.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 2,
+       "refused": 1
+      },
+      {
+       "i": 35,
+       "path": "/api/session/<id>",
+       "ms": 76.3,
+       "hostMs": 75.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 36,
+       "path": "/api/bundles",
+       "ms": 165.5,
+       "hostMs": 164.6,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 5,
+       "refused": 4
+      },
+      {
+       "i": 37,
+       "path": "/api/workspaces",
+       "ms": 262.5,
+       "hostMs": 261.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 38,
+       "path": "/api/records",
+       "ms": 277.7,
+       "hostMs": 276.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 39,
+       "path": "/api/session/<id>",
+       "ms": 2.3,
+       "hostMs": 1.4,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 40,
+       "path": "/api/bundles",
+       "ms": 90.9,
+       "hostMs": 89.8,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 41,
+       "path": "/api/workspaces",
+       "ms": 262.6,
+       "hostMs": 261.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 42,
+       "path": "/api/records",
+       "ms": 277.6,
+       "hostMs": 276.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 43,
+       "path": "/api/session/<id>",
+       "ms": 3.2,
+       "hostMs": 2.3,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 44,
+       "path": "/api/bundles",
+       "ms": 271.2,
+       "hostMs": 270.2,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 45,
+       "path": "/api/workspaces",
+       "ms": 82.6,
+       "hostMs": 81.7,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 4,
+       "refused": 3
+      },
+      {
+       "i": 46,
+       "path": "/api/records",
+       "ms": 277.9,
+       "hostMs": 276.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 6,
+       "refused": 5
+      },
+      {
+       "i": 47,
+       "path": "/api/session/<id>",
+       "ms": 3.2,
+       "hostMs": 2.1,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 1,
+       "refused": 0
+      },
+      {
+       "i": 48,
+       "path": "/api/bundles",
+       "ms": 361.4,
+       "hostMs": 360.5,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      },
+      {
+       "i": 49,
+       "path": "/api/workspaces",
+       "ms": 359.8,
+       "hostMs": 358.9,
+       "outcome": "response",
+       "status": 200,
+       "attempts": 7,
+       "refused": 6
+      }
+     ],
+     "agentBefore": {
+      "ev": "agent-state",
+      "id": "r694",
+      "sockets": {},
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.19999998807907104
+     },
+     "agentAfter": {
+      "ev": "agent-state",
+      "id": "r745",
+      "sockets": {},
+      "requests": {},
+      "freeSockets": {},
+      "maxSockets": null,
+      "maxTotalSockets": null,
+      "roundTripMs": 0.10000002384185791
+     }
+    }
+   },
+   "connectScan": {
+    "5": {
+     "200": 5
+    },
+    "10": {
+     "200": 6,
+     "ECONNREFUSED": 4
+    },
+    "20": {
+     "200": 9,
+     "ECONNREFUSED": 11
+    },
+    "30": {
+     "200": 10,
+     "ECONNREFUSED": 20
+    },
+    "40": {
+     "200": 14,
+     "ECONNREFUSED": 26
+    },
+    "50": {
+     "200": 13,
+     "ECONNREFUSED": 37
+    },
+    "100": {
+     "200": 25,
+     "ECONNREFUSED": 75
+    }
+   }
+  },
+  "deadline": {
+   "typedTimeout": [
+    {
+     "id": "r753",
+     "hostMs": 104.73758300000009,
+     "attempts": 1,
+     "refused": 0,
+     "ev": "timeout",
+     "deadlineMs": 100,
+     "errName": "AbortError",
+     "errCode": "ABORT_ERR",
+     "causeName": "DeadlineExceeded",
+     "roundTripMs": 105,
+     "wallMs": 106
+    },
+    {
+     "id": "r754",
+     "hostMs": 101.33170800000016,
+     "attempts": 1,
+     "refused": 0,
+     "ev": "timeout",
+     "deadlineMs": 100,
+     "errName": "AbortError",
+     "errCode": "ABORT_ERR",
+     "causeName": "DeadlineExceeded",
+     "roundTripMs": 101.5,
+     "wallMs": 101
+    },
+    {
+     "id": "r755",
+     "hostMs": 101.30666699999983,
+     "attempts": 1,
+     "refused": 0,
+     "ev": "timeout",
+     "deadlineMs": 100,
+     "errName": "AbortError",
+     "errCode": "ABORT_ERR",
+     "causeName": "DeadlineExceeded",
+     "roundTripMs": 101.5,
+     "wallMs": 102
+    },
+    {
+     "id": "r756",
+     "hostMs": 101.33141699999987,
+     "attempts": 1,
+     "refused": 0,
+     "ev": "timeout",
+     "deadlineMs": 100,
+     "errName": "AbortError",
+     "errCode": "ABORT_ERR",
+     "causeName": "DeadlineExceeded",
+     "roundTripMs": 101.40000003576279,
+     "wallMs": 102
+    },
+    {
+     "id": "r757",
+     "hostMs": 100.34520799999973,
+     "attempts": 1,
+     "refused": 0,
+     "ev": "timeout",
+     "deadlineMs": 100,
+     "errName": "AbortError",
+     "errCode": "ABORT_ERR",
+     "causeName": "DeadlineExceeded",
+     "roundTripMs": 100.60000002384186,
+     "wallMs": 101
+    }
+   ],
+   "noDeadlineControl": {
+    "id": "r758",
+    "hostMs": 1503.1326659999995,
+    "attempts": 1,
+    "refused": 0,
+    "ev": "response",
+    "status": 200,
+    "bytes": 1149,
+    "roundTripMs": 1503.4000000357628
+   },
+   "cancelAt50ms": {
+    "id": "r759",
+    "hostMs": 51.14391699999942,
+    "attempts": 1,
+    "refused": 0,
+    "ev": "cancelled",
+    "why": "pane closed",
+    "errName": "AbortError",
+    "errCode": "ABORT_ERR",
+    "causeName": "Cancelled",
+    "roundTripMs": 51.40000003576279
+   },
+   "healthyWithDeadline": {
+    "id": "r760",
+    "hostMs": 2.990042000000358,
+    "attempts": 1,
+    "refused": 0,
+    "ev": "response",
+    "status": 200,
+    "bytes": 1149,
+    "roundTripMs": 3.199999988079071
+   },
+   "abortSignalTimeout": {
+    "id": "r761",
+    "ev": "probe",
+    "kind": "abortsignal-timeout",
+    "ms": 101.0439580000002,
+    "errName": "AbortError",
+    "errCode": "ABORT_ERR",
+    "errMessage": "The operation was aborted",
+    "causeName": "TimeoutError",
+    "causeMessage": "The operation was aborted due to timeout",
+    "reasonName": "TimeoutError",
+    "reasonCode": 23,
+    "reasonIsDOMException": true,
+    "aborted": true,
+    "reqDestroyed": true,
+    "roundTripMs": 101.30000001192093
+   },
+   "timeoutOption": {
+    "id": "r762",
+    "ev": "probe",
+    "kind": "timeout-option",
+    "completed": true,
+    "status": 200,
+    "ms": 1503.8045419999999,
+    "timeoutEventAtMs": 101.72658299999966,
+    "reqDestroyed": false,
+    "roundTripMs": 1504.1000000238419
+   },
+   "socketPath": {
+    "id": "r763",
+    "ev": "probe",
+    "kind": "socketpath",
+    "status": 200,
+    "contentType": "application/json",
+    "bytes": 1149,
+    "jsonKeys": [
+     "0",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ],
+    "reqPath": "/api/bundles?probe=1",
+    "reqHost": "localhost",
+    "agentName": "localhost:::/private/tmp/claude-501/s/384147931921/scratchpad/proto661/w/h/daemon.sock",
+    "agentNameTcp": "127.0.0.1:1234:",
+    "ms": 2.0702080000000933,
+    "roundTripMs": 2.300000011920929
+   }
+  }
+ },
+ "serviceInfo": {
+  "type": "ready",
+  "pid": 74603
+ },
+ "hostInfo": {
+  "1": {
+   "type": "ready",
+   "pid": 74604,
+   "node": "24.22.0",
+   "electron": "44.9.1",
+   "argv0": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Helper.app/Contents/MacOS/Electron Helper"
+  },
+  "2": {
+   "type": "ready",
+   "pid": 74605,
+   "node": "24.22.0",
+   "electron": "44.9.1",
+   "argv0": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Helper.app/Contents/MacOS/Electron Helper"
+  }
+ }
+}

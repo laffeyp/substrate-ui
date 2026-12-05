@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 661
-status: pending
+status: closed
 phase: connection refactor stage 2a
 pass_kind: observation
 plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-05-sprint-plan-r2.md
@@ -22,7 +22,7 @@ In `process/planning/2026-12-04-connection-architecture-refactor/prototype/`, ou
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r3.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r4.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r4.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r5.md`.
 - 660 r2's bridge mappings; `server.py` `_session_events` and `:7181`; `harness/golden_master.ts`.
 
 ## signal contract

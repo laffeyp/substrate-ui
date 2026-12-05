@@ -22,7 +22,7 @@ Record the order and payloads of `STREAM_*` and the editor signals for a scripte
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries and tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r3.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r4.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r4.md` and `SEQUENCE-2026-12-05-connection-architecture-refactor-r5.md`.
 - `web/vm/signals/versions/current.json`; the window trace writer in `electron/main.ts` (`:329–352`).
 
 ## signal contract

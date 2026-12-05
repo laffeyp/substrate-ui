@@ -31,7 +31,7 @@ Round 1's steps, bounds and property stay. Verifiable property: today the gate e
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r3.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r4.md`.
 - `process/sprints/sprint-664-four-windows-load-gate.md`, `process/sprints/sprint-657-connection-budget-gate-r2.md`.
 - `harness/shakeout/four_windows_load.ts` (from round 1) and `harness/shakeout/lib/`.
 - `electron/main.ts` (`createWindow` `:714-887`, the reload and `loadURL` calls at `:788-791`, `:826`); `web/reveal.ts`.

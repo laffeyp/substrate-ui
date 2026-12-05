@@ -30,7 +30,7 @@ Both run in the loaded shape of round 1 (five other streaming panes, an editor o
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r4.md`.
+- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole) and `SEQUENCE-2026-12-05-connection-architecture-refactor-r5.md`.
 - `process/sprints/sprint-663-language-load-gate.md`.
 - `harness/shakeout/language_load.ts` (from round 1) and `harness/shakeout/lib/`.
 - `web/vm/session_controller.ts` (`refreshLanguage`, `loadLanguage`, the `Returned` and `Park` case, the `/language` slash command); `web/app/MetaView.tsx` (`pickLens`); `web/app/LanguageLens.tsx`.

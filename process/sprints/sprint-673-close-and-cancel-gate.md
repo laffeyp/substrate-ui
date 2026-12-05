@@ -32,7 +32,7 @@ Verifiable property: today the gate exits 1 on part 1, naming the request, its a
 
 - `../sdd-kit-3/AGENTS.md`, read in full first.
 - `WORKING_AGREEMENT.md`; `BLACKBOARD.md` decision entries from 2026-12-04 and its tail.
-- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole), `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r3.md` ("The client seam", "Two kinds of host process"), `SEQUENCE-2026-12-05-connection-architecture-refactor-r4.md` (stage 4).
+- `process/planning/2026-12-04-connection-architecture-refactor/INVENTORY-2026-12-05-window-connections.md` (whole), `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r4.md` ("The client seam", "Two kinds of host process"), `SEQUENCE-2026-12-05-connection-architecture-refactor-r5.md` (stage 4).
 - `web/vm/client.ts`, `web/vm/daemon.ts`, `web/vm/pane_registry.ts` (`close`), `web/app/App.tsx` (the pane close path, `:385-395`).
 - `harness/shakeout/language_load.ts` (once 663 is built), `connection_budget.ts`, `harness/shakeout/lib/`.
 

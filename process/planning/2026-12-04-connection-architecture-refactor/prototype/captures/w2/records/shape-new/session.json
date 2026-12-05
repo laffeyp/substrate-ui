@@ -1,0 +1,21 @@
+{
+  "bundle": null,
+  "composite_of": null,
+  "created_at": 1796460517.1442702,
+  "driver": "deterministic",
+  "driver_params": null,
+  "handoff": null,
+  "language": true,
+  "length": null,
+  "name": "shape-new",
+  "per_turn": "",
+  "record_root": "$HOME/sessions/s_27b78a06cd494a2ab790ab43/record",
+  "role": "default",
+  "seed": "",
+  "session_id": "s_27b78a06cd494a2ab790ab43",
+  "status": "running",
+  "tone": null,
+  "tools": null,
+  "workspace": "$HOME/sessions/s_27b78a06cd494a2ab790ab43/workspace",
+  "workspace_shape": "flat"
+}
