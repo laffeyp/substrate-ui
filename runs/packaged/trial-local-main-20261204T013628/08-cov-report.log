@@ -1,0 +1,19 @@
+Name                                                                                                                                   Stmts   Miss Branch BrPart  Cover
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/demo_topologies.py               26      2      0      0    92%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/gen_demo_records.py              92     14     26      7    81%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/scripts/add_spdx_headers.py      74     74     36      0     0%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/scripts/check_complexity.py      82      1     32      1    98%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/scripts/check_dead_code.py       91      1     40      1    98%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/scripts/gen_kinds.py             96     12     30      2    84%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/scripts/gen_signals.py           87     11     28      1    84%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/scripts/make_icon.py             35     35      6      0     0%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/scripts/read_trace.py           204     13     82      9    92%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/server.py                      3642    975   1282    181    73%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/session_errors.py                 7      0      0      0   100%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/signals_gen.py                  651      0      0      0   100%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/substrate_boundary.py            38      0      0      0   100%
+/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/analysis-tooling/substrate-ui/vulture_whitelist.py             13     13      0      0     0%
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+TOTAL                                                                                                                                   5138   1151   1562    202    76%
+exit=0

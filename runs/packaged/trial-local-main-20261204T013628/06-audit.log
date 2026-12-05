@@ -1,0 +1,22 @@
+[36mNPM audit report summary:[0m
+{
+  "vulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 23,
+    "high": 1,
+    "critical": 0,
+    "total": 24
+  },
+  "dependencies": {
+    "prod": 60,
+    "dev": 904,
+    "optional": 123,
+    "peer": 13,
+    "peerOptional": 0,
+    "total": 963
+  }
+}
+[33mFound vulnerable allowlisted advisories: GHSA-25mm-r35j-6hgm, GHSA-3wwj-8j6r-q339, GHSA-4pf9-5fpx-xmr6, GHSA-6wwr-g865-f46r, GHSA-72fp-85cc-g945, GHSA-7c32-79xj-j3jp, GHSA-98v3-7xjr-fg83, GHSA-9hmx-4f52-v64x, GHSA-ffhw-4r4q-5cwv, GHSA-gvrf-jx37-rjv5, GHSA-hqgx-p3r3-2cfg, GHSA-jmj2-9c5q-vw73, GHSA-mhqm-9wj8-w7r4, GHSA-mpg7-vg3p-wc3m, GHSA-qv2w-fc3h-pm27, GHSA-rgjp-p5j7-w36x, GHSA-wpwg-r92p-fjjh, GHSA-xm6h-2993-3ch9.[0m
+[32mPassed npm security audit.[0m
+exit=0

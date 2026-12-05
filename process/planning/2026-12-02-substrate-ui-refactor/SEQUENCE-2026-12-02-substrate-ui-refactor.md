@@ -1,6 +1,6 @@
 # substrate-ui refactor sequence and its effect on substrate
 
-2026-12-02. The order of work that turns the code described in `RESEARCH-2026-12-02-substrate-ui-design-review.md` into the standard implementation that review ends with. The review holds the patterns, techniques and target forms. This document holds the order, the reason for it, what each stage does to substrate, and what each stage does to the gates and tests. It merges the five stages of `../2026-11-30-connection-architecture/DESIGN-2026-12-02-app-architecture-r3.md` § 5 with the findings of the review. The exact plan for a stage is written when that stage starts, from the code, by the method in `RESEARCH-2026-12-02-refactor-breakdown-workflow.md`.
+2026-12-02. The order of work that turns the code described in `RESEARCH-2026-12-02-substrate-ui-design-review.md` into the standard implementation that review ends with. The review holds the patterns, techniques and target forms. This document holds the order, the reason for it, what each stage does to substrate, and what each stage does to the gates and tests. It merges the five stages of `../2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-r3.md` § 5 with the findings of the review. The exact plan for a stage is written when that stage starts, from the code, by the method in `RESEARCH-2026-12-02-refactor-breakdown-workflow.md`.
 
 ## Running the refactor alongside other work
 
@@ -133,7 +133,7 @@ Added from the review:
 
 **Reason.** The connection design's stage 2: the last read that costs minutes after stage 2. Needs nothing from later stages.
 
-**Work.** As `DESIGN-2026-12-02-language-architecture.md` § 5:
+**Work.** As `../2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-language-stage.md` § 5:
 
 1. A vocabulary proposal adds `LanguageProfile.window` and the relation `window_lsm` keys.
 2. The producer writes them.

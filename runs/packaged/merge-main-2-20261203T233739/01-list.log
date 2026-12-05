@@ -1,0 +1,37 @@
+typecheck................................................................Passed
+signals..................................................................Passed
+status-literals..........................................................Passed
+eslint...................................................................Passed
+eslint-directive-reasons.................................................Passed
+import-cycles............................................................Passed
+ruff-check...............................................................Passed
+ruff-format..............................................................Failed
+- hook id: ruff-format
+- exit code: 1
+
+7 files already formatted
+6 files already formatted
+7 files already formatted
+7 files already formatted
+6 files already formatted
+Would reformat: server.py
+1 file would be reformatted, 6 files already formatted
+7 files already formatted
+7 files already formatted
+7 files already formatted
+5 files already formatted
+7 files already formatted
+6 files already formatted
+6 files already formatted
+7 files already formatted
+7 files already formatted
+6 files already formatted
+7 files already formatted
+6 files already formatted
+
+gen-kinds................................................................Passed
+complexity-python........................................................Passed
+dead-code................................................................Passed
+shellcheck...............................................................Passed
+Detect hardcoded secrets.................................................Passed
+exit=1
