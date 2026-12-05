@@ -16,6 +16,7 @@ import { quickMatches, type QuickMatch } from "../derive/quick_open";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorFileOpenedHow, Signal } from "../../vm/signals.gen";
 import { find, openFile } from "./Centre";
+import { daemonFetch } from "../../vm/daemon";
 
 const BOX = "#26292e";
 const SELECT = "#2e3138";
@@ -52,8 +53,8 @@ export function QuickOpen({ sessionId, paneId }: { sessionId: string; paneId: nu
     if (!st.quickOpen) return;
     setOn(true); setQuery(""); setAt(0);
     emitSignal(Signal.EDITOR_QUICK_OPENED, {}, { pane_id: paneId });
-    fetch(`/api/session/${sid}/files/list`).then((r) => (r.ok ? (r.json() as Promise<{ files: string[] }>) : { files: [] })).catch(() => ({ files: [] })).then((d) => setFiles(d.files));
-    fetch(`/api/session/${sid}/diff`).then((r) => (r.ok ? (r.json() as Promise<{ files: { path: string; status: string }[] }>) : { files: [] })).catch(() => ({ files: [] }))
+    daemonFetch(`/api/session/${sid}/files/list`).then((r) => (r.ok ? (r.json() as Promise<{ files: string[] }>) : { files: [] })).catch(() => ({ files: [] })).then((d) => setFiles(d.files));
+    daemonFetch(`/api/session/${sid}/diff`).then((r) => (r.ok ? (r.json() as Promise<{ files: { path: string; status: string }[] }>) : { files: [] })).catch(() => ({ files: [] }))
       .then((d) => setChanged(new Set(d.files.filter((f) => f.status !== "D").map((f) => f.path))));
   }, [st.quickOpen]);
   React.useEffect(() => { if (on) box.current?.focus(); }, [on]);

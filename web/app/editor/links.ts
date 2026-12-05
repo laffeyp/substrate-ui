@@ -11,6 +11,7 @@ import { EditorFileOpenedHow, EditorLinkFollowedKind, EditorLinkFollowedView, Si
 import { headingLine, linkKind, resolveLink } from "../derive/md_links";
 import { editorFor } from "../state/editor";
 import { openFile } from "./Centre";
+import { daemonFetch } from "../../vm/daemon";
 
 export interface FollowFrom {
   paneId: number;
@@ -52,7 +53,7 @@ export async function followLink(target: string, from: FollowFrom): Promise<void
   }
   const to = resolveLink(from.file, target);
   if (!to) { done(from, EditorLinkFollowedKind.FILE, false); return; }
-  const r = await fetch(`/api/session/${encodeURIComponent(from.sessionId)}/file?path=${encodeURIComponent(to.path)}`).catch(() => null);
+  const r = await daemonFetch(`/api/session/${encodeURIComponent(from.sessionId)}/file?path=${encodeURIComponent(to.path)}`).catch(() => null);
   const facts = r?.ok ? ((await r.json().catch(() => null)) as { text?: string | null } | null) : null;
   if (!facts) { done(from, EditorLinkFollowedKind.FILE, false); return; }
   const line = to.anchor && typeof facts.text === "string" ? headingLine(facts.text, to.anchor) : null;

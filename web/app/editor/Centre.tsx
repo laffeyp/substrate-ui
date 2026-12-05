@@ -41,6 +41,7 @@ import { addFrom, addItem, carriesChip, dragChip, fileChip } from "./chips";
 import { openMenu, type MenuItem } from "../state/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";
+import { daemonFetch } from "../../vm/daemon";
 
 const SUNK = "#1a1c20";
 const ACCENT = "#82a5c8";
@@ -591,7 +592,7 @@ export async function writeBuffer(sessionId: string, rel: string, text: string):
   putBuffer(sessionId, rel, text);
   const end = ENDS.get(k) ?? "\n";
   wrote(k);
-  const r = await fetch(`/api/session/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(rel)}`, {
+  const r = await daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(rel)}`, {
     method: "PUT", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: end === "\n" ? text : text.replace(/\n/g, end), view: "editor", base_sha256: SHAS.get(k), encoding: codecOf(k) }),
   }).catch(() => null);
@@ -630,7 +631,7 @@ export async function saveForSend(sessionId: string, paneId: number | null): Pro
   for (const [rel, text] of pending) {
     const k = bufferKey(sessionId, rel), end = ENDS.get(k) ?? "\n";
     wrote(k);
-    const r = await fetch(`/api/session/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(rel)}`, {
+    const r = await daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(rel)}`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: end === "\n" ? text : text.replace(/\n/g, end), view: SEND_VIEW, base_sha256: SHAS.get(k), encoding: codecOf(k) }),
     }).catch(() => null);
@@ -857,8 +858,8 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     // the text is placed when the file read lands, with the file's last known comparison; its comparison applies when
     // it lands (`applyDiff` below), so a slow comparison delays only the marks, never the text.
     const asked = performance.now();
-    const fileRead = fetch(`/api/session/${sid}/file?path=${q}&as=latin-1`).then((r) => r.json() as Promise<FileFacts>);
-    const diffRead = fetch(`/api/session/${sid}/diff?path=${q}`).then((r) => (r.ok ? (r.json() as Promise<{ hunks: Hunk[]; base: string }>) : NO_DIFF));
+    const fileRead = daemonFetch(`/api/session/${sid}/file?path=${q}&as=latin-1`).then((r) => r.json() as Promise<FileFacts>);
+    const diffRead = daemonFetch(`/api/session/${sid}/diff?path=${q}`).then((r) => (r.ok ? (r.json() as Promise<{ hunks: Hunk[]; base: string }>) : NO_DIFF));
     const stale = () => !live || (WRITES.get(key(rel)) ?? 0) !== writesAtRead;
     // A tab already read: its kept state is placed now, with no read first.
     const ready = shown.current !== rel ? SHOWN.get(key(rel)) : undefined;
@@ -990,7 +991,7 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     const end = ENDS.get(key(rel)) ?? "\n";
     const body = { text: end === "\n" ? sent : sent.replace(/\n/g, end), view: step ? HISTORY_VIEW : "editor", encoding: codecOf(key(rel)), ...(overwrite ? {} : { base_sha256: SHAS.get(key(rel)) }) };
     wrote(key(rel));
-    const r = await fetch(`/api/session/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(rel)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).finally(() => wrote(key(rel)));
+    const r = await daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(rel)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).finally(() => wrote(key(rel)));
     if (r.ok) {
       const out = (await r.json()) as { sha256: string };
       DISK.set(key(rel), sent);

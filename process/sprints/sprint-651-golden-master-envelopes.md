@@ -16,7 +16,7 @@ Capture, through today's `EventSource` path, the sequence of (seq, kind, payload
 
 ## prerequisites
 
-- 641, 642.
+- 642.
 
 ## context_files
 

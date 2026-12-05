@@ -13,6 +13,7 @@
 
 import * as React from "react";
 import { editor } from "../state/editor";
+import { daemonFetch } from "../../vm/daemon";
 
 const ROW_HEIGHT = 20;
 const PAGE = 1000;
@@ -80,7 +81,7 @@ export function LinesView({ sessionId, path }: { sessionId: string; path: string
       if (pages.current.has(p) || asked.current.has(p)) continue;
       asked.current.add(p);
       const q = `path=${encodeURIComponent(path)}&from=${p * PAGE}&count=${PAGE}`;
-      fetch(`/api/session/${encodeURIComponent(sessionId)}/lines?${q}`)
+      daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/lines?${q}`)
         .then((r) => (r.ok ? (r.json() as Promise<Page>) : null))
         .then((out) => {
           asked.current.delete(p);
@@ -173,7 +174,7 @@ function LineReader({ sessionId, path, n, line, codec, onClose }: { sessionId: s
     if (got.busy || got.more <= 0 || last < readRows) return;
     got.busy = true;
     const length = Math.min(got.more, REST_PIECE);
-    fetch(`/api/session/${encodeURIComponent(sessionId)}/bytes?path=${encodeURIComponent(path)}&offset=${got.rest}&length=${length}`)
+    daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/bytes?path=${encodeURIComponent(path)}&offset=${got.rest}&length=${length}`)
       .then((r) => (r.ok ? (r.json() as Promise<{ data: string; length: number }>) : null))
       .then((out) => {
         got.busy = false;

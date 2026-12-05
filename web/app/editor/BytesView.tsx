@@ -21,6 +21,7 @@ const editor = shownEditor;
 import { BYTES_FORMS, bytesRow, digitColumn, DIGITS, isDigitForm, ROW_BYTES, rowCount, typeDigit, type BytesForm } from "../derive/bytes";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorBytesViewedForm, EditorBytesViewedHow, Signal } from "../../vm/signals.gen";
+import { daemonFetch } from "../../vm/daemon";
 
 const ROW_HEIGHT = 20;
 const CHUNK = 64 * 1024;
@@ -120,7 +121,7 @@ export function BytesView({ sessionId, path, size: diskSize, paneId, buffer, hid
       if (chunks.current.has(c) || asked.current.has(c) || c * CHUNK >= Math.max(size, 1)) continue;
       asked.current.add(c);
       const q = `path=${encodeURIComponent(path)}&offset=${c * CHUNK}&length=${CHUNK}`;
-      fetch(`/api/session/${encodeURIComponent(sessionId)}/bytes?${q}`)
+      daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/bytes?${q}`)
         .then((r) => (r.ok ? (r.json() as Promise<{ data: string }>) : null))
         .then((out) => {
           asked.current.delete(c);

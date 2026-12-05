@@ -32,6 +32,7 @@ import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { ContextMenuOpenedSource, EditorChipAddedHow, EditorTreeFoundMode, Signal } from "../../vm/signals.gen";
 import { addFrom, addItem, dragChip, fileChip, folderChip } from "./chips";
 import { openMenu } from "../state/context_menu";
+import { daemonEvents, daemonFetch } from "../../vm/daemon";
 
 interface Entry { name: string; kind: "dir" | "file" | "link"; size: number; modified: number }
 type Listing = { entries: Entry[] } | { error: string };
@@ -63,14 +64,14 @@ export function FileTree({ sessionId, paneId }: { sessionId: string; paneId: num
   const read = React.useCallback((rel: string, again = false) => {
     if (asked.current.has(rel) && !again) return;
     asked.current.add(rel);
-    fetch(`/api/session/${encodeURIComponent(sessionId)}/files?dir=${encodeURIComponent(rel)}`)
+    daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/files?dir=${encodeURIComponent(rel)}`)
       .then(async (r) => (r.ok ? ((await r.json()) as { entries: Entry[] }) : { error: `${r.status} ${(await r.json().catch(() => ({ error: "" })) as { error?: string }).error ?? ""}`.trim() }))
       .catch((err: unknown) => ({ error: String(err) }))
       .then((listing) => setListings((was) => ({ ...was, [rel]: listing })));
   }, [sessionId]);
 
   const readDiff = React.useCallback(() => {
-    fetch(`/api/session/${encodeURIComponent(sessionId)}/diff`)
+    daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/diff`)
       .then((r) => (r.ok ? (r.json() as Promise<{ files: { path: string; status: string }[]; repos?: string[] }>) : { files: [], repos: [] }))
       .catch(() => ({ files: [], repos: [] as string[] }))
       .then((d) => {
@@ -88,7 +89,7 @@ export function FileTree({ sessionId, paneId }: { sessionId: string; paneId: num
 
   // The watch stream: a change on disk re-reads the diff and every folder already read.
   React.useEffect(() => {
-    const es = new EventSource(`/api/session/${encodeURIComponent(sessionId)}/files/watch`);
+    const es = daemonEvents(`/api/session/${encodeURIComponent(sessionId)}/files/watch`);
     es.onmessage = () => {
       for (const rel of Array.from(asked.current)) read(rel, true);
       readDiff();
@@ -109,7 +110,7 @@ export function FileTree({ sessionId, paneId }: { sessionId: string; paneId: num
     if (!find.on || !find.query) { setFound(null); setAt(-1); return; }
     let live = true;
     const t = window.setTimeout(() => {
-      fetch(`/api/session/${encodeURIComponent(sessionId)}/files/find?q=${encodeURIComponent(find.query)}&fuzzy=${find.fuzzy ? "1" : "0"}`)
+      daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/files/find?q=${encodeURIComponent(find.query)}&fuzzy=${find.fuzzy ? "1" : "0"}`)
         .then((r) => (r.ok ? (r.json() as Promise<Found>) : null)).catch(() => null)
         .then((out) => { if (live && out) { setFound(out); setAt(-1); } });
     }, FIND_SETTLE_MS);

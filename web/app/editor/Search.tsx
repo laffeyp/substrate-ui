@@ -29,6 +29,7 @@ import { addItem, dragChip, fileChip, folderChip, lineChip } from "./chips";
 import { openMenu } from "../state/context_menu";
 import { find, onBufferEdit, openFile, putBuffer, unsavedBuffers, writeBuffer } from "./Centre";
 import { foldColumn } from "./EditorView";
+import { daemonEvents, daemonFetch } from "../../vm/daemon";
 
 const CARD = "#212327";
 const SELECT = "#2e3138";
@@ -79,7 +80,7 @@ export function SearchTab({ sessionId, paneId }: { sessionId: string; paneId: nu
     const n = ++asked.current;
     if (!now.query) { setResult(null); setError(null); setAt(-1); return; }
     const body = { q: now.query, regex: now.regexp, case: now.caseSensitive, word: now.word, include: now.include, exclude: now.exclude, buffers: unsavedBuffers(sessionId) };
-    const r = await fetch(`/api/session/${sid}/search`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const r = await daemonFetch(`/api/session/${sid}/search`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     if (n !== asked.current || !r) return;
     if (!r.ok) { setResult(null); setAt(-1); setError(((await r.json().catch(() => ({}))) as { error?: string }).error || `search refused (${r.status})`); return; }
     const out = (await r.json()) as SearchResult;
@@ -104,7 +105,7 @@ export function SearchTab({ sessionId, paneId }: { sessionId: string; paneId: nu
   // appears without retyping.
   React.useEffect(() => {
     let t: number | undefined;
-    const es = new EventSource(`/api/session/${sid}/files/watch`);
+    const es = daemonEvents(`/api/session/${sid}/files/watch`);
     es.onmessage = () => { if (!editor.getSnapshot().search.query) return; window.clearTimeout(t); t = window.setTimeout(() => void run(), SETTLE_MS); };
     return () => { es.close(); window.clearTimeout(t); };
   }, [sid, run]);
@@ -141,7 +142,7 @@ export function SearchTab({ sessionId, paneId }: { sessionId: string; paneId: nu
     setBusy(true);
     const scope = target?.index !== undefined ? EditorSearchReplacedScope.ONE : target ? EditorSearchReplacedScope.FILE : EditorSearchReplacedScope.ALL;
     const body = { q: now.query, regex: now.regexp, case: now.caseSensitive, word: now.word, include: now.include, exclude: now.exclude, replace: now.replace, buffers: unsavedBuffers(sessionId), ...target };
-    const r = await fetch(`/api/session/${sid}/search/replace`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const r = await daemonFetch(`/api/session/${sid}/search/replace`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const planned = r?.ok ? ((await r.json()) as { files: { path: string; text: string; before: string; sha256: string; replaced: number; buffer: boolean }[] }).files : [];
     let files = 0, count = 0, refused = 0, buffers = 0;
     const undo: Done = { files: [], count: 0 };
@@ -151,7 +152,7 @@ export function SearchTab({ sessionId, paneId }: { sessionId: string; paneId: nu
         if (status >= 200 && status < 300) { files++; buffers++; count += f.replaced; undo.files.push({ path: f.path, before: f.before, buffer: true, sha: null }); } else if (status === 409) refused++;
         continue;
       }
-      const wrote = await fetch(`/api/session/${sid}/file?path=${encodeURIComponent(f.path)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: f.text, view: "editor", base_sha256: f.sha256 }) }).catch(() => null);
+      const wrote = await daemonFetch(`/api/session/${sid}/file?path=${encodeURIComponent(f.path)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: f.text, view: "editor", base_sha256: f.sha256 }) }).catch(() => null);
       if (wrote?.ok) { files++; count += f.replaced; undo.files.push({ path: f.path, before: f.before, buffer: false, sha: ((await wrote.json()) as { sha256: string }).sha256 }); } else if (wrote?.status === 409) refused++;
     }
     undo.count = count;
@@ -167,7 +168,7 @@ export function SearchTab({ sessionId, paneId }: { sessionId: string; paneId: nu
     let files = 0, refused = 0;
     for (const f of done.files) {
       if (f.buffer && putBuffer(sessionId, f.path, f.before)) { files++; continue; }
-      const wrote = await fetch(`/api/session/${sid}/file?path=${encodeURIComponent(f.path)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: f.before, view: "editor", ...(f.sha ? { base_sha256: f.sha } : {}) }) }).catch(() => null);
+      const wrote = await daemonFetch(`/api/session/${sid}/file?path=${encodeURIComponent(f.path)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: f.before, view: "editor", ...(f.sha ? { base_sha256: f.sha } : {}) }) }).catch(() => null);
       if (wrote?.ok) files++; else if (wrote?.status === 409) refused++;
     }
     setDone(null);

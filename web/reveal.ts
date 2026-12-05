@@ -16,6 +16,7 @@ import { openSession } from "./app/state/records";
 import { App } from "./app/App";
 import { emit as emitSignal, VOCAB_VERSION } from "./vm/instrumentation/sdd";
 import { PaneOpenedCause, RecordOpenedHow, Signal, WindowFaultedSource } from "./vm/signals.gen";
+import { daemonFetch } from "./vm/daemon";
 
 /** The class of what was thrown: an Error's name, or non-error (a thrown string, a rejection with no Error). */
 function errorClass(err: unknown): string {
@@ -121,7 +122,7 @@ function boot(): void {
       const session = url.match(/^substrate:\/\/session\/(.+)$/);
       if (session) {
         const id = decodeURIComponent(session[1]);
-        fetch(`/api/session/${encodeURIComponent(id)}`)
+        daemonFetch(`/api/session/${encodeURIComponent(id)}`)
           .then((r) => (r.ok ? r.json() : null))
           .then((m: { name?: string | null; driver?: string | null; workspace?: string | null; workspace_shape?: string | null; created_at?: number } | null) => {
             if (!m) return;

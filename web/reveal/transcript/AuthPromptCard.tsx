@@ -20,6 +20,7 @@ import * as React from "react";
 import { AnsiTerminal, keyToBytes, type Sgr } from "./ansi";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { CliLoginFinishedOutcome, Signal } from "../../vm/signals.gen";
+import { daemonEvents, daemonFetch } from "../../vm/daemon";
 
 /** `paneId` is the pane whose transcript holds the card (CLI_LOGIN_FINISHED, sprint 370). */
 interface Props { cli: string; paneId?: number }
@@ -100,14 +101,14 @@ const AuthPromptCardInner: React.FC<Props> = ({ cli, paneId }) => {
     decoderRef.current = new TextDecoder("utf-8", { fatal: false });
     setState({ sid: null, exited: false, exitCode: null, postAuth: null, startError: null, version: 0 });
     try {
-      const res = await fetch(`/api/cli/${encodeURIComponent(cli)}/pty/start`, { method: "POST" });
+      const res = await daemonFetch(`/api/cli/${encodeURIComponent(cli)}/pty/start`, { method: "POST" });
       if (!res.ok) { setState((s) => ({ ...s, startError: `pty start failed: ${res.status}` })); finish(CliLoginFinishedOutcome.FAILED); return; }
       const body = (await res.json()) as { sid?: string };
       const sid = body.sid;
       if (!sid) { setState((s) => ({ ...s, startError: "no sid in response" })); finish(CliLoginFinishedOutcome.FAILED); return; }
       sidRef.current = sid;
       setState((s) => ({ ...s, sid }));
-      const es = new EventSource(`/api/cli/${encodeURIComponent(cli)}/pty/stream/${sid}`);
+      const es = daemonEvents(`/api/cli/${encodeURIComponent(cli)}/pty/stream/${sid}`);
       esRef.current = es;
       es.onmessage = (ev) => {
         const bytes = b64ToBytes(ev.data);
@@ -126,7 +127,7 @@ const AuthPromptCardInner: React.FC<Props> = ({ cli, paneId }) => {
           setState((s) => ({ ...s, exited: true, exitCode: parsed.exit_code ?? null, version: s.version + 1 }));
         } catch { setState((s) => ({ ...s, exited: true, exitCode: null })); }
         es.close();
-        void fetch(`/api/cli/${encodeURIComponent(cli)}/status`)
+        void daemonFetch(`/api/cli/${encodeURIComponent(cli)}/status`)
           .then((r) => r.json())
           .then((raw) => {
             setState((s) => ({ ...s, postAuth: raw as { authed: boolean | null; raw: string } }));
@@ -150,7 +151,7 @@ const AuthPromptCardInner: React.FC<Props> = ({ cli, paneId }) => {
       if (sid) {
         // Best-effort kill of the server-side pty on unmount (driver
         // switch, transcript sweep, or full close). Fire-and-forget.
-        void fetch(`/api/cli/${encodeURIComponent(cli)}/pty/close/${sid}`, { method: "POST" })
+        void daemonFetch(`/api/cli/${encodeURIComponent(cli)}/pty/close/${sid}`, { method: "POST" })
           .catch(() => undefined);
       }
     };
@@ -167,7 +168,7 @@ const AuthPromptCardInner: React.FC<Props> = ({ cli, paneId }) => {
     if (bytes === null) return;
     ev.preventDefault();
     ev.stopPropagation();
-    void fetch(`/api/cli/${encodeURIComponent(cli)}/pty/stdin/${state.sid}`, {
+    void daemonFetch(`/api/cli/${encodeURIComponent(cli)}/pty/stdin/${state.sid}`, {
       method: "POST", body: bytes,
     }).catch(() => undefined);
   }, [cli, state.sid, state.exited]);
@@ -175,7 +176,7 @@ const AuthPromptCardInner: React.FC<Props> = ({ cli, paneId }) => {
   const cancel = React.useCallback(async () => {
     if (!state.sid) return;
     finish(CliLoginFinishedOutcome.DISMISSED);
-    await fetch(`/api/cli/${encodeURIComponent(cli)}/pty/close/${state.sid}`, { method: "POST" })
+    await daemonFetch(`/api/cli/${encodeURIComponent(cli)}/pty/close/${state.sid}`, { method: "POST" })
       .catch(() => undefined);
   }, [cli, state.sid, finish]);
 

@@ -84,6 +84,19 @@ export default [
     },
   },
   {
+    // Connection refactor stage 0: the window reaches the daemon through one door. `fetch` and
+    // `EventSource` are allowed only in web/vm/client.ts (SubstrateClient) and web/vm/daemon.ts.
+    files: webFiles,
+    ignores: ["web/vm/client.ts", "web/vm/daemon.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "fetch", message: "Reach the daemon through web/vm/daemon.ts (daemonFetch) or SubstrateClient." },
+        { name: "EventSource", message: "Open daemon streams through web/vm/daemon.ts (daemonEvents) or SubstrateClient." },
+      ],
+    },
+  },
+  {
     // harness/fixtures/ holds test inputs the gates read as given, not source (sprint 612).
     // harness/shakeout/.scratch/ holds the files the gates write while they run (the editor gates write .ts
     // files there); git ignores it, and a lint run during a gate run must not read them.
