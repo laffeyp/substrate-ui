@@ -40,7 +40,8 @@
     "test": "npm run test:py && npm run test:unit && npx tsx harness/vm_smoke.ts && SHAKEOUT_RUNS=1 npm run shakeout && npm run gates:electron",
     "golden-master": "npx tsx harness/golden_master.ts --compare",
     "gate:window-trace": "npx tsx harness/shakeout/window_trace_characterization.ts",
-    "gate:health-nav": "npx tsx harness/shakeout/health_nav_characterization.ts"
+    "gate:health-nav": "npx tsx harness/shakeout/health_nav_characterization.ts",
+    "gate:language-load": "npx tsx harness/shakeout/language_load.ts"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.1",
