@@ -51,10 +51,11 @@
 // reads no record) and the lens must draw its off state. With the switch on, the gate ends by turning the switch off from the
 // lens header, as a person does, and checks the route and the lens again.
 //
-// Today (sprint 701): LANGUAGE_LOAD_SWITCH=off exits 0. LANGUAGE_LOAD_SWITCH=on (the default) prints the /language requests the large pane held
-// (four of five held 25 s) and exits 2: nothing waits behind them, because a held request has its own agent in the window host (sprint 675), and
-// the one step it misses is the lens header, which stays on after the switch flips (see `toggleOffFromLens`). At stage 7 both exit 0 and the gate joins
-// gates:electron. It is not in gates:electron now. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// Today (sprint 703's run): LANGUAGE_LOAD_SWITCH=off and =on both exit 0. With the switch on the gate prints the /language requests the large pane held
+// and nothing waits behind them, because a held request has its own agent in the window host (sprint 675). The lens header follows the switch
+// (sprint 703: `LanguageLens.tsx` reads `languageEnabled` through `useLanguageEnabled`, so a flip redraws the header with no envelope); before
+// sprint 703 the header stayed "language on" after the switch flipped and that step was the one it missed (exit 2). It is not in gates:electron
+// now; at stage 7 it joins, with the window sending no `/language` after frames. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -373,18 +374,17 @@ async function toggleOffFromLens(win: Page, origin: string, session: string): Pr
     await lens.getByText("language on", { exact: true }).first().click();
     await until("the pane's switch reads off", READ_BOUND, () => switchEnabled(win), (enabled) => enabled === false);
   });
-  // The header is drawn from the pane's switch, but the lens re-renders only when the stream store changes (App.tsx `publish`; the store
-  // notifies when envelopes, topology or language change by Object.is, web/app/store.ts), and a flip of the switch changes none of them.
-  // What changed it in the runs that passed was an answer to a /language request the controller sent just before the flip (`/language open`
-  // sends one, debounced 200 ms, so it lands about when the 170 ms PATCH does; with a computation in flight it lands when that ends, 25 s
-  // later, and the step missed its 5 s: it passed in 1 of 4 runs of sprint 675). The step now clicks with no /language request outstanding
-  // or about to be sent (`languageQuiet`), so no answer can redraw the header and what a person sees is what is read.
+  // The header follows the switch (sprint 703: `LanguageLens.tsx` reads `languageEnabled` through `useLanguageEnabled`, a `useSyncExternalStore` over
+  // the controller's `subscribe`), so a flip redraws it with no envelope, topology or language change. Before sprint 703 the lens re-rendered only when the
+  // stream store changed (App.tsx `publish`), so what redrew the header in a passing run was an answer to a /language request sent just before the flip.
+  // The step still clicks with no /language request outstanding or about to be sent (`languageQuiet`), so no answer can redraw the header and what a person
+  // sees is what is read.
   await steps.step("the switch turned off from the lens header: the lens draws its off state", READ_BOUND, async () => {
     try {
       await lensDrawsOff(win);
     } catch (err) {
       const now = await switchEnabled(win);
-      throw new Error(`${(err as Error).message.split("; last read")[0]}; the pane's switch is ${now === false ? "off" : "not off"} and the header is still on: the lens did not re-render when the switch flipped (nothing in the stream store changed)`);
+      throw new Error(`${(err as Error).message.split("; last read")[0]}; the pane's switch is ${now === false ? "off" : "not off"} and the header is still on: the lens did not re-render when the switch flipped`);
     }
   });
   await steps.step("the switch turned off from the lens header: the route answers the empty view in under 100 ms", EMPTY_MS, () => expectEmpty(origin, session, "after the lens toggle"));

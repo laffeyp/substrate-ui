@@ -12,21 +12,27 @@
 // interrupt from it would have come before). Typed text selected and ⌘C puts it on the clipboard and
 // sends no interrupt. Split; pane 2 opens a session; Ctrl+C in pane 2's empty prompt interrupts pane
 // 2's session.
+// An interrupt is read where the window host sends it, at the daemon's socket (lib/window_load.ts `watchDaemon` `waitFor`, sprint 704:
+// since cards 681 to 691 the window host makes the request, so the page's `request` event never fired).
 
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { watchDaemon, type RequestMatch } from "./lib/window_load";
 
 const sid = (win: Page, pane: number) => win.evaluate((id) => (window as any).__vm.get(id).snapshot().sessionId as string, pane);
 
+const INTERRUPT: RequestMatch = { method: "POST", path: /^\/api\/session\/[^/]+\/interrupt$/ };
+
 async function main(): Promise<void> {
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "copy_key");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   const seen: string[] = [];
-  const interrupts: string[] = [];
+  /** The sessions named by the interrupts the daemon's socket has seen, in the order sent. */
+  const interrupts = (): string[] => relay.seen(INTERRUPT).map((request) => decodeURIComponent(/^\/api\/session\/([^/?]+)\/interrupt/.exec(request.path)?.[1] ?? ""));
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
-    win.on("request", (req) => { const m = /\/api\/session\/([^/]+)\/interrupt/.exec(req.url()); if (m && req.method() === "POST") interrupts.push(decodeURIComponent(m[1])); });
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic");
     const bar1 = win.locator('[data-pane="1"] textarea[data-input-bar]');
@@ -38,14 +44,12 @@ async function main(): Promise<void> {
     await bar1.click();
     await win.keyboard.press("Meta+c");
     await win.keyboard.press("Control+c");
-    const until = (n: number) => new Promise<void>((resolve, reject) => {
-      const started = Date.now();
-      const poll = () => interrupts.length >= n ? resolve() : Date.now() - started > 10_000 ? reject(new Error(`waited for interrupt ${n}; ${interrupts.length} arrived`)) : setImmediate(poll);
-      poll();
-    });
+    const until = async (n: number): Promise<void> => {
+      await relay.waitFor(INTERRUPT, "sent", 10_000, { count: n }).catch(() => { throw new Error(`waited for interrupt ${n}; ${interrupts().length} arrived`); });
+    };
     await until(1);
     await settled(win);
-    if (interrupts.length !== 1 || interrupts[0] !== one) throw new Error(`⌘C then Ctrl+C in pane 1's empty prompt sent ${JSON.stringify(interrupts)}; expected one interrupt, for ${one}`);
+    if (interrupts().length !== 1 || interrupts()[0] !== one) throw new Error(`⌘C then Ctrl+C in pane 1's empty prompt sent ${JSON.stringify(interrupts())}; expected one interrupt, for ${one}`);
     seen.push("⌘C sent no interrupt; Ctrl+C one, for pane 1's session");
 
     await bar1.fill("copy me");
@@ -54,7 +58,7 @@ async function main(): Promise<void> {
     const clip = await app.evaluate(({ clipboard }) => clipboard.readText());
     await settled(win);
     if (clip !== "copy me") throw new Error(`⌘C on a selection put ${JSON.stringify(clip)} on the clipboard`);
-    if (interrupts.length !== 1) throw new Error(`⌘C on a selection sent an interrupt: ${JSON.stringify(interrupts)}`);
+    if (interrupts().length !== 1) throw new Error(`⌘C on a selection sent an interrupt: ${JSON.stringify(interrupts())}`);
     seen.push("⌘C on a selection copied it");
     await bar1.fill("");
 
@@ -67,7 +71,7 @@ async function main(): Promise<void> {
     await bar2.click();
     await win.keyboard.press("Control+c");
     await until(2);
-    if (interrupts[1] !== two) throw new Error(`Ctrl+C in pane 2's prompt interrupted ${interrupts[1]}; pane 2's session is ${two}, pane 1's ${one}`);
+    if (interrupts()[1] !== two) throw new Error(`Ctrl+C in pane 2's prompt interrupted ${interrupts()[1]}; pane 2's session is ${two}, pane 1's ${one}`);
     seen.push("Ctrl+C in pane 2 interrupted pane 2's session");
 
     console.log(`copy_key: ok — ${seen.join("; ")}`);
@@ -76,6 +80,7 @@ async function main(): Promise<void> {
     console.error(`copy_key: FAIL — ${(e as Error).message}; passed: ${seen.join("; ") || "none"}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup();
   }
   process.exit(code);

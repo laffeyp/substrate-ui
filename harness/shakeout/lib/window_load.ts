@@ -21,8 +21,16 @@
 // them) and the window link's port (`windowFetch` and `openWindowEvents` of web/vm/window_link.ts, whose only exit is
 // `port.postMessage` and whose only entry is the port's messages). Each lands in the same `Tracked` list, with its
 // sender (`page`, `pane N`, `window`), method, path, send time, first answer and settle time.
+//
+// How a gate stubs or waits for a request (sprint 704). Playwright's `win.route`, `waitForRequest` and `page.on("request")` act on the
+// page's network, which has carried none of the window's requests since cards 681 to 691: a route never fires and a wait never resolves.
+// The daemon relay (`watchDaemon`, sprint 697) sits where the requests now run, in front of the daemon's socket, so a gate does there what
+// it did on the page: `stub` answers a method and path with a given status and body, rewrites the daemon's answer, holds it, or passes
+// the request on; `waitFor` resolves when a matching request has been sent or answered. `GATE_PLANT_NO_STUB=<gate>` removes a gate's
+// stubs and waits, to show the gate fails on the step they serve.
 
 import { spawnSync } from "node:child_process";
+import { STATUS_CODES } from "node:http";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import * as net from "node:net";
 import { join } from "node:path";
@@ -785,7 +793,12 @@ export function smallWorkspace(tag: string): string {
   return root;
 }
 
-export interface Session { origin: string; post(path: string, body: unknown): Promise<Record<string, unknown>> }
+export interface Session {
+  origin: string;
+  post(path: string, body: unknown): Promise<Record<string, unknown>>;
+  /** A GET from this process, outside the window: the answer's JSON (sprint 704: a gate that read the daemon through the page's `fetch` reads it here). */
+  get(path: string): Promise<Record<string, unknown>>;
+}
 
 export function sessionApi(origin: string): Session {
   return {
@@ -793,6 +806,11 @@ export function sessionApi(origin: string): Session {
     async post(path, body) {
       const response = await fetch(origin + path, { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!response.ok) throw new Error(`POST ${path}: HTTP ${response.status} ${await response.text()}`);
+      return await response.json() as Record<string, unknown>;
+    },
+    async get(path) {
+      const response = await fetch(origin + path, { headers: { Origin: origin } });
+      if (!response.ok) throw new Error(`GET ${path}: HTTP ${response.status} ${await response.text()}`);
       return await response.json() as Record<string, unknown>;
     },
   };
@@ -949,7 +967,7 @@ export function plantHang(launch: Launch): HangPlant | null {
   };
 }
 
-// ── the daemon's side of every connection (sprint 697) ───────────────────────────────────────────
+// ── the daemon's side of every connection (sprint 697), and what a gate does there (sprint 704) ──
 
 /** One request as the daemon's socket saw it. The host's connections to the daemon are Node's, in another process, so the page's tracker
  *  and Chromium see none of them; this is the only observer of whether a cancelled request's connection was really cut. */
@@ -969,10 +987,66 @@ export interface RelayRequest {
   cutAt: number | null;
   /** The relay never forwarded it (LOAD_PLANT_HANG). */
   held: boolean;
+  /** A stub of this gate answered it (sprint 704): `status` and `answeredAt` are the stub's, and the daemon saw it only if the stub asked. */
+  stubbed: boolean;
+}
+
+/** A request as a stub reads it: the head and the whole body, collected at the daemon's socket. */
+export interface RelayCall {
+  method: string;
+  /** The request target as the host sent it: the path and its query. */
+  target: string;
+  /** The path, with no query. */
+  path: string;
+  query: URLSearchParams;
+  /** Header names in lower case. */
+  headers: Record<string, string>;
+  body: Buffer;
+  json<T = unknown>(): T;
+}
+
+/** What the daemon answered a request a stub asked it to forward. */
+export interface DaemonAnswer { status: number; headers: Record<string, string>; body: Buffer }
+
+/** What a stub answers with. `json` or `body` is the body; the relay writes the framing (a Content-Length, or `Connection: close` for a
+ *  stream), so the daemon's own `content-length`, `transfer-encoding` and `connection` headers in a forwarded answer are dropped. A
+ *  `DaemonAnswer` is a `StubReply`: returning it unchanged passes the daemon's answer on, `{ ...answer, json }` rewrites its body. */
+export interface StubReply {
+  status?: number;
+  headers?: Record<string, string>;
+  json?: unknown;
+  body?: string | Buffer;
+  /** An event stream: no Content-Length, `Connection: close`, and the connection ends after the body, as a stream the daemon closed. */
+  stream?: boolean;
+  /** Runs once the reply's bytes are written to the host. */
+  afterSent?: () => void;
+}
+
+/** Which requests a stub or a wait is about: the method (any when absent) and the path with no query, exactly (a string) or by pattern. */
+export interface RequestMatch { method?: string; path: string | RegExp }
+
+/** A stub on the daemon's socket. `answer` is called once the request (head and body) is whole, and decides:
+ *  - answer it: return a `StubReply`, and the daemon never sees the request unless `daemon()` was called;
+ *  - rewrite the daemon's answer: `const answer = await daemon()` (the request goes to the daemon on a connection of its own), then return `{ ...answer, json }`;
+ *  - hold it: await whatever the gate holds the answer for, then return the answer (`daemon()` first, to hold a real answer, or a reply of its own);
+ *  - pass it on unchanged: return `undefined` (the request goes to the daemon on its connection, as if there were no stub; no hit is counted).
+ *  A request matching no stub is forwarded as it arrives, byte for byte. The host sends one request at a time on a connection (Node's agent
+ *  does not pipeline), and a stub answers them in that order. */
+export interface StubSpec extends RequestMatch {
+  answer(call: RelayCall, daemon: () => Promise<DaemonAnswer>): StubReply | undefined | Promise<StubReply | undefined>;
+}
+
+export interface StubHandle {
+  /** The requests this stub answered (a request it passed on is not one). */
+  readonly hits: number;
+  /** The stub stops matching; a request already collected is still answered. */
+  remove(): void;
 }
 
 /** A relay in front of the daemon's Unix socket that forwards every byte and records each request's life on the daemon's side; with
- *  LOAD_PLANT_HANG set it also holds that route, as `plantHang` does (the two take the daemon's socket the same way, so a gate uses one). */
+ *  LOAD_PLANT_HANG set it also holds that route, as `plantHang` does (the two take the daemon's socket the same way, so a gate uses one).
+ *  Since sprint 704 it also stubs requests and waits for them (`stub`, `waitFor`): the five gates that used the page's network for this
+ *  (`win.route`, `waitForRequest`, `page.on("request")`) cannot, because every request the window makes is the window host's. */
 export interface DaemonWatch extends HangPlant {
   readonly requests: RelayRequest[];
   /** The requests with no complete answer and no cut. */
@@ -980,7 +1054,20 @@ export interface DaemonWatch extends HangPlant {
   /** What the daemon's socket held, over the whole run (sprint 675): connections established at once (a keep-alive connection counts
    *  while it idles, a stream while it is open), requests open at once (a stream counts for as long as it is open), and the totals. */
   peaks(): { connections: number; requests: number; connectionsTotal: number; requestsTotal: number };
+  /** Installs a stub. Install it before the request it serves can be sent: a request already on its way is not stubbed. */
+  stub(spec: StubSpec): StubHandle;
+  /** The requests sent (`seenAt`) at or after `since` that match. */
+  seen(match: RequestMatch, since?: number): RelayRequest[];
+  /** Resolves with the matching requests when `count` (default 1) of them have been sent, or answered by the daemon or a stub (`phase`
+   *  "answered"), at or after `since`; rejects naming what was seen when `bound` ms pass. */
+  waitFor(match: RequestMatch, phase: "sent" | "answered", bound: number, opts?: { since?: number; count?: number }): Promise<RelayRequest[]>;
+  /** The gate's planted removal is on (`GATE_PLANT_NO_STUB`): `stub` installs nothing and `seen` and `waitFor` report no request. */
+  readonly planted: boolean;
 }
+
+/** The planted removal of a gate's stubs and waits: `GATE_PLANT_NO_STUB=<gate>` makes that gate's relay install no stub and report no request
+ *  to a wait, so the gate must fail on the step the stub or wait serves (sprint 704: each of the five gates is run once with it). */
+export const PLANT_NO_STUB_ENV = "GATE_PLANT_NO_STUB";
 
 /** What is read so far of one answer: its head (until the blank line) and the body bytes still to come, null when the head names no length. */
 interface AnswerState { head: string; bodyLeft: number | null; headDone: boolean }
@@ -1005,14 +1092,91 @@ function readAnswer(request: RelayRequest, state: AnswerState, chunk: Buffer): v
 }
 
 const REQUEST_HEAD = /^(GET|POST|PUT|PATCH|DELETE) (\S+) HTTP\/1\.[01]\r\n/;
+/** A request head with no end this far in is not one the relay frames; the connection's bytes pass through. */
+const MAX_HEAD_BYTES = 1 << 20;
 
-export function watchDaemon(launch: Launch): DaemonWatch {
+/** The header lines of a request or answer head (everything after its first line), names in lower case. */
+function parseHeaders(head: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of head.split("\r\n").slice(1)) {
+    const colon = line.indexOf(":");
+    if (colon > 0) out[line.slice(0, colon).trim().toLowerCase()] = line.slice(colon + 1).trim();
+  }
+  return out;
+}
+
+const isChunked = (headers: Record<string, string>): boolean => /chunked/i.test(headers["transfer-encoding"] ?? "");
+const contentLength = (headers: Record<string, string>): number => Number(headers["content-length"] ?? 0) || 0;
+
+const pathMatches = (pattern: string | RegExp, path: string): boolean => typeof pattern === "string" ? path === pattern : pattern.test(path);
+const noQuery = (target: string): string => target.split("?")[0];
+const describeMatch = (match: RequestMatch): string => `${match.method ?? "ANY"} ${String(match.path)}`;
+
+/** What a stub's answer is written as: the head and body bytes, and whether the connection ends after them. */
+function encodeReply(reply: StubReply): { bytes: Buffer; stream: boolean } {
+  const status = reply.status ?? 200;
+  const headers: Record<string, string> = {};
+  for (const [name, value] of Object.entries(reply.headers ?? {})) headers[name.toLowerCase()] = value;
+  let body: Buffer;
+  if (reply.json !== undefined) {
+    body = Buffer.from(JSON.stringify(reply.json), "utf8");
+    headers["content-type"] ??= "application/json";
+  } else {
+    body = reply.body === undefined ? Buffer.alloc(0) : Buffer.isBuffer(reply.body) ? reply.body : Buffer.from(reply.body, "utf8");
+  }
+  delete headers["content-length"]; delete headers["transfer-encoding"]; delete headers.connection;
+  const stream = reply.stream === true;
+  if (stream) headers.connection = "close"; else headers["content-length"] = String(body.length);
+  const lines = [`HTTP/1.1 ${status} ${STATUS_CODES[status] ?? ""}`, ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`), "", ""];
+  return { bytes: Buffer.concat([Buffer.from(lines.join("\r\n"), "latin1"), body]), stream };
+}
+
+/** One request to the daemon on a connection of its own (`Connection: close`), read to the end: what `daemon()` gives a stub. */
+function askDaemon(real: string, call: RelayCall, bound = 60_000): Promise<DaemonAnswer> {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(real);
+    const chunks: Buffer[] = [];
+    const timer = setTimeout(() => { socket.destroy(); reject(new Error(`the daemon did not answer ${call.method} ${call.target} in ${bound} ms`)); }, bound);
+    socket.on("connect", () => {
+      const head = [`${call.method} ${call.target} HTTP/1.1`, ...Object.entries({ ...call.headers, connection: "close" }).map(([name, value]) => `${name}: ${value}`), "", ""].join("\r\n");
+      socket.write(Buffer.concat([Buffer.from(head, "latin1"), call.body]));
+    });
+    socket.on("data", (chunk) => { chunks.push(chunk); });
+    socket.on("error", (err) => { clearTimeout(timer); reject(err); });
+    socket.on("close", () => {
+      clearTimeout(timer);
+      try {
+        const all = Buffer.concat(chunks);
+        const end = all.indexOf("\r\n\r\n");
+        if (end < 0) throw new Error(`the daemon's answer to ${call.method} ${call.target} had no head`);
+        const text = all.toString("latin1", 0, end + 4);
+        const headers = parseHeaders(text);
+        if (isChunked(headers)) throw new Error(`the daemon answered ${call.method} ${call.target} chunked, which a stub does not read`);
+        const length = headers["content-length"] === undefined ? null : Number(headers["content-length"]);
+        const rest = all.subarray(end + 4);
+        resolve({ status: Number(/^HTTP\/1\.[01] (\d+)/.exec(text)?.[1] ?? 0), headers, body: length === null ? rest : rest.subarray(0, length) });
+      } catch (err) { reject(err instanceof Error ? err : new Error(String(err))); }
+    });
+  });
+}
+
+/** A request being collected for a stub: the head's bytes and text, and the body as it arrives. */
+interface Collected { request: RelayRequest; stub: Stub; head: Buffer; text: string; headers: Record<string, string>; body: Buffer[] }
+interface Stub { spec: StubSpec; hits: number }
+interface Waiter { match: RequestMatch; phase: "sent" | "answered"; since: number; count: number; timer: ReturnType<typeof setTimeout>; done(found: RelayRequest[]): void }
+
+/** The relay. `gate` names the gate that holds it, which `GATE_PLANT_NO_STUB` (the planted removal of its stubs and waits) is read against. */
+export function watchDaemon(launch: Launch, gate?: string): DaemonWatch {
   const spec = process.env.LOAD_PLANT_HANG;
   const holdRoute = spec ? (spec === "1" ? "GET /api/session" : spec) : null;
+  const planted = gate !== undefined && process.env[PLANT_NO_STUB_ENV] === gate;
   const sock = join(launch.state, "daemon.sock");
   const real = `${sock}.real`;
   const requests: RelayRequest[] = [];
   const sockets = new Set<net.Socket>();
+  const stubs: Stub[] = [];
+  const stubErrors: string[] = [];
+  const waiters: Waiter[] = [];
   let relay: net.Server | null = null;
   let failed = "";
   let connections = 0;
@@ -1023,6 +1187,17 @@ export function watchDaemon(launch: Launch): DaemonWatch {
   const live = new WeakSet<RelayRequest>();
   const began = (request: RelayRequest) => { live.add(request); requestsOpen++; peakRequests = Math.max(peakRequests, requestsOpen); };
   const ended = (request: RelayRequest | undefined) => { if (request && live.delete(request)) requestsOpen--; };
+
+  const matching = (match: RequestMatch, phase: "sent" | "answered", since: number): RelayRequest[] => planted ? [] : requests.filter((request) => request.seenAt >= since
+    && (match.method === undefined || request.method === match.method) && pathMatches(match.path, noQuery(request.path))
+    && (phase === "sent" || request.answeredAt !== null));
+  const notify = () => {
+    for (const waiter of [...waiters]) {
+      const found = matching(waiter.match, waiter.phase, waiter.since);
+      if (found.length >= waiter.count) waiter.done(found);
+    }
+  };
+
   const serve = (client: net.Socket) => {
     const number = ++connections;
     connectionsOpen++;
@@ -1034,21 +1209,129 @@ export function watchDaemon(launch: Launch): DaemonWatch {
     let reading: AnswerState | null = null;
     let holding = false;
     const current = () => mine[mine.length - 1];
-    client.on("data", (chunk) => {
-      const head = REQUEST_HEAD.exec(chunk.toString("latin1", 0, 400));
-      if (head) {
-        const request: RelayRequest = { connection: number, method: head[1], path: head[2], seenAt: Date.now(), answeredAt: null, status: null, complete: false, cutAt: null, held: false };
-        mine.push(request); requests.push(request); began(request);
-        reading = { head: "", bodyLeft: null, headDone: false };
-        if (holdRoute !== null && `${head[1]} ${head[2].split("?")[0]} HTTP/1.` === `${holdRoute} HTTP/1.`) { request.held = true; holding = true; }
+    const toDaemon = (bytes: Buffer) => { if (!holding && bytes.length > 0) up.write(bytes); };
+
+    // How the host's bytes are cut into requests: a head (to the blank line), then Content-Length body bytes (the host never chunks a
+    // request body: requests.ts sets Content-Length). A request no stub matches is forwarded as it arrives; one a stub matches is
+    // collected whole, and the stub decides. A head the relay cannot frame (an unknown method, a chunked body) sends the rest of the
+    // connection through unframed, as the relay did before sprint 704.
+    let framing: "head" | "body" | "raw" = "head";
+    let headBuf: Buffer = Buffer.alloc(0);
+    let bodyLeft = 0;
+    let collecting: Collected | null = null;
+    let busy = false;
+    const inbox: Buffer[] = [];
+
+    const deliver = (held: Collected, reply: StubReply) => {
+      const { bytes, stream } = encodeReply(reply);
+      const request = held.request;
+      request.stubbed = true;
+      request.answeredAt = Date.now();
+      request.status = reply.status ?? 200;
+      request.complete = true;
+      ended(request);
+      held.stub.hits++;
+      reading = null;
+      notify();
+      if (client.destroyed) { reply.afterSent?.(); return; }
+      client.write(bytes, () => { reply.afterSent?.(); if (stream) client.end(); });
+    };
+
+    const passOn = (held: Collected) => {
+      toDaemon(held.head);
+      for (const part of held.body) toDaemon(part);
+    };
+
+    const settle = () => {
+      const held = collecting as Collected;
+      collecting = null;
+      busy = true;
+      void (async () => {
+        const target = REQUEST_HEAD.exec(held.text)?.[2] ?? "/";
+        const url = new URL(target, "http://relay");
+        const body = Buffer.concat(held.body);
+        const call: RelayCall = { method: held.request.method, target, path: url.pathname, query: url.searchParams, headers: held.headers, body, json: <T>() => JSON.parse(body.toString("utf8")) as T };
+        let reply: StubReply | undefined;
+        try {
+          reply = await held.stub.spec.answer(call, () => askDaemon(real, call));
+        } catch (err) {
+          const why = `a stub failed on ${call.method} ${call.target}: ${(err as Error).message}`;
+          stubErrors.push(why);
+          reply = { status: 502, json: { error: why } };
+        }
+        if (reply === undefined) passOn(held); else deliver(held, reply);
+        busy = false;
+        while (inbox.length > 0 && !busy) feed(inbox.shift() as Buffer);
+      })();
+    };
+
+    const startRequest = (line: RegExpExecArray): RelayRequest => {
+      const request: RelayRequest = { connection: number, method: line[1], path: line[2], seenAt: Date.now(), answeredAt: null, status: null, complete: false, cutAt: null, held: false, stubbed: false };
+      mine.push(request); requests.push(request); began(request);
+      reading = { head: "", bodyLeft: null, headDone: false };
+      if (holdRoute !== null && `${line[1]} ${noQuery(line[2])} HTTP/1.` === `${holdRoute} HTTP/1.`) { request.held = true; holding = true; }
+      notify();
+      return request;
+    };
+
+    const stubFor = (method: string, target: string): Stub | undefined => holding ? undefined
+      : stubs.find((candidate) => (candidate.spec.method === undefined || candidate.spec.method === method) && pathMatches(candidate.spec.path, noQuery(target)));
+
+    const begin = (head: Buffer) => {
+      const text = head.toString("latin1");
+      const line = REQUEST_HEAD.exec(text);
+      if (!line) { framing = "raw"; toDaemon(head); return; }
+      const request = startRequest(line);
+      const headers = parseHeaders(text);
+      if (isChunked(headers)) { framing = "raw"; toDaemon(head); return; }
+      bodyLeft = contentLength(headers);
+      const stub = stubFor(line[1], line[2]);
+      if (stub) collecting = { request, stub, head, text, headers, body: [] }; else toDaemon(head);
+      if (bodyLeft > 0) framing = "body"; else if (collecting) settle();
+    };
+
+    /** Reads a head off the front of the bytes held and `rest`; returns what follows it, or null when the head is not whole yet. */
+    const takeHead = (rest: Buffer): Buffer | null => {
+      headBuf = headBuf.length > 0 ? Buffer.concat([headBuf, rest]) : rest;
+      const end = headBuf.indexOf("\r\n\r\n");
+      if (end < 0) {
+        if (headBuf.length > MAX_HEAD_BYTES) { framing = "raw"; toDaemon(headBuf); headBuf = Buffer.alloc(0); }
+        return null;
       }
-      if (holding) return;
-      up.write(chunk);
-    });
+      const head = headBuf.subarray(0, end + 4);
+      const after = headBuf.subarray(end + 4);
+      headBuf = Buffer.alloc(0);
+      begin(head);
+      return after;
+    };
+
+    /** Takes the body bytes of the request being read off the front of `rest`; returns what follows them. */
+    const takeBody = (rest: Buffer): Buffer => {
+      const take = rest.subarray(0, bodyLeft);
+      bodyLeft -= take.length;
+      if (collecting) collecting.body.push(take); else toDaemon(take);
+      if (bodyLeft === 0) { framing = "head"; if (collecting) settle(); }
+      return rest.subarray(take.length);
+    };
+
+    function feed(chunk: Buffer): void {
+      let rest: Buffer | null = chunk;
+      while (rest !== null && rest.length > 0) {
+        if (busy) { inbox.unshift(rest); return; }
+        if (framing === "raw") { toDaemon(rest); return; }
+        rest = framing === "head" ? takeHead(rest) : takeBody(rest);
+      }
+    }
+
+    client.on("data", (chunk) => { if (busy) inbox.push(chunk); else feed(chunk); });
     up.on("data", (chunk) => {
       client.write(chunk);
       const request = current();
-      if (request && reading && !request.complete) { readAnswer(request, reading, chunk); if (request.complete) ended(request); }
+      if (request && reading && !request.complete) {
+        readAnswer(request, reading, chunk);
+        if (request.complete) ended(request);
+        if (waiters.length > 0) notify();
+      }
     });
     const clientGone = () => {
       const request = current();
@@ -1081,13 +1364,39 @@ export function watchDaemon(launch: Launch): DaemonWatch {
   const peaks = () => ({ connections: peakConnections, requests: peakRequests, connectionsTotal: connections, requestsTotal: requests.length });
   return {
     requests,
+    planted,
     open: () => requests.filter(isOpen),
     peaks,
-    describe: () => failed || `daemon relay at ${sock}: ${requests.length} request(s) over ${connections} connection(s), peak ${peakConnections} connections and ${peakRequests} requests open at once, ${requests.filter(isOpen).length} open now${holdRoute ? `; planted hang: ${holdRoute} held (${requests.filter((request) => request.held).length} request(s))` : ""}`,
+    stub: (stubSpec) => {
+      if (planted) return { hits: 0, remove: () => undefined };
+      const stub: Stub = { spec: stubSpec, hits: 0 };
+      stubs.push(stub);
+      return { get hits() { return stub.hits; }, remove: () => { const at = stubs.indexOf(stub); if (at >= 0) stubs.splice(at, 1); } };
+    },
+    seen: (match, since = 0) => matching(match, "sent", since),
+    waitFor: (match, phase, bound, opts = {}) => new Promise<RelayRequest[]>((resolve, reject) => {
+      const since = opts.since ?? 0;
+      const count = opts.count ?? 1;
+      const already = matching(match, phase, since);
+      if (already.length >= count) { resolve(already); return; }
+      const leave = (waiter: Waiter) => { clearTimeout(waiter.timer); const at = waiters.indexOf(waiter); if (at >= 0) waiters.splice(at, 1); };
+      const waiter: Waiter = {
+        match, phase, since, count,
+        timer: setTimeout(() => {
+          leave(waiter);
+          reject(new Error(`no request ${describeMatch(match)} was ${phase === "sent" ? "sent" : "answered"} in ${bound} ms (${matching(match, phase, since).length} of ${count}); the relay saw ${planted ? "none, planted" : `${requests.length} request(s)`}`));
+        }, bound),
+        done: (found) => { leave(waiter); resolve(found); },
+      };
+      waiters.push(waiter);
+    }),
+    describe: () => failed || `daemon relay at ${sock}: ${requests.length} request(s) over ${connections} connection(s), peak ${peakConnections} connections and ${peakRequests} requests open at once, ${requests.filter(isOpen).length} open now${holdRoute ? `; planted hang: ${holdRoute} held (${requests.filter((request) => request.held).length} request(s))` : ""}${planted ? `; planted: ${gate} installs no stub and reports no request` : ""}${stubs.length > 0 ? `; stubs ${stubs.map((stub) => `${describeMatch(stub.spec)} x${stub.hits}`).join(", ")}` : ""}${stubErrors.length > 0 ? `; ${stubErrors.join("; ")}` : ""}`,
     stop: () => {
       const dir = process.env[POOL_STATS_DIR_ENV];
       if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, "daemon.json"), JSON.stringify(peaks())); }
       clearInterval(timer);
+      for (const waiter of [...waiters]) clearTimeout(waiter.timer);
+      waiters.length = 0;
       relay?.close();
       for (const socket of sockets) socket.destroy();
       try { rmSync(real, { force: true }); } catch { /* best-effort */ }

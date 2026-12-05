@@ -12,11 +12,15 @@
 //   4. pane 1's task list answered by the gate with one running task (no turn here starts one;
 //      tasks_gate.ts drives a real one with a real model), and its stop link clicked.
 // window-1.jsonl then holds exactly these records, in order, each in its pane's context.
+// The two answers are stubs on the daemon relay's socket (lib/window_load.ts `watchDaemon`, sprint 704): since cards 681 to 691 the window
+// host makes these requests, so a page route never fired. The second session of step 2 is made from this process, not from the page.
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
+import { Signal, SessionRenamedOutcome, WorkspaceAddedOutcome } from "../../web/vm/signals.gen";
 import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { sessionApi, watchDaemon } from "./lib/window_load";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 
@@ -46,11 +50,13 @@ async function main(): Promise<void> {
   const folder = join(__dirname, ".scratch", "session-actions-" + process.pid);
   mkdirSync(folder, { recursive: true });
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "session_action_signals");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
+    const api = sessionApi(new URL(win.url()).origin);
     const sessionOf = (pane: number) => win.evaluate((p) => (window as any).__vm.get(p)?.snapshot().sessionId as string | null, pane);
 
     await pickPane(win, folder);
@@ -61,43 +67,48 @@ async function main(): Promise<void> {
 
     await say(win, "/name view-renamed");
     await win.waitForFunction(() => (window as any).__vm.get(1).snapshot().sessionName === "view-renamed", undefined, { timeout: 10_000 });
-    await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)}, name: "taken-name" }) }).then((r) => { if (!r.ok) throw new Error("open " + r.status); })`);
+    await api.post("/api/session", { driver: "deterministic", workspace: folder, name: "taken-name" });
     await say(win, "/name taken-name");
-    await win.waitForFunction(() => ((window as any).__vmSignals ?? []).some((s: { name: string; payload: { outcome?: string } }) => s.name === "SESSION_RENAMED" && s.payload.outcome === "refused"), undefined, { timeout: 10_000 })
+    const emitted = (tag: string, outcome: string | null) => win.waitForFunction((want) => ((window as any).__vmSignals ?? []).some((s: { name: string; payload: { outcome?: string } }) => s.name === want.tag && (want.outcome === null || s.payload.outcome === want.outcome)), { tag, outcome }, { timeout: 10_000 });
+    await emitted(Signal.SESSION_RENAMED, SessionRenamedOutcome.REFUSED)
       .catch(() => { throw new Error("/name taken-name wrote no SESSION_RENAMED refused"); });
 
-    await win.route("**/api/workspaces", (route) => route.request().method() === "POST"
-      ? route.fulfill({ status: 400, json: { error: "planted refusal (session_action_signals)" } })
-      : route.continue());
+    const refusal = relay.stub({
+      path: "/api/workspaces",
+      answer: (call) => call.method === "POST" ? { status: 400, json: { error: "planted refusal (session_action_signals)" } } : undefined,
+    });
     await win.keyboard.press("Meta+d");
     await settled(win);
     await pickPane(win, folder);
-    await win.waitForFunction(() => ((window as any).__vmSignals ?? []).some((s: { name: string; payload: { outcome?: string } }) => s.name === "WORKSPACE_ADDED" && s.payload.outcome === "refused"), undefined, { timeout: 10_000 })
+    await emitted(Signal.WORKSPACE_ADDED, WorkspaceAddedOutcome.REFUSED)
       .catch(() => { throw new Error("pane 2's refused folder wrote no WORKSPACE_ADDED refused"); });
-    await win.unroute("**/api/workspaces");
+    refusal.remove();
 
-    await win.route(`**/api/session/${sid1}/tasks`, (route) => route.fulfill({ json: { tasks: [{ task_id: "bg_fixture", command: "sleep 301", status: "running", exit: null, runtime_s: 3, stopped_because: null }] } }));
+    const tasks = relay.stub({
+      path: `/api/session/${sid1}/tasks`,
+      answer: () => ({ json: { tasks: [{ task_id: "bg_fixture", command: "sleep 301", status: "running", exit: null, runtime_s: 3, stopped_because: null }] } }),
+    });
     await win.evaluate(() => (window as any).__vm.get(1).refreshTasks());
     await win.locator('[data-vm-task-stop="bg_fixture"]').first().waitFor({ timeout: 10_000 });
     await win.locator('[data-vm-task-stop="bg_fixture"]').first().click();
-    await win.waitForFunction(() => ((window as any).__vmSignals ?? []).some((s: { name: string }) => s.name === "TASK_STOP_REQUESTED"), undefined, { timeout: 10_000 })
+    await emitted(Signal.TASK_STOP_REQUESTED, null)
       .catch(() => { throw new Error("the stop link wrote no TASK_STOP_REQUESTED"); });
-    await win.unroute(`**/api/session/${sid1}/tasks`);
+    tasks.remove();
 
     // The trace, read once the app has closed and its files are complete.
     await app.close();
-    const names = new Set(["CONTROLS_PICKED", "WORKSPACE_ADDED", "SESSION_RENAMED", "TASK_STOP_REQUESTED"]);
+    const names = new Set<string>([Signal.CONTROLS_PICKED, Signal.WORKSPACE_ADDED, Signal.SESSION_RENAMED, Signal.TASK_STOP_REQUESTED]);
     const got = windowRecords(launch).filter((r) => names.has(r.name));
     const line = (r: { name: string; pane_id: number | null; payload: Record<string, unknown> }) =>
       `${r.name} pane=${String(r.pane_id)} ${Object.entries(r.payload).map(([k, v]) => `${k}=${String(v)}`).join(" ")}`;
     const want = [
-      `CONTROLS_PICKED pane=1 pane_id=1 length=terse tone=blunt`,
-      `WORKSPACE_ADDED pane=1 pane_id=1 outcome=added`,
-      `SESSION_RENAMED pane=1 pane_id=1 session_id=${sid1} outcome=renamed`,
-      `SESSION_RENAMED pane=1 pane_id=1 session_id=${sid1} outcome=refused`,
-      `CONTROLS_PICKED pane=2 pane_id=2 length=terse tone=blunt`,
-      `WORKSPACE_ADDED pane=2 pane_id=2 outcome=refused`,
-      `TASK_STOP_REQUESTED pane=1 session_id=${sid1} task_id=bg_fixture`,
+      `${Signal.CONTROLS_PICKED} pane=1 pane_id=1 length=terse tone=blunt`,
+      `${Signal.WORKSPACE_ADDED} pane=1 pane_id=1 outcome=${WorkspaceAddedOutcome.ADDED}`,
+      `${Signal.SESSION_RENAMED} pane=1 pane_id=1 session_id=${sid1} outcome=${SessionRenamedOutcome.RENAMED}`,
+      `${Signal.SESSION_RENAMED} pane=1 pane_id=1 session_id=${sid1} outcome=${SessionRenamedOutcome.REFUSED}`,
+      `${Signal.CONTROLS_PICKED} pane=2 pane_id=2 length=terse tone=blunt`,
+      `${Signal.WORKSPACE_ADDED} pane=2 pane_id=2 outcome=${WorkspaceAddedOutcome.REFUSED}`,
+      `${Signal.TASK_STOP_REQUESTED} pane=1 session_id=${sid1} task_id=bg_fixture`,
     ];
     const lines = got.map(line);
     if (lines.join("\n") !== want.join("\n")) throw new Error(`records in window-1.jsonl:\n  ${lines.join("\n  ") || "none"}\nwant:\n  ${want.join("\n  ")}`);
@@ -107,6 +118,7 @@ async function main(): Promise<void> {
     console.error(`session_action_signals: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup();
     rmSync(folder, { recursive: true, force: true });
   }

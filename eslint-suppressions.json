@@ -591,9 +591,6 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
-    },
     "complexity": {
       "count": 1
     },
@@ -1151,15 +1148,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
       "count": 5
     },
     "@typescript-eslint/restrict-template-expressions": {
@@ -1748,19 +1736,19 @@
   },
   "harness/shakeout/session_action_signals.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 7
+      "count": 5
     },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 11
+      "count": 9
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 17
+      "count": 13
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 4
+      "count": 2
     }
   },
   "harness/shakeout/session_hunks.ts": {

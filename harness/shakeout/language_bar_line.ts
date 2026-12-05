@@ -6,7 +6,8 @@
 // gate; tests/test_language_shift_route_172.py proves a reply-side shift reaches the route with a
 // scripted driver. Here the gate adds one shift to every response of the language route (stated in
 // the output), so each of the app's own refreshes carries it, and reads how the bar draws it and
-// what each command does:
+// what each command does. The shift is added to the route's answer at the daemon's socket (a stub on lib/window_load.ts `watchDaemon`,
+// sprint 704: since cards 681 to 691 the window host makes the request, so a page route never fired):
 //   1. two turns, the shift on the first turn's reply: "length normal words ↑", its hover the
 //      shift's note;
 //   2. /language off hides it, and the line ends "· guidance <level> · length normal · tone neutral
@@ -18,7 +19,9 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
+import { Signal, SeqSelectedHow } from "../../web/vm/signals.gen";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { watchDaemon } from "./lib/window_load";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 
@@ -32,18 +35,22 @@ async function type(win: Page, text: string): Promise<void> {
 
 async function main(): Promise<void> {
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "language_bar_line");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win);
-    await win.route("**/api/session/*/language", async (route) => {
-      const response = await route.fetch();
-      const v = await response.json();
-      const reply = (v?.lines || []).find((l: { stream: string; turn: number }) => l.stream === "model" && l.turn === 0);
-      if (reply) v.shifts = [{ seq: reply.seq + 1, turn: 0, stream: "model", measure: "words", direction: "up", source_seq: reply.seq }];
-      await route.fulfill({ response, json: v });
+    relay.stub({
+      path: /^\/api\/session\/[^/]+\/language$/,
+      answer: async (_call, daemon) => {
+        const answer = await daemon();
+        const v = JSON.parse(answer.body.toString("utf8")) as { lines?: { stream: string; turn: number; seq: number }[]; shifts?: unknown[] };
+        const reply = (v?.lines || []).find((l) => l.stream === "model" && l.turn === 0);
+        if (reply) v.shifts = [{ seq: reply.seq + 1, turn: 0, stream: "model", measure: "words", direction: "up", source_seq: reply.seq }];
+        return { ...answer, json: v };
+      },
     });
     await type(win, "one");
     await win.waitForFunction(`/returned/.test(${BAR})`, undefined, { timeout: 20_000 });
@@ -75,7 +82,7 @@ async function main(): Promise<void> {
     }
     const shiftSeq = await win.evaluate(`window.__vm.get(1).snapshot().language.shifts[0].source_seq`) as number;
     await app.close();
-    const opened = windowRecords(launch).filter((r) => r.name === "SEQ_SELECTED" && r.payload.how === "language_open");
+    const opened = windowRecords(launch).filter((r) => r.name === String(Signal.SEQ_SELECTED) && r.payload.how === String(SeqSelectedHow.LANGUAGE_OPEN));
     if (opened.length !== 1 || opened[0].payload.seq !== shiftSeq || opened[0].pane_id !== 1) {
       throw new Error(`/language's selection in window-1.jsonl: ${JSON.stringify(opened.map((r) => [r.pane_id, r.payload]))}, expected one at seq ${shiftSeq} in pane 1`);
     }
@@ -85,6 +92,7 @@ async function main(): Promise<void> {
     console.error(`language_bar_line: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup();
   }
   process.exit(code);

@@ -9,13 +9,19 @@
 //            text is (T3, T2, T1, then "opened" at T0); the footer reads "⌘Z steps back · ⌘⇧Z forward";
 //            past the oldest and the newest a step goes nowhere and the file stays;
 //   signals — UNDO_ROUTED undo→history ×3, undo→none, redo→history ×3, redo→none; no EDITOR_FILE_SAVED for a step.
+// The three saves are made in the order a loaded machine produced by holding the page's re-reads of the file and its diff at the daemon's
+// socket (a stub on lib/window_load.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes those requests, so the page
+// route that held them never fired and the gate passed with nothing held). A gate whose hold served no read fails.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page, type Route } from "playwright";
+import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { EnvelopeKind } from "../../web/vm/kinds";
+import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vm/signals.gen";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { sessionApi, watchDaemon, type DaemonAnswer, type RelayCall } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -43,6 +49,7 @@ async function main(): Promise<void> {
   writeFileSync(join(repo, "src/cart.ts"), T0);
   git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "editor_history");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -66,22 +73,28 @@ async function main(): Promise<void> {
     // save its FileWritten reaches the page, which reads the file again; the server answers that read at once,
     // but the answer reaches the page only 10 ms after the next save's reply, before the next keys. The stale
     // read must not put back the text and hash the newer save replaced. A last hold is let go after a second.
+    // The hold is at the daemon's socket (sprint 704): a read's answer is fetched from the daemon at once and written to the host when it is
+    // let go; a save's answer goes out at once and lets the held reads go 10 ms after it is sent.
     let releases: (() => void)[] = [];
-    const holdRead = async (route: Route) => {
-      if (route.request().method() === "PUT") {
-        const answer = await route.fetch();
-        await route.fulfill({ response: answer });
-        const held = releases; releases = [];
-        setTimeout(() => { for (const go of held) go(); }, 10);
-        return;
+    let heldReads = 0;
+    const holdRead = async (call: RelayCall, daemon: () => Promise<DaemonAnswer>) => {
+      if (!call.query.has("path")) return undefined;
+      const answer = await daemon();
+      if (call.method === "PUT") {
+        return { ...answer, afterSent: () => {
+          const held = releases; releases = [];
+          setTimeout(() => { for (const go of held) go(); }, 10);
+        } };
       }
-      const answer = await route.fetch();
+      heldReads++;
       await new Promise<void>((go) => { releases.push(go); setTimeout(go, 1000); });
-      await route.fulfill({ response: answer }).catch(() => undefined);
+      return answer;
     };
-    const fileWrittenOnPage = () => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes?: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "FileWritten").length);
-    await win.route("**/api/session/*/diff?path=*", holdRead);
-    await win.route("**/api/session/*/file?path=*", holdRead);
+    const fileWrittenOnPage = () => win.evaluate((kind) => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes?: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === kind).length, EnvelopeKind.FileWritten);
+    const holds = [
+      relay.stub({ path: /^\/api\/session\/[^/]+\/diff$/, answer: holdRead }),
+      relay.stub({ path: /^\/api\/session\/[^/]+\/file$/, answer: holdRead }),
+    ];
     const texts = [T0];
     for (const mark of ["A ", "B ", "C "]) {
       await win.locator("[data-editor-code] .cm-line").first().click();
@@ -93,8 +106,9 @@ async function main(): Promise<void> {
       await until(win, `the disk after saving ${mark.trim()}`, disk, (t) => t === want);
       await until(win, `the FileWritten of ${mark.trim()} on the page`, fileWrittenOnPage, (n) => n === texts.length - 1);
     }
-    await win.unroute("**/api/session/*/diff?path=*", holdRead);
-    await win.unroute("**/api/session/*/file?path=*", holdRead);
+    for (const hold of holds) hold.remove();
+    // A hold that served no read is not a witness of the race (Addendum A4, B4): the gate fails the step it serves.
+    if (heldReads === 0) throw new Error(`the hold served no read: no re-read of a file or its diff was held at the daemon's socket (${relay.describe()})`);
     const saved = await until(win, "HISTORY after three saves", () => historyDrawn(win), (h) => h.rows.length === 4 && h.lit === h.rows[0]);
     const [r3, r2, r1] = saved.rows;
     if (saved.footer !== "⌘Z steps back · ⌘⇧Z forward") throw new Error(`the footer reads ${JSON.stringify(saved.footer)}`);
@@ -124,24 +138,28 @@ async function main(): Promise<void> {
     if (disk() !== texts[3]) throw new Error("a step forward past the newest changed the file");
 
     // The kernel record.
-    const record = await win.evaluate(async (s) => (await (await fetch(`/api/session/${encodeURIComponent(s)}`)).json()).record as string, sid);
+    const record = (await sessionApi(new URL(win.url()).origin).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
     const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
-    const written = envs.filter((e) => e.kind === "FileWritten").map((e) => [String(e.payload.view), String(e.payload.new_text)]);
+    const written = envs.filter((e) => e.kind === EnvelopeKind.FileWritten).map((e) => [String(e.payload.view), String(e.payload.new_text)]);
     const wantWritten = [
       ...[1, 2, 3].map((i) => ["editor", texts[i]]),
       ...[2, 1, 0, 1, 2, 3].map((i) => ["history", texts[i]]),
     ];
     if (JSON.stringify(written) !== JSON.stringify(wantWritten)) throw new Error(`the record's FileWritten: ${JSON.stringify(written)}`);
     const recs = windowRecords(launch);
-    const routed = recs.filter((r) => r.name === "UNDO_ROUTED").map((r) => `${String(r.payload.direction)}→${String(r.payload.to)}`);
-    const wantRouted = ["undo→history", "undo→history", "undo→history", "undo→none", "redo→history", "redo→history", "redo→history", "redo→none"];
+    const routed = recs.filter((r) => r.name === String(Signal.UNDO_ROUTED)).map((r) => `${String(r.payload.direction)}→${String(r.payload.to)}`);
+    const step = (direction: UndoRoutedDirection, to: UndoRoutedTo) => `${direction}→${to}`;
+    const wantRouted = [
+      step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.UNDO, UndoRoutedTo.NONE),
+      step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.REDO, UndoRoutedTo.NONE),
+    ];
     if (JSON.stringify(routed) !== JSON.stringify(wantRouted)) throw new Error(`UNDO_ROUTED ${JSON.stringify(routed)}`);
-    const saves = recs.filter((r) => r.name === "EDITOR_FILE_SAVED").length;
+    const saves = recs.filter((r) => r.name === String(Signal.EDITOR_FILE_SAVED)).length;
     if (saves !== 3) throw new Error(`EDITOR_FILE_SAVED ${saves}; a step is not a save`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
+    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === String(Signal.APP_BOOTED))!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
     console.log(`editor_history: ok — 3 saves; ⌘Z ×3 to T2, T1, T0 (opened lit), a 4th nowhere; ⌘⇧Z ×3 to T3, a 4th nowhere; the disk each time; 3 rows throughout; record: 3 editor + 6 history FileWritten; UNDO_ROUTED ${routed.join(", ")}; EDITOR_FILE_SAVED 3; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
@@ -149,6 +167,7 @@ async function main(): Promise<void> {
     console.error(`editor_history: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }
