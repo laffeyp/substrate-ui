@@ -1,7 +1,7 @@
 # Breaking the connection-architecture refactor into epics, waves and sprint cards (round 3)
 
 2026-12-05, round 3. Round 2 is in `superseded/`. Changes:
-- The stage list follows `SEQUENCE-2026-12-05-connection-architecture-refactor-r7.md`.
+- The stage list follows `SEQUENCE-2026-12-05-connection-architecture-refactor-r8.md`.
 - The research list gains three items: the behaviour bar, the load test behind each claim, and the inventory.
 - Mechanical work goes in batches, not cards.
 - Builders run only their own card's tests.
@@ -15,7 +15,7 @@ The method is otherwise the one `../../../../substrate/process/planning/substrat
 | The kernel refactor's breakdown workflow, sequence, paper (r4) and review of stages 0–5 | Project documents | Levels, per-epic research, conventions, sizing; the review's lesson that every acceptance criterion needs a consuming test |
 | The kernel refactor's `evidence-topology-value/` | Project prototype, 2026-11-09 | The target proven on one real case, in a throwaway copy, before planning |
 | `RUNBOOK-2026-12-04-project-r11.md` | Project document | Check commands, milestone commands, baselines, the checklist trigger, the two installs |
-| `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r5.md` | This folder | The rule (the window draws and speaks only through ports), the two kinds of host, the tests that prove the rule; round 2's re-read counts and line numbers |
+| `RESEARCH-2026-12-05-connection-architecture-design-and-boundary-r6.md` | This folder | The rule (the window draws and speaks only through ports), the two kinds of host, the tests that prove the rule; round 2's re-read counts and line numbers |
 | `sdd-kit-3` | The method in use | Two files and one concept per card; chains; Wave 0 carry; integration sprints; `pass_kind`; proposal kinds; bridge mapping before a bridge sprint |
 
 ## The levels of planning
