@@ -1,9 +1,9 @@
-# Sprint 657 — a gate for the six-connection budget, failing today
+# Sprint 657 — end-to-end test: many sessions and two editors at once, failing today
 
 ```yaml
 ---
 id: 657
-status: pending
+status: closed
 phase: connection refactor stage 1
 pass_kind: observation
 plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-04-sprint-plan-r1.md (card 657)
@@ -12,7 +12,9 @@ plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-202
 
 ## scope
 
-Port `process/planning/2026-11-30-connection-architecture/repro/repro_budget.cjs` into an Electron-shell gate: attach six session panes to running sessions and open the editor; assert a file read settles within 5 s. It fails today because six record streams hold Chromium's six per-origin slots. The gate runs in an expected-to-fail mode until milestone 1 and reports the reason (the read stays pending). Verifiable property: today it reports the read pending with six streams open; with five panes it passes.
+The end-to-end test for the problem this refactor exists to fix. In the Electron shell, from source, on the deterministic driver: open six or more session panes, each attached to a session whose turn is running and streaming (a long streaming bash, as `harness/fixtures/golden_master` builds), and while they run open the editor in two panes on two workspaces and do in each what a person does: open files, scroll a large file (lines and bytes reads), run a workspace search, type and save, and let the file watch fire. Then send a new turn in a seventh session. Assert, each with a time bound and the request named on failure: every editor read and the search settle within 5 s; the save lands on disk; each watch change refreshes the tree within 2 s; the seventh session's reply streams in; ⌘Q quits within its baseline. Start from `process/planning/2026-11-30-connection-architecture/repro/repro_budget.cjs` for the measurement, and reuse the shakeout library (`harness/shakeout/lib/`) for driving panes and editors.
+
+It fails today: the record streams hold Chromium's six per-origin connections, so editor requests queue behind them. The gate reports which requests stayed pending and how many streams were open. It runs as `npm run gate:budget`, expected to fail, outside `gates:electron` until milestone 1, when it must pass and joins the chain. Verifiable property: today it fails naming the pending editor requests with six or more streams open; with three session panes it passes.
 
 ## prerequisites
 
