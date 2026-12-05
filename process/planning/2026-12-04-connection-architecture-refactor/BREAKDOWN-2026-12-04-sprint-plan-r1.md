@@ -16,7 +16,7 @@ One commit landed after `3e49e4a` (`957b1b8`, the substrate-ui follow-on of the 
 
 ## Stage P. Preconditions
 
-Ten logic cards and one batch. Cards 641 and 642 come first because stage 1's Golden Master waits on them.
+Nine logic cards and one batch. Cards 641 and 642 come first because stage 1's Golden Master waits on them.
 
 | Card | Repo | Files | Concept | `pass_kind` | Points |
 |---|---|---|---|---|---|
@@ -29,7 +29,6 @@ Ten logic cards and one batch. Cards 641 and 642 come first because stage 1's Go
 | 647 | substrate | `language_view.py`, an equality test | the view reads raw and folds `LanguageProfile`, `LanguageDrift`, `SessionChanged`, `UserMessage`; equal to today's view on both measured records (step 3) | functional | 5 |
 | 648 | substrate-ui | `server.py`, `tests/test_session_language_single_flight.py` | `_session_language` single-flight: one computation, concurrent callers wait (`:5942–5987`) | functional | 2 |
 | 649 | substrate-ui | `server.py`, `tests/test_api_record_projection.py` | `_api_record` answers a projection without reading the whole record with blobs resolved (`:6991–7033`) | functional | 5 |
-| 650 | substrate-ui | `server.py`, `tests/test_studio_routes.py` | route `POST /api/validate` and `POST /api/build`, which `session_controller.ts:1190`, `:1209`, `:1215` call and the daemon answers 404 | functional | 3 |
 
 **Batch MP.** `npm ci` (so `node_modules` holds Electron `^44.9.1`, not 44.4.5) and the by-path stream's docstring corrected to the roots the code allows (`server.py:5885–5915`). No logic changes.
 
@@ -96,7 +95,3 @@ Detailed when each starts (rolling wave). The split between cards and batches is
 ## Order and branches
 
 P's 641 and 642 first, then 651. Batch MP and batch M0 run beside stage P. Stage 2 runs beside stage 1; 661 needs 651, 659 and 660. Per sequence r3, one branch per stage in its own worktree, merged to `main` when its checks pass.
-
-## Relation to the broader refactor
-
-`../2026-12-02-substrate-ui-refactor/SEQUENCE-2026-12-02-substrate-ui-refactor.md` covers the whole app in fourteen stages; its stage 8 (transport) and stage 11 (one job per process) are this refactor. This plan executes those two; the other twelve stay in that folder's sequence.
