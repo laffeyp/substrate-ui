@@ -72,6 +72,14 @@
 // failed, the open passed its deadline) is not fatal and the page reconnects, as `EventSource` does. The host holds no reconnect
 // state: each `events` op is one connection. `{ op: "cancel", id }` ends it and posts nothing.
 //
+// Sprint 697: the window closing. The window's page is gone when its window closes, so no page can write that its requests were
+// cancelled; the host says it to main, which writes REQUEST_CANCELLED (window_closed). Two messages on `process.parentPort`, each
+// `{ type, items: [{ id, family }] }`. `held_unheard` goes when a port closes with no `close` handshake and the host cancels what the port's
+// close cancels (the renderer's end of the port dies with its window; the page that navigated does the same, which main tells apart: it
+// writes only for a window that closes). `held_at_stop` answers main's `{ type: "release" }`, sent as main ends the host: the host aborts every
+// request and stream it still holds on every link, survivors included (the window is gone, and so is whoever asked), and reports them.
+// Main kills the process after the report.
+//
 // The module's port handling is `attachPane` and `attachWindow`, both over `serveLink`, exported with the daemon connection as a parameter, so the host's side
 // of the protocol runs in a plain Node test (harness/fetch_json_parity.ts) over a real port. The ports and the parent
 // port are the structural shapes the host uses (`HostPort`, `ParentPortLike`): Electron's `MessagePortMain` and
@@ -133,6 +141,19 @@ function endEvent(end: StreamEnd): { ev: "close" } | { ev: "error"; reason: stri
 const paneLinks = new Map<number, HostPort>();
 /** The window's own link, the end of its channel that main posted here (sprint 689); null until one arrives. */
 let windowLink: HostPort | null = null;
+
+/** A request or stream this host cancelled, as main is told: the page's id for it and its route family. */
+export interface HeldRequest { id: string; family: string }
+/** What each open link does to end everything it holds, survivors included; `heldAtStop` runs them all. */
+const linkStoppers = new Set<() => HeldRequest[]>();
+/** Sprint 697: the host is being stopped. Aborts every request and stream every link holds, and returns what it ended. */
+export function heldAtStop(): HeldRequest[] {
+  return [...linkStoppers].flatMap((stop) => stop());
+}
+/** What the host tells main on `process.parentPort`; none outside a utility process (the Node tests). */
+function tellMain(message: { type: "held_unheard" | "held_at_stop"; items: HeldRequest[] }): void {
+  try { parentPort?.postMessage(message); } catch { /* the parent is gone */ }
+}
 
 /** The daemon's answer to a fetch, as the page is told it: the status and the body as text. `TextDecoder` decodes as
  *  UTF-8 and drops a leading byte-order mark, as `Response.text()` does. */
@@ -341,10 +362,15 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void, isW
     }
     return cancelled;
   }
-  // The port's `close` event is the host's only signal that the pane's side is gone (prototype section 3).
+  const stopper = (): HeldRequest[] => cancelHeld(true, "the window host stopped");
+  linkStoppers.add(stopper);
+  // The port's `close` event is the host's only signal that the pane's side is gone (prototype section 3). A close with no `close`
+  // handshake leaves nobody to hear what it cancels, so main is told (sprint 697): it writes the tag if the window closed.
   port.on("close", () => {
     onClosed();
-    cancelHeld(isWindow, isWindow ? "the window closed" : "the pane's port closed");
+    linkStoppers.delete(stopper);
+    const items = cancelHeld(isWindow, isWindow ? "the window closed" : "the pane's port closed");
+    if (items.length > 0) tellMain({ type: "held_unheard", items });
   });
   port.start();
 }
@@ -400,6 +426,7 @@ if (parentPort) {
     const m = ev.data as { type?: string; pane?: number; window?: number } | null;
     if (m && m.type === "pane" && typeof m.pane === "number" && ev.ports.length > 0) attachPane(m.pane, ev.ports[0]);
     else if (m && m.type === "window" && typeof m.window === "number" && ev.ports.length > 0) attachWindow(ev.ports[0]);
+    else if (m && m.type === "release") tellMain({ type: "held_at_stop", items: heldAtStop() });
   });
   parentPort.postMessage({ type: "ready", pid: process.pid });
 }

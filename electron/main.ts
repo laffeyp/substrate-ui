@@ -22,7 +22,7 @@ import * as path from "node:path";
 import { installMenu } from "./menu";
 import { commitsFromPlist } from "./build_commits";
 import { createChecker, type Broken, type CheckedRecord } from "./invariants";
-import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
+import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
 
 // ── The trace (vocabulary v0.7; plan process/planning/2026-11-05-sdd-signals, item 2) ─────────────
 // Each launch writes <logs>/traces/<boot_id>/: main.jsonl (main's records), window-<id>.jsonl (each
@@ -758,16 +758,75 @@ function forkWindowHost(windowId: number, reason: WindowHostStartedReason) {
     for (const post of host.onSpawn.splice(0)) post();
   });
   proc.on("error", (type, location) => log("window host " + windowId + " error: " + type + " at " + location));
+  proc.on("message", (message: unknown) => noteHostReport(windowId, host, message));
   windowHosts.set(windowId, host);
   liveWindowHosts.add(host);
 }
 
-/** Ends one window's host, naming why. A host already stopping keeps its first reason. */
+/** How long main waits for a host's report of what it held before it kills the host without one. */
+const WINDOW_HOST_RELEASE_WAIT_MS = 1_000;
+
+/** Ends one window's host, naming why. A host already stopping keeps its first reason. Sprint 697: main asks the host to release
+ *  what it holds first (`release`); the host aborts each request and stream and answers `held_at_stop` with what it ended, main
+ *  writes REQUEST_CANCELLED (window_closed) for each, then kills the process. A host that has not spawned, or does not answer in
+ *  WINDOW_HOST_RELEASE_WAIT_MS, is killed without a report. */
 function stopWindowHost(windowId: number, reason: WindowHostStoppedReason) {
   const host = windowHosts.get(windowId);
   if (!host || host.stopReason !== null) return;
   host.stopReason = reason;
-  host.proc.kill();
+  if (host.pid === null) { host.proc.kill(); return; }
+  host.proc.postMessage({ type: "release" });
+  setTimeout(() => { host.proc.kill(); }, WINDOW_HOST_RELEASE_WAIT_MS).unref();
+}
+
+/** The requests a window's host cancelled that no page was left to hear, by window: held until main knows whether the window
+ *  closed. A page that navigated (a reload) closes its ports as a closed window's do; its window lives, and these are dropped when
+ *  the new page has loaded. A window that closes writes them (`flushHeldRequests`). */
+const unheardRequests = new Map<number, Array<{ id: string; family: string }>>();
+
+function heldItems(message: { items?: unknown }): Array<{ id: string; family: string }> {
+  if (!Array.isArray(message.items)) return [];
+  const items: Array<{ id: string; family: string }> = [];
+  for (const item of message.items as unknown[]) {
+    const entry = item as { id?: unknown; family?: unknown } | null;
+    if (entry && typeof entry.id === "string" && typeof entry.family === "string") items.push({ id: entry.id, family: entry.family });
+  }
+  return items;
+}
+
+/** One REQUEST_CANCELLED (window_closed) for each request, by the window's id. */
+function writeWindowClosed(windowId: number, items: Array<{ id: string; family: string }>) {
+  for (const item of items) {
+    traceEmit(Signal.REQUEST_CANCELLED, {
+      window_id: windowId,
+      route_family: asEnum(RequestCancelledRouteFamily, item.family, RequestCancelledRouteFamily.OTHER),
+      reason: RequestCancelledReason.WINDOW_CLOSED,
+    }, windowId);
+  }
+}
+
+/** The window closed: what its host cancelled when the page's ports died is written now. */
+function flushHeldRequests(windowId: number) {
+  const items = unheardRequests.get(windowId) ?? [];
+  unheardRequests.delete(windowId);
+  writeWindowClosed(windowId, items);
+}
+
+/** A message from a window's host (sprint 697). `held_unheard`: its ports closed with no handshake and it cancelled these; written
+ *  now if the window is already closed, else held until the window closes or its new page loads. `held_at_stop`: main asked the host
+ *  to release what it holds as it stops; written now, with whatever was held for the window, and the host is killed. */
+function noteHostReport(windowId: number, host: WindowHost, message: unknown) {
+  const m = message as { type?: unknown; items?: unknown } | null;
+  if (!m || typeof m !== "object") return;
+  if (m.type === "held_unheard") {
+    const items = heldItems(m);
+    if (!windows.has(windowId)) writeWindowClosed(windowId, items);
+    else unheardRequests.set(windowId, [...(unheardRequests.get(windowId) ?? []), ...items]);
+  } else if (m.type === "held_at_stop") {
+    flushHeldRequests(windowId);
+    writeWindowClosed(windowId, heldItems(m));
+    if (host.stopReason !== null) host.proc.kill();
+  }
 }
 
 /** Sprint 682: the most restarts one host (a window's, or the service host) gets inside one minute. A host that dies at
@@ -1125,6 +1184,7 @@ function createWindow(cause: WindowOpenedCause) {
     windows.delete(windowId);
     closeWindowLinks(windowId, PortClosedReason.WINDOW_CLOSED, PortClosedReason.WINDOW_CLOSED);
     windowLinks.delete(windowId);
+    flushHeldRequests(windowId);
     stopWindowHost(windowId, WindowHostStoppedReason.WINDOW_CLOSED);
   });
   // A page that loads, or reloads, has new ports: the old page's links end when its navigation starts, so the new
@@ -1228,6 +1288,8 @@ function createWindow(cause: WindowOpenedCause) {
   win.on("focus", () => { lastFocused = win; });
   lastFocused = win;
   win.webContents.on("did-finish-load", () => {
+    // The old page's ports died with it; the window lived, so what its host cancelled then has no tag to write (sprint 697).
+    unheardRequests.delete(windowId);
     openServiceLink(win);
     openWindowLink(win);
     readyWindows.add(win);

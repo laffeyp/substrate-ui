@@ -1672,6 +1672,16 @@
       "rationale": "A window-level request (the editor's, the sign-in card's, the bars') belongs to no pane, so the tags that required pane_id could not name it and it timed out or was cancelled with no trace. window_id names the window. A path the closed route set has no name for was filed under session; other names it. superseded had no writer and nothing in the app supersedes a request; aborted is what a window-level caller's AbortSignal does. Both tags' emit_site said electron/window_host/requests.ts (planned stage 3); the page writes them.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-05, sprint 696; grounds: project — card 696, web/vm/window_link.ts and web/vm/electron_client.ts, the 2026-12-05 no-limit direction (every request that times out or is cancelled leaves a tag); SDD — hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice — n/a"
+    },
+    {
+      "id": "P-0.79-WINDOW-CLOSED-WRITER",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "REQUEST_CANCELLED reason window_closed gets a writer: electron/main.ts, from the window host's report (held_unheard when a port closes with no pane close handshake, held_at_stop when main stops the host); emit_site and the WindowHost and AppMain operator entries name it; no tag, field or enum value changes shape",
+      "source": "sprint 697; BLACKBOARD 2026-12-05 (card 696's entry: window_closed has no writer)",
+      "rationale": "0.78 left window_closed reserved because no page can write that its requests were cancelled when its window closes. The host holds the requests and is stopped by main, so the host reports what it cancelled and main writes the tag. A reload closes the old page's ports as a closed window's do and the window lives, so main writes only for a window that closes.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 697; grounds: project — card 697, 0.78-rationale.md, the 2026-12-05 no-limit direction (every request that ends leaves a tag); SDD — hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice — Electron MessagePortMain 'close' event (electron.d.ts)"
     }
   ]
 }

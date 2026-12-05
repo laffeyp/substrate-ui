@@ -52,25 +52,52 @@
 // at 1 to 5 and names the smallest that fails. Drivers are lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts
 // and the load gates of cards 663 to 672. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 //
+// Sprint 697: the gate reads the daemon's side. Cards 692 and 695 made the page's evidence (the tracker's entry, the trace tag) the
+// host's own account of what it cancelled; none of it shows that the host's socket to the daemon was cut, which is the claim. A relay
+// in front of daemon.sock (lib/window_load.ts `watchDaemon`, in place before the window's first request, as card 695's `plantHang`
+// is) forwards every byte and records, per request, when it came, when the daemon first answered it, whether the answer was
+// complete, and when the host closed its end of the connection (the relay closes its end to the daemon at that moment, so the
+// daemon sees it close). For each of the three ways a request's holder goes away:
+//   pane close  (part 1): every request of the pane's session the daemon held open when the pane closed has its connection cut within
+//     RELEASE_BOUND, and the /end the close sent is answered by the daemon (status 200), not cut;
+//   reload      (part 3): the same for the old page's requests when the window's page is reloaded (the window lives, no tag is written);
+//   window close (part 4): the reloaded page's requests, with the window then closed (File > Close Window's own path, the window's close()),
+//     are cut within RELEASE_BOUND and main writes one REQUEST_CANCELLED (window_closed) for each, by route family, to main.jsonl
+//     (vocabulary 0.79; the window host reports what it held and main writes the tag, because the page is gone).
+// Each part prints its per-request table: how long the request had been open at the close, how long after it the daemon saw the
+// connection cut, and for a survivor its status. A request that stays open names itself in the failure ("the host did not cut its
+// socket to the daemon"), exit 1.
+//
+// CLOSE_PLANT=abort is the planted fault: the host (a scratch copy of dist-main/, as card 668's HOST_PLANT=restart-all makes one)
+// still answers each close with the list of what it cancelled, and the page still writes REQUEST_CANCELLED, but the host no longer
+// aborts the request or ends the stream, so its socket to the daemon stays open. The page-side steps still pass; the daemon-side steps
+// must fail naming the request. It exits 1 when the gate fails, 3 when it does not.
+//
 // Stage 4 note (done in sprint 692): the renderer shows no network event for a request the host owns; `seen` and `ended` read the
 // tracker's entry for the request and the trace tags (REQUEST_CANCELLED, REQUEST_TIMED_OUT).
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { Signal } from "../../web/vm/signals.gen";
+import { routeFamily } from "../../web/vm/route_family";
+import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "../../web/vm/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { scratchDir } from "./lib/scratch";
 import {
-  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, plantHang, reportTracker, sessionApi,
-  sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type Tracked, type TurnStart,
+  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi,
+  sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
+
+const REPO_ROOT = join(__dirname, "..", "..");
 
 const PANES = Number(process.env.PANES ?? 4);
 const MAX_PANES = 5;
 const WINDOWS = Number(process.env.WINDOWS ?? 2);
 const TURNS = (process.env.CLOSE_TURNS ?? "node") as TurnStart;
 const DEADLINE_MS = process.env.DEADLINE_MS ? Number(process.env.DEADLINE_MS) : null;
+const PLANT = process.env.CLOSE_PLANT ?? "";
+const PLANTS = ["", "abort"];
 /** A closed pane's request ends, and the pool falls, within this (the card's bound). */
 const RELEASE_BOUND = 2_000;
 /** The request is held this long before the close, so its age at the close is a fact and not a race. */
@@ -83,7 +110,9 @@ const TURN_CHARS = 1_000_000;
 const MAX_LISTED = 20;
 
 const net = new Network();
-let plant: HangPlant | null = null;
+let relay: DaemonWatch;
+/** When the last `attachAndHold` started its attach: the daemon's requests of a pane's session from then on are that pane's. */
+let attachedAt = 0;
 const waiting = () => net.pendingNow().filter((entry) => !isTurnPost(entry)).map((entry) => pendingLine(entry));
 const steps = new Steps(() => `${net.streamsOpen().length} streams open`, waiting);
 
@@ -163,6 +192,36 @@ function traceOf(launch: Launch, windowId: number): TraceRecord[] {
 
 const tagged = (records: TraceRecord[], tag: Signal, pane: number) => records.filter((record) => record.name === String(tag) && record.pane_id === pane);
 
+// ── the daemon's side (sprint 697) ────────────────────────────────────────────────────────────────
+
+const routeOf = (request: RelayRequest) => request.path.split("?")[0];
+const requestName = (request: RelayRequest) => `${request.method} ${routeOf(request)}`;
+
+/** The daemon's requests of `session` sent at or after `since` that it has not finished with: no complete answer, no cut. */
+function daemonOpen(session: string, since: number): RelayRequest[] {
+  const base = `/api/session/${encodeURIComponent(session)}`;
+  return relay.open().filter((request) => request.seenAt >= since && (request.path === base || request.path.startsWith(`${base}/`) || request.path.startsWith(`${base}?`)));
+}
+
+/** One row of the per-request table: the request, how long it had been open at the action, when the daemon saw its connection cut. */
+function tableRow(part: string, action: string, request: RelayRequest, at: number): string {
+  const cut = request.cutAt === null ? "NOT cut" : `cut ${request.cutAt - at} ms after the ${action}`;
+  const answered = request.answeredAt === null ? "unanswered" : `answered ${request.answeredAt - request.seenAt} ms after it was sent${request.status === null ? "" : `, status ${request.status}`}`;
+  return `close_and_cancel: daemon side, ${part} — ${requestName(request)} | connection ${request.connection} | open ${at - request.seenAt} ms at the ${action} | ${cut} | ${answered}`;
+}
+
+/** The step that each request the daemon held open at `at` had its connection cut within RELEASE_BOUND of it. `open` is read just
+ *  before the action, so a request the action itself starts is not in it. */
+async function daemonSawCut(part: string, action: string, open: RelayRequest[], at: number): Promise<void> {
+  await steps.step(`${part}: the daemon saw the connection of each of its ${open.length} open request(s) close within ${RELEASE_BOUND} ms of the ${action}`, RELEASE_BOUND, async () => {
+    if (open.length === 0) throw new Error(`the daemon held no open request of the session when the ${action} came, so nothing was shown cut`);
+    const uncut = () => open.filter((request) => request.cutAt === null);
+    await until("the daemon's sockets cut", Math.max(0, at + RELEASE_BOUND - Date.now()), () => Promise.resolve(uncut()), (left) => left.length === 0)
+      .catch(() => { throw new Error(`${uncut().map((request) => `${requestName(request)} (connection ${request.connection}, open ${at - request.seenAt} ms at the ${action}) is still open ${Date.now() - at} ms after it`).join("; ")}: the host did not cut its socket to the daemon`); });
+  });
+  for (const request of open) console.log(tableRow(part, action, request, at));
+}
+
 // ── what the window did, and the pool ─────────────────────────────────────────────────────────────
 
 interface Occupancy { chromium: number; streams: number; pending: number }
@@ -192,6 +251,7 @@ async function menu(app: ElectronApplication, id: string): Promise<void> {
 /** Attaches `session` in pane `pane` of `win` and waits for its /language request to be sent; held for HOLD_MS when `held`. */
 async function attachAndHold(win: Page, no: number, pane: number, session: string, held: boolean): Promise<Tracked | undefined> {
   const since = Date.now();
+  attachedAt = since;
   if (pane > 1) await splitPane(win, pane);
   await startAttach(win, pane, session);
   await steps.step(`premise: w${no} pane ${pane} attaches ${held ? "the large" : "the small"} session`, ATTACH_BOUND, async () => {
@@ -224,7 +284,7 @@ async function openSecondWindow(app: ElectronApplication): Promise<{ page: Page;
   return { page, id };
 }
 
-async function reloadReleases(app: ElectronApplication, api: Session, large: string): Promise<void> {
+async function reloadReleases(app: ElectronApplication, launch: Launch, api: Session, large: string): Promise<void> {
   const second = await openSecondWindow(app);
   await grow(api, large);
   const base = occupancy(1).chromium;
@@ -235,6 +295,7 @@ async function reloadReleases(app: ElectronApplication, api: Session, large: str
   const old = net.tracked.filter((item) => item.win === 2 && item.tEnd === null && (item.type === "eventsource" || item.path === languagePath(large)));
   // Closing the old page's ports ends what the host holds for it (the pane link's close cancels a read, as the window link's cancels all); the
   // tracker marks the old document's entries ended at the reload, so this step reads the page's own end, not the host's.
+  const daemonOpenAtReload = daemonOpen(large, attachedAt);
   const startedAt = Date.now();
   await app.evaluate(({ BrowserWindow }, id) => { BrowserWindow.fromId(id)?.webContents.reload(); }, second.id);
   await steps.step(`part 3: reloading the window that holds ${requestLine(entry)} ends the old page's ${old.length} connection(s) within ${RELEASE_BOUND} ms`, RELEASE_BOUND, async () => {
@@ -243,11 +304,66 @@ async function reloadReleases(app: ElectronApplication, api: Session, large: str
       .catch(() => { throw new Error(`${open().map((item) => `${item.method} ${item.path} pending ${Date.now() - item.t0} ms`).join(", ")} still open ${RELEASE_BOUND} ms after the reload; Chromium held ${base} before the window attached, ${before.chromium} with it holding ${old.length}, ${chromiumConnections(port)} after (${occupancyText(occupancy(2))})`); });
     console.log(`close_and_cancel: part 3 — ${requestLine(entry)} held ${startedAt - (entry?.t0 ?? startedAt)} ms at the reload; the old page's ${old.length} connection(s) ended ${Math.max(...old.map((item) => (item.tEnd ?? startedAt) - startedAt))} ms after it; Chromium connections: ${base} before the window attached, ${before.chromium} holding them, ${chromiumConnections(port)} after (the reloaded page restores its pane and asks again)`);
   });
+  await daemonSawCut("part 3", "reload", daemonOpenAtReload, startedAt);
+  await windowCloseReleases(app, launch, second, large, startedAt);
+  net.markClosed(2);
+  await until("window 2's connections released", READ_BOUND, () => Promise.resolve(chromiumConnections(port)), (count) => count <= base).catch(() => undefined);
+}
+
+// ── part 4: closing the window (sprint 697) ───────────────────────────────────────────────────────
+
+interface MainRecord { name: string; window_id: number | null; payload: Record<string, unknown> }
+
+/** The launch's main.jsonl as written so far. */
+function mainTrace(launch: Launch): MainRecord[] {
+  const traces = join(launch.state, "electron", "logs", "traces");
+  if (!existsSync(traces)) return [];
+  const file = join(traces, readdirSync(traces).sort().pop() as string, "main.jsonl");
+  if (!existsSync(file)) return [];
+  const out: MainRecord[] = [];
+  forEachJsonlLine(file, (line) => { out.push(JSON.parse(line) as MainRecord); });
+  return out;
+}
+
+const windowClosedTags = (launch: Launch, windowId: number) => mainTrace(launch).filter((record) => record.name === String(Signal.REQUEST_CANCELLED) && record.window_id === windowId && record.payload.reason === String(RequestCancelledReason.WINDOW_CLOSED));
+
+const families = (names: string[]) => [...names].sort().join(", ") || "none";
+
+/** The reloaded page of window `second` has restored its pane and asks again: the window then closes. The daemon sees each of its open
+ *  requests cut, and main's trace holds one REQUEST_CANCELLED (window_closed) for each, by route family. After the reload and before the
+ *  close, main has written none: a page that navigated closes its ports as a closed window's do, and its window lives. */
+async function windowCloseReleases(app: ElectronApplication, launch: Launch, second: { page: Page; id: number }, session: string, reloadedAt: number): Promise<void> {
+  const mine = () => daemonOpen(session, reloadedAt);
+  const restored = await steps.step("part 4: the reloaded page of window 2 asks the daemon again (its stream and its /language request)", ATTACH_BOUND, async () => {
+    await until("the reloaded page's requests", ATTACH_BOUND, () => Promise.resolve(mine().map((request) => routeFamily(request.path))), (found) => found.includes(RequestTimedOutRouteFamily.STREAM) && found.includes(RequestTimedOutRouteFamily.LANGUAGE));
+    await sleep(HOLD_MS);
+  });
+  if (!restored) { await closeWindow(app, second); return; }
+  const before = windowClosedTags(launch, second.id);
+  await steps.step("part 4: the reload wrote no REQUEST_CANCELLED (window_closed) for window 2", 0, () => {
+    if (before.length > 0) return Promise.reject(new Error(`main.jsonl holds ${before.length} REQUEST_CANCELLED (window_closed) for window ${second.id} before the window closed (${families(before.map((record) => String(record.payload.route_family)))}); the reload cancelled them and the window lives`));
+    return Promise.resolve();
+  });
+  const open = mine();
+  const closedAt = Date.now();
+  await closeWindow(app, second);
+  await daemonSawCut("part 4", "window close", open, closedAt);
+  await steps.step(`part 4: main wrote one REQUEST_CANCELLED (window_closed) for each of the ${open.length} request(s) the window held, by route family, within ${RELEASE_BOUND} ms`, RELEASE_BOUND, async () => {
+    const expected = open.map((request) => routeFamily(request.path));
+    await until("the tags in main.jsonl", Math.max(0, closedAt + RELEASE_BOUND - Date.now()), () => Promise.resolve(windowClosedTags(launch, second.id)), (tags) => tags.length >= expected.length)
+      .catch(() => { throw new Error(`main.jsonl holds ${windowClosedTags(launch, second.id).length} REQUEST_CANCELLED (window_closed) for window ${second.id} ${Date.now() - closedAt} ms after the close; the daemon held ${expected.length} (${families(expected)})`); });
+    const written = windowClosedTags(launch, second.id).map((record) => String(record.payload.route_family));
+    console.log(`close_and_cancel: part 4 — the daemon held ${expected.length} request(s) open at the window close (${families(expected)}); main.jsonl holds ${written.length} REQUEST_CANCELLED (window_closed) for window ${second.id} (${families(written)}), each with window_id ${second.id} and no pane_id`);
+    if (families(written) !== families(expected)) throw new Error(`the tags name route families ${families(written)}, the daemon held ${families(expected)}`);
+    const wrong = windowClosedTags(launch, second.id).filter((record) => record.payload.window_id !== second.id || "pane_id" in record.payload);
+    if (wrong.length > 0) throw new Error(`${wrong.length} tag(s) with a payload other than window_id ${second.id} and no pane_id: ${JSON.stringify(wrong[0].payload)}`);
+  });
+}
+
+async function closeWindow(app: ElectronApplication, second: { page: Page; id: number }): Promise<void> {
   const handle = await app.browserWindow(second.page);
   await handle.evaluate((window) => { (window as unknown as { close(): void }).close(); });
   await until("window 2 closed", READ_BOUND, () => Promise.resolve(second.page.isClosed()), (closed) => closed);
-  net.markClosed(2);
-  await until("window 2's connections released", READ_BOUND, () => Promise.resolve(chromiumConnections(port)), (count) => count <= base).catch(() => undefined);
 }
 
 // ── part 1: closing a pane ────────────────────────────────────────────────────────────────────────
@@ -264,6 +380,7 @@ async function closeReleases(app: ElectronApplication, win: Page, session: strin
   const sender = `pane ${pane}`;
   const languageHeld = net.tracked.filter((item) => item.win === 1 && item.path === languagePath(session) && item.sender === sender && item.tEnd === null).length;
   const ageAtClose = entry ? Date.now() - entry.t0 : 0;
+  const daemonOpenAtClose = daemonOpen(session, attachedAt);
   const closedAt = Date.now();
   await menu(app, "menu-close-pane");
   const gone = await steps.step(`premise: ⌘W closes pane ${pane}`, RELEASE_BOUND, async () => { await until(`${pane - 1} panes drawn`, RELEASE_BOUND, () => paneCount(win), (shown) => shown === pane - 1); });
@@ -279,6 +396,17 @@ async function closeReleases(app: ElectronApplication, win: Page, session: strin
       let now = before;
       await until("what the window holds fell", left(), () => { now = occupancy(1); return Promise.resolve(holding(before) - holding(now)); }, (dropped) => dropped >= fall)
         .catch(() => { throw new Error(`what the window holds fell by ${holding(before) - holding(now)}, not by ${fall}: ${detail(now)}`); });
+    });
+    if (held) await daemonSawCut("part 1", "pane close", daemonOpenAtClose, closedAt);
+    // The daemon's side of the /end the close sent: answered with 200, not cut.
+    await steps.step(`part 1: the daemon answered the /end of pane ${pane} (status 200) and its connection was not cut`, RELEASE_BOUND + 2_000, async () => {
+      const base = `/api/session/${encodeURIComponent(session)}/end`;
+      const end = () => relay.requests.find((request) => request.method === "POST" && request.path === base && request.seenAt >= closedAt - 50);
+      await until("the daemon's answer to /end", closedAt + RELEASE_BOUND + 2_000 - Date.now(), () => Promise.resolve(end()), (found) => found !== undefined && found.answeredAt !== null)
+        .catch(() => { const found = end(); throw new Error(found ? `the daemon has not answered ${requestName(found)} (connection ${found.connection}) ${Date.now() - found.seenAt} ms after it was sent${found.cutAt === null ? "" : `; the host cut its connection ${found.cutAt - found.seenAt} ms after it was sent`}` : "the daemon saw no POST /end after the pane's close"); });
+      const found = end() as RelayRequest;
+      console.log(tableRow("part 1", "pane close", found, closedAt));
+      if (found.status !== 200 || found.cutAt !== null) throw new Error(`${requestName(found)}: status ${String(found.status)}, ${found.cutAt === null ? "not cut" : "cut by the host"}; the /end completes on its pane's close`);
     });
     // ⌘W posts `/end` and drops the pane in one tick: the end is a request that can change the session, so the close does not cancel it.
     const sender = `pane ${pane}`;
@@ -328,6 +456,31 @@ async function deadlineHolds(win: Page, api: Session, large: string, launch: Lau
   await win.evaluate("window.__routeDeadlines.language = null");
 }
 
+// ── the planted fault (CLOSE_PLANT=abort) ─────────────────────────────────────────────────────────
+
+/** A folder that launches like the repository does (package.json names dist-main/main.js) with the window host's two cancels removed
+ *  from a copy of dist-main/window_host/main.js: a closing pane's requests are still listed as cancelled and answered `closed`, but the
+ *  request is not aborted and the stream is not ended, so the host's socket to the daemon stays open. */
+function plantedApp(): string {
+  if (process.env.SHAKEOUT_APP) throw new Error("CLOSE_PLANT does not support SHAKEOUT_APP: the plant edits dist-main/window_host/main.js");
+  const root = scratchDir("close-cancel-plant-");
+  const ui = join(root, "substrate-ui");
+  mkdirSync(ui);
+  cpSync(join(REPO_ROOT, "dist-main"), join(ui, "dist-main"), { recursive: true });
+  const host = join(ui, "dist-main", "window_host", "main.js");
+  let src = readFileSync(host, "utf8");
+  const ABORT = /held\.abort\.abort\(([^;]*)\);/g;
+  const END = /stream\.handle\?\.cancel\(why\);/g;
+  if ((src.match(ABORT) ?? []).length !== 1 || (src.match(END) ?? []).length !== 1) throw new Error("plant: the host's cancel of a held request and of a stream are not in dist-main/window_host/main.js exactly once each; the plant needs its edit points updated");
+  src = src.replace(ABORT, "/* planted: the request is not aborted */").replace(END, "/* planted: the stream is not ended */");
+  writeFileSync(host, src);
+  cpSync(join(REPO_ROOT, "package.json"), join(ui, "package.json"));
+  const skip = new Set(["dist-main", "package.json", ".git", "runs", "dist-electron", "dist-electron-next", "coverage", "reports"]);
+  for (const name of readdirSync(REPO_ROOT)) if (!skip.has(name)) symlinkSync(join(REPO_ROOT, name), join(ui, name));
+  symlinkSync(join(REPO_ROOT, "..", "substrate"), join(root, "substrate"));
+  return ui;
+}
+
 // ── the trace after the app has closed ────────────────────────────────────────────────────────────
 
 function traceChecks(launch: Launch, windowId: number, closed: Closed | null): void {
@@ -367,7 +520,7 @@ async function run(app: ElectronApplication, launch: Launch): Promise<{ pending:
   const streaming = await Promise.all(Array.from({ length: PANES }, (_, index) => createSession(api, `close-cancel-${index + 1}`, smallWorkspace(`close${index + 1}`), true)));
   // Part 3 runs with window 1 idle: a gate's windows take no key focus, so ⌘W reaches the window main calls current, which is the last
   // one made; with window 2 closed again it is window 1.
-  if (held) await reloadReleases(app, api, target);
+  if (held) await reloadReleases(app, launch, api, target);
   await startStreams(win, api, steps, streaming, "", TURNS);
   if (held) await grow(api, target);
   console.log(`close_and_cancel: pool — ${PANES} streaming pane(s), turns from the ${TURNS}: ${occupancyText(occupancy(1))}`);
@@ -375,7 +528,7 @@ async function run(app: ElectronApplication, launch: Launch): Promise<{ pending:
   if (held) await deadlineHolds(win, api, target, launch, windowId);
   // The close's own POST .../end is short; the requests listed as pending are the ones that outlived it.
   await until("the end requests answered", 3_000, () => Promise.resolve(net.pendingNow().filter((entry) => entry.method === "POST" && entry.path.endsWith("/end"))), (open) => open.length === 0).catch(() => undefined);
-  reportTracker("close_and_cancel", net, steps, [1], plant);
+  reportTracker("close_and_cancel", net, steps, [1], relay);
   return { pending: waiting(), closed, windowId };
 }
 
@@ -415,7 +568,7 @@ function finish(pending: string[]): number {
     return 0;
   }
   const premise = missed.some((verdict) => verdict.name.startsWith("premise"));
-  const stuck = pending.length > 0 || missed.some((verdict) => (verdict.pending ?? []).length > 0);
+  const stuck = pending.length > 0 || missed.some((verdict) => (verdict.pending ?? []).length > 0 || verdict.name.includes("the daemon saw the connection"));
   printFailure(pending, missed, premise ? "a premise did not hold" : stuck ? "requests pending" : "nothing pending");
   if (premise) return 2;
   return stuck ? 1 : 2;
@@ -495,15 +648,31 @@ function sweep(): never {
   process.exit(failing === null ? 0 : 1);
 }
 
+/** With CLOSE_PLANT set, launches the scratch copy of the app whose window host leaves its sockets open. */
+function plantLaunch(launch: Launch): void {
+  if (!PLANT) return;
+  launch.options = { ...launch.options, args: [plantedApp(), ...launch.options.args.slice(1)] };
+}
+
+/** A planted run ends here: exit 1 when the gate failed, as it must, 3 when it passed. */
+function endPlantedRun(code: number): void {
+  if (!PLANT) return;
+  console.log(`close_and_cancel: planted fault (${PLANT}) — the gate ${code === 0 ? "PASSED, so it does not see the host leave a socket open" : `failed with exit ${code}, as it must`}`);
+  process.exit(code === 0 ? 3 : code);
+}
+
 async function main(): Promise<void> {
+  if (!PLANTS.includes(PLANT)) throw new Error(`CLOSE_PLANT=${PLANT}: "abort" or unset`);
   checkEnvironment();
   if (process.env.CLOSE_SWEEP === "1") sweep();
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
-  plant = plantHang(launch);
+  relay = watchDaemon(launch);
+  plantLaunch(launch);
   const code = judgeBreaks(launch.state, await drive(launch));
-  plant?.stop();
+  relay.stop();
   launch.cleanup({ keep: code !== 0 });
+  endPlantedRun(code);
   if (code === 0 && !process.env.CLOSE_CHILD) {
     const failing = smallestFailing(PANES + 1);
     console.log(`close_and_cancel: passes today at PANES=${PANES}; ${failing === null ? `it also passes at every larger PANES up to ${MAX_PANES}` : `the smallest PANES at which it fails is ${failing}`}`);

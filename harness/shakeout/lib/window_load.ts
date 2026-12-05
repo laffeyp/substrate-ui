@@ -914,6 +914,131 @@ export function plantHang(launch: Launch): HangPlant | null {
   };
 }
 
+// ── the daemon's side of every connection (sprint 697) ───────────────────────────────────────────
+
+/** One request as the daemon's socket saw it. The host's connections to the daemon are Node's, in another process, so the page's tracker
+ *  and Chromium see none of them; this is the only observer of whether a cancelled request's connection was really cut. */
+export interface RelayRequest {
+  /** The relay's number for the connection it arrived on; a keep-alive connection carries several requests in turn. */
+  connection: number;
+  method: string;
+  path: string;
+  seenAt: number;
+  /** The first byte of the daemon's answer, and the status line's code. A held request (a planted hang) has neither. */
+  answeredAt: number | null;
+  status: number | null;
+  /** The whole answer was read (its Content-Length bytes), or the daemon closed the connection. A stream is never complete. */
+  complete: boolean;
+  /** The host closed its end of the connection while this request was the one on it and the answer was not complete: the relay closed
+   *  its end to the daemon at the same moment, so the daemon saw the connection close. Null while it is open. */
+  cutAt: number | null;
+  /** The relay never forwarded it (LOAD_PLANT_HANG). */
+  held: boolean;
+}
+
+/** A relay in front of the daemon's Unix socket that forwards every byte and records each request's life on the daemon's side; with
+ *  LOAD_PLANT_HANG set it also holds that route, as `plantHang` does (the two take the daemon's socket the same way, so a gate uses one). */
+export interface DaemonWatch extends HangPlant {
+  readonly requests: RelayRequest[];
+  /** The requests with no complete answer and no cut. */
+  open(): RelayRequest[];
+}
+
+/** What is read so far of one answer: its head (until the blank line) and the body bytes still to come, null when the head names no length. */
+interface AnswerState { head: string; bodyLeft: number | null; headDone: boolean }
+
+/** Folds one chunk of the daemon's answer into `request`: when the first byte came, the status, and whether the body is whole. */
+function readAnswer(request: RelayRequest, state: AnswerState, chunk: Buffer): void {
+  request.answeredAt ??= Date.now();
+  let body = chunk;
+  if (!state.headDone) {
+    state.head += chunk.toString("latin1");
+    const end = state.head.indexOf("\r\n\r\n");
+    if (end < 0) return;
+    request.status = Number(/^HTTP\/1\.[01] (\d+)/.exec(state.head)?.[1] ?? 0) || null;
+    const length = /content-length: *(\d+)/i.exec(state.head.slice(0, end));
+    state.bodyLeft = length ? Number(length[1]) : null;
+    state.headDone = true;
+    body = Buffer.from(state.head.slice(end + 4), "latin1");
+  }
+  if (state.bodyLeft === null) return;
+  state.bodyLeft -= body.length;
+  if (state.bodyLeft <= 0) request.complete = true;
+}
+
+const REQUEST_HEAD = /^(GET|POST|PUT|PATCH|DELETE) (\S+) HTTP\/1\.[01]\r\n/;
+
+export function watchDaemon(launch: Launch): DaemonWatch {
+  const spec = process.env.LOAD_PLANT_HANG;
+  const holdRoute = spec ? (spec === "1" ? "GET /api/session" : spec) : null;
+  const sock = join(launch.state, "daemon.sock");
+  const real = `${sock}.real`;
+  const requests: RelayRequest[] = [];
+  const sockets = new Set<net.Socket>();
+  let relay: net.Server | null = null;
+  let failed = "";
+  let connections = 0;
+  const serve = (client: net.Socket) => {
+    const number = ++connections;
+    const up = net.connect(real);
+    sockets.add(client); sockets.add(up);
+    const mine: RelayRequest[] = [];
+    let reading: AnswerState | null = null;
+    let holding = false;
+    const current = () => mine[mine.length - 1];
+    client.on("data", (chunk) => {
+      const head = REQUEST_HEAD.exec(chunk.toString("latin1", 0, 400));
+      if (head) {
+        const request: RelayRequest = { connection: number, method: head[1], path: head[2], seenAt: Date.now(), answeredAt: null, status: null, complete: false, cutAt: null, held: false };
+        mine.push(request); requests.push(request);
+        reading = { head: "", bodyLeft: null, headDone: false };
+        if (holdRoute !== null && `${head[1]} ${head[2].split("?")[0]} HTTP/1.` === `${holdRoute} HTTP/1.`) { request.held = true; holding = true; }
+      }
+      if (holding) return;
+      up.write(chunk);
+    });
+    up.on("data", (chunk) => {
+      client.write(chunk);
+      const request = current();
+      if (request && reading && !request.complete) readAnswer(request, reading, chunk);
+    });
+    const clientGone = () => {
+      const request = current();
+      if (request && !request.complete && request.cutAt === null) request.cutAt = Date.now();
+      end();
+    };
+    const daemonGone = () => {
+      const request = current();
+      if (request && request.cutAt === null) request.complete = true;
+      end();
+    };
+    const end = () => { client.destroy(); up.destroy(); sockets.delete(client); sockets.delete(up); };
+    client.on("close", clientGone); up.on("close", daemonGone);
+    client.on("error", () => undefined); up.on("error", () => undefined);
+  };
+  const timer = setInterval(() => {
+    if (relay || failed || !existsSync(sock)) return;
+    try {
+      renameSync(sock, real);
+      relay = net.createServer(serve);
+      relay.on("error", (err) => { failed = `the relay could not listen at ${sock}: ${err.message}`; });
+      relay.listen(sock);
+    } catch (err) { failed = `the relay could not take ${sock}: ${(err as Error).message}`; }
+  }, 2);
+  const isOpen = (request: RelayRequest) => !request.complete && request.cutAt === null;
+  return {
+    requests,
+    open: () => requests.filter(isOpen),
+    describe: () => failed || `daemon relay at ${sock}: ${requests.length} request(s) over ${connections} connection(s), ${requests.filter(isOpen).length} open${holdRoute ? `; planted hang: ${holdRoute} held (${requests.filter((request) => request.held).length} request(s))` : ""}`,
+    stop: () => {
+      clearInterval(timer);
+      relay?.close();
+      for (const socket of sockets) socket.destroy();
+      try { rmSync(real, { force: true }); } catch { /* best-effort */ }
+    },
+  };
+}
+
 /** What the tracker read at the client boundary, and the planted hang if there is one, printed at the end of a run; and a step that
  *  fails when the pane clients were not wrapped in a window the gate drove (a gate that reads nothing of them is not a gate: Addendum A4,
  *  the observer is held to the bar of the observed). */
