@@ -16,7 +16,8 @@
 //      nothing is written for it, and the port closes after;
 //   5. a request made before the pane's port arrives has its deadline from the call: it times out unsent, REQUEST_TIMED_OUT is written, and
 //      the host never sees it; one whose port arrives in time reaches the host with what is left of the deadline;
-//   6. the window's link: the same, as a `TimeoutError` rejection, with the queue visible to `windowLinkObserver`;
+//   6. the window's link: the same, as a `TimeoutError` rejection, with the queue visible to `windowLinkObserver`; its timeout and its caller's
+//      abort write REQUEST_TIMED_OUT and REQUEST_CANCELLED (aborted) with `window_id` and no `pane_id` (sprint 696);
 //   7. a daemon that is gone fails a request at once (ENOENT) and a daemon that refuses fails one after CONNECT_RETRY_BOUND_MS, with a
 //      deadline and without one.
 // Exit 0: every check held. Exit 1: a check failed. Exit 2: the run itself failed.
@@ -137,6 +138,7 @@ const CLASSIFY: Array<[string, RequestTimedOutRouteFamily]> = [
   ["/api/models", Fam.MODELS], ["/api/bundles", Fam.BUNDLES], ["/api/assays", Fam.ASSAYS], ["/api/assay/x", Fam.ASSAYS], ["/api/records/r1/topology_graph", Fam.TOPOLOGY],
   ["/api/records/r1/runs", Fam.RECORDS], ["/api/records/by-path/events?path=x&since_seq=1", Fam.STREAM], ["/api/cli/codex/status", Fam.CLI], ["/api/cli/codex/pty/start", Fam.CLI],
   ["/api/cli/codex/pty/stream/p1", Fam.STREAM], ["/api/validate", Fam.TOPOLOGY],
+  ["/api/no-such-route", Fam.OTHER], ["/api/x?y=1", Fam.OTHER], ["/", Fam.OTHER], ["/api/sessions", Fam.OTHER], ["/assets/index.js", Fam.OTHER],
 ];
 
 const SURVIVAL: Array<[string, string, boolean]> = [
@@ -244,11 +246,21 @@ async function queuedChecks(context: Context): Promise<void> {
   ROUTE_DEADLINES_MS[Fam.MODELS] = 30_000;
 }
 
+/** One record, written for a window-level request: its payload is exactly `expected` (so `pane_id` is absent), and the record's own pane is null. */
+function windowTagCheck(label: string, records: Written[], expected: Record<string, unknown>): void {
+  const record = records[0];
+  const same = JSON.stringify(record?.payload) === JSON.stringify(expected);
+  check(label, all(records.length === 1, same, record?.pane_id === null), JSON.stringify(records));
+}
+
+const isAbortError = (err: unknown): boolean => err instanceof DOMException && err.name === "AbortError";
+
 // 6. the window's link ─────────────────────────────────────────────────────────────────────────
 
 async function windowChecks(context: Context): Promise<void> {
   const { windowFetch, windowLinkObserver } = await import("../web/vm/window_link");
   const calls: string[] = [];
+  const timedBefore = written(Signal.REQUEST_TIMED_OUT).length;
   const original = { queued: windowLinkObserver.queued, dequeued: windowLinkObserver.dequeued };
   windowLinkObserver.queued = (id, op, method, path) => { calls.push(`queued ${op} ${method} ${path}`); original.queued(id, op, method, path); };
   windowLinkObserver.dequeued = (id, how) => { calls.push(`dequeued ${how}`); original.dequeued(id, how); };
@@ -259,6 +271,8 @@ async function windowChecks(context: Context): Promise<void> {
   const took = Date.now() - from;
   check("window: a request queued before the port arrives rejects with a TimeoutError at its deadline from the call", all(isTimeoutError(outcome), within(took, 240, 700)), `${String(outcome)} after ${took} ms`);
   check("window: the observer was told it entered the queue and left it by timeout", all(calls.length === 2, calls[0] === "queued fetch GET /api/session/s_w/file?path=a", calls[1] === "dequeued timeout"), calls.join(" | "));
+  const queuedRecords = written(Signal.REQUEST_TIMED_OUT).slice(timedBefore);
+  windowTagCheck("window: the queued timeout writes REQUEST_TIMED_OUT with window_id null, no pane_id, the family and the deadline", queuedRecords, { window_id: null, route_family: "files", deadline_ms: 250 });
   const channel = new MessageChannel();
   attachWindow(hostEnd(channel.port1), context.daemon);
   deliverPort(channel.port2, { link: "window", window: 1 });
@@ -270,6 +284,18 @@ async function windowChecks(context: Context): Promise<void> {
   const sentTook = Date.now() - second;
   check("window: with the port, a request the daemon holds rejects with a TimeoutError from the host at its deadline", all(isTimeoutError(sent), within(sentTook, 240, 700)), `${String(sent)} after ${sentTook} ms`);
   check("window: a request sent with the port is not in the queue", calls.length === 0, calls.join(" | "));
+  const sentRecords = written(Signal.REQUEST_TIMED_OUT).slice(timedBefore + 1);
+  windowTagCheck("window: the host's timeout writes REQUEST_TIMED_OUT with the window's id and no pane_id", sentRecords, { window_id: 1, route_family: "files", deadline_ms: 250 });
+  const cancelledBefore = written(Signal.REQUEST_CANCELLED).length;
+  const abort = new AbortController();
+  const aborting = windowFetch("/api/session/s_w/file?path=c", { signal: abort.signal }).then(() => "resolved", (err: unknown) => err);
+  await sleep(60);
+  abort.abort(new DOMException("caller aborted", "AbortError"));
+  const aborted = await aborting;
+  const cancelledRecords = written(Signal.REQUEST_CANCELLED).slice(cancelledBefore);
+  check("window: a caller's abort rejects with the reason it gave", all(aborted instanceof DOMException, isAbortError(aborted)));
+  windowTagCheck("window: the abort writes REQUEST_CANCELLED (aborted) with the window's id and no pane_id", cancelledRecords, { window_id: 1, route_family: "files", reason: "aborted" });
+  check("window: a request that timed out or was aborted writes one tag, not two", written(Signal.REQUEST_TIMED_OUT).length === timedBefore + 2, `${written(Signal.REQUEST_TIMED_OUT).length - timedBefore} timeouts`);
   ROUTE_DEADLINES_MS[Fam.FILES] = 120_000;
   windowLinkObserver.queued = original.queued;
   windowLinkObserver.dequeued = original.dequeued;

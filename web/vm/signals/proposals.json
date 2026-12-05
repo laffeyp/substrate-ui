@@ -1662,6 +1662,16 @@
       "rationale": "The pairings the hosts' lifecycle implies. They need emit sites to be checked by electron/invariants.ts, and none exists until stage 3 lands the hosts; a rule with no emitter would be unverifiable.",
       "ratified": false,
       "reason_open": "No emit site exists before stage 3 (sequence r4); ratify with the card that lands the hosts' tags and the checker rules together."
+    },
+    {
+      "id": "P-0.78-REQUEST-TAGS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "REQUEST_TIMED_OUT and REQUEST_CANCELLED: pane_id optional, window_id (int or null) added, exactly one of the two present; route_family gains other; REQUEST_CANCELLED reason gains aborted and loses superseded; both tags' emit_site names web/vm/electron_client.ts and web/vm/window_link.ts; PORT_OPENED and PORT_CLOSED notes name the window-level link's window_id",
+      "source": "sprint 696; sprint 692's report (BLACKBOARD 2026-12-05, agent-resolved entry on card 692's open items)",
+      "rationale": "A window-level request (the editor's, the sign-in card's, the bars') belongs to no pane, so the tags that required pane_id could not name it and it timed out or was cancelled with no trace. window_id names the window. A path the closed route set has no name for was filed under session; other names it. superseded had no writer and nothing in the app supersedes a request; aborted is what a window-level caller's AbortSignal does. Both tags' emit_site said electron/window_host/requests.ts (planned stage 3); the page writes them.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 696; grounds: project — card 696, web/vm/window_link.ts and web/vm/electron_client.ts, the 2026-12-05 no-limit direction (every request that times out or is cancelled leaves a tag); SDD — hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice — n/a"
     }
   ]
 }

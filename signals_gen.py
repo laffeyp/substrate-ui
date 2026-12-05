@@ -5,7 +5,7 @@ Regenerate: python3 scripts/gen_signals.py. tests/test_signals_generated.py fail
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.77"
+VOCAB_VERSION = "0.78"
 
 
 class Signal(StrEnum):
@@ -933,6 +933,7 @@ class RequestTimedOutRouteFamily(StrEnum):
     MCP = "mcp"
     DIFF = "diff"
     STREAM = "stream"
+    OTHER = "other"
 
 
 class RequestCancelledRouteFamily(StrEnum):
@@ -953,9 +954,10 @@ class RequestCancelledRouteFamily(StrEnum):
     MCP = "mcp"
     DIFF = "diff"
     STREAM = "stream"
+    OTHER = "other"
 
 
 class RequestCancelledReason(StrEnum):
     PANE_CLOSED = "pane_closed"
+    ABORTED = "aborted"
     WINDOW_CLOSED = "window_closed"
-    SUPERSEDED = "superseded"

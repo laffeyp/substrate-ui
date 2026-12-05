@@ -27,14 +27,21 @@
 // deadline and ends as a stream that could not open ends (`onEnded`, not fatal), so the page reconnects. The queue is observable:
 // `windowLinkObserver` is told when a request enters it and how it leaves, and is on `window.__windowLinkObserver` so a gate's tracker
 // can wrap its two methods (harness/shakeout/lib/window_load.ts reads a request as the port takes it, and a queued one is not yet taken).
-// A window-level request belongs to no pane, so REQUEST_TIMED_OUT (which names a pane) is not written for it; the typed rejection is.
+// A window-level request belongs to no pane, so REQUEST_TIMED_OUT and REQUEST_CANCELLED name its window, not a pane (sprint 696,
+// vocabulary 0.78): `window_id`, taken from the port's own meta, and no `pane_id`. A request that passes its deadline while it waits
+// for the port, before any meta has named the window, carries `window_id: null`; the record's own window id (main stamps it) names the
+// window. REQUEST_TIMED_OUT is written when a request's deadline passes, in the queue or in the host, and when an event stream's open
+// does. REQUEST_CANCELLED (reason `aborted`) is written when the caller aborts a request, sent or still queued; an event stream its
+// owner cancels is an end, not a cancellation, and writes nothing, as a pane's unsubscribed stream writes nothing. The typed
+// rejection is the caller's answer as before.
 //
 // A request the caller aborts is cancelled in the host (`{ op: "cancel" }`) and rejects with the signal's reason, as
 // `fetch`'s does. A request the host cannot answer, because its port closed or the daemon could not be reached, rejects
 // with `TypeError("Failed to fetch")`, which is what Chromium's `fetch` rejects with when it cannot reach the server.
 
-import { completesOnClose, deadlineOf, routeFamily } from "./route_family";
-import { RequestTimedOutRouteFamily } from "./signals.gen";
+import { emit } from "./instrumentation/sdd";
+import { cancelledFamily, completesOnClose, deadlineOf, routeFamily, type RouteFamily } from "./route_family";
+import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "./signals.gen";
 
 /** The host's answer tags for a request and its timeout kind (electron/window_host/main.ts posts them). */
 const HostAnswer = { Failed: "failed" } as const;
@@ -49,7 +56,7 @@ type ToHost =
 /** What the host posts for a request or an event stream. */
 interface FromHost {
   id?: unknown; ev?: unknown; failure?: unknown; status?: unknown; statusText?: unknown; headers?: unknown; bytes?: unknown;
-  events?: unknown; ms?: unknown; lastEventId?: unknown; fatal?: unknown; reason?: unknown;
+  events?: unknown; ms?: unknown; lastEventId?: unknown; fatal?: unknown; reason?: unknown; timedOut?: unknown;
 }
 
 /** One event of an event stream, as the host read it. */
@@ -101,6 +108,8 @@ export interface WindowLinkObserver {
 export const windowLinkObserver: WindowLinkObserver = { queued: () => undefined, dequeued: () => undefined };
 
 let port: MessagePort | null = null;
+/** The window's id, as the window-level port's meta named it; null until the first port arrives. The tags a window's requests write carry it. */
+let windowId: number | null = null;
 /** Messages posted before the port arrived, in order. */
 let queue: ToHost[] = [];
 const pending = new Map<string, Pending>();
@@ -108,6 +117,16 @@ const pending = new Map<string, Pending>();
 const eventStreams = new Map<string, { handlers: WindowEventsHandlers; sent: boolean; timer: ReturnType<typeof setTimeout> | null }>();
 let nextId = 0;
 let listening = false;
+
+/** REQUEST_TIMED_OUT for a window-level request or stream open: the window, no pane. */
+function writeTimedOut(family: RouteFamily, deadlineMs: number): void {
+  emit(Signal.REQUEST_TIMED_OUT, { window_id: windowId, route_family: family, deadline_ms: deadlineMs });
+}
+
+/** REQUEST_CANCELLED for a window-level request its caller aborted. */
+function writeAborted(family: RouteFamily): void {
+  emit(Signal.REQUEST_CANCELLED, { window_id: windowId, route_family: cancelledFamily(family), reason: RequestCancelledReason.ABORTED });
+}
 
 function post(message: ToHost): void {
   if (port) {
@@ -163,6 +182,11 @@ function wellFormedEvents(raw: unknown): WindowEvent[] {
   });
 }
 
+/** A stream the host ended because its open passed the deadline writes REQUEST_TIMED_OUT (the host's `ended` names the deadline). */
+function writeStreamTimeout(m: FromHost): void {
+  if (typeof m.timedOut === "number") writeTimedOut(RequestTimedOutRouteFamily.STREAM, m.timedOut);
+}
+
 /** One event stream's message from the host, to its handlers. */
 function receiveEvents(id: string, m: FromHost): boolean {
   const entry = eventStreams.get(id);
@@ -175,15 +199,17 @@ function receiveEvents(id: string, m: FromHost): boolean {
     case "id": if (typeof m.lastEventId === "string") handlers.onId(m.lastEventId); break;
     case "ended":
       eventStreams.delete(id);
+      writeStreamTimeout(m);
       handlers.onEnded(m.fatal === true, typeof m.reason === "string" ? m.reason : "");
       break;
   }
   return true;
 }
 
-function setPort(next: MessagePort): void {
+function setPort(next: MessagePort, window: unknown): void {
   if (port) drop(port);
   port = next;
+  if (typeof window === "number") windowId = window;
   next.onmessage = (ev: MessageEvent<FromHost>) => {
     if (port !== next) return;
     const id = ev.data?.id;
@@ -205,9 +231,9 @@ function listen(): void {
   (window as unknown as { __windowLinkObserver: WindowLinkObserver }).__windowLinkObserver = windowLinkObserver;
   window.addEventListener("message", (ev: MessageEvent) => {
     if (ev.source !== window || ev.ports.length !== 1) return;
-    const meta = (ev.data as { hostPort?: { link?: unknown } } | null)?.hostPort;
+    const meta = (ev.data as { hostPort?: { link?: unknown; window?: unknown } } | null)?.hostPort;
     if (!meta || meta.link !== "window") return;
-    setPort(ev.ports[0]);
+    setPort(ev.ports[0], meta.window);
   });
 }
 
@@ -276,6 +302,7 @@ export function windowFetch(input: string, init?: RequestInit): Promise<Response
       const waiting = queue.findIndex((m) => m.op === "fetch" && m.id === id);
       if (waiting >= 0) { queue.splice(waiting, 1); windowLinkObserver.dequeued(id, "aborted"); } // never sent: nothing to cancel
       else post({ op: "cancel", id });
+      writeAborted(family);
       rejectWithReason(reject, signal?.reason);
     };
     const entry: Pending = {
@@ -284,7 +311,7 @@ export function windowFetch(input: string, init?: RequestInit): Promise<Response
         if (pending.get(id) !== entry) return;
         pending.delete(id);
         signal?.removeEventListener("abort", onAbort);
-        if (m !== null && m.ev === HostAnswer.Failed && m.failure === HostFailure.Timeout) { reject(timedOut()); return; }
+        if (m !== null && m.ev === HostAnswer.Failed && m.failure === HostFailure.Timeout) { writeTimedOut(family, deadlineMs ?? 0); reject(timedOut()); return; }
         if (m === null || m.ev !== "response") { reject(new TypeError(FAILED_TO_FETCH)); return; }
         try { resolve(responseOf(m)); } catch (err) { rejectWithReason(reject, err); }
       },
@@ -295,6 +322,7 @@ export function windowFetch(input: string, init?: RequestInit): Promise<Response
         const waiting = queue.findIndex((m) => m.op === "fetch" && m.id === id);
         if (waiting >= 0) queue.splice(waiting, 1);
         windowLinkObserver.dequeued(id, "timeout");
+        writeTimedOut(family, deadlineMs ?? 0);
         reject(timedOut());
       },
     };
@@ -329,6 +357,7 @@ export function openWindowEvents(path: string, lastEventId: string, handlers: Wi
         const waiting = queue.findIndex((m) => m.op === "events" && m.id === id);
         if (waiting >= 0) queue.splice(waiting, 1);
         windowLinkObserver.dequeued(id, "timeout");
+        writeTimedOut(RequestTimedOutRouteFamily.STREAM, deadlineMs);
         handlers.onEnded(false, `no link to the window host within ${deadlineMs} ms`);
       }, deadlineMs);
     }

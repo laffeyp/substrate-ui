@@ -47,6 +47,9 @@
 //                        no value short of the answer is right. What bounds it instead: the daemon shares one computation per
 //                        (session, record size) (card 648), the pane's close cancels the request (the host aborts the socket), and the
 //                        host's stop with the window.
+//   other      30 s      a path the closed set has no name for (not under /api/session and matching no rule below): the daemon routes
+//                        none today, so a request with this family is a call to a route that does not exist or is not yet named. It
+//                        had the `session` family's 30 s when it was filed there; a route the app starts to use gets its own family.
 //   stream     30 s      the deadline of a stream's open (the connect, its retries and the response head), the host's
 //                        `STREAM_OPEN_DEADLINE_MS`. An open stream has none: it is long by design and ends with its pane, its
 //                        window, or the record's `end` event.
@@ -83,6 +86,7 @@ export const ROUTE_DEADLINES_MS: Record<RouteFamily, number | null> = {
   [RequestTimedOutRouteFamily.TURN]: null,
   [RequestTimedOutRouteFamily.LANGUAGE]: null,
   [RequestTimedOutRouteFamily.STREAM]: SHORT_MS,
+  [RequestTimedOutRouteFamily.OTHER]: SHORT_MS,
 };
 
 if (typeof window !== "undefined") (window as unknown as { __routeDeadlines: typeof ROUTE_DEADLINES_MS }).__routeDeadlines = ROUTE_DEADLINES_MS;
@@ -122,14 +126,16 @@ const ROUTE_RULES: ReadonlyArray<readonly [RegExp, RouteFamily]> = [
 
 const firstMatch = (rules: ReadonlyArray<readonly [RegExp, RouteFamily]>, text: string): RouteFamily | undefined => rules.find(([rule]) => rule.test(text))?.[1];
 
-/** The route family of `path` (the request line's path and query; the method does not matter to the family). Anything the daemon
- *  routes that the closed set has no name for is a `session` request: the set is the vocabulary's and a new name is its own change. */
+/** The route family of `path` (the request line's path and query; the method does not matter to the family). A session's own routes
+ *  that no rule names (`/api/session`, a session's manifest, end, interrupt, rename) are `session`. A path outside the closed set is
+ *  `other`: the set is the vocabulary's and a new name is its own change. */
 export function routeFamily(path: string): RouteFamily {
   const at = path.indexOf("?");
   const route = at < 0 ? path : path.slice(0, at);
+  if (route === "/api/session") return Fam.SESSION;
   const session = /^\/api\/session\/[^/]+(\/.*)?$/.exec(route);
-  const found = session ? firstMatch(SESSION_RULES, session[1] ?? "") : firstMatch(ROUTE_RULES, route);
-  return found ?? Fam.SESSION;
+  if (session) return firstMatch(SESSION_RULES, session[1] ?? "") ?? Fam.SESSION;
+  return firstMatch(ROUTE_RULES, route) ?? Fam.OTHER;
 }
 
 /** The deadline of a request: the caller's `timeoutMs` when it names one, else its family's; null for none. */
