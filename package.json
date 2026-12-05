@@ -32,6 +32,7 @@
     "gate:budget": "npx tsx harness/shakeout/connection_budget.ts",
     "gate:windows": "npx tsx harness/shakeout/four_windows_load.ts",
     "gate:baselines": "npx tsx harness/shakeout/connection_baselines.ts",
+    "gate:main-free": "npx tsx harness/shakeout/main_free.ts",
     "gates:lifecycle": "npx tsx harness/shakeout/lifecycle_gates.ts",
     "gates:scroll": "npx tsx harness/shakeout/transcript_follow.ts",
     "gates:tasks": "npx tsx harness/shakeout/tasks_gate.ts",
