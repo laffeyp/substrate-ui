@@ -1,6 +1,7 @@
 // The renderer's one door to the daemon. Every request and stream the window opens outside
 // `client.ts` goes through these two functions; ESLint's `no-restricted-globals` forbids `fetch` and
-// `EventSource` everywhere else under web/.
+// `EventSource` everywhere else under web/ (sprint 693: daemon.ts too; outside Electron it calls `browserFetch` and
+// `browserEvents` in client.ts, the one module that names them).
 //
 // Sprint 690: in the Electron shell `daemonFetch` runs in the window's host over the window-level port
 // (web/vm/window_link.ts) and returns a `Response` built from the host's answer; the 24 call sites read it as they read
@@ -10,10 +11,11 @@
 // `EventSource` does for its callers (the two file watches and the sign-in card's pty stream), fed by a stream the window
 // host opens for it over the same port. Outside Electron it is `new EventSource`.
 
+import { browserEvents, browserFetch } from "./client";
 import { inElectronShell, openWindowEvents, windowFetch, type WindowEvent } from "./window_link";
 
 export function daemonFetch(input: string, init?: RequestInit): Promise<Response> {
-  return inElectronShell() ? windowFetch(input, init) : fetch(input, init);
+  return inElectronShell() ? windowFetch(input, init) : browserFetch(input, init);
 }
 
 /** What an `EventSource` waits before it reconnects when the server named no `retry`: Chromium's 3000 ms (the standard
@@ -127,5 +129,5 @@ export class WindowEventSource extends EventTarget {
 }
 
 export function daemonEvents(url: string): EventSource {
-  return inElectronShell() ? (new WindowEventSource(url) as unknown as EventSource) : new EventSource(url);
+  return inElectronShell() ? (new WindowEventSource(url) as unknown as EventSource) : browserEvents(url);
 }

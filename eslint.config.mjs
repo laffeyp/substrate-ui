@@ -84,10 +84,12 @@ export default [
     },
   },
   {
-    // Connection refactor stage 0: the window reaches the daemon through one door. `fetch` and
-    // `EventSource` are allowed only in web/vm/client.ts (SubstrateClient) and web/vm/daemon.ts.
+    // Connection refactor stage 0: the window reaches the daemon through one door. Sprint 693: `fetch` and
+    // `EventSource` are allowed only in web/vm/client.ts (`BrowserSubstrateClient`, `browserFetch`, `browserEvents`,
+    // kept for vm_smoke and axis A, which run outside Electron); web/vm/daemon.ts calls those outside the Electron shell.
+    // The window's CSP (`connect-src 'none'`) refuses them at run time.
     files: webFiles,
-    ignores: ["web/vm/client.ts", "web/vm/daemon.ts"],
+    ignores: ["web/vm/client.ts"],
     rules: {
       "no-restricted-globals": [
         "error",

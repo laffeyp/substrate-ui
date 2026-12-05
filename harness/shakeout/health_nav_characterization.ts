@@ -3,10 +3,10 @@
 // The health probe, the navigation filter and the CSP, as they behave today (sprint 655; connection-architecture
 // refactor, stage 1).
 //
-// Stage 8 loads the page with win.loadFile and moves the daemon's liveness to the service host; stage 4 sets the
-// CSP's connect-src to 'none'. This gate records what the shell does before either, so each stage can name what it
-// changed and show the rest unchanged. Nothing here is a wish: every assertion states what electron/main.ts and
-// web/reveal.html do now.
+// Stage 8 loads the page with win.loadFile and moves the daemon's liveness to the service host. Stage 4 set the CSP's
+// connect-src to 'none' (sprint 693: this gate's CSP pins changed with that card, and only they: part 3 below). This gate
+// records what the shell does, so each stage can name what it changed and show the rest unchanged. Nothing here is a
+// wish: every assertion states what electron/main.ts and web/reveal.html do now.
 //
 // 1. The health probe (electron/main.ts pollHealth). A fake daemon stands in for `uv run python server.py` (a `uv`
 //    on PATH and a SHELL that reports that PATH, both written by this gate; the app is launched from source). It
@@ -38,11 +38,12 @@
 //    where a file: address is no longer refused by the renderer and the filter must decide it.
 // 3. The CSP (web/reveal.html), enforced (the launch does not bypass it; csp_holds.ts asks for the same). The page's
 //    five directives are read and compared: default-src, script-src and style-src 'self'; img-src 'self' data:;
-//    connect-src 'self'. Held, with a second local server that answers every route with CORS open, so only the CSP can
-//    stop a request:
+//    connect-src 'none' (sprint 693; it was 'self' until then, and the page's own-origin fetch succeeded). Held, with a
+//    second local server that answers every route with CORS open, so only the CSP can stop a request:
 //      - fetch, EventSource and an <img> to the other origin are each refused with a securitypolicyviolation naming
 //        connect-src (twice) and img-src, and the server sees no request;
-//      - fetch of the page's own origin succeeds (stage 4 ends this: connect-src 'none');
+//      - fetch of the page's own origin is refused too, with a third connect-src violation (sprint 693: it resolved 200
+//        before);
 //      - a data: image loads.
 //
 // Plants (NAV_PLANT=<name>; the gate must fail, and runs only the part that holds the plant):
@@ -370,7 +371,7 @@ async function daemonStep(ctx: Ctx): Promise<Step> {
   };
 }
 
-const WANT_POLICY = { "default-src": "'self'", "script-src": "'self'", "style-src": "'self'", "img-src": "'self' data:", "connect-src": "'self'" };
+const WANT_POLICY = { "default-src": "'self'", "script-src": "'self'", "style-src": "'self'", "img-src": "'self' data:", "connect-src": "'none'" };
 
 function probeOtherOrigin(win: Page, outside: string) {
   return win.evaluate(async (target: string) => {
@@ -412,8 +413,8 @@ async function cspStep(ctx: Ctx): Promise<Step> {
       [probe.eventSource === "error", `EventSource to the other origin: ${probe.eventSource}`],
       [probe.otherImage === "error", `an <img> from the other origin: ${probe.otherImage}`],
       [probe.dataImage === "loaded", `a data: image: ${probe.dataImage}`],
-      [probe.ownFetch === 200, `fetch of the page's own origin: ${String(probe.ownFetch)}`],
-      [JSON.stringify(probe.violations) === JSON.stringify(["connect-src", "connect-src", "img-src"]), `violations: ${JSON.stringify(probe.violations)}`],
+      [probe.ownFetch === "TypeError", `fetch of the page's own origin: ${String(probe.ownFetch)}`],
+      [JSON.stringify(probe.violations) === JSON.stringify(["connect-src", "connect-src", "img-src", "connect-src"]), `violations: ${JSON.stringify(probe.violations)}`],
       [ctx.other.hits.length === 0, `the other origin saw ${JSON.stringify(ctx.other.hits)}`],
     ]),
     seen: `CSP ${JSON.stringify(WANT_POLICY)}: fetch ${probe.otherFetch}, EventSource ${probe.eventSource}, <img> ${probe.otherImage} refused (violations ${probe.violations.join(",")}), the other origin saw ${ctx.other.hits.length} requests; own-origin fetch ${String(probe.ownFetch)}, data: image ${probe.dataImage}`,

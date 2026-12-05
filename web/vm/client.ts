@@ -39,6 +39,18 @@ export interface SubstrateClient {
   streamRecordByPath(recordRoot: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe;
 }
 
+/** The browser's own `fetch`, for web/vm/daemon.ts outside the Electron shell (the browser harnesses and `vm_smoke`).
+ *  Sprint 693: this module is the one place under web/ that names `fetch` and `EventSource` (ESLint
+ *  `no-restricted-globals`; the window's CSP, `connect-src 'none'`, refuses both at run time in the Electron shell). */
+export function browserFetch(input: string, init?: RequestInit): Promise<Response> {
+  return fetch(input, init);
+}
+
+/** The browser's own `EventSource`, for web/vm/daemon.ts outside the Electron shell. */
+export function browserEvents(url: string): EventSource {
+  return new EventSource(url);
+}
+
 export class BrowserSubstrateClient implements SubstrateClient {
   constructor(private readonly baseUrl: string = "") {}
 
