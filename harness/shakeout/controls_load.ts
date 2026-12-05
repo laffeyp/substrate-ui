@@ -47,10 +47,9 @@
 // signin_load.ts. SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
 //
 // Sprint 688: `SubstrateClient.fetchJson` goes over the pane's port to its window host, so the C rows' requests no longer appear in the
-// page's network (the page sends none; the host's connection to the daemon is not Chromium's). The gate reads them at the pane's client
-// instead: setUp wraps `fetchJson` on the client's prototype (every pane's client shares it) to report each call, when it was made and
-// when its promise settled, to this process (`hostCalls`). A row's request is the call a pane's controller made; its answer is the
-// promise settling, which is when the controller has the answer. The page's own `daemonFetch` rows (D19) are still read from its network.
+// page's network. Sprint 695: the gate reads them with the tracker the other load gates share (lib/window_load.ts `Network.watchClient`:
+// the pane clients' methods and the window link's port), beside the page's network; the D19 row's request, which `daemonFetch` sends
+// over the window link, is read there too. A row's answer is the call's promise settling, which is when the controller has the answer.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -59,8 +58,8 @@ import { _electron as electron, type ElectronApplication, type Locator, type Pag
 import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch, type WindowRecord } from "./lib/electron";
 import {
-  ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, sendFromPane,
-  sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type Session, type Tracked, type TurnStart,
+  ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
+  sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
 const PANES = Number(process.env.PANES ?? 6);
@@ -75,48 +74,14 @@ const BUILD_BOUND = 10_000;
 const MAX_LISTED = 20;
 
 const net = new Network();
+let plant: HangPlant | null = null;
 
-/** The calls the panes' controllers made through `fetchJson`, read at the client (sprint 688), shaped as the page's requests are so the
- *  rows read both alike: `type` is `fetch`, `tResponse` and `tEnd` are when the call's promise settled. */
-const hostCalls: Tracked[] = [];
-const allTracked = (): Tracked[] => [...net.tracked, ...hostCalls];
+/** Every request the window made, from both places the tracker reads (lib/window_load.ts): the page's network (a `fetch` the gate makes
+ *  in the page, the page's chunks) and the client boundary (the panes' `fetchJson` and streams, the window link's requests). */
+const allTracked = (): Tracked[] => net.tracked;
 const pendingAll = (): Tracked[] => allTracked().filter((entry) => entry.tResponse === null && entry.tEnd === null);
 
-/** Wraps `fetchJson` on the prototype every pane's client shares and reports each call to `__hostFetchNote`, which `exposeHostCalls`
- *  binds. Pane 1's loaders at boot ran before the wrapper, as they ran before `net.watch`. */
-const HOST_CALLS_SCRIPT = `(function () {
-  var proto = Object.getPrototypeOf(window.__vm.get(1).client);
-  if (proto.__noted) return null;
-  proto.__noted = true;
-  var original = proto.fetchJson;
-  var seq = 0;
-  proto.fetchJson = function (path, opts) {
-    var id = ++seq;
-    window.__hostFetchNote("sent", id, (opts && opts.method) || "GET", String(path), Date.now());
-    var settled = function () { window.__hostFetchNote("answered", id, "", "", Date.now()); };
-    var result = original.call(this, path, opts);
-    result.then(settled, settled);
-    return result;
-  };
-  return null;
-})()`;
-
-async function exposeHostCalls(win: Page): Promise<void> {
-  const byId = new Map<number, Tracked>();
-  await win.exposeFunction("__hostFetchNote", (phase: string, id: number, method: string, path: string, t: number) => {
-    if (phase === "sent") {
-      const entry: Tracked = { win: 1, method, path, type: "fetch", t0: t, tResponse: null, tEnd: null, streamsInWindow: net.streamsOpen(1).length, streamsTotal: net.streamsOpen().length };
-      byId.set(id, entry);
-      hostCalls.push(entry);
-    } else {
-      const entry = byId.get(id);
-      if (entry) { entry.tResponse = t; entry.tEnd = t; }
-    }
-  });
-  await win.evaluate(HOST_CALLS_SCRIPT);
-}
-
-const waitingLines = () => pendingAll().map((entry) => `${isTurnPost(entry) ? "HELD " : ""}${entry.method} ${entry.path} (${entry.type}), ${isTurnPost(entry) ? "held" : "pending"} ${Date.now() - entry.t0} ms`);
+const waitingLines = () => pendingAll().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
 
 // ── the pool ──────────────────────────────────────────────────────────────────────────────────────
@@ -131,10 +96,10 @@ function poolLine(): string {
   const waitingStreams = net.pendingNow(1).filter((entry) => entry.type === "eventsource").length;
   const held = net.heldTurns(1).length;
   const other = net.pendingNow(1).filter((entry) => entry.type !== "eventsource" && !isTurnPost(entry)).length;
-  const inHost = hostCalls.filter((entry) => entry.tResponse === null).length;
+  const inHost = net.pendingNow(1).filter((entry) => entry.via !== "network" && entry.type === "fetch").length;
   const connections = chromiumConnections(port);
   peakOccupied = Math.max(peakOccupied, connections);
-  return `${open} streams open, ${waitingStreams} waiting for a connection, ${held} turn POST(s) held, ${other} other request(s) pending; ${inHost} fetchJson call(s) pending in the window host; Chromium holds ${connections} connection(s) to the daemon (the pool is six)`;
+  return `${open} streams open, ${waitingStreams} waiting for a connection, ${held} turn POST(s) held, ${other} other request(s) pending; ${inHost} request(s) pending at the client boundary (running in the window host); Chromium holds ${connections} connection(s) to the daemon (the pool is six)`;
 }
 
 // ── the rows ──────────────────────────────────────────────────────────────────────────────────────
@@ -311,13 +276,14 @@ const loadersSettled = (route: string) => Promise.resolve(allTracked().filter((e
 
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
+  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the controller's, in the window host.
+  await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
   const origin = new URL(win.url()).origin;
   port = new URL(origin).port;
   net.watch(win, origin, 1);
-  await exposeHostCalls(win);
   const api = sessionApi(origin);
   // Pane 1's loaders ran at boot, before the page's network was watched; its roster's arrival is the window's own signal. Pane 2's run
   // after `net.watch`, so each of its three requests is seen to answer.
@@ -591,8 +557,9 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   await studioPage(rig);
   await interrupt(rig);
   await endSession(rig);
+  reportTracker("controls_load", net, steps, [1], plant);
   await win.screenshot({ path: join(shots, "end.png") }).catch(() => undefined);
-  return pendingAll().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`);
+  return pendingAll().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
 }
 
 // ── the trace, the verdicts, the exit code ────────────────────────────────────────────────────────
@@ -763,7 +730,9 @@ async function main(): Promise<void> {
   mkdirSync(shots, { recursive: true });
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
+  plant = plantHang(launch);
   const code = judgeBreaks(launch.state, await drive(launch, shots));
+  plant?.stop();
   rmSync(join(__dirname, ".scratch", `controls-ws-${process.pid}`), { recursive: true, force: true });
   launch.cleanup({ keep: code !== 0 });
   if (code === 0 && !process.env.CONTROLS_CHILD) {

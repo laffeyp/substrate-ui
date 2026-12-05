@@ -32,9 +32,13 @@
 // 1 s). WINDOW_REOPENED is not asserted: main writes it only inside the recovery dialogs' handlers, not for a reload made
 // by the call alone.
 //
-// How it reads the network: Playwright's request, response, finished and failed events for each window, which
+// How it reads the requests: Playwright's request, response, finished and failed events for each window, which
 // fire in the renderer before Chromium's per-origin queue, so a request held in the queue is a request with no
-// response (lib/window_load.ts Network). Each request keeps the streams open in its window and in all windows at
+// response, and, since sprint 695, the client boundary of each window (lib/window_load.ts `Network.watchClient`): the panes'
+// requests and streams and the window link's requests, which run in the window's host and which Chromium never sees. The four
+// boot loaders are read from the controller's own signals (SESSIONS_LOADED and the others, written when the answer is handled)
+// and, in a window whose tracker was in place before they ran, from the client boundary; the page's resource timing, which
+// the gate read before, no longer carries them. Each request keeps the streams open in its window and in all windows at
 // the moment it was sent. Chromium's own connections to the daemon are counted from the operating system
 // (lsof) at the points the report names. A failed run names the requests still without a response, by window
 // and pane (the pane is the one whose session the request's path names; a request with no session in its path is
@@ -59,7 +63,7 @@ import { Signal } from "../../web/vm/signals.gen";
 import { launchArgs, waitForApp, type Launch } from "./lib/electron";
 import {
   ATTACH_BOUND, QUIT_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, extraSession, isTurnPost,
-  paneState, quit, sessionApi, sleep, smallWorkspace, startAttach, startStreams, until, type Ctx, type Session, type TurnStart,
+  paneState, plantHang, quit, reportTracker, sessionApi, sleep, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
 } from "./lib/window_load";
 import { PaneDrawnConnection } from "../../web/vm/signals.gen";
 
@@ -101,6 +105,7 @@ type Drawn = Win & { page: Page; bw: JSHandle; ctx: Ctx };
 const isDrawn = (host: Win): host is Drawn => host.booted && host.page !== null && host.bw !== null && host.ctx !== null;
 
 const net = new Network();
+let plant: HangPlant | null = null;
 const steps = new Steps(() => streamLine(), () => pendingNames());
 const verdicts = steps.verdicts;
 const wins: Win[] = [];
@@ -166,6 +171,7 @@ function printQueueTimes(): void {
  *  measures, so no listener may wait for the page to be drawn. */
 function watchWindow(page: Page, no: number): void {
   net.watch(page, origin, no);
+  void net.watchClient(page, no).catch(() => undefined);
 }
 
 /** The windows File > New Window has made whose page Playwright has not reported yet, oldest first. */
@@ -203,6 +209,7 @@ async function ready(app: ElectronApplication, host: Win, shots: string): Promis
 async function openWindow(app: ElectronApplication, launch: Launch, no: number): Promise<{ host: Win; openedAt: number }> {
   if (no === 1) {
     const first = await app.firstWindow({ timeout: 30_000 });
+    await net.watchClient(first, 1);
     // Window 1 is created before the gate attaches, and its origin is not known before it is drawn; its own boot is read from
     // the trace and the page's resource timing, which hold what happened before the listener.
     await waitForApp(first);
@@ -256,17 +263,34 @@ function openedRecords(launch: Launch): { id: number; wall: number }[] {
 
 const bootedWalls = (launch: Launch, host: Win) => wallsOf(launch, `window-${host.id}.jsonl`, Signal.WINDOW_BOOTED);
 
-/** The boot loaders the page has finished, by path, as the end of each response in ms since the epoch (the page's resource
- *  timing, which keeps what finished whether or not the gate was listening when it was sent). */
-async function loadersDone(page: Page | null): Promise<Map<string, number>> {
-  if (!page) return new Map();
-  const entries = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map((entry) => ({ name: entry.name, end: performance.timeOrigin + entry.responseEnd }))).catch(() => []);
+/** The signal the controller writes when each boot loader's answer is handled (web/vm/session_controller.ts `loadDriverRoster`,
+ *  `loadLiveSessions`, `loadRecentWorkspaces`, `loadBundleRoster`). */
+const LOADER_SIGNAL: Record<string, Signal> = {
+  "/api/models": Signal.DRIVER_ROSTER_LOADED, "/api/session": Signal.SESSIONS_LOADED, "/api/workspaces": Signal.WORKSPACES_LOADED, "/api/bundles": Signal.BUNDLE_ROSTER_LOADED,
+};
+
+/** The boot loaders the window has finished since `ref`, by path, as the time each was answered, in ms since the epoch: the earliest of the
+ *  page's resource timing (a request the page itself sent), the client boundary (the tracker, when it was in place before the loader ran)
+ *  and the controller's signal for it in the window's trace. Each loader runs once per document, so the first reading at or after `ref`
+ *  is the document's. */
+async function loadersDone(launch: Launch, host: Win, ref: number): Promise<Map<string, number>> {
   const done = new Map<string, number>();
-  for (const entry of entries) {
-    const path = new URL(entry.name).pathname;
-    if (BOOT_LOADERS.includes(path) && !done.has(path)) done.set(path, entry.end);
+  const note = (path: string, at: number) => { if (at >= ref && at < (done.get(path) ?? Infinity)) done.set(path, at); };
+  for (const entry of await resourceEnds(host.page)) note(entry.path, entry.end);
+  for (const entry of net.tracked) {
+    if (entry.win === host.no && entry.via !== "network" && entry.method === "GET" && BOOT_LOADERS.includes(entry.path) && entry.tResponse !== null) note(entry.path, entry.tResponse);
+  }
+  for (const path of BOOT_LOADERS) {
+    for (const wall of wallsOf(launch, `window-${host.id}.jsonl`, LOADER_SIGNAL[path])) note(path, wall);
   }
   return done;
+}
+
+/** The boot loaders' paths the page's own resource timing holds, each with the end of its response. */
+async function resourceEnds(page: Page | null): Promise<{ path: string; end: number }[]> {
+  if (!page) return [];
+  const entries = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map((entry) => ({ name: entry.name, end: performance.timeOrigin + entry.responseEnd }))).catch(() => []);
+  return entries.map((entry) => ({ path: new URL(entry.name).pathname, end: entry.end })).filter((entry) => BOOT_LOADERS.includes(entry.path));
 }
 
 interface BootRead { bootedMs: number | null; loadersMs: number | null; each: string; missing: string[] }
@@ -274,7 +298,7 @@ interface BootRead { bootedMs: number | null; loadersMs: number | null; each: st
 /** One look at a boot: the `nth` WINDOW_BOOTED record of the window's file and the four boot loaders, as ms after `ref`. */
 async function readBoot(launch: Launch, host: Win, ref: number, nth: number): Promise<BootRead> {
   const booted = bootedWalls(launch, host)[nth];
-  const done = await loadersDone(host.page);
+  const done = await loadersDone(launch, host, ref);
   const bootedMs = booted === undefined ? null : Math.round(booted - ref);
   const loadersMs = done.size === BOOT_LOADERS.length ? Math.round(Math.max(...done.values()) - ref) : null;
   const each = BOOT_LOADERS.map((path) => `${path} ${done.has(path) ? `${Math.round((done.get(path) as number) - ref)} ms` : "not settled"}`).join(", ");
@@ -485,6 +509,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   printQueueTimes();
   await quit(app, launch, steps, QUIT_BOUND, "four_windows_load");
   printTrace(launch);
+  reportTracker("four_windows_load", net, steps, wins.filter((host) => host.page !== null).map((host) => host.no), plant);
   printVerdicts();
   return verdict(pending, endStreams);
 }
@@ -497,6 +522,7 @@ async function main(): Promise<void> {
   const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-664-${stamp}-${WINDOWS}x${PANES}`);
   mkdirSync(shots, { recursive: true });
   const launch = launchArgs();
+  plant = plantHang(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {
@@ -506,6 +532,7 @@ async function main(): Promise<void> {
     printVerdicts();
   } finally {
     await app.close().catch(() => undefined);
+    plant?.stop();
     launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);

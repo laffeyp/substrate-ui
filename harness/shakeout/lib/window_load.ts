@@ -11,12 +11,20 @@
 // the tree, open a file, type and save it, open and scroll a 100,000-line file, read a lines page and a bytes
 // page of large files, let the file watch fire, and search the workspace.
 //
-// How it reads the network: Playwright's request, response, finished and failed events for the window. They
-// fire in the renderer, before Chromium's per-origin queue, so a request held in the queue is a request with no
-// response.
+// How it reads the requests (sprint 695). Two places, one list. (1) The page's network: Playwright's request,
+// response, finished and failed events for the window. They fire in the renderer, before Chromium's per-origin queue,
+// so a request held in the queue is a request with no response; they still carry the page itself, its `/assets/`
+// chunks and a `fetch` the gate makes in the page. (2) The client boundary (`Network.watchClient`): since cards 681 to
+// 691 every request and stream the window makes runs in its window host, so Chromium sees none of them. The tracker
+// reads them where the page hands them over, whatever process then runs them: the methods on
+// ElectronSubstrateClient's prototype (`fetchJson`, `streamRecord`, `streamRecordByPath`, every pane's client shares
+// them) and the window link's port (`windowFetch` and `openWindowEvents` of web/vm/window_link.ts, whose only exit is
+// `port.postMessage` and whose only entry is the port's messages). Each lands in the same `Tracked` list, with its
+// sender (`page`, `pane N`, `window`), method, path, send time, first answer and settle time.
 
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import * as net from "node:net";
 import { join } from "node:path";
 import type { ElectronApplication, Page, Request } from "playwright";
 import { PaneDrawnConnection } from "../../../web/vm/signals.gen";
@@ -46,6 +54,20 @@ export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 export interface Tracked {
   win: number; method: string; path: string; type: string; t0: number;
   tResponse: number | null; tEnd: number | null; streamsInWindow: number; streamsTotal: number;
+  /** Who sent it: `page` (Chromium's network), `pane N` (the pane's client) or `window` (the window link). */
+  sender: string;
+  /** Where it was read: Chromium's network, the pane client's methods, or the window link's port. */
+  via: "network" | "client" | "window-link";
+  /** How it ended, when the client boundary says (`ok`, `http_error:404`, `timeout:0`, `cancelled`, `port closed`, ...). */
+  outcome?: string;
+  /** The page document that sent it; a reload ends the old document's entries. */
+  doc?: string;
+}
+
+/** One request as a gate's failure lists it: what it is, how long it has waited, who sent it. A held turn POST is named as held. */
+export function pendingLine(entry: Tracked, now = Date.now()): string {
+  const held = isTurnPost(entry);
+  return `${held ? "HELD " : ""}${entry.method} ${entry.path} (${entry.type}), ${held ? "held" : "pending"} ${now - entry.t0} ms [${entry.sender}]`;
 }
 
 const isStream = (entry: Tracked) => entry.type === "eventsource";
@@ -89,6 +111,7 @@ export class Network {
       const entry: Tracked = {
         win, method: request.method(), path: url.slice(origin.length), type: request.resourceType(), t0: Date.now(),
         tResponse: null, tEnd: null, streamsInWindow: this.streamsOpen(win).length, streamsTotal: this.streamsOpen().length,
+        sender: "page", via: "network",
       };
       byRequest.set(request, entry);
       this.tracked.push(entry);
@@ -107,7 +130,198 @@ export class Network {
     page.on("requestfinished", ended);
     page.on("requestfailed", ended);
   }
+
+  private readonly clientPages = new Set<Page>();
+  private readonly byKey = new Map<string, Tracked>();
+  private readonly docOf = new Map<number, string>();
+  /** What the tracker has seen of each window's client boundary: the pane clients' methods wrapped, the window link's port met. */
+  private readonly boundary = new Map<number, { wrapped: boolean; windowPortAt: number | null; records: number }>();
+
+  /** Reads the window's requests at the client boundary (see this file's header), into `tracked`. Installed in the current
+   *  document and in every later one (a reload). A call the document made before this ran is not seen: the page's boot
+   *  loaders in the first window, which the gates that time them read from the controller's own signals instead. */
+  async watchClient(page: Page, win: number): Promise<void> {
+    if (this.clientPages.has(page)) return;
+    this.clientPages.add(page);
+    this.boundary.set(win, { wrapped: false, windowPortAt: null, records: 0 });
+    await page.exposeFunction("__trackNote", (rec: TrackRec) => { this.take(win, rec); });
+    await page.addInitScript(TRACKER_SCRIPT);
+    // The document that is already up runs it now; one still loading runs it through the init script.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { await page.evaluate(TRACKER_SCRIPT); break; } catch { await sleep(100); }
+    }
+  }
+
+  /** The tracker's own state for window `win`: whether the pane clients' methods are wrapped and the window link's port has been met. */
+  describeBoundary(win: number): string {
+    const seen = this.boundary.get(win);
+    if (!seen) return `w${win}: the client boundary is not watched`;
+    return `w${win}: pane clients ${seen.wrapped ? "wrapped" : "NOT wrapped"}; window link ${seen.windowPortAt === null ? "no request seen yet" : `first request +${seen.windowPortAt - this.firstSeen(win)} ms`}; ${seen.records} records, ${this.tracked.filter((entry) => entry.win === win && entry.via !== "network").length} requests read at the boundary`;
+  }
+
+  /** True when the pane clients are wrapped in window `win`: a gate that drives panes with it unwrapped is reading nothing of them. */
+  clientWrapped(win: number): boolean { return this.boundary.get(win)?.wrapped === true; }
+
+  private firstSeen(win: number): number {
+    return this.tracked.find((entry) => entry.win === win && entry.via !== "network")?.t0 ?? 0;
+  }
+
+  private take(win: number, rec: TrackRec): void {
+    const seen = this.boundary.get(win);
+    if (seen) seen.records++;
+    if (rec.ev === "doc") { this.newDocument(win, rec); return; }
+    if (rec.ev === "wrapped") { if (seen) seen.wrapped = true; return; }
+    if (rec.ev === "sent") { this.sent(win, rec); return; }
+    this.update(win, rec);
+  }
+
+  /** An answer or an end for a request the tracker saw sent. */
+  private update(win: number, rec: TrackRec): void {
+    const entry = this.byKey.get(`${win}|${rec.doc}|${rec.id}`);
+    if (!entry) return;
+    if (rec.ev !== "ended") this.answered(win, entry, rec);
+    if (rec.ev !== "answered" && entry.tEnd === null) { entry.tEnd = rec.t; entry.outcome = rec.how ?? entry.outcome; }
+  }
+
+  /** A reload ends the old document's requests: the page took them with it, with no event. */
+  private newDocument(win: number, rec: TrackRec): void {
+    this.docOf.set(win, rec.doc);
+    for (const entry of this.tracked) {
+      if (entry.win === win && entry.via !== "network" && entry.doc !== rec.doc && entry.tEnd === null) { entry.tEnd = rec.t; entry.outcome ??= "document replaced"; }
+    }
+  }
+
+  private sent(win: number, rec: TrackRec): void {
+    const seen = this.boundary.get(win);
+    if (seen && rec.via === "window-link" && seen.windowPortAt === null) seen.windowPortAt = rec.t;
+    const entry: Tracked = {
+      win, method: rec.method ?? "GET", path: rec.path ?? "", type: rec.kind === "stream" ? "eventsource" : "fetch", t0: rec.t,
+      tResponse: null, tEnd: null, streamsInWindow: this.streamsOpen(win).length, streamsTotal: this.streamsOpen().length,
+      sender: rec.sender ?? "?", via: rec.via ?? "client", doc: rec.doc,
+    };
+    this.byKey.set(`${win}|${rec.doc}|${rec.id}`, entry);
+    this.tracked.push(entry);
+  }
+
+  private answered(win: number, entry: Tracked, rec: TrackRec): void {
+    entry.tResponse ??= rec.t;
+    this.peakTotal = Math.max(this.peakTotal, this.streamsOpen().length);
+    this.peakByWindow.set(win, Math.max(this.peakByWindow.get(win) ?? 0, this.streamsOpen(win).length));
+  }
 }
+
+/** What the page's tracker reports (TRACKER_SCRIPT). */
+interface TrackRec {
+  ev: "doc" | "wrapped" | "sent" | "answered" | "ended" | "settled";
+  doc: string; t: number; id?: string;
+  kind?: "fetch" | "stream"; sender?: string; via?: "client" | "window-link"; method?: string; path?: string; how?: string;
+}
+
+/** The page's end of the tracker. Runs in the page's main world, before the page's own scripts when installed as an init script and
+ *  at once in a document that is already up; the second run in one document does nothing.
+ *
+ *  Pane clients: every pane's `ElectronSubstrateClient` shares one prototype, reached through `window.__vm.get(1).client` (a setter on
+ *  `window.__vm` catches the registry the moment web/reveal.ts assigns it, which is before pane 1's loaders run). `fetchJson` is
+ *  wrapped to report the call and its settle; `streamRecord` and `streamRecordByPath` to report the call, the handler's `onOpen` (the
+ *  first answer), and `onClose`, `onError` or the unsubscribe (the end). The wrappers call the original with the same arguments and return
+ *  what it returns; the handlers object passed on forwards to the caller's own.
+ *
+ *  The window link (web/vm/window_link.ts): `windowFetch` and `openWindowEvents` are module exports the page's bundle binds, so no code
+ *  outside the bundle can wrap them; their only exit is `port.postMessage` of `{ op, id }` with an id of `w<n>` or `e<n>` (a pane client's
+ *  ids start `f` and `s`), and their only entry is the port's `message` events. `MessagePort.prototype.postMessage` is wrapped to report
+ *  such a message and to attach a listener to the port it was posted on, which reports the host's answers and the port's close. */
+const TRACKER_SCRIPT = `(function () {
+  if (window.__loadTracker) return "already";
+  var tk = window.__loadTracker = { doc: String(Math.round(performance.timeOrigin)), buf: [], seq: 0, open: {}, ports: [] };
+  function flush() {
+    var f = window.__trackNote;
+    if (typeof f !== "function") return;
+    while (tk.buf.length) { var r = tk.buf.shift(); try { f(r); } catch (e) { tk.buf.unshift(r); return; } }
+  }
+  function emit(rec) { rec.doc = tk.doc; rec.t = Date.now(); tk.buf.push(rec); flush(); }
+  setInterval(flush, 100);
+  emit({ ev: "doc" });
+
+  function nid() { return "c" + (++tk.seq); }
+
+  function wrapProto(registry) {
+    var controller = registry && typeof registry.get === "function" ? registry.get(1) : null;
+    var client = controller && controller.client;
+    if (!client) return;
+    var proto = Object.getPrototypeOf(client);
+    if (proto.__loadTracked) return;
+    proto.__loadTracked = true;
+    var fetchJson = proto.fetchJson;
+    proto.fetchJson = function (path, opts) {
+      var id = nid();
+      emit({ ev: "sent", id: id, kind: "fetch", via: "client", sender: "pane " + this.paneId, method: (opts && opts.method) || "GET", path: String(path) });
+      var result = fetchJson.call(this, path, opts);
+      result.then(
+        function (r) { emit({ ev: "settled", id: id, how: r && r.ok ? "ok" : (r ? r.failureClass + ":" + r.status : "?") }); },
+        function () { emit({ ev: "settled", id: id, how: "rejected" }); });
+      return result;
+    };
+    function wrapStream(name, pathOf) {
+      var original = proto[name];
+      proto[name] = function (key, since, handlers) {
+        var id = nid();
+        emit({ ev: "sent", id: id, kind: "stream", via: "client", sender: "pane " + this.paneId, method: "GET", path: pathOf(key, since) });
+        var forward = {
+          onEnvelope: function (env) { return handlers.onEnvelope(env); },
+          onOpen: function () { emit({ ev: "answered", id: id }); if (handlers.onOpen) handlers.onOpen(); },
+          onClose: function () { emit({ ev: "ended", id: id, how: "close" }); if (handlers.onClose) handlers.onClose(); },
+          onError: function (e) { emit({ ev: "ended", id: id, how: "error" }); if (handlers.onError) handlers.onError(e); }
+        };
+        var unsubscribe = original.call(this, key, since, forward);
+        return function () { emit({ ev: "ended", id: id, how: "unsubscribed" }); return unsubscribe(); };
+      };
+    }
+    wrapStream("streamRecord", function (session, since) { return "/api/session/" + encodeURIComponent(session) + "/events?since_seq=" + since; });
+    wrapStream("streamRecordByPath", function (root, since) { return "/api/records/by-path/events?path=" + encodeURIComponent(root) + "&since_seq=" + since; });
+    emit({ ev: "wrapped" });
+  }
+  if (window.__vm) wrapProto(window.__vm);
+  else {
+    var held;
+    Object.defineProperty(window, "__vm", {
+      configurable: true, enumerable: true,
+      get: function () { return held; },
+      set: function (value) {
+        Object.defineProperty(window, "__vm", { value: value, writable: true, configurable: true, enumerable: true });
+        try { wrapProto(value); } catch (e) { /* the gate reports an unwrapped boundary */ }
+      }
+    });
+  }
+
+  var LINK_ID = /^[we]\\d+$/;
+  function incoming(m) {
+    if (!m || typeof m.id !== "string" || !LINK_ID.test(m.id)) return;
+    if (m.ev === "response") { delete tk.open[m.id]; emit({ ev: "settled", id: m.id, how: "status " + m.status }); }
+    else if (m.ev === "failed") { delete tk.open[m.id]; emit({ ev: "settled", id: m.id, how: "failed" }); }
+    else if (m.ev === "open") emit({ ev: "answered", id: m.id });
+    else if (m.ev === "ended") { delete tk.open[m.id]; emit({ ev: "ended", id: m.id, how: m.fatal === true ? "fatal" : "cut" }); }
+  }
+  function attach(port) {
+    if (tk.ports.indexOf(port) >= 0) return;
+    tk.ports.push(port);
+    port.addEventListener("message", function (ev) { try { incoming(ev.data); } catch (e) { /* observing only */ } });
+    port.addEventListener("close", function () {
+      Object.keys(tk.open).forEach(function (id) { delete tk.open[id]; emit({ ev: "ended", id: id, how: "port closed" }); });
+    });
+  }
+  function outgoing(port, m) {
+    attach(port);
+    if (m.op === "fetch") { tk.open[m.id] = 1; emit({ ev: "sent", id: m.id, kind: "fetch", via: "window-link", sender: "window", method: m.method, path: m.path }); }
+    else if (m.op === "events") { tk.open[m.id] = 1; emit({ ev: "sent", id: m.id, kind: "stream", via: "window-link", sender: "window", method: "GET", path: m.path }); }
+    else if (m.op === "cancel") { delete tk.open[m.id]; emit({ ev: "ended", id: m.id, how: "cancelled" }); }
+  }
+  var post = MessagePort.prototype.postMessage;
+  MessagePort.prototype.postMessage = function (message) {
+    try { if (message && typeof message === "object" && typeof message.id === "string" && LINK_ID.test(message.id)) outgoing(this, message); } catch (e) { /* observing only */ }
+    return post.apply(this, arguments);
+  };
+  return "installed";
+})()`;
 
 /** Chromium's connections to the daemon, read from the operating system: the client ends of established
  *  TCP connections to `port`, minus the gate's own process (its POST /turn calls hold connections too). */
@@ -636,4 +850,81 @@ export async function quit(app: ElectronApplication, launch: Launch, steps: Step
   const ms = Date.now() - started;
   console.log(`${who}: quit took ${ms} ms (bound ${bound} ms)`);
   steps.verdicts.push({ name: "quit", bound, ms, ok: ms <= bound, why: `the quit took ${ms} ms`, streams: "" });
+}
+
+// ── a request planted to hang in the host (sprint 695) ───────────────────────────────────────────
+
+/** A relay in front of the daemon's Unix socket that holds one route: the request line is read and never forwarded, so the host's request
+ *  to it stays open until its deadline or its pane's close ends it, as card 661's prototype held a route (prototype/run.mjs). The daemon
+ *  and every host reach the socket by one path (`<SUBSTRATE_HOME>/daemon.sock`: server.py's bind and window_host/requests.ts's connect),
+ *  so the relay takes the daemon's place: when the socket appears it is renamed to `daemon.sock.real`, which the daemon's listening
+ *  socket survives, and the relay listens at the old path and forwards every other request, byte for byte, to it. It is in place before the
+ *  window's first request because the daemon binds the socket before it answers the health check main waits for.
+ *
+ *  LOAD_PLANT_HANG=1 holds `GET /api/session` (the session list: `loadLiveSessions`, the `/list` command and the Records page; no gate
+ *  waits on it); LOAD_PLANT_HANG="METHOD /path" holds that route (an exact request line, no query). Unset: no relay, and `plantHang` returns null. */
+export interface HangPlant {
+  /** The held requests' ages, and the route. */
+  describe(): string;
+  stop(): void;
+}
+
+export function plantHang(launch: Launch): HangPlant | null {
+  const spec = process.env.LOAD_PLANT_HANG;
+  if (!spec) return null;
+  const route = spec === "1" ? "GET /api/session" : spec;
+  const requestLine = `${route} HTTP/1.`;
+  const sock = join(launch.state, "daemon.sock");
+  const real = `${sock}.real`;
+  const held: { at: number; closedAt: number | null }[] = [];
+  const sockets = new Set<net.Socket>();
+  let relay: net.Server | null = null;
+  let failed = "";
+  const serve = (client: net.Socket) => {
+    const up = net.connect(real);
+    sockets.add(client); sockets.add(up);
+    let holding: { at: number; closedAt: number | null } | null = null;
+    client.on("data", (chunk) => {
+      if (holding) return;
+      if (chunk.toString("latin1", 0, requestLine.length) === requestLine) { holding = { at: Date.now(), closedAt: null }; held.push(holding); return; }
+      up.write(chunk);
+    });
+    up.on("data", (chunk) => { client.write(chunk); });
+    const end = () => { if (holding && holding.closedAt === null) holding.closedAt = Date.now(); client.destroy(); up.destroy(); sockets.delete(client); sockets.delete(up); };
+    client.on("close", end); up.on("close", end);
+    client.on("error", () => undefined); up.on("error", () => undefined);
+  };
+  const timer = setInterval(() => {
+    if (relay || failed || !existsSync(sock)) return;
+    try {
+      renameSync(sock, real);
+      relay = net.createServer(serve);
+      relay.on("error", (err) => { failed = `the relay could not listen at ${sock}: ${err.message}`; });
+      relay.listen(sock);
+    } catch (err) { failed = `the relay could not take ${sock}: ${(err as Error).message}`; }
+  }, 2);
+  return {
+    describe: () => failed || `planted hang: ${route} held by a relay at ${sock}; ${held.length} request(s) held${held.length ? ` (${held.map((entry) => entry.closedAt === null ? `open ${Date.now() - entry.at} ms` : `ended after ${entry.closedAt - entry.at} ms`).join(", ")})` : ""}`,
+    stop: () => {
+      clearInterval(timer);
+      relay?.close();
+      for (const socket of sockets) socket.destroy();
+      try { rmSync(real, { force: true }); } catch { /* best-effort */ }
+    },
+  };
+}
+
+/** What the tracker read at the client boundary, and the planted hang if there is one, printed at the end of a run; and a step that
+ *  fails when the pane clients were not wrapped in a window the gate drove (a gate that reads nothing of them is not a gate: Addendum A4,
+ *  the observer is held to the bar of the observed). */
+export function reportTracker(label: string, net: Network, steps: Steps, wins: number[], plant: HangPlant | null): void {
+  for (const win of wins) {
+    console.log(`${label}: tracker — ${net.describeBoundary(win)}`);
+    const wrapped = net.clientWrapped(win);
+    steps.verdicts.push({ name: `w${win}: the tracker reads the pane clients`, bound: 0, ms: 0, ok: wrapped, why: "the pane clients' methods were not wrapped, so the controller's requests and streams were not read", streams: "" });
+  }
+  // Whatever the verdicts say, a request still without an answer is named: a gate that passes with one hung says so.
+  const waiting = net.pendingNow().filter((entry) => entry.type !== "eventsource" && !isTurnPost(entry));
+  console.log(`${label}: tracker — ${waiting.length} request(s) without an answer at the end${waiting.length ? `: ${waiting.map((entry) => pendingLine(entry)).join("; ")}` : ""}`);
+  if (plant) console.log(`${label}: ${plant.describe()}`);
 }

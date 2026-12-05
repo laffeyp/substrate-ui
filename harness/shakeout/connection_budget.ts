@@ -15,9 +15,10 @@
 // a bound and a name: tree, file and search reads 5 s; the save on disk 5 s; a watch change in the tree 2 s;
 // the extra session's reply 10 s; the quit 3 s (the design review puts the baseline near 1 s).
 //
-// How it reads the network: Playwright's request, response, finished and failed events for the window. They
-// fire in the renderer, before Chromium's per-origin queue, so a request held in the queue is a request with
-// no response. A failed run names the requests still without a response, with their age, and the streams open.
+// How it reads the requests: Playwright's request, response, finished and failed events for the window (the page's own),
+// and, since sprint 695, the client boundary (lib/window_load.ts `Network.watchClient`): the panes' `fetchJson` and streams and
+// the window link's requests, which run in the window host and which Chromium never sees. A request with no answer is a
+// request held. A failed run names the requests still without a response, with their age and sender, and the streams open.
 // A step that fails with no request pending is a different failure: exit 2. The budget's failure is exit 1.
 // A pass is exit 0.
 //
@@ -46,15 +47,16 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
 import { launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import {
-  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, isTurnPost, Steps, addFamilyFiles, createSession, editorWorkspace, exercise, exerciseFamilies, extraSession,
-  paneState, quit, saveBeforeSend, sendFromPane, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type Session, type TurnStart,
+  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, isTurnPost, pendingLine, plantHang, reportTracker, Steps, addFamilyFiles, createSession, editorWorkspace, exercise, exerciseFamilies, extraSession,
+  paneState, quit, saveBeforeSend, sendFromPane, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
 } from "./lib/window_load";
 
 const PANES = Number(process.env.BUDGET_PANES ?? 6);
 const TURNS = (process.env.BUDGET_TURNS ?? "node") as TurnStart;
 
 const net = new Network();
-const steps = new Steps(undefined, () => net.pendingNow().map((entry) => `${isTurnPost(entry) ? "HELD " : ""}${entry.method} ${entry.path} (${entry.type}), ${isTurnPost(entry) ? "held" : "pending"} ${Date.now() - entry.t0} ms`));
+let plant: HangPlant | null = null;
+const steps = new Steps(undefined, () => net.pendingNow().map((entry) => pendingLine(entry)));
 const verdicts = steps.verdicts;
 
 const streamsOpen = () => net.streamsOpen();
@@ -77,7 +79,7 @@ function printTrace(launch: Launch): void {
 
 /** The held turn POSTs, one line each with its age: requests the daemon answers when the turn parks. */
 function heldLines(): string[] {
-  return net.heldTurns().map((entry) => `${entry.method} ${entry.path} (${entry.type}), held ${Date.now() - entry.t0} ms`);
+  return net.heldTurns().map((entry) => pendingLine(entry));
 }
 
 /** What a step's miss found waiting, apart from the held turn POSTs, which the step recorded with a `HELD ` prefix. */
@@ -139,6 +141,8 @@ async function driveEditors(ctx: Ctx, roots: string[], sessions: string[]): Prom
 
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
   const win = await app.firstWindow({ timeout: 30_000 });
+  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the controller's, in the window host.
+  await net.watchClient(win, 1);
   await waitForApp(win);
   // A click or fill on an element a queued request never drew fails in a step's bound, not in Playwright's 30 s.
   win.setDefaultTimeout(10_000);
@@ -164,9 +168,10 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   await extraSession(win, steps, extra, PANES + 1, "");
   await win.screenshot({ path: join(shots, "end.png") });
 
-  const pending = pendingNow().filter((entry) => !isTurnPost(entry)).map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`);
+  const pending = pendingNow().filter((entry) => !isTurnPost(entry)).map((entry) => pendingLine(entry));
   const held = heldLines();
   const open = streamsOpen().map((entry) => entry.path);
+  reportTracker("connection_budget", net, steps, [1], plant);
   printVerdicts();
   console.log(`connection_budget: streams open at the end ${open.length}, peak ${net.peakTotal}; turn POSTs held ${held.length}`);
   for (const path of open) console.log(`  stream open: ${path}`);
@@ -184,6 +189,7 @@ async function main(): Promise<void> {
   const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-657-${stamp}-${PANES}-panes-${TURNS}`);
   mkdirSync(shots, { recursive: true });
   const launch = launchArgs();
+  plant = plantHang(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {
@@ -193,6 +199,7 @@ async function main(): Promise<void> {
     printVerdicts();
   } finally {
     await app.close().catch(() => undefined);
+    plant?.stop();
     launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);

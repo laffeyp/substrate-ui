@@ -31,7 +31,9 @@
 // folds (BLACKBOARD 2026-12-05, card 667). Panes 2 and up fold behind the editor by construction, so a T4 for any pane but
 // pane 1 is counted and reported, and any other break fails the run.
 //
-// Drivers are lib/window_load.ts, shared with connection_budget.ts and four_windows_load.ts.
+// Drivers are lib/window_load.ts, shared with connection_budget.ts and four_windows_load.ts. Sprint 695: the editor's requests run in the
+// window host (the window link, cards 690 and 691) and the controller's in the pane's, so the gate reads them at the client boundary
+// (`Network.watchClient`) beside the page's network; the rates below count the requests there.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -41,8 +43,8 @@ import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
 import {
-  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, createSession, focusPane, isTurnPost, paneState, quit, sessionApi, sleep,
-  smallWorkspace, splitPane, startAttach, setEditor, until, type Session, type Tracked, type TurnStart,
+  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, quit, reportTracker, sessionApi, sleep,
+  smallWorkspace, splitPane, startAttach, setEditor, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
 const WRITES = Number(process.env.WRITES ?? 100);
@@ -63,7 +65,8 @@ const QUERY = "wr-needle";
 const TAG = "w";
 
 const net = new Network();
-const waitingLines = () => net.pendingNow().map((entry) => `${isTurnPost(entry) ? "HELD " : ""}${entry.method} ${entry.path} (${entry.type}), ${isTurnPost(entry) ? "held" : "pending"} ${Date.now() - entry.t0} ms`);
+let plant: HangPlant | null = null;
+const waitingLines = () => net.pendingNow().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
 
 // ── reading the window ────────────────────────────────────────────────────────────────────────────
@@ -129,7 +132,7 @@ function sampleStuck(): void {
     stuck.set(entry, Math.max(stuck.get(entry) ?? 0, now - entry.t0));
   }
 }
-const stuckLines = () => Array.from(stuck).map(([entry, ms]) => `${entry.method} ${entry.path} (${entry.type}), waited ${ms} ms`);
+const stuckLines = () => Array.from(stuck).map(([entry, ms]) => `${entry.method} ${entry.path} (${entry.type}), waited ${ms} ms [${entry.sender}]`);
 
 /** Polls the workspace until the first write, the quarter mark (the second pane starts its work there) and the last write. */
 async function watchWrites(root: string, onQuarter: () => void): Promise<Storm> {
@@ -255,6 +258,8 @@ interface Rig { win: Page; api: Session; writer: string; root: string; streamers
 /** Sessions, panes, streams: pane 1 the writer (no turn yet), panes 2 to PANES streaming, one idle pane for the second session. */
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
+  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the controller's, in the window host.
+  await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
@@ -380,9 +385,10 @@ function verdict(pending: string[], open: string[], held: string[]): number {
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
   const rig = await setUp(app);
   await drive(rig, shots);
-  const pending = net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`);
-  const held = net.heldTurns().map((entry) => `${entry.method} ${entry.path}, held ${Date.now() - entry.t0} ms`);
+  const pending = net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
+  const held = net.heldTurns().map((entry) => pendingLine(entry));
   const open = net.streamsOpen().map((entry) => entry.path);
+  reportTracker("write_rate", net, steps, [1], plant);
   printVerdicts();
   await quit(app, launch, steps, QUIT_BOUND, "write_rate");
   printTrace(launch);
@@ -398,6 +404,7 @@ async function main(): Promise<void> {
   mkdirSync(shots, { recursive: true });
   // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
+  plant = plantHang(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {
@@ -407,6 +414,7 @@ async function main(): Promise<void> {
     printVerdicts();
   } finally {
     await app.close().catch(() => undefined);
+    plant?.stop();
     code = judgeBreaks(launch.state, code);
     launch.cleanup({ keep: code !== 0 });
   }

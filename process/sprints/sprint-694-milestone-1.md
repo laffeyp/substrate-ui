@@ -12,7 +12,7 @@ plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-202
 
 ## scope
 
-Run milestone 1 in full, by the Supervisor, one command at a time: every load gate in both turn modes where it has them (657, 664, 669, 670, 671, 672, 673), 668, the Golden Master, the window trace, `gates:electron`, the baselines, and the packaged commands 8 to 16 and 17a (runbook r11 chapters 5 and 5A). Each load gate must pass and joins `gates:electron`. Card 665's inventory gains a new round with every row's owner set to the host. Write `MILESTONE1-<date>.md` beside the stage 3 record with every number against card 658's and stage 3's.
+Run milestone 1 in full, by the Supervisor, one command at a time: every load gate in both turn modes where it has them (657, 664, 669, 670, 671, 672, 673), 668, the Golden Master, the window trace, `gates:electron`, the baselines, and the packaged commands 8 to 16 and 17a (runbook r11 chapters 5 and 5A). Each load gate must also end with no request pending in card 695's tracker (`reportTracker` turns its pending list into a failing step for milestone 1; a planted hang with `LOAD_PLANT_HANG=1` must then fail every gate). Each load gate must pass and joins `gates:electron`. Card 665's inventory gains a new round with every row's owner set to the host. Write `MILESTONE1-<date>.md` beside the stage 3 record with every number against card 658's and stage 3's.
 
 ## prerequisites
 

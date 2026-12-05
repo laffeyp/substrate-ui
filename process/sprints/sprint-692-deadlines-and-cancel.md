@@ -16,6 +16,8 @@ The window host emits `REQUEST_TIMED_OUT` (pane_id, route_family, deadline_ms) a
 
 Two constraints card 688 found. A request to a dead daemon is retried until its deadline, and with no deadline that is forever, where today it fails at once: set a default deadline per route family (the held turn POST and `/language` keep none, and their long waits are named in the Signal Report), and fail a request at once when the daemon's socket is gone (`ENOENT`), as 680 already does. Closing a pane must not cancel a request the close itself sends: `App.tsx` `closePaneNow` posts `/end` and drops the pane in the same tick, so cancellation on close is per route (a `/end`, and any POST that ends or changes a session, completes; reads and streams are cancelled); state the rule and the routes in the Signal Report.
 
+Also: a window-link request queued in `web/vm/window_link.ts` before the window's port arrives is invisible to card 695's tracker and to any deadline. Start its deadline when the caller makes the call, not when it is posted, and make the queue observable to the tracker (a hook the tracker can wrap), so a request stuck in the queue is named and times out.
+
 ## prerequisites
 
 - 691.

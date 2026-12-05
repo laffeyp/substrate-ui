@@ -40,7 +40,9 @@
 //
 // PANES runs 1 to 6 (the window holds eight panes: PANES + the two card panes). When the gate passes it says so and runs itself at the
 // larger PANES to name the smallest at which it fails; SIGNIN_SWEEP=1 runs it at 1 to 6 and names the smallest that fails.
-// Drivers are lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts, write_rate.ts and fanout_and_polls.ts.
+// Drivers are lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts, write_rate.ts and fanout_and_polls.ts. Sprint 695: the
+// status probe is the controller's request (the pane's host) and the card's start, stream, stdin and close are the window link's (cards 690
+// and 691), so none reaches Chromium's network; the gate reads them at the client boundary (`Network.watchClient`) beside the page's network.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
 
 import { spawnSync } from "node:child_process";
@@ -51,8 +53,8 @@ import { CliLoginFinishedOutcome, PaneDrawnConnection, Signal } from "../../web/
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
 import {
-  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, isTurnPost, paneState, sendFromPane, sessionApi,
-  smallWorkspace, splitPane, startAttach, until, type Session, type Tracked, type TurnStart,
+  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane, sessionApi,
+  smallWorkspace, splitPane, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -78,7 +80,8 @@ const PROMPT = "Enter code: ";
 const MAX_LISTED = 20;
 
 const net = new Network();
-const waitingLines = () => net.pendingNow().map((entry) => `${isTurnPost(entry) ? "HELD " : ""}${entry.method} ${entry.path} (${entry.type}), ${isTurnPost(entry) ? "held" : "pending"} ${Date.now() - entry.t0} ms`);
+let plant: HangPlant | null = null;
+const waitingLines = () => net.pendingNow().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
 
 // ── the scripted CLI ──────────────────────────────────────────────────────────────────────────────
@@ -222,6 +225,8 @@ async function streamPanes(win: Page, api: Session, sessions: string[]): Promise
 
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
+  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the controller's, in the window host.
+  await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
@@ -344,7 +349,10 @@ async function pressEnter(win: Page, pane: number, label: string): Promise<void>
   const enterKey = (exited?.keys ?? []).filter((key) => key.key === "Enter" && key.at >= enterAt - 50).pop();
   const exitMs = exited?.exitAt != null ? exited.exitAt - (enterKey?.at ?? enterAt) : null;
   verdictOf(`${label}: the exit shows within 2 s of Enter`, EXIT_BOUND, exitMs, "the exit");
-  const second = sent("status", "GET", enterAt)[0];
+  // The exit shows when the card draws its retry button; the card asks for the status as the stream's `exit` event arrives, so the request
+  // can be sent or answered a few ms after the card shows it. The answer is waited for, up to the bound, before it is read.
+  const secondStatus = () => Promise.resolve(sent("status", "GET", enterAt)[0]);
+  const second = await until(`${label}: the second status answered`, ANSWER_BOUND, secondStatus, (entry) => entry?.tResponse != null).catch(secondStatus);
   console.log(`signin_load: ${label}: the exit ${exitMs === null ? "never showed" : `showed ${exitMs} ms after Enter`}; second status ${told(second, enterAt)}`);
   verdictOf(`${label}: the second status answers within 5 s`, ANSWER_BOUND, answeredIn(second), "the second status");
   occupancy(`${label}: after the exit`);
@@ -384,7 +392,8 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   await win.screenshot({ path: join(shots, "end.png") }).catch(() => undefined);
   console.log("signin_load: the pool's occupancy at each step:");
   for (const line of occupancyLog) console.log(`  ${line}`);
-  return net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`);
+  reportTracker("signin_load", net, steps, [1], plant);
+  return net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
 }
 
 // ── the trace, the verdicts, the exit code ────────────────────────────────────────────────────────
@@ -541,7 +550,9 @@ async function main(): Promise<void> {
   const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-671-${stamp}-${PANES}-panes-${TURNS}`);
   mkdirSync(shots, { recursive: true });
   const launch = standInLaunch();
+  plant = plantHang(launch);
   const code = judgeBreaks(launch.state, await drive(launch, shots));
+  plant?.stop();
   launch.cleanup({ keep: code !== 0 });
   if (code === 0 && !process.env.SIGNIN_CHILD) {
     const failing = smallestFailing(PANES + 1);

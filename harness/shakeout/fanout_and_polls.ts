@@ -36,7 +36,9 @@
 //
 // T4 (electron/invariants.ts) breaks for each pane the editor hides while it folds (BLACKBOARD 2026-12-05, card 667); the editor
 // is opened in pane 1, so a T4 for any other pane is counted and reported, and any other break fails the run.
-// Drivers are lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts and write_rate.ts.
+// Drivers are lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts and write_rate.ts. Sprint 695: the polls, the stops
+// and the new panes' attach reads are the controller's, which run in the pane's window host, and the editor's run in the window's; the gate
+// reads them at the client boundary (`Network.watchClient`) beside the page's network, so the poll rates below count the requests there.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
 
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
@@ -48,7 +50,7 @@ import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } 
 import { scratchDir } from "./lib/scratch";
 import {
   ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, isTurnPost, paneState,
-  sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type Session, type TurnStart, type Tracked,
+  pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,
 } from "./lib/window_load";
 
 const PANES = Number(process.env.PANES ?? 2);
@@ -67,7 +69,8 @@ const TICK = 50;
 const START_BOUND = 3 * REPLY_BOUND;
 
 const net = new Network();
-const waitingLines = () => net.pendingNow().map((entry) => `${isTurnPost(entry) ? "HELD " : ""}${entry.method} ${entry.path} (${entry.type}), ${isTurnPost(entry) ? "held" : "pending"} ${Date.now() - entry.t0} ms`);
+let plant: HangPlant | null = null;
+const waitingLines = () => net.pendingNow().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
 
 // ── the fan-out session ───────────────────────────────────────────────────────────────────────────
@@ -110,6 +113,8 @@ class Timeline {
   readonly children = new Map<string, Born>();
   readonly runs: { runId: string; born: Born }[] = [];
   readonly paneOpened = new Map<number, string>();
+  /** When each pane's window wrote STREAM_ATTACHED: a stream that ends within a sample (a build that ends at once) is seen connected by no 50 ms read, and was attached all the same. */
+  private readonly attachedAt = new Map<number, number>();
   last: Sample = { panes: [], tape: [] };
   private readonly seen = new Set<string>();
   private since = 0;
@@ -147,6 +152,7 @@ class Timeline {
     if (entry.tag === String(Signal.DELEGATE_CHILD_STARTED)) this.children.set(String(entry.payload.session_id), born);
     else if (entry.tag === String(Signal.RUN_STARTED)) this.runs.push({ runId: String(entry.payload.run_id), born });
     else if (entry.tag === String(Signal.PANE_OPENED)) this.paneOpened.set(entry.paneId, String(entry.payload.cause));
+    else if (entry.tag === String(Signal.STREAM_ATTACHED) && !this.attachedAt.has(entry.paneId)) this.attachedAt.set(entry.paneId, entry.at);
   }
 
   private bindChild(pane: PaneRead, now: number): void {
@@ -159,6 +165,8 @@ class Timeline {
     born.pane = pane.id;
     born.paneSeen ??= now;
     if (pane.connection === String(PaneDrawnConnection.CONNECTED)) born.attached ??= now;
+    const wrote = this.attachedAt.get(pane.id);
+    if (wrote !== undefined && wrote >= born.startAt) born.attached ??= wrote;
   }
 }
 
@@ -225,6 +233,8 @@ interface Rig { win: Page; api: Session; fan: string; fanPane: number; timeline:
 
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
+  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the controller's, in the window host.
+  await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
@@ -493,7 +503,8 @@ async function run(app: ElectronApplication, shots: string): Promise<{ code: num
     const leaving = allPollRequests();
     steps.verdicts.push({ name: "no /tasks, /runs or /children request leaves the window (stage 7)", bound: 0, ms: leaving, ok: leaving === 0, why: `${leaving} poll request(s) left the window`, streams: "" });
   }
-  const pending = net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`);
+  const pending = net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
+  reportTracker("fanout_and_polls", net, steps, [1], plant);
   return { code: 0, pending };
 }
 
@@ -505,6 +516,7 @@ async function main(): Promise<void> {
   mkdirSync(shots, { recursive: true });
   // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
+  plant = plantHang(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   let pending: string[] = [];
@@ -516,6 +528,7 @@ async function main(): Promise<void> {
   } finally {
     await rigRef?.timeline.end().catch(() => undefined);
     await app.close().catch(() => undefined);
+    plant?.stop();
   }
   try {
     printTrace(launch);
