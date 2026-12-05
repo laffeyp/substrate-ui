@@ -56,7 +56,8 @@
     "test:daemon-fetch-parity": "npx tsx harness/daemon_fetch_parity.ts",
     "test:daemon-events-parity": "npx tsx --experimental-eventsource harness/daemon_events_parity.ts",
     "gate:daemon-events": "npx tsx harness/shakeout/daemon_events_probe.ts",
-    "gate:late-answer": "npx tsx harness/shakeout/late_answer.ts"
+    "gate:late-answer": "npx tsx harness/shakeout/late_answer.ts",
+    "test:request-deadlines": "npx tsx harness/request_deadlines.ts"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.1",

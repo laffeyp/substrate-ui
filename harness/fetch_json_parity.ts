@@ -32,6 +32,8 @@ import { MessageChannel, type MessagePort as NodePort } from "node:worker_thread
 import { setTimeout as sleep } from "node:timers/promises";
 import { BrowserSubstrateClient, type FetchOpts, type FetchResult } from "../web/vm/client";
 import { ElectronSubstrateClient, releasePaneClient } from "../web/vm/electron_client";
+import { ROUTE_DEADLINES_MS } from "../web/vm/route_family";
+import { RequestTimedOutRouteFamily } from "../web/vm/signals.gen";
 import { NO_DEADLINE_MS, attachPane, type DaemonLike, type HostPort } from "../electron/window_host/main";
 import { DaemonRequests, daemonSocketPath } from "../electron/window_host/requests";
 import { scratchDir } from "./shakeout/lib/scratch";
@@ -242,11 +244,16 @@ async function checkFailures(dir: string, stubSocket: string, stubUrl: string): 
     JSON.stringify(timed) === JSON.stringify({ ok: false, status: 0, failureClass: "timeout", detail: "timed out after 300 ms (GET /hold)" }) && took >= 290 && took < 1500,
     `${show(timed)} after ${took.toFixed(0)} ms`);
   const held = Date.now();
+  // Sprint 692: a request that names none has its family's deadline, and the turn's family has none. The stub's path is a session path, so
+  // its family is given none for this request, as the turn's is (web/vm/route_family.ts).
+  const sessionDeadline = ROUTE_DEADLINES_MS[RequestTimedOutRouteFamily.SESSION];
+  ROUTE_DEADLINES_MS[RequestTimedOutRouteFamily.SESSION] = null;
   const slow = await pane.client.fetchJson<{ who: string }>("/slow?who=turn&ms=1500", { method: "POST", body: { text: "go" } });
+  ROUTE_DEADLINES_MS[RequestTimedOutRouteFamily.SESSION] = sessionDeadline;
   check("deadline: a request that names none waits for its answer (the turn POST, held until the turn parks)",
     slow.ok && slow.data.who === "turn" && Date.now() - held >= 1400, `${show(slow)} after ${Date.now() - held} ms`);
   const noneSpec = daemon.specs.find((spec) => spec.path.startsWith("/slow"));
-  check("deadline: the host's deadline for it is the longest a timer takes (about 24.8 days)", noneSpec?.deadlineMs === NO_DEADLINE_MS && NO_DEADLINE_MS > 2_000_000_000, String(noneSpec?.deadlineMs));
+  check("deadline: the host's deadline for a family with none is the longest a timer takes (about 24.8 days)", noneSpec?.deadlineMs === NO_DEADLINE_MS && NO_DEADLINE_MS > 2_000_000_000, String(noneSpec?.deadlineMs));
   void stubUrl;
 }
 
@@ -307,13 +314,19 @@ async function checkMalformed(daemon: ReturnType<typeof recording>): Promise<voi
     { op: "fetch", method: "GET", path: "/echo" },
     { op: "fetch", id: 5, method: "GET", path: "/echo" },
     { op: "fetch" },
+    // sprint 692: a request names its route family and whether a close leaves it running; each of these lacks or garbles one
+    { op: "fetch", id: "h", method: "GET", path: "/echo", survives: false },
+    { op: "fetch", id: "i", method: "GET", path: "/echo", family: "nothing", survives: false },
+    { op: "fetch", id: "j", method: "GET", path: "/echo", family: "files" },
   ];
-  for (const message of bad) channel.port2.postMessage(message);
+  // The ten above each have a family and survives, so each is refused for its own fault and not for lacking those.
+  const named = bad.map((message, index) => (index < 10 ? { family: "files", survives: false, ...(message as object) } : message));
+  for (const message of named) channel.port2.postMessage(message);
   channel.port2.postMessage({ op: "ping", id: "alive", t: 1 });
   await sleep(300);
   const answered = replies.some((reply) => (reply as { ev?: string; id?: string }).ev === "pong" && (reply as { id?: string }).id === "alive");
-  check("malformed: ten messages the client never sends reach the daemon as no request and draw no reply, and the host still answers", seen.length === before && replies.length === 1 && answered, `${seen.length - before} requests, ${replies.length} replies`);
-  channel.port2.postMessage({ op: "fetch", id: "ok", method: "GET", path: "/echo?after=1" });
+  check("malformed: thirteen messages the client never sends reach the daemon as no request and draw no reply, and the host still answers", seen.length === before && replies.length === 1 && answered, `${seen.length - before} requests, ${replies.length} replies`);
+  channel.port2.postMessage({ op: "fetch", id: "ok", method: "GET", path: "/echo?after=1", family: "files", survives: false });
   await sleep(300);
   check("malformed: a good request after them is answered", replies.some((reply) => (reply as { id?: string; ev?: string }).id === "ok" && (reply as { ev?: string }).ev === "response"), show(replies.at(-1)));
   channel.port2.close();

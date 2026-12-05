@@ -23,8 +23,8 @@
 // aborts nothing (Node 24.22.0 `http`, see WORKING_AGREEMENT.md). A request ends as one of four typed
 // results; a deadline and a cancel are told apart by `error.cause`, which Node sets to the abort's reason.
 //
-// Nothing here emits a signal. REQUEST_TIMED_OUT and REQUEST_CANCELLED are stage 4's: this module only
-// produces the typed results those signals will report.
+// Nothing here emits a signal. REQUEST_TIMED_OUT and REQUEST_CANCELLED are written by the page (web/vm/electron_client.ts) from what
+// the host tells it (electron/window_host/main.ts, sprint 692): this module only produces the typed results they report.
 
 import * as http from "node:http";
 import * as os from "node:os";
@@ -37,6 +37,13 @@ export const REQUEST_SOCKET_COUNT = 64;
 export const CONNECT_BACKOFF_START_MS = 10;
 /** The longest wait between two connects, so a daemon back after a restart is reached within this. */
 export const CONNECT_BACKOFF_MAX_MS = 250;
+
+/** How long a request keeps retrying a refused connect (sprint 692). Without a bound a request with no deadline (a turn's POST, a
+ *  `/language` read) retried a dead daemon forever, where `fetch` failed at once. A refusal that clears is the daemon's listen queue
+ *  filling under a burst (card 674: a burst of 200 connects lost 1 to 10) or the daemon starting; card 680 measured the longest wait
+ *  for a connect at 153 ms under 100 requests at once. 5 s is thirty times that. After it the refusal is the answer (`failed`,
+ *  code `ECONNREFUSED`), whatever the request's deadline is. */
+export const CONNECT_RETRY_BOUND_MS = 5_000;
 
 /** The abort reason of a request whose deadline passed. */
 export class DeadlineExceeded extends Error {
@@ -439,6 +446,7 @@ export class DaemonRequests {
   ): void {
     let refusals = 0;
     let resetRetried = false;
+    const connectingSince = performance.now();
     const attempt = (): void => {
       let answered = false;
       const req = http.request({ ...options, socketPath: this.socketPath, agent, signal: op.signal }, (res) => {
@@ -446,7 +454,7 @@ export class DaemonRequests {
         on.onResponse(res, req);
       });
       req.on("error", (err: NodeJS.ErrnoException) => {
-        if (err.code === "ECONNREFUSED" && !op.signal.aborted) retryLater();
+        if (err.code === "ECONNREFUSED" && !op.signal.aborted && performance.now() - connectingSince < CONNECT_RETRY_BOUND_MS) retryLater();
         else if (err.code === "ECONNRESET" && req.reusedSocket && !answered && !resetRetried && !op.signal.aborted) {
           resetRetried = true;
           this.resetRetriesTotal += 1;

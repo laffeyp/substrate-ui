@@ -29,10 +29,24 @@
 // method, path, headers?, body?, timeoutMs? }`; the host sends it to the daemon with requests.ts and posts back, for
 // that id, `{ ev: "response", status, text }` (the daemon's answer, body decoded as UTF-8 the way `Response.text()`
 // decodes it) or `{ ev: "failed", failure, detail }` (`failure` is "network" or "timeout"). The page maps either to the
-// `FetchResult` `BrowserSubstrateClient` returned (web/vm/electron_client.ts). A port closing does not cancel its
-// requests, as a page dropping a pane did not cancel its `fetch`: `closePaneNow` posts `/end` and drops the pane in the
-// same tick, and the daemon must still get the end. The answer to a request whose port has closed goes nowhere.
-// Cancelling requests with their pane, route by route, is card 692's.
+// `FetchResult` `BrowserSubstrateClient` returned (web/vm/electron_client.ts). A port closing leaves a request that can
+// change the daemon's state running, as a page dropping a pane did not cancel its `fetch`: `closePaneNow` posts `/end` and
+// drops the pane in the same tick, and the daemon must still get the end. The answer to a request whose port has closed goes
+// nowhere. Which requests a close cancels, route by route, is card 692's (below).
+//
+// Sprint 692: every request has a deadline and a pane's close cancels what only reads. The page decides both and says so in the
+// message: `family` (the vocabulary's route family; a message without one is dropped), `timeoutMs` (what is left of the family's deadline
+// after the page's own queue, or none) and `survives` (the request can change the daemon's state, so the pane's close does not cancel
+// it: ⌘W posts `/end` and drops the pane in one tick, and the `/end` must reach the daemon). web/vm/route_family.ts holds the table and
+// its grounds. A deadline answers `{ ev: "failed", failure: "timeout" }`, as before; the page writes REQUEST_TIMED_OUT from it.
+// A pane's close is `{ op: "close" }` on its port, sent before the page ends its side: the host aborts every held request that does not
+// survive, drops the pane's streams, and answers `{ ev: "closed", cancelled: [{ id, family }] }`, which the page writes as
+// REQUEST_CANCELLED (pane_closed). A port that closes without it (the window's page navigated, main replaced the link) cancels the
+// same requests and says nothing: nothing is there to hear it. The window's own link closing cancels everything it holds, survivors
+// included: the window is gone, and so is whoever asked.
+//
+// A connect to a dead daemon is retried for CONNECT_RETRY_BOUND_MS (requests.ts) and then fails as `network`, for a request with a
+// deadline and for one with none, where `fetch` failed at once. A socket that is gone (ENOENT) fails at once.
 //
 // Sprint 689: the window's own requests (the editor, the sign-in card, the bars: those that belong to the window and to
 // no pane) get a link of their own. Main posts `{ type: "window", window }` with one end of a MessageChannelMain; the
@@ -64,6 +78,7 @@
 // `ParentPort` satisfy them, and a test's `MessageChannel` end behind a small adapter does too.
 
 import type { IncomingHttpHeaders } from "node:http";
+import { RequestTimedOutRouteFamily } from "../signals.gen";
 import { Cancelled, DaemonRequests, recordEventsPath, sessionEventsPath, type StreamEnd, type StreamHandle } from "./requests";
 
 /** What the host uses of a pane's port: Electron's `MessagePortMain` has all of it. */
@@ -104,12 +119,12 @@ const defaultDaemon = new DaemonRequests();
  *  `EventSource` for good (`readyState` CLOSED), which the client reports as `onClose`; a socket that ends without
  *  the server's `end` event, a connect that fails and an open that passes its deadline leave it reconnecting, which
  *  the client reports as `onError`. A cancel is the page's own act and is not reported. */
-function endEvent(end: StreamEnd): { ev: "close" } | { ev: "error"; reason: string } | null {
+function endEvent(end: StreamEnd): { ev: "close" } | { ev: "error"; reason: string; timedOut?: number } | null {
   switch (end.kind) {
     case "close": return { ev: "close" };
     case "error": return { ev: "error", reason: end.reason };
     case "cancelled": return null;
-    case "timeout": return { ev: "error", reason: `no response within ${end.deadlineMs} ms` };
+    case "timeout": return { ev: "error", reason: `no response within ${end.deadlineMs} ms`, timedOut: end.deadlineMs };
     case "failed": return end.status !== undefined ? { ev: "close" } : { ev: "error", reason: end.code };
   }
 }
@@ -149,6 +164,11 @@ function exactBytes(body: Buffer): ArrayBuffer {
 
 const FETCH_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
+const FAMILIES: ReadonlySet<string> = new Set(Object.values(RequestTimedOutRouteFamily));
+
+/** A request this link holds that a close may cancel. */
+interface HeldFetch { abort: AbortController; family: string; survives: boolean }
+
 /** What `fetchJson` told a pane that its connection to the daemon failed with: a fetch that cannot reach the server
  *  rejects with `TypeError("Failed to fetch")` in Chromium, which the page's client reports as this detail. */
 const NETWORK_DETAIL = "Failed to fetch";
@@ -168,18 +188,18 @@ export function attachWindow(port: HostPort, daemon: DaemonLike = defaultDaemon)
   const old = windowLink;
   if (old && old !== port) { try { old.close(); } catch { /* already closed */ } }
   windowLink = port;
-  serveLink(port, daemon, () => { if (windowLink === port) windowLink = null; });
+  serveLink(port, daemon, () => { if (windowLink === port) windowLink = null; }, true);
 }
 
 /** The one request-and-stream handler of this host: everything a pane's link or the window's link carries (ping,
  *  fetch, stream, stream_path, cancel). `onClosed` runs when the port closes, before the link's streams are dropped. */
-function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
+function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void, isWindow = false) {
   /** A stream this link holds open: its handle, and the envelopes read from the socket and not yet posted. */
   interface OpenStream { handle: StreamHandle | null; batch: unknown[]; scheduled: boolean; dropped: boolean }
   /** The streams this pane holds open, by the id the page gave each. */
   const streams = new Map<string, OpenStream>();
   /** The short requests this pane holds, by id, until each is answered: what cancels each. */
-  const fetches = new Map<string, AbortController>();
+  const fetches = new Map<string, HeldFetch>();
   const post = (message: unknown): void => { try { port.postMessage(message); } catch { /* the port closed */ } };
   /** Ends a stream the pane no longer wants: what it had read and not posted is dropped, so a cancel posts nothing. */
   const drop = (stream: OpenStream, why: string): void => {
@@ -189,11 +209,11 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
   };
   /** One short request: sent to the daemon, answered on the port. */
   const fetchOne = (m: FetchMessage): void => {
-    const { id, method, headers, body, timeoutMs, raw } = m;
+    const { id, method, headers, body, timeoutMs, raw, family, survives } = m;
     let target: string;
     try { target = requestTarget(m.path); } catch { post({ id, ev: "failed", failure: "network", detail: NETWORK_DETAIL }); return; }
     const abort = new AbortController();
-    fetches.set(id, abort);
+    fetches.set(id, { abort, family, survives });
     const answer = (result: Awaited<ReturnType<DaemonLike["request"]>>): void => {
       fetches.delete(id);
       switch (result.kind) {
@@ -298,14 +318,33 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
       streams.delete(m.id);
       if (stream) drop(stream, "cancelled by its pane");
       const request = fetches.get(m.id);
-      if (request) request.abort(new Cancelled("cancelled by its caller"));
+      if (request) request.abort.abort(new Cancelled("cancelled by its caller"));
+    } else if (m.op === "close") {
+      // The pane is closing and will end its side once it has been told what was cancelled (sprint 692).
+      post({ ev: "closed", cancelled: cancelHeld(false, "the pane closed") });
     }
   });
+  /** Aborts what this link holds that a close cancels: every stream, and every request that does not survive (all of them when
+   *  `everything`). Returns what it ended, for the page to write. */
+  function cancelHeld(everything: boolean, why: string): Array<{ id: string; family: string }> {
+    const cancelled: Array<{ id: string; family: string }> = [];
+    for (const [id, held] of [...fetches]) {
+      if (held.survives && !everything) continue;
+      fetches.delete(id);
+      held.abort.abort(new Cancelled(why));
+      cancelled.push({ id, family: held.family });
+    }
+    for (const [id, stream] of [...streams]) {
+      streams.delete(id);
+      drop(stream, why);
+      cancelled.push({ id, family: RequestTimedOutRouteFamily.STREAM });
+    }
+    return cancelled;
+  }
   // The port's `close` event is the host's only signal that the pane's side is gone (prototype section 3).
   port.on("close", () => {
     onClosed();
-    for (const stream of streams.values()) drop(stream, "the pane's port closed");
-    streams.clear();
+    cancelHeld(isWindow, isWindow ? "the window closed" : "the pane's port closed");
   });
   port.start();
 }
@@ -313,12 +352,12 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
 /** What the page is told when an event stream ends. An `EventSource` fails for good on an answer other than 200 or one that is
  *  not `text/event-stream` (readyState CLOSED, no reconnect), which is `fatal`; a socket that closes, a connect that fails and
  *  an open past its deadline leave it reconnecting. A cancel is the page's own act and is not reported. */
-function eventsEnd(end: StreamEnd): { ev: "ended"; fatal: boolean; reason: string } | null {
+function eventsEnd(end: StreamEnd): { ev: "ended"; fatal: boolean; reason: string; timedOut?: number } | null {
   switch (end.kind) {
     case "cancelled": return null;
     case "close": return { ev: "ended", fatal: false, reason: "closed" };
     case "error": return { ev: "ended", fatal: false, reason: end.reason };
-    case "timeout": return { ev: "ended", fatal: false, reason: `no response within ${end.deadlineMs} ms` };
+    case "timeout": return { ev: "ended", fatal: false, reason: `no response within ${end.deadlineMs} ms`, timedOut: end.deadlineMs };
     case "failed": return { ev: "ended", fatal: end.status !== undefined, reason: end.message };
   }
 }
@@ -344,15 +383,16 @@ function wellFormedHeaders(headers: unknown): headers is Record<string, string> 
 /** A well-formed `fetch` message, or null. The page is the host's only peer on this port and any script in it can post
  *  here, so each field is checked: a method `fetchJson` can name, a path that is a path, header values that are strings,
  *  a body that is a string, a deadline that is a positive finite number. */
-interface FetchMessage { id: string; method: string; path: string; headers: Record<string, string>; body: string | undefined; timeoutMs: number | undefined; raw: boolean }
+interface FetchMessage { id: string; method: string; path: string; headers: Record<string, string>; body: string | undefined; timeoutMs: number | undefined; raw: boolean; family: string; survives: boolean }
 function fetchMessage(m: Record<string, unknown>): FetchMessage | null {
-  const { id, method, path, headers, body, timeoutMs, raw } = m;
+  const { id, method, path, headers, body, timeoutMs, raw, family, survives } = m;
   if (raw !== undefined && typeof raw !== "boolean") return null;
+  if (typeof family !== "string" || !FAMILIES.has(family) || typeof survives !== "boolean") return null;
   if (typeof id !== "string" || typeof method !== "string" || !FETCH_METHODS.has(method) || typeof path !== "string" || !path.startsWith("/")) return null;
   if (headers !== undefined && !wellFormedHeaders(headers)) return null;
   if (body !== undefined && typeof body !== "string") return null;
   if (timeoutMs !== undefined && !(typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0)) return null;
-  return { id, method, path, headers: (headers as Record<string, string> | undefined) ?? {}, body, timeoutMs, raw: raw === true };
+  return { id, method, path, headers: (headers as Record<string, string> | undefined) ?? {}, body, timeoutMs, raw: raw === true, family, survives };
 }
 
 if (parentPort) {

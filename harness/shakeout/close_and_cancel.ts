@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Closing a pane releases its requests, and a request has a deadline (sprint 673; connection-architecture refactor, stage 1;
-// inventory gap row "closing a pane or window with requests in flight; no deadline"). No request the window sends has a deadline or
-// a cancel: client.ts declares `FetchOpts.timeoutMs` and `BrowserSubstrateClient.fetchJson` ignores it, `daemonFetch` passes its
-// init straight to `fetch`, and nothing under web/ builds an AbortController. A pane that closes unmounts its controller and the
-// requests it sent stay pending until the daemon answers. Design paper r5 ("How a host connects to the daemon", stage 4) adds both: a
-// deadline on every request and a cancel when the pane or window closes. This gate is the test stage 4's deadline and cancellation
-// cards must turn green. It joins gates:electron at milestone 1, with part 2 on.
+// inventory gap row "closing a pane or window with requests in flight; no deadline"). Before sprint 692 no request the window sent had
+// a deadline or a cancel. Now every request runs in its window host, which gives it a deadline from the call (web/vm/route_family.ts: a
+// table per route family, none for the held turn POST and /language) and cancels the ones that only read when their pane closes (the
+// host answers `closed` with what it cancelled, and the page writes REQUEST_CANCELLED from that). This gate is that claim's test. It joins
+// gates:electron at milestone 1, with part 2 on.
+//
+// Sprint 692 retargeted it onto card 695's tracker (lib/window_load.ts `Network.watchClient`): the held request is a pane client's
+// `fetchJson`, which Chromium no longer sees, so `seen`, `ended` and `occupancy` read the tracker's list (the client's calls, the page's
+// network) and the trace. The host's socket to the daemon is cut by its abort, which the trace tag reports and
+// harness/request_deadlines.ts shows at the socket (a stub daemon sees its connection cut); this gate cannot see the host's sockets.
 //
 // The held request. One the daemon takes a long time to answer and that does not end with the session: GET /api/session/<id>/language
 // on a record large enough that the answer takes at least 10 s (the window asks it at attach). Closing a pane with a live session also
@@ -24,16 +28,19 @@
 //     closes (the menu item behind ⌘W, "menu-close-pane": the window's key path, since a gate's windows take no key focus). Within 2 s
 //     the request must end in the window's network events (Playwright requestfailed or finished: an abort) and Chromium's occupancy must
 //     fall by the stream and the request.
-//   part 2, only with DEADLINE_MS set (the value stage 4's card names): the same request, with the pane left open, ends at the deadline
-//     with the typed timeout (REQUEST_TIMED_OUT for the pane with deadline_ms equal to DEADLINE_MS, in the window's trace) and is not
-//     sent again in a loop. Unset, the gate says "deadline part skipped". What the pane draws for the failure is not named anywhere yet
-//     (loadLanguage drops a failed answer without a mark); the gate prints the pane's state at the timeout and asserts the trace tag.
+//   part 2, only with DEADLINE_MS set (the probe's value: 5000): /language has no deadline in the table, so the gate gives its family one
+//     through `window.__routeDeadlines` (web/vm/route_family.ts), and the same request, with the pane left open, ends at the deadline
+//     with the typed timeout (REQUEST_TIMED_OUT for the pane with route_family language and deadline_ms equal to DEADLINE_MS, in the
+//     window's trace) and is not sent again in a loop. Unset, the gate says "deadline part skipped". What the pane draws for the
+//     failure is not named anywhere yet (loadLanguage drops a failed answer without a mark); the gate prints the pane's state at the
+//     timeout and asserts the trace tag.
 // WINDOWS=1 is the control: one window, a session small enough that its /language answers at once, so no request is held; the pane
 // closes, and the stream must be released within 2 s. It exits 0 today. WINDOWS=2 (default) holds the request and runs part 3.
 //
-// What it measures, each request named: the request, its age at the close, the occupancy before the close (Chromium's connections, the
-// window's streams open, its requests pending) and 2 s after, whether it ended, and the trace's STREAM_CLOSED and PANE_CLOSED for the
-// pane (and REQUEST_CANCELLED once the host owns the request: with no network event for it in the window, that tag is required).
+// What it measures, each request named: the request, its age at the close, the occupancy before the close (the window's streams open and
+// requests pending as the tracker reads them, and Chromium's connections, which the host's requests no longer use) and 2 s after, whether
+// it ended, the /end the close sends (answered, not cancelled), and the trace's STREAM_CLOSED and PANE_CLOSED for the pane and
+// REQUEST_CANCELLED (pane_closed, language) for the held read, with none for the /end.
 //
 // Both turn modes, as in cards 657, 664, 669 to 672: CLOSE_TURNS=node (default) starts each streaming turn from this process; CLOSE_TURNS=window
 // sends it from the pane's input bar, so each running turn's POST holds a connection beside its stream (each pane then holds two of the six, so
@@ -45,9 +52,8 @@
 // at 1 to 5 and names the smallest that fails. Drivers are lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts
 // and the load gates of cards 663 to 672. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 //
-// Stage 4 note: once the window host owns requests the renderer shows no network event for them; "request seen" and "request ended" then
-// read the host's trace tags (REQUEST_CANCELLED, REQUEST_TIMED_OUT, PORT_OPENED/PORT_CLOSED), and the occupancy that matters is the host's
-// agent. The functions `seen`, `ended` and `occupancy` are where that switch is made.
+// Stage 4 note (done in sprint 692): the renderer shows no network event for a request the host owns; `seen` and `ended` read the
+// tracker's entry for the request and the trace tags (REQUEST_CANCELLED, REQUEST_TIMED_OUT).
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
@@ -56,8 +62,8 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { Signal } from "../../web/vm/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
 import {
-  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, sessionApi,
-  sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type Session, type Tracked, type TurnStart,
+  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, plantHang, reportTracker, sessionApi,
+  sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
 const PANES = Number(process.env.PANES ?? 4);
@@ -77,7 +83,8 @@ const TURN_CHARS = 1_000_000;
 const MAX_LISTED = 20;
 
 const net = new Network();
-const waiting = () => net.pendingNow().filter((entry) => !isTurnPost(entry)).map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`);
+let plant: HangPlant | null = null;
+const waiting = () => net.pendingNow().filter((entry) => !isTurnPost(entry)).map((entry) => pendingLine(entry));
 const steps = new Steps(() => `${net.streamsOpen().length} streams open`, waiting);
 
 let origin = "";
@@ -160,14 +167,16 @@ const tagged = (records: TraceRecord[], tag: Signal, pane: number) => records.fi
 
 interface Occupancy { chromium: number; streams: number; pending: number }
 
-/** The pool as the operating system sees it and as the window's events do. Stage 4: the host's agent, not Chromium's pool. */
+/** What the window holds open: its streams and its other requests as the tracker reads them (the client's calls and the page's network), and
+ *  Chromium's connections to the daemon, which only the page's own loads use now. */
 function occupancy(win: number): Occupancy {
   return { chromium: chromiumConnections(port), streams: net.streamsOpen(win).length, pending: net.pendingNow(win).filter((entry) => !isTurnPost(entry)).length };
 }
 
-const occupancyText = (pool: Occupancy) => `${pool.chromium} Chromium connection(s) to the daemon, ${pool.streams} stream(s) open in the window, ${pool.pending} other request(s) pending`;
+const holding = (pool: Occupancy) => pool.streams + pool.pending;
+const occupancyText = (pool: Occupancy) => `${pool.streams} stream(s) open in the window, ${pool.pending} other request(s) pending, ${pool.chromium} Chromium connection(s) to the daemon`;
 
-/** The window's /language request of `session` sent at or after `since`. Stage 4: the host's trace says when it was sent. */
+/** The window's /language request of `session` sent at or after `since`, as the tracker read it at the client boundary. */
 const seen = (win: number, session: string, since: number): Tracked | undefined =>
   net.tracked.find((entry) => entry.win === win && entry.method === "GET" && entry.path === languagePath(session) && entry.t0 >= since);
 
@@ -207,6 +216,7 @@ async function openSecondWindow(app: ElectronApplication): Promise<{ page: Page;
   await menu(app, "menu-new-window");
   const page = await arrived;
   net.watch(page, origin, 2);
+  await net.watchClient(page, 2);
   await waitForApp(page);
   const handle = await app.browserWindow(page);
   const id = await handle.evaluate((window) => (window as unknown as { id: number }).id);
@@ -223,6 +233,8 @@ async function reloadReleases(app: ElectronApplication, api: Session, large: str
   // What the page had in flight when it was reloaded: its record stream and its held request. The reloaded page restores its pane and
   // asks again, so the pool is full again afterwards; what the reload must release is the old page's own connections.
   const old = net.tracked.filter((item) => item.win === 2 && item.tEnd === null && (item.type === "eventsource" || item.path === languagePath(large)));
+  // Closing the old page's ports ends what the host holds for it (the pane link's close cancels a read, as the window link's cancels all); the
+  // tracker marks the old document's entries ended at the reload, so this step reads the page's own end, not the host's.
   const startedAt = Date.now();
   await app.evaluate(({ BrowserWindow }, id) => { BrowserWindow.fromId(id)?.webContents.reload(); }, second.id);
   await steps.step(`part 3: reloading the window that holds ${requestLine(entry)} ends the old page's ${old.length} connection(s) within ${RELEASE_BOUND} ms`, RELEASE_BOUND, async () => {
@@ -240,13 +252,17 @@ async function reloadReleases(app: ElectronApplication, api: Session, large: str
 
 // ── part 1: closing a pane ────────────────────────────────────────────────────────────────────────
 
-interface Closed { pane: number; session: string; entry: Tracked | undefined; held: boolean }
+/** `languageHeld`: the pane's /language requests the tracker read unanswered at the close (the attach's, and with turns sent from the window
+ *  the `Returned` that follows each turn asks again: the daemon shares one computation, so each stays held). */
+interface Closed { pane: number; session: string; entry: Tracked | undefined; held: boolean; languageHeld: number }
 
 async function closeReleases(app: ElectronApplication, win: Page, session: string, held: boolean): Promise<Closed> {
   const pane = (await paneCount(win)) + 1;
   const entry = await attachAndHold(win, 1, pane, session, held);
   await focusPane(win, pane);
   const before = occupancy(1);
+  const sender = `pane ${pane}`;
+  const languageHeld = net.tracked.filter((item) => item.win === 1 && item.path === languagePath(session) && item.sender === sender && item.tEnd === null).length;
   const ageAtClose = entry ? Date.now() - entry.t0 : 0;
   const closedAt = Date.now();
   await menu(app, "menu-close-pane");
@@ -259,14 +275,22 @@ async function closeReleases(app: ElectronApplication, win: Page, session: strin
     });
     // The pane's stream goes with it; a held request goes too.
     const fall = held ? 2 : 1;
-    await steps.step(`part 1: closing pane ${pane} frees its stream${held ? " and its request" : ""} in the pool within ${RELEASE_BOUND} ms`, RELEASE_BOUND, async () => {
+    await steps.step(`part 1: closing pane ${pane} frees its stream${held ? " and its request" : ""} within ${RELEASE_BOUND} ms`, RELEASE_BOUND, async () => {
       let now = before;
-      await until("the pool fell", left(), () => { now = occupancy(1); return Promise.resolve(before.chromium - now.chromium); }, (dropped) => dropped >= fall)
-        .catch(() => { throw new Error(`the pool fell by ${before.chromium - now.chromium}, not by ${fall}: ${detail(now)}`); });
+      await until("what the window holds fell", left(), () => { now = occupancy(1); return Promise.resolve(holding(before) - holding(now)); }, (dropped) => dropped >= fall)
+        .catch(() => { throw new Error(`what the window holds fell by ${holding(before) - holding(now)}, not by ${fall}: ${detail(now)}`); });
+    });
+    // ⌘W posts `/end` and drops the pane in one tick: the end is a request that can change the session, so the close does not cancel it.
+    const sender = `pane ${pane}`;
+    await steps.step(`part 1: the /end sent as pane ${pane} closed is answered, not cancelled`, RELEASE_BOUND + 2_000, async () => {
+      const end = () => net.tracked.find((item) => item.win === 1 && item.method === "POST" && item.path === `/api/session/${session}/end` && item.sender === sender);
+      await until("the /end settled", RELEASE_BOUND + 2_000, () => Promise.resolve(end()), (found) => found !== undefined && found.tEnd !== null)
+        .catch(() => { throw new Error(`no /end from ${sender} settled: ${JSON.stringify(end() ?? null)}`); });
+      if (end()?.outcome !== "ok") throw new Error(`the /end ended ${String(end()?.outcome)}`);
     });
   }
   console.log(`close_and_cancel: part 1 — ${requestLine(entry)}: age at the close ${ageAtClose} ms; occupancy before the close: ${occupancyText(before)}; ${RELEASE_BOUND} ms after: ${occupancyText(occupancy(1))}`);
-  return { pane, session, entry, held };
+  return { pane, session, entry, held, languageHeld };
 }
 
 // ── part 2: the deadline ──────────────────────────────────────────────────────────────────────────
@@ -279,6 +303,8 @@ async function deadlineHolds(win: Page, api: Session, large: string, launch: Lau
   const deadline = DEADLINE_MS;
   await grow(api, large);
   const pane = (await paneCount(win)) + 1;
+  // /language has no deadline in the table: this part gives its family one, as the table is the page's own and on window.__routeDeadlines.
+  await win.evaluate(`window.__routeDeadlines.language = ${deadline}`);
   const entry = await attachAndHold(win, 1, pane, large, true);
   const sentAt = entry?.t0 ?? Date.now();
   const timedOut = () => tagged(traceOf(launch, windowId), Signal.REQUEST_TIMED_OUT, pane);
@@ -287,6 +313,7 @@ async function deadlineHolds(win: Page, api: Session, large: string, launch: Lau
       .catch(() => { throw new Error(`no REQUEST_TIMED_OUT for pane ${pane} ${Date.now() - sentAt} ms after the send (deadline ${deadline} ms); ${requestLine(entry)} ${entry && entry.tEnd === null ? `still pending ${Date.now() - entry.t0} ms` : "ended"}`); });
     const record = timedOut()[0];
     const at = Date.parse(record.wall) - sentAt;
+    if (record.payload.route_family !== "language") throw new Error(`REQUEST_TIMED_OUT names route_family ${String(record.payload.route_family)}, not language`);
     if (record.payload.deadline_ms !== deadline) throw new Error(`REQUEST_TIMED_OUT names deadline_ms ${String(record.payload.deadline_ms)}, not ${deadline}`);
     if (Math.abs(at - deadline) > RELEASE_BOUND) throw new Error(`REQUEST_TIMED_OUT was written ${at} ms after the send, not within ${RELEASE_BOUND} ms of the ${deadline} ms deadline`);
     console.log(`close_and_cancel: part 2 — REQUEST_TIMED_OUT for pane ${pane} written ${at} ms after the send (deadline ${deadline} ms, route_family ${String(record.payload.route_family)})`);
@@ -298,6 +325,7 @@ async function deadlineHolds(win: Page, api: Session, large: string, launch: Lau
     console.log(`close_and_cancel: part 2 — pane ${pane}'s state after the timeout: ${JSON.stringify(await paneState(win, pane))}; ${sent} /language request(s) seen from the window, ${timeouts} REQUEST_TIMED_OUT in the trace over ${Date.now() - sentAt} ms`);
     if (sent > 1 || timeouts > 1) throw new Error(`${sent} /language request(s) and ${timeouts} REQUEST_TIMED_OUT for pane ${pane} in ${Date.now() - sentAt} ms: the request is retried`);
   });
+  await win.evaluate("window.__routeDeadlines.language = null");
 }
 
 // ── the trace after the app has closed ────────────────────────────────────────────────────────────
@@ -308,18 +336,23 @@ function traceChecks(launch: Launch, windowId: number, closed: Closed | null): v
   const streamClosed = records.filter((record) => record.name === String(Signal.STREAM_CLOSED) && record.payload.session_id === closed.session);
   const paneClosed = tagged(records, Signal.PANE_CLOSED, closed.pane);
   const cancelled = tagged(records, Signal.REQUEST_CANCELLED, closed.pane);
-  // The window sends the request itself while it shows a network event for it; once the host owns it, REQUEST_CANCELLED is the evidence.
-  const ownsRequests = closed.held && closed.entry === undefined;
-  console.log(`close_and_cancel: trace — PANE_CLOSED for pane ${closed.pane} ${paneClosed.length}; STREAM_CLOSED for its session ${streamClosed.length} (reported, not judged: closePaneNow drops the controller, whose stream closes without closeStreamOnEnd, so the tag is not written for a closed pane today); REQUEST_CANCELLED for pane ${closed.pane} ${cancelled.length}${ownsRequests ? "" : " (required only once the host owns the request and the window shows no network event for it)"}`);
+  const ofFamily = (family: string) => cancelled.filter((record) => record.payload.route_family === family && record.payload.reason === "pane_closed");
+  console.log(`close_and_cancel: trace — PANE_CLOSED for pane ${closed.pane} ${paneClosed.length}; STREAM_CLOSED for its session ${streamClosed.length} (reported, not judged: closePaneNow drops the controller, whose stream closes without closeStreamOnEnd, so the tag is not written for a closed pane today); REQUEST_CANCELLED for pane ${closed.pane} ${cancelled.length} (${cancelled.map((record) => String(record.payload.route_family)).join(", ") || "none"})`);
   const verdict = (name: string, holds: boolean, why: string) => steps.verdicts.push({ name, bound: 0, ms: 0, ok: holds, why, streams: "" });
   verdict(`the trace holds PANE_CLOSED for pane ${closed.pane}`, paneClosed.length === 1, `window-${windowId}.jsonl holds ${paneClosed.length}`);
-  if (ownsRequests) verdict(`the trace holds REQUEST_CANCELLED for pane ${closed.pane}`, cancelled.length >= 1, `window-${windowId}.jsonl holds ${cancelled.length}`);
+  // The host owns the request, so its account of the cancel is the evidence; the /end the close sent is session-family and must not be in it.
+  if (closed.held) {
+    verdict(`the trace holds one REQUEST_CANCELLED (pane_closed, language) for each of pane ${closed.pane}'s ${closed.languageHeld} held /language request(s)`, closed.languageHeld >= 1 && ofFamily("language").length === closed.languageHeld, `window-${windowId}.jsonl holds ${ofFamily("language").length} of ${cancelled.length}`);
+    verdict(`the trace holds no REQUEST_CANCELLED for the /end of pane ${closed.pane}`, ofFamily("session").length === 0, `window-${windowId}.jsonl holds ${ofFamily("session").length}`);
+  }
 }
 
 // ── the run, the verdicts, the exit code ──────────────────────────────────────────────────────────
 
 async function run(app: ElectronApplication, launch: Launch): Promise<{ pending: string[]; closed: Closed | null; windowId: number }> {
   const win = await app.firstWindow({ timeout: 30_000 });
+  // Before the page's own scripts run where they can: the window's requests are the host's, and the tracker reads them at the client.
+  await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   const handle = await app.browserWindow(win);
@@ -342,6 +375,7 @@ async function run(app: ElectronApplication, launch: Launch): Promise<{ pending:
   if (held) await deadlineHolds(win, api, target, launch, windowId);
   // The close's own POST .../end is short; the requests listed as pending are the ones that outlived it.
   await until("the end requests answered", 3_000, () => Promise.resolve(net.pendingNow().filter((entry) => entry.method === "POST" && entry.path.endsWith("/end"))), (open) => open.length === 0).catch(() => undefined);
+  reportTracker("close_and_cancel", net, steps, [1], plant);
   return { pending: waiting(), closed, windowId };
 }
 
@@ -361,7 +395,7 @@ function byRoute(lines: string[]): string {
 
 function passLine(): string {
   const what = WINDOWS >= 2
-    ? `closing a pane ended its held request and freed the pool within ${RELEASE_BOUND} ms, a reloaded window freed its connections within ${RELEASE_BOUND} ms, ${DEADLINE_MS === null ? "deadline part skipped" : `the request ended at the ${DEADLINE_MS} ms deadline with the typed timeout`}`
+    ? `closing a pane cancelled its held request (REQUEST_CANCELLED from the host) and left its /end answered, within ${RELEASE_BOUND} ms, a reloaded window freed its connections within ${RELEASE_BOUND} ms, ${DEADLINE_MS === null ? "deadline part skipped" : `the request ended at the ${DEADLINE_MS} ms deadline with the typed timeout`}`
     : `closing a pane freed its stream within ${RELEASE_BOUND} ms, no request held (control)`;
   return `close_and_cancel: ok — ${what}; ${PANES} streaming pane(s), turns from the ${TURNS}.`;
 }
@@ -466,7 +500,9 @@ async function main(): Promise<void> {
   if (process.env.CLOSE_SWEEP === "1") sweep();
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
+  plant = plantHang(launch);
   const code = judgeBreaks(launch.state, await drive(launch));
+  plant?.stop();
   launch.cleanup({ keep: code !== 0 });
   if (code === 0 && !process.env.CLOSE_CHILD) {
     const failing = smallestFailing(PANES + 1);
