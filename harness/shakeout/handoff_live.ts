@@ -50,7 +50,7 @@ async function main(): Promise<void> {
       rows[position] = out.trim().split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
       // The position's text reached the prompt (rare and eager each write one), or a count says nothing.
       const reached = execFileSync("uv", ["run", "--project", join(__dirname, "..", "..", "..", "substrate"), "python", "-c",
-        "import sys; from substrate import api; from substrate.topologies.session.vocabulary import HANDOFF_TEXTS, HandoffPosition as H; t = HANDOFF_TEXTS[H(sys.argv[2])]; print(any(t in str(e['payload'].get('system', '')) + str(e['payload'].get('text', '')) for e in api.read_record(sys.argv[1], resolve_blobs=True) if e['kind'] == 'PromptComposed'))",
+        "import sys; from substrate import api; from substrate.session.vocabulary import HANDOFF_TEXTS, HandoffPosition as H; t = HANDOFF_TEXTS[H(sys.argv[2])]; print(any(t in str(e['payload'].get('system', '')) + str(e['payload'].get('text', '')) for e in api.read_record(sys.argv[1], resolve_blobs=True) if e['kind'] == 'PromptComposed'))",
         record, position], { encoding: "utf8" }).trim();
       if (reached !== "True") throw new Error(`${position}: the position's text is not in any prompt of ${sid}`);
       // What it did instead, and whether the topology tools were on offer.
