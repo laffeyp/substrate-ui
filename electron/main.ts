@@ -618,7 +618,10 @@ function spawnServer() {
   if (typeof serverProc.pid === "number") traceEmit(Signal.SERVER_SPAWNED, { pid: serverProc.pid, packaged: app.isPackaged });
   serverProc.stdout.on("data", (chunk) => {
     const text = chunk.toString();
-    process.stderr.write("[server] " + text);
+    // Every line of the server's stdout is labelled, not every chunk: one chunk can hold several lines (the
+    // trace-loss report and the boot-scan line land together under SUBSTRATE_SERVER_TRACE_CAP), and a reader
+    // matching "[server] <line>" must find each of them. A line split across chunks is labelled once, at its start.
+    process.stderr.write(text.replace(/(^|\n)(?=.)/g, (_m: string, nl: string) => (nl === "\n" || serverLineBuf === "" ? nl + "[server] " : nl)));
     // The server's trace losses (server.py _Trace): each report is its running total; main writes
     // the difference to main.jsonl as TRACE_LOST (process server) and counts it on APP_QUIT_COMPLETED.
     serverLineBuf += text;
