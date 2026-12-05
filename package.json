@@ -44,7 +44,8 @@
     "gate:window-trace": "npx tsx harness/shakeout/window_trace_characterization.ts",
     "gate:health-nav": "npx tsx harness/shakeout/health_nav_characterization.ts",
     "gate:language-load": "npx tsx harness/shakeout/language_load.ts",
-    "gate:write-rate": "npx tsx harness/shakeout/write_rate.ts"
+    "gate:write-rate": "npx tsx harness/shakeout/write_rate.ts",
+    "gate:fanout": "npx tsx harness/shakeout/fanout_and_polls.ts"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.1",
