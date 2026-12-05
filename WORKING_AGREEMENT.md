@@ -38,6 +38,9 @@
 |---|---|---|
 | HTTP daemon: sessions, turns, records, applications, models roster, `topology_graph` and other read projections | `server.py` | Sole backend. |
 | Electron main process, native menu, preload bridge | `electron/main.ts`, `electron/menu.ts`, `electron/preload.ts` (TypeScript since sprint 363, `tsc -p electron` compiles them to `dist-main/`, which `package.json` `main` names) | The window, the Window and Edit menus, the server child process. |
+| The window host: one utility process per window; the pane's requests and streams to the daemon (Node `http` over `daemon.sock`, deadlines, cancellation), its derivation and its folds (tasks, runs, children, language) | `electron/window_host/` (`main.ts` entry on `process.parentPort`, `requests.ts`, `derive.ts`, `folds.ts`) | Planned, no file yet: design paper r3 "The standard implementation"; forked by `electron/main.ts` per window (sequence r4 stage 3), requests move in stage 4, derivation in stage 7. API mappings: "Electron 44.9.1: utility processes and ports" and "Node 24.22.0: `http` over a Unix socket" below. |
+| The service host: one utility process for the app; the file service and one `fs.watch` per workspace, CLI sign-in ptys, model discovery, the daemon's liveness, the trace writer and invariant checker | `electron/service_host/` (`files.ts`, `pty.ts`, `discovery.ts`, `liveness.ts`, `trace.ts`) | Planned, no file yet: forked by `electron/main.ts` at start (stage 3); files in stage 5, ptys in stage 6, trace, liveness and discovery in stage 8. The invariant checker's present home, `electron/invariants.ts`, stays its home until the move in stage 8. |
+| The window's client over a pane's `MessagePort` (`ElectronSubstrateClient`, implementing every method behind the door) | `web/vm/electron_client.ts` | Planned, no file yet (stage 4). `web/vm/client.ts` keeps the `SubstrateClient` interface and `BrowserSubstrateClient` (for `vm_smoke.ts` and the axis-A harness, which run outside Electron); `web/vm/daemon.ts` is the door `fetch` and `EventSource` pass through until stage 4 replaces them. |
 | The window's page | `web/reveal.html` | The page shell and its Content-Security-Policy; mounts `#root`. |
 | The window (React): open view, panes, focus, keys, picker, dialogs, pages | `web/app/App.tsx` and its components in `web/app/*.tsx` | Typed React, bundled from `node_modules` (shell-to-React move, sprints 199–345). |
 | Pure derivations the window draws from | `web/app/derive/*.ts` | No I/O, no state; each has a spec in `web/app/__tests__/`. |
@@ -154,6 +157,72 @@ If the C3977SD347 key ever rotates: the new `.p8` lands at `~/.appstoreconnect/p
 ### The kernel's session vocabulary
 
 Kinds, statuses and the Length and Tone positions come from `../substrate/process/signals/session-vocabulary.md` and its code (`substrate.topologies.session.vocabulary`), through the generated files above. substrate-ui never redeclares them.
+
+### Electron 44.9.1: utility processes and ports
+
+Written for sprint 660 (2026-12-05), for sequence r4 stages 2a and 3. Source: `node_modules/electron/electron.d.ts` (27,978 lines, package version 44.9.1, read in this worktree). Every signature below is quoted from it and carries its line; each greps out with `grep -nF -- '<signature>' node_modules/electron/electron.d.ts`. Prose in quotation marks is the typings' own doc comment. The tutorial text comes from `docs/tutorial/message-ports.md` at the `v44.9.1` tag (https://www.electronjs.org/docs/latest/tutorial/message-ports).
+
+Runtime bundled with this Electron, read by running the binary with `ELECTRON_RUN_AS_NODE=1` and printing `process.versions`: Node 24.22.0, V8 15.2.124.43-electron.0, Chromium 152.0.7977.167.
+
+**`utilityProcess.fork`** (main process; `const utilityProcess: typeof UtilityProcess;` at line 27677)
+- `static fork(modulePath: string, args?: string[], options?: ForkOptions): UtilityProcess;` at 16274. Line 16271: "`utilityProcess.fork` can only be called after the `ready` event has been emitted on `App`."
+- `interface ForkOptions` at 22442. The options this refactor sets:
+  - `env?: Env;` at 22446. "Environment key-value pairs. Default is `process.env`." `Env` is an empty interface (25355).
+  - `serviceName?: string;` at 22486. "Name of the process that will appear in `name` property of `ProcessMetric` returned by `app.getAppMetrics` and `child-process-gone` event of `app`. Default is `Node Utility Process`." The window host and the service host get distinct names, so a `child-process-gone` event says which one went.
+  - `stdio?: (Array<'pipe' | 'ignore' | 'inherit'>) | (string);` at 22480. "Default is `inherit`." Only `stdout` and `stderr` can be configured: "Configuring `stdin` to any property other than `ignore` is not supported and will result in an error."
+  - Also present and not set by this work: `execArgv` (22450), `cwd`, `session`, `partition`, `allowLoadingUnsignedLibraries`, `disclaim`, `respondToAuthRequestsFromMainProcess`.
+- `UtilityProcess` (class at 16266, extends `NodeEventEmitter`) events:
+  - `on(event: 'spawn', listener: () => void): this;` at 16439. "Emitted once the child process has spawned successfully."
+  - `on(event: 'exit', listener: (` at 16364, with `code: number`. "Emitted after the child process ends." It is emitted after every termination, including after `error`.
+  - `on(event: 'error', listener: (` at 16284, with `type: ('FatalError')`, `location: string`, `report: string`. Marked `@experimental`. "No matter if you listen to the `error` event, the `exit` event will be emitted after the child process terminates."
+  - `on(event: 'message', listener: (message: any) => void): this;` at 16431. "Emitted when the child process sends a message using `process.parentPort.postMessage()`." The parent's listener gets the message only, with no `ports`.
+  - `on(event: 'login', ...)` exists and applies only with `respondToAuthRequestsFromMainProcess: true`; not used.
+- `kill(): boolean;` at 16449. "Terminates the process gracefully. On POSIX, it uses SIGTERM but will ensure the process is reaped on exit. This function returns true if the kill is successful, and false otherwise."
+- `postMessage(message: any, transfer?: MessagePortMain[]): void;` at 16456 (the same line grep also matches `MessagePortMain.postMessage` at 10244). The way a port reaches a host: main posts one end of a `MessageChannelMain` to the utility process in `transfer`.
+- `pid: (number) | (undefined);` at 16466: `undefined` until spawned and again after `exit`. `stdout` and `stderr` are `NodeJS.ReadableStream | null`, `null` unless that stream is `pipe`.
+
+**Inside the utility process**
+- `parentPort: Electron.ParentPort;` at 27925, the `process.parentPort` of a utility process. `interface ParentPort extends NodeJS.EventEmitter` at 11220.
+- `on(event: 'message', listener: (messageEvent: MessageEvent) => void): this;` at 11228. "Messages received on this port will be queued up until a handler is registered for this event."
+- `postMessage(message: any): void;` at 11236, "Sends a message from the process to its parent." It takes no `transfer` argument: a port can go from main to a host, and not from a host to main.
+- `interface MessageEvent` at 23201: `data: any;` and `ports: MessagePortMain[];` (23203). A port main transfers arrives in `messageEvent.ports` as a `MessagePortMain`.
+
+**`MessageChannelMain` and `MessagePortMain`** (main process and utility processes)
+- `class MessageChannelMain {` at 10202, with `port1: MessagePortMain;` (10209) and `port2: MessagePortMain;` (10213).
+- `class MessagePortMain extends NodeEventEmitter {` at 10216:
+  - `on(event: 'message', listener: (messageEvent: MessageEvent) => void): this;` at 10231. "Emitted when a MessagePortMain object receives a message."
+  - `on(event: 'close', listener: () => void): this;` at 10223. "Emitted when the remote end of a MessagePortMain object becomes disconnected." The listener takes no arguments.
+  - `postMessage(message: any, transfer?: MessagePortMain[]): void;` at 10244. "Sends a message from the port, and optionally, transfers ownership of objects to other browsing contexts."
+  - `start(): void;` at 10249. "Starts the sending of messages queued on the port. Messages will be queued until this method is called." Each end that listens calls `start()`.
+  - `close(): void;` at 10239. "Disconnects the port, so it is no longer active."
+
+**`webContents.postMessage`** (main process; class `WebContents` at 16592)
+- `postMessage(channel: string, message: any, transfer?: MessagePortMain[]): void;` at 18936 (`WebFrameMain` has the same signature at 19684, to reach one frame). Doc at 18927 to 18935: "Send a message to the renderer process, optionally transferring ownership of zero or more `MessagePortMain` objects. The transferred `MessagePortMain` objects will be available in the renderer process by accessing the `ports` property of the emitted event. When they arrive in the renderer, they will be native DOM `MessagePort` objects."
+- Tutorial, "MessagePorts in the main process": `mainWindow.webContents.postMessage('port', null, [port1])`. Tutorial note: "the usual IPC methods like `send` and `invoke` cannot be used to transfer `MessagePort`s", so a port reaches a window only through this call, from main, and only to a `webContents` main holds.
+
+**Receiving the port in a preload** (`ipcRenderer`; `interface IpcRenderer` at 9605)
+- `on(channel: string, listener: (event: IpcRendererEvent, ...args: any[]) => void): this;` at 9660. The doc comment at 9650 to 9659 warns that the `event` argument is not to be exposed to the page.
+- `interface IpcRendererEvent` at 9746, with `ports: MessagePort[];` at 9753: "A list of MessagePorts that were transferred with this message". These are DOM `MessagePort` objects.
+- `postMessage(channel: string, message: any, transfer?: MessagePort[]): void;` at 9679 is the renderer-to-main direction; not used for the hosts' ports.
+- A context-isolated preload cannot hand a port to the page through `contextBridge` (`exposeInMainWorld(apiKey: string, api: any): void;` at 7615 takes plain values and functions). The tutorial section "Communicating directly between the main process and the main world of a context-isolated page" does it with `ipcRenderer.on('main-world-port', async (event) => {` and, in the preload, `window.postMessage('main-world-port', '*', event.ports)`, with the page listening for that `window` `message` event and reading its `ports`. This path is taken from the tutorial and has not been run in this repository; prototype 2a runs it against this app's `sandbox: true`, `contextIsolation: true` windows before stage 3 depends on it.
+- The tutorial's other pattern, `window.electronMessagePort = e.ports[0]`, is for a page without context isolation and does not apply here.
+
+### Node 24.22.0: `http` over a Unix socket
+
+Electron 44.9.1 bundles Node 24.22.0 (above). Source: the Node.js 24.22.0 `http` documentation, https://nodejs.org/docs/v24.22.0/api/http.html. The anchors below are that page's. The utility process and the main process run this Node, so these are the semantics the window host sees.
+
+- `http.request(options[, callback])` (`#httprequestoptions-callback`; the `url` overload is `#httprequesturl-options-callback`). Options this work uses:
+  - `socketPath` `<string>`: "Unix domain socket. Cannot be used if one of `host` or `port` is specified, as those specify a TCP Socket." The daemon's socket is `daemon.sock` (`server.py:7181`). How `path` combines with `socketPath` is not quoted from the page here; prototype 2a shows it with a request to a real route.
+  - `agent` `<http.Agent>` | `<boolean>`: `undefined` (default) uses `http.globalAgent` for the host and port; an `Agent` object is used as passed; `false` creates a new `Agent` with default values.
+  - `signal` `<AbortSignal>`: "An AbortSignal that may be used to abort an ongoing request." Version history: "v15.3.0, v14.17.0: It is possible to abort a request with an AbortSignal." Behaviour: "Passing an `AbortSignal` and then calling `abort()` on the corresponding `AbortController` will behave the same way as calling `.destroy()` on the request. Specifically, the `'error'` event will be emitted with an error with the message `'AbortError: The operation was aborted'`, the code `'ABORT_ERR'` and the `cause`, if one was provided." The `cause` is how the window host tells its own deadline from a pane or window closing: each `abort(reason)` carries its reason, and the request's `'error'` is mapped to a typed timeout or cancellation from `error.cause`.
+  - `timeout` `<number>`: "A number specifying the socket timeout in milliseconds. This will set the timeout before the socket is connected." "Setting the `timeout` option or using the `setTimeout()` function will not abort the request or do anything besides add a `'timeout'` event." The `timeout` option is therefore not a deadline. A deadline is an `AbortController` aborted from a timer.
+- `request.destroy([error])` (`#requestdestroyerror`): "Destroy the request. Optionally emit an `'error'` event, and emit a `'close'` event. Calling this will cause remaining data in the response to be dropped, and the socket to be destroyed if used, or returned to the corresponding Agent pool otherwise if possible." `request.destroyed` (`#requestdestroyed`) is `true` afterwards. The `'abort'` event (`#event-abort`) is deprecated since v17.0.0; `'close'` is the event to listen for.
+- `new Agent([options])` (`#new-agentoptions`):
+  - `maxSockets` `<number>`: "Maximum number of sockets to allow per host. ... Default: `Infinity`." `agent.maxSockets` (`#agentmaxsockets`): "By default set to `Infinity`. Determines how many concurrent sockets the agent can have open per origin. Origin is the returned value of `agent.getName()`." So the window host has no six-connection cap of the renderer's kind, and any cap is one the host sets.
+  - `maxTotalSockets` `<number>`: "Maximum number of sockets allowed for all hosts in total. ... Default: `Infinity`."
+  - `keepAlive` `<boolean>`: "Keep sockets around even when there are no outstanding requests, so they can be used for future requests without having to reestablish a TCP connection. ... Default: `false`." Also listed: `keepAliveMsecs` (default `1000`), `maxFreeSockets` (default `256`), `timeout` (socket timeout set when the socket is created) and `scheduling` (`'fifo'` or `'lifo'`, default `'lifo'`).
+- `http.globalAgent` (`#httpglobalagent`): "Global instance of `Agent` which is used as the default for all HTTP client requests. Diverges from a default `Agent` configuration by having `keepAlive` enabled and a `timeout` of 5 seconds." (changed in v19.0.0, "The agent now uses HTTP Keep-Alive and a 5 second timeout by default."). A host that builds its own `new http.Agent(...)` has `keepAlive: false` unless it sets it.
+- Not read from the page for this card: `agent.getName()` for a `socketPath` request, `path` with `socketPath`, and `AbortSignal.timeout()`. Prototype 2a measures the first two; a deadline is written with an `AbortController` and a timer, which the quoted text supports.
 
 ---
 

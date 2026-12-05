@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 665
-status: pending
+status: closed
 phase: connection refactor stage 1
 pass_kind: docs
 plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-05-sprint-plan-r2.md (stage 1, added 2026-12-05)
