@@ -56,8 +56,8 @@ from substrate.testing import assert_event, assert_no_event
 from substrate.topologies import bundled, session as session_pkg
 from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
 from substrate.topologies.applications.fanout_review import fanout_review_topology
-from substrate.topologies.applications.pair_coding_composite import pair_coding_application
-from substrate.topologies.applications.registry import load_manifests, spec_to_wire
+from substrate.topologies.session.pair_coding_composite import pair_coding_application
+from substrate.topologies.session.application_registry import load_manifests, spec_to_wire
 from substrate.topologies.applications.research_sweep import research_sweep_topology
 from substrate.topologies.code_review import DEFAULT_ROLES
 from substrate.topologies.session.run import RunSpec
