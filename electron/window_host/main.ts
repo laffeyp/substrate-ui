@@ -16,7 +16,7 @@
 // Sprint 681 (the walking skeleton): a pane's record stream runs here. The page posts `{ op: "stream", id, session,
 // since }` on its pane's port; the host opens the session's record stream with requests.ts (Node `http` over
 // daemon.sock) and posts back, for that id, the events `EventSource` gave the page's client (web/vm/client.ts
-// `_openSse`) and harness/golden_master.ts records: `{ ev: "open" }`, `{ ev: "envelope", envelope }`, then one of
+// `_openSse`) and harness/golden_master.ts records: `{ ev: "open" }`, `{ ev: "envelopes", envelopes }` (sprint 686: the envelopes of one socket read, in order, as one message), then one of
 // `{ ev: "close" }` or `{ ev: "error", reason }`. `{ op: "cancel", id }` ends the stream and nothing is posted for
 // it. A pane's port closing cancels every stream the pane holds.
 
@@ -54,9 +54,17 @@ function attachPane(pane: number, port: Electron.MessagePortMain) {
   const old = paneLinks.get(pane);
   if (old && old !== port) { try { old.close(); } catch { /* already closed */ } }
   paneLinks.set(pane, port);
+  /** A stream this pane holds open: its handle, and the envelopes read from the socket and not yet posted. */
+  interface OpenStream { handle: StreamHandle | null; batch: unknown[]; scheduled: boolean; dropped: boolean }
   /** The streams this pane holds open, by the id the page gave each. */
-  const streams = new Map<string, StreamHandle>();
+  const streams = new Map<string, OpenStream>();
   const post = (message: unknown): void => { try { port.postMessage(message); } catch { /* the port closed */ } };
+  /** Ends a stream the pane no longer wants: what it had read and not posted is dropped, so a cancel posts nothing. */
+  const drop = (stream: OpenStream, why: string): void => {
+    stream.dropped = true;
+    stream.batch = [];
+    stream.handle?.cancel(why);
+  };
   port.on("message", (ev) => {
     const m = ev.data as { op?: string; id?: unknown; t?: number; session?: unknown; since?: unknown } | null;
     if (!m) return;
@@ -64,30 +72,47 @@ function attachPane(pane: number, port: Electron.MessagePortMain) {
     else if (m.op === "stream") {
       if (typeof m.id !== "string" || typeof m.session !== "string" || m.session === "" || !Number.isSafeInteger(m.since) || streams.has(m.id)) return;
       const id = m.id;
-      const handle = daemon.openStream({
+      const stream: OpenStream = { handle: null, batch: [], scheduled: false, dropped: false };
+      /** Posts the envelopes read since the last post as one message, in the order read. */
+      const flush = (): void => {
+        stream.scheduled = false;
+        if (stream.dropped || stream.batch.length === 0) return;
+        const envelopes = stream.batch;
+        stream.batch = [];
+        post({ id, ev: "envelopes", envelopes });
+      };
+      streams.set(id, stream);
+      stream.handle = daemon.openStream({
         path: sessionEventsPath(m.session, m.since as number),
         openDeadlineMs: STREAM_OPEN_DEADLINE_MS,
         handlers: {
           onOpen: () => post({ id, ev: "open" }),
-          onEnvelope: (envelope) => post({ id, ev: "envelope", envelope }),
+          // One socket read parses into many frames, each handed here in turn, inside one `data` callback. The
+          // microtask runs when that callback returns, so the frames of one read go out as one message: the page
+          // takes in a read's worth of envelopes per task, as `EventSource` does, where a message each costs the
+          // page a task each.
+          onEnvelope: (envelope) => {
+            stream.batch.push(envelope);
+            if (!stream.scheduled) { stream.scheduled = true; queueMicrotask(flush); }
+          },
           onEnd: (end) => {
+            flush();
             streams.delete(id);
             const event = endEvent(end);
             if (event) post({ id, ...event });
           },
         },
       });
-      streams.set(id, handle);
     } else if (m.op === "cancel" && typeof m.id === "string") {
-      const handle = streams.get(m.id);
+      const stream = streams.get(m.id);
       streams.delete(m.id);
-      handle?.cancel("cancelled by its pane");
+      if (stream) drop(stream, "cancelled by its pane");
     }
   });
   // The port's `close` event is the host's only signal that the pane's side is gone (prototype section 3).
   port.on("close", () => {
     if (paneLinks.get(pane) === port) paneLinks.delete(pane);
-    for (const handle of streams.values()) handle.cancel("the pane's port closed");
+    for (const stream of streams.values()) drop(stream, "the pane's port closed");
     streams.clear();
   });
   port.start();

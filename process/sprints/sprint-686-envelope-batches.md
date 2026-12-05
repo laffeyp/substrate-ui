@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 686
-status: pending
+status: closed
 phase: connection refactor stage 3
 pass_kind: functional
 plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-05-sprint-plan-r3.md (stage 3, added by the integration of 2026-12-05)

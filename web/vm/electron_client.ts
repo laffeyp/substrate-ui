@@ -25,7 +25,7 @@ type ToHost =
   | { op: "cancel"; id: string };
 
 /** What the host posts for a stream: `ev` is the call `EventSource` would have made on the client. */
-interface FromHost { id?: unknown; ev?: unknown; envelope?: unknown }
+interface FromHost { id?: unknown; ev?: unknown; envelopes?: unknown }
 
 /** Panes whose clients exist, by pane id. A port is taken only for a pane in this table. */
 const clients = new Map<number, ElectronSubstrateClient>();
@@ -126,10 +126,21 @@ export class ElectronSubstrateClient implements SubstrateClient {
     for (const stream of ended) stream.handlers.onError?.(new Error(why));
   }
 
+  /** The envelopes of one socket read, in order. Each reaches `onEnvelope` as `EventSource`'s message events do: a
+   *  handler that throws does not stop the next, and the stream's own unsubscribe, made inside a handler, ends the rest. */
+  private deliver(id: string, stream: OpenStream, envelopes: unknown): void {
+    if (!Array.isArray(envelopes)) return;
+    for (const envelope of envelopes as RecordEnvelope[]) {
+      if (this.streams.get(id) !== stream) return;
+      try { stream.handlers.onEnvelope(envelope); } catch (err) { reportError(err); }
+    }
+  }
+
   private receive(m: FromHost): void {
     const id = m?.id;
     const stream = typeof id === "string" ? this.streams.get(id) : undefined;
     if (typeof id !== "string" || !stream) return; // cancelled, already ended, or not a stream message
+    if (m.ev === "envelopes") { this.deliver(id, stream, m.envelopes); return; }
     if (m.ev === "close" || m.ev === "error") this.streams.delete(id);
     callHandler(stream.handlers, m);
   }
@@ -139,7 +150,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
 function callHandler(handlers: StreamHandlers, m: FromHost): void {
   switch (m.ev) {
     case "open": handlers.onOpen?.(); break;
-    case "envelope": handlers.onEnvelope(m.envelope as RecordEnvelope); break;
     case "close": handlers.onClose?.(); break;
     case "error": handlers.onError?.(new Error("the record stream dropped")); break;
   }
