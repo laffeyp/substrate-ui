@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 643
-status: pending
+status: dropped
 phase: connection refactor stage P
 pass_kind: functional
 plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-04-sprint-plan-r1.md (stage P, card 643; SEQUENCE r3 stage P, "_workspace_snapshot excludes generated directories")
