@@ -51,7 +51,7 @@ from substrate.assay.cells import read_meta, read_rows, report_from_cells
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED
 from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from substrate.kernel.errors import RecordGapError
-from substrate.lifecycle import ProducerCancelled
+from substrate.kernel.event import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
 from substrate.topologies import bundled
 from substrate import session as session_pkg
