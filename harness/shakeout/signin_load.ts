@@ -54,7 +54,7 @@ import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } 
 import { scratchDir } from "./lib/scratch";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane, sessionApi,
-  smallWorkspace, splitPane, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
+  smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -202,7 +202,7 @@ interface Rig { win: Page; api: Session; sessions: string[] }
 async function streamPanes(win: Page, api: Session, sessions: string[]): Promise<void> {
   for (let index = 0; index < sessions.length; index++) {
     const pane = FIRST_STREAM_PANE + index;
-    await splitPane(win, pane);
+    await splitLargest(win, pane);
     await startAttach(win, pane, sessions[index]);
     await steps.step(`pane ${pane} stream attached`, ATTACH_BOUND, async () => {
       await until(`pane ${pane} connected`, ATTACH_BOUND, () => paneState(win, pane), (state) => state?.sessionId === sessions[index] && state.connection === String(PaneDrawnConnection.CONNECTED));
@@ -235,7 +235,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   net.watch(win, origin, 1);
   const api = sessionApi(origin);
   await until(`pane ${CARD_A}'s roster lists ${CLI}`, ATTACH_BOUND, () => rosterListsCli(win, CARD_A), (listed) => listed);
-  await splitPane(win, CARD_B);
+  await splitLargest(win, CARD_B);
   await until(`pane ${CARD_B}'s roster lists ${CLI}`, ATTACH_BOUND, () => rosterListsCli(win, CARD_B), (listed) => listed);
   await watchCard(win, CARD_A);
   await watchCard(win, CARD_B);

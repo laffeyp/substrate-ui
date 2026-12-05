@@ -59,7 +59,7 @@ import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch, type WindowRecord } from "./lib/electron";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
-  sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
+  sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
 const PANES = Number(process.env.PANES ?? 6);
@@ -214,16 +214,11 @@ const countRows = (win: Page, pane: number, kind: string, prefix: string) => win
   return c.snapshot().transcript.filter(function (r) { return r.kind === ${JSON.stringify(kind)} && String(r.text || "").indexOf(${JSON.stringify(prefix)}) === 0; }).length;
 })()`);
 
-/** Types a line into pane `pane`'s input bar as a person does; where the bar is not drawn (eight panes in the window), the controller's own
- *  `submitLine`, which the bar calls. Returns which, for the row's note. */
+/** Types a line into pane `pane`'s input bar as a person does. A pane whose bar is not drawn is a miss: the gate splits its panes
+ *  evenly (lib/window_load.ts `splitLargest`), so every pane has room, and a bar that cannot be typed in is the app's fault to name. */
 async function typeLine(win: Page, pane: number, text: string): Promise<string> {
-  try {
-    await sendFromPane(win, pane, text);
-    return "";
-  } catch {
-    await win.evaluate(`(function () { void window.__vm.get(${pane}).submitLine(${JSON.stringify(text)}); return null; })()`);
-    return "typed through submitLine, the bar's own route, because the bar was not drawn";
-  }
+  await sendFromPane(win, pane, text);
+  return "";
 }
 
 const domClick = (target: Locator) => target.evaluate((element) => { (element as HTMLElement).click(); });
@@ -250,7 +245,7 @@ interface Rig { app: ElectronApplication; win: Page; api: Session; sessions: str
 async function streamPanes(win: Page, api: Session, sessions: string[]): Promise<void> {
   for (let index = 0; index < sessions.length; index++) {
     const pane = FIRST_STREAM_PANE + index;
-    await splitPane(win, pane);
+    await splitLargest(win, pane);
     await startAttach(win, pane, sessions[index]);
     await steps.step(`pane ${pane} stream attached`, ATTACH_BOUND, async () => {
       await until(`pane ${pane} connected`, ATTACH_BOUND, () => paneState(win, pane), (state) => state?.sessionId === sessions[index] && state.connection === String(PaneDrawnConnection.CONNECTED));
@@ -288,7 +283,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   // Pane 1's loaders ran at boot, before the page's network was watched; its roster's arrival is the window's own signal. Pane 2's run
   // after `net.watch`, so each of its three requests is seen to answer.
   await win.waitForFunction(() => ((window as unknown as { __vmSignals?: { name: string }[] }).__vmSignals ?? []).some((signal) => signal.name === "DRIVER_ROSTER_LOADED"), undefined, { timeout: 30_000 });
-  await splitPane(win, LINK_PANE);
+  await splitLargest(win, LINK_PANE);
   for (const route of ["/api/models", "/api/bundles", "/api/workspaces"]) {
     await until(`pane ${LINK_PANE}'s ${route} answered`, ATTACH_BOUND, () => loadersSettled(route), (answered) => answered >= 1);
   }
