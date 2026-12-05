@@ -48,7 +48,8 @@
     "gate:fanout": "npx tsx harness/shakeout/fanout_and_polls.ts",
     "gate:signin-load": "npx tsx harness/shakeout/signin_load.ts",
     "gate:controls-load": "npx tsx harness/shakeout/controls_load.ts",
-    "gate:close-cancel": "npx tsx harness/shakeout/close_and_cancel.ts"
+    "gate:close-cancel": "npx tsx harness/shakeout/close_and_cancel.ts",
+    "test:window-host": "npx tsx harness/window_host_requests.ts"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.1",

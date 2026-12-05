@@ -8,5 +8,5 @@
     "rootDir": ".",
     "outDir": "../dist-main"
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "window_host/*.ts", "service_host/*.ts"]
 }
