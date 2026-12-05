@@ -145,4 +145,4 @@ Items 1–3 closed on 2026-10-10 (roadmap `substrate/process/planning/ROADMAP-20
 
 ## Analysis tooling (Architect, 2026-12-03)
 
-41. **The standard analysis tools, run by the tools.** The research `2026-12-02-substrate-ui-refactor/RESEARCH-2026-12-03-standard-analysis-tooling.md` names ten stock checks neither repository runs, and finds hosted CI failing on every push in both. A plan in this project's structure gets them implemented: the tools do the analysis, each landing with a baseline. Plan: `2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling.md`. substrate-ui only.
+41. **The standard analysis tools, run by the tools.** The research `2026-12-03-analysis-tooling/RESEARCH-2026-12-03-standard-analysis-tooling.md` names ten stock checks neither repository runs, and finds hosted CI failing on every push in both. A plan in this project's structure gets them implemented: the tools do the analysis, each landing with a baseline. Plan: `2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling.md`. substrate-ui only.
