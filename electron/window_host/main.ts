@@ -24,10 +24,48 @@
 // since }`; the host opens `/api/records/by-path/events` and answers with the same events. The by-path route sends
 // no `end` event, so its stream ends as `{ ev: "error" }` when the socket closes (requests.ts), as `EventSource`
 // reported it.
+//
+// Sprint 688: a pane's short requests (`SubstrateClient.fetchJson`) run here too. The page posts `{ op: "fetch", id,
+// method, path, headers?, body?, timeoutMs? }`; the host sends it to the daemon with requests.ts and posts back, for
+// that id, `{ ev: "response", status, text }` (the daemon's answer, body decoded as UTF-8 the way `Response.text()`
+// decodes it) or `{ ev: "failed", failure, detail }` (`failure` is "network" or "timeout"). The page maps either to the
+// `FetchResult` `BrowserSubstrateClient` returned (web/vm/electron_client.ts). A port closing does not cancel its
+// requests, as a page dropping a pane did not cancel its `fetch`: `closePaneNow` posts `/end` and drops the pane in the
+// same tick, and the daemon must still get the end. The answer to a request whose port has closed goes nowhere.
+// Cancelling requests with their pane, route by route, is card 692's.
+//
+// The module's port handling is `attachPane`, exported with the daemon connection as a parameter, so the host's side
+// of the protocol runs in a plain Node test (harness/fetch_json_parity.ts) over a real port. The ports and the parent
+// port are the structural shapes the host uses (`HostPort`, `ParentPortLike`): Electron's `MessagePortMain` and
+// `ParentPort` satisfy them, and a test's `MessageChannel` end behind a small adapter does too.
 
 import { DaemonRequests, recordEventsPath, sessionEventsPath, type StreamEnd, type StreamHandle } from "./requests";
 
-const parentPort = process.parentPort;
+/** What the host uses of a pane's port: Electron's `MessagePortMain` has all of it. */
+export interface HostPort {
+  on(event: "message", listener: (ev: { data: unknown }) => void): unknown;
+  on(event: "close", listener: () => void): unknown;
+  postMessage(message: unknown): void;
+  start(): void;
+  close(): void;
+}
+
+/** What the host uses of `process.parentPort`, which exists in an Electron utility process only. */
+interface ParentPortLike {
+  on(event: "message", listener: (ev: { data: unknown; ports: HostPort[] }) => void): unknown;
+  postMessage(message: unknown): void;
+}
+
+const parentPort = (process as unknown as { parentPort?: ParentPortLike }).parentPort;
+
+/** What a pane's requests use of the daemon connection: the whole of `DaemonRequests`' short-request and stream calls. */
+export type DaemonLike = Pick<DaemonRequests, "request" | "openStream">;
+
+/** The longest delay `setTimeout` takes (Node: a larger one fires after 1 ms). A fetch that names no `timeoutMs` has
+ *  this deadline, about 24.8 days: `BrowserSubstrateClient.fetchJson` gave no request a deadline, and some answers
+ *  are held for minutes by design (a turn's POST until the turn parks, `server.py` `turn_sync`; `/language` over a long
+ *  record), so a default shorter than that would end a request the page waits for today. Card 692 sets the deadlines. */
+export const NO_DEADLINE_MS = 2 ** 31 - 1;
 
 /** The deadline on a stream's open: the connect, its retries and the response head. Once the stream is open it has
  *  none. `EventSource` has no such deadline, and a stream that cannot open ends as `error`, which the pane's
@@ -35,7 +73,7 @@ const parentPort = process.parentPort;
 const STREAM_OPEN_DEADLINE_MS = 30_000;
 
 /** This host's connection to the daemon: every stream and request of this window's panes. */
-const daemon = new DaemonRequests();
+const defaultDaemon = new DaemonRequests();
 
 /** What the page is told when a stream ends, as `EventSource` would have ended it. A status other than 200 fails an
  *  `EventSource` for good (`readyState` CLOSED), which the client reports as `onClose`; a socket that ends without
@@ -52,9 +90,26 @@ function endEvent(end: StreamEnd): { ev: "close" } | { ev: "error"; reason: stri
 }
 
 /** The pane links this host holds, by pane id: the end of each pane's channel that main posted here. */
-const paneLinks = new Map<number, Electron.MessagePortMain>();
+const paneLinks = new Map<number, HostPort>();
 
-function attachPane(pane: number, port: Electron.MessagePortMain) {
+/** The daemon's answer to a fetch, as the page is told it: the status and the body as text. `TextDecoder` decodes as
+ *  UTF-8 and drops a leading byte-order mark, as `Response.text()` does. */
+const decodeBody = (body: Buffer): string => new TextDecoder().decode(body);
+
+/** The path a `fetch` of `path` sends: the WHATWG URL parse of it against any base, which percent-encodes what a
+ *  request line may not carry and resolves dot segments, as Chromium's `fetch` does for the same string. */
+function requestTarget(path: string): string {
+  const url = new URL(path, "http://daemon.invalid");
+  return url.pathname + url.search;
+}
+
+const FETCH_METHODS = new Set(["GET", "POST", "PATCH", "DELETE"]);
+
+/** What `fetchJson` told a pane that its connection to the daemon failed with: a fetch that cannot reach the server
+ *  rejects with `TypeError("Failed to fetch")` in Chromium, which the page's client reports as this detail. */
+const NETWORK_DETAIL = "Failed to fetch";
+
+export function attachPane(pane: number, port: HostPort, daemon: DaemonLike = defaultDaemon) {
   // A pane that is linked again (its window reloaded, or main restarted its link) replaces its old link.
   const old = paneLinks.get(pane);
   if (old && old !== port) { try { old.close(); } catch { /* already closed */ } }
@@ -63,6 +118,8 @@ function attachPane(pane: number, port: Electron.MessagePortMain) {
   interface OpenStream { handle: StreamHandle | null; batch: unknown[]; scheduled: boolean; dropped: boolean }
   /** The streams this pane holds open, by the id the page gave each. */
   const streams = new Map<string, OpenStream>();
+  /** The ids of the short requests this pane holds, until each is answered. */
+  const fetches = new Set<string>();
   const post = (message: unknown): void => { try { port.postMessage(message); } catch { /* the port closed */ } };
   /** Ends a stream the pane no longer wants: what it had read and not posted is dropped, so a cancel posts nothing. */
   const drop = (stream: OpenStream, why: string): void => {
@@ -70,11 +127,34 @@ function attachPane(pane: number, port: Electron.MessagePortMain) {
     stream.batch = [];
     stream.handle?.cancel(why);
   };
+  /** One short request: sent to the daemon, answered on the port. */
+  const fetchOne = (m: FetchMessage): void => {
+    const { id, method, headers, body, timeoutMs } = m;
+    let target: string;
+    try { target = requestTarget(m.path); } catch { post({ id, ev: "failed", failure: "network", detail: NETWORK_DETAIL }); return; }
+    fetches.add(id);
+    const answer = (result: Awaited<ReturnType<DaemonLike["request"]>>): void => {
+      fetches.delete(id);
+      switch (result.kind) {
+        case "response": post({ id, ev: "response", status: result.status, text: decodeBody(result.body) }); break;
+        case "timeout": post({ id, ev: "failed", failure: "timeout", detail: `timed out after ${result.deadlineMs} ms (${method} ${m.path})` }); break;
+        case "cancelled": break; // nothing here cancels a request: the page's `fetchJson` has no signal
+        case "failed": post({ id, ev: "failed", failure: "network", detail: NETWORK_DETAIL }); break;
+      }
+    };
+    daemon.request({
+      path: target, method, headers, body,
+      deadlineMs: timeoutMs ?? NO_DEADLINE_MS,
+    }).then(answer, () => answer({ kind: "failed", code: "request threw", message: "the request threw", retries: 0 }));
+  };
   port.on("message", (ev) => {
     const m = ev.data as { op?: string; id?: unknown; t?: number; session?: unknown; root?: unknown; since?: unknown } | null;
     if (!m) return;
     if (m.op === "ping") post({ ev: "pong", id: m.id, t: m.t, pid: process.pid });
-    else if (m.op === "stream" || m.op === "stream_path") {
+    else if (m.op === "fetch") {
+      const request = fetchMessage(m as Record<string, unknown>);
+      if (request && !fetches.has(request.id)) fetchOne(request);
+    } else if (m.op === "stream" || m.op === "stream_path") {
       const by = m.op === "stream" ? m.session : m.root;
       if (typeof m.id !== "string" || typeof by !== "string" || by === "" || !Number.isSafeInteger(m.since) || streams.has(m.id)) return;
       const id = m.id;
@@ -125,8 +205,30 @@ function attachPane(pane: number, port: Electron.MessagePortMain) {
   port.start();
 }
 
-parentPort.on("message", (ev) => {
-  const m = ev.data as { type?: string; pane?: number } | null;
-  if (m && m.type === "pane" && typeof m.pane === "number" && ev.ports.length > 0) attachPane(m.pane, ev.ports[0]);
-});
-parentPort.postMessage({ type: "ready", pid: process.pid });
+/** Header names are RFC 9110 tokens and values carry no control character other than a tab: `http.request` throws on
+ *  anything else, and a throw inside the host's queue would end the host. */
+function wellFormedHeaders(headers: unknown): headers is Record<string, string> {
+  if (typeof headers !== "object" || headers === null || Array.isArray(headers)) return false;
+  return Object.entries(headers).every(([name, value]) => /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) && typeof value === "string" && /^[\t\x20-\x7e\x80-\xff]*$/.test(value));
+}
+
+/** A well-formed `fetch` message, or null. The page is the host's only peer on this port and any script in it can post
+ *  here, so each field is checked: a method `fetchJson` can name, a path that is a path, header values that are strings,
+ *  a body that is a string, a deadline that is a positive finite number. */
+interface FetchMessage { id: string; method: string; path: string; headers: Record<string, string>; body: string | undefined; timeoutMs: number | undefined }
+function fetchMessage(m: Record<string, unknown>): FetchMessage | null {
+  const { id, method, path, headers, body, timeoutMs } = m;
+  if (typeof id !== "string" || typeof method !== "string" || !FETCH_METHODS.has(method) || typeof path !== "string" || !path.startsWith("/")) return null;
+  if (headers !== undefined && !wellFormedHeaders(headers)) return null;
+  if (body !== undefined && typeof body !== "string") return null;
+  if (timeoutMs !== undefined && !(typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0)) return null;
+  return { id, method, path, headers: (headers as Record<string, string> | undefined) ?? {}, body, timeoutMs };
+}
+
+if (parentPort) {
+  parentPort.on("message", (ev) => {
+    const m = ev.data as { type?: string; pane?: number } | null;
+    if (m && m.type === "pane" && typeof m.pane === "number" && ev.ports.length > 0) attachPane(m.pane, ev.ports[0]);
+  });
+  parentPort.postMessage({ type: "ready", pid: process.pid });
+}
