@@ -81,6 +81,8 @@ export type RequestResult =
   | {
     kind: "response";
     status: number;
+    /** The status line's reason phrase (`res.statusMessage`), which `Response.statusText` carries (sprint 690). */
+    statusText: string;
     headers: http.IncomingHttpHeaders;
     body: Buffer;
     /** Refused connects this request retried. */
@@ -302,7 +304,7 @@ export class DaemonRequests {
             const chunks: Buffer[] = [];
             res.on("data", (chunk: Buffer) => chunks.push(chunk));
             res.on("end", () => finish({
-              kind: "response", status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks),
+              kind: "response", status: res.statusCode ?? 0, statusText: res.statusMessage ?? "", headers: res.headers, body: Buffer.concat(chunks),
               retries: op.retries, queuedMs, reusedSocket: req.reusedSocket,
             }));
             res.on("error", fail);

@@ -46,12 +46,14 @@
     "gate:health-nav": "npx tsx harness/shakeout/health_nav_characterization.ts",
     "gate:language-load": "npx tsx harness/shakeout/language_load.ts",
     "gate:write-rate": "npx tsx harness/shakeout/write_rate.ts",
+    "gate:daemon-fetch": "npx tsx harness/shakeout/daemon_fetch_probe.ts",
     "gate:fanout": "npx tsx harness/shakeout/fanout_and_polls.ts",
     "gate:signin-load": "npx tsx harness/shakeout/signin_load.ts",
     "gate:controls-load": "npx tsx harness/shakeout/controls_load.ts",
     "gate:close-cancel": "npx tsx harness/shakeout/close_and_cancel.ts",
     "test:window-host": "npx tsx harness/window_host_requests.ts",
     "test:fetch-parity": "npx tsx harness/fetch_json_parity.ts",
+    "test:daemon-fetch-parity": "npx tsx harness/daemon_fetch_parity.ts",
     "gate:late-answer": "npx tsx harness/shakeout/late_answer.ts"
   },
   "devDependencies": {

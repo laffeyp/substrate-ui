@@ -297,7 +297,7 @@ async function checkMalformed(daemon: ReturnType<typeof recording>): Promise<voi
   channel.port2.on("message", (data: unknown) => replies.push(data));
   const before = seen.length;
   const bad: unknown[] = [
-    { op: "fetch", id: "a", method: "PUT", path: "/echo" },
+    { op: "fetch", id: "a", method: "TRACE", path: "/echo" },
     { op: "fetch", id: "b", method: "GET", path: "echo" },
     { op: "fetch", id: "c", method: "GET", path: "/echo", headers: { "X-Test": "a\r\nInjected: 1" } },
     { op: "fetch", id: "d", method: "GET", path: "/echo", headers: { "Bad Name": "x" } },

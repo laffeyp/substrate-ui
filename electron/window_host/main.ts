@@ -40,12 +40,20 @@
 // are one set. The page tells the two kinds of port apart by the meta the preload hands over (`link: "window"` against
 // `link: "pane"`); the host tells them by the message that brought each.
 //
+// Sprint 690: `daemonFetch` (web/vm/daemon.ts), the page's `fetch` of the daemon, runs here over the window's link. It is
+// the same `fetch` op with `raw: true`: the answer is `{ ev: "response", status, statusText, headers, bytes }`, the status
+// line's reason phrase, every header as a [name, value] pair, and the body as the bytes the daemon sent (an ArrayBuffer cut
+// to exactly those bytes), so the page builds a `Response` whose `text()`, `json()` and `arrayBuffer()` read what `fetch`'s
+// did. PUT joins the methods (the editor saves with it). `{ op: "cancel", id }` ends a request still in flight, as it ends
+// a stream: the caller's `AbortSignal` is how a page cancels one, and the host aborts the request to the daemon.
+//
 // The module's port handling is `attachPane` and `attachWindow`, both over `serveLink`, exported with the daemon connection as a parameter, so the host's side
 // of the protocol runs in a plain Node test (harness/fetch_json_parity.ts) over a real port. The ports and the parent
 // port are the structural shapes the host uses (`HostPort`, `ParentPortLike`): Electron's `MessagePortMain` and
 // `ParentPort` satisfy them, and a test's `MessageChannel` end behind a small adapter does too.
 
-import { DaemonRequests, recordEventsPath, sessionEventsPath, type StreamEnd, type StreamHandle } from "./requests";
+import type { IncomingHttpHeaders } from "node:http";
+import { Cancelled, DaemonRequests, recordEventsPath, sessionEventsPath, type StreamEnd, type StreamHandle } from "./requests";
 
 /** What the host uses of a pane's port: Electron's `MessagePortMain` has all of it. */
 export interface HostPort {
@@ -111,7 +119,24 @@ function requestTarget(path: string): string {
   return url.pathname + url.search;
 }
 
-const FETCH_METHODS = new Set(["GET", "POST", "PATCH", "DELETE"]);
+/** The response's headers as [name, value] pairs, one per value: a header the daemon repeated stays repeated, and `Headers`
+ *  joins the pairs the way `fetch`'s did. */
+function headerPairs(headers: IncomingHttpHeaders): Array<[string, string]> {
+  const pairs: Array<[string, string]> = [];
+  for (const [name, value] of Object.entries(headers)) {
+    if (Array.isArray(value)) for (const each of value) pairs.push([name, each]);
+    else if (value !== undefined) pairs.push([name, value]);
+  }
+  return pairs;
+}
+
+/** The body's bytes as an ArrayBuffer of exactly its length. A `Buffer` from `Buffer.concat` may be a view of a larger
+ *  pooled block, and posting the view would copy the whole block, with whatever other requests left in it. */
+function exactBytes(body: Buffer): ArrayBuffer {
+  return body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer;
+}
+
+const FETCH_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
 /** What `fetchJson` told a pane that its connection to the daemon failed with: a fetch that cannot reach the server
  *  rejects with `TypeError("Failed to fetch")` in Chromium, which the page's client reports as this detail. */
@@ -142,8 +167,8 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
   interface OpenStream { handle: StreamHandle | null; batch: unknown[]; scheduled: boolean; dropped: boolean }
   /** The streams this pane holds open, by the id the page gave each. */
   const streams = new Map<string, OpenStream>();
-  /** The ids of the short requests this pane holds, until each is answered. */
-  const fetches = new Set<string>();
+  /** The short requests this pane holds, by id, until each is answered: what cancels each. */
+  const fetches = new Map<string, AbortController>();
   const post = (message: unknown): void => { try { port.postMessage(message); } catch { /* the port closed */ } };
   /** Ends a stream the pane no longer wants: what it had read and not posted is dropped, so a cancel posts nothing. */
   const drop = (stream: OpenStream, why: string): void => {
@@ -153,22 +178,26 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
   };
   /** One short request: sent to the daemon, answered on the port. */
   const fetchOne = (m: FetchMessage): void => {
-    const { id, method, headers, body, timeoutMs } = m;
+    const { id, method, headers, body, timeoutMs, raw } = m;
     let target: string;
     try { target = requestTarget(m.path); } catch { post({ id, ev: "failed", failure: "network", detail: NETWORK_DETAIL }); return; }
-    fetches.add(id);
+    const abort = new AbortController();
+    fetches.set(id, abort);
     const answer = (result: Awaited<ReturnType<DaemonLike["request"]>>): void => {
       fetches.delete(id);
       switch (result.kind) {
-        case "response": post({ id, ev: "response", status: result.status, text: decodeBody(result.body) }); break;
+        case "response":
+          if (raw) post({ id, ev: "response", status: result.status, statusText: result.statusText, headers: headerPairs(result.headers), bytes: exactBytes(result.body) });
+          else post({ id, ev: "response", status: result.status, text: decodeBody(result.body) });
+          break;
         case "timeout": post({ id, ev: "failed", failure: "timeout", detail: `timed out after ${result.deadlineMs} ms (${method} ${m.path})` }); break;
-        case "cancelled": break; // nothing here cancels a request: the page's `fetchJson` has no signal
+        case "cancelled": break; // the page asked (`{ op: "cancel" }`) and has its own answer
         case "failed": post({ id, ev: "failed", failure: "network", detail: NETWORK_DETAIL }); break;
       }
     };
     daemon.request({
       path: target, method, headers, body,
-      deadlineMs: timeoutMs ?? NO_DEADLINE_MS,
+      deadlineMs: timeoutMs ?? NO_DEADLINE_MS, signal: abort.signal,
     }).then(answer, () => answer({ kind: "failed", code: "request threw", message: "the request threw", retries: 0 }));
   };
   port.on("message", (ev) => {
@@ -218,6 +247,8 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void) {
       const stream = streams.get(m.id);
       streams.delete(m.id);
       if (stream) drop(stream, "cancelled by its pane");
+      const request = fetches.get(m.id);
+      if (request) request.abort(new Cancelled("cancelled by its caller"));
     }
   });
   // The port's `close` event is the host's only signal that the pane's side is gone (prototype section 3).
@@ -239,14 +270,15 @@ function wellFormedHeaders(headers: unknown): headers is Record<string, string> 
 /** A well-formed `fetch` message, or null. The page is the host's only peer on this port and any script in it can post
  *  here, so each field is checked: a method `fetchJson` can name, a path that is a path, header values that are strings,
  *  a body that is a string, a deadline that is a positive finite number. */
-interface FetchMessage { id: string; method: string; path: string; headers: Record<string, string>; body: string | undefined; timeoutMs: number | undefined }
+interface FetchMessage { id: string; method: string; path: string; headers: Record<string, string>; body: string | undefined; timeoutMs: number | undefined; raw: boolean }
 function fetchMessage(m: Record<string, unknown>): FetchMessage | null {
-  const { id, method, path, headers, body, timeoutMs } = m;
+  const { id, method, path, headers, body, timeoutMs, raw } = m;
+  if (raw !== undefined && typeof raw !== "boolean") return null;
   if (typeof id !== "string" || typeof method !== "string" || !FETCH_METHODS.has(method) || typeof path !== "string" || !path.startsWith("/")) return null;
   if (headers !== undefined && !wellFormedHeaders(headers)) return null;
   if (body !== undefined && typeof body !== "string") return null;
   if (timeoutMs !== undefined && !(typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0)) return null;
-  return { id, method, path, headers: (headers as Record<string, string> | undefined) ?? {}, body, timeoutMs };
+  return { id, method, path, headers: (headers as Record<string, string> | undefined) ?? {}, body, timeoutMs, raw: raw === true };
 }
 
 if (parentPort) {
