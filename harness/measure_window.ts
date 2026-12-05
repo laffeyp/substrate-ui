@@ -23,7 +23,7 @@ import { _electron as electron, type Page } from "playwright";
 import { mkdirSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { join } from "node:path";
-import { launchArgs, waitForApp } from "./shakeout/lib/electron";
+import { launchArgs, waitForApp, waitForExpression } from "./shakeout/lib/electron";
 import { backendPids } from "./shakeout/lib/procs";
 
 const SCENARIO = process.env.MEASURE_SCENARIO || "stream";
@@ -132,7 +132,7 @@ async function main(): Promise<void> {
     const sid = (made?.body as { session_id?: string } | null)?.session_id;
     if (!sid) throw new Error(`session: ${JSON.stringify(made)}`);
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
-    await win.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
     const t0 = Date.now();
 
     if (SCENARIO === "turns") {

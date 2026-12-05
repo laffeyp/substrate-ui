@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -104,7 +105,7 @@ async function main(): Promise<void> {
     const shot = join(shots, "sent.png");
     await win.screenshot({ path: shot });
     const disk = readFileSync(join(ws, "src/cart.ts"), "utf8");
-    const record = await win.evaluate(async (s) => (await (await fetch(`/api/session/${encodeURIComponent(s)}`)).json()).record as string, sid);
+    const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
 
     if (!disk.includes("  return a + b; // three\n")) throw new Error(`the disk: ${JSON.stringify(disk)}`);

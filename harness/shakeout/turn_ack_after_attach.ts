@@ -13,7 +13,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 
 const ROUNDS = 5;
 type Rec = { name: string; wall: string; payload: Record<string, unknown> };
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
       for (const t of ["one", "two", "three"]) if (!(await post(`/api/session/${sid}/turn`, { text: t })).ok) throw new Error(`turn ${t} refused`);
       // Attach and send in one tick: the replay of the three turns has not landed when the turn is sent.
       await win.evaluate(`(function () { var c = window.__vm.get(1); return c.attachExisting(${JSON.stringify(sid)}).then(function () { return c.sendTurn("four"); }); })()`);
-      await win.waitForFunction(`window.__vm.get(1).snapshot().parkReason && window.__vm.get(1).snapshot().transcript.some(function (r) { return r.text === "four"; })`, undefined, { timeout: 30_000 });
+      await waitForExpression(win, `window.__vm.get(1).snapshot().parkReason && window.__vm.get(1).snapshot().transcript.some(function (r) { return r.text === "four"; })`, { timeout: 30_000 });
       await settled(win);
       sids.push(sid);
     }

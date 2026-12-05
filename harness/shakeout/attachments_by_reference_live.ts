@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const MARKER = "the first line is marker 4471";
@@ -42,12 +43,9 @@ async function main(): Promise<void> {
     await win.waitForFunction(() => !!(window as unknown as { __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } } }).__vm?.get(1)?.snapshot().parkReason, undefined, { timeout: 300_000 });
     const sid = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string } } } }).__vm.get(1).snapshot().sessionId);
     const ask = "One file is attached by reference: its line names its path. Use read_file on that path, then reply with the file's first line exactly and nothing else.";
-    const sent = await win.evaluate(async ([s, text]) => {
-      const r = await fetch(`/api/session/${encodeURIComponent(s)}/turn`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, attachments: [{ kind: "file", label: "big.txt", ref: "big.txt" }] }) });
-      return { status: r.status, body: await r.text() };
-    }, [sid, ask] as const);
-    if (sent.status !== 200) throw new Error(`the message with big.txt: ${sent.status} ${sent.body}`);
-    const record = await win.evaluate(async (s) => (await (await fetch(`/api/session/${encodeURIComponent(s)}`)).json()).record as string, sid);
+    const sent = await daemonOf(win).call("POST", `/api/session/${encodeURIComponent(sid)}/turn`, { text: ask, attachments: [{ kind: "file", label: "big.txt", ref: "big.txt" }] });
+    if (sent.status !== 200) throw new Error(`the message with big.txt: ${sent.status} ${sent.text}`);
+    const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     const deadline = Date.now() + 300_000;
     let envs = entries(record);
     const asked = () => envs.find((e) => e.kind === "UserMessage" && e.payload.text === ask);

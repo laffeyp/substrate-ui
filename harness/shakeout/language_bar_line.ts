@@ -20,7 +20,7 @@
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { Signal, SeqSelectedHow } from "../../web/vm/signals.gen";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
 import { watchDaemon } from "./lib/window_load";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
@@ -53,9 +53,9 @@ async function main(): Promise<void> {
       },
     });
     await type(win, "one");
-    await win.waitForFunction(`/returned/.test(${BAR})`, undefined, { timeout: 20_000 });
+    await waitForExpression(win, `/returned/.test(${BAR})`, { timeout: 20_000 });
     await type(win, "two");
-    await win.waitForFunction(`/returned/.test(${BAR}) && (window.__vm.get(1).snapshot().language?.lines || []).some((l) => l.stream === "model" && l.turn === 1) && window.__vm.get(1).snapshot().language.shifts.length === 1`, undefined, { timeout: 20_000 });
+    await waitForExpression(win, `/returned/.test(${BAR}) && (window.__vm.get(1).snapshot().language?.lines || []).some((l) => l.stream === "model" && l.turn === 1) && window.__vm.get(1).snapshot().language.shifts.length === 1`, { timeout: 20_000 });
     await settled(win);
     const shifted = await win.evaluate(BAR) as string;
     if (!shifted.endsWith("length normal words ↑ · tone neutral · handoff normal · think auto")) throw new Error(`the shift is not after length: ${JSON.stringify(shifted)}`);
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
     if ((await win.evaluate(BAR) as string).includes("words ↑")) throw new Error("/language clear left the shift on the line");
 
     await type(win, "/language");
-    await win.waitForFunction(`Array.from(document.querySelectorAll('[data-lang]')).some((e) => e.getClientRects().length)`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `Array.from(document.querySelectorAll('[data-lang]')).some((e) => e.getClientRects().length)`, { timeout: 10_000 })
       .catch(() => { throw new Error("/language did not open the language lens"); });
     const label = await win.evaluate(`Array.from(document.querySelectorAll('[data-lang-readout-label]')).filter((e) => e.getClientRects().length).map((e) => (e.textContent || "").trim())[0]`);
     if (label !== "t0") {

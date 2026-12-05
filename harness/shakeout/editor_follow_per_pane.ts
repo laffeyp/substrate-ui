@@ -12,7 +12,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
 import { bigWorkspace, focusPane, openEditor, openFile, read as readStep, report, type Step } from "./lib/multipane";
 
 let at = "start";
@@ -38,7 +38,7 @@ async function turn(base: string, sid: string): Promise<void> {
 
 async function attach(win: Page, pane: number, sid: string): Promise<void> {
   await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(${pane}) || vm.spawn(${pane})).attachExisting(${JSON.stringify(sid)}); })()`);
-  await win.waitForFunction(`window.__vm.get(${pane}) && window.__vm.get(${pane}).snapshot().sessionId === ${JSON.stringify(sid)}`, undefined, { timeout: 15_000 });
+  await waitForExpression(win, `window.__vm.get(${pane}) && window.__vm.get(${pane}).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
 }
 
 /** The seqs of a session's edit_file calls, read from its record on disk, in order. */

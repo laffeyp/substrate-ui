@@ -13,7 +13,7 @@
 import { _electron as electron } from "playwright";
 import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { launchArgs, waitForApp, forEachJsonlLine } from "./lib/electron";
+import { launchArgs, waitForApp, forEachJsonlLine, waitForExpression } from "./lib/electron";
 import { writeSessionFile, buildToolScript } from "./lib/long_session";
 
 const SESSION_TURNS = 2500;
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
 
     // Attach the pane so the SSE stream opens (the server needs a listener).
     await win1.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`);
-    await win1.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, undefined, { timeout: 30_000 });
+    await waitForExpression(win1, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, { timeout: 30_000 });
 
     // Send the turn.  The POST blocks until the turn finishes (server's turn_sync), so fire it
     // without awaiting — the page may freeze or die processing the ToolProgress flood, but the

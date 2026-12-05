@@ -40,6 +40,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
+import { daemonOf } from "./lib/daemon_api";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
 import {
@@ -160,21 +161,15 @@ interface Second { replyMs: number | null; readMs: number | null; replyDone: num
 async function secondPane(win: Page, pane: number, session: string): Promise<Second> {
   const out: Second = { replyMs: null, readMs: null, replyDone: null };
   const before = (await paneState(win, pane))?.envelopes ?? 0;
-  const key = `second-${pane}`;
   const started = Date.now();
-  await win.evaluate(`(function () {
-    window.__budget = window.__budget || {};
-    window.__budget[${JSON.stringify(key)}] = null;
-    void window.__vm.get(${pane}).sendTurn("hello");
-    fetch("/api/session/${encodeURIComponent(session)}/file?path=note.txt").then(
-      function (r) { window.__budget[${JSON.stringify(key)}] = { status: r.status }; },
-      function (e) { window.__budget[${JSON.stringify(key)}] = { error: String(e) }; });
-    return null;
-  })()`);
+  // The reply starts in the window; the file read is the gate's own, from its process (sprint 706: the page opens no connection).
+  const sent = win.evaluate(`void window.__vm.get(${pane}).sendTurn("hello")`);
+  const answered = daemonOf(win).call("GET", `/api/session/${encodeURIComponent(session)}/file?path=note.txt`, undefined, SECOND_READ_BOUND)
+    .then((got) => ({ status: got.status }), (err: Error) => ({ error: err.message }));
+  await sent;
   const reply = until("the second pane's reply parked", REPLY_BOUND, () => paneState(win, pane), (state) => (state?.envelopes ?? 0) > before && !!state?.parkReason)
     .then(() => { out.replyMs = Date.now() - started; out.replyDone = Date.now(); }, () => undefined);
-  const read = until("the second pane's file read answered", SECOND_READ_BOUND, () => win.evaluate<{ status?: number; error?: string } | null>(`window.__budget[${JSON.stringify(key)}]`), (answer) => answer !== null)
-    .then((answer) => { if (answer?.status === 200) out.readMs = Date.now() - started; }, () => undefined);
+  const read = answered.then((answer) => { if ("status" in answer && answer.status === 200) out.readMs = Date.now() - started; });
   await Promise.all([reply, read]);
   return out;
 }

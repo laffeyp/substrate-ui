@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -109,7 +110,7 @@ async function main(): Promise<void> {
 
     // activity: the record's touched files, newest first; a click opens tax.ts.
     await win.locator('[data-editor-left-tab="activity"]').first().click();
-    const record = await win.evaluate(async (s) => (await (await fetch(`/api/session/${encodeURIComponent(s)}`)).json()).record as string, sid);
+    const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
     const rel = (p: unknown) => { let s = String(p ?? ""); if (s.startsWith(ws + "/")) s = s.slice(ws.length + 1); while (s.startsWith("./")) s = s.slice(2); return s; };
     const last = new Map<string, number>();

@@ -14,7 +14,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const viewCount = (win: Page) => win.evaluate(() =>
@@ -46,7 +47,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     await win.waitForFunction(() => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason, undefined, { timeout: 30_000 });
     // A session in a repo-local folder for the records page, which leaves out $TMPDIR paths.
-    await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)}, name: "view-fixture" }) }).then((r) => { if (!r.ok) throw new Error("open " + r.status); })`);
+    await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder, name: "view-fixture" });
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
 
     await step(win, "⌘M", 1, () => win.keyboard.press("Meta+m"));
@@ -59,9 +60,9 @@ async function main(): Promise<void> {
     await step(win, "⌘3", 5, () => win.keyboard.press("Meta+3"));
     await step(win, "Escape on the assay page", 6, () => win.keyboard.press("Escape"));
     await step(win, "records", 7, () => win.locator("[data-top-bar] span", { hasText: /^records$/ }).first().click());
-    await win.waitForFunction(`Array.from(document.querySelectorAll("[data-records-workspaces] span")).some((e) => (e.textContent || "").endsWith(${JSON.stringify(leaf)}))`, undefined, { timeout: 10_000 });
+    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-records-workspaces] span")).some((e) => (e.textContent || "").endsWith(${JSON.stringify(leaf)}))`, { timeout: 10_000 });
     await win.locator("[data-records-workspaces] span", { hasText: leaf }).first().click();
-    await win.waitForFunction(`document.querySelectorAll("[data-records-session]").length > 0`, undefined, { timeout: 10_000 });
+    await waitForExpression(win, `document.querySelectorAll("[data-records-session]").length > 0`, { timeout: 10_000 });
     await step(win, "a session row", 8, () => win.locator("[data-records-session]").first().click());
     await step(win, "⌘M again", 9, () => win.keyboard.press("Meta+m"));
     await step(win, "⌘D", 10, () => win.keyboard.press("Meta+d"));

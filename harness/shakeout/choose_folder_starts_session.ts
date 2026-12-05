@@ -16,6 +16,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 type Snap = { sessionId: string | null; driver: string | null; workspace?: string | null };
 
@@ -42,7 +43,7 @@ async function main(): Promise<void> {
     await win.locator('[data-model-half][data-armed="1"]').first().waitFor({ state: "visible", timeout: 5_000 })
       .catch(() => { throw new Error("choose folder… did not arm the model half"); });
 
-    const recents = await win.evaluate(async () => (await (await fetch("/api/workspaces")).json()) as { path: string }[]);
+    const recents = await daemonOf(win).json<{ path: string }[]>("/api/workspaces");
     if (!recents.some((r) => r.path === picked)) throw new Error(`the chosen folder is not in the recent workspaces: ${JSON.stringify(recents.map((r) => r.path))}`);
 
     const model = win.locator('[data-model-row="deterministic"] > span').first();

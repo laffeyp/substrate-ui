@@ -24,6 +24,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -161,7 +162,7 @@ async function main(): Promise<void> {
     if (!live) throw new Error("⌘W with no tab open ended the session");
     // After the session ended: typing and ⌘S still write the file, off the record.
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await win.evaluate(async (s) => { await fetch(`/api/session/${encodeURIComponent(s)}/end`, { method: "POST" }); }, sid);
+    await daemonOf(win).call("POST", `/api/session/${encodeURIComponent(sid)}/end`);
     await win.waitForFunction(() => !!(window as unknown as { __vm: { get(n: number): { snapshot(): { endedReason: unknown } } } }).__vm.get(1).snapshot().endedReason, undefined, { timeout: 15_000 });
     await settled(win);
     await until(win, "cart.ts shown after the end", () => lines(win), (l) => l[0].startsWith("N export const line1"));
@@ -172,7 +173,7 @@ async function main(): Promise<void> {
     await until(win, "the disk after ⌘S in the ended session", () => disk(cart), (t) => t.startsWith("E N export const line1"));
 
     // The kernel record: each save is a FileWritten whose text is what the disk held after it.
-    const record = await win.evaluate(async (s) => (await (await fetch(`/api/session/${encodeURIComponent(s)}`)).json()).record as string, sid);
+    const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
     const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
     const written = envs.filter((e) => e.kind === "FileWritten").map((e) => `${String(e.payload.path)}:${JSON.stringify(e.payload.new_text)}`);

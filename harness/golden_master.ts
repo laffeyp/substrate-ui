@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { crc32 } from "node:zlib";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { Signal } from "../web/vm/signals.gen";
-import { launchArgs, waitForApp, type Launch } from "./shakeout/lib/electron";
+import { launchArgs, waitForApp, type Launch, waitForExpression } from "./shakeout/lib/electron";
 import { scratchDir } from "./shakeout/lib/scratch";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
 
@@ -222,7 +222,7 @@ async function drain(win: Page): Promise<Observed[]> {
 
 /** Waits until the one stream the last attach opened has ended, and returns it. */
 async function oneStream(win: Page, label: string): Promise<Observed> {
-  await win.waitForFunction(`${LOGS}.length >= 1 && ${LOGS}.every(function (l) { return l.done; })`, undefined, { timeout: 30_000 })
+  await waitForExpression(win, `${LOGS}.length >= 1 && ${LOGS}.every(function (l) { return l.done; })`, { timeout: 30_000 })
     .catch(() => { throw new Error(`${label}: the stream did not end within 30 s`); });
   // A second stream means the controller reconnected; the capture would no longer be one stream.
   const logs = await drain(win);
@@ -268,7 +268,7 @@ async function observe(dir: string): Promise<Record<string, Streams>> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await win.waitForFunction("window.__vm.get(1) != null", undefined, { timeout: 15_000 });
+    await waitForExpression(win, "window.__vm.get(1) != null", { timeout: 15_000 });
     await win.evaluate(WRAP);
     for (const [name, manifest] of Object.entries(manifests)) out[name] = await observeRecord(win, name, manifest);
   } catch (err) {

@@ -8,7 +8,8 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf, pollUntil } from "./lib/daemon_api";
 
 const STATE = `(() => {
   const pane = document.querySelector('[data-pane="1"]');
@@ -34,7 +35,7 @@ async function main(): Promise<void> {
     await bar.click();
     await bar.fill("hello");
     await win.keyboard.press("Enter");
-    await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.some((r) => r.role === "model")`, undefined, { timeout: 20_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.some((r) => r.role === "model")`, { timeout: 20_000 });
 
     await bar.click();
     await bar.fill("/tone ");
@@ -49,7 +50,8 @@ async function main(): Promise<void> {
     await press(win, "ArrowUp");
     await press(win, "ArrowUp");
     await press(win, "Enter");
-    await win.waitForFunction(`fetch("/api/session/" + window.__vm.get(1).snapshot().sessionId).then((r) => r.json()).then((m) => m.tone === "formal")`, undefined, { timeout: 5_000 })
+    const sid = await win.evaluate<string>(`window.__vm.get(1).snapshot().sessionId`);
+    await pollUntil("the manifest's tone", 5_000, async () => (await daemonOf(win).get(`/api/session/${sid}`)).tone, (tone) => tone === "formal")
       .catch(() => { throw new Error("↑ ↑ ↵ did not set the tone to formal"); });
 
     await bar.click();

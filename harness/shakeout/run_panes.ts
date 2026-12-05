@@ -14,6 +14,7 @@
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { scratchDir } from "./lib/scratch";
 
 type Row = { role: string; text: string };
@@ -34,7 +35,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder });
     const snap = (id: number) => win.evaluate((n) => (window as unknown as { __vm: Vm }).__vm.get(n)?.snapshot() ?? null, id);
     const script = [["build", [FIRST]], ["build", [SECOND]]];
-    const sid = await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)}, driver_params: { script: ${JSON.stringify(script)} } }) }).then(async (r) => { if (!r.ok) throw new Error("open " + r.status + " " + await r.text()); return (await r.json()).session_id; })`) as string;
+    const sid = (await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder, driver_params: { script } })).session_id as string;
     await win.evaluate(async (id) => { await (window as unknown as { __vm: { get(n: number): { attachExisting(i: string): Promise<void> } } }).__vm.get(1).attachExisting(id); }, sid);
     const input1 = win.locator('[data-input-bar][placeholder^="type to input"]').first();
     await input1.click();

@@ -10,7 +10,7 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 
@@ -25,7 +25,7 @@ async function type(win: Page, text: string): Promise<void> {
 async function turn(win: Page, text: string): Promise<void> {
   const before = await win.evaluate(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`) as number;
   await type(win, text);
-  await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, undefined, { timeout: 20_000 });
+  await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, { timeout: 20_000 });
 }
 
 async function main(): Promise<void> {
@@ -43,7 +43,7 @@ async function main(): Promise<void> {
     await turn(win, "two");
     await win.keyboard.press("Meta+m");
     await win.getByText("language", { exact: true }).first().click();
-    await win.waitForFunction(`Array.from(document.querySelectorAll('[data-lang-rule]')).some((e) => e.getClientRects().length)`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `Array.from(document.querySelectorAll('[data-lang-rule]')).some((e) => e.getClientRects().length)`, { timeout: 15_000 });
     const m = await win.evaluate(`(() => {
       const rule = Array.from(document.querySelectorAll('[data-lang-rule]')).find((e) => e.getClientRects().length);
       const text = rule.querySelector('span[title]');

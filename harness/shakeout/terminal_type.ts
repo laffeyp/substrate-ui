@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 
 type Read = {
   fontSize: string; lineHeight: string; letterSpacing: string; wordSpacing: string; textAlign: string; fontWeight: string;
@@ -81,11 +81,11 @@ async function main(): Promise<void> {
     const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const { session_id: sid } = await (await post("/api/session", { driver: "deterministic", workspace: ws })).json() as { session_id: string };
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
-    await win.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
     await win.evaluate("window.__noTranscriptWindowing = true");
     const r = await post(`/api/session/${sid}/turn`, { text: "hello" });
     if (!r.ok) throw new Error(`turn: HTTP ${r.status}`);
-    await win.waitForFunction("window.__vm.get(1).snapshot().transcript.some((x) => x.role === 'model')", undefined, { timeout: 60_000 });
+    await waitForExpression(win, "window.__vm.get(1).snapshot().transcript.some((x) => x.role === 'model')", { timeout: 60_000 });
     await settled(win);
 
     // Three probes inside the live container, each carrying the exact style string its real element

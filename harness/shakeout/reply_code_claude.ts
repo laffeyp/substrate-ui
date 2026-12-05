@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 
 const REPO = join(__dirname, "..", "..");
 const ASK = "Use no tools. Reply with a Python function that reverses the words of a sentence, in a ```python fenced block, then a shell one-liner that counts lines in every .py file under the current folder, in a ```sh fenced block. One sentence of prose before each block.";
@@ -27,7 +27,7 @@ async function main(): Promise<void> {
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill(ASK);
     await win.keyboard.press("Enter");
     const t0 = Date.now();
-    await win.waitForFunction("(window.__vm.get(1).snapshot().rawEnvelopes || []).some(function (e) { return e.kind === 'Returned'; })", undefined, { timeout: 300_000, polling: 1000 });
+    await waitForExpression(win, "(window.__vm.get(1).snapshot().rawEnvelopes || []).some(function (e) { return e.kind === 'Returned'; })", { timeout: 300_000, polling: 1000 });
     await win.waitForFunction(() => document.querySelectorAll('[data-reply-code][data-tool-lang]:not([data-tool-lang=""])').length >= 2, undefined, { timeout: 20_000 }).catch(() => undefined);
     await settled(win);
     const blocks = await win.locator("[data-reply-code]").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-reply-code")}:${e.getAttribute("data-closed")}:${e.getAttribute("data-tool-lang")}:${e.querySelectorAll("[data-tk]").length}`));

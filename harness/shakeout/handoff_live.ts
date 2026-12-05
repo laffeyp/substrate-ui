@@ -16,6 +16,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { launchArgs, waitForApp } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { scratchDir } from "./lib/scratch";
 
 const MODEL = process.env.HANDOFF_LIVE_MODEL || "glm-5.2:cloud";
@@ -39,12 +40,9 @@ async function main(): Promise<void> {
       const folder = scratchDir(`handoff-${position}-`);
       writeFileSync(join(folder, "text.py"), TEXT_PY);
       writeFileSync(join(folder, "test_text.py"), TEST_PY);
-      const sid = await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: ${JSON.stringify(MODEL)}, workspace: ${JSON.stringify(folder)}, handoff: ${JSON.stringify(position)} }) }).then(async (r) => { if (!r.ok) throw new Error("open " + r.status + " " + await r.text()); return (await r.json()).session_id; })`) as string;
-      const turn = await win.evaluate(async ([id, text]) => {
-        const r = await fetch(`/api/session/${id}/turn`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
-        return { status: r.status, body: await r.text() };
-      }, [sid, TASK]);
-      if (turn.status !== 200) throw new Error(`${position}: the turn returned ${turn.status} ${turn.body.slice(0, 300)}`);
+      const sid = (await daemonOf(win).post("/api/session", { driver: MODEL, workspace: folder, handoff: position })).session_id as string;
+      const turn = await daemonOf(win).call("POST", `/api/session/${sid}/turn`, { text: TASK });
+      if (turn.status !== 200) throw new Error(`${position}: the turn returned ${turn.status} ${turn.text.slice(0, 300)}`);
       const record = join(launch.state, "sessions", sid, "record");
       const out = execFileSync("uv", ["run", "--project", join(__dirname, "..", "..", "..", "substrate"), "substrate", "handoff", record], { encoding: "utf8" });
       rows[position] = out.trim().split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));

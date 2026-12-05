@@ -36,7 +36,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { createChecker, type CheckedRecord } from "../../electron/invariants";
 import { Signal } from "../../web/vm/signals.gen";
-import { launchArgs, waitForApp, forEachJsonlLine, type Launch } from "./lib/electron";
+import { launchArgs, waitForApp, forEachJsonlLine, type Launch, waitForExpression } from "./lib/electron";
 import { buildToolScript, writeSessionFile } from "./lib/long_session";
 import { backendPids } from "./lib/procs";
 import {
@@ -269,7 +269,7 @@ async function w1Build(): Promise<void> {
     if (!made.ok) throw new Error(`POST /api/session: HTTP ${made.status} ${await made.text()}`);
     sessionId = ((await made.json()) as { session_id: string }).session_id;
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`);
-    await win.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, undefined, { timeout: 30_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, { timeout: 30_000 });
     void post(`/api/session/${sessionId}/turn`, { text: "run the script" }).catch(() => undefined);
     const deadline = Date.now() + 300_000;
     for (;;) {

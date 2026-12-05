@@ -18,7 +18,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 
 type Snap = { sessionId: string | null; driver: string | null };
 
@@ -81,7 +81,7 @@ async function main(): Promise<void> {
 
     await win.keyboard.press("Meta+d");
     const findRow = `Array.from(document.querySelectorAll('[data-pane="2"] [data-ws-lit]')).find((e) => e.offsetParent !== null && (e.textContent || "").includes(${JSON.stringify(leaf)}) && (e.textContent || "").includes("recent"))`;
-    await win.waitForFunction(`!!${findRow}`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `!!${findRow}`, { timeout: 10_000 })
       .catch(() => { throw new Error("pane 2's bar does not list the folder"); });
     await win.evaluate(`${findRow}.firstElementChild.click()`);
     const sub = win.getByText(first.sessionId!.slice(0, 12), { exact: true }).first();

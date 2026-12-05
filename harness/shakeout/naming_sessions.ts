@@ -10,6 +10,7 @@
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached } from "./lib/electron";
+import { daemonOf, pollUntil } from "./lib/daemon_api";
 
 type Vm = { get(id: number): { snapshot(): { sessionId: string | null; transcript: { role: string }[] } } | null };
 
@@ -40,13 +41,13 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     await win.waitForFunction(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript.some((r) => r.role === "model"), undefined, { timeout: 20_000 });
     const sid = await win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().sessionId!);
-    const opened = await win.evaluate(async (id) => (await (await fetch(`/api/session/${id}`)).json()).name, sid);
+    const opened = (await daemonOf(win).get(`/api/session/${sid}`)).name;
     if (opened !== "first-name") throw new Error(`the session opened named ${JSON.stringify(opened)}`);
 
     await rename(win, "second-name");
-    await win.waitForFunction(async (id) => (await (await fetch(`/api/session/${id}`)).json()).name === "second-name", sid, { timeout: 5_000 })
+    await pollUntil("the manifest's name", 5_000, async () => (await daemonOf(win).get(`/api/session/${sid}`)).name, (name) => name === "second-name")
       .catch(() => { throw new Error("the rename with the session open did not reach the manifest"); });
-    const listed = await win.evaluate(async () => JSON.stringify(await (await fetch("/api/session")).json()));
+    const listed = JSON.stringify(await daemonOf(win).json<unknown>("/api/session"));
     if (!listed.includes("second-name")) throw new Error(`the session list does not carry the new name: ${listed.slice(0, 300)}`);
     if ((await crumb(win)) !== "second-name") throw new Error(`the bar reads "${await crumb(win)}" after the rename`);
 

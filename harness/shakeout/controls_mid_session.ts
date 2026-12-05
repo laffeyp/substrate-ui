@@ -14,7 +14,8 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 const SID = `window.__vm.get(1).snapshot().sessionId`;
@@ -29,7 +30,7 @@ async function type(win: Page, text: string): Promise<void> {
 async function turn(win: Page, text: string): Promise<void> {
   const before = await win.evaluate(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`) as number;
   await type(win, text);
-  await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, undefined, { timeout: 20_000 });
+  await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, { timeout: 20_000 });
 }
 
 // UI sprint 167: what the model received with the message after each change, read from the record
@@ -40,7 +41,7 @@ function deliveries(state: string, sid: string): Delivery[] {
   return JSON.parse(out.trim().split("\n").pop() as string) as Delivery[];
 }
 
-const manifest = (win: Page) => win.evaluate(`fetch("/api/session/" + ${SID}).then((r) => r.json())`) as Promise<Record<string, unknown>>;
+const manifest = async (win: Page) => daemonOf(win).get(`/api/session/${await win.evaluate(SID) as string}`);
 const changes = (win: Page) => win.evaluate(`window.__vm.get(1).snapshot().rawEnvelopes.filter((e) => e.kind === "SessionChanged").map((e) => e.payload)`) as Promise<{ field: string; old: string; new: string }[]>;
 
 async function main(): Promise<void> {
@@ -56,7 +57,7 @@ async function main(): Promise<void> {
     if (!/ · guidance \S+ · length normal · tone neutral · handoff normal · think auto$/.test(start)) throw new Error(`the bar line reads ${JSON.stringify(start)}`);
 
     await type(win, "/tone blunt");
-    await win.waitForFunction(`/ · tone blunt · handoff normal · think auto$/.test(${BAR})`, undefined, { timeout: 5_000 })
+    await waitForExpression(win, `/ · tone blunt · handoff normal · think auto$/.test(${BAR})`, { timeout: 5_000 })
       .catch(async () => { throw new Error(`after /tone blunt the bar line reads ${JSON.stringify(await win.evaluate(BAR))}`); });
     if ((await manifest(win)).tone !== "blunt") throw new Error(`the manifest's tone is ${JSON.stringify((await manifest(win)).tone)}`);
     await turn(win, "again");
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
     if (!tone || tone.old !== "neutral" || tone.new !== "blunt") throw new Error(`the record's changes: ${JSON.stringify(await changes(win))}`);
 
     await type(win, "/guidance low");
-    await win.waitForFunction(`/ · guidance low · length normal · tone blunt · handoff normal · think auto$/.test(${BAR})`, undefined, { timeout: 5_000 })
+    await waitForExpression(win, `/ · guidance low · length normal · tone blunt · handoff normal · think auto$/.test(${BAR})`, { timeout: 5_000 })
       .catch(async () => { throw new Error(`after /guidance low the bar line reads ${JSON.stringify(await win.evaluate(BAR))}; last rows ${await win.evaluate(`JSON.stringify(window.__vm.get(1).snapshot().transcript.slice(-2).map((r) => r.text))`)}`); });
     if ((await manifest(win)).bundle !== "standard-low") throw new Error(`the manifest's bundle is ${JSON.stringify((await manifest(win)).bundle)}`);
     await turn(win, "once more");
@@ -73,7 +74,7 @@ async function main(): Promise<void> {
 
     // UI sprint 184 (kernel K334): /handoff eager, as the other controls.
     await type(win, "/handoff eager");
-    await win.waitForFunction(`/ · handoff eager · think auto$/.test(${BAR})`, undefined, { timeout: 5_000 })
+    await waitForExpression(win, `/ · handoff eager · think auto$/.test(${BAR})`, { timeout: 5_000 })
       .catch(async () => { throw new Error(`after /handoff eager the bar line reads ${JSON.stringify(await win.evaluate(BAR))}`); });
     if ((await manifest(win)).handoff !== "eager") throw new Error(`the manifest's handoff is ${JSON.stringify((await manifest(win)).handoff)}`);
     await turn(win, "hand it off");
@@ -91,7 +92,7 @@ async function main(): Promise<void> {
 
     const barBefore = await win.evaluate(BAR) as string;
     await type(win, "/length enormous");
-    await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.some((r) => /enormous/.test(r.text || "") && r.role !== "user")`, undefined, { timeout: 5_000 })
+    await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.some((r) => /enormous/.test(r.text || "") && r.role !== "user")`, { timeout: 5_000 })
       .catch(() => { throw new Error("/length enormous showed no refusal"); });
     if ((await manifest(win)).length === "enormous" || (await win.evaluate(BAR)) !== barBefore) throw new Error("/length enormous changed something");
     console.log(`controls_mid_session: ok — bar ${JSON.stringify(start)} → ${JSON.stringify(barBefore)}; tone neutral→blunt, bundle ${bundle.old}→${bundle.new} and handoff normal→eager recorded, each in the next prompt; /length enormous refused`);

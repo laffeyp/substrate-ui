@@ -16,6 +16,8 @@ import { _electron as electron, type ElectronApplication } from "playwright";
 import { join, resolve } from "node:path";
 import { scratchDir } from "./lib/scratch";
 import { backendPids, descendantsMatching } from "./lib/procs";
+import { TaskStatus } from "../../web/vm/statuses.gen";
+import { daemonOf } from "./lib/daemon_api";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const APP = process.env.TASKS_APP || "";
@@ -46,16 +48,17 @@ const sleepers = (): number => descendantsMatching(backendPids(state), /^sleep 3
     const win = await app.firstWindow({ timeout: 30_000 });
     await win.waitForLoadState("load");
     await win.waitForFunction(() => (window as any).__vm != null, undefined, { timeout: 15_000 });
-    const sid = await win.evaluate(async (override) => {
+    const defaults = await daemonOf(win).json<{ default?: string }>("/api/models");
+    const sid = await win.evaluate(async ([override, fallback]) => {
       const c = (window as any).__vm.get(1) ?? (window as any).__vm.spawn(1);
       await c.loadDriverRoster();
-      const drv = override || ((await (await fetch("/api/models")).json()) as { default?: string }).default;
+      const drv = override || fallback;
       if (!drv) throw new Error("no default driver in /api/models and TASKS_DRIVER unset");
       c.pickDriver(drv);
       await c.openSession({ driver: drv });
       void c.sendTurn("Call the bash tool with cmd 'sleep 301' and run_in_background true. Then reply with the word ok.");
       return c.snapshot().sessionId as string;
-    }, DRIVER_OVERRIDE);
+    }, [DRIVER_OVERRIDE, defaults.default ?? ""] as const);
     await win.waitForSelector("[data-vm-task-stop]", { timeout: 120_000 });
     const label = await win.locator("[data-vm-tasks]").first().innerText();
     check(/sleep 301/.test(label), `the strip lists the task (${label.replace(/\s+/g, " ").trim()})`);
@@ -64,12 +67,9 @@ const sleepers = (): number => descendantsMatching(backendPids(state), /^sleep 3
     await win.locator("[data-vm-task-stop]").first().click();
     await win.waitForSelector("[data-vm-task-stop]", { state: "detached", timeout: 15_000 });
     check(true, "the task line left the strip after stop");
-    const tasks = await win.evaluate(async (s) => {
-      const r = await fetch(`/api/session/${encodeURIComponent(s)}/tasks`);
-      return ((await r.json()) as { tasks: { task_id: string; status: string; stopped_because: string | null }[] }).tasks;
-    }, sid);
+    const tasks = (await daemonOf(win).json<{ tasks: { task_id: string; status: string; stopped_because: string | null }[] }>(`/api/session/${encodeURIComponent(sid)}/tasks`)).tasks;
     const t = tasks.find((x) => x.task_id === taskId);
-    check(!!t && t.status === "stopped" && t.stopped_because === "stopped from the app",
+    check(!!t && t.status === TaskStatus.STOPPED && t.stopped_because === "stopped from the app",
       `the daemon reports ${taskId} stopped from the app (${t ? t.status + ", " + t.stopped_because : "missing"})`);
     check(sleepers() === before, "no sleep 301 process is left");
   } catch (e) {

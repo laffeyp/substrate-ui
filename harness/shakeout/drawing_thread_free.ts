@@ -50,7 +50,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vm/signals.gen";
-import { forEachJsonlLine, launchArgs, waitForApp } from "./lib/electron";
+import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
 import { buildToolScript, writeSessionFile } from "./lib/long_session";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, paneState, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until,
@@ -105,7 +105,7 @@ async function buildRecord(): Promise<Built> {
     const made = await api.post("/api/session", { driver: "deterministic", workspace, make_repository: false, continue_from: { tool: "claude_code", path: file }, driver_params: { script } });
     sessionId = made.session_id as string;
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`);
-    await win.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, undefined, { timeout: 30_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, { timeout: 30_000 });
     // POST /turn answers when the turn parks: not awaited; the session's own status says when it has.
     void api.post(`/api/session/${sessionId}/turn`, { text: "run the script" }).catch(() => undefined);
     const deadline = Date.now() + 300_000;

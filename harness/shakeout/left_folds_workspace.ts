@@ -10,7 +10,8 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 // Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const STATE = `(() => {
@@ -40,10 +41,10 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     for (let i = 0; i < 5; i++) {
-      await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)}, name: "fixture-${i}" }) }).then((r) => { if (!r.ok) throw new Error("open " + r.status); })`);
+      await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder, name: `fixture-${i}` });
     }
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
-    await win.waitForFunction(`Array.from(document.querySelectorAll("[data-ws-lit]")).some((e) => e.offsetParent !== null && (e.textContent || "").includes(${JSON.stringify(leaf)}))`, undefined, { timeout: 10_000 });
+    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-ws-lit]")).some((e) => e.offsetParent !== null && (e.textContent || "").includes(${JSON.stringify(leaf)}))`, { timeout: 10_000 });
 
     await win.locator("input[data-ws-input]").first().click();
     let s = await win.evaluate(STATE) as S;
@@ -51,7 +52,7 @@ async function main(): Promise<void> {
     if (!s.lit.includes(leaf)) throw new Error(`↓ never lit the folder's row: ${JSON.stringify(s)}`);
     const folderRow = s.lit;
     s = await press(win, "Shift+Enter");
-    await win.waitForFunction(`Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`, { timeout: 10_000 })
       .catch(() => { throw new Error("⇧↵ on the folder's row showed no session"); });
     s = await press(win, "ArrowDown");
     if (!s.litIsSession) throw new Error(`↓ under the opened row lit ${JSON.stringify(s)}`);

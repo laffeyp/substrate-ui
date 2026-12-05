@@ -13,7 +13,7 @@
 // puts the stream at its top, to half its width puts the stream at half its height.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 
 // Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const STREAM = `Array.from(document.querySelectorAll("[data-stream-scroll]")).find((e) => e.offsetParent !== null)`;
@@ -27,7 +27,7 @@ const ROWS = `(${STREAM}).querySelectorAll('[data-stream-row]').length`;
 async function send(win: Page, text: string): Promise<void> {
   const before = await win.evaluate(ROWS) as number;
   await win.evaluate(`window.__vm.get(1).sendTurn(${JSON.stringify(text)})`);
-  await win.waitForFunction(`${ROWS} > ${before} + 5`, undefined, { timeout: 20_000 });
+  await waitForExpression(win, `${ROWS} > ${before} + 5`, { timeout: 20_000 });
   await settled(win);
 }
 
@@ -39,7 +39,7 @@ async function scrollAndWait(win: Page, side: "stream" | "graph", share: number,
   await win.evaluate(set);
   const other = side === "stream" ? "across" : "down";
   const over = side === "stream" ? "graphOver" : "streamOver";
-  await win.waitForFunction(`(() => { const p = ${POS}; return Math.abs(p.${other} - ${share}) * p.${over} <= 1.5; })()`, undefined, { timeout: 5_000 })
+  await waitForExpression(win, `(() => { const p = ${POS}; return Math.abs(p.${other} - ${share}) * p.${over} <= 1.5; })()`, { timeout: 5_000 })
     .catch(async () => { throw new Error(`${what}: ${JSON.stringify(await win.evaluate(POS))}`); });
   await settled(win);
   return await win.evaluate(POS) as Pos;
@@ -56,7 +56,7 @@ async function main(): Promise<void> {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 600));
     await bindPaneAsUser(win, "deterministic");
     await win.keyboard.press("Meta+m");
-    await win.waitForFunction(`!!(${STREAM})`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `!!(${STREAM})`, { timeout: 15_000 });
     const over = async () => (await win.evaluate(POS) as Pos).streamOver;
     for (let i = 0; i < 12 && await over() < 300; i++) await send(win, `turn ${i}`);
     if (await over() < 300) throw new Error(`the stream never overflowed by 300px: ${JSON.stringify(await win.evaluate(POS))}`);

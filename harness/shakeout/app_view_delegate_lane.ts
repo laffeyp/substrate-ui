@@ -8,7 +8,7 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 
 type Row = { seq: string; kind: string; lanes: string[] };
 // Plain-string evaluate: esbuild's __name helper does not exist in the page.
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     await bar.click();
     await bar.fill("hello");
     await win.keyboard.press("Enter");
-    await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.some((r) => r.role === "model")`, undefined, { timeout: 20_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.some((r) => r.role === "model")`, { timeout: 20_000 });
     await win.keyboard.press("Meta+m");
     await win.locator('div[title="click to inspect · click again to close"]').first().waitFor({ state: "visible", timeout: 15_000 });
 

@@ -13,7 +13,8 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 // Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const MEASURE = `(() => {
@@ -51,12 +52,12 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     for (let i = 0; i < 5; i++) {
-      await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)}, name: "fixture-${i}" }) }).then((r) => { if (!r.ok) throw new Error("open " + r.status); })`);
+      await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder, name: `fixture-${i}` });
     }
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
     const leaf = folder.split("/").pop()!;
     const findRow = `Array.from(document.querySelectorAll("[data-ws-lit]")).find((e) => e.offsetParent !== null && (e.textContent || "").includes(${JSON.stringify(leaf)}) && (e.textContent || "").includes("recent"))`;
-    await win.waitForFunction(`!!${findRow}`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `!!${findRow}`, { timeout: 10_000 })
       .catch(() => { throw new Error("the folder's recent row is not in the picker"); });
 
     const folded = await measure(win);
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
     if (folded.scrolls) throw new Error("folded, the list already scrolls");
 
     await win.evaluate(`${findRow}.firstElementChild.click()`);
-    await win.waitForFunction(`Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`, { timeout: 10_000 })
       .catch(() => { throw new Error("opening the row showed no session"); });
     await settled(win);
     const opened = await measure(win);
@@ -86,7 +87,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     await win.locator('[data-model-half][data-armed="1"]').first().waitFor({ state: "visible", timeout: 10_000 });
     await win.evaluate(`${findRow}.firstElementChild.click()`);
-    await win.waitForFunction(`!Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`, undefined, { timeout: 5_000 });
+    await waitForExpression(win, `!Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`, { timeout: 5_000 });
     const at = await win.evaluate(`(() => { const r = document.querySelector("[data-ws-scroll]").getBoundingClientRect(); return { x: r.left + r.width - 30, y: r.bottom - 4 }; })()`) as { x: number; y: number };
     await win.mouse.click(at.x, at.y);
     await settled(win);

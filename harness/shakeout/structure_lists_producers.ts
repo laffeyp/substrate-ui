@@ -15,6 +15,7 @@
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 type Pane = {
   snapshot(): { sessionId: string | null; transcript: { role: string; text: string }[] };
@@ -64,10 +65,8 @@ async function main(): Promise<void> {
     const triggers = await read("data-topo-trigger");
     const views = await read("data-topo-view");
     // UI sprint 137: the page lists exactly what the record's RunStarted manifest declares.
-    const graph = await win.evaluate(async (id) => {
-      const r = await fetch(`/api/records/s_${id.replace(/^s_/, "")}/topology_graph`);
-      return r.ok ? await r.json() as { producers: { kind: string; emits: string[] }[]; triggers: { id: string; on: string[] }[]; views: string[]; routes: unknown[]; termination: string[]; outside: string[] } : null;
-    }, sid);
+    const drawnGraph = await daemonOf(win).call("GET", `/api/records/s_${sid.replace(/^s_/, "")}/topology_graph`);
+    const graph = drawnGraph.ok ? drawnGraph.data as { producers: { kind: string; emits: string[] }[]; triggers: { id: string; on: string[] }[]; views: string[]; routes: unknown[]; termination: string[]; outside: string[] } : null;
     if (!graph) throw new Error(`no topology_graph for ${sid}`);
     const same = (a: string[], b: string[]) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
     if (!same(listed, graph.producers.map((p) => p.kind)) || !same(triggers, graph.triggers.map((t) => t.id)) || !same(views, graph.views)) {

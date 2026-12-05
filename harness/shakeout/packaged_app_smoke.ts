@@ -67,6 +67,7 @@ import { existsSync, rmSync, statSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { scratchDir } from "./lib/scratch";
 import { bindPaneAsUser } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { backendPids as backendPidsFor } from "./lib/procs";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
@@ -250,7 +251,9 @@ async function run(): Promise<void> {
     //    the input path is what we want to exercise for real). The
     //    driver is a real model; the roster must carry it and every CLI
     //    the harness's shell can see.
-    const roster = await win.evaluate(async (override) => {
+    // The roster is read from the gate's process (the page opens no connection under the shipped policy, sprint 706).
+    const listed = await daemonOf(win).json<{ models?: string[]; cli?: string[]; default?: string }>("/api/models");
+    const opened = await win.evaluate(async ([override, fallback]) => {
       const vm = (window as unknown as { __vm: { get(id: number): unknown; spawn(id: number): unknown } }).__vm;
       const c = (vm.get(1) ?? vm.spawn(1)) as {
         loadDriverRoster: () => Promise<void>;
@@ -258,14 +261,14 @@ async function run(): Promise<void> {
         openSession: (o: { driver: string }) => Promise<void>;
       };
       await c.loadDriverRoster();
-      const r = await fetch("/api/models").then((res) => res.json()) as { models?: string[]; cli?: string[]; default?: string };
-      const driver = override || r.default || "";
+      const driver = override || fallback;
       if (driver) {
         c.pickDriver(driver);
         await c.openSession({ driver });
       }
-      return { models: r.models ?? [], cli: r.cli ?? [], driver };
-    }, DRIVER_OVERRIDE);
+      return driver;
+    }, [DRIVER_OVERRIDE, listed.default ?? ""] as const);
+    const roster = { models: listed.models ?? [], cli: listed.cli ?? [], driver: opened };
     DRIVER = roster.driver;
     if (!DRIVER) die("/api/models returned no default driver and SMOKE_DRIVER is unset");
     if (!roster.models.includes(DRIVER) && !roster.cli.includes(DRIVER)) die("driver " + DRIVER + " not in /api/models roster (models or cli)");

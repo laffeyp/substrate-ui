@@ -20,6 +20,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -73,7 +74,7 @@ async function main(): Promise<void> {
     const ws = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { workspacePath: string } } } }).__vm.get(1).snapshot().workspacePath);
     if (!readFileSync(join(ws, FILE), "utf8").includes("export const b = 20;")) throw new Error("the model did not make the edit");
     // Truth: the kernel record on disk.
-    const record = await win.evaluate(async (s) => (await (await fetch(`/api/session/${encodeURIComponent(s)}`)).json()).record as string, sid);
+    const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { seq: number; kind: string; payload: Record<string, unknown> }));
     const editSeq = envs.filter((e) => e.kind === "ToolCall" && e.payload.tool === "edit_file").map((e) => e.seq).pop();
     if (editSeq === undefined) throw new Error("no edit_file ToolCall on the record");

@@ -9,7 +9,7 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 
 // Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const SCROLLER = `Array.from(document.querySelectorAll("[data-stream-scroll]")).find((e) => e.offsetParent !== null)`;
@@ -20,7 +20,7 @@ async function send(win: Page, text: string): Promise<void> {
   const ROWS = `(${SCROLLER}).querySelectorAll('div[title="click to inspect · click again to close"]').length`;
   const before = await win.evaluate(ROWS) as number;
   await win.evaluate(`window.__vm.get(1).sendTurn(${JSON.stringify(text)})`);
-  await win.waitForFunction(`${ROWS} > ${before} + 5`, undefined, { timeout: 20_000 });
+  await waitForExpression(win, `${ROWS} > ${before} + 5`, { timeout: 20_000 });
   await settled(win);
 }
 
@@ -34,7 +34,7 @@ async function main(): Promise<void> {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1512, 945));
     await bindPaneAsUser(win);
     await win.keyboard.press("Meta+m");
-    await win.waitForFunction(`!!(${SCROLLER})`, undefined, { timeout: 15_000 })
+    await waitForExpression(win, `!!(${SCROLLER})`, { timeout: 15_000 })
       .catch(() => { throw new Error("the stream has no [data-stream-scroll] scroller"); });
     let p = await win.evaluate(POS) as Pos;
     for (let i = 0; i < 12 && p.h <= p.view + 200; i++) { await send(win, `turn ${i}`); p = await win.evaluate(POS) as Pos; }

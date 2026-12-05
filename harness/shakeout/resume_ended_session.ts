@@ -32,6 +32,8 @@ import { _electron as electron } from "playwright";
 import { join, resolve } from "node:path";
 import { scratchDir } from "./lib/scratch";
 import { bindPaneAsUser } from "./lib/electron";
+import { SessionStatus } from "../../web/vm/statuses.gen";
+import { daemonOf } from "./lib/daemon_api";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 // Source unless a packaged app is named, as lib/electron.ts launchArgs does: in gates:electron this
@@ -84,18 +86,18 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win);
 
     // 1. Open + first turn.
-    const sid = await win.evaluate(async ([first, override]) => {
+    const defaults = await daemonOf(win).json<{ default?: string }>("/api/models");
+    const sid = await win.evaluate(async ([first, override, fallback]) => {
       const vm = (window as unknown as { __vm: Vm }).__vm;
       const c = (vm.get(1) ?? vm.spawn(1)) as NonNullable<ReturnType<Vm["get"]>>;
       await c.loadDriverRoster();
-      const r = await fetch("/api/models").then((x) => x.json()) as { default?: string };
-      const drv = override || r.default;
+      const drv = override || fallback;
       if (!drv) throw new Error("no default driver");
       c.pickDriver(drv);
       await c.openSession({ driver: drv });
       await c.sendTurn(first);
       return c.snapshot().sessionId;
-    }, [FIRST, process.env.SMOKE_DRIVER || ""] as const);
+    }, [FIRST, process.env.SMOKE_DRIVER || "", defaults.default ?? ""] as const);
     if (!sid) die("no session opened");
     await win.waitForFunction(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().parkReason != null, undefined, { timeout: 180_000 });
     const firstReply = await win.evaluate(() => {
@@ -138,8 +140,8 @@ async function main(): Promise<void> {
     const after = await win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot());
     if (after.sessionId !== sid) die("typing opened a new session: " + after.sessionId + " (expected " + sid + ")");
     if (!after.transcript.some((r) => r.role === "model" && r.text === firstReply)) die("old transcript was wiped on resume");
-    const status = await win.evaluate(async (id) => (await fetch("/api/session/" + id).then((x) => x.json()) as { status: string }).status, sid);
-    if (status !== "parked") die("server status after resume is " + status + ", expected parked");
+    const status = (await daemonOf(win).get("/api/session/" + sid)).status as string;
+    if (status !== SessionStatus.PARKED) die("server status after resume is " + status + ", expected parked");
     const second = after.transcript.filter((r) => r.role === "model").map((r) => r.text).pop();
     process.stdout.write("resume_ended_session[" + TARGET + "]: ok — " + sid + " ended, re-attached, resumed; replies " + JSON.stringify([firstReply, second]) + ", status " + status + "\n");
     code = 0;

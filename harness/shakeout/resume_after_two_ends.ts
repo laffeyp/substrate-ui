@@ -15,6 +15,7 @@
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 type Row = { role: string; text: string; seq: number };
 type Pane = {
@@ -38,15 +39,13 @@ async function main(): Promise<void> {
     const sid = await win.evaluate(async () => {
       const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
       await pane.openSession({ driver: "deterministic" });
-      const id = pane.snapshot().sessionId!;
-      // No named helper inside evaluate: tsx wraps named functions in a `__name` the page lacks.
-      const headers = { "Content-Type": "application/json" };
-      for (const text of ["one", "two"]) {
-        await fetch(`/api/session/${id}/turn`, { method: "POST", headers, body: JSON.stringify({ text }) });
-        await fetch(`/api/session/${id}/end`, { method: "POST", headers, body: JSON.stringify({ source: "user_end" }) });
-      }
-      return id;
+      return pane.snapshot().sessionId!;
     });
+    const api = daemonOf(win);
+    for (const text of ["one", "two"]) {
+      await api.call("POST", `/api/session/${sid}/turn`, { text });
+      await api.call("POST", `/api/session/${sid}/end`, { source: "user_end" });
+    }
 
     await win.reload();
     await waitForApp(win);

@@ -7,7 +7,7 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
 
 async function panesView(win: Page): Promise<{ panes: number; focused: string | null; meta: boolean }> {
   return win.evaluate(() => {
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
     if (one.meta || one.focused === "1" || one.focused === null) throw new Error(`after ⌘D from meta: ${JSON.stringify(one)}`);
 
     await win.locator("[data-top-bar] span", { hasText: /^records$/ }).first().click();
-    await win.waitForFunction(`Array.from(document.querySelectorAll("[data-pane]")).filter((e) => e.offsetParent !== null).length === 0`, undefined, { timeout: 5_000 })
+    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-pane]")).filter((e) => e.offsetParent !== null).length === 0`, { timeout: 5_000 })
       .catch(() => { throw new Error("the records page did not open"); });
     await win.keyboard.press("Meta+Shift+d");
     await win.waitForFunction(() => Array.from(document.querySelectorAll("[data-pane]")).filter((e) => (e as HTMLElement).offsetParent !== null).length === 3, undefined, { timeout: 5_000 })

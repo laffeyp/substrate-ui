@@ -10,7 +10,7 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
-import { settled, type WindowRecord } from "./electron";
+import { settled, type WindowRecord, waitForExpression } from "./electron";
 import { readPixels } from "./editor_pixels";
 import { scratchDir } from "./scratch";
 
@@ -43,7 +43,7 @@ const vm = (n: number) => `window.__vm.get(${n})`;
 export async function firstTurn(win: Page, pane: number): Promise<void> {
   await win.locator("textarea[data-input-bar]").filter({ visible: true }).last().fill("hello");
   await win.keyboard.press("Enter");
-  await win.waitForFunction(`!!${vm(pane)}?.snapshot().parkReason`, undefined, { timeout: 30_000 });
+  await waitForExpression(win, `!!${vm(pane)}?.snapshot().parkReason`, { timeout: 30_000 });
 }
 
 export async function openEditor(win: Page): Promise<void> {
@@ -60,7 +60,7 @@ export async function leaveEditor(win: Page): Promise<void> {
 
 export async function focusPane(win: Page, pane: number): Promise<void> {
   await win.locator(`[data-pane="${pane}"]`).first().click({ position: { x: 40, y: 80 } });
-  await win.waitForFunction(`window.__vm.activePaneId === ${pane} || document.querySelector('[data-pane="${pane}"][data-focused="1"]') !== null`, undefined, { timeout: 5_000 }).catch(() => undefined);
+  await waitForExpression(win, `window.__vm.activePaneId === ${pane} || document.querySelector('[data-pane="${pane}"][data-focused="1"]') !== null`, { timeout: 5_000 }).catch(() => undefined);
   await settled(win);
 }
 

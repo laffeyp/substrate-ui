@@ -28,6 +28,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -58,10 +59,8 @@ const REPLACE = "this.items.push({ ...item });";
 const HAND = "// cart: the items and their total\n// kept by hand\n";
 
 async function call(win: Page, method: string, url: string, body?: unknown): Promise<{ status: number; data: any }> { // eslint-disable-line @typescript-eslint/no-explicit-any -- data is the parsed JSON body of several endpoints (session, file read, file write), each with different fields; callers read the field they need and coerce it with String() or an `as` cast
-  return win.evaluate(async ([m, u, b]) => {
-    const r = await fetch(u as string, { method: m as string, headers: { "Content-Type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) });
-    return { status: r.status, data: await r.json().catch(() => null) };
-  }, [method, url, body] as const);
+  const got = await daemonOf(win).call(method, url, body);
+  return { status: got.status, data: got.data };
 }
 
 interface Drawn { outline: string[]; cards: { at: string; head: string; counts: string; author: string }[]; activity: string[]; history: string[]; info: Record<string, string>; header: string }

@@ -15,14 +15,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 type Rec = { name: string; payload: Record<string, unknown> };
 
 async function call(win: Page, method: string, url: string, body?: unknown): Promise<{ status: number; data: any }> {
-  return win.evaluate(async ([m, u, b]) => {
-    const r = await fetch(u as string, { method: m as string, headers: { "Content-Type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) });
-    return { status: r.status, data: await r.json().catch(() => null) };
-  }, [method, url, body] as const);
+  const got = await daemonOf(win).call(method, url, body);
+  return { status: got.status, data: got.data };
 }
 
 function recordEntries(root: string): any[] {

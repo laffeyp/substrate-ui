@@ -9,7 +9,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 // Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const READ = (leaf: string) => `(() => {
@@ -42,10 +43,10 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1512, 945));
-    await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)} }) }).then((r) => { if (!r.ok) throw new Error("open " + r.status); })`);
+    await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder });
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
     await win.locator("[data-top-bar] span", { hasText: /^records$/ }).first().click();
-    await win.waitForFunction(`(${READ(leaf)})?.rowText.endsWith("1 session")`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `(${READ(leaf)})?.rowText.endsWith("1 session")`, { timeout: 10_000 })
       .catch(() => { throw new Error("the folder's row on the records page never read 1 session"); });
     const r = await win.evaluate(READ(leaf)) as { boxed: boolean; bg: string; radius: string; border: string; left: number; right: number; rowText: string };
     if (!r.boxed) throw new Error(`the workspace rows are not in a box: ${JSON.stringify(r)}`);

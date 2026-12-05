@@ -23,6 +23,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -109,7 +110,7 @@ async function main(): Promise<void> {
 
     // A write landing on the record (a hand save to another file) reads the file again; the buffer stays.
     const writes = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: unknown[] } } } }).__vm.get(1).snapshot().rawEnvelopes.length);
-    const put = await win.evaluate(async (s) => (await fetch(`/api/session/${encodeURIComponent(s)}/file?path=app.py`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "def total(items):\n    return sum(items)  # by hand\n", view: "editor" }) })).status, sid);
+    const put = (await daemonOf(win).call("PUT", `/api/session/${encodeURIComponent(sid)}/file?path=app.py`, { text: "def total(items):\n    return sum(items)  # by hand\n", view: "editor" })).status;
     if (put !== 200) throw new Error(`the hand save to app.py: ${put}`);
     await win.waitForFunction((n) => (window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: unknown[] } } } }).__vm.get(1).snapshot().rawEnvelopes.length > n, writes, { timeout: 15_000 });
     await settled(win);
@@ -140,7 +141,7 @@ async function main(): Promise<void> {
     if (sha(cart) !== before) throw new Error("the file on disk changed with no save");
 
     // After the session ended: the editor still edits.
-    await win.evaluate(async (s) => { await fetch(`/api/session/${encodeURIComponent(s)}/end`, { method: "POST" }); }, sid);
+    await daemonOf(win).call("POST", `/api/session/${encodeURIComponent(sid)}/end`);
     await win.waitForFunction(() => !!(window as unknown as { __vm: { get(n: number): { snapshot(): { endedReason: unknown } } } }).__vm.get(1).snapshot().endedReason, undefined, { timeout: 15_000 });
     await win.keyboard.press("Meta+Shift+E");
     if (!(await inEditor(win))) throw new Error("the editor did not open on the ended session");

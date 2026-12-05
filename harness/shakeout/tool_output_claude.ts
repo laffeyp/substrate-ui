@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
 
 const REPO = join(__dirname, "..", "..");
@@ -80,7 +80,7 @@ async function main(): Promise<void> {
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill(ASK);
     await win.keyboard.press("Enter");
     const t0 = Date.now();
-    await win.waitForFunction("(window.__vm.get(1).snapshot().rawEnvelopes || []).some(function (e) { return e.kind === 'Returned'; })", undefined, { timeout: 480_000, polling: 1000 });
+    await waitForExpression(win, "(window.__vm.get(1).snapshot().rawEnvelopes || []).some(function (e) { return e.kind === 'Returned'; })", { timeout: 480_000, polling: 1000 });
     seen.push(`turn returned after ${Math.round((Date.now() - t0) / 1000)} s`);
     await settled(win);
     const es = await envs(win);

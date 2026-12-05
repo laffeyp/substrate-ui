@@ -13,6 +13,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
@@ -34,7 +35,10 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     await win.waitForFunction(() => !!(window as unknown as { __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } } }).__vm?.get(1)?.snapshot().parkReason, undefined, { timeout: 30_000 });
     const snap = await win.evaluate(() => { const s = (window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string; workspacePath: string } } } }).__vm.get(1).snapshot(); return { sid: s.sessionId, ws: s.workspacePath }; });
-    const read = (rel: string) => win.evaluate(`fetch("/api/session/${snap.sid}/diff?path=" + encodeURIComponent(${JSON.stringify(rel)})).then(async (r) => ({ status: r.status, body: await r.json() }))`) as Promise<{ status: number; body: { base: string; hunks: { old_start: number; old_count: number; new_start: number; new_count: number }[] } }>;
+    const read = async (rel: string) => {
+      const got = await daemonOf(win).call("GET", `/api/session/${snap.sid}/diff?path=${encodeURIComponent(rel)}`);
+      return { status: got.status, body: got.data as { base: string; hunks: { old_start: number; old_count: number; new_start: number; new_count: number }[] } };
+    };
     writeFileSync(join(snap.ws, "src/menu.ts"), "a\nB\nc\nd\ne\n");
     writeFileSync(join(snap.ws, "src/new.ts"), "x\n");
     // git diff exits 1 when it finds a difference (--no-index); its output is still the answer.

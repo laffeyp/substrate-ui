@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
 
 const REPO = join(__dirname, "..", "..");
@@ -88,7 +88,7 @@ async function main(): Promise<void> {
     const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const { session_id: sid } = await (await post("/api/session", { driver: "deterministic", workspace: ws.root, driver_params: { script } })).json() as { session_id: string };
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
-    await win.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
     // This gate reads the plain presentation of every tool call. The transcript is windowed (sprint
     // 529), so off-screen cards are spacers, not DOM nodes, and a read finds only the few near the
     // viewport. Render every row for this gate; windowing is proven under load by long_session_open (W1).
@@ -113,7 +113,7 @@ async function main(): Promise<void> {
       return !!el && el.isConnected && (el.textContent ?? "").includes("line3");
     }, undefined, { timeout: 60_000 });
     seen.push("the streaming block grew in one element while the command ran");
-    await win.waitForFunction("window.__vm.get(1).snapshot().parkReason", undefined, { timeout: 180_000 });
+    await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 180_000 });
     await settled(win);
 
     const held = await win.evaluate(() => {

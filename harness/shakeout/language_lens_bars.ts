@@ -12,7 +12,8 @@ import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../web/vm/language_measures.gen";
 import { fmt } from "../../web/reveal/language_lens";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 
@@ -26,7 +27,7 @@ async function type(win: Page, text: string): Promise<void> {
 async function turn(win: Page, text: string): Promise<void> {
   const before = await win.evaluate(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`) as number;
   await type(win, text);
-  await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, undefined, { timeout: 20_000 });
+  await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, { timeout: 20_000 });
 }
 
 const visible = (attr: string) => `Array.from(document.querySelectorAll('[${attr}]')).filter((e) => e.offsetParent !== null || e.getClientRects().length)`;
@@ -49,7 +50,7 @@ async function main(): Promise<void> {
 
     await win.keyboard.press("Meta+m");
     await win.getByText("language", { exact: true }).first().click();
-    await win.waitForFunction(`${visible("data-lang-lane")}.length === ${LANGUAGE_WATCHED.length} && ${visible("data-lang-row")}.length === 4`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `${visible("data-lang-lane")}.length === ${LANGUAGE_WATCHED.length} && ${visible("data-lang-row")}.length === 4`, { timeout: 15_000 });
 
     const lanes = await win.evaluate(`${visible("data-lang-lane")}.map((e) => ({ key: e.getAttribute("data-lang-lane"), title: e.getAttribute("title") }))`) as { key: string; title: string }[];
     if (JSON.stringify(lanes.map((l) => l.key)) !== JSON.stringify([...LANGUAGE_WATCHED])) throw new Error(`lanes ${JSON.stringify(lanes.map((l) => l.key))}`);
@@ -67,7 +68,7 @@ async function main(): Promise<void> {
     const t1 = layout.rows[1], t2 = layout.rows[2];
     if (!rule || !(rule.top > t1.top && rule.top < t2.top)) throw new Error(`the length rule is not between turns 1 and 2: ${JSON.stringify(layout)}`);
 
-    const view = await win.evaluate(`fetch("/api/session/${sid}/language").then((r) => r.json())`) as { lanes: { model: Record<string, { points: { turn: number; value: number }[] }> } };
+    const view = await daemonOf(win).json<{ lanes: { model: Record<string, { points: { turn: number; value: number }[] }> } }>(`/api/session/${sid}/language`);
     const want = LANGUAGE_WATCHED.map((m) => fmt(view.lanes.model[m].points.find((p) => p.turn === 3)?.value ?? null));
     const got = layout.readout.map((t) => t.replace(/ [▲▼]$/, ""));
     if (layout.label !== "t3" || JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`readout ${layout.label} ${JSON.stringify(layout.readout)}; the route's turn 3: ${JSON.stringify(want)}`);

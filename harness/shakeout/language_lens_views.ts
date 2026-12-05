@@ -13,7 +13,8 @@ import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../web/vm/language_measures.gen";
 import { fmt, fmtSigned, LANE_W, niceCeil } from "../../web/reveal/language_lens";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 
@@ -27,7 +28,7 @@ async function type(win: Page, text: string): Promise<void> {
 async function turn(win: Page, text: string): Promise<void> {
   const before = await win.evaluate(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`) as number;
   await type(win, text);
-  await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, undefined, { timeout: 20_000 });
+  await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, { timeout: 20_000 });
 }
 
 const visible = (attr: string) => `Array.from(document.querySelectorAll('[${attr}]')).filter((e) => e.offsetParent !== null || e.getClientRects().length)`;
@@ -54,7 +55,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win);
     for (let i = 0; i < 23; i++) await turn(win, Array(3 + ((i * 7) % 11)).fill(`w${i}`).join(" "));
     const sid = await win.evaluate(`window.__vm.get(1).snapshot().sessionId`) as string;
-    const view = await win.evaluate(`fetch("/api/session/${sid}/language").then((r) => r.json())`) as { lanes: { user: Record<string, { warmup_span: number | null; points: Point[] }> } };
+    const view = await daemonOf(win).json<{ lanes: { user: Record<string, { warmup_span: number | null; points: Point[] }> } }>(`/api/session/${sid}/language`);
     const words = view.lanes.user.words;
     if (words.warmup_span === null) throw new Error("the user's words lane never finished its warm-up; the check would prove nothing");
 
@@ -62,7 +63,7 @@ async function main(): Promise<void> {
     await win.getByText("language", { exact: true }).first().click();
     await win.locator('[data-lang-stream="messages"]').first().click();
     await win.locator('[data-lang-view="deviation"]').first().click();
-    await win.waitForFunction(`${visible("data-lang-row")}.length === 23`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `${visible("data-lang-row")}.length === 23`, { timeout: 15_000 });
     const dev = await bars(win);
     const wantDev = words.points.map((p) => (p.deviation === null ? 0 : Math.max(1, Math.round(Math.min(4, Math.abs(p.deviation)) * PER_SD))));
     if (JSON.stringify(dev.map((d) => d.bar)) !== JSON.stringify(wantDev)) throw new Error(`deviation widths ${JSON.stringify(dev.map((d) => d.bar))}; from the route ${JSON.stringify(wantDev)}`);

@@ -10,7 +10,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const drawn = (win: Page, n: number, what: string) => win.waitForFunction((want) => ((window as any).__vmSignals ?? []).filter((s: { name: string }) => s.name === "PAGE_DRAWN").length >= want, n, { timeout: 10_000 })
   .catch(() => { throw new Error(`${what} wrote no PAGE_DRAWN`); });
@@ -25,14 +26,14 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)}, name: "page-fixture" }) }).then((r) => { if (!r.ok) throw new Error("open " + r.status); })`);
+    await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder, name: "page-fixture" });
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
 
     await win.locator("[data-top-bar] span", { hasText: /^records$/ }).first().click();
-    await win.waitForFunction(`Array.from(document.querySelectorAll("[data-records-workspaces] span")).some((e) => (e.textContent || "").endsWith(${JSON.stringify(leaf)}))`, undefined, { timeout: 10_000 });
+    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-records-workspaces] span")).some((e) => (e.textContent || "").endsWith(${JSON.stringify(leaf)}))`, { timeout: 10_000 });
     await drawn(win, 1, "the records page");
     await win.locator("[data-records-workspaces] span", { hasText: leaf }).first().click();
-    await win.waitForFunction(`document.querySelectorAll("[data-records-session]").length > 0`, undefined, { timeout: 10_000 });
+    await waitForExpression(win, `document.querySelectorAll("[data-records-session]").length > 0`, { timeout: 10_000 });
     await drawn(win, 2, "opening the folder's row");
     const shown = await win.evaluate(`document.querySelectorAll("[data-records-workspaces] [data-records-lit]").length`) as number;
     await win.keyboard.press("Escape");

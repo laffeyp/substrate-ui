@@ -13,7 +13,8 @@ import type { Page } from "playwright";
 import { LANGUAGE_LSM_MIN_WORDS, LANGUAGE_RELATION_LANES } from "../../web/vm/language_measures.gen";
 import { LANE_W, niceCeil } from "../../web/reveal/language_lens";
 import type { LanguageView } from "../../web/vm/types";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 const HALF = (LANE_W - 14) / 2 - 1;
@@ -24,7 +25,7 @@ async function turn(win: Page, text: string): Promise<void> {
   await bar.click();
   await bar.fill(text);
   await win.keyboard.press("Enter");
-  await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, undefined, { timeout: 20_000 });
+  await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, { timeout: 20_000 });
 }
 
 const visible = (attr: string) => `Array.from(document.querySelectorAll('[${attr}]')).filter((e) => e.offsetParent !== null || e.getClientRects().length)`;
@@ -45,8 +46,8 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+m");
     await win.getByText("language", { exact: true }).first().click();
     await win.locator('[data-lang-stream="turns"]').first().click();
-    await win.waitForFunction(`${visible("data-lang-row")}.length === 3 && ${visible('data-lang-view="side by side"')}.length === 1`, undefined, { timeout: 15_000 });
-    const view = await win.evaluate(`fetch("/api/session/${sid}/language").then((r) => r.json())`) as LanguageView;
+    await waitForExpression(win, `${visible("data-lang-row")}.length === 3 && ${visible('data-lang-view="side by side"')}.length === 1`, { timeout: 15_000 });
+    const view = await daemonOf(win).json<LanguageView>(`/api/session/${sid}/language`);
     const user = view.lanes.user.words.points, model = view.lanes.model.words.points;
     const top = niceCeil(Math.max(...user.map((p) => p.value), ...model.map((p) => p.value)));
     const w = (v: number) => (v === 0 ? 0 : Math.max(1, Math.round(Math.min(1, v / top) * HALF)));

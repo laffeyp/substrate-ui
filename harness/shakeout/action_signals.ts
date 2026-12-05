@@ -26,7 +26,7 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, type WindowRecord } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, type WindowRecord, waitForExpression } from "./lib/electron";
 
 const REPO = join(__dirname, "..", "..");
 const failures: string[] = [];
@@ -144,7 +144,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+m");
     await settled(win);
     await slash(win, "/language");
-    await win.waitForFunction(`document.querySelectorAll("[data-lang-row]").length > 0`, undefined, { timeout: 10_000 });
+    await waitForExpression(win, `document.querySelectorAll("[data-lang-row]").length > 0`, { timeout: 10_000 });
     await step((all) => {
       const lang = all.filter(([n]) => /^(LANGUAGE_|SEQ_SELECTED)/.test(n));
       const streams = lang.filter(([n]) => n === "LANGUAGE_STREAM_SET").map(([, p]) => p.stream);

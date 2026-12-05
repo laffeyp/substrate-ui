@@ -13,6 +13,7 @@
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 import { scratchDir } from "./lib/scratch";
 
 type Row = { role: string; text: string };
@@ -31,7 +32,7 @@ async function main(): Promise<void> {
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic", { folder });
     const script = [["delegate", [{ task: TASK }]]];
-    const sid = await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)}, driver_params: { script: ${JSON.stringify(script)} } }) }).then(async (r) => { if (!r.ok) throw new Error("open " + r.status + " " + await r.text()); return (await r.json()).session_id; })`) as string;
+    const sid = (await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder, driver_params: { script } })).session_id as string;
     await win.evaluate(async (id) => { await (window as unknown as { __vm: { get(n: number): { attachExisting(i: string): Promise<void> } } }).__vm.get(1).attachExisting(id); }, sid);
     const snap = (id: number) => win.evaluate((n) => (window as unknown as { __vm: Vm }).__vm.get(n)?.snapshot() ?? null, id);
     const input1 = win.locator('[data-input-bar]').first();
@@ -42,7 +43,7 @@ async function main(): Promise<void> {
     // 2. The child's pane.
     let child = "";
     for (const deadline = Date.now() + 30_000; !child && Date.now() < deadline; ) {
-      const kids = await win.evaluate(async (parent) => (await (await fetch(`/api/session/${parent}/children`)).json()).children as { session_id: string }[], sid);
+      const kids = (await daemonOf(win).get(`/api/session/${sid}/children`)).children as { session_id: string }[];
       if (kids.length === 1) child = kids[0].session_id;
       else await win.waitForTimeout(200);
     }
@@ -81,10 +82,7 @@ async function main(): Promise<void> {
       return at >= 0 && t.slice(at + 1).some((row) => row.text.startsWith("· returned"));
     }, child, { timeout: 30_000 })
       .catch(async () => { throw new Error(`the typed line did not reach the child: ${JSON.stringify((await snap(childPane))?.transcript.map((r) => r.text))}`); });
-    const record = await win.evaluate(async (c) => {
-      const m = await (await fetch(`/api/session/${c}`)).json();
-      return m;
-    }, child);
+    const record = await daemonOf(win).get(`/api/session/${child}`);
     // 5. The trace.
     await app.close();
     const mine = windowRecords(launch).filter((r) => r.pane_id === childPane && r.payload.pane_id === childPane);

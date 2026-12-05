@@ -11,7 +11,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 async function main(): Promise<void> {
   const folder = join(__dirname, ".scratch", "gone-workspace-" + process.pid);
@@ -22,12 +23,12 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    const sid = await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "claude", workspace: ${JSON.stringify(folder)} }) }).then(async (r) => { if (!r.ok) throw new Error("open " + r.status + " " + await r.text()); return (await r.json()).session_id; })`) as string;
+    const sid = (await daemonOf(win).post("/api/session", { driver: "claude", workspace: folder })).session_id as string;
     await win.evaluate(`window.__vm.get(1).attachExisting(${JSON.stringify(sid)})`);
-    await win.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
     rmSync(folder, { recursive: true, force: true });
     await win.evaluate(`window.__vm.get(1).sendTurn("hello")`);
-    await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.some((r) => /model_error/.test(r.text || ""))`, undefined, { timeout: 30_000 })
+    await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.some((r) => /model_error/.test(r.text || ""))`, { timeout: 30_000 })
       .catch(async () => { throw new Error(`no model_error row: ${await win.evaluate(`JSON.stringify(window.__vm.get(1).snapshot().transcript.slice(-3))`)}`); });
     const row = await win.evaluate(`window.__vm.get(1).snapshot().transcript.find((r) => /model_error/.test(r.text || "")).text`) as string;
     if (!row.includes(folder) || !row.includes("working folder does not exist")) throw new Error(`the error row reads ${JSON.stringify(row)}`);

@@ -11,7 +11,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const blur = (win: Page) => win.evaluate(`document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
@@ -44,16 +45,16 @@ async function main(): Promise<void> {
     await press(win, "Escape");
     await visible(win, "textarea[data-input-bar]").fill("/language");
     await press(win, "Enter");
-    await win.waitForFunction(`window.__vmSignals.some((s) => s.name === "VIEW_CHANGED" && s.payload.cause === "language")`, undefined, { timeout: 10_000 });
-    await win.waitForFunction(`document.querySelectorAll("[data-lang-row]").length > 0`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `window.__vmSignals.some((s) => s.name === "VIEW_CHANGED" && s.payload.cause === "language")`, { timeout: 10_000 });
+    await waitForExpression(win, `document.querySelectorAll("[data-lang-row]").length > 0`, { timeout: 10_000 })
       .catch(() => { throw new Error("the language lens drew no turn rows"); });
     await blur(win);
     await press(win, "ArrowUp");
     await press(win, "Meta+m");
-    await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)}, name: "key-fixture" }) }).then((r) => { if (!r.ok) throw new Error("open " + r.status); })`);
+    await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder, name: "key-fixture" });
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
     await win.locator("[data-top-bar] span", { hasText: /^records$/ }).first().click();
-    await win.waitForFunction(`Array.from(document.querySelectorAll("[data-records-workspaces] span")).some((e) => (e.textContent || "").endsWith(${JSON.stringify(leaf)}))`, undefined, { timeout: 10_000 });
+    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-records-workspaces] span")).some((e) => (e.textContent || "").endsWith(${JSON.stringify(leaf)}))`, { timeout: 10_000 });
     await blur(win);
     await press(win, "ArrowDown");
 

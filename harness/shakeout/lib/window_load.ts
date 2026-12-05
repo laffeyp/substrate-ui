@@ -37,6 +37,7 @@ import { join } from "node:path";
 import type { ElectronApplication, Page, Request } from "playwright";
 import { PaneDrawnConnection } from "../../../web/vm/signals.gen";
 import { POOL_STATS_DIR_ENV } from "../../../electron/window_host/requests";
+import { daemonAt, daemonOf } from "./daemon_api";
 import { backendPids } from "./procs";
 import { bigWorkspace } from "./multipane";
 import { scratchDir } from "./scratch";
@@ -459,22 +460,13 @@ async function openTabNamed(win: Page, rel: string, shows: string): Promise<void
   await until(`${rel} active with its text`, READ_BOUND, async () => { const code = await codeText(win); return { tab: await activeTab(win), shown: code.includes(shows), code: code.slice(0, 60) }; }, (read) => read.tab === rel && read.shown);
 }
 
-interface Answer { status?: number; error?: string }
-
-/** A request the page fires itself, as the lines and bytes views do; the answer is read by polling, so a
- *  request held in the queue is a miss at the bound and stays in the pending list. */
-async function pageRequest(win: Page, key: string, url: string): Promise<void> {
-  await win.evaluate(`(function () {
-    window.__budget = window.__budget || {};
-    window.__budget[${JSON.stringify(key)}] = null;
-    fetch(${JSON.stringify(url)}).then(
-      function (r) { window.__budget[${JSON.stringify(key)}] = { status: r.status }; },
-      function (e) { window.__budget[${JSON.stringify(key)}] = { error: String(e) }; });
-    return null;
-  })()`);
+/** A slice read the gate makes for itself, as the lines and bytes views do for the person: from the gate's process, under the
+ *  step's bound (sprint 706: the page opens no connection, so the read cannot start in the window). A read the daemon holds past
+ *  the bound is a miss at the bound. */
+async function sliceRead(win: Page, url: string): Promise<void> {
   const path = url.split("?")[0];
-  const got = await until(`${path} answered`, READ_BOUND, () => win.evaluate<Answer | null>(`window.__budget[${JSON.stringify(key)}]`), (answer) => answer !== null);
-  if (got?.status !== 200) throw new Error(`${path} answered ${JSON.stringify(got)}`);
+  const got = await daemonOf(win).call("GET", url, undefined, READ_BOUND);
+  if (got.status !== 200) throw new Error(`${path} answered ${JSON.stringify({ status: got.status })}`);
 }
 
 // ── what a person does in one pane's editor ───────────────────────────────────────────────────────
@@ -518,8 +510,8 @@ async function exerciseFiles(ctx: Ctx, ws: Workspace): Promise<void> {
 
 async function exerciseSliceReads(ctx: Ctx, ws: Workspace): Promise<void> {
   const base = `/api/session/${encodeURIComponent(ws.session)}`;
-  await ctx.steps.step(at(ws, "lines read of big.txt"), READ_BOUND, () => pageRequest(ctx.win, `${ws.label}-lines`, `${base}/lines?path=big.txt&from=${BIG_TEXT_LINES - 1000}&count=1000`));
-  await ctx.steps.step(at(ws, "bytes read of big.bin"), READ_BOUND, () => pageRequest(ctx.win, `${ws.label}-bytes`, `${base}/bytes?path=big.bin&offset=${BIG_BIN_BYTES - 262_144}&length=262144`));
+  await ctx.steps.step(at(ws, "lines read of big.txt"), READ_BOUND, () => sliceRead(ctx.win, `${base}/lines?path=big.txt&from=${BIG_TEXT_LINES - 1000}&count=1000`));
+  await ctx.steps.step(at(ws, "bytes read of big.bin"), READ_BOUND, () => sliceRead(ctx.win, `${base}/bytes?path=big.bin&offset=${BIG_BIN_BYTES - 262_144}&length=262144`));
 }
 
 async function exerciseWatch(ctx: Ctx, ws: Workspace): Promise<void> {
@@ -807,20 +799,9 @@ export interface Session {
   get(path: string): Promise<Record<string, unknown>>;
 }
 
+/** The daemon at `origin` for a gate's own reads and writes: `lib/daemon_api.ts` (sprint 706), under the name sprint 704 gave it. */
 export function sessionApi(origin: string): Session {
-  return {
-    origin,
-    async post(path, body) {
-      const response = await fetch(origin + path, { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (!response.ok) throw new Error(`POST ${path}: HTTP ${response.status} ${await response.text()}`);
-      return await response.json() as Record<string, unknown>;
-    },
-    async get(path) {
-      const response = await fetch(origin + path, { headers: { Origin: origin } });
-      if (!response.ok) throw new Error(`GET ${path}: HTTP ${response.status} ${await response.text()}`);
-      return await response.json() as Record<string, unknown>;
-    },
-  };
+  return daemonAt(origin);
 }
 
 export async function createSession(api: Session, name: string, workspace: string, streaming: boolean): Promise<string> {

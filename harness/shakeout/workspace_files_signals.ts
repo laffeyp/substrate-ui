@@ -13,14 +13,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 type Rec = { name: string; payload: Record<string, unknown> };
 
 async function call(win: Page, method: string, url: string, body?: unknown): Promise<{ status: number; data: any }> {
-  return win.evaluate(async ([m, u, b]) => {
-    const r = await fetch(u as string, { method: m as string, headers: { "Content-Type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) });
-    return { status: r.status, data: await r.json().catch(() => null) };
-  }, [method, url, body] as const);
+  const got = await daemonOf(win).call(method, url, body);
+  return { status: got.status, data: got.data };
 }
 
 async function main(): Promise<void> {
@@ -50,10 +49,7 @@ async function main(): Promise<void> {
     const stale = await call(win, "PUT", `${s}/file?path=${encodeURIComponent(name)}`, { text: "lost", base_sha256: read.data.sha256 });
     if (stale.status !== 409) throw new Error(`a stale write answered ${stale.status}, expected 409`);
     // The watch: open, see its ready event, close; the server notices the hang-up on its next poll.
-    await win.evaluate((url) => new Promise<void>((resolve) => {
-      const es = new EventSource(url);
-      es.addEventListener("ready", () => { es.close(); resolve(); });
-    }), `${s}/files/watch`);
+    await daemonOf(win).waitForEvent(`${s}/files/watch`, "ready");
     const record = await call(win, "GET", s);
     // The server sees the close at its next watch poll (WATCH_POLL_S 0.5 s): wait for its record.
     const traces = join(launch.state, "electron", "logs", "traces");

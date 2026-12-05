@@ -10,7 +10,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 // Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const ROW = (leaf: string) => `(() => {
@@ -29,10 +30,10 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await win.evaluate(`fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ driver: "deterministic", workspace: ${JSON.stringify(folder)} }) }).then((r) => { if (!r.ok) throw new Error("open " + r.status); })`);
+    await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder });
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
     await win.locator("[data-top-bar] span", { hasText: /^records$/ }).first().click();
-    await win.waitForFunction(`!!(${ROW(leaf)})`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `!!(${ROW(leaf)})`, { timeout: 10_000 })
       .catch(() => { throw new Error("the git folder is not on the records page"); });
     const cells = await win.evaluate(ROW(leaf)) as string[];
     // Cells are [chevron, path, label, count]. The path cell is left out of the text searched: a checkout

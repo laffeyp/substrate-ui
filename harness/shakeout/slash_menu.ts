@@ -9,7 +9,8 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { daemonOf, pollUntil } from "./lib/daemon_api";
 
 const ROWS = `Array.from(document.querySelectorAll('[data-pane="1"] [data-slash-row]')).filter((e) => e.offsetParent !== null).map((e) => ({ cmd: e.getAttribute("data-slash-row"), current: e.getAttribute("data-current") === "1", text: (e.textContent || "").replace(/\\s+/g, " ").trim() }))`;
 type Row = { cmd: string; current: boolean; text: string };
@@ -34,7 +35,7 @@ async function main(): Promise<void> {
     await bar.click();
     await bar.fill("hello");
     await win.keyboard.press("Enter");
-    await win.waitForFunction(`window.__vm.get(1).snapshot().transcript.some((r) => r.role === "model")`, undefined, { timeout: 20_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.some((r) => r.role === "model")`, { timeout: 20_000 });
 
     const catalog = await win.evaluate(`window.__vm.get(1).slashCatalog().map((c) => "/" + c.name)`) as string[];
     if (catalog.length < 13) throw new Error(`slashCatalog() names ${catalog.length} commands: ${catalog.join(" ")}`);
@@ -53,12 +54,13 @@ async function main(): Promise<void> {
     if (JSON.stringify(tones.map((r) => r.cmd)) !== JSON.stringify(["/tone blunt", "/tone neutral", "/tone formal", "/tone dry"])) throw new Error(`"/tone " lists ${JSON.stringify(tones)}`);
     if (!tones.find((r) => r.cmd === "/tone neutral")?.current) throw new Error(`neutral is not marked current: ${JSON.stringify(tones)}`);
     await win.locator('[data-pane="1"] [data-slash-row="/tone formal"]').first().click();
-    await win.waitForFunction(`fetch("/api/session/" + window.__vm.get(1).snapshot().sessionId).then((r) => r.json()).then((m) => m.tone === "formal")`, undefined, { timeout: 5_000 })
+    const sid = await win.evaluate<string>(`window.__vm.get(1).snapshot().sessionId`);
+    await pollUntil("the manifest's tone", 5_000, async () => (await daemonOf(win).get(`/api/session/${sid}`)).tone, (tone) => tone === "formal")
       .catch(() => { throw new Error("picking /tone formal did not set the tone"); });
 
     await fill(win, "/help");
     await win.keyboard.press("Enter");
-    await win.waitForFunction(`document.querySelectorAll('[data-pane="1"] [data-help-row]').length > 0`, undefined, { timeout: 5_000 })
+    await waitForExpression(win, `document.querySelectorAll('[data-pane="1"] [data-help-row]').length > 0`, { timeout: 5_000 })
       .catch(() => { throw new Error("/help wrote no rows"); });
     const help = await win.evaluate(`Array.from(document.querySelectorAll('[data-pane="1"] [data-help-row]')).map((e) => (e.textContent || "").replace(/\\s+/g, " ").trim())`) as string[];
     for (const name of ["/guidance", "/length", "/tone", "/dellm", "/model"]) {

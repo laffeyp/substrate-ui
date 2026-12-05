@@ -12,7 +12,7 @@
 // leaves pane 2 the whole grid and no gutter.
 
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { dragCols } from "../../web/app/derive/panes";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -38,7 +38,7 @@ function expectBox(all: Record<string, Box>, id: string, want: Box, what: string
 }
 
 async function waitPanes(win: Page, n: number): Promise<void> {
-  await win.waitForFunction(`${PANES}.length === ${n}`, undefined, { timeout: 5_000 })
+  await waitForExpression(win, `${PANES}.length === ${n}`, { timeout: 5_000 })
     .catch(async () => { throw new Error(`expected ${n} panes; ${await win.evaluate(`${PANES}.length`)} shown`); });
   await settled(win);
 }

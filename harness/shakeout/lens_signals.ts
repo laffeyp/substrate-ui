@@ -8,7 +8,7 @@
 // pane 1's session.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 
@@ -27,7 +27,7 @@ async function main(): Promise<void> {
 
     await visible(win, "textarea[data-input-bar]").fill("/language");
     await win.keyboard.press("Enter");
-    await win.waitForFunction(`document.querySelectorAll("[data-lang-row]").length > 0`, undefined, { timeout: 10_000 })
+    await waitForExpression(win, `document.querySelectorAll("[data-lang-row]").length > 0`, { timeout: 10_000 })
       .catch(() => { throw new Error("/language drew no language lens rows"); });
     await win.evaluate(`document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
     await win.keyboard.press("Enter");

@@ -20,7 +20,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
 import { readPixels } from "./lib/editor_pixels";
 import { bigWorkspace } from "./lib/multipane";
 import { scratchDir } from "./lib/scratch";
@@ -79,7 +79,7 @@ async function main(): Promise<void> {
     const made = await (await post("/api/session", { driver: "deterministic", workspace: plain, make_repository: false })).json() as { session_id: string };
     await post(`/api/session/${made.session_id}/turn`, { text: "hello" });
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(made.session_id)}); })()`);
-    await win.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(made.session_id)}`, undefined, { timeout: 15_000 });
+    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(made.session_id)}`, { timeout: 15_000 });
     await win.keyboard.press("Meta+Shift+E");
     await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });
     for (const d of ["notes", "projects", "projects/beta", ...dirs]) await openDir(win, d);

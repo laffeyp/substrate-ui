@@ -25,6 +25,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { daemonOf } from "./lib/daemon_api";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -177,7 +178,7 @@ async function main(): Promise<void> {
     const label = await until(win, "menu.ts in the activity tab", () => win.evaluate(`(function () { var e = document.querySelector('[data-activity-last="src/menu.ts"]'); return e ? e.getAttribute("title") : null; })()`) as Promise<string | null>, (t) => !!t);
     if (!label!.startsWith("saved with the message")) throw new Error(`menu.ts's activity label: ${label}`);
 
-    const record = await win.evaluate(async (s) => (await (await fetch(`/api/session/${encodeURIComponent(s)}`)).json()).record as string, sid);
+    const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
     const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
     const asked = envs.find((e) => e.kind === "UserMessage" && e.payload.text === ASK);

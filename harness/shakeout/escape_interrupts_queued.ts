@@ -14,13 +14,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
 
 const SLEEP_S = 8;
 
 async function attach(win: Page, sid: string): Promise<void> {
   await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
-  await win.waitForFunction(`window.__vm.get(1) && window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, undefined, { timeout: 15_000 });
+  await waitForExpression(win, `window.__vm.get(1) && window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
 }
 
 const parked = (win: Page) => win.evaluate("window.__vm.get(1).snapshot().parkReason") as Promise<string | null>;
@@ -53,20 +53,20 @@ async function main(): Promise<void> {
 
     // Turn 1, from outside the window; it parks.
     await post(`/api/session/${sid}/turn`, { text: "first" });
-    await win.waitForFunction("window.__vm.get(1).snapshot().parkReason", undefined, { timeout: 30_000 });
+    await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 30_000 });
     seen.push(`turn 1 parked (${String(await parked(win))})`);
 
     // Turn 2, from outside the window; the window learns of it from the record.
     const t2 = post(`/api/session/${sid}/turn`, { text: "second" });
     const started = Date.now();
-    await win.waitForFunction("window.__vm.get(1).snapshot().transcript.filter(function (r) { return r.text === 'second'; }).length > 0", undefined, { timeout: 15_000 });
+    await waitForExpression(win, "window.__vm.get(1).snapshot().transcript.filter(function (r) { return r.text === 'second'; }).length > 0", { timeout: 15_000 });
     await settled(win);
     const p2 = await parked(win);
     seen.push(`turn 2's message on the record; the window's parkReason ${JSON.stringify(p2)}`);
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().click();
     const keyAt = Date.now();
     await win.keyboard.press("Escape");
-    const interrupted = await win.waitForFunction("window.__vm.get(1).snapshot().parkReason === 'interrupted'", undefined, { timeout: (SLEEP_S + 5) * 1000 }).then(() => true, () => false);
+    const interrupted = await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason === 'interrupted'", { timeout: (SLEEP_S + 5) * 1000 }).then(() => true, () => false);
     const tookMs = Date.now() - keyAt;
     await t2.catch(() => undefined);
     const sleptMs = Date.now() - started;

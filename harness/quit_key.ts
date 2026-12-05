@@ -16,7 +16,7 @@ import { _electron as electron } from "playwright";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { launchArgs, waitForApp } from "./shakeout/lib/electron";
+import { launchArgs, waitForApp, waitForExpression } from "./shakeout/lib/electron";
 
 const MODE = process.env.QUIT_MODE || "idle";
 const LINES = Number(process.env.QUIT_LINES || 20_000);
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
       const script = [["bash", [`for i in $(seq 1 ${LINES}); do printf 'line %06d %s\\n' $i 'the quick brown fox jumps over the lazy dog while the build prints its long log of every step it took'; done`]]];
       const { session_id: sid } = await post("/api/session", { driver: "deterministic", workspace: ws, make_repository: false, driver_params: { script } }) as { session_id: string };
       await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
-      await win.waitForFunction(`window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, undefined, { timeout: 15_000 });
+      await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
       const t0 = Date.now();
       await post(`/api/session/${sid}/turn`, { text: "print the long log" });
       out({ turn_returned_s: Math.round((Date.now() - t0) / 100) / 10 });

@@ -24,10 +24,11 @@ export interface Launch {
  * is discovered, so the bar offers its one fallback row, `deterministic`, on every machine and every
  * launch. A gate that needs this machine's real models passes `{ roster: "live" }`.
  * SHAKEOUT_APP=<Substrate.app> runs the packaged bundle. */
-/** `csp`: the page's Content-Security-Policy (web/reveal.html, sprint 332) forbids evaluating strings
- *  as script, which is how Playwright runs a gate's string predicates (`waitForFunction("...")`), so
- *  gates run with Playwright's bypass by default. `harness/shakeout/csp_holds.ts` asks for "enforce"
- *  and checks the policy itself. */
+/** `csp`: the page's Content-Security-Policy (web/reveal.html: `connect-src 'none'` since sprint 693) is enforced by default (sprint 706),
+ *  so every gate runs the window under the policy the app ships: a request the page makes that the policy refuses fails the gate.
+ *  A gate's own reads of the daemon go from its process (`lib/daemon_api.ts`). `csp: "bypass"` (Playwright's `bypassCSP`) is an
+ *  explicit opt-in for a gate that must run a page without the policy; no gate in `gates:electron` asks for it
+ *  (`harness/shakeout/health_nav_characterization.ts` asks only for its planted-fault run, `PLANT=csp`). */
 /** `plantsBreaks`: the launch plants rule breaks on purpose (harness/shakeout/invariant_signals.ts).
  *  Every other launch fails its gate at cleanup when main.jsonl holds an INVARIANT_BROKEN: the app broke
  *  a rule of its own vocabulary while the gate drove it (plan 2026-11-05-sdd-signals item 7, sprint 380). */
@@ -42,7 +43,7 @@ export function launchArgs(opts: { roster?: "offline" | "live"; csp?: "bypass" |
     env.SUBSTRATE_CLI_ADAPTERS = "";
   }
   const app = process.env.SHAKEOUT_APP || "";
-  const bypassCSP = (opts.csp ?? "bypass") === "bypass";
+  const bypassCSP = opts.csp === "bypass";
   return {
     options: app
       ? { executablePath: join(app, "Contents", "MacOS", "Substrate"), args: ["--user-data-dir=" + dir], env, bypassCSP }
@@ -109,6 +110,21 @@ export function windowRecords(launch: Launch, windowId = 1): WindowRecord[] {
   return readFileSync(join(traces, boot, `window-${windowId}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as WindowRecord);
 }
 
+
+/** Waits until `expression`, a string of script, is truthy in the window. The gate's process evaluates it every `polling` ms (20 by default).
+ *  Playwright's string form of `waitForFunction` runs the string with `eval` inside the page on each poll, which the shipped policy
+ *  (`script-src 'self'`, no `unsafe-eval`, web/reveal.html) refuses; `evaluate` of the same string is run by the browser's own
+ *  protocol and is not. A predicate that throws rejects, as Playwright's does. `timeout` 0 waits without end, as Playwright's does. */
+export async function waitForExpression(win: Page, expression: string, opts: { timeout?: number; polling?: number } = {}): Promise<unknown> {
+  const timeout = opts.timeout ?? 30_000;
+  const deadline = timeout === 0 ? Infinity : Date.now() + timeout;
+  for (;;) {
+    const value = await win.evaluate<unknown>(expression);
+    if (value) return value;
+    if (Date.now() >= deadline) throw new Error(`waitForExpression: timeout ${timeout} ms exceeded: ${expression.slice(0, 200)}`);
+    await new Promise<void>((resolve) => setTimeout(resolve, opts.polling ?? 20));
+  }
+}
 
 /** Wait until the shell's view-model is up. */
 export async function waitForApp(win: Page, timeout = 30_000): Promise<void> {

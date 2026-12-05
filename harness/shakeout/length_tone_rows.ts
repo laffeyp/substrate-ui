@@ -11,6 +11,8 @@
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { launchArgs, waitForApp } from "./lib/electron";
+import { EnvelopeKind } from "../../web/vm/envelope_kinds.gen";
+import { daemonOf } from "./lib/daemon_api";
 
 type Vm = { get(id: number): { snapshot(): { sessionId: string | null; transcript: { role: string }[] } } | null };
 
@@ -35,14 +37,13 @@ async function sendAndRead(win: Page, paneId: number): Promise<{ manifest: Recor
   await bar.fill("hello");
   await win.keyboard.press("Enter");
   await win.waitForFunction((id) => ((window as unknown as { __vm: Vm }).__vm.get(id)!.snapshot().transcript.some((r) => r.role === "model")), paneId, { timeout: 20_000 });
-  return win.evaluate(async (id) => {
-    const sid = (window as unknown as { __vm: Vm }).__vm.get(id)!.snapshot().sessionId!;
-    const manifest = await (await fetch(`/api/session/${sid}`)).json();
-    const events = await (await fetch(`/api/records/${sid}/events`)).json() as { kind: string; payload: Record<string, unknown> }[];
-    const started = (events.find((e) => e.kind === "SessionStarted") || { payload: {} }).payload;
-    const controls = events.filter((e) => e.kind === "PromptFragment" && e.payload.source === "control").map((e) => ({ text: String(e.payload.text), provenance: e.payload.provenance as Record<string, string> }));
-    return { manifest, started, controls };
-  }, paneId);
+  const sid = await win.evaluate((id) => (window as unknown as { __vm: Vm }).__vm.get(id)!.snapshot().sessionId!, paneId);
+  const api = daemonOf(win);
+  const manifest = await api.get(`/api/session/${sid}`);
+  const events = await api.json<{ kind: string; payload: Record<string, unknown> }[]>(`/api/records/${sid}/events`);
+  const started = (events.find((e) => e.kind === EnvelopeKind.SessionStarted) || { payload: {} }).payload;
+  const controls = events.filter((e) => e.kind === EnvelopeKind.PromptFragment && e.payload.source === "control").map((e) => ({ text: String(e.payload.text), provenance: e.payload.provenance as Record<string, string> }));
+  return { manifest, started, controls };
 }
 
 async function main(): Promise<void> {
