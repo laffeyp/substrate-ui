@@ -1,0 +1,55 @@
+{
+  "bundle": "standard",
+  "composite_of": null,
+  "created_at": 1796460518.331936,
+  "driver": "deterministic",
+  "driver_params": {
+    "script": [
+      [
+        "read_file",
+        [
+          "sample.py"
+        ]
+      ],
+      [
+        "write_file",
+        [
+          "output.txt",
+          "golden master wrote this file\n"
+        ]
+      ],
+      [
+        "bash",
+        [
+          "cat data.json"
+        ]
+      ],
+      [
+        "bash",
+        [
+          "seq 1 60 | awk '{ printf \"line %03d: \", $1; for (i=0;i<6;i++) printf \"abcdefghij\"; print \"\"; if ($1 % 6 == 0) { fflush(); system(\"sleep 0.12\") } }'"
+        ]
+      ],
+      [
+        "bash",
+        [
+          "echo done"
+        ]
+      ]
+    ]
+  },
+  "handoff": null,
+  "language": true,
+  "length": null,
+  "name": "golden-master-scripted",
+  "per_turn": "",
+  "record_root": "$HOME/sessions/s_73f251197c084673955676dd/record",
+  "role": "default",
+  "seed": "",
+  "session_id": "s_73f251197c084673955676dd",
+  "status": "ended",
+  "tone": null,
+  "tools": null,
+  "workspace": "$HOME/gate-ws",
+  "workspace_shape": "flat"
+}
