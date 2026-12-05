@@ -23,11 +23,12 @@
 // sender (`page`, `pane N`, `window`), method, path, send time, first answer and settle time.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import * as net from "node:net";
 import { join } from "node:path";
 import type { ElectronApplication, Page, Request } from "playwright";
 import { PaneDrawnConnection } from "../../../web/vm/signals.gen";
+import { POOL_STATS_DIR_ENV } from "../../../electron/window_host/requests";
 import { backendPids } from "./procs";
 import { bigWorkspace } from "./multipane";
 import { scratchDir } from "./scratch";
@@ -871,7 +872,9 @@ export interface HangPlant {
 
 export function plantHang(launch: Launch): HangPlant | null {
   const spec = process.env.LOAD_PLANT_HANG;
-  if (!spec) return null;
+  // Sprint 675: with SUBSTRATE_POOL_STATS_DIR set the hosts write their pool measurements there and every gate that calls this
+  // gets the daemon relay, which counts the sockets and the requests open at the daemon and writes them there on `stop`.
+  if (!spec) return process.env[POOL_STATS_DIR_ENV] ? watchDaemon(launch) : null;
   const route = spec === "1" ? "GET /api/session" : spec;
   const requestLine = `${route} HTTP/1.`;
   const sock = join(launch.state, "daemon.sock");
@@ -942,6 +945,9 @@ export interface DaemonWatch extends HangPlant {
   readonly requests: RelayRequest[];
   /** The requests with no complete answer and no cut. */
   open(): RelayRequest[];
+  /** What the daemon's socket held, over the whole run (sprint 675): connections established at once (a keep-alive connection counts
+   *  while it idles, a stream while it is open), requests open at once (a stream counts for as long as it is open), and the totals. */
+  peaks(): { connections: number; requests: number; connectionsTotal: number; requestsTotal: number };
 }
 
 /** What is read so far of one answer: its head (until the blank line) and the body bytes still to come, null when the head names no length. */
@@ -978,10 +984,20 @@ export function watchDaemon(launch: Launch): DaemonWatch {
   let relay: net.Server | null = null;
   let failed = "";
   let connections = 0;
+  let connectionsOpen = 0;
+  let peakConnections = 0;
+  let requestsOpen = 0;
+  let peakRequests = 0;
+  const live = new WeakSet<RelayRequest>();
+  const began = (request: RelayRequest) => { live.add(request); requestsOpen++; peakRequests = Math.max(peakRequests, requestsOpen); };
+  const ended = (request: RelayRequest | undefined) => { if (request && live.delete(request)) requestsOpen--; };
   const serve = (client: net.Socket) => {
     const number = ++connections;
+    connectionsOpen++;
+    peakConnections = Math.max(peakConnections, connectionsOpen);
     const up = net.connect(real);
     sockets.add(client); sockets.add(up);
+    let counted = true;
     const mine: RelayRequest[] = [];
     let reading: AnswerState | null = null;
     let holding = false;
@@ -990,7 +1006,7 @@ export function watchDaemon(launch: Launch): DaemonWatch {
       const head = REQUEST_HEAD.exec(chunk.toString("latin1", 0, 400));
       if (head) {
         const request: RelayRequest = { connection: number, method: head[1], path: head[2], seenAt: Date.now(), answeredAt: null, status: null, complete: false, cutAt: null, held: false };
-        mine.push(request); requests.push(request);
+        mine.push(request); requests.push(request); began(request);
         reading = { head: "", bodyLeft: null, headDone: false };
         if (holdRoute !== null && `${head[1]} ${head[2].split("?")[0]} HTTP/1.` === `${holdRoute} HTTP/1.`) { request.held = true; holding = true; }
       }
@@ -1000,7 +1016,7 @@ export function watchDaemon(launch: Launch): DaemonWatch {
     up.on("data", (chunk) => {
       client.write(chunk);
       const request = current();
-      if (request && reading && !request.complete) readAnswer(request, reading, chunk);
+      if (request && reading && !request.complete) { readAnswer(request, reading, chunk); if (request.complete) ended(request); }
     });
     const clientGone = () => {
       const request = current();
@@ -1012,7 +1028,11 @@ export function watchDaemon(launch: Launch): DaemonWatch {
       if (request && request.cutAt === null) request.complete = true;
       end();
     };
-    const end = () => { client.destroy(); up.destroy(); sockets.delete(client); sockets.delete(up); };
+    const end = () => {
+      ended(current());
+      if (counted) { counted = false; connectionsOpen--; }
+      client.destroy(); up.destroy(); sockets.delete(client); sockets.delete(up);
+    };
     client.on("close", clientGone); up.on("close", daemonGone);
     client.on("error", () => undefined); up.on("error", () => undefined);
   };
@@ -1026,11 +1046,15 @@ export function watchDaemon(launch: Launch): DaemonWatch {
     } catch (err) { failed = `the relay could not take ${sock}: ${(err as Error).message}`; }
   }, 2);
   const isOpen = (request: RelayRequest) => !request.complete && request.cutAt === null;
+  const peaks = () => ({ connections: peakConnections, requests: peakRequests, connectionsTotal: connections, requestsTotal: requests.length });
   return {
     requests,
     open: () => requests.filter(isOpen),
-    describe: () => failed || `daemon relay at ${sock}: ${requests.length} request(s) over ${connections} connection(s), ${requests.filter(isOpen).length} open${holdRoute ? `; planted hang: ${holdRoute} held (${requests.filter((request) => request.held).length} request(s))` : ""}`,
+    peaks,
+    describe: () => failed || `daemon relay at ${sock}: ${requests.length} request(s) over ${connections} connection(s), peak ${peakConnections} connections and ${peakRequests} requests open at once, ${requests.filter(isOpen).length} open now${holdRoute ? `; planted hang: ${holdRoute} held (${requests.filter((request) => request.held).length} request(s))` : ""}`,
     stop: () => {
+      const dir = process.env[POOL_STATS_DIR_ENV];
+      if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, "daemon.json"), JSON.stringify(peaks())); }
       clearInterval(timer);
       relay?.close();
       for (const socket of sockets) socket.destroy();

@@ -19,6 +19,11 @@
 //     answer, is sent once more (sprint 684): the daemon (HTTP/1.1, keep-alive) closed that idle connection
 //     as the request was sent on it, Node's documented keep-alive race. The retry takes a fresh connection.
 //
+// Three kinds of connection, each with its own agent, so what one holds never makes another wait (sprint 675, measured in
+// WORKING_AGREEMENT.md): short requests share one keep-alive lane `REQUEST_SOCKET_COUNT` wide with a queue in arrival order; held
+// requests (no deadline: a turn's POST until the turn parks, `/language`) have a lane with no cap, since each is a person's act
+// and its answer takes minutes by design; record and event streams each hold a connection of their own for as long as they are open.
+//
 // A deadline is an AbortController aborted from a timer: Node's `timeout` option only adds an event and
 // aborts nothing (Node 24.22.0 `http`, see WORKING_AGREEMENT.md). A request ends as one of four typed
 // results; a deadline and a cancel are told apart by `error.cause`, which Node sets to the abort's reason.
@@ -26,13 +31,25 @@
 // Nothing here emits a signal. REQUEST_TIMED_OUT and REQUEST_CANCELLED are written by the page (web/vm/electron_client.ts) from what
 // the host tells it (electron/window_host/main.ts, sprint 692): this module only produces the typed results they report.
 
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 
-/** Sockets the short-request agent may hold open at once. Card 675 replaces this with twice the peak
- *  in-flight count it measures per window under the load gates. */
-export const REQUEST_SOCKET_COUNT = 64;
+/** Sockets the short-request lane may hold open at once (sprint 675). The load gates' largest peak of short requests in flight in
+ *  one window host was 13 (`gate:fanout`, turns from the window: three delegate children, two builds, an editor and the polls; with
+ *  six streaming panes and an editor `gate:budget` peaks at 4 to 5, and four windows of six panes at 4 to 5 each). Twice 13 is 26;
+ *  the next power of two is 32. The table, the lane split and the sum at the daemon are in WORKING_AGREEMENT.md, "Node 24.22.0:
+ *  `http` over a Unix socket". Held requests and streams are not counted here: they have their own lane and their own agent. */
+export const REQUEST_SOCKET_COUNT = 16;
+/** A request whose deadline is this long or longer has none: the host's `NO_DEADLINE_MS` (electron/window_host/main.ts,
+ *  `2 ** 31 - 1`, the longest delay `setTimeout` takes; harness/pool_lanes.ts holds the two equal). Such a request is held by
+ *  design (a turn's POST until the turn parks, `/language` over a long record) and runs in the held lane (sprint 675). */
+export const HELD_FROM_DEADLINE_MS = 2 ** 31 - 1;
+/** `SUBSTRATE_POOL_STATS_DIR`: when set, the host writes its pool's measurements to `host-<pid>.json` in that folder, at most
+ *  every `POOL_STATS_WRITE_MS` while they change (sprint 675's measurement; the file is a measuring tool's input, not a signal). */
+export const POOL_STATS_DIR_ENV = "SUBSTRATE_POOL_STATS_DIR";
+export const POOL_STATS_WRITE_MS = 200;
 /** The first retry of a refused connect waits this long; each further one doubles (design paper r5). */
 export const CONNECT_BACKOFF_START_MS = 10;
 /** The longest wait between two connects, so a daemon back after a restart is reached within this. */
@@ -108,6 +125,9 @@ export interface RequestSpec {
   body?: string | Uint8Array;
   /** Covers the wait for a socket, the connect and its retries, the headers and the body. */
   deadlineMs: number;
+  /** Held by design: it answers when something else happens, so it can outlast any short request by minutes. It runs in the held
+   *  lane, which short requests never wait behind. Default: true when `deadlineMs` is `HELD_FROM_DEADLINE_MS` or more. */
+  held?: boolean;
   /** The caller's cancel: aborting it ends the request as `cancelled`, its reason as `why`. */
   signal?: AbortSignal;
 }
@@ -153,8 +173,10 @@ export interface StreamHandle {
 
 export interface DaemonRequestsOptions {
   socketPath?: string;
-  /** Sockets of the short-request agent. Streams do not count against it. */
+  /** Sockets of the short-request lane. Streams and held requests do not count against it. */
   maxSockets?: number;
+  /** A folder to write the pool's measurements to (default: `SUBSTRATE_POOL_STATS_DIR`, none when unset). */
+  statsDir?: string;
   /** Called as each refused connect's retry begins. */
   onRetry?: (info: { path: string; retry: number; delayMs: number }) => void;
 }
@@ -282,27 +304,116 @@ class Operation {
 
 // ── the host's connection ─────────────────────────────────────────────────────────────────────────
 
+/** What one lane of the host's short and held requests did, since the host started. */
+export interface LaneStats {
+  /** Sockets the lane may hold in flight at once; null for none (the held lane has no cap). */
+  sockets: number | null;
+  admitted: number;
+  /** The most requests in flight at once: admitted, not yet ended. */
+  peakInFlight: number;
+  /** The most requests waiting for a slot at once. */
+  peakQueued: number;
+  /** The most sockets the lane's agent held at once, busy and idle, sampled as each request was admitted. */
+  peakSockets: number;
+  /** The wait from the call to admission, over every admitted request; null when the host does not keep samples. */
+  queueWaitMs: { p50: number | null; p99: number | null; max: number };
+}
+
+/** What a host's connection to the daemon did, since the host started (sprint 675's measurement). */
+export interface PoolStats {
+  pid: number;
+  startedAt: number;
+  short: LaneStats;
+  held: LaneStats;
+  streams: { opened: number; open: number; peakOpen: number };
+  /** Connects the daemon refused, each retried (up to `CONNECT_RETRY_BOUND_MS`) or, past it, the request's answer. */
+  refusedConnects: number;
+  /** Retries of refused connects and of resets on reused connections. */
+  retries: number;
+  resetRetries: number;
+}
+
+const percentile = (sorted: number[], at: number): number | null =>
+  sorted.length === 0 ? null : sorted[Math.min(sorted.length - 1, Math.ceil(at * sorted.length) - 1)];
+
+const socketsHeld = (agent: http.Agent): number =>
+  [agent.sockets, agent.freeSockets].reduce((sum, byName) => sum + Object.values(byName).reduce((n, list) => n + (list?.length ?? 0), 0), 0);
+
+/** One class of requests with its own agent, its own cap and its own queue, so what runs in one never waits for another's sockets. */
+class Lane {
+  inFlight = 0;
+  /** Requests waiting for a slot, oldest first. */
+  readonly waiting: Array<() => void> = [];
+  readonly agent: http.Agent;
+  private admitted = 0;
+  private peakInFlight = 0;
+  private peakQueued = 0;
+  private peakSockets = 0;
+  private maxWaitMs = 0;
+  private readonly waits: number[] = [];
+
+  /** `cap`: requests in flight at once, or Infinity. `sample`: keep each wait, for the percentiles. */
+  constructor(readonly cap: number, private readonly sample: boolean) {
+    this.agent = new http.Agent({ keepAlive: true, maxSockets: cap });
+  }
+
+  admit(waitMs: number): void {
+    this.inFlight += 1;
+    this.admitted += 1;
+    this.peakInFlight = Math.max(this.peakInFlight, this.inFlight);
+    this.maxWaitMs = Math.max(this.maxWaitMs, waitMs);
+    if (this.sample) this.waits.push(waitMs);
+  }
+
+  /** Called as a request was queued, and after it was given its socket. */
+  noteQueued(): void { this.peakQueued = Math.max(this.peakQueued, this.waiting.length); }
+  noteSockets(): void { this.peakSockets = Math.max(this.peakSockets, socketsHeld(this.agent)); }
+
+  stats(): LaneStats {
+    const sorted = [...this.waits].sort((a, b) => a - b);
+    return {
+      sockets: Number.isFinite(this.cap) ? this.cap : null,
+      admitted: this.admitted, peakInFlight: this.peakInFlight, peakQueued: this.peakQueued, peakSockets: this.peakSockets,
+      queueWaitMs: { p50: percentile(sorted, 0.5), p99: percentile(sorted, 0.99), max: this.maxWaitMs },
+    };
+  }
+}
+
 export class DaemonRequests {
   /** The daemon's Unix socket this host's requests and streams go to. */
   readonly socketPath: string;
   /** Short requests: keep-alive, `maxSockets` wide, one queue in arrival order. */
-  private readonly requestAgent: http.Agent;
+  private readonly short: Lane;
+  /** Held requests (no deadline: a turn's POST, `/language`): their own agent, with no cap, so a minute-long request in one never
+   *  takes a socket a short request is waiting for, and one held request never waits for another. How many there are follows what
+   *  a person does (a turn or a read per pane and the messages queued behind a turn), not a request rate. */
+  private readonly held: Lane;
   /** Record streams: each holds a connection of its own while open, so none counts against the requests. */
   private readonly streamAgent = new http.Agent({ keepAlive: false });
   private readonly onRetry: DaemonRequestsOptions["onRetry"];
-  private readonly maxInFlight: number;
-  /** Short requests admitted and not yet ended. */
-  private inFlight = 0;
-  /** Short requests waiting for a slot, oldest first. */
-  private readonly waiting: Array<() => void> = [];
   private retriesTotal = 0;
   private resetRetriesTotal = 0;
+  private refusedTotal = 0;
+  private streamsOpened = 0;
+  private streamsOpen = 0;
+  private streamsPeak = 0;
+  private readonly startedAt = Date.now();
+  private readonly statsFile: string | null;
+  private statsDirty = false;
+  private statsTimer: NodeJS.Timeout | null = null;
 
   constructor(options: DaemonRequestsOptions = {}) {
     this.socketPath = options.socketPath ?? daemonSocketPath();
-    this.maxInFlight = options.maxSockets ?? REQUEST_SOCKET_COUNT;
-    this.requestAgent = new http.Agent({ keepAlive: true, maxSockets: this.maxInFlight });
+    const statsDir = options.statsDir ?? process.env[POOL_STATS_DIR_ENV] ?? "";
+    this.short = new Lane(options.maxSockets ?? REQUEST_SOCKET_COUNT, statsDir !== "");
+    this.held = new Lane(Infinity, statsDir !== "");
     this.onRetry = options.onRetry;
+    this.statsFile = statsDir === "" ? null : path.join(statsDir, `host-${process.pid}.json`);
+    if (this.statsFile) {
+      mkdirSync(statsDir, { recursive: true });
+      this.statsTimer = setInterval(() => this.writeStats(), POOL_STATS_WRITE_MS);
+      this.statsTimer.unref();
+    }
   }
 
   /** Refused connects retried since this object was made. */
@@ -311,21 +422,45 @@ export class DaemonRequests {
   /** Requests sent a second time after ECONNRESET on a reused connection, since this object was made. */
   get resetRetries(): number { return this.resetRetriesTotal; }
 
-  /** What the short requests hold now: admitted and in flight, idle connections the agent keeps, requests
+  /** What the requests hold now, both lanes together: admitted and in flight, idle connections the agents keep, requests
    *  waiting for a slot. */
   agentState(): { busy: number; idle: number; queued: number } {
-    const idle = Object.values(this.requestAgent.freeSockets).reduce((sum, list) => sum + (list?.length ?? 0), 0);
-    return { busy: this.inFlight, idle, queued: this.waiting.length };
+    const idle = [this.short, this.held].reduce((sum, lane) => sum + Object.values(lane.agent.freeSockets).reduce((n, list) => n + (list?.length ?? 0), 0), 0);
+    return { busy: this.short.inFlight + this.held.inFlight, idle, queued: this.short.waiting.length + this.held.waiting.length };
+  }
+
+  /** What this host's lanes and streams have done since it started. */
+  poolStats(): PoolStats {
+    return {
+      pid: process.pid, startedAt: this.startedAt, short: this.short.stats(), held: this.held.stats(),
+      streams: { opened: this.streamsOpened, open: this.streamsOpen, peakOpen: this.streamsPeak },
+      refusedConnects: this.refusedTotal, retries: this.retriesTotal, resetRetries: this.resetRetriesTotal,
+    };
+  }
+
+  private writeStats(): void {
+    if (!this.statsFile || !this.statsDirty) return;
+    this.statsDirty = false;
+    try {
+      const tmp = `${this.statsFile}.tmp`;
+      writeFileSync(tmp, JSON.stringify(this.poolStats()));
+      renameSync(tmp, this.statsFile);
+    } catch { /* a measuring aid: a full disk must not end a request */ }
   }
 
   destroy(): void {
-    this.requestAgent.destroy();
+    this.statsDirty = true;
+    this.writeStats();
+    if (this.statsTimer) clearInterval(this.statsTimer);
+    this.short.agent.destroy();
+    this.held.agent.destroy();
     this.streamAgent.destroy();
   }
 
-  /** One short request. Resolves, never rejects, with the response or the typed end. */
+  /** One short or held request. Resolves, never rejects, with the response or the typed end. */
   request(spec: RequestSpec): Promise<RequestResult> {
     return new Promise((resolve) => {
+      const lane = (spec.held ?? spec.deadlineMs >= HELD_FROM_DEADLINE_MS) ? this.held : this.short;
       const op = new Operation(spec.deadlineMs, spec.signal);
       const started = performance.now();
       let queuedMs = -1;
@@ -333,12 +468,13 @@ export class DaemonRequests {
       let settled = false;
       const start = (): void => {
         admitted = true;
-        this.inFlight += 1;
         queuedMs = performance.now() - started;
+        lane.admit(queuedMs);
+        this.statsDirty = true;
         const headers = { ...spec.headers };
         // The daemon reads a request body by Content-Length and no other way; Node would chunk it.
         if (spec.body !== undefined) headers["Content-Length"] = String(Buffer.byteLength(spec.body));
-        this.connect(op, this.requestAgent, { path: spec.path, method: spec.method ?? "GET", headers }, spec.body, {
+        this.connect(op, lane.agent, { path: spec.path, method: spec.method ?? "GET", headers }, spec.body, {
           onResponse: (res, req) => {
             const chunks: Buffer[] = [];
             res.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -351,26 +487,27 @@ export class DaemonRequests {
           },
           onFail: fail,
         });
+        lane.noteSockets();
       };
       const finish = (result: RequestResult): void => {
         if (settled) return;
         settled = true;
         op.release();
-        if (admitted) this.inFlight -= 1;
-        else if (this.waiting.includes(start)) this.waiting.splice(this.waiting.indexOf(start), 1);
+        if (admitted) lane.inFlight -= 1;
+        else if (lane.waiting.includes(start)) lane.waiting.splice(lane.waiting.indexOf(start), 1);
         resolve(result);
-        this.admitWaiting();
+        this.admitWaiting(lane);
       };
       const fail = (err: Error): void => finish({ ...op.typed(err), retries: op.retries });
       op.onAbort(() => fail(new Error("aborted")));
       if (settled) return;
-      if (this.inFlight < this.maxInFlight) start();
-      else this.waiting.push(start);
+      if (lane.inFlight < lane.cap) start();
+      else { lane.waiting.push(start); lane.noteQueued(); this.statsDirty = true; }
     });
   }
 
-  private admitWaiting(): void {
-    while (this.inFlight < this.maxInFlight && this.waiting.length > 0) this.waiting.shift()?.();
+  private admitWaiting(lane: Lane): void {
+    while (lane.inFlight < lane.cap && lane.waiting.length > 0) lane.waiting.shift()?.();
   }
 
   /** One record stream, delivered as `EventSource` delivers it to the page: `open` at the response head,
@@ -380,9 +517,15 @@ export class DaemonRequests {
     const op = new Operation(spec.openDeadlineMs, spec.signal);
     const { handlers } = spec;
     let ended = false;
+    this.streamsOpened += 1;
+    this.streamsOpen += 1;
+    this.streamsPeak = Math.max(this.streamsPeak, this.streamsOpen);
+    this.statsDirty = true;
     const end = (value: StreamEnd): void => {
       if (ended) return;
       ended = true;
+      this.streamsOpen -= 1;
+      this.statsDirty = true;
       op.release();
       handlers.onEnd(value);
     };
@@ -454,6 +597,7 @@ export class DaemonRequests {
         on.onResponse(res, req);
       });
       req.on("error", (err: NodeJS.ErrnoException) => {
+        if (err.code === "ECONNREFUSED") { this.refusedTotal += 1; this.statsDirty = true; }
         if (err.code === "ECONNREFUSED" && !op.signal.aborted && performance.now() - connectingSince < CONNECT_RETRY_BOUND_MS) retryLater();
         else if (err.code === "ECONNRESET" && req.reusedSocket && !answered && !resetRetried && !op.signal.aborted) {
           resetRetried = true;

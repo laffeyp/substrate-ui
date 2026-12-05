@@ -54,7 +54,7 @@ import { GraphMode } from "../../web/vm/kinds";
 import { launchArgs, waitForApp, type Launch } from "./lib/electron";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, Steps, createSession, editorWorkspace, exercise, focusPane, isTurnPost, paneState,
-  quit, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type Ctx, type Session, type Tracked,
+  plantHang, quit, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type Ctx, type Session, type Tracked,
 } from "./lib/window_load";
 
 const SWITCH = process.env.LANGUAGE_LOAD_SWITCH ?? "on";
@@ -401,6 +401,7 @@ async function main(): Promise<void> {
   const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-663-${stamp}-${SWITCH}`);
   mkdirSync(shots, { recursive: true });
   const launch = launchArgs();
+  const probe = plantHang(launch); // null unless a hang is planted or SUBSTRATE_POOL_STATS_DIR is set (sprint 675: the daemon relay)
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {
@@ -409,6 +410,8 @@ async function main(): Promise<void> {
     console.error(`language_load: FAIL (no verdict) — ${(err as Error).message}`);
     printVerdicts();
   } finally {
+    if (probe) console.log(`language_load: ${probe.describe()}`);
+    probe?.stop();
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: code !== 0 });
   }
