@@ -26,12 +26,13 @@ from __future__ import annotations
 import asyncio
 import codecs
 import contextlib
+import errno
 import functools
 import hashlib
 import os
 import re
 import resource
-import select
+import selectors
 import shutil
 import signal
 import socket
@@ -118,7 +119,39 @@ from substrate_boundary import (
 )
 
 
-class _UnixHTTPServer(socketserver.ThreadingUnixStreamServer):
+class _NamesRefusedAccepts(socketserver.TCPServer):
+    """A listener that says so when it cannot accept for want of descriptors (sprint 702).
+
+    `socketserver` swallows an `OSError` from `accept()` (`_handle_request_noblock`: `except OSError:
+    return`), so a daemon at its open-file limit drops connections with no word: sprint 698 found 52 of 300
+    dropped and nothing in any log. `accept()` fails with `EMFILE` (the process is at its limit) or `ENFILE`
+    (the system is). The accept loop is level-triggered, so while the limit holds it fails again at once,
+    thousands of times a second; one line is written for the first failure of a run of them, naming the
+    errno and the soft limit, and the next line waits for an accept that succeeded in between. The
+    exception is re-raised, so `socketserver` handles it as before."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self._refusing = False
+        super().__init__(*args, **kwargs)
+
+    def get_request(self) -> tuple[Any, Any]:
+        try:
+            request = super().get_request()
+        except OSError as exc:
+            if exc.errno in (errno.EMFILE, errno.ENFILE) and not self._refusing:
+                self._refusing = True
+                soft = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
+                print(
+                    f"accept refused: {errno.errorcode[exc.errno]} ({exc.strerror}); "
+                    f"open-file limit soft {'unlimited' if soft == resource.RLIM_INFINITY else soft}",
+                    flush=True,
+                )
+            raise
+        self._refusing = False
+        return request
+
+
+class _UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServer):
     """Sprint 217e: UDS variant of ThreadingHTTPServer. `BaseHTTPRequestHandler`
     reads `self.server.server_name` and `server_port` in `date_time_string`;
     `ThreadingUnixStreamServer` does not set them (no host/port for a Unix
@@ -277,7 +310,7 @@ class App:
         registry.register_on_session_end(stop_runs)
 
 
-class AppHTTPServer(ThreadingHTTPServer):
+class AppHTTPServer(_NamesRefusedAccepts, ThreadingHTTPServer):
     """The TCP listener; carries the App its handlers read."""
 
     request_queue_size = socket.SOMAXCONN  # as `_UnixHTTPServer`: the default of 5 refuses bursts
@@ -1800,6 +1833,16 @@ def _cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
     return {"authed": None, "raw": combined, "detail": "no parser"}
 
 
+def _readable_within(fileobj: Any, timeout: float) -> bool:
+    """Whether `fileobj` (a descriptor or an object with `fileno()`) is readable, or hung up, within
+    `timeout` seconds. `selectors.DefaultSelector` is `kqueue` on macOS and `epoll` on Linux, neither
+    bound by `FD_SETSIZE`; `select.select` raises `ValueError` for a descriptor numbered 1024 or more
+    (sprint 702). A selector lives for one call, so no descriptor outlives it."""
+    with selectors.DefaultSelector() as selector:
+        selector.register(fileobj, selectors.EVENT_READ)
+        return bool(selector.select(timeout))
+
+
 def _cli_pty_start(app: App, cli_name: str) -> str:
     """Fork a pty, spawn the CLI's login_command, return the session id.
     Bytes accumulate in a rolling buffer; the SSE stream reads from index 0
@@ -1807,7 +1850,6 @@ def _cli_pty_start(app: App, cli_name: str) -> str:
     _CLI_PTY_MAX_BUFFER. Non-blocking master fd; a background thread drains."""
     import fcntl
     import pty
-    import select as _select
 
     entry = KNOWN_CLI_ADAPTERS.get(cli_name)
     if entry is None:
@@ -1854,8 +1896,7 @@ def _cli_pty_start(app: App, cli_name: str) -> str:
     def _drain() -> None:
         while True:
             try:
-                r, _, _ = _select.select([master_fd], [], [], 0.2)
-                if master_fd in r:
+                if _readable_within(master_fd, 0.2):
                     try:
                         chunk = os.read(master_fd, 4096)
                     except OSError:
@@ -5345,8 +5386,9 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(WATCH_POLL_S)
                 # A client that hung up makes its socket readable with nothing to read; without this
                 # check the hang-up showed only at the second write after it (TCP accepts the first).
-                readable, _, _ = select.select([self.connection], [], [], 0)
-                if readable and not self.connection.recv(1, socket.MSG_PEEK):
+                if _readable_within(self.connection, 0) and not self.connection.recv(
+                    1, socket.MSG_PEEK
+                ):
                     raise ConnectionResetError("the client closed the watch stream")
                 after, _ = _workspace_snapshot(root)
                 changes = _workspace_changes(before, after)
@@ -7227,12 +7269,12 @@ class Handler(BaseHTTPRequestHandler):
 
 # The soft open-file limit the daemon asks for at start (sprint 698). A process launchd starts has a soft
 # limit of 256 (`launchctl limit maxfiles`); every connection a window host holds is one descriptor here,
-# beside record files, blobs, model sockets and pty descriptors. 1024 is `FD_SETSIZE`: `select.select`
-# raises `ValueError` for a descriptor number at or above it, and the daemon calls it on a pty master
-# (`_cli_pty_start`) and on a watch stream's socket (`_files_watch`), so a limit of 1024 keeps every
-# descriptor number below it. 1024 is 8 times the 124 connections four windows of six streaming panes hold
-# (card 675) and 4 times the limit launchd gives.
-OPEN_FILE_LIMIT_CAP = 1024
+# beside record files, blobs, model sockets and pty descriptors. 10240 is `OPEN_MAX` (`sys/syslimits.h`), the
+# value `man setrlimit` on macOS names for `RLIMIT_NOFILE`: "Use `rlim_cur = min(OPEN_MAX, rlim_max)`". It is
+# 82 times the 124 connections four windows of six streaming panes hold (card 675) and 40 times the limit
+# launchd gives. No code path of the daemon is bound lower: the two calls that were bound at 1024
+# (`FD_SETSIZE`) now wait on `selectors.DefaultSelector` (sprint 702).
+OPEN_FILE_LIMIT_CAP = 10240
 
 
 def _kern_maxfilesperproc() -> int | None:
