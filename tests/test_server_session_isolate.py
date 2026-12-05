@@ -94,7 +94,7 @@ def test_isolate_write_lands_in_isolated_dir_not_caller_path(
     # topology builds. write_file's `run` takes the `WriteFile`
     # Struct `(path, text)` and returns a status string on success; a failure
     # raises. See Tool.run signature at
-    # substrate/src/substrate/topologies/tool_loop/tools.py:58.
+    # substrate/src/substrate/tools/tools.py:58.
     session_tools = server._tools_for_manifest(manifest)
     write = session_tools["write_file"]
     write.run(write.args_type("foo.txt", "hi"))

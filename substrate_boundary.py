@@ -109,7 +109,7 @@ from substrate.topologies.session.registry import (
     _scan_record_status,
 )
 from substrate.topologies.tool_loop import INJECTED_EVENT_KINDS, tool_loop_topology
-from substrate.topologies.tool_loop.background import TaskStatus, TaskTable
+from substrate.tools.background import TaskStatus, TaskTable
 from substrate.topologies.session.delegate import (
     SESSION_ENDED_MID_DELEGATE,
     make_delegate,
@@ -124,7 +124,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology,
     make_run_topology_poll,
 )
-from substrate.topologies.tool_loop.tools import Tool, full_suite
+from substrate.tools import Tool, full_suite
 
 FILE_WRITTEN: Final[str] = FileWritten.__name__
 TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__
