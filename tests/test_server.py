@@ -341,7 +341,7 @@ def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
     # review #43: protect the UI->substrate boundary MECHANICALLY. substrate enforces its own kernel/app
     # boundary with a CI gate (import-linter + an AST test); the UI's was convention + a grep. The UI may
     # import ONLY substrate's PUBLIC surfaces — substrate.api, substrate.app, the Responders in
-    # substrate.adapters, the bundled topologies, and the assay PROJECTION readers — never a kernel
+    # substrate.models, the bundled topologies, and the assay PROJECTION readers — never a kernel
     # internal (runtime/sequencer/record/encoding/attach/...).
     #
     # C-3 (2026-08-03): this test used to scan `Path(__file__).parent` == tests/, which holds only this
@@ -356,7 +356,7 @@ def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
     sanctioned = {
         "substrate.api",
         "substrate.app",
-        "substrate.adapters",
+        "substrate.models",
         "substrate.topologies",
         "substrate.assay",
     }

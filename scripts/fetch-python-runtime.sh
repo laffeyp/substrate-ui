@@ -100,7 +100,7 @@ PY="$OUT/bin/python3"
 # 3. Install the locked runtime dependencies, then the kernel, both
 #    with --no-deps so pip resolves nothing on its own. The lock export
 #    is substrate's runtime set plus the `openai-compat` extra: that
-#    extra carries httpx, which substrate/adapters/models.py:345
+#    extra carries httpx, which substrate/models/models.py:345
 #    imports unconditionally on the first live-driver turn (found by
 #    the packaged smoke 2026-09-28). Before this, `pip install
 #    substrate-kernel httpx` resolved whatever PyPI served on build
@@ -214,16 +214,16 @@ echo "[fetch-python-runtime] ready — $SIZE, $COUNT files at $OUT"
 # 8. Reachable-import gate. Every adapter module in the bundled runtime
 #    must import cleanly against the bundled site-packages — this is the
 #    check that would have caught the 2026-09-28 httpx-under-extras trap
-#    at pack time instead of at packaged-smoke time. `substrate.adapters`
+#    at pack time instead of at packaged-smoke time. `substrate.models`
 #    is the module the live-driver turn crosses first; if any of its
 #    files raise ImportError against this runtime, the packaged .app's
 #    daemon will 500 on the first turn and the transcript stays empty.
 #    Fail loudly here; the packaged smoke is the last line of defense,
 #    not the first.
 PYTHONDONTWRITEBYTECODE=1 "$PY" -c "
-import importlib, pkgutil, substrate.adapters, sys
+import importlib, pkgutil, substrate.models, sys
 failed = []
-for m in pkgutil.walk_packages(substrate.adapters.__path__, substrate.adapters.__name__ + '.'):
+for m in pkgutil.walk_packages(substrate.models.__path__, substrate.models.__name__ + '.'):
     try:
         importlib.import_module(m.name)
     except Exception as e:
@@ -233,7 +233,7 @@ if failed:
     for name, err in failed:
         sys.stderr.write('  ' + name + ' -> ' + err + '\n')
     sys.exit(1)
-print('[fetch-python-runtime] adapters import gate ok (' + str(sum(1 for _ in pkgutil.walk_packages(substrate.adapters.__path__, substrate.adapters.__name__ + '.'))) + ' modules)')
+print('[fetch-python-runtime] models import gate ok (' + str(sum(1 for _ in pkgutil.walk_packages(substrate.models.__path__, substrate.models.__name__ + '.'))) + ' modules)')
 "
 
 # 9. Final __pycache__ sweep. The earlier prune (step 4) ran before

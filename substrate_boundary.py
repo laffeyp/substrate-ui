@@ -9,7 +9,7 @@ enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 from typing import Final
 
 from substrate import api
-from substrate.adapters import (
+from substrate.models import (
     CliResponder,
     DeterministicResponder,
     DriverParamKey,
@@ -17,8 +17,8 @@ from substrate.adapters import (
     ModelResponse,
     ModelUsage,
 )
-from substrate.adapters.harness_streams import SUBSTRATE_MCP_SERVER
-from substrate.adapters.models import OllamaResponder, ollama_base_url
+from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
+from substrate.models.models import OllamaResponder, ollama_base_url
 from substrate.api import (
     PerEvent,
     Runtime,
