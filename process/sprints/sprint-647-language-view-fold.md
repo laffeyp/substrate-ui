@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 647
-status: pending
+status: dropped
 phase: connection refactor stage P
 pass_kind: functional
 repo: ../substrate
