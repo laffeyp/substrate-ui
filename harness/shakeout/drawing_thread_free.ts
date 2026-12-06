@@ -37,7 +37,9 @@
 // open time may include a wait for a socket; the frame and keypress numbers do not.
 //
 // Bounds (card 667): no frame over FRAME_BOUND (100 ms) and keypress-to-draw p99 under KEY_P99_BOUND (50 ms), over the open
-// phase (the fold, and to OPEN_FLOOR_MS when it ends sooner); the editor's text exactly what was typed. The view switch's frames and the open times are reported.
+// phase (the fold, and to OPEN_FLOOR_MS when it ends sooner); the editor's text exactly what was typed. Sprint 676 adds the view
+// switch: no long task over LONG_TASK_BOUND (50 ms) from leaving the editor to the end of the settle, and the pane's last row drawn.
+// The view switch's frames and the open times are reported.
 //
 // A request held fails it too (sprint 707: no answer at the end, or ended by its deadline; the tracker of lib/window_load.ts,
 // and `LOAD_PLANT_HANG=1` holds one route).
@@ -72,6 +74,8 @@ const OPEN_FLOOR_MS = 5000;
 const OPEN_BUDGET_MS = 240_000;
 const FRAME_BOUND = 100;
 const KEY_P99_BOUND = 50;
+// The RAIL model's task budget (web.dev, "Measure performance with the RAIL model"); the page's `longtask` observer reports only tasks over it.
+const LONG_TASK_BOUND = 50;
 const POOL_LIMIT = 6;
 const LAST_ROW_SLACK = 500;
 const SETTLE_MS = 1000;
@@ -436,24 +440,47 @@ function noVerdict(keys: { late: number[] }): string | null {
   return null;
 }
 
-/** The exit code: 0 every bound holds, 1 one broke, 2 no verdict. */
-function judge(data: Page_, time: Timeline, text: Typed): number {
+/** The view switch (sprint 676): the longest task the page's observer reports between leaving the editor and the end of the
+ *  settle, which the pane's first mount falls in, and whether the pane's last row was drawn. */
+function judgeSwitch(data: Page_, sw: Switch): { ok: boolean; said: string } {
+  const longest = slowest(between(data.long, sw.from, sw.to));
+  const ok = longest <= LONG_TASK_BOUND && sw.drawn !== null;
+  return { ok, said: `${sw.drawn === null ? "last row never drawn; " : ""}longest task ${fmt(longest)} ms (bound ${LONG_TASK_BOUND})${ok ? ", last row drawn" : ""}` };
+}
+
+/** The open phase's bounds: frames, keypress-to-draw and the typed text. */
+function judgeOpen(data: Page_, time: Timeline, text: Typed, keys: { late: number[]; undrawn: number }): { ok: boolean; said: string[] } {
   const open = dist(between(data.frames, data.marks.loadStart, time.openTo));
-  const keys = keyLatency(data.keys, data.marks.loadStart, time.openTo);
   const keyDist = dist(keys.late);
+  const framesOk = open.max <= FRAME_BOUND;
+  const keysOk = keyDist.p99 <= KEY_P99_BOUND && keys.undrawn === 0;
+  const textOk = text.ok && text.diskOk;
+  return {
+    ok: framesOk && keysOk && textOk,
+    said: [
+      `worst frame ${fmt(open.max)} ms (bound ${FRAME_BOUND})`,
+      `keypress p99 ${fmt(keyDist.p99)} ms (bound ${KEY_P99_BOUND}), ${keys.undrawn} undrawn`,
+      `text ${textOk ? "exact" : "differs"}`,
+    ],
+  };
+}
+
+/** The exit code: 0 every bound holds, 1 one broke, 2 no verdict. */
+function judge(data: Page_, time: Timeline, text: Typed, sw: Switch): number {
+  const keys = keyLatency(data.keys, data.marks.loadStart, time.openTo);
   const why = noVerdict(keys);
   if (why !== null) {
     console.error(`drawing_thread_free: NO VERDICT — ${why}`);
     return 2;
   }
-  const framesOk = open.max <= FRAME_BOUND;
-  const keysOk = keyDist.p99 <= KEY_P99_BOUND && keys.undrawn === 0;
-  const textOk = text.ok && text.diskOk;
-  if (framesOk && keysOk && textOk) {
-    console.log(`drawing_thread_free: PASS — worst frame ${fmt(open.max)} ms (bound ${FRAME_BOUND}), keypress p99 ${fmt(keyDist.p99)} ms (bound ${KEY_P99_BOUND}), text exact`);
+  const opened = judgeOpen(data, time, text, keys);
+  const switched = judgeSwitch(data, sw);
+  const said = [...opened.said, `view switch ${switched.said}`].join("; ");
+  if (opened.ok && switched.ok) {
+    console.log(`drawing_thread_free: PASS — ${said}`);
     return 0;
   }
-  console.error(`drawing_thread_free: FAIL — frames ${framesOk ? "ok" : `worst ${fmt(open.max)} ms over ${FRAME_BOUND}`}; keypress ${keysOk ? "ok" : `p99 ${fmt(keyDist.p99)} ms over ${KEY_P99_BOUND} (or an undrawn key)`}; text ${textOk ? "ok" : "differs"}`);
+  console.error(`drawing_thread_free: FAIL — ${said}`);
   return 1;
 }
 
@@ -510,7 +537,7 @@ async function measure(rec: Built, shots: string): Promise<number> {
     time.atPeak = open.at;
     const data = await readSampler(rig.win);
     printReport(rec, data, time, sw, text, hands.typed.length, pool, rig, shots);
-    code = judge(data, time, text);
+    code = judge(data, time, text, sw);
     // The view switch is the run's last step; the quit follows in `finally`, so this is the last moment a request can still answer (sprint 707).
     // Pane 2 opens a 37,606-envelope record, and each time its envelopes change the view asks the daemon for `/language`, which re-profiles the
     // record and has no deadline by design (web/vm/route_family.ts: 128.5 s on a 370 MB record). Those requests are still computing when the

@@ -14,7 +14,7 @@ import * as React from "react";
 import { useController } from "./useController";
 import { Row } from "./Row";
 import { useScrollAnchor } from "./useScrollAnchor";
-import { RowIndex, keyForRow, type VisibleRange } from "./row_index";
+import { RowIndex, estimateHeight, keyForRow, type VisibleRange } from "./row_index";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import type { Snapshot, TranscriptRow } from "../../vm";
 import { Signal, TranscriptRowSkippedReason } from "../../vm/signals.gen";
@@ -56,6 +56,28 @@ function getHeightCache(key: string): Map<string, number> {
   return m;
 }
 const viewportByKey = new Map<string, { scrollTop: number; clientHeight: number }>();
+
+/** Ends `range` at the last row with no spacer below it: a pane at the bottom draws the rows that are arriving. */
+function pinToLastRow(range: VisibleRange, rowCount: number): void {
+  if (range.endIndex >= rowCount - 1) return;
+  range.endIndex = rowCount - 1;
+  range.bottomSpacerHeight = 0;
+}
+
+/** Sprint 676: the rows a pane draws the first time it is shown, before its scroller exists. A pane starts at the
+ *  bottom (useScrollAnchor follows it), so the view is the last `viewportHeight` px of the rows. The scroller's own
+ *  height is not known until it is attached, and the next frame windows from it; until then `viewportHeight` is the
+ *  window's, which no pane exceeds, so every row that will be in view is drawn and the estimate errs toward more rows.
+ *  The total is the top spacer of the last window plus the heights of the rows that window holds, which are the
+ *  index's own (`measured`, else `estimateHeight`). */
+function firstMountRange(index: RowIndex, measured: ReadonlyMap<string, number>, viewportHeight: number): VisibleRange {
+  const tail = index.visibleRange(Number.MAX_SAFE_INTEGER, 0);
+  let total = tail.topSpacerHeight;
+  for (let i = tail.startIndex; i <= tail.endIndex; i++) total += measured.get(keyForRow(index.rows[i])) ?? estimateHeight(index.rows[i]);
+  const range = index.visibleRange(Math.max(0, total - viewportHeight), viewportHeight);
+  pinToLastRow(range, index.rows.length);
+  return range;
+}
 
 // --- Component ---
 
@@ -185,18 +207,18 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
     range = rowIndex.visibleRange(scroller.scrollTop, scroller.clientHeight);
     viewportByKey.set(cacheKey, { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight });
     const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= STICK_PX;
-    if (atBottom && range.endIndex < rows.length - 1) {
-      range.endIndex = rows.length - 1;
-      range.bottomSpacerHeight = 0;
-    }
+    if (atBottom) pinToLastRow(range, rows.length);
   } else if (!noWindowing) {
     // First render, before attachTo wires the scroller. On a remount from a view switch the pane+view
     // has a remembered viewport and a surviving height cache, so window from them: off-screen rows stay
     // in the spacer and are not briefly mounted and re-measured — the re-measure (estimate → real) is
     // what shifted the restored scroll position across a switch (sprint 536). On the first ever mount,
-    // with no remembered viewport, render every row, as before (the windowed range takes over next frame).
+    // with no remembered viewport, window from an estimate at the bottom, the pane's default position
+    // (sprint 676; it drew every row before, 6.6 s at 193,605 envelopes). The windowed range from the
+    // scroller's own height takes over next frame.
     const vp = viewportByKey.get(cacheKey);
     if (vp) range = rowIndex.visibleRange(vp.scrollTop, vp.clientHeight);
+    else range = firstMountRange(rowIndex, heightCache.current, typeof window !== "undefined" ? window.innerHeight : 0);
   }
 
   const start = startLine(snapshot);
