@@ -39,7 +39,7 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { Worker } from "node:worker_threads";
 import { FilesReplacePreparedScope, Signal, type SignalPayloads } from "../signals.gen";
-import { Unsupported, byCodePoint, jsonText, resolveWithin } from "./daemon_forms";
+import { Unsupported, byCodePoint, jsonText, readJsonBody as readBody, resolveWithin, type Lexeme } from "./daemon_forms";
 import { searchGlobs, walkFiles, type Walked } from "./listing";
 import { BOUNDARY, DOTTED_DOTLESS, WORD_VERSIONS_DIFFER, isWordCharacter, literalPattern, translatePattern } from "./py_regex";
 
@@ -80,31 +80,7 @@ export interface ReplaceArgs extends SearchArgs {
   scope: FilesReplacePreparedScope;
 }
 
-/** A number as the JSON reader of the body saw it written. */
-interface Lexeme { holder: unknown; key: string; source: string }
-
-const ESCAPED_SURROGATE = /\\u[dD][89a-fA-F]/;
-const NUMBER_LEXEME = /^-?\d{1,15}(?:\.\d{1,15})?(?:[eE][+-]?\d{1,2})?$/;
 const INTEGER_LEXEME = /^(?:0|-?[1-9]\d{0,14})$/;
-
-/** The daemon's `_read_json_body` for a body the host reads: nothing is `{}`, a JSON object is itself, any other JSON is `{}`, and what msgspec or
- *  the host may read differently is `Unsupported`. The numbers are returned with the text each was written as (`line` and `index` are read as
- *  Python's `isinstance(x, int)` reads them: a whole number written with no fraction or exponent). */
-function readBody(text: string): { body: Record<string, unknown>; lexemes: Lexeme[] } {
-  if (text === "") return { body: {}, lexemes: [] };
-  if (ESCAPED_SURROGATE.test(text)) throw new Unsupported("a body with a surrogate escape");
-  const lexemes: Lexeme[] = [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text, function reviver(this: unknown, key: string, value: unknown, context?: { source?: string }) {
-      if (typeof value === "number") lexemes.push({ holder: this, key, source: context?.source ?? "" });
-      return value;
-    });
-  } catch { throw new Unsupported("a body that is not JSON"); }
-  if (lexemes.some((lexeme) => !NUMBER_LEXEME.test(lexeme.source))) throw new Unsupported("a number the host does not read as msgspec does");
-  const body = typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
-  return { body, lexemes };
-}
 
 /** `_buffers`: the editor's unsaved text by workspace path, strings only. */
 function buffersOf(body: Record<string, unknown>): Map<string, string> {

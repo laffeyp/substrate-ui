@@ -41,14 +41,14 @@
 // 1, naming the held turn POSTs. It joins gates:electron at milestone 1, when the renderer holds no long-lived socket,
 // in both modes. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
 import { launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, isTurnPost, pendingLine, plantHang, reportTracker, Steps, addFamilyFiles, createSession, editorWorkspace, exercise, exerciseFamilies, extraSession,
-  paneState, quit, saveBeforeSend, sendFromPane, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
+  fileServiceRecords, paneState, quit, saveBeforeSend, sendFromPane, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
 } from "./lib/window_load";
 
 const PANES = Number(process.env.BUDGET_PANES ?? 6);
@@ -67,12 +67,11 @@ function printVerdicts(): void {
   for (const verdict of verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
 }
 
-/** The tags the run left: the window's STREAM_ATTACHED and the server's editor-read tags. */
+/** The tags the run left: the window's STREAM_ATTACHED and the file service's tags. The service host reports its tags and main writes them (sprints 712 to 717), so they are in
+ *  `main.jsonl`; the daemon writes the same tags for a request it answers itself, in `server.jsonl`: both files are read. */
 function printTrace(launch: Launch): void {
   const attached = windowRecords(launch).filter((record) => record.name === String(Signal.STREAM_ATTACHED)).length;
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
-  const names = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => (JSON.parse(line) as { name: string }).name);
+  const names = fileServiceRecords(launch, [Signal.FILES_LISTED, Signal.FILE_READ, Signal.FILES_SEARCHED, Signal.FILE_WRITTEN, Signal.FILE_LINES_READ, Signal.FILE_BYTES_READ, Signal.FILES_WATCH_OPENED, Signal.FILES_WATCH_CLOSED]).map((record) => record.name);
   const count = (tag: Signal) => names.filter((name) => name === String(tag)).length;
   console.log(`connection_budget: trace — STREAM_ATTACHED ${attached}; FILES_LISTED ${count(Signal.FILES_LISTED)}, FILE_READ ${count(Signal.FILE_READ)}, FILES_SEARCHED ${count(Signal.FILES_SEARCHED)}, FILE_WRITTEN ${count(Signal.FILE_WRITTEN)}, FILE_LINES_READ ${count(Signal.FILE_LINES_READ)}, FILE_BYTES_READ ${count(Signal.FILE_BYTES_READ)}, FILES_WATCH_OPENED ${count(Signal.FILES_WATCH_OPENED)}`);
 }

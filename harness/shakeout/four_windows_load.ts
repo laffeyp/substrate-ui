@@ -62,7 +62,7 @@ import { _electron as electron, type ElectronApplication, type JSHandle, type Pa
 import { Signal } from "../../web/vm/signals.gen";
 import { launchArgs, waitForApp, type Launch } from "./lib/electron";
 import {
-  ATTACH_BOUND, QUIT_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, extraSession, isTurnPost,
+  ATTACH_BOUND, QUIT_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, extraSession, fileServiceRecords, isTurnPost,
   paneState, plantHang, quit, reportTracker, sessionApi, sleep, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
 } from "./lib/window_load";
 import { PaneDrawnConnection } from "../../web/vm/signals.gen";
@@ -380,20 +380,11 @@ async function workspaceOf(host: Drawn): Promise<string> {
 
 // ── closing one window ────────────────────────────────────────────────────────────────────────────
 
-/** Counts of the daemon's watch stream for one session: opened and closed, from server.jsonl. */
+/** Counts of the file watch for one session: opened and closed. The service host reports them and main writes them (`main.jsonl`, sprint 712); the daemon's own watch writes them in
+ *  `server.jsonl`: both files are read. */
 function watchCounts(launch: Launch, session: string): { opened: number; closed: number } {
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
-  let opened = 0;
-  let closed = 0;
-  for (const line of readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n")) {
-    if (!line) continue;
-    const record = JSON.parse(line) as { name: string; payload?: { session_id?: string } };
-    if (record.payload?.session_id !== session) continue;
-    if (record.name === String(Signal.FILES_WATCH_OPENED)) opened++;
-    if (record.name === String(Signal.FILES_WATCH_CLOSED)) closed++;
-  }
-  return { opened, closed };
+  const mine = fileServiceRecords(launch, [Signal.FILES_WATCH_OPENED, Signal.FILES_WATCH_CLOSED]).filter((record) => record.payload.session_id === session);
+  return { opened: mine.filter((record) => record.name === String(Signal.FILES_WATCH_OPENED)).length, closed: mine.filter((record) => record.name === String(Signal.FILES_WATCH_CLOSED)).length };
 }
 
 /** Closes window `target` and counts the streams and connections before and after. Holds when, within
@@ -434,10 +425,10 @@ function printTrace(launch: Launch): void {
   const bootedCounts = wins.map((host) => `w${host.no} ${count(names(`window-${host.id}.jsonl`), Signal.WINDOW_BOOTED)}`).join(", ");
   const attached = wins.map((host) => `w${host.no} (id ${host.id}) ${count(names(`window-${host.id}.jsonl`), Signal.STREAM_ATTACHED)}`).join(", ");
   const main = names("main.jsonl");
-  const server = names("server.jsonl");
+  const server = fileServiceRecords(launch, [Signal.FILES_LISTED, Signal.FILE_READ, Signal.FILES_SEARCHED, Signal.FILE_WRITTEN, Signal.FILE_LINES_READ, Signal.FILE_BYTES_READ, Signal.FILES_WATCH_OPENED, Signal.FILES_WATCH_CLOSED]).map((record) => record.name);
   const quits = count(main, Signal.APP_QUIT_REQUESTED);
   console.log(`four_windows_load: trace — STREAM_ATTACHED ${attached}; WINDOW_BOOTED ${bootedCounts}; main: WINDOW_OPENED ${count(main, Signal.WINDOW_OPENED)}, WINDOW_CLOSED ${count(main, Signal.WINDOW_CLOSED)}, APP_QUIT_REQUESTED ${quits}`);
-  console.log(`four_windows_load: trace — server: FILES_LISTED ${count(server, Signal.FILES_LISTED)}, FILE_READ ${count(server, Signal.FILE_READ)}, FILES_SEARCHED ${count(server, Signal.FILES_SEARCHED)}, FILE_WRITTEN ${count(server, Signal.FILE_WRITTEN)}, FILE_LINES_READ ${count(server, Signal.FILE_LINES_READ)}, FILE_BYTES_READ ${count(server, Signal.FILE_BYTES_READ)}, FILES_WATCH_OPENED ${count(server, Signal.FILES_WATCH_OPENED)}, FILES_WATCH_CLOSED ${count(server, Signal.FILES_WATCH_CLOSED)}`);
+  console.log(`four_windows_load: trace — file service: FILES_LISTED ${count(server, Signal.FILES_LISTED)}, FILE_READ ${count(server, Signal.FILE_READ)}, FILES_SEARCHED ${count(server, Signal.FILES_SEARCHED)}, FILE_WRITTEN ${count(server, Signal.FILE_WRITTEN)}, FILE_LINES_READ ${count(server, Signal.FILE_LINES_READ)}, FILE_BYTES_READ ${count(server, Signal.FILE_BYTES_READ)}, FILES_WATCH_OPENED ${count(server, Signal.FILES_WATCH_OPENED)}, FILES_WATCH_CLOSED ${count(server, Signal.FILES_WATCH_CLOSED)}`);
   verdicts.push({ name: "APP_QUIT_REQUESTED recorded once", bound: 1, ms: 0, ok: quits === 1, why: `main.jsonl holds ${quits} APP_QUIT_REQUESTED`, streams: "" });
   verdicts.push({ name: `WINDOW_OPENED recorded ${WINDOWS} times`, bound: WINDOWS, ms: 0, ok: count(main, Signal.WINDOW_OPENED) === WINDOWS, why: `main.jsonl holds ${count(main, Signal.WINDOW_OPENED)} WINDOW_OPENED`, streams: "" });
 }

@@ -24,6 +24,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
+import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -57,6 +58,8 @@ async function main(): Promise<void> {
   writeFileSync(join(repo, "app.py"), "def total(items):\n    return sum(items)\n");
   git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
   const launch = launchArgs();
+  // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
+  const relay = watchDaemon(launch, "editor_editing");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -166,6 +169,9 @@ async function main(): Promise<void> {
     if (!at || at.name !== "EDITOR_DRAWN" || at.payload.binding !== "vim") throw new Error(`the pixels name seq ${anchor.seq}: ${at ? `${at.name} ${JSON.stringify(at.payload)}` : "missing"}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
+    // The editor saves nothing in this gate (truth: the bytes on disk are the commit's); its one hand save is the gate's own PUT to the daemon's TCP port, which the socket relay does not see. So no ask for the record is expected, and the daemon must have written no file on a host's behalf.
+    const atDaemon = writesNotAtDaemon(relay, false);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
     console.log(`editor_editing: ok — standard: click and type, Backspace; vim: Escape stayed, 0i inserted, dd and u, buffer unsaved and kept through a landed write and a tab trip; nano: typed, ⌃K ⌃K cut 2 lines, ⌃U restored, ⌃X left (VIEW_CHANGED cause ${leaves[0]}); ended session edits; disk unchanged (sha ${before.slice(0, 12)}); EDITOR_OPENED ${opened.join(", ")}; anchor seq ${anchor.seq} = EDITOR_DRAWN binding vim; packaged=${String(booted.packaged)}; screenshot ${shot}`);
@@ -174,6 +180,7 @@ async function main(): Promise<void> {
     console.error(`editor_editing: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }

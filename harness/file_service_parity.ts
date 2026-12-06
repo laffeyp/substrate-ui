@@ -61,6 +61,17 @@
 // daemon reads and the host does not) is the daemon's. Also: a search with a 7 MB unsaved buffer, which the daemon refuses with a 413 and the host answers (checked
 // against the daemon's own `_workspace_search` and `_workspace_replace` run in Python), a body just under the daemon's cap, a cancelled search, and `caseSearchPatterns`, which
 // runs the daemon's own `_search_regex` and the host's pattern over a generated set of patterns and lines and compares every match. FILE_PARITY_ONLY=search runs this group alone.
+// The write group (sprint 717), from 652's PUT /file cases and the shapes the port itself must read as Python does: three worlds, each a copy of one workspace with a
+// session of its own that has had a turn (so its record is at rest): the daemon over HTTP, the service host over a raw link, and the window host's routing of the page's
+// PUT (`routedDaemon.request`). The service host writes the file and asks the daemon, over its socket, to put the edit on that world's record. Every case is sent to the three
+// and compared: the answer (status, reason phrase, headers, every byte, the `seq` among them), the files each world holds afterwards (bytes and mode, the temporary file gone),
+// the edit the service host put on the record (the path, the old and the new text, the view), and, at the end, the FileWritten entries each record holds (seq and payload).
+// A save the daemon refuses (a stale hash, a file that is not in the encoding named, a path outside the workspace, a body that is not a save) or reads in a way the host
+// does not (a `\ud800` escape, a `view` that is not text) is not answered by the service host: it changes no file and asks nothing of the record, and the window host's
+// answer is the daemon's. Also: a session with no record (written off the record), a text of 7 MB (the daemon reads a PUT body of any size), the window host's routing table
+// for PUT, and a save the host cannot finish: the record's own refusal (a busy record is its 503, answered as given, the file untouched), a record that does not answer, a
+// cancel before the record is asked (the temporary file removed) and one after it (the write completes, is reported and is not answered), and a rename that fails after
+// the edit is on the record (a 500, the temporary file gone). FILE_PARITY_ONLY=write runs this group alone.
 // What only the service host does, counted: two windows watching one workspace share one `fs.watch`; the last to leave closes it; a
 // link that closes ends its watches and reports the closing tag; the tags it reports (FILES_WATCH_OPENED, FILES_WATCH_CLOSED).
 //
@@ -79,10 +90,11 @@ import * as net from "node:net";
 import { FileService, PING_FRAME, type TraceReport, type WatchFn } from "../electron/service_host/files";
 import { Unsupported } from "../electron/service_host/daemon_forms";
 import { compileQuery, spansOf } from "../electron/service_host/search";
+import { daemonAppender, writeInWorkspace, type RecordAppend, type RecordAppender, type RecordEdit } from "../electron/service_host/write";
 import { readDiff } from "../electron/service_host/git";
-import { ServiceLink, routedDaemon, type HostPort } from "../electron/window_host/main";
+import { ServiceLink, movedRequest, routedDaemon, type HostPort } from "../electron/window_host/main";
 import { Cancelled, DaemonRequests, SseParser, daemonSocketPath, type SseEvent, type StreamEnd } from "../electron/window_host/requests";
-import { DiffReadBase, Signal } from "../electron/signals.gen";
+import { DiffReadBase, FileWrittenWritten, Signal } from "../electron/signals.gen";
 import { daemonAt } from "./shakeout/lib/daemon_api";
 import { scratchDir } from "./shakeout/lib/scratch";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
@@ -635,7 +647,7 @@ const targetOf = (target: string): { path: string; query: string } => {
 const daemonGet = (target: string): Promise<Raw> => daemonCall(target);
 
 /** One request to the daemon over its TCP port (a POST carries a JSON body), every byte of the answer kept. */
-function daemonCall(target: string, method: "GET" | "POST" = "GET", body?: string): Promise<Raw> {
+function daemonCall(target: string, method: "GET" | "POST" | "PUT" = "GET", body?: string): Promise<Raw> {
   const base = new URL(BASE_URL);
   return new Promise((resolve, reject) => {
     const headers = body === undefined ? {} : { "Content-Type": "application/json", "Content-Length": String(Buffer.byteLength(body)) };
@@ -1891,6 +1903,406 @@ async function caseSearches(daemonSocket: string): Promise<void> {
   await timed("search patterns", () => { caseSearchPatterns(); });
 }
 
+// ── the write group (sprint 717): PUT /file ───────────────────────────────────────────────────────
+
+/** Files of the write workspace, beside `repoWorkspace`'s (README.md, `latin.txt`, `data/pic.bin`, `src/app.py` and `src/deep/nested/util.py` are there): every encoding and
+ *  mark, an empty file, one with no final newline, CRLF, an executable, a file with NUL in it and one that is not UTF-16 though its mark says so. */
+const WRITE_EXTRAS: Record<string, string | Buffer> = {
+  "bom.txt": Buffer.concat([BOM, Buffer.from("bom é\n")]), "be16.txt": utf16("old be\n", true), "le16.txt": utf16("old le\n", false), "nomark16.txt": utf16("no mark\n", false, false),
+  "bad16.txt": Buffer.from([0xff, 0xfe, 0x61]), "lone16.txt": Buffer.from([0xff, 0xfe, 0x3d, 0xd8, 0x0a, 0x00]), "empty.txt": "", "nonl.txt": "no newline", "crlf.txt": "a\r\nb\r\n",
+  "exec.sh": "#!/bin/sh\necho hi\n", "nul.bin": Buffer.from([0x61, 0, 0x62]), "odd name é 日本 😀.txt": "odd\n", "src/deep/nested/keep.txt": "keep\n", "even.txt": "abcd",
+};
+
+/** One world: a copy of the workspace, a session on it that has had a turn (unless `record` is false), and what its record holds afterwards. */
+interface WriteWorld { name: string; fixture: Fixture; session: string; record: string }
+
+/** Every file under `ws` outside `.git` by path: its mode and the hash of its bytes (a link by its target), what a refused save must leave as it was. */
+function treeOf(fixture: Fixture): Record<string, string> {
+  const ws = fixture.ws;
+  const out: Record<string, string> = {};
+  const walk = (dir: string, rel: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const here = rel === "" ? entry.name : `${rel}/${entry.name}`;
+      if (here === ".git") continue;
+      const full = join(dir, entry.name);
+      if (entry.isSymbolicLink()) out[here] = `-> ${fs.readlinkSync(full).replace(fixture.outside, "<outside>")}`;
+      else if (entry.isDirectory()) { out[here] = "dir"; walk(full, here); } else out[here] = `${(fs.statSync(full).mode & 0o777).toString(8)} ${hash(fs.readFileSync(full))}`;
+    }
+  };
+  walk(ws, "");
+  return out;
+}
+
+function writeWorkspace(base: string): Fixture {
+  const fixture = repoWorkspace(base);
+  put(fixture.ws, WRITE_EXTRAS);
+  fs.chmodSync(join(fixture.ws, "exec.sh"), 0o755);
+  symlinkSync("README.md", join(fixture.ws, "link_file"));
+  symlinkSync("src/made_by_link.txt", join(fixture.ws, "link_dangling"));
+  symlinkSync("src", join(fixture.ws, "link_dir"));
+  return fixture;
+}
+
+async function writeWorld(name: string, base: string, record = true): Promise<WriteWorld> {
+  const fixture = writeWorkspace(join(base, name));
+  const made = await daemonAt(BASE_URL).post("/api/session", { driver: "deterministic", workspace: fixture.ws, make_repository: false });
+  const session = String(made.session_id);
+  if (record) await daemonAt(BASE_URL).post(`/api/session/${session}/turn`, { text: "hello" });
+  return { name, fixture, session, record: String(made.record) };
+}
+
+/** A save as a case states it: the file, the body (a function of the workspace for a hash the case takes from the file), what the daemon does with it and, for a save
+ *  the service host answers, whether the file is new and the name FILE_WRITTEN gives the encoding. `query` is the request's query where it is not `path=<rel>`. */
+interface WriteCase {
+  name: string; rel: string; body: WriteBody; kind: "serves" | "refuses" | "delegates"; created?: boolean; encoding?: string; query?: string;
+}
+/** A body as an object (sent as JSON), as the text to send, or as a function of the workspace that makes the object. */
+type WriteBody = string | object;
+
+const hashOfFile = (ws: string, rel: string): string => createHash("sha256").update(fs.readFileSync(join(ws, rel))).digest("hex");
+const asText = (body: unknown): string => (typeof body === "string" ? body : JSON.stringify(body));
+/** A case's body for the workspace `ws`. */
+const bodyFor = (c: WriteCase, ws: string): unknown => (typeof c.body === "function" ? (c.body as (dir: string) => unknown)(ws) : c.body);
+const served = (name: string, rel: string, body: WriteCase["body"], created: boolean, encoding = "utf8", query?: string): WriteCase => ({ name, rel, body, kind: "serves", created, encoding, query });
+const refused = (name: string, rel: string, body: WriteCase["body"], query?: string): WriteCase => ({ name, rel, body, kind: "refuses", query });
+const delegated = (name: string, rel: string, body: WriteCase["body"]): WriteCase => ({ name, rel, body, kind: "delegates" });
+/** A hash taken from the file as it is in the world the case runs in. */
+const hashed = (rel: string, body: Record<string, unknown>) => (ws: string): unknown => ({ ...body, base_sha256: hashOfFile(ws, rel) });
+
+/** 652's cases and the forms the host reads as Python does. */
+function writeCases(): WriteCase[] {
+  const bytesOf = (rel: string) => (ws: string): unknown => ({ text: fs.readFileSync(join(ws, rel)).toString("latin1"), encoding: "latin-1", base_sha256: hashOfFile(ws, rel) });
+  return [
+    served("overwrite with the hash it was read at", "README.md", hashed("README.md", { text: "# Changed\n" }), false),
+    served("overwrite with no base", "src/app.py", { text: "def main():\n    return 3\n" }, false),
+    served("a null base is no base", "src/app.py", { text: "x\n", base_sha256: null }, false),
+    served("a new file", "src/new.py", { text: "x = 1\n" }, true),
+    served("a new file in a nested folder", "src/deep/nested/new.txt", { text: "n\n" }, true),
+    served("a base on a new file is not read", "src/ignored_base.txt", { text: "n\n", base_sha256: "0".repeat(64) }, true),
+    served("empty text over a file", "README.md", { text: "" }, false),
+    served("empty text over an empty file", "empty.txt", { text: "" }, false),
+    served("text with NUL, CRLF, a tab, U+2028, astral and non-Latin characters", "src/shapes.txt", { text: "a\u0000b\r\n\ttab é 日本 😀   end" }, true),
+    served("no final newline", "nonl.txt", { text: "still none" }, false),
+    served("CRLF kept as the text has it", "crlf.txt", hashed("crlf.txt", { text: "x\r\ny\r\n" }), false),
+    served("view send", "src/app.py", { text: "v\n", view: "send" }, false),
+    served("view empty is editor", "src/app.py", { text: "v2\n", view: "" }, false),
+    served("view null is editor", "src/app.py", { text: "v3\n", view: null }, false),
+    served("utf-8-bom, a new file", "src/bom_new.txt", { text: "é", encoding: "utf-8-bom" }, true, "utf8_bom"),
+    served("utf-8-bom over a file with a mark", "bom.txt", hashed("bom.txt", { text: "again é\n", encoding: "utf-8-bom" }), false, "utf8_bom"),
+    served("utf-8-bom over a file with no mark", "README.md", { text: "marked\n", encoding: "utf-8-bom" }, false, "utf8_bom"),
+    served("utf-8 over a file with a mark: the mark is a character of the old text", "bom.txt", { text: "plain\n" }, false),
+    served("utf-16, a new file is little-endian with its mark", "src/wide.txt", { text: "hi 😀", encoding: "utf-16" }, true, "utf16"),
+    served("utf-16 over a big-endian file keeps its order", "be16.txt", hashed("be16.txt", { text: "new be\n", encoding: "utf-16" }), false, "utf16"),
+    served("utf-16 over a little-endian file", "le16.txt", hashed("le16.txt", { text: "new le\n", encoding: "utf-16" }), false, "utf16"),
+    served("utf-16 over a file with no mark reads it little-endian", "nomark16.txt", { text: "marked now\n", encoding: "utf-16" }, false, "utf16"),
+    served("utf-16 over a UTF-8 file of even length: read as UTF-16 it is other text", "even.txt", { text: "wide\n", encoding: "utf-16" }, false, "utf16"),
+    served("latin-1, a new file", "src/latin_new.txt", { text: "abc é", encoding: "latin-1" }, true, "latin1"),
+    served("latin-1 over a Latin-1 file", "latin.txt", hashed("latin.txt", { text: "café!\n", encoding: "latin-1" }), false, "latin1"),
+    served("latin-1 writes a binary file back byte for byte", "data/pic.bin", bytesOf("data/pic.bin"), false, "bytes"),
+    served("latin-1 over a file with a NUL byte", "nul.bin", bytesOf("nul.bin"), false, "bytes"),
+    served("latin-1, a new file holding NUL", "src/new_nul.bin", { text: "a\u0000b", encoding: "latin-1" }, true, "bytes"),
+    served("a path with a dot segment", "./README.md", { text: "dot\n" }, false, "utf8", `path=${encodeURIComponent("./README.md")}`),
+    served("a path with a double slash", "src//app.py", { text: "slash\n" }, false, "utf8", `path=${encodeURIComponent("src//app.py")}`),
+    served("a path with a dot-dot segment", "src/../README.md", { text: "dotdot\n" }, false, "utf8", `path=${encodeURIComponent("src/../README.md")}`),
+    served("a path with a trailing slash", "README.md/", { text: "trail\n" }, false, "utf8", `path=${encodeURIComponent("README.md/")}`),
+    served("a link to a file writes the file", "link_file", { text: "through the link\n" }, false),
+    served("a link that points at nothing writes where it points", "link_dangling", { text: "dangling\n" }, true),
+    served("a path through a link to a folder", "link_dir/app.py", { text: "via dir\n" }, false),
+    served("a name with a space, a quote and non-ASCII characters", "odd name é 日本 😀.txt", { text: "odd!\n" }, false),
+    served("a name with a percent sign", "a%b.txt", { text: "pct\n" }, true, "utf8", `path=${encodeURIComponent("a%b.txt")}`),
+    served("the first path wins", "README.md", { text: "first\n" }, false, "utf8", `path=README.md&path=src/app.py`),
+    served("a file of 7 MB", "src/big.txt", { text: `${"0123456789".repeat(99_999)}x\n`.repeat(7) }, true),
+    refused("a stale hash is a 409", "README.md", { text: "a", base_sha256: "0".repeat(64) }),
+    refused("a hash that is not text is a 409", "README.md", { text: "a", base_sha256: 5 }),
+    refused("a Latin-1 file saved as utf-8 is a 409", "latin.txt", { text: "a" }),
+    refused("a binary file saved as utf-8 is a 409", "data/pic.bin", { text: "a" }),
+    refused("an odd-length UTF-16 file saved as utf-16 is a 409", "bad16.txt", { text: "a", encoding: "utf-16" }),
+    refused("an odd-length UTF-8 file saved as utf-16 is a 409", "src/deep/nested/keep.txt", { text: "a", encoding: "utf-16" }),
+    refused("a lone surrogate in a UTF-16 file saved as utf-16 is a 409", "lone16.txt", { text: "a", encoding: "utf-16" }),
+    refused("a folder is a 400", "src", { text: "a" }),
+    refused("a folder that does not exist is a 404", "zz/q.txt", { text: "a" }),
+    refused("outside the workspace is a 400", "../q.txt", { text: "a" }),
+    refused("through a link out is a 400", "link_out/q.txt", { text: "a" }),
+    refused("an absolute path is a 400", "/q.txt", { text: "a" }),
+    refused("a NUL in the path is a 400", "a\u0000b", { text: "a" }, "path=a%00b"),
+    refused("the workspace itself is a folder", "", { text: "a" }, "path="),
+    refused("no path is a folder", "", { text: "a" }, "x=1"),
+    refused("a name in capitals is no path", "README.md", { text: "a" }, "PATH=README.md"),
+    refused("no text", "README.md", { x: 1 }),
+    refused("text that is not a string", "README.md", { text: 5 }),
+    refused("an encoding outside the four", "README.md", { text: "a", encoding: "ascii" }),
+    refused("an encoding that is not text", "README.md", { text: "a", encoding: 5 }),
+    refused("a character latin-1 cannot hold", "src/euro.txt", { text: "€", encoding: "latin-1" }),
+    refused("a lone surrogate escape in the text", "src/surrogate.txt", '{"text":"a\\ud800b"}'),
+    refused("a body that is not JSON", "README.md", "not json"),
+    refused("an empty body", "README.md", ""),
+    refused("a body that is an array", "README.md", "[]"),
+    refused("a body that is a string", "README.md", '"text"'),
+    delegated("a view that is a number is its text", "src/view_number.txt", { text: "a", view: 5 }),
+    delegated("a view that is true is its text", "src/view_true.txt", { text: "a", view: true }),
+    delegated("a number past 15 digits in the body", "src/big_number.txt", '{"text":"a","x":12345678901234567890}'),
+  ];
+}
+
+/** What the harness records of one ask for the record: the service host's appender, counted, and the daemon's answer to each. */
+interface Asked { session: string; edit: RecordEdit }
+function countingAppender(socketPath: string, asked: Asked[]): { appender: RecordAppender; close(): void } {
+  const real = new DaemonRequests({ socketPath });
+  const inner = daemonAppender(() => real);
+  return { appender: async (session, edit) => { asked.push({ session, edit }); return inner(session, edit); }, close: () => real.destroy() };
+}
+
+/** The window host's routing of the page's PUT, and the daemon requests it makes (the manifest read, and the save when the host does not answer it). */
+interface WriteSide {
+  link: { port: NodePort; close(): void }; routed: ReturnType<typeof routedDaemon>; asked: string[]; reports: TraceReport[]; edits: Asked[]; close(): void;
+}
+
+function writeSide(daemonSocket: string): WriteSide {
+  const edits: Asked[] = [];
+  const reports: TraceReport[] = [];
+  const counted = countingAppender(daemonSocket, edits);
+  const service = new FileService({ report: (r) => reports.push(r), appender: counted.appender });
+  const link = rawLink(service, 1);
+  const real = new DaemonRequests({ socketPath: daemonSocket });
+  const hostLink = new ServiceLink();
+  const channel = new MessageChannel();
+  service.attachHostLink(2, hostEnd(channel.port2));
+  hostLink.attach(hostEnd(channel.port1));
+  const asked: string[] = [];
+  const counting = { request: (spec: Parameters<DaemonRequests["request"]>[0]) => { asked.push(`${spec.method ?? "GET"} ${spec.path}`); return real.request(spec); }, openStream: real.openStream.bind(real) };
+  return { link, routed: routedDaemon(counting, hostLink), asked, reports, edits, close: () => { link.close(); channel.port1.close(); real.destroy(); counted.close(); } };
+}
+
+const saveTarget = (session: string, rel: string, query?: string): string => `/api/session/${session}/file?${query ?? `path=${encodeURIComponent(rel)}`}`;
+
+/** The three worlds and the service host's two sides (the raw link and the window host's routing share one service host and one count of asks per session). */
+interface WriteTrio { daemon: WriteWorld; service: WriteWorld; routed: WriteWorld; side: WriteSide }
+
+/** One case: the same save sent to the daemon, to the service host over its link, and through the window host. */
+async function runWriteCase(trio: WriteTrio, c: WriteCase): Promise<void> {
+  const began = performance.now();
+  try { await runWriteCaseTimed(trio, c); } finally { noteTime(currentGroup, `case ${c.name}`, began); }
+}
+
+async function runWriteCaseTimed(trio: WriteTrio, c: WriteCase): Promise<void> {
+  const { daemon, service, routed, side } = trio;
+  const label = `write, ${c.name}`;
+  const text = asText(bodyFor(c, daemon.fixture.ws));
+  const before = treeOf(service.fixture);
+  const direct = await daemonCall(saveTarget(daemon.session, c.rel, c.query), "PUT", text);
+  const reportsBefore = side.reports.length;
+  const editsBefore = side.edits.length;
+  const raw = await rawRead(side.link, "write", service.session, service.fixture.ws, c.query ?? `path=${encodeURIComponent(c.rel)}`, text);
+  const afterRaw = treeOf(service.fixture);
+  side.asked.length = 0;
+  const via = rawOf(await side.routed.request({ path: saveTarget(routed.session, c.rel, c.query), method: "PUT", body: text, deadlineMs: 120_000 }));
+  const writesAtDaemon = side.asked.filter((asked) => asked.startsWith("PUT "));
+  if (c.kind === "serves") checkWriteServed({ label, c, direct, raw, via, writesAtDaemon, reports: side.reports.slice(reportsBefore), edits: side.edits.slice(editsBefore), trio, sent: text });
+  else await checkWriteDaemons({ label, c, direct, raw, via, writesAtDaemon, trio, before, afterRaw, reports: side.reports.length - reportsBefore, edits: side.edits.length - editsBefore, text });
+  check(`${label}: the three workspaces hold the same files, modes and bytes afterwards, no temporary file among them`, JSON.stringify(treeOf(service.fixture)) === JSON.stringify(treeOf(daemon.fixture)) && JSON.stringify(treeOf(routed.fixture)) === JSON.stringify(treeOf(daemon.fixture)) && !Object.keys(treeOf(service.fixture)).some((name) => name.includes(".substrate-write-")), "");
+  row("write", c.name, answerHashOf(direct), answerHashOf(c.kind === "serves" ? raw ?? via : via));
+}
+
+interface WriteOutcome {
+  label: string; c: WriteCase; direct: Raw; raw: Raw | null; via: Raw; writesAtDaemon: string[]; trio: WriteTrio; reports: TraceReport[]; edits: Asked[]; sent: string;
+}
+
+/** A save the service host answers: its answer and the window host's equal the daemon's, the daemon was asked for no PUT, the record was asked once for each of the two saves
+ *  with the file's new text and the view (the old text and the rest of the entry are checked against the daemon's own entry when the records are read), and the tag
+ *  reported is the daemon's. */
+function checkWriteServed(got: WriteOutcome): void {
+  const { label, c, direct, raw, via, trio } = got;
+  check(`${label}: the daemon answers 200`, direct.status === 200, `${direct.status} ${direct.body.toString("utf8").slice(0, 160)}`);
+  check(`${label}: the service host's answer equals the daemon's: status, reason phrase, content type, cache control, length, every byte, the record's seq included`, raw !== null && sameAnswer(raw, direct), raw === null ? "refused" : `${raw.status} ${raw.body.toString("utf8").slice(0, 160)} against ${direct.body.toString("utf8").slice(0, 160)}`);
+  check(`${label}: the window host's answer equals the daemon's and the daemon was asked for no PUT`, sameAnswer(via, direct) && got.writesAtDaemon.length === 0, JSON.stringify(got.writesAtDaemon));
+  const answer = JSON.parse(direct.body.toString("utf8")) as { size: number; written: string; seq: number | null };
+  const want = { bytes: answer.size, created: c.created, written: answer.written, seq: answer.seq, encoding: c.encoding };
+  const tagged = got.reports.length === 2 && got.reports.every((r) => r.name === Signal.FILE_WRITTEN && JSON.stringify({ ...r.payload, session_id: undefined }) === JSON.stringify({ ...want, session_id: undefined }));
+  check(`${label}: the tag reported is the daemon's (FILE_WRITTEN ${JSON.stringify(want)}), once for each of the two saves`, tagged, JSON.stringify(got.reports.map((r) => r.payload)));
+  const text = (JSON.parse(got.sent) as { text: string }).text;
+  const asks = (world: WriteWorld): RecordEdit[] => got.edits.filter((edit) => edit.session === world.session).map((edit) => edit.edit);
+  const right = (world: WriteWorld): boolean => asks(world).length === 1 && asks(world)[0].new_text === text && asks(world)[0].view === viewOf(c);
+  check(`${label}: each save asked the record once, with the file's new text and the view`, right(trio.service) && right(trio.routed), JSON.stringify([trio.service, trio.routed].map((world) => asks(world).map((edit) => edit.view))));
+}
+
+/** The view a case's body names: `editor` for none, an empty one or null. */
+function viewOf(c: WriteCase): string {
+  const body = typeof c.body === "object" && !Array.isArray(c.body) ? c.body as { view?: unknown } : {};
+  return typeof body.view === "string" && body.view !== "" ? body.view : "editor";
+}
+
+interface WriteRefused {
+  label: string; c: WriteCase; direct: Raw; raw: Raw | null; via: Raw; writesAtDaemon: string[]; trio: WriteTrio; before: Record<string, string>; afterRaw: Record<string, string>; reports: number; edits: number; text: string;
+}
+
+/** A save the daemon answers: it refuses it (`refuses`) or answers 200 (`delegates`); the service host does not answer, writes nothing, asks nothing of the record and
+ *  reports nothing, and the window host's answer is the daemon's with its text and status, the daemon asked once for the PUT. */
+async function checkWriteDaemons(got: WriteRefused): Promise<void> {
+  const { label, c, direct, raw, via } = got;
+  const said = c.kind === "refuses" ? [400, 404, 409].includes(direct.status) : direct.status === 200;
+  check(`${label}: the daemon ${c.kind === "refuses" ? "refuses it with 400, 404 or 409" : "answers it with 200"}`, said, `${direct.status} ${direct.body.toString("utf8").slice(0, 160)}`);
+  check(`${label}: the service host does not answer it and writes nothing, asks nothing of the record and reports no tag; the window host's answer is the daemon's, text and status included, and the daemon was asked once for the PUT`,
+    raw === null && JSON.stringify(got.afterRaw) === JSON.stringify(got.before) && got.reports === 0 && got.edits === 0 && sameAnswer(via, direct) && got.writesAtDaemon.length === 1,
+    `raw ${raw === null ? "refused" : "answered"}; ${got.reports} tag(s); ${got.edits} ask(s); PUTs at the daemon ${JSON.stringify(got.writesAtDaemon)}`);
+  if (c.kind === "delegates") await daemonCall(saveTarget(got.trio.service.session, c.rel, c.query), "PUT", got.text); // the service world follows the daemon's own write
+}
+
+// The record: the FileWritten entries each world's record holds, from the kernel's own reader.
+
+const PYTHON_RECORD = [
+  "import json, sys",
+  "from substrate_boundary import read_record",
+  "print(json.dumps([{'seq': e['seq'], 'payload': e['payload']} for e in read_record(sys.argv[1]) if e['kind'] == 'FileWritten']))",
+].join("\n");
+
+function recordEdits(world: WriteWorld): string {
+  const done = spawnSync("uv", ["run", "--project", "../substrate", "python", "-c", PYTHON_RECORD, world.record], { cwd: join(__dirname, ".."), encoding: "utf8", maxBuffer: 1 << 30 });
+  if (done.status !== 0) throw new Error(`the record reader failed: ${done.stderr.slice(-400)}`);
+  return done.stdout.trim().split("\n").pop() ?? "[]";
+}
+
+async function newTrio(daemonSocket: string, tag: string, record = true): Promise<WriteTrio> {
+  const base = scratchDir(`fsp-write-${tag}-`);
+  const [daemon, service, routed] = [await writeWorld("daemon", base, record), await writeWorld("service", base, record), await writeWorld("routed", base, record)];
+  return { daemon, service, routed, side: writeSide(daemonSocket) };
+}
+
+/** The cases against three worlds with a record at rest, then the same record check at the end. */
+async function caseWrites(daemonSocket: string): Promise<void> {
+  const trio = await timed("write worlds built", () => newTrio(daemonSocket, "main"));
+  for (const c of writeCases()) await runWriteCase(trio, c);
+  const [fromDaemon, fromService, fromRouted] = [recordEdits(trio.daemon), recordEdits(trio.service), recordEdits(trio.routed)];
+  const entries = JSON.parse(fromDaemon) as unknown[];
+  check(`write, the records: the daemon's holds ${entries.length} FileWritten entries, the service host's and the window host's hold the same, seq and payload`, entries.length >= 40 && fromService === fromDaemon && fromRouted === fromDaemon, `${fromDaemon.length} / ${fromService.length} / ${fromRouted.length} bytes`);
+  row("write", "the FileWritten entries each record holds", hash(fromDaemon), hash(fromService === fromRouted ? fromService : "different"));
+  trio.side.close();
+}
+
+/** A session with no record: the file is written all the same, `off_record` with no seq, in all three. */
+async function caseWriteOffRecord(daemonSocket: string): Promise<void> {
+  const trio = await newTrio(daemonSocket, "off", false);
+  const cases = [served("off the record: a new file", "src/off.txt", { text: "off\n" }, true), served("off the record: an overwrite", "README.md", { text: "off too\n" }, false)];
+  for (const c of cases) await runWriteCase(trio, c);
+  const answers = trio.side.reports.filter((r) => r.name === Signal.FILE_WRITTEN).map((r) => (r.name === Signal.FILE_WRITTEN ? [r.payload.written, r.payload.seq] : null));
+  check("write, off the record: every save is off_record with no seq, and no entry is on any record", answers.length === 4 && answers.every((a) => a?.[0] === FileWrittenWritten.OFF_RECORD && a[1] === null) && [trio.daemon, trio.service, trio.routed].every((world) => recordEdits(world) === "[]"), JSON.stringify(answers));
+  trio.side.close();
+}
+
+/** Sessions and workspaces the daemon cannot serve: the window host asks the daemon, and the answer is the daemon's, byte for byte. */
+async function caseWriteRefusals(daemonSocket: string): Promise<void> {
+  const base = scratchDir("fsp-write-gone-");
+  const gone = join(base, "gone");
+  mkdirSync(gone);
+  writeFileSync(join(gone, "a.txt"), "a");
+  const sid = await session(gone);
+  rmSync(gone, { recursive: true });
+  const side = writeSide(daemonSocket);
+  for (const [what, id] of [["a session the daemon does not know", "s_nope"], ["a workspace that is gone", sid]] as const) {
+    const target = `/api/session/${id}/file?path=a.txt`;
+    const direct = await daemonCall(target, "PUT", '{"text":"b"}');
+    side.asked.length = 0;
+    const via = rawOf(await side.routed.request({ path: target, method: "PUT", body: '{"text":"b"}', deadlineMs: 30_000 }));
+    check(`write, ${what}: the daemon's 404 and its text, through the window host, which asked the daemon for the PUT`, direct.status === 404 && sameAnswer(via, direct) && side.asked.includes(`PUT ${target}`), `${direct.status} ${direct.body.toString("utf8")}`);
+    row("write", `refusal: ${what}`, answerHashOf(direct), answerHashOf(via));
+  }
+  check("write, refused sessions: the record was asked nothing", side.edits.length === 0 && side.reports.length === 0);
+  side.close();
+}
+
+/** The window host's table: PUT /file is the service host's, nothing else of that path is. */
+function checkWriteRouting(): void {
+  const put = movedRequest("PUT", "/api/session/s_a1/file?path=a.txt", '{"text":"x"}');
+  const read = movedRequest("GET", "/api/session/s_a1/file?path=a.txt");
+  check("write routing: PUT /file is route write with its query and its body; GET /file is still the read", [put?.route === "write", put?.query === "path=a.txt", put?.body === '{"text":"x"}', read?.route === "file"].every(Boolean));
+  check("write routing: a PUT with no body carries an empty one", movedRequest("PUT", "/api/session/s_a1/file?path=a")?.body === "");
+  const daemons = [movedRequest("PUT", "/api/session/s_a1/file?path=a", new Uint8Array(2)), movedRequest("POST", "/api/session/s_a1/file", "{}"), movedRequest("PUT", "/api/session/s_a1/files", "{}"), movedRequest("PUT", "/api/session/s%5Fa1/file", "{}"), movedRequest("DELETE", "/api/session/s_a1/file")];
+  check("write routing: a PUT of bytes, a POST to /file, a PUT to /files, a PUT with a percent escape in its path and a DELETE are the daemon's", daemons.every((moved) => moved === null));
+}
+
+// What the host cannot finish. The record is a stand-in here, so each failure is the one named; the host's folder is a scratch one.
+
+interface Scratch { ws: string; file: string; folder: string }
+function scratchWorkspace(tag: string): Scratch {
+  const ws = fs.realpathSync(scratchDir(`fsp-write-${tag}-`));
+  writeFileSync(join(ws, "a.txt"), "old\n");
+  return { ws, file: join(ws, "a.txt"), folder: ws };
+}
+const saveOf = (text: string, extra: Record<string, unknown> = {}): string => JSON.stringify({ text, ...extra });
+const temporaries = (ws: string): string[] => fs.readdirSync(ws).filter((name) => name.startsWith(".substrate-write-"));
+const appended = (written: FileWrittenWritten = FileWrittenWritten.AT_REST, seq: number | null = 7): RecordAppender => () => Promise.resolve<RecordAppend>({ kind: "appended", written, seq });
+const noSignal = (): AbortSignal => new AbortController().signal;
+
+/** The record is busy: the daemon's 503 is the answer as it gave it, and the file is as it was. */
+async function caseWriteBusy(): Promise<void> {
+  const place = scratchWorkspace("record-busy");
+  const refusal: RecordAppend = { kind: "answered", status: 503, statusText: "Service Unavailable", body: '{"error":"the record was busy, so the file is unchanged: x"}' };
+  const busy = await writeInWorkspace(place.ws, "a.txt", saveOf("new\n"), "s_x", () => Promise.resolve(refusal), noSignal());
+  check("write failure, the record is busy: the daemon's 503 and its text are the answer as given, no tag, the file untouched and no temporary file left", busy?.status === 503 && busy.statusText === "Service Unavailable" && busy.body === '{"error":"the record was busy, so the file is unchanged: x"}' && busy.report === null && fs.readFileSync(place.file, "utf8") === "old\n" && temporaries(place.ws).length === 0);
+}
+
+/** The record does not answer, or the ask throws: nothing is answered, the daemon is to be asked, the file is as it was. */
+async function caseWriteSilent(): Promise<void> {
+  const place = scratchWorkspace("record-silent");
+  const silent = await writeInWorkspace(place.ws, "a.txt", saveOf("new\n"), "s_x", () => Promise.resolve<RecordAppend>({ kind: "unknown" }), noSignal());
+  const thrown = await writeInWorkspace(place.ws, "a.txt", saveOf("new\n"), "s_x", () => Promise.reject(new Error("the socket broke")), noSignal());
+  check("write failure, the record does not answer (or the ask throws): the host answers nothing, the daemon is to be asked, the file is untouched and no temporary file is left", silent === null && thrown === null && fs.readFileSync(place.file, "utf8") === "old\n" && temporaries(place.ws).length === 0);
+}
+
+/** A cancel that arrives before the record is asked stops the write and removes the temporary file. */
+async function caseWriteCancelBefore(): Promise<void> {
+  const place = scratchWorkspace("cancel-before");
+  const stopped = new AbortController();
+  stopped.abort();
+  const asks: string[] = [];
+  const answer = await writeInWorkspace(place.ws, "a.txt", saveOf("new\n"), "s_x", (session) => { asks.push(session); return appended()(session, { path: "a.txt", old_text: null, new_text: "", view: "editor" }); }, stopped.signal);
+  check("write failure, a cancel before the record is asked: nothing is answered, the record is not asked, the file is untouched and the temporary file is removed", answer === null && asks.length === 0 && fs.readFileSync(place.file, "utf8") === "old\n" && temporaries(place.ws).length === 0);
+}
+
+/** The host's own handling of a record that fails to answer as it should, a cancel, and a rename that fails: each leaves the file whole or as it was. */
+async function caseWriteFailures(): Promise<void> {
+  await caseWriteBusy();
+  await caseWriteSilent();
+  await caseWriteCancelBefore();
+  await caseWriteRenameFails();
+  await caseWriteCancelAfter();
+}
+
+/** The record has the edit and the temporary file is gone before the rename: a 500 with the code, nothing left behind, the file as it was. */
+async function caseWriteRenameFails(): Promise<void> {
+  const d = scratchWorkspace("rename");
+  const gone: RecordAppender = () => { for (const name of temporaries(d.ws)) unlinkSync(join(d.ws, name)); return Promise.resolve<RecordAppend>({ kind: "appended", written: FileWrittenWritten.AT_REST, seq: 3 }); };
+  const failed = await writeInWorkspace(d.ws, "a.txt", saveOf("new\n"), "s_x", gone, noSignal());
+  const body = JSON.parse(failed?.body ?? "{}") as { error?: string };
+  check("write failure, the rename fails after the edit is on the record: a 500 naming the code, no tag, the file as it was, no temporary file left", failed?.status === 500 && failed.report === null && body.error?.endsWith("ENOENT") === true && fs.readFileSync(d.file, "utf8") === "old\n" && temporaries(d.ws).length === 0, JSON.stringify(failed));
+}
+
+/** A cancel that arrives once the record has been asked does not stop the write: the file is whole, the tag is reported, nothing is answered. */
+async function caseWriteCancelAfter(): Promise<void> {
+  const e = scratchWorkspace("cancel-after");
+  const reports: TraceReport[] = [];
+  const slow: RecordAppender = async () => { await sleep(300); return { kind: "appended", written: FileWrittenWritten.AT_REST, seq: 9 } satisfies RecordAppend; };
+  const service = new FileService({ report: (r) => reports.push(r), appender: slow });
+  const link = rawLink(service, 1);
+  const heard: string[] = [];
+  const id = "cancel-write";
+  link.port.on("message", (m: { id?: string; ev?: string }) => { if (m.id === id) heard.push(String(m.ev)); });
+  link.port.postMessage({ op: "read", id, route: "write", session: "s_x", root: e.ws, query: "path=a.txt", body: saveOf("written\n") });
+  await sleep(100);
+  link.port.postMessage({ op: "cancel", id });
+  await sleep(700);
+  const tags = reports.filter((r) => r.name === Signal.FILE_WRITTEN);
+  check("write failure, a cancel after the record is asked: the file is written whole, the tag is reported once, nothing is answered, no temporary file is left", fs.readFileSync(e.file, "utf8") === "written\n" && tags.length === 1 && heard.length === 0 && temporaries(e.ws).length === 0, `${JSON.stringify(heard)} ${tags.length} tag(s)`);
+  link.close();
+}
+
+async function caseWriteGroup(daemonSocket: string): Promise<void> {
+  checkWriteRouting();
+  await timed("write cases", () => caseWrites(daemonSocket));
+  await timed("write off the record", () => caseWriteOffRecord(daemonSocket));
+  await timed("write refusals", () => caseWriteRefusals(daemonSocket));
+  await timed("write failures", () => caseWriteFailures());
+}
+
 async function watchCases(socketPath: string): Promise<void> {
   await timed("watch changes", () => caseChanges(socketPath));
   await timed("watch odd tree", () => caseOddTree());
@@ -1902,7 +2314,7 @@ async function watchCases(socketPath: string): Promise<void> {
   await timed("watch floor", () => caseFloor());
 }
 
-/** FILE_PARITY_ONLY=watch runs the watch group alone, =reads the read group alone, =listing the listing group alone, =diff the diff group alone and =search the search group alone (the watch's cases take about two minutes, the 15 s ping among them). */
+/** FILE_PARITY_ONLY=watch runs the watch group alone, =reads the read group alone, =listing the listing group alone, =diff the diff group alone and =search the search group alone, =write the write group alone (the watch's cases take about two minutes, the 15 s ping among them). */
 async function runGroup(name: string, run: () => Promise<void>): Promise<void> {
   currentGroup = name;
   const began = performance.now();
@@ -1910,7 +2322,7 @@ async function runGroup(name: string, run: () => Promise<void>): Promise<void> {
 }
 
 async function runGroups(only: string | undefined, socketPath: string): Promise<void> {
-  const groups: Array<[string, () => Promise<void>]> = [["watch", () => watchCases(socketPath)], ["reads", () => caseReads(socketPath)], ["listing", () => caseListings(socketPath)], ["diff", () => caseDiffs(socketPath)], ["search", () => caseSearches(socketPath)]];
+  const groups: Array<[string, () => Promise<void>]> = [["watch", () => watchCases(socketPath)], ["reads", () => caseReads(socketPath)], ["listing", () => caseListings(socketPath)], ["diff", () => caseDiffs(socketPath)], ["search", () => caseSearches(socketPath)], ["write", () => caseWriteGroup(socketPath)]];
   for (const [name, run] of groups) if (only === undefined || only === name) await runGroup(name, run);
 }
 

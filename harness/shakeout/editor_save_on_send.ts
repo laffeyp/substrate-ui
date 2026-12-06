@@ -26,6 +26,8 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
+import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -116,6 +118,8 @@ async function main(): Promise<void> {
   for (const rel of Object.keys(FILES)) writeFileSync(join(repo, rel), fileText(rel));
   git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
   const launch = launchArgs({ roster: "live" });
+  // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
+  const relay = watchDaemon(launch, "editor_save_on_send");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -210,9 +214,12 @@ async function main(): Promise<void> {
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
     const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    const written = server.filter((r) => r.name === "FILE_WRITTEN").length;
+    // Sprint 717: a save the service host answers is written by main (main.jsonl); a refusal is the daemon's (server.jsonl).
+    const written = fileServiceRecords(launch, [Signal.FILE_WRITTEN]).length;
     const refused = server.filter((r) => r.name === "API_REFUSED" && r.payload.status === 409).length;
     if (written !== 2 || refused !== 1) throw new Error(`server: FILE_WRITTEN ×${written}, API_REFUSED 409 ×${refused}`);
+    const atDaemon = writesNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
     console.log(`editor_save_on_send: ok — cart.ts and menu.ts saved before the message (FileWritten send at ${sends.map((e) => e.seq).join(", ")}, the message at ${asked.seq}); the model's read_file of cart.ts at ${read.seq} returned its new lines (${buffers["src/cart.ts"].length} lines) without the deleted ones; menu.ts kept CRLF; tax.ts refused, its change on disk kept, one warning under the message, its offer drawn, unsaved [src/tax.ts]; tab dots on all three before, on tax.ts alone after, × on hover; activity: menu.ts "${label}"; EDITOR_SAVED_FOR_SEND 2/1 before TURN_SUBMITTED saved 2; FILE_WRITTEN ×2, API_REFUSED 409 ×1; packaged=${String(booted.packaged)}; screenshot ${shot}`);
@@ -221,6 +228,7 @@ async function main(): Promise<void> {
     console.error(`editor_save_on_send: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }

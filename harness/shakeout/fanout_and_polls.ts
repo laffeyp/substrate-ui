@@ -49,7 +49,7 @@ import { TaskStatus } from "../../web/vm/statuses.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
 import {
-  ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, isTurnPost, paneState,
+  ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
   pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,
 } from "./lib/window_load";
 
@@ -407,18 +407,15 @@ function countByRoute(lines: string[]): string {
   return Array.from(by).sort((a, b) => b[1] - a[1]).map(([route, n]) => `${n} x ${route}`).join(", ");
 }
 
-/** What the window and the server wrote, after the app has closed. */
+/** What the window and the file service wrote, after the app has closed. The service host's tags are written by main (`main.jsonl`), the daemon's own in `server.jsonl`: both are read. */
 function printTrace(launch: Launch): void {
   const records = windowRecords(launch);
   const count = (tag: Signal) => records.filter((record) => record.name === String(tag)).length;
   const opened = (cause: string) => records.filter((record) => record.name === String(Signal.PANE_OPENED) && record.payload.cause === cause).length;
   const runsAttached = records.filter((record) => record.name === String(Signal.RECORD_OPENED) && record.payload.how === "run" && record.payload.outcome === "attached").length;
   console.log(`fanout_and_polls: trace — DELEGATE_CHILD_STARTED ${count(Signal.DELEGATE_CHILD_STARTED)}; RUN_STARTED ${count(Signal.RUN_STARTED)}; PANE_OPENED delegate ${opened("delegate")}, run ${opened("run")}; RECORD_OPENED run attached ${runsAttached}; STREAM_ATTACHED ${count(Signal.STREAM_ATTACHED)}`);
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
-  const names: string[] = [];
-  forEachJsonlLine(join(traces, boot, "server.jsonl"), (line) => names.push((JSON.parse(line) as { name: string }).name));
-  console.log(`fanout_and_polls: trace — server wrote ${names.filter((name) => name === String(Signal.FILES_LISTED)).length} FILES_LISTED, ${names.filter((name) => name === String(Signal.FILE_READ)).length} FILE_READ, ${names.filter((name) => name === String(Signal.FILES_SEARCHED)).length} FILES_SEARCHED`);
+  const names = fileServiceRecords(launch, [Signal.FILES_LISTED, Signal.FILE_READ, Signal.FILES_SEARCHED]).map((record) => record.name);
+  console.log(`fanout_and_polls: trace — the file service wrote ${names.filter((name) => name === String(Signal.FILES_LISTED)).length} FILES_LISTED, ${names.filter((name) => name === String(Signal.FILE_READ)).length} FILE_READ, ${names.filter((name) => name === String(Signal.FILES_SEARCHED)).length} FILES_SEARCHED`);
   const room = capacity();
   const checks: [string, number, number][] = [["DELEGATE_CHILD_STARTED", count(Signal.DELEGATE_CHILD_STARTED), CHILDREN], ["RUN_STARTED", count(Signal.RUN_STARTED), RUNS], ["PANE_OPENED delegate", opened("delegate"), room.children], ["PANE_OPENED run", opened("run"), room.runs], ["RECORD_OPENED run attached", runsAttached, room.runs]];
   for (const [name, seen, want] of checks) {

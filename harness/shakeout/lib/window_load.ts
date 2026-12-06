@@ -1507,7 +1507,7 @@ export async function heldRequests(label: string, net: Network, wins: number[], 
  *  the editor's reads, listings and diffs went to the service host) and the session manifests the window host reads each workspace from (the control: the relay
  *  does see the daemon's requests). Returns the failures, one line each; empty when those routes stayed off the daemon. `expectedAtDaemon` names, in the gate's
  *  code and with its reason there, the requests a gate sends that the daemon is meant to answer (a path outside the workspace, which the service host refuses and
- *  the daemon answers with its 400). `files/watch` and the writes are the daemon's until their cards. */
+ *  the daemon answers with its 400). The writes are `writesNotAtDaemon`'s (sprint 717). */
 export function readsNotAtDaemon(relay: DaemonWatch, expectedAtDaemon: (request: RelayRequest) => boolean = () => false): string[] {
   const moved = [
     ...relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+\/(file|lines|bytes|files|files\/list|files\/find|diff|search)$/ }),
@@ -1520,10 +1520,24 @@ export function readsNotAtDaemon(relay: DaemonWatch, expectedAtDaemon: (request:
   return failed;
 }
 
+/** Sprint 717: a save (`PUT /api/session/<id>/file`) is the service host's, not the daemon's: it writes the file and asks the daemon, which owns the record, to put the
+ *  edit on it (`POST /api/session/<id>/file/written`). What the relay in front of the daemon's socket saw: no PUT the daemon answered 200 (it wrote no file; a save it
+ *  refused, with a 409 or a 400, reaches it and is not one), and, when the gate saves (`expectSaves`), the asks for the record (the control: the relay does see the
+ *  daemon's requests, and the service host does ask it). `expectedAtDaemon` names, in the gate's code and with its reason there, a PUT the daemon is meant to write. Returns
+ *  the failures, one line each. */
+export function writesNotAtDaemon(relay: DaemonWatch, expectSaves = true, expectedAtDaemon: (request: RelayRequest) => boolean = () => false): string[] {
+  const wrote = relay.seen({ method: "PUT", path: /^\/api\/session\/[^/]+\/file$/ }).filter((request) => request.status === 200 && !expectedAtDaemon(request));
+  const asked = relay.seen({ method: "POST", path: /^\/api\/session\/[^/]+\/file\/written$/ });
+  const failed: string[] = [];
+  if (wrote.length > 0) failed.push(`the daemon wrote ${wrote.length} file(s) itself (PUT answered 200): ${wrote.slice(0, 3).map((request) => request.path).join("; ")}`);
+  if (expectSaves && asked.length === 0) failed.push(`control: the daemon was asked to put no edit on the record, so the service host saved nothing or the relay saw nothing (${relay.describe()})`);
+  return failed;
+}
+
 /** A record of a launch's trace, as a gate reads it from `main.jsonl` or `server.jsonl`. */
 export interface TraceRecord { name: string; wall: string; payload: Record<string, unknown> }
 
-/** Sprints 713 to 716: the records of the last launch's trace named `names`. The service host reports the file service's tags (the watch's, the read
+/** Sprints 713 to 717: the records of the last launch's trace named `names`. The service host reports the file service's tags (the watch's, the read
  *  group's, the listing group's, the diff group's, the search group's) and main writes them, so they are in `main.jsonl`; the daemon writes the same tags for a request it answers itself, in
  *  `server.jsonl`. A gate that reads one of them reads both files, in the order written (wall time; a file's own records keep their order). */
 export function fileServiceRecords(launch: Launch, names: readonly Signal[]): TraceRecord[] {

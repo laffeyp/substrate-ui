@@ -22,6 +22,8 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { fileServiceRecords } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -138,8 +140,8 @@ async function main(): Promise<void> {
     if (refused) throw new Error(`EDITOR_KEY_REFUSED ×${refused}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    const written = server.filter((r) => r.name === "FILE_WRITTEN").map((r) => String(r.payload.encoding));
+    // Sprint 717: a save the service host answers is reported by it and written by main (main.jsonl); the daemon writes the tag for a save it answers itself (server.jsonl).
+    const written = fileServiceRecords(launch, [Signal.FILE_WRITTEN]).map((r) => String(r.payload.encoding));
     if (JSON.stringify(written) !== JSON.stringify(["bytes"])) throw new Error(`FILE_WRITTEN ${JSON.stringify(written)}`);
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);

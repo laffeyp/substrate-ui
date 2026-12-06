@@ -44,7 +44,7 @@ import { daemonOf } from "./lib/daemon_api";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
 import {
-  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, quit, reportTracker, sessionApi, sleep,
+  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, createSession, fileServiceRecords, focusPane, isTurnPost, paneState, pendingLine, plantHang, quit, reportTracker, sessionApi, sleep,
   smallWorkspace, splitPane, startAttach, setEditor, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
@@ -205,14 +205,11 @@ function rates(writer: string, storm: Storm): number {
   return total;
 }
 
-/** The server's tags and the window's, after the app has closed. */
+/** The file service's tags and the window's, after the app has closed. The service host's tags are written by main (`main.jsonl`), the daemon's own in `server.jsonl`: both are read. */
 function printTrace(launch: Launch): void {
   const records = windowRecords(launch);
   const count = (tag: Signal) => records.filter((record) => record.name === String(tag)).length;
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
-  const names: string[] = [];
-  forEachJsonlLine(join(traces, boot, "server.jsonl"), (line) => names.push((JSON.parse(line) as { name: string }).name));
+  const names = fileServiceRecords(launch, [Signal.FILES_LISTED, Signal.FILE_READ, Signal.FILES_SEARCHED]).map((record) => record.name);
   const served = (tag: Signal) => names.filter((name) => name === String(tag)).length;
   console.log(`write_rate: trace — STREAM_ATTACHED ${count(Signal.STREAM_ATTACHED)}; EDITOR_SEARCH_QUERIED ${count(Signal.EDITOR_SEARCH_QUERIED)}; FILES_LISTED ${served(Signal.FILES_LISTED)}, FILE_READ ${served(Signal.FILE_READ)}, FILES_SEARCHED ${served(Signal.FILES_SEARCHED)}`);
 }

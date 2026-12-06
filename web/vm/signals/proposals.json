@@ -1742,6 +1742,16 @@
       "rationale": "The window host's search (GET and POST /search, the POST carrying the editor's unsaved buffers) and replace (POST /search/replace) are answered by the service host, which walks the workspace, reads each file and matches as the daemon does (Python's re read as V8 reads it only where shown equal, otherwise the daemon's), and cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payloads are the daemon's (FILES_SEARCHED: session_id, regex, word, files, lines, matches, truncated, buffers, unreadable, names; FILES_REPLACE_PREPARED: session_id, scope, files, replaced). The daemon's routes still write them for a request the service host does not answer, until stage 9 removes them.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-05, sprint 716; grounds: project — card 716 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.83-DIFF-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+    },
+    {
+      "id": "P-0.85-WRITE-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILE_WRITTEN: emit_site gains electron/service_host/write.ts through electron/service_host/files.ts and electron/main.ts; the AppMain operator lists the tag; no field, enum value or rule changes",
+      "source": "sprint 717; sequence r8 stage 5 (the write moves to the service host's file service)",
+      "rationale": "The window host's save (PUT /api/session/<id>/file) is answered by the service host, which writes the file whole or not at all (a temporary file beside it, then a rename) and asks the daemon, which owns the record, to put the edit on it (POST /api/session/<id>/file/written, the daemon's own function for a save). The service host cannot write the trace (main does, until stage 8): it reports the tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, bytes, created, written, seq, encoding). The daemon's own route still writes it for a save the service host does not answer (a stale base_sha256, a file that is not in the encoding named, a path outside the workspace, a body the host does not read as Python does), until stage 9 removes the route. The new daemon route writes no tag.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 717; grounds: project — card 717 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.84-SEARCH-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
     }
   ]
 }

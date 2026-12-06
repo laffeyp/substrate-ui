@@ -115,6 +115,12 @@
 // "search" | "replace", ..., body }`. No cap on a body's size applies on the way: the page's port, this host and the link to the service host carry a message of any
 // size, where the daemon refuses a body over 4 MiB with a 413 before it reads any of it. The answer, the refusal and the fallback to the daemon are the groups' before it.
 //
+// Sprint 717: the write group (`PUT /api/session/<id>/file`) is the service host's too: the same `{ op: "read", route: "write", ..., body }` carries the save, whose body is the
+// file's text in any size (the daemon reads a PUT body uncapped too), and the answer is the daemon's 200 with `{ path, size, sha256, written, seq }`. The service host writes the file
+// and asks the daemon, which owns the record, to put the edit on it; a save the service host does not answer (`refused`: a stale `base_sha256`, an encoding the file is not in, a path
+// outside the workspace) goes to the daemon whole, with nothing written, and a service host that dies mid-save leaves the daemon to be asked, as for a read: the temporary file is
+// never the target, so the file is whole or as it was. A pane's close does not cancel a save (`completesOnClose`); a window's close does, before the service host asks the record.
+//
 // Complexity (sprint 711): the link's message handler (23), `fetchMessage` (20) and the parent port's handler (11) are held in
 // eslint-suppressions.json; sprint 711 changes no behaviour. Each is one flat dispatch or one list of field checks, and splitting
 // them is its own card, run against the parity tests (fetch, daemon fetch, daemon events).
@@ -176,9 +182,11 @@ export interface MovedRequest extends MovedRoute {
   route: ReadRoute;
   get?: boolean;
   post?: boolean;
+  /** True for a route the page PUTs a body to (sprint 717). */
+  put?: boolean;
 }
 /** Short routes moved to the service host: the read group (sprint 713), the listing group (sprint 714: `/files`, `/files/list`, `/files/find`), the diff
- *  group (sprint 715: `/diff`) and the search group (sprint 716: GET and POST `/search`, POST `/search/replace`). A later card of stage 5 adds write. The path has the session id as its one capture group; an id with a character a path
+ *  group (sprint 715: `/diff`), the search group (sprint 716: GET and POST `/search`, POST `/search/replace`) and the write group (sprint 717: PUT `/file`). The path has the session id as its one capture group; an id with a character a path
  *  needs escaped is the daemon's, as is a path with a `%`. */
 export const MOVED_REQUESTS: readonly MovedRequest[] = [
   { name: "file read", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/file$/, route: "file" },
@@ -190,22 +198,33 @@ export const MOVED_REQUESTS: readonly MovedRequest[] = [
   { name: "workspace diff", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/diff$/, route: "diff" },
   { name: "workspace search", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/search$/, route: "search", post: true },
   { name: "workspace replace", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/search\/replace$/, route: "replace", get: false, post: true },
+  { name: "file write", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/file$/, route: "write", get: false, put: true },
 ];
 
-/** What a request names when the service host answers it: the route, the session and the query string (and for a POST its body, a string), or null for a
+/** What a request names when the service host answers it: the route, the session and the query string (and for a POST or a PUT its body, a string), or null for a
  *  request the daemon answers. */
 export function movedRequest(method: string | undefined, target: string, body?: string | Uint8Array): { route: ReadRoute; session: string; query: string; body?: string } | null {
   const verb = method ?? "GET";
-  const url = verb === "GET" || verb === "POST" ? plainTarget(target) : null;
-  if (url === null) return null;
+  const url = verb === "GET" || verb === "POST" || verb === "PUT" ? plainTarget(target) : null;
+  const found = url === null ? null : movedRow(url.pathname, verb);
+  if (url === null || found === null) return null;
+  const query = url.search.startsWith("?") ? url.search.slice(1) : "";
+  return verb === "GET" ? { route: found.moved.route, session: found.session, query } : movedWithBody(found.moved, found.session, query, body);
+}
+
+/** The row of `MOVED_REQUESTS` that takes `verb` at `pathname`, with the session its path names. */
+function movedRow(pathname: string, verb: string): { moved: MovedRequest; session: string } | null {
   for (const moved of MOVED_REQUESTS) {
-    const match = moved.path.exec(url.pathname);
-    if (!match) continue;
-    const query = url.search.startsWith("?") ? url.search.slice(1) : "";
-    if (verb === "GET") return moved.get === false ? null : { route: moved.route, session: match[1], query };
-    return movedPost(moved, match[1], query, body);
+    const match = moved.path.exec(pathname);
+    if (match && takesVerb(moved, verb)) return { moved, session: match[1] };
   }
   return null;
+}
+
+/** True when the route is moved for this method: a GET unless the row says `get: false`, a POST or a PUT only when it says so. */
+function takesVerb(moved: MovedRequest, verb: string): boolean {
+  if (verb === "GET") return moved.get !== false;
+  return verb === "POST" ? moved.post === true : moved.put === true;
 }
 
 /** A request target as a URL whose path holds no percent escape (one is the daemon's), or null. */
@@ -216,9 +235,9 @@ function plainTarget(target: string): URL | null {
   } catch { return null; }
 }
 
-/** A POST to a moved route: the route with its body as a string, or null when the route takes no POST or the body is bytes. */
-function movedPost(moved: MovedRequest, session: string, query: string, body: string | Uint8Array | undefined): { route: ReadRoute; session: string; query: string; body: string } | null {
-  if (moved.post !== true || (body !== undefined && typeof body !== "string")) return null;
+/** A POST or a PUT to a moved route: the route with its body as a string, or null when the body is bytes. */
+function movedWithBody(moved: MovedRequest, session: string, query: string, body: string | Uint8Array | undefined): { route: ReadRoute; session: string; query: string; body: string } | null {
+  if (body !== undefined && typeof body !== "string") return null;
   return { route: moved.route, session, query, body: body ?? "" };
 }
 

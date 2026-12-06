@@ -45,6 +45,10 @@
 // without end holds the thread it runs on, and this loop serves every window's watch and reads. The reader below hands the Worker the job unparsed and awaits it; the
 // `cancel` that aborts a read ends the Worker's thread. `FileServiceOptions.searchRunner` names another runner (a harness plants the loop's own).
 //
+// Sprint 717: the write group (`PUT /api/session/<id>/file`) rides the same `read` op with route `write`, the request's query (`path=`) and its body (the save, a string of any
+// size) and is answered by `write.ts`, the one group that changes a file. The service host writes the file and asks the daemon, which owns the record, to put the edit on it
+// (`FileServiceOptions.appender`, `POST /api/session/<id>/file/written`). Its answer carries a status when it is the daemon's own refusal of that ask (a busy record is a 503).
+//
 // Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) rides the same `read` op with route `files`, `list` and `find`
 // and is answered by `listing.ts`; this file only routes to it (`readers`). What both groups share, the daemon's own forms (JSON text, a Python float,
 // `Path.resolve`, code-point order), is in `daemon_forms.ts`, which imports nothing from here or from `listing.ts`.
@@ -58,6 +62,7 @@ import { PyFloat, WRITE_TEMP_PREFIX, byCodePoint, decodeAny, decodeWide, hasUtf8
 import { readDiff, type DiffReport } from "./git";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
+import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
 
 /** `server.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
 export const WATCH_MAX_FILES = 20_000;
@@ -166,8 +171,8 @@ export const PING_FRAME = ": ping\n\n";
 
 /** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/` (sprint 713), the listing group's `/files`, `/files/list`
  *  and `/files/find` (sprint 714; `listing.ts`), the diff group's `/diff` (sprint 715; `git.ts`) and the search group's `/search` and `/search/replace`
- *  (sprint 716; `search.ts`). */
-export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace";
+ *  (sprint 716; `search.ts`) and the write group's `PUT /file` (sprint 717; `write.ts`). */
+export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace" | "write";
 
 /** `server.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
 export const BYTES_MAX = 256 * 1024;
@@ -187,10 +192,12 @@ export type ReadReport =
   | { name: Signal.FILE_BYTES_READ; payload: SignalPayloads[Signal.FILE_BYTES_READ] }
   | ListingReport
   | DiffReport
-  | SearchReport;
+  | SearchReport
+  | WriteReport;
 
-/** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. */
-export interface ReadSuccess { body: string; report: ReadReport }
+/** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. A write answers the daemon's own refusal of its ask for the record as it was
+ *  given (`status` and `statusText`, no tag); an answer with no `status` is a 200. */
+export interface ReadSuccess { body: string; report: ReadReport | null; status?: number; statusText?: string }
 
 /** The first value of each name in a query string, a pair with no value dropped, as Python's `parse_qs(urlparse(path).query)[name][0]` reads it. */
 export function queryValues(search: string): Map<string, string> {
@@ -688,6 +695,8 @@ export interface FileServiceOptions {
   maxFiles?: number;
   /** What runs a search or a replace (sprint 718); the default is the pool of Worker threads. */
   searchRunner?: SearchRunner;
+  /** What puts a save's edit on the record (sprint 717); the default asks the daemon over its socket. */
+  appender?: RecordAppender;
 }
 
 /** What the service has done: watches held now, `fs.watch` calls opened and closed, subscribers, walks. */
@@ -698,7 +707,7 @@ interface WatchMessage { op: "watch"; id: string; session: string; root: string 
 /** A read (sprint 713): the route, the session and its workspace folder (from the daemon's manifest), and the request's query string. */
 export interface ReadMessage { op: "read"; id: string; route: ReadRoute; session: string; root: string; query: string; body?: string }
 
-const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes", "files", "list", "find", "diff", "search", "replace"]);
+const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes", "files", "list", "find", "diff", "search", "replace", "write"]);
 
 /** A well-formed `read` message, or null: the window host is this link's only peer, and each field is still checked. */
 function readMessage(m: Record<string, unknown>): ReadMessage | null {
@@ -730,6 +739,7 @@ export class FileService {
   private readonly report: (message: TraceReport) => void;
   private readonly pingMs: number;
   private readonly searchRunner: SearchRunner;
+  private readonly appender: RecordAppender;
   /** The workspaces being opened, so two requests for one folder at once share one watcher. */
   private readonly opening = new Map<string, Promise<Watcher>>();
 
@@ -741,6 +751,7 @@ export class FileService {
     this.settleMs = options.settleMs ?? SETTLE_MS;
     this.maxFiles = options.maxFiles ?? WATCH_MAX_FILES;
     this.searchRunner = options.searchRunner ?? searchWorkers.run;
+    this.appender = options.appender ?? daemonAppender();
   }
 
   stats(): FileServiceStats {
@@ -792,6 +803,7 @@ export class FileService {
     diff: (base, query, session, signal) => readDiff(base, query.get("path") ?? "", session, signal),
     search: (base, query, session, signal, body) => this.searchRunner({ kind: "search", base, query, body, session }, signal),
     replace: (base, query, session, signal, body) => (body === undefined ? Promise.resolve(null) : this.searchRunner({ kind: "replace", base, query, body, session }, signal)),
+    write: (base, query, session, signal, body) => (body === undefined ? Promise.resolve(null) : writeInWorkspace(base, query.get("path") ?? "", body, session, this.appender, signal)),
   };
 
   private async readLinesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {
@@ -827,10 +839,10 @@ export class FileService {
       const abort = new AbortController();
       reads.set(m.id, abort);
       const done = await this.read(m, abort.signal);
-      if (done !== null) this.report({ window, ...done.report });
+      if (done?.report) this.report({ window, ...done.report });
       if (!reads.delete(m.id)) return; // cancelled while it read
       if (done === null) { post({ id: m.id, ev: "refused", reason: "the daemon answers this read" }); return; }
-      post({ id: m.id, ev: "answer", status: 200, statusText: "OK", headers: readHead(Buffer.byteLength(done.body)), bytes: bytes(done.body) });
+      post({ id: m.id, ev: "answer", status: done.status ?? 200, statusText: done.statusText ?? "OK", headers: readHead(Buffer.byteLength(done.body)), bytes: bytes(done.body) });
     };
     const watch = async (m: WatchMessage): Promise<void> => {
       streams.set(m.id, "opening");

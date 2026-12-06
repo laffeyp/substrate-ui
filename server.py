@@ -613,7 +613,7 @@ def _refuse_turn_while_stopping(app: App) -> None:
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
     (r"/api/session/[^/]+/(turn|interrupt)", ApiRefusedArea.TURN),
     (
-        r"/api/session/[^/]+/(files|file|diff|search|search/replace|files/find|files/list)(/watch)?",
+        r"/api/session/[^/]+/(files|file|file/written|diff|search|search/replace|files/find|files/list)(/watch)?",
         ApiRefusedArea.FILES,
     ),
     (r"/api/session/[^/]+/children", ApiRefusedArea.CHILDREN),
@@ -4517,9 +4517,11 @@ class Handler(BaseHTTPRequestHandler):
         if not self._origin_ok():
             self._error(403, "cross-origin request refused")
             return True
-        # Sprint 471: a file's save carries the file, of any size; its route reads it uncapped.
-        saving = self.command == "PUT" and re.fullmatch(
-            r"/api/session/[^/]+/file", unquote(urlparse(self.path).path)
+        # Sprint 471: a file's save carries the file, of any size; its route reads it uncapped. Sprint 717: so does the
+        # route the service host's save asks to put the edit on the record, whose body holds the file's old and new text.
+        route = unquote(urlparse(self.path).path)
+        saving = (self.command == "PUT" and re.fullmatch(r"/api/session/[^/]+/file", route)) or (
+            self.command == "POST" and re.fullmatch(r"/api/session/[^/]+/file/written", route)
         )
         if not saving and int(self.headers.get("Content-Length", "0") or "0") > _MAX_BODY_BYTES:
             self.close_connection = True
@@ -4543,17 +4545,18 @@ class Handler(BaseHTTPRequestHandler):
             if m_stop:  # UI sprint 105
                 self._session_task_stop(m_stop.group(1), m_stop.group(2))
                 return
-            if path.startswith("/api/session/") and path.endswith("/turn"):
-                session_id = path[len("/api/session/") : -len("/turn")]
-                self._session_turn(session_id)
-                return
-            if path.startswith("/api/session/") and path.endswith("/end"):
-                session_id = path[len("/api/session/") : -len("/end")]
-                self._session_end(session_id)
-                return
-            if path.startswith("/api/session/") and path.endswith("/interrupt"):
-                session_id = path[len("/api/session/") : -len("/interrupt")]
-                self._session_interrupt(session_id)
+            # A session's turn, end and interrupt: the id is what lies between the prefix and the suffix.
+            for suffix, act in (
+                ("/turn", self._session_turn),
+                ("/end", self._session_end),
+                ("/interrupt", self._session_interrupt),
+            ):
+                if path.startswith("/api/session/") and path.endswith(suffix):
+                    act(path[len("/api/session/") : -len(suffix)])
+                    return
+            m_written = re.fullmatch(r"/api/session/([^/]+)/file/written", path)
+            if m_written:  # sprint 717: the service host's save puts its edit on the record
+                self._session_file_written(m_written.group(1))
                 return
             m_search = re.fullmatch(r"/api/session/([^/]+)/search", path)
             if m_search:  # UI sprint 436: the search with the editor's unsaved buffers in its body
@@ -5683,8 +5686,6 @@ class Handler(BaseHTTPRequestHandler):
         2026-11-09; UI sprint 427). `base_sha256`, the hash the read returned, makes a
         write to a file changed since then a 409 (optimistic concurrency, as HTTP's If-Match). A
         path outside the workspace is 400; a folder that does not exist, 404."""
-        from substrate_boundary import FileWritten
-
         registry = self.app.registry
         if registry is None:
             self._error(503, "no session registry: the daemon has not started")
@@ -5732,14 +5733,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 with os.fdopen(fd, "wb") as fh:
                     fh.write(new_bytes)
-                try:
-                    written = registry.append_event(
-                        session_id,
-                        FileWritten(path=rel_path, old_text=old_text, new_text=text, view=view),
-                    )
-                except api.RecordNotAtRestError:
-                    # The session is off (ended, or no record yet): the file is written all the same.
-                    written = {"written": "off_record", "seq": None}
+                written = self._append_file_written(session_id, rel_path, old_text, text, view)
                 os.replace(tmp, target)
             except BaseException:
                 with contextlib.suppress(FileNotFoundError):
@@ -5780,6 +5774,63 @@ class Handler(BaseHTTPRequestHandler):
                 "seq": written["seq"],
             }
         )
+
+    def _append_file_written(
+        self, session_id: str, rel_path: str, old_text: str | None, new_text: str, view: str
+    ) -> dict[str, Any]:
+        """Puts a save on the session's record as the kernel's FileWritten (SessionRegistry.append_event) and
+        returns `{"written": "at_rest" | "live" | "off_record", "seq": int | None}`. A session whose record
+        cannot take the edit (ended, or no record yet) is `off_record`: the file is written all the same.
+        Raises TimeoutError when the record stayed busy. The one place a save reaches the record: the daemon's
+        own write route and the route the service host's write asks (sprint 717) both call it."""
+        from substrate_boundary import FileWritten
+
+        registry = self.app.registry
+        if registry is None:
+            raise RuntimeError("no session registry: the daemon has not started")
+        try:
+            written: dict[str, Any] = registry.append_event(
+                session_id,
+                FileWritten(path=rel_path, old_text=old_text, new_text=new_text, view=view),
+            )
+        except api.RecordNotAtRestError:
+            return {"written": "off_record", "seq": None}
+        return written
+
+    def _session_file_written(self, session_id: str) -> None:
+        """Sprint 717: POST /api/session/<id>/file/written, body `{"path": str, "old_text": str | null,
+        "new_text": str, "view": str}`. A save the service host makes (the file service writes the file; this
+        daemon owns the record) puts its edit on the record here, as `_session_file_write` does for its own, and
+        answers `{"written", "seq"}`. It writes no file and no FILE_WRITTEN: the service host writes the file
+        after this answers, and reports the tag. The body is the file's old and new text and has no cap, as a
+        save's has none."""
+        registry = self.app.registry
+        if registry is None:
+            self._error(503, "no session registry: the daemon has not started")
+            return
+        if registry.get(session_id) is None:
+            self._error(404, f"unknown session {session_id!r}")
+            return
+        try:
+            body = self._read_json_body(capped=False)
+        except ValueError as exc:
+            self._error(400, str(exc))
+            return
+        path, old_text, new_text, view = (
+            body.get(k) for k in ("path", "old_text", "new_text", "view")
+        )
+        if not (isinstance(path, str) and isinstance(new_text, str) and isinstance(view, str)):
+            self._error(400, "body needs `path`, `new_text` and `view`, strings")
+            return
+        if not (old_text is None or isinstance(old_text, str)):
+            self._error(400, "`old_text` is a string or null")
+            return
+        try:
+            written = self._append_file_written(session_id, path, old_text, new_text, view)
+        except TimeoutError as exc:
+            self._error(503, f"the record was busy, so the file is unchanged: {exc}")
+            return
+        self._json({"written": written["written"], "seq": written["seq"]})
 
     def _session_tasks(self, session_id: str) -> None:
         """UI sprint 105: GET /api/session/<id>/tasks — the session's bash background tasks."""

@@ -25,6 +25,8 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
+import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -56,6 +58,8 @@ async function main(): Promise<void> {
   writeFileSync(join(repo, "crlf.txt"), "alpha\r\nbeta\r\n");
   git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
   const launch = launchArgs();
+  // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
+  const relay = watchDaemon(launch, "editor_save");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -194,10 +198,13 @@ async function main(): Promise<void> {
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
     const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    const writtenHow = server.filter((r) => r.name === "FILE_WRITTEN").map((r) => String(r.payload.written));
+    // Sprint 717: a save the service host answers is reported by it and written by main (main.jsonl); a refusal is the daemon's (server.jsonl).
+    const writtenHow = fileServiceRecords(launch, [Signal.FILE_WRITTEN]).map((r) => String(r.payload.written));
     const fileWritten = writtenHow.length;
     const stale = server.filter((r) => r.name === "API_REFUSED" && r.payload.area === "files" && r.payload.status === 409).length;
     if (fileWritten !== 6 || writtenHow[5] !== "off_record" || writtenHow.slice(0, 5).some((w) => w !== "at_rest") || stale !== 2) throw new Error(`server.jsonl: FILE_WRITTEN ${JSON.stringify(writtenHow)}, API_REFUSED files 409 ${stale}`);
+    const atDaemon = writesNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
     console.log(`editor_save: ok — :w, u after it, ⌘S, CRLF kept, stale→overwrite, stale→reload, nano ⌃O: 5 FileWritten on the record = the disk after each; EDITOR_FILE_SAVED ${savedCmds.join(", ")}; conflicts 2 resolved ${resolved.join(", ")}; refused ${refused.join(", ")}; anchor row 3 conflict at seq ${row3.seq}; server FILE_WRITTEN 5 at_rest + 1 off_record, 409 ×2; packaged=${String(booted.packaged)}; screenshot ${shot}`);
@@ -206,6 +213,7 @@ async function main(): Promise<void> {
     console.error(`editor_save: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }

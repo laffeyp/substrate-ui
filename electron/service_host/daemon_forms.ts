@@ -11,6 +11,9 @@
 // Sprint 715 (the diff group) added what git.ts and files.ts both need: the file API's text decoding (`_decode_any`, moved from files.ts, which
 // imports git.ts and so could not be imported by it), Python's `splitlines` and `strip`, and the refusal a group raises for a form it does not read
 // as Python does (`Unsupported`, which listing.ts had as its own).
+//
+// Sprint 717 (the write group) added the daemon's JSON body reader (`readJsonBody`, `_read_json_body`), moved from search.ts, which reads a search's body
+// and a replace's, and which the save's body is read by as well.
 
 import { isUtf8 } from "node:buffer";
 import { lstat, readlink } from "node:fs/promises";
@@ -96,7 +99,7 @@ export async function resolveInside(base: string, rel: string): Promise<string |
 // ── the file API's text (`_decode_any`) ───────────────────────────────────────────────────────────
 
 /** `server.py` ATTACH_BINARY_SNIFF: a NUL byte in a file's first 8 KiB makes it binary. */
-const BINARY_SNIFF = 8 * 1024;
+export const BINARY_SNIFF = 8 * 1024;
 
 /** The 16-bit code units of UTF-16 bytes in the order given; an odd last byte is not one. */
 function codeUnits(data: Buffer, bigEndian: boolean): number[] {
@@ -169,3 +172,30 @@ const PY_SPACE = "\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u2
 const PY_STRIP = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, "gu");
 /** `str.strip()` with no argument. */
 export const pyStrip = (text: string): string => text.replace(PY_STRIP, "");
+
+// ── the JSON body of a request (`_read_json_body`) ────────────────────────────────────────────────
+
+/** A number as the JSON reader of the body saw it written. */
+export interface Lexeme { holder: unknown; key: string; source: string }
+
+const ESCAPED_SURROGATE = /\\u[dD][89a-fA-F]/;
+const NUMBER_LEXEME = /^-?\d{1,15}(?:\.\d{1,15})?(?:[eE][+-]?\d{1,2})?$/;
+
+/** The daemon's `_read_json_body` for a body the host reads: nothing is `{}`, a JSON object is itself, any other JSON is `{}`, and what msgspec or
+ *  the host may read differently is `Unsupported`. The numbers are returned with the text each was written as (`line` and `index` are read as
+ *  Python's `isinstance(x, int)` reads them: a whole number written with no fraction or exponent). */
+export function readJsonBody(text: string): { body: Record<string, unknown>; lexemes: Lexeme[] } {
+  if (text === "") return { body: {}, lexemes: [] };
+  if (ESCAPED_SURROGATE.test(text)) throw new Unsupported("a body with a surrogate escape");
+  const lexemes: Lexeme[] = [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text, function reviver(this: unknown, key: string, value: unknown, context?: { source?: string }) {
+      if (typeof value === "number") lexemes.push({ holder: this, key, source: context?.source ?? "" });
+      return value;
+    });
+  } catch { throw new Unsupported("a body that is not JSON"); }
+  if (lexemes.some((lexeme) => !NUMBER_LEXEME.test(lexeme.source))) throw new Unsupported("a number the host does not read as msgspec does");
+  const body = typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+  return { body, lexemes };
+}

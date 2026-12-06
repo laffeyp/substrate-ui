@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { bigWorkspace, firstTurn, focusPane, leaveEditor, openEditor, openFile, read as readStep, report, type Step } from "./lib/multipane";
 
 let at = "start";
@@ -28,6 +29,8 @@ async function main(): Promise<void> {
   const editA = A.files[2], keptA = A.files[6], editB = B.files[5];
   const markA = "// edited in pane 1, sprint 500", markB = "// edited in pane 2, sprint 500";
   const launch = launchArgs();
+  // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
+  const relay = watchDaemon(launch, "editor_unsaved_per_pane");
   const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-500-unsaved-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const steps: Step[] = [];
@@ -95,6 +98,7 @@ async function main(): Promise<void> {
     if (Math.max(...unsaved(2)) > 1 || Math.max(...unsaved(1)) > 1) errs.push(`an EDITOR_DRAWN counted another pane's unsaved file: ${seen[seen.length - 1]}`);
     const saved = recs.filter((r) => r.name === "EDITOR_FILE_SAVED");
     seen.push(`EDITOR_FILE_SAVED: ${saved.map((r) => `pane ${String(r.pane_id)}`).join(", ") || "none"}`);
+    errs.push(...writesNotAtDaemon(relay, saved.length > 0));
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
     console.log(`editor_unsaved_per_pane: ok — ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
     code = 0;
@@ -102,6 +106,7 @@ async function main(): Promise<void> {
     console.error(`editor_unsaved_per_pane: FAIL at "${at}" — ${(e as Error).message.split("\n")[0]}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);
