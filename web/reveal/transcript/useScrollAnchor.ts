@@ -21,6 +21,16 @@
 // view (`key`), so switching between the panes view and meta, which draw separate transcripts, comes
 // back to the same place.
 //
+// Who scrolled (sprint 709). A `scroll` event does not say: rows mounting, a spacer resizing and the
+// browser's own clamps move `scrollTop` too. Sprint 708 caught a 37,606-envelope open that wrote
+// TRANSCRIPT_SCROLLED {cause user, following false} 2 ms after a 419-row commit, with no input, and never
+// drew its last rows. Following therefore ends only on the person's input on the scroller: a `wheel`, a
+// scrolling key (PageUp, PageDown, ArrowUp, ArrowDown, Home, End, Space) while the scroller or nothing
+// else has focus, or a pointer held on the scroller (its scrollbar, or a drag in its content); and then
+// only the scroll that input causes. Input arms the scroller for INPUT_MS, and each scroll it causes
+// renews that, so a smooth scroll of several frames stays the person's. Any other scroll leaves the mode
+// as it was, and the settle puts the view back where the mode says (the bottom while following).
+//
 // The scroller is the nearest ancestor of the mount div with overflow-y auto|scroll. Its
 // `overflow-anchor` is set to `none` so Chromium's own anchoring does not race this hook.
 //
@@ -43,6 +53,14 @@ import { STICK_PX } from "../scroll_stick";
 import { Signal, TranscriptScrolledCause } from "../../vm/signals.gen";
 export { STICK_PX };
 
+// How long input arms the scroller, and how long after the last scroll it caused. A wheel's, a key's or a
+// scrollbar's scroll events come within a few frames of the input and, while it animates, each frame; 250 ms
+// is 15 frames at 60 Hz. A layout shift that lands in that window after a person's input reads as theirs.
+const INPUT_MS = 250;
+// The keys a focused scroller scrolls on (the browser's keyboard scrolling).
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+const SCROLL_UP_KEYS = new Set(["ArrowUp", "PageUp", "Home"]);
+
 interface Saved { scrollTop: number; following: boolean }
 const savedByKey = new Map<string, Saved>();
 
@@ -61,21 +79,26 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
   // The clicked header and its viewport offset; held until the user scrolls.
   const pinRef = useRef<{ el: HTMLElement; offset: number; height: number } | null>(null);
   const mountRef = useRef<HTMLElement | null>(null);
-  // scrollTop values this hook wrote, so their scroll events are not read as the user's. Each lasts
-  // two frames: a write's scroll event fires in the next frame's scroll steps, before its animation
-  // callbacks. A value kept longer swallowed a user's later scroll to the same place (2026-10-14:
-  // the bottom, written while following, matched the user's scroll back to the bottom, which then
-  // read as the hook's own; transcript_follow failed its switch step about one run in five).
-  const ownWritesRef = useRef<Map<number, number>>(new Map());
   const rafIdRef = useRef<number | null>(null);
-  // The scrollTop this hook last wrote or read. A different one at settle time is the user's
-  // scroll, its event not yet dispatched: settle reads it first rather than writing over it
-  // (2026-10-14: a render in the same frame as a scroll to the bottom held the old reading place
-  // and the scroll was lost; transcript_follow's switch step failed one run in five).
+  // The scrollTop this hook last wrote or read. While input arms the scroller, a different one at settle
+  // time is the person's scroll, its event not yet dispatched: settle reads it first rather than writing
+  // over it (2026-10-14: a render in the same frame as a scroll to the bottom held the old reading place
+  // and the scroll was lost; transcript_follow's switch step failed one run in five). With no input, a
+  // scroll event at this value is this hook's own write, and a different one is a layout move.
   const seenTopRef = useRef<number | null>(null);
-  // Set true on a real wheel-up, false on a wheel-down. Read in readUserScroll so a slow scroll-up at the
-  // bottom releases follow (the 2026-11-21 bottom-stutter bug) while a programmatic or layout scroll does not.
+  // The person's input on the scroller: when it last happened (or last caused a scroll), and whether a
+  // pointer is held on it. `scrolledHeld` says the held pointer has moved the view.
+  const inputRef = useRef<{ at: number; held: boolean; scrolledHeld: boolean }>({ at: Number.NEGATIVE_INFINITY, held: false, scrolledHeld: false });
+  // Which way the person's input goes: true for a wheel up, an up key or a pointer drag that moved the view up,
+  // false for the other way. It comes from the input (its sign, its key), not from where `scrollTop` ended: a
+  // layout clamp lands in the window of a wheel down to the bottom (2026-12-05: the content shrank 72 px 9 ms
+  // after the wheel, and the clamp read as a scroll up). Read in readUserScroll so a slow scroll-up at the
+  // bottom releases follow (the 2026-11-21 bottom-stutter bug) while a layout move does not.
   const wheeledUpRef = useRef<boolean>(false);
+  const inputArmed = useCallback((): boolean => {
+    const input = inputRef.current;
+    return input.held || performance.now() - input.at <= INPUT_MS;
+  }, []);
 
   const findScroller = useCallback((mount: HTMLElement): HTMLElement | null => {
     let node: HTMLElement | null = mount.parentElement;
@@ -113,18 +136,8 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
   // Put the view where the mode says: the bottom when following, the anchor row's old
   // viewport offset when reading. A hidden scroller (clientHeight 0) is left alone.
   const write = useCallback((scroller: HTMLElement, top: number) => {
-    const before = scroller.scrollTop;
     scroller.scrollTop = top;
     seenTopRef.current = scroller.scrollTop;
-    if (scroller.scrollTop !== before) {
-      const own = ownWritesRef.current;
-      const at = scroller.scrollTop;
-      own.set(at, (own.get(at) ?? 0) + 1);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const n = (own.get(at) ?? 0) - 1;
-        if (n > 0) own.set(at, n); else own.delete(at);
-      }));
-    }
   }, []);
 
   // Write TRANSCRIPT_SCROLLED for where the view now sits. A hidden scroller says nothing.
@@ -144,17 +157,21 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
     emitSignal(Signal.TRANSCRIPT_SCROLLED, { pane_id: paneId, at_bottom: now.at_bottom, following: now.following, pinned: now.pinned, cause }, { pane_id: paneId });
   }, [key, paneId]);
 
-  // The user moved the view: hold nothing they scrolled away from, follow again at the bottom.
+  // The person's input moved the view: hold nothing they scrolled away from, follow again at the bottom.
   const readUserScroll = useCallback((scroller: HTMLElement) => {
-    ownWritesRef.current.clear();
+    const input = inputRef.current;
+    input.at = performance.now(); // a scroll the input caused renews the arm: a smooth scroll is several events
+    if (input.held) input.scrolledHeld = true;
+    const seen = seenTopRef.current;
+    if (input.held && seen !== null && scroller.scrollTop !== seen) wheeledUpRef.current = scroller.scrollTop < seen; // a drag has no sign of its own
     if (pinRef.current) {
       pinRef.current = null; // the user scrolled: the clicked header is no longer held
       if (mountRef.current) mountRef.current.style.paddingBottom = "";
     }
-    // A real wheel-up releases follow even within STICK_PX of the bottom, so a slow scroll-up at the bottom
-    // is not snapped back (2026-11-21: the bottom-stutter bug). wheeledUpRef is set on the wheel event, not
-    // from a scrollTop delta, so a programmatic or layout scroll (resume, a view switch) does not read as a
-    // user up-scroll and keeps following. A wheel-down to the bottom clears the flag and follow resumes.
+    // A scroll up by the person releases follow even within STICK_PX of the bottom, so a slow scroll-up at the
+    // bottom is not snapped back (2026-11-21: the bottom-stutter bug). Only a scroll their input caused gets
+    // here, so a programmatic or layout move (resume, a view switch, rows mounting) does not read as an
+    // up-scroll and keeps following. A scroll down to the bottom clears the flag and follow resumes.
     const following = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= STICK_PX && !wheeledUpRef.current;
     followingRef.current = following;
     seenTopRef.current = scroller.scrollTop;
@@ -167,9 +184,7 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
     const scroller = scrollerRef.current;
     if (!scroller || scroller.clientHeight === 0) return;
     const seen = seenTopRef.current;
-    if (seen !== null && scroller.scrollTop !== seen && !ownWritesRef.current.has(scroller.scrollTop)) {
-      readUserScroll(scroller);
-    }
+    if (seen !== null && scroller.scrollTop !== seen && inputArmed()) readUserScroll(scroller);
     const pin = pinRef.current;
     if (pin && pin.el.isConnected) {
       const mount = mountRef.current;
@@ -191,7 +206,7 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
     if (!anchor) return;
     const delta = anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top - anchorOffsetRef.current;
     if (delta !== 0) write(scroller, scroller.scrollTop + delta);
-  }, [write, readUserScroll]);
+  }, [write, readUserScroll, inputArmed]);
 
   const settle = useCallback((cause: ScrollCause) => {
     place();
@@ -209,9 +224,15 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
   const onScroll = useCallback(() => {
     const scroller = scrollerRef.current;
     if (!scroller || scroller.clientHeight === 0) return; // hidden: keep the saved state
-    if (ownWritesRef.current.has(scroller.scrollTop)) return; // this hook moved it, not the user
-    readUserScroll(scroller);
-  }, [readUserScroll]);
+    // A scroll event at the place this hook last wrote or read changed nothing: its own write's event. It must not
+    // renew the input window, or a streaming pane's writes would keep the scroller armed for good, and a layout
+    // clamp would then read as the person's.
+    if (scroller.scrollTop === seenTopRef.current) return;
+    if (inputArmed()) { readUserScroll(scroller); return; } // the person's input caused it
+    // Layout moved it (rows mounted, a spacer resized, a clamp): the mode stands, and the settle puts the
+    // view back where it says, the bottom while following.
+    scheduleSettle(TranscriptScrolledCause.RESIZED);
+  }, [readUserScroll, inputArmed, scheduleSettle]);
 
   const attachTo = useCallback((mount: HTMLElement | null) => {
     if (cleanupRef.current) { cleanupRef.current(); cleanupRef.current = null; }
@@ -237,14 +258,43 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
     updateAnchor();
     report(TranscriptScrolledCause.VIEW_SWITCH);
     scroller.addEventListener("scroll", onScroll, { passive: true });
-    // A real wheel-up releases follow even at the bottom, so a slow scroll-up there is honoured; a
-    // wheel-down clears it so follow resumes. The scroll event alone cannot tell a user scroll from a
-    // layout shift, so the direction is read from the wheel itself.
+    // The person's input arms the scroller (see "Who scrolled" above). A real wheel-up releases follow even at
+    // the bottom, so a slow scroll-up there is honoured; a wheel-down clears it so follow resumes.
+    const doc = scroller.ownerDocument;
     const onWheel = (event: WheelEvent): void => {
+      inputRef.current.at = performance.now();
       if (event.deltaY < -0.5) wheeledUpRef.current = true;
       else if (event.deltaY > 0.5) wheeledUpRef.current = false;
     };
     scroller.addEventListener("wheel", onWheel, { passive: true });
+    // A scrolling key scrolls the focused scroller, or the last one pressed when nothing has focus (the
+    // document body is the target then). A key in another field scrolls nothing here.
+    const onKey = (event: KeyboardEvent): void => {
+      if (!SCROLL_KEYS.has(event.key)) return;
+      const target = event.target as Node | null;
+      const bare = target === doc.body || target === doc.documentElement || target === doc;
+      if (!bare && (target === null || !scroller.contains(target))) return;
+      inputRef.current.at = performance.now();
+      wheeledUpRef.current = SCROLL_UP_KEYS.has(event.key);
+    };
+    doc.addEventListener("keydown", onKey, true);
+    // A pointer held on the scroller drags its scrollbar or its content. A press on a card header is the
+    // pin's click, not a scroll, and a press that never moves the view does not arm the scroller after it.
+    const onPointerDown = (event: PointerEvent): void => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.("summary")) return;
+      inputRef.current.held = true;
+      inputRef.current.scrolledHeld = false;
+    };
+    const onPointerUp = (): void => {
+      const input = inputRef.current;
+      if (!input.held) return;
+      input.held = false;
+      if (input.scrolledHeld) input.at = performance.now();
+    };
+    scroller.addEventListener("pointerdown", onPointerDown, { passive: true });
+    doc.addEventListener("pointerup", onPointerUp, true);
+    doc.addEventListener("pointercancel", onPointerUp, true);
     // A click on a card header pins it before the card opens or closes (capture: before the
     // <details> toggles and the layout changes).
     const onClick = (event: Event): void => {
@@ -277,6 +327,11 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
     cleanupRef.current = () => {
       scroller.removeEventListener("scroll", onScroll);
       scroller.removeEventListener("wheel", onWheel);
+      doc.removeEventListener("keydown", onKey, true);
+      scroller.removeEventListener("pointerdown", onPointerDown);
+      doc.removeEventListener("pointerup", onPointerUp, true);
+      doc.removeEventListener("pointercancel", onPointerUp, true);
+      inputRef.current.held = false;
       mount.removeEventListener("click", onClick, true);
       observer.disconnect();
       if (rafIdRef.current !== null) { cancelAnimationFrame(rafIdRef.current); rafIdRef.current = null; }

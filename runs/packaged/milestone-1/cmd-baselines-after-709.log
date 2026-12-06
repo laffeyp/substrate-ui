@@ -1,0 +1,70 @@
+
+> substrate-ui-e2e@1.1.0 gate:baselines
+> npx tsx harness/shakeout/connection_baselines.ts
+
+connection_baselines: machine Apple M5 Max, 18 cores, 128 GiB, macOS 26.5.1, node v25.9.0
+connection_baselines: commit 2a23e219a627 (connection-refactor), 3 modified tracked file(s); 3 other Substrate or Electron main process(es) running; 10 run(s) each, 3 panes per window; 2026-12-06T01:09:48.608Z
+connection_baselines: quit-1w run 1/10: measured, child exit 0
+connection_baselines: quit-1w run 2/10: measured, child exit 0
+connection_baselines: quit-1w run 3/10: measured, child exit 0
+connection_baselines: quit-1w run 4/10: measured, child exit 0
+connection_baselines: quit-1w run 5/10: measured, child exit 0
+connection_baselines: quit-1w run 6/10: measured, child exit 0
+connection_baselines: quit-1w run 7/10: measured, child exit 0
+connection_baselines: quit-1w run 8/10: measured, child exit 0
+connection_baselines: quit-1w run 9/10: measured, child exit 0
+connection_baselines: quit-1w run 10/10: measured, child exit 0
+
+== quit-1w: ⌘Q on a busy page ==
+  quit to backend gone (ms): median 957, p90 967 (n=10); to process exit (ms): median 915, p90 924 (n=10); all runs fullMs: 974 952 967 948 933 964 964 923 944 962
+  steps missed under the busy load: 0/21 0/21 0/21 0/21 0/21 0/21 0/21 0/21 0/21 0/21; INVARIANT_BROKEN in main.jsonl: 0 0 0 0 0 0 0 0 0 0
+  main's CPU, seconds per second over median 18, p90 18 (n=10) s of load: median 0.016, p90 0.016 (n=10); over the last 15 s alone: median 0.011, p90 0.011 (n=10)
+  records main checked per second: median 36.1, p90 36.7 (n=10); peak in one second: median 86, p90 109 (n=10); of them server records: 36 36 35 36 36 36 36 36 36 35 per run
+  readServerRecords rebuilt, ms per second of load: median 0.353, p90 0.361 (n=10); one early-return call, µs: median 9.1, p90 9.3 (n=10); parse+see per server record, µs: median 2.8, p90 2.9 (n=10)
+  checker (see) over every record checked, ms per second: median 0.108, p90 0.113 (n=10); parse+see per record, µs: median 3, p90 3.2 (n=10)
+connection_baselines: quit-4w run 1/10: measured, child exit 0
+connection_baselines: quit-4w run 2/10: measured, child exit 0
+connection_baselines: quit-4w run 3/10: measured, child exit 0
+connection_baselines: quit-4w run 4/10: measured, child exit 0
+connection_baselines: quit-4w run 5/10: measured, child exit 0
+connection_baselines: quit-4w run 6/10: measured, child exit 0
+connection_baselines: quit-4w run 7/10: measured, child exit 0
+connection_baselines: quit-4w run 8/10: measured, child exit 0
+connection_baselines: quit-4w run 9/10: measured, child exit 0
+connection_baselines: quit-4w run 10/10: measured, child exit 0
+
+== quit-4w: ⌘Q on a busy page ==
+  quit to backend gone (ms): median 1114, p90 1152 (n=10); to process exit (ms): median 1068, p90 1107 (n=10); all runs fullMs: 1109 1118 1126 1082 1122 1101 1080 1082 1152 1189
+  steps missed under the busy load: 0/78 0/78 0/78 0/78 0/78 0/78 0/78 0/78 0/78 0/78; INVARIANT_BROKEN in main.jsonl: 0 0 0 0 0 0 0 0 0 0
+  main's CPU, seconds per second over median 18, p90 18 (n=10) s of load: median 0.035, p90 0.036 (n=10); over the last 15 s alone: median 0.019, p90 0.019 (n=10)
+  records main checked per second: median 138.2, p90 139.9 (n=10); peak in one second: median 338, p90 384 (n=10); of them server records: 135 135 135 135 135 135 134 135 135 135 per run
+  readServerRecords rebuilt, ms per second of load: median 1.251, p90 1.284 (n=10); one early-return call, µs: median 9.2, p90 9.3 (n=10); parse+see per server record, µs: median 1.8, p90 2.1 (n=10)
+  checker (see) over every record checked, ms per second: median 0.344, p90 0.355 (n=10); parse+see per record, µs: median 2.5, p90 2.6 (n=10)
+connection_baselines: w1 record built: session s_a0012dd3b97b4962ab96dcf8, 37606 envelopes
+connection_baselines: w1-open run 1/10: measured, child exit 0
+connection_baselines: w1-open run 2/10: measured, child exit 0
+connection_baselines: w1-open run 3/10: measured, child exit 0
+connection_baselines: w1-open run 4/10: measured, child exit 0
+connection_baselines: w1-open run 5/10: measured, child exit 0
+connection_baselines: w1-open run 6/10: measured, child exit 0
+connection_baselines: w1-open run 7/10: measured, child exit 0
+connection_baselines: w1-open run 8/10: measured, child exit 0
+connection_baselines: w1-open run 9/10: measured, child exit 0
+connection_baselines: w1-open run 10/10: measured, child exit 0
+
+== w1-open: the W1 gate's record, 37606 envelopes, 14.7 MiB hot segment ==
+  last row drawn, ms from the link: median 4650, p90 5324 (n=10); 10 of 10 runs drew it; all: 5163 5325 4562 5324 4552 4668 5303 4549 4631 4626
+  first row drawn, ms: median 1945, p90 1994 (n=10); detected by polling, ms: median 4810, p90 5553 (n=10)
+  run 1: folded 37606 of 37606 envelopes; 11310 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 2: folded 37606 of 37606 envelopes; 11546 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 3: folded 37606 of 37606 envelopes; 11305 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 4: folded 37606 of 37606 envelopes; 11912 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 5: folded 37606 of 37606 envelopes; 11315 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 6: folded 37606 of 37606 envelopes; 11458 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 7: folded 37606 of 37606 envelopes; 11460 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 8: folded 37606 of 37606 envelopes; 11318 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 9: folded 37606 of 37606 envelopes; 11395 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  run 10: folded 37606 of 37606 envelopes; 11535 rows drawn, highest seq 37603; TRACE_LOST 0; 0 TRANSCRIPT_SCROLLED, 0 not following
+  renderer working set, MB (budget 1536): median 408, p90 463 (n=10); RENDERER_GONE per run: 0 0 0 0 0 0 0 0 0 0; page crashed: 0; INVARIANT_BROKEN: 0 0 0 0 0 0 0 0 0 0
+
+connection_baselines: every run measured

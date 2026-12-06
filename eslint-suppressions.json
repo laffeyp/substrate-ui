@@ -1941,7 +1941,7 @@
   },
   "harness/shakeout/transcript_follow.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 3
     },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -1953,10 +1953,10 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 11
+      "count": 7
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 14
+      "count": 7
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1

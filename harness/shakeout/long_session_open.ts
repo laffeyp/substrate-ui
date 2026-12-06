@@ -15,6 +15,7 @@ import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { launchArgs, waitForApp, forEachJsonlLine, waitForExpression } from "./lib/electron";
 import { writeSessionFile, buildToolScript } from "./lib/long_session";
+import { SessionStatus } from "../../web/vm/statuses.gen";
 
 const SESSION_TURNS = 2500;
 const MIN_ENVELOPES = 20_000;
@@ -103,7 +104,7 @@ async function main(): Promise<void> {
       const resp = await fetch(`${base}/api/session/${sessionId}`, { headers: { Origin: base } }).catch(() => null);
       if (!resp) continue;
       const body = await resp.json().catch(() => null) as { status?: string } | null;
-      if (body?.status === "parked" || body?.status === "ended") break;
+      if (body?.status === SessionStatus.PARKED || body?.status === SessionStatus.ENDED) break;
     }
     const turnResult = await Promise.race([turnDone, new Promise<{ ok: false; status: number }>((r) => setTimeout(() => r({ ok: false, status: 0 }), 10_000))]);
     if (!turnResult.ok) console.error(`turn POST: status ${turnResult.status} (the page may have died; the record is what matters)`);
