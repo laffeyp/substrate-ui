@@ -125,6 +125,10 @@ async function adopt(app: ElectronApplication, page: Page, no: number, net: Netw
   const bw = await app.browserWindow(page);
   await bw.evaluate((handle) => (handle as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
   net.watch(page, new URL(page.url()).origin, no);
+  // The window's requests run in its window host (cards 681 to 691), so Chromium's network carries none of them. The editor's watch stream
+  // is one of them, and the step that waits for it reads the client boundary (lib/window_load.ts `Network.watchClient`): without this the
+  // step threw "the client boundary ... is not watched" in every window of every run (sprint 708).
+  await net.watchClient(page, no);
   // File > Save reaches the window main calls current; a gate's windows take no focus, so main's own send is aimed at this one.
   const save = () => bw.evaluate((handle) => { (handle as unknown as { webContents: { send(channel: string, payload: unknown): void } }).webContents.send("menu:save", null); });
   return { no, page, ctx: { win: page, net, steps, save, no }, sessions: [], extra: null };
@@ -152,6 +156,8 @@ async function makeSessions(api: Session, wins: Win[]): Promise<void> {
 
 interface QuitResult {
   kind: string; windows: number; exitMs: number; fullMs: number; stepsMissed: number; stepsTotal: number;
+  /** Each step that missed its bound, by name, with the reason the step gave (sprint 708). */
+  missed: { name: string; why: string }[];
   busySeconds: number; mainCpuPerSecond: number; mainCpuSeconds: number; holdCpuPerSecond: number;
   recordsChecked: number; serverRecords: number; recordsPerSecond: number; peakRecordsPerSecond: number;
   callUs: number; serverRecordUs: number; seeUsAll: number; readServerMsPerSecond: number; checkerMsPerSecond: number;
@@ -159,7 +165,7 @@ interface QuitResult {
 }
 
 /** What main did from `from` to `to`: records checked, and the cost of readServerRecords and of `see`, rebuilt from outside. */
-function mainLoad(launch: Launch, from: number, to: number): Omit<QuitResult, "kind" | "windows" | "exitMs" | "fullMs" | "stepsMissed" | "stepsTotal" | "busySeconds" | "mainCpuPerSecond" | "mainCpuSeconds" | "holdCpuPerSecond" | "invariantBroken"> {
+function mainLoad(launch: Launch, from: number, to: number): Omit<QuitResult, "kind" | "windows" | "exitMs" | "fullMs" | "stepsMissed" | "stepsTotal" | "missed" | "busySeconds" | "mainCpuPerSecond" | "mainCpuSeconds" | "holdCpuPerSecond" | "invariantBroken"> {
   const records = stampedRecords(launch.state).sort((a, b) => a.wall - b.wall);
   const inside = records.filter((rec) => rec.wall >= from && rec.wall <= to);
   const seconds = (to - from) / 1000;
@@ -238,6 +244,7 @@ async function quitRun(count: number): Promise<QuitResult> {
     forEachJsonlLine(join(boot, "main.jsonl"), (line) => { if (line.includes(`"${String(Signal.INVARIANT_BROKEN)}"`)) broken++; });
     result = {
       kind: `quit-${count}w`, windows: count, exitMs, fullMs, stepsMissed: steps.verdicts.filter((v) => !v.ok).length, stepsTotal: steps.verdicts.length,
+      missed: steps.verdicts.filter((v) => !v.ok).map((v) => ({ name: v.name, why: v.why })),
       busySeconds: cpu.seconds, mainCpuPerSecond: cpu.cpuPerSecond, mainCpuSeconds: cpu.cpuSeconds, holdCpuPerSecond: hold.cpuPerSecond,
       ...mainLoad(launch, busyFrom, busyTo), invariantBroken: broken,
     };
@@ -304,7 +311,25 @@ function newLines(file: string, tail: { offset: number; rest: string }): string[
   return parts;
 }
 
-interface OpenResult { kind: "w1-open"; envelopes: number; firstRowMs: number | null; lastRowMs: number | null; detectedMs: number | null; workingSetMb: number | null; rendererGone: number; crashed: boolean; invariantBroken: number }
+interface Scrolled { atMs: number; atBottom: boolean; following: boolean; pinned: boolean; cause: string }
+
+/** What the window's trace and the page held when the open ended (sprint 708): the record the window drew from, read from the window's own
+ *  trace after the app closed, and the page's state read before it closed. A run that draws no last row keeps this and its launch folders. */
+interface OpenEvidence {
+  /** Envelopes the window folded (the sum of STREAM_BATCH_FOLDED counts) against the record's envelopes. */
+  folded: number;
+  rowsDrawn: number; maxDrawnSeq: number | null;
+  traceLost: number;
+  scrolled: Scrolled[];
+  page: Record<string, unknown> | null;
+}
+
+interface OpenResult {
+  kind: "w1-open"; envelopes: number; firstRowMs: number | null; lastRowMs: number | null; detectedMs: number | null; workingSetMb: number | null;
+  rendererGone: number; crashed: boolean; invariantBroken: number; evidence: OpenEvidence | null; kept: string | null;
+  /** The wall time the link was followed (the origin of `evidence.scrolled[].atMs`) and the page's state when the wait ended. */
+  startedAt: number; pageAtEnd: Record<string, unknown> | null;
+}
 
 /** Follows the window traces of one boot for the TRANSCRIPT_ROW_DRAWN records of the opened session, by their `wall`. */
 class RowWatch {
@@ -349,6 +374,49 @@ function countTags(boot: string, tag: Signal): { tagged: number; broken: number 
   return counts;
 }
 
+/** The pane's state and its transcript scroller as the page holds them: how many envelopes and rows it has, where the scroller sits, how many
+ *  rows are mounted and how tall the spacer under them is (web/reveal/transcript/Transcript.tsx windows the rows). */
+const PAGE_STATE = `(function () {
+  var c = window.__vm && window.__vm.get(1);
+  var s = c ? c.snapshot() : null;
+  var best = null;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pane="1"] *'), function (e) {
+    var o = getComputedStyle(e).overflowY;
+    if ((o === 'auto' || o === 'scroll') && e.clientHeight > 0 && (!best || e.scrollHeight > best.scrollHeight)) best = e;
+  });
+  var bottom = document.querySelector('[data-pane="1"] [data-windowing-spacer="bottom"]');
+  var raw = s ? s.rawEnvelopes : [];
+  return {
+    connection: s ? s.connection : null, transcriptRows: s ? s.transcript.length : null, rawEnvelopes: s ? raw.length : null,
+    lastRawSeq: raw.length ? raw[raw.length - 1].seq : null,
+    scroller: best ? { top: best.scrollTop, height: best.scrollHeight, client: best.clientHeight, fromBottom: best.scrollHeight - best.scrollTop - best.clientHeight } : null,
+    mountedRows: bottom && bottom.parentElement ? bottom.parentElement.children.length : null,
+    bottomSpacer: bottom ? bottom.style.height : null
+  };
+})()`;
+
+const pageState = (page: Page): Promise<Record<string, unknown> | null> =>
+  Promise.race([page.evaluate<Record<string, unknown>>(PAGE_STATE), sleep(10_000).then(() => null)]).catch(() => null);
+
+/** The window's own trace of one boot, read once the app has closed: what it drew and how it scrolled, by `wall` from `t0`. */
+function openEvidence(boot: string, t0: number, page: Record<string, unknown> | null): OpenEvidence {
+  const evidence: OpenEvidence = { folded: 0, rowsDrawn: 0, maxDrawnSeq: null, traceLost: 0, scrolled: [], page };
+  for (const name of readdirSync(boot).filter((file) => /^window-\d+\.jsonl$/.test(file))) {
+    forEachJsonlLine(join(boot, name), (line) => {
+      const rec = JSON.parse(line) as { name: Signal; wall: string; payload: Record<string, unknown> };
+      if (rec.name === Signal.STREAM_BATCH_FOLDED) evidence.folded += Number(rec.payload.count ?? 0);
+      else if (rec.name === Signal.TRACE_LOST) evidence.traceLost += Number(rec.payload.count ?? 0);
+      else if (rec.name === Signal.TRANSCRIPT_ROW_DRAWN) {
+        evidence.rowsDrawn++;
+        if (typeof rec.payload.seq === "number") evidence.maxDrawnSeq = Math.max(evidence.maxDrawnSeq ?? -1, rec.payload.seq);
+      } else if (rec.name === Signal.TRANSCRIPT_SCROLLED) {
+        evidence.scrolled.push({ atMs: Date.parse(rec.wall) - t0, atBottom: rec.payload.at_bottom === true, following: rec.payload.following === true, pinned: rec.payload.pinned === true, cause: String(rec.payload.cause) });
+      }
+    });
+  }
+  return evidence;
+}
+
 /** Opens the session from its link, as the gate does, and waits for the last row, the page's death or the budget. */
 async function openAndWatch(app: ElectronApplication, page: Page, boot: string, sessionId: string, envelopes: number): Promise<OpenResult> {
   let crashed = false;
@@ -367,9 +435,11 @@ async function openAndWatch(app: ElectronApplication, page: Page, boot: string, 
   }
   const counted = countTags(boot, Signal.RENDERER_GONE);
   const since = (wall: number | null) => (wall === null ? null : wall - t0);
+  const pageAtEnd = crashed ? null : await pageState(page);
   return {
     kind: "w1-open", envelopes, firstRowMs: since(watch.firstWall), lastRowMs: since(watch.lastWall), detectedMs: since(watch.detectedAt),
     workingSetMb: peakKb === null ? null : peakKb / 1024, rendererGone: counted.tagged, crashed, invariantBroken: counted.broken,
+    evidence: null, kept: null, startedAt: t0, pageAtEnd,
   };
 }
 
@@ -384,8 +454,14 @@ function w1Open(from: string, sessionId: string, envelopes: number): Promise<Ope
       result = await openAndWatch(app, page, latestBoot(launch.state), sessionId, envelopes);
     } finally {
       await app.close().catch(() => undefined);
-      if (result) console.log(RESULT_PREFIX + JSON.stringify(result));
-      launch.cleanup({ keep: false });
+      if (result) {
+        // The window's trace is complete once the app has closed. A run that drew no last row keeps its launch folders (sprint 708), so its
+        // trace can be read with scripts/read_trace.py afterwards; the evidence is printed either way.
+        result.evidence = openEvidence(latestBoot(launch.state), result.startedAt, result.pageAtEnd);
+        result.kept = result.lastRowMs === null ? launch.state : null;
+        console.log(RESULT_PREFIX + JSON.stringify(result));
+      }
+      launch.cleanup({ keep: result?.lastRowMs === null });
     }
     return result;
   });
@@ -415,6 +491,8 @@ function reportQuit(kind: string, runs: QuitResult[]): void {
   console.log(`\n== ${kind}: ⌘Q on a busy page ==`);
   console.log(`  quit to backend gone (ms): ${stat(runs.map((r) => r.fullMs), 0)}; to process exit (ms): ${stat(runs.map((r) => r.exitMs), 0)}; all runs fullMs: ${runs.map((r) => r.fullMs).join(" ")}`);
   console.log(`  steps missed under the busy load: ${runs.map((r) => `${r.stepsMissed}/${r.stepsTotal}`).join(" ")}; INVARIANT_BROKEN in main.jsonl: ${runs.map((r) => r.invariantBroken).join(" ")}`);
+  // A missed step is named, with its reason, in every run it missed (sprint 708): a count says nothing of which step cannot succeed.
+  runs.forEach((r, index) => r.missed.forEach((m) => console.log(`    run ${index + 1} MISSED "${m.name}": ${m.why}`)));
   console.log(`  main's CPU, seconds per second over ${stat(runs.map((r) => r.busySeconds), 0)} s of load: ${stat(runs.map((r) => r.mainCpuPerSecond), 3)}; over the last ${HOLD_MS / 1000} s alone: ${stat(runs.map((r) => r.holdCpuPerSecond), 3)}`);
   console.log(`  records main checked per second: ${stat(runs.map((r) => r.recordsPerSecond))}; peak in one second: ${stat(runs.map((r) => r.peakRecordsPerSecond), 0)}; of them server records: ${runs.map((r) => r.serverRecords).join(" ")} per run`);
   console.log(`  readServerRecords rebuilt, ms per second of load: ${stat(runs.map((r) => r.readServerMsPerSecond), 3)}; one early-return call, µs: ${stat(runs.map((r) => r.callUs))}; parse+see per server record, µs: ${stat(runs.map((r) => r.serverRecordUs))}`);
@@ -427,6 +505,16 @@ function reportOpen(runs: OpenResult[], build: { envelopes: number; segmentBytes
   console.log(`  last row drawn, ms from the link: ${drawn.length ? stat(drawn.map((r) => r.lastRowMs as number), 0) : "no run drew it"}; ${drawn.length} of ${runs.length} runs drew it; all: ${runs.map((r) => r.lastRowMs ?? "none").join(" ")}`);
   const first = runs.filter((r) => r.firstRowMs !== null);
   console.log(`  first row drawn, ms: ${first.length ? stat(first.map((r) => r.firstRowMs as number), 0) : "none"}; detected by polling, ms: ${drawn.length ? stat(drawn.map((r) => r.detectedMs as number), 0) : "none"}`);
+  // What each run's window drew and how it scrolled (sprint 708). A run with no last row prints all of it, and names the folder it kept.
+  runs.forEach((r, index) => {
+    const e = r.evidence;
+    if (!e) return;
+    const dropped = e.scrolled.filter((x) => !x.following).length;
+    console.log(`  run ${index + 1}: folded ${e.folded} of ${r.envelopes} envelopes; ${e.rowsDrawn} rows drawn, highest seq ${e.maxDrawnSeq}; TRACE_LOST ${e.traceLost}; ${e.scrolled.length} TRANSCRIPT_SCROLLED, ${dropped} not following`);
+    if (r.lastRowMs !== null) return;
+    console.log(`    NO LAST ROW: page at the end ${JSON.stringify(e.page)}; kept ${r.kept}`);
+    e.scrolled.slice(-40).forEach((x) => console.log(`    scrolled +${x.atMs} ms ${x.cause}: at_bottom ${x.atBottom} following ${x.following} pinned ${x.pinned}`));
+  });
   const memory = runs.filter((r) => r.workingSetMb !== null);
   console.log(`  renderer working set, MB (budget 1536): ${memory.length ? stat(memory.map((r) => r.workingSetMb as number), 0) : "none"}; RENDERER_GONE per run: ${runs.map((r) => r.rendererGone).join(" ")}; page crashed: ${runs.filter((r) => r.crashed).length}; INVARIANT_BROKEN: ${runs.map((r) => r.invariantBroken).join(" ")}`);
 }
