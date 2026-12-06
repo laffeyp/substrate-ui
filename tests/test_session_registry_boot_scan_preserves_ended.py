@@ -95,7 +95,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
     def _raise_read(*_a, **_kw):
         raise RecordGapError("simulated torn tail (test)")
 
-    monkeypatch.setattr(sreg.api, "read_record", _raise_read)
+    monkeypatch.setattr(sreg, "read_record", _raise_read)
 
     reg = SessionRegistry(
         base=tmp_path,

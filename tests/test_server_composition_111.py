@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import Initial, Producer, Topology, api
+from substrate_boundary import Initial, Producer, Topology, api, threshold_count
 from substrate_boundary import daemon_client
 
 import server  # noqa: E402
@@ -142,7 +142,7 @@ def test_the_records_index_rereads_only_a_changed_record(
     topo = Topology(
         producers=(tick,),
         initial=(Initial(tick, {}),),
-        termination=api.threshold_count("Tick", 1),
+        termination=threshold_count("Tick", 1),
     )
 
     runs = tmp_path / "runs"

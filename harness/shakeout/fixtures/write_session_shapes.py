@@ -28,7 +28,7 @@ from msgspec import Struct
 # carries (BLACKBOARD 2026-11-28).
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from substrate_boundary import api
+from substrate_boundary import all_completed, api
 from substrate_boundary import (
     FinalAnswer,
     Initial,
@@ -116,7 +116,7 @@ def _topology(events: list[Any]) -> Topology:
     return Topology(
         producers=(producer,),
         initial=(Initial(producer, {}),),
-        termination=api.all_completed(),
+        termination=all_completed(),
     )
 
 

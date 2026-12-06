@@ -102,7 +102,7 @@ def wait_model_started(record_root: Path, after_seq: int = -1, timeout: float = 
     sleeps the tests used (lens audit F437)."""
     import time
 
-    from substrate_boundary import api
+    from substrate_boundary import PRODUCER_STARTED, api
 
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -110,7 +110,7 @@ def wait_model_started(record_root: Path, after_seq: int = -1, timeout: float = 
             for env in api.read_record(record_root):
                 producer = (env.get("payload") or {}).get("producer") or {}
                 if (
-                    env.get("kind") == api.PRODUCER_STARTED
+                    env.get("kind") == PRODUCER_STARTED
                     and int(env.get("seq", -1)) > after_seq
                     and isinstance(producer, dict)
                     and producer.get("kind") == "model"

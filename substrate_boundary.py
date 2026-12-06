@@ -22,7 +22,13 @@ from substrate.kernel.event import Subscription
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, pause_await_input, quiescence, threshold_count
+from substrate.termination import (
+    all_completed,
+    any_of,
+    pause_await_input,
+    quiescence,
+    threshold_count,
+)
 from substrate.session.registry import (
     FreshSessionRequiresUserMessage,
     NameCollision,
@@ -35,7 +41,8 @@ from substrate.session.registry import (
 from substrate.session.runs import build, hold as run_hold, review
 from substrate.cli import _daemon as daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
-from substrate.session import language_view, workspace
+from substrate.session import workspace
+from substrate.session.language_view import language_view
 from substrate.cli.interpreter import own_interpreter_env, release_python_home
 from substrate.assay.cells import read_meta, read_rows, report_from_cells
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED
@@ -278,6 +285,7 @@ __all__ = [
     "UserMessage",
     "_record_state",
     "_scan_record_status",
+    "all_completed",
     "any_of",
     "api",
     "assert_event",

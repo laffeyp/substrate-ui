@@ -30,6 +30,7 @@ from _serving import call, serving  # noqa: E402
 from msgspec import Struct
 from substrate_boundary import api  # noqa: E402
 from substrate_boundary import PRODUCER_CANCELLED, PRODUCER_STARTED  # noqa: E402
+from substrate_boundary import PerEvent, any_of, pause_await_input, quiescence  # noqa: E402
 from substrate_boundary import (  # noqa: E402
     Initial,
     Producer,
@@ -77,24 +78,24 @@ def _interruptible_topology() -> object:
                 on=ProducerCancelled,
                 start=park,
                 input=lambda ctx: {"reason": "interrupt"},
-                policy=api.PerEvent(),
+                policy=PerEvent(),
                 name=Kind.PARK_ON_INTERRUPT,
             ),
             Trigger(
                 on=UserMessage,
                 start=model,
                 input=lambda ctx: {},
-                policy=api.PerEvent(),
+                policy=PerEvent(),
                 name=Kind.RESUME_ON_USER,
             ),
         ),
         initial=(Initial(model, {}),),
-        termination=api.any_of(
-            api.pause_await_input(
+        termination=any_of(
+            pause_await_input(
                 when=lambda tctx: tctx.event is not None and tctx.event.kind == "Park",
                 resume_condition="UserMessage",
             ),
-            api.quiescence(),
+            quiescence(),
         ),
         external=(ProducerCancelled, UserMessage),
     )
