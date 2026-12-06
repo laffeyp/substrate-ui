@@ -34,13 +34,19 @@
 // text, its status and its API_REFUSED or SERVER_FAULTED tag. Each success reports FILE_READ, FILE_LINES_READ or FILE_BYTES_READ, as the
 // daemon wrote them. The answer's head has the daemon's `Content-Type`, `Content-Length` and `Cache-Control`; its `Server` and `Date`
 // lines are the daemon's own software and clock, which nothing reads, and are left out.
+//
+// Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) rides the same `read` op with route `files`, `list` and `find`
+// and is answered by `listing.ts`; this file only routes to it (`readers`). What both groups share, the daemon's own forms (JSON text, a Python float,
+// `Path.resolve`, code-point order), is in `daemon_forms.ts`, which imports nothing from here or from `listing.ts`.
 
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import { isUtf8 } from "node:buffer";
-import { lstat, open as openFile, readdir, readFile, readlink, realpath, stat, type FileHandle } from "node:fs/promises";
+import { lstat, open as openFile, readdir, readFile, realpath, stat, type FileHandle } from "node:fs/promises";
 import * as path from "node:path";
 import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
+import { PyFloat, WRITE_TEMP_PREFIX, byCodePoint, jsonText, modifiedSeconds, resolveInside } from "./daemon_forms";
+import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 
 /** `server.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
 export const WATCH_MAX_FILES = 20_000;
@@ -50,8 +56,6 @@ export const WATCH_PING_MS = 15_000;
  *  events (Apple's File System Events guide: `kFSEventStreamEventFlagMustScanSubDirs`), so an event starts a walk at once and this timer
  *  catches what no event announced; the watch never sees less than the daemon's poll did. */
 export const WATCH_FLOOR_MS = 500;
-/** `server.py` WRITE_TEMP_PREFIX: the server's own temporary files, which the walk leaves out. */
-export const WRITE_TEMP_PREFIX = ".substrate-write-";
 /** How long after the first event of a burst the walk starts, so a rename and the writes around it are one walk. The daemon's own
  *  poll was 500 ms (`WATCH_POLL_S`); a change is reported at most this long plus the walk after it lands. */
 export const SETTLE_MS = 50;
@@ -82,9 +86,6 @@ export const WATCH_HEAD: ReadonlyArray<readonly [string, string]> = [
 
 /** Each file's path (relative, "/"-separated) with its modified nanoseconds and size, as `_workspace_snapshot` keys them. */
 export type Snapshot = Map<string, string>;
-
-/** Python orders strings by code point, which is UTF-8 byte order; JavaScript's default is by UTF-16 code unit. */
-const byCodePoint = (a: string, b: string): number => Buffer.compare(Buffer.from(a), Buffer.from(b));
 
 /** A directory's entries as `os.walk` splits them: the names it lists as files (every link, and every non-folder), and the folders it
  *  descends into (not a link, not `.git`). A link that is named `.git` and points at a folder is left out whole, as `os.walk` listed it
@@ -152,8 +153,9 @@ export const PING_FRAME = ": ping\n\n";
 
 // ── the read group (sprint 713) ───────────────────────────────────────────────────────────────────
 
-/** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/`. */
-export type ReadRoute = "file" | "lines" | "bytes";
+/** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/` (sprint 713), and the listing group's `/files`, `/files/list`
+ *  and `/files/find` (sprint 714; `listing.ts`). */
+export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find";
 
 /** `server.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
 export const BYTES_MAX = 256 * 1024;
@@ -168,29 +170,15 @@ const LINE_INDEX_KEEP = 8;
 const BINARY_SNIFF = 8 * 1024;
 /** How much of a file the host's reader takes at a time. */
 const READ_CHUNK = 256 * 1024;
-/** POSIX's own limit on links followed in one path is 32 (macOS `MAXSYMLINKS`); a path past this is the daemon's to answer. */
-const SYMLINKS_MAX = 40;
-
 /** What a read that succeeded reports to the trace, as the daemon wrote it. */
 export type ReadReport =
   | { name: Signal.FILE_READ; payload: SignalPayloads[Signal.FILE_READ] }
   | { name: Signal.FILE_LINES_READ; payload: SignalPayloads[Signal.FILE_LINES_READ] }
-  | { name: Signal.FILE_BYTES_READ; payload: SignalPayloads[Signal.FILE_BYTES_READ] };
+  | { name: Signal.FILE_BYTES_READ; payload: SignalPayloads[Signal.FILE_BYTES_READ] }
+  | ListingReport;
 
 /** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 export interface ReadSuccess { body: string; report: ReadReport }
-
-/** A Python float as `msgspec.json.encode` writes it: the shortest digits that read back, and `.0` on a whole number. */
-class PyFloat { constructor(readonly value: number) {} }
-const pyFloat = (value: number): string => { const text = String(value); return /[.e]/.test(text) ? text : `${text}.0`; };
-
-/** `msgspec.json.encode` for the values the read answers hold: no spaces, keys in the order given, text as UTF-8. */
-function jsonText(value: unknown): string {
-  if (value instanceof PyFloat) return pyFloat(value.value);
-  if (Array.isArray(value)) return `[${value.map(jsonText).join(",")}]`;
-  if (typeof value === "object" && value !== null) return `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}:${jsonText(item)}`).join(",")}}`;
-  return JSON.stringify(value);
-}
 
 /** The first value of each name in a query string, a pair with no value dropped, as Python's `parse_qs(urlparse(path).query)[name][0]` reads it. */
 export function queryValues(search: string): Map<string, string> {
@@ -206,37 +194,6 @@ function wholeNumber(text: string | undefined, fallback: number): number | null 
   return /^[+-]?[0-9]{1,15}$/.test(text) ? Number(text) : null;
 }
 
-/** A path under way: the folders it has reached, the names still to take (last first) and the links followed. */
-interface Walk { parts: string[]; todo: string[]; links: number }
-
-/** One name of the walk, as `os.path.realpath` takes it with `strict=False`: `..` goes up from where the walk is, a link is replaced by what it
- *  names, and a name that does not exist is kept. False when the walk gives up (too many links). */
-async function walkStep(walk: Walk, name: string): Promise<boolean> {
-  if (name === "" || name === ".") return true;
-  if (name === "..") { walk.parts.pop(); return true; }
-  const candidate = `/${[...walk.parts, name].join("/")}`;
-  const info = await lstat(candidate).catch(() => null);
-  if (info === null || !info.isSymbolicLink()) { walk.parts.push(name); return true; }
-  walk.links += 1;
-  if (walk.links > SYMLINKS_MAX) return false;
-  const aim = await readlink(candidate);
-  if (aim.startsWith("/")) walk.parts = [];
-  walk.todo.push(...aim.split("/").reverse());
-  return true;
-}
-
-/** `_workspace_target`: where `rel` inside the folder `base` (resolved) leads, links followed, or null when it names something outside it or `base`
- *  itself: an absolute path, a NUL, a path that resolves elsewhere. Those the daemon refuses with 400, and it gives the text. */
-export async function resolveInside(base: string, rel: string): Promise<string | null> {
-  if (rel.startsWith("/") || rel.includes("\0")) return null;
-  const walk: Walk = { parts: base.split("/").filter((part) => part !== ""), todo: rel.split("/").reverse(), links: 0 };
-  for (let name = walk.todo.pop(); name !== undefined; name = walk.todo.pop()) {
-    if (!(await walkStep(walk, name))) return null;
-  }
-  const target = `/${walk.parts.join("/")}`;
-  return target !== base && target.startsWith(base === "/" ? "/" : `${base}/`) ? target : null;
-}
-
 /** A file of the workspace: its resolved path and its facts. */
 interface Found { target: string; info: fs.BigIntStats }
 
@@ -248,15 +205,6 @@ async function fileIn(base: string, rel: string): Promise<Found | null> {
   const info = await stat(target, { bigint: true }).catch(() => null);
   if (info === null || !info.isFile()) return null;
   return (await realpath(target).catch(() => null)) === target ? { target, info } : null;
-}
-
-/** Python's `st_mtime`: whole seconds plus the nanoseconds as `nsec * 1e-9`, added as doubles, as CPython's `fill_time` does. */
-function modifiedSeconds(mtimeNs: bigint): number {
-  const billion = 1_000_000_000n;
-  let seconds = mtimeNs / billion;
-  let nanos = mtimeNs % billion;
-  if (nanos < 0n) { seconds -= 1n; nanos += billion; }
-  return Number(seconds) + Number(nanos) * 1e-9;
 }
 
 /** The 16-bit code units of UTF-16 bytes in the order given; an odd last byte is not one. */
@@ -783,7 +731,7 @@ interface WatchMessage { op: "watch"; id: string; session: string; root: string 
 /** A read (sprint 713): the route, the session and its workspace folder (from the daemon's manifest), and the request's query string. */
 export interface ReadMessage { op: "read"; id: string; route: ReadRoute; session: string; root: string; query: string }
 
-const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes"]);
+const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes", "files", "list", "find"]);
 
 /** A well-formed `read` message, or null: the window host is this link's only peer, and each field is still checked. */
 function readMessage(m: Record<string, unknown>): ReadMessage | null {
@@ -855,18 +803,23 @@ export class FileService {
     try { return await made; } finally { this.opening.delete(real); }
   }
 
-  /** One read of the group: the daemon's body, or null for whatever the daemon is to answer (a refusal, a fault, a number or a name the host does
+  /** One read of the groups: the daemon's body, or null for whatever the daemon is to answer (a refusal, a fault, a number or a name the host does
    *  not read as Python does). */
   async read(m: ReadMessage): Promise<ReadSuccess | null> {
     const base = await this.folder(m.root);
     if (base === null) return null;
-    const query = queryValues(m.query);
-    try {
-      if (m.route === "file") return await readWhole(base, query.get("path") ?? "", query.get("as") === "latin-1", m.session);
-      if (m.route === "lines") return await this.readLinesOf(base, query, m.session);
-      return await this.readBytesOf(base, query, m.session);
-    } catch { return null; }
+    try { return await this.readers[m.route](base, queryValues(m.query), m.session); } catch { return null; }
   }
+
+  /** Each route's read, by name: the read group here, the listing group in `listing.ts`. */
+  private readonly readers: Record<ReadRoute, (base: string, query: Map<string, string>, session: string) => Promise<ReadSuccess | null>> = {
+    file: (base, query, session) => readWhole(base, query.get("path") ?? "", query.get("as") === "latin-1", session),
+    lines: (base, query, session) => this.readLinesOf(base, query, session),
+    bytes: (base, query, session) => this.readBytesOf(base, query, session),
+    files: (base, query, session) => listFolder(base, query.get("dir") ?? "", session),
+    list: (base, _query, session) => listAll(base, session),
+    find: (base, query, session) => findNames(base, query.get("q") ?? "", query.get("fuzzy") === "1", session),
+  };
 
   private async readLinesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {
     const first = wholeNumber(query.get("from"), 0);

@@ -938,9 +938,9 @@ function windowsLinkedToService(host: ServiceHost): { service: number[]; host: n
   };
 }
 
-/** A message from the service host (sprints 712 and 713): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
- *  write until the trace moves to the service host (stage 8). Only the tags of the watch and of the read group are written, each from a payload
- *  checked field by field, for a window main created; anything else is dropped. */
+/** A message from the service host (sprints 712 to 714): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
+ *  write until the trace moves to the service host (stage 8). Only the tags of the watch, of the read group and of the listing group are written,
+ *  each from a payload checked field by field, for a window main created; anything else is dropped. */
 function noteServiceReport(message: unknown) {
   const m = message as { type?: unknown; window?: unknown; name?: unknown; payload?: unknown } | null;
   if (!m || m.type !== "trace" || typeof m.window !== "number") return;
@@ -949,7 +949,10 @@ function noteServiceReport(message: unknown) {
   if (m.name === Signal.FILES_WATCH_OPENED) writeWatchOpened(m.window, p.session_id, p.files, p.truncated);
   else if (m.name === Signal.FILES_WATCH_CLOSED && typeof p.change_events === "number") {
     traceEmit(Signal.FILES_WATCH_CLOSED, { session_id: p.session_id, change_events: p.change_events }, m.window);
-  } else writeFileRead(m.name, m.window, p.session_id, p);
+  } else {
+    writeFileRead(m.name, m.window, p.session_id, p);
+    writeFileListing(m.name, m.window, p.session_id, p);
+  }
 }
 
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -961,6 +964,31 @@ function writeFileRead(name: unknown, windowId: number, sessionId: string, p: Re
   if (name === Signal.FILE_READ && isCount(p.bytes) && isFileReadEncoding(p.encoding)) traceEmit(Signal.FILE_READ, { session_id: sessionId, bytes: p.bytes, encoding: p.encoding }, windowId);
   else if (name === Signal.FILE_LINES_READ && isCount(p.from) && isCount(p.count)) traceEmit(Signal.FILE_LINES_READ, { session_id: sessionId, from: p.from, count: p.count }, windowId);
   else if (name === Signal.FILE_BYTES_READ && isCount(p.offset) && isCount(p.length)) traceEmit(Signal.FILE_BYTES_READ, { session_id: sessionId, offset: p.offset, length: p.length }, windowId);
+}
+
+const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
+
+/** The tags of the listing group (sprint 714), as the daemon wrote them: FILES_LISTED (entries), FILES_LISTED_ALL (files, truncated, unreadable) and
+ *  FILES_FOUND (fuzzy, name_length, files, folders, truncated, unreadable); a payload that is not exactly that is dropped. */
+function writeFileListing(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
+  switch (name) {
+    case Signal.FILES_LISTED: writeFilesListed(windowId, sessionId, p); break;
+    case Signal.FILES_LISTED_ALL: writeFilesListedAll(windowId, sessionId, p); break;
+    case Signal.FILES_FOUND: writeFilesFound(windowId, sessionId, p); break;
+  }
+}
+
+function writeFilesListed(windowId: number, sessionId: string, p: Record<string, unknown>) {
+  if (isCount(p.entries)) traceEmit(Signal.FILES_LISTED, { session_id: sessionId, entries: p.entries }, windowId);
+}
+
+function writeFilesListedAll(windowId: number, sessionId: string, p: Record<string, unknown>) {
+  if (isCount(p.files) && isFlag(p.truncated) && isCount(p.unreadable)) traceEmit(Signal.FILES_LISTED_ALL, { session_id: sessionId, files: p.files, truncated: p.truncated, unreadable: p.unreadable }, windowId);
+}
+
+function writeFilesFound(windowId: number, sessionId: string, p: Record<string, unknown>) {
+  if (!isFlag(p.fuzzy) || !isFlag(p.truncated) || !isCount(p.name_length) || !isCount(p.files) || !isCount(p.folders) || !isCount(p.unreadable)) return;
+  traceEmit(Signal.FILES_FOUND, { session_id: sessionId, fuzzy: p.fuzzy, name_length: p.name_length, files: p.files, folders: p.folders, truncated: p.truncated, unreadable: p.unreadable }, windowId);
 }
 
 function writeWatchOpened(windowId: number, sessionId: string, files: unknown, truncated: unknown) {

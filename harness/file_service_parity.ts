@@ -32,6 +32,14 @@
 // it reports (FILE_READ, FILE_LINES_READ, FILE_BYTES_READ) equals the payload the daemon's own answer implies. Also: the line indexes
 // (one scan a version, shared by reads at once, eight kept, a changed file scanned again) and the window host with no link, a cancelled
 // read and a link that closes under a read.
+// The listing group (sprint 714), from 652's /files, /files/list and /files/find cases and the shapes the port itself must read as Python does: the
+// same three answerers and the same checks as the read group. A folder listing (kinds, the sort without case, links, modified times, the folders and
+// links the walk skips), the search's walk under every ignore form the daemon reads (nested files, negation, anchors, `**`, classes, escapes,
+// comments, trailing blanks, CRLF, Python's line breaks and blanks, a byte-order mark, an ignore file that is a folder), the 50,000-file cut, an
+// unreadable folder, the find by name (case, fuzzy, regular-expression characters, the 512-file cut, a query's length in code points) and the
+// tags each reports (FILES_LISTED, FILES_LISTED_ALL, FILES_FOUND). What the host does not read as Python does (an ignore class outside its subset, an
+// ignore file that is not UTF-8, a name holding U+FFFD or one of the 28 code points `str.lower` and `toLowerCase` map differently, a modified time next
+// to the epoch) is the daemon's: the window host's answer is the daemon's and no tag is reported. FILE_PARITY_ONLY=listing runs this group alone.
 // What only the service host does, counted: two windows watching one workspace share one `fs.watch`; the last to leave closes it; a
 // link that closes ends its watches and reports the closing tag; the tags it reports (FILES_WATCH_OPENED, FILES_WATCH_CLOSED).
 //
@@ -644,8 +652,9 @@ function readLinks(ws: string, outside: string): void {
 }
 
 /** Who answers a case: the service host (`serves`), the daemon because it refuses the request (`refuses`: a 400 or a 404 with its own text and tag),
- *  or the daemon because the service host does not read the request as Python does (`delegates`: a number Python reads that the host does not). */
-interface ReadCase { name: string; target: string; kind: "serves" | "refuses" | "delegates" }
+ *  the daemon because it cannot read the folder (`faults`: a 500 that names the error), or the daemon because the service host does not read the
+ *  request as Python does (`delegates`: a number, a pattern or a name Python reads that the host does not). */
+interface ReadCase { name: string; target: string; kind: "serves" | "refuses" | "delegates" | "faults" }
 const CASE_SESSION = "{sid}";
 
 /** The 652 cases for the three routes, then every shape the port itself must read as Python does. */
@@ -702,10 +711,33 @@ interface ReadWorld {
   routed: ReturnType<typeof routedDaemon>;
 }
 
+/** The route names of the service host's read op, from the request's path: `files/list` is `list`, `files/find` is `find`, `files` is `files`. */
+const ROUTE_PATH = /\/api\/session\/[^/?]+\/(files\/list|files\/find|files|file|lines|bytes)(\?|$)/;
+const ROUTE_NAMES: Record<string, string> = { "files/list": "list", "files/find": "find" };
+function routeOf(target: string): string {
+  const named = ROUTE_PATH.exec(target)?.[1] ?? "";
+  return ROUTE_NAMES[named] ?? named;
+}
+
+/** The first value of a query name that is not blank, as Python's `parse_qs(...)[name][0]` has it. */
+const firstValue = (query: URLSearchParams, name: string): string | undefined => query.getAll(name).find((value) => value !== "");
+
+/** The listing group's tag from the daemon's own answer: the payload the daemon's trace would hold. */
+function expectedListing(route: string, session: string, body: Record<string, unknown>, query: URLSearchParams): { name: Signal; payload: Record<string, unknown> } | null {
+  const count = (field: string): number => (body[field] as unknown[]).length;
+  if (route === "files") return { name: Signal.FILES_LISTED, payload: { session_id: session, entries: count("entries") } };
+  if (route === "list") return { name: Signal.FILES_LISTED_ALL, payload: { session_id: session, files: count("files"), truncated: body.truncated, unreadable: body.unreadable } };
+  if (route !== "find") return null;
+  const fuzzy = firstValue(query, "fuzzy") === "1";
+  const length = Array.from(firstValue(query, "q") ?? "").length;
+  return { name: Signal.FILES_FOUND, payload: { session_id: session, fuzzy, name_length: length, files: count("files"), folders: count("folders"), truncated: body.truncated, unreadable: body.unreadable } };
+}
+
 /** The tag a success reports, from the daemon's own answer: the payload the daemon's trace would hold. */
 function expectedReport(route: string, session: string, daemon: Raw, query: URLSearchParams): { name: Signal; payload: Record<string, unknown> } | null {
   if (daemon.status !== 200) return null;
   const body = JSON.parse(daemon.body.toString("utf8")) as Record<string, unknown>;
+  if (route === "files" || route === "list" || route === "find") return expectedListing(route, session, body, query);
   if (route === "file") return { name: Signal.FILE_READ, payload: { session_id: session, bytes: body.size, encoding: body.encoding === "utf-8-bom" ? "utf8_bom" : String(body.encoding).replace("-", "") } };
   if (route === "lines") return { name: Signal.FILE_LINES_READ, payload: { session_id: session, from: body.from, count: (body.lines as unknown[]).length } };
   return { name: Signal.FILE_BYTES_READ, payload: { session_id: session, offset: Number(query.get("offset") ?? "0"), length: body.length } };
@@ -729,15 +761,15 @@ function checkServed(world: ReadWorld, outcome: ReadOutcome): void {
  *  window host's answer is the daemon's with its text and status, the daemon was asked once, and no tag was reported. */
 function checkDaemons(kind: ReadCase["kind"], outcome: ReadOutcome): void {
   const { label, direct, raw, routed } = outcome;
-  const said = kind === "refuses" ? direct.status === 400 || direct.status === 404 : direct.status === 200;
-  check(`${label}: the daemon ${kind === "refuses" ? "refuses it with 400 or 404" : "answers it with 200"}`, said, `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`);
+  const said = kind === "refuses" ? direct.status === 400 || direct.status === 404 : kind === "faults" ? direct.status === 500 : direct.status === 200;
+  check(`${label}: the daemon ${kind === "refuses" ? "refuses it with 400 or 404" : kind === "faults" ? "faults on it with 500" : "answers it with 200"}`, said, `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`);
   check(`${label}: the service host does not answer it, and the window host's answer is the daemon's, text and status included; the daemon was asked once and no tag was reported`, raw === null && sameAnswer(routed, direct) && outcome.readsAtDaemon.length === 1 && outcome.reports.length === 0, `raw ${raw === null ? "refused" : "answered"}; asked ${JSON.stringify(outcome.readsAtDaemon)}; ${outcome.reports.length} tag(s)`);
 }
 
 async function runReadCase(world: ReadWorld, c: ReadCase): Promise<void> {
   const target = c.target.replace(CASE_SESSION, world.session);
   const { query } = targetOf(target);
-  const route = /\/(file|lines|bytes)(\?|$)/.exec(target)?.[1] ?? "";
+  const route = routeOf(target);
   const direct = await daemonGet(target);
   const reportsBefore = world.service.reports.length;
   const raw = await rawRead(world.link, route, world.session, world.fixture.ws, query);
@@ -745,7 +777,7 @@ async function runReadCase(world: ReadWorld, c: ReadCase): Promise<void> {
   const routed = rawOf(await world.routed.request({ path: targetOf(target).path, method: "GET", deadlineMs: 30_000 }));
   const outcome: ReadOutcome = {
     label: `read, ${c.name}`, route, query, direct, raw, routed,
-    readsAtDaemon: world.asked.filter((asked) => /\/(file|lines|bytes)(\?|$)/.test(asked)),
+    readsAtDaemon: world.asked.filter((asked) => ROUTE_PATH.test(asked)),
     reports: world.service.reports.slice(reportsBefore),
   };
   if (c.kind === "serves") checkServed(world, outcome);
@@ -754,7 +786,10 @@ async function runReadCase(world: ReadWorld, c: ReadCase): Promise<void> {
 }
 
 /** What a read for a session or a workspace the daemon cannot serve comes to through the window host: the daemon's own refusal, byte for byte. */
-async function caseReadRefusals(world: ReadWorld, real: DaemonRequests, hostLink: ServiceLink): Promise<void> {
+const READ_REFUSALS: ReadonlyArray<readonly [string, string]> = [["file", "file?path=a.txt"], ["lines", "lines?path=a.txt"], ["bytes", "bytes?path=a.txt"]];
+const LISTING_REFUSALS: ReadonlyArray<readonly [string, string]> = [["files", "files"], ["list", "files/list"], ["find", "files/find?q=a"]];
+
+async function caseReadRefusals(world: ReadWorld, real: DaemonRequests, hostLink: ServiceLink, routes: ReadonlyArray<readonly [string, string]>): Promise<void> {
   const base = scratchDir("fsp-read-gone-");
   const gone = join(base, "gone");
   mkdirSync(gone);
@@ -763,8 +798,8 @@ async function caseReadRefusals(world: ReadWorld, real: DaemonRequests, hostLink
   rmSync(gone, { recursive: true });
   const cases = [["a session the daemon does not know", "s_nope"], ["a workspace that is gone", sid]] as const;
   for (const [what, id] of cases) {
-    for (const route of ["file", "lines", "bytes"]) {
-      const target = `/api/session/${id}/${route}?path=a.txt`;
+    for (const [route, rest] of routes) {
+      const target = `/api/session/${id}/${rest}`;
       const direct = await daemonGet(target);
       world.asked.length = 0;
       const routed = rawOf(await routedDaemon({ request: (spec) => { world.asked.push(spec.path); return real.request(spec); }, openStream: real.openStream.bind(real) }, hostLink).request({ path: target, method: "GET", deadlineMs: 30_000 }));
@@ -772,8 +807,10 @@ async function caseReadRefusals(world: ReadWorld, real: DaemonRequests, hostLink
       row(route, `refusal: ${what}`, answerHashOf(direct), answerHashOf(routed));
     }
   }
-  const raw = await rawRead(world.link, "file", sid, gone, "path=a.txt");
-  check("read, a workspace that is gone: the service host refuses a root that is not a folder", raw === null);
+  for (const [route, rest] of routes) {
+    const raw = await rawRead(world.link, route, sid, gone, rest.includes("?") ? rest.slice(rest.indexOf("?") + 1) : "");
+    check(`read, ${route} of a workspace that is gone: the service host refuses a root that is not a folder`, raw === null);
+  }
 }
 
 /** The line indexes: one scan a version, shared by reads at once, eight kept, a changed file scanned again. */
@@ -836,11 +873,10 @@ async function caseReadLinks(daemonSocket: string): Promise<void> {
   real.destroy();
 }
 
-async function caseReads(daemonSocket: string): Promise<void> {
-  const base = scratchDir("fsp-reads-");
-  const fixture = repoWorkspace(join(base, "one"));
-  put(fixture.ws, READ_EXTRAS);
-  readLinks(fixture.ws, fixture.outside);
+/** One workspace's world: a session on it, the service host with a raw link and the window host's routing, and the daemon requests the routing makes. */
+interface Opened { world: ReadWorld; real: DaemonRequests; hostLink: ServiceLink; close: () => void }
+
+async function openWorld(daemonSocket: string, fixture: Fixture): Promise<Opened> {
   const sid = await session(fixture.ws);
   const service = newService();
   const link = rawLink(service.service, 1);
@@ -852,13 +888,173 @@ async function caseReads(daemonSocket: string): Promise<void> {
   const asked: string[] = [];
   const counting = { request: (spec: Parameters<DaemonRequests["request"]>[0]) => { asked.push(spec.path); return real.request(spec); }, openStream: real.openStream.bind(real) };
   const world: ReadWorld = { fixture, session: sid, service, link, asked, routed: routedDaemon(counting, hostLink) };
+  return { world, real, hostLink, close: () => { link.close(); channel.port1.close(); real.destroy(); } };
+}
+
+async function caseReads(daemonSocket: string): Promise<void> {
+  const base = scratchDir("fsp-reads-");
+  const fixture = repoWorkspace(join(base, "one"));
+  put(fixture.ws, READ_EXTRAS);
+  readLinks(fixture.ws, fixture.outside);
+  const { world, real, hostLink, close } = await openWorld(daemonSocket, fixture);
   for (const c of readCases()) await runReadCase(world, c);
-  await caseReadRefusals(world, real, hostLink);
-  link.close();
-  channel.port1.close();
-  real.destroy();
+  await caseReadRefusals(world, real, hostLink, READ_REFUSALS);
+  close();
   await caseLineIndexes();
   await caseReadLinks(daemonSocket);
+}
+
+// ── the listing group (sprint 714): /files, /files/list, /files/find ──────────────────────────────
+
+/** The root `.ignore` of the listing workspace: one of each form of line the daemon reads (`_ignore_rules`). */
+const ROOT_IGNORE = [
+  "# a comment", "", "\\#hash.txt", "\\!bang.txt", "trailing   ", "escaped\\ ", "*.py[cod]", "[Dd]ebug_*", "data_[0-9].csv", "[!a-c]_odd.txt", "**/gen/**",
+  "docs/*.md", "!docs/readme.md", "a+b.txt", "a(b).txt", "{braces}.txt", "a|b.txt", "a^b$.txt", "q?.txt", "/only_root.txt", "rooted/dir/", "**/deep_ignored",
+  "[oops.txt", "\\[esc].txt", "multi/**/leaf.txt",
+].join("\n");
+
+/** Files of the listing workspace, beside `repoWorkspace`'s: what the rules above and each folder's own ignore file take, the names the walk always skips,
+ *  names that sort and match by Python's `lower`, names with a line break, and a folder with 600 files. */
+const LISTING_FILES: Record<string, string | Buffer> = {
+  ".ignore": ROOT_IGNORE,
+  "#hash.txt": "x", "!bang.txt": "x", "trailing": "x", "escaped ": "x", "a.py": "x", "a.pyc": "x", "a.pyo": "x", "a.pyd": "x", "Debug_x": "x", "debug_y": "x", "Xdebug_z": "x",
+  "data_5.csv": "x", "data_a.csv": "x", "c_odd.txt": "x", "d_odd.txt": "x", "b_odd.txt": "x", "docs/readme.md": "x", "docs/other.md": "x", "docs/sub/inner.md": "x",
+  "gen/x.txt": "x", "src/gen/y.txt": "x", "a/gen/b/c.txt": "x", "gen.txt": "x", "a+b.txt": "x", "aab.txt": "x", "a(b).txt": "x", "ab.txt": "x", "{braces}.txt": "x",
+  "a|b.txt": "x", "a^b$.txt": "x", "qz.txt": "x", "q.txt": "x", "qzz.txt": "x", "only_root.txt": "x", "sub/only_root.txt": "x", "rooted/dir/x.txt": "x", "rooted/x.txt": "x",
+  "other/rooted/dir/x.txt": "x", "deep_ignored": "x", "x/deep_ignored/z.txt": "x", "[oops.txt": "x", "[esc].txt": "x", "multi/a/b/leaf.txt": "x", "multi/leaf.txt": "x",
+  "multi/keep.txt": "x", "docs.txt": "x", "docs-notes.txt": "x", "src.txt": "x", "sub.txt": "x", "multi.txt": "x",
+  "sub/.gitignore": "*.tmp\n!keep.tmp\n/only_here.txt\ndeep/\nsub_only/**\n", "sub/a.tmp": "x", "sub/keep.tmp": "x", "sub/only_here.txt": "x", "sub/x/only_here.txt": "x",
+  "sub/x/a.tmp": "x", "sub/x/keep.tmp": "x", "sub/deep/inner.txt": "x", "sub/keep.txt": "x", "sub/sub_only/z.txt": "x", "sub/sub_only/a/b.txt": "x",
+  "crlf/.gitignore": "skip.txt\r\n*.bak\r\n", "crlf/skip.txt": "x", "crlf/x.bak": "x", "crlf/keep.txt": "x",
+  "uni/.gitignore": "wide\u3000\nnbsp\u00a0\na\u2028b.txt\n\u001cfs.txt\nu\u0308n\u0308i_skip.txt\n\u00fcn\u00ef_skip.txt\nusep\u001f\nfeff\ufeff\n", "uni/usep": "x", "uni/feff": "x", "uni/feff\ufeff": "x", "uni/wide": "x", "uni/nbsp": "x", "uni/a": "x", "uni/b.txt": "x",
+  "uni/fs.txt": "x", "uni/\u00fcn\u00ef_skip.txt": "x", "uni/other.txt": "x", "vt/.gitignore": "vt1.txt\u000bvt2.txt\u000cvt3.txt\n", "vt/vt1.txt": "x", "vt/vt2.txt": "x",
+  "vt/vt3.txt": "x", "vt/vt4.txt": "x", "bom/.gitignore": Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from("bomfirst.txt\nbomsecond.txt\n")]), "bom/bomfirst.txt": "x",
+  "bom/bomsecond.txt": "x", "bom/keep.txt": "x", "empty_rules/.gitignore": "", "empty_rules/.ignore": "  \n\t\n", "empty_rules/x.txt": "x",
+  ".DS_Store": "x", "Thumbs.db": "x", ".svn/x": "x", ".hg/x": "x", ".jj/x": "x", "bower_components/x.js": "x", "sub/node_modules/z.js": "x", "sub/.DS_Store": "x",
+  ".substrate-write-x": "x", ".substrate-write-dir/inside.txt": "x", "d\u00e9j\u00e0/x.txt": "x", "dir with spaces/x.txt": "x", "\u65e5\u672c/x.txt": "x", "\u{1f600}/y.txt": "x",
+  "nl/a\nb.txt": "x", "nl/a\rb.txt": "x", "nl/a\u2028b.txt": "x", "nl/ab.txt": "x",
+  "sort/b.txt": "x", "sort/Bz.txt": "x", "sort/a.txt": "x", "sort/Ab.txt": "x", "sort/_u.txt": "x", "sort/Zed.txt": "x", "sort/zeta.txt": "x", "sort/ZETA2.txt": "x",
+  "sort/alpha/x": "x", "sort/Beta/x": "x", "sort/\u00dcn\u00ef.txt": "x", "sort/\u00e9tude.txt": "x", "sort/\u00c9tude2.txt": "x", "sort/\u00df1.txt": "x", "sort/\u1e9e2.txt": "x",
+  "sort/\u01301.txt": "x", "sort/i1.txt": "x", "sort/I2.txt": "x", "sort/\u03c31.txt": "x", "sort/\u03c22.txt": "x", "sort/\u03a33.txt": "x", "sort/\u{1f600}.txt": "x",
+  "sort/\u65e5\u672c.txt": "x", "sort/\uff46.txt": "x", "sort/\ufb01.txt": "x", "sort/\ue000.txt": "x", "sort/\uffee.txt": "x",
+  "isdir/.gitignore/x": "x", "isdir/keep.txt": "x", "times/zero.txt": "x", "times/one.txt": "x", "times/whole.txt": "x", "times/frac.txt": "x", "times/frac2.txt": "x", "empty/.keep": "x",
+};
+
+/** The listing workspace: `repoWorkspace`'s tree and the files above, a folder of 600, links of each kind, a pipe, files with set modified times and a
+ *  folder the server cannot read (restored by `unlockListing`). */
+function listingWorkspace(base: string): Fixture {
+  const fixture = repoWorkspace(base);
+  const { ws } = fixture;
+  put(ws, LISTING_FILES);
+  for (let n = 0; n < 600; n++) put(ws, { [`big/file-${String(n).padStart(3, "0")}.txt`]: "x" });
+  symlinkSync("src", join(ws, "link_dir"));
+  symlinkSync("README.md", join(ws, "link_file"));
+  symlinkSync(join(ws, "README.md"), join(ws, "link_abs"));
+  symlinkSync("nowhere", join(ws, "link_broken"));
+  symlinkSync("../README.md", join(ws, "sub", "link_up"));
+  spawnSync("mkfifo", [join(ws, "fifo_pipe")], { stdio: "ignore" });
+  for (const [name, seconds] of [["zero", 0], ["one", 1], ["whole", 1_700_000_000], ["frac", 1_700_000_000.123456], ["frac2", 1_700_000_000.1]] as const) fs.utimesSync(join(ws, "times", `${name}.txt`), seconds, seconds);
+  mkdirSync(join(ws, "locked"));
+  writeFileSync(join(ws, "locked", "x"), "x");
+  fs.chmodSync(join(ws, "locked"), 0);
+  return fixture;
+}
+
+const unlockListing = (fixture: Fixture): void => { fs.chmodSync(join(fixture.ws, "locked"), 0o700); };
+
+function listingCases(): ReadCase[] {
+  const make = (route: string): Make => (query, name = query, kind = "serves") => ({ name: `${route} ${name}`, target: `/api/session/${CASE_SESSION}/${route}${query}`, kind });
+  return [...folderCases(make("files")), ...listAllCases(make("files/list")), ...findCases(make("files/find"))];
+}
+
+function folderCases(f: Make): ReadCase[] {
+  const served = ["", "?dir=", "?dir=.", "?dir=src", "?dir=src/", "?dir=src/deep/", "?dir=src/deep/nested", "?dir=./src", "?dir=src/../src", "?dir=src//deep", "?dir=link_dir", "?dir=link_dir/deep",
+    "?dir=sort", "?dir=big", "?dir=times", "?dir=nl", "?dir=empty", "?dir=dir%20with%20spaces", "?dir=dir+with+spaces", "?dir=d%C3%A9j%C3%A0", "?dir=%E6%97%A5%E6%9C%AC", "?dir=%73rc", "?dir=sub",
+    "?dir=docs", "?dir=crlf", "?dir=uni", "?dir=bom", "?dir=isdir", "?dir=src&dir=sub", "?dir=&dir=src", "?DIR=src", "?dir=src&x=1", "?dir=multi/a", "?dir=.substrate-write-dir", "?dir=.git"];
+  const refused = ["?dir=..", "?dir=/etc", "?dir=a%00b", "?dir=link_out", "?dir=README.md", "?dir=nope", "?dir=link_file", "?dir=link_broken", "?dir=link_abs", "?dir=../outside", "?dir=src/../..",
+    "?dir=link_dir/../..", "?dir=%2e%2e", "?dir=fifo_pipe", "?dir=nope/deeper"];
+  return [...served.map((query) => f(query)), ...refused.map((query) => f(query, query, "refuses")), f("?dir=locked", "?dir=locked", "faults")];
+}
+
+function listAllCases(l: Make): ReadCase[] {
+  return [l("", "the whole workspace"), l("?x=1", "a query it ignores")];
+}
+
+function findCases(q: Make): ReadCase[] {
+  const served = ["?q=util", "?q=DEEP", "?q=ap&fuzzy=1", "?q=n", "?q=needle", "?q=debug", "", "?q=", "?q=%20", "?q=a.b", "?q=a%2Bb", "?q=a+b", "?q=%28", "?q=%5B", "?q=%5C", "?q=*", "?q=txt&fuzzy=1",
+    "?q=txt&fuzzy=true", "?q=a&fuzzy=1&fuzzy=0", "?q=a&fuzzy=&fuzzy=1", "?q=a&fuzzy=0", "?q=%CF%83", "?q=%CF%82", "?q=%C4%B0", "?q=i", "?q=%C3%9F", "?q=%E1%BA%9E", "?q=ab&fuzzy=1", "?q=ab",
+    "?q=%F0%9F%98%80", "?q=%F0%9F%98%80%F0%9F%98%80&fuzzy=1", "?q=file-", "?q=file-&fuzzy=1", "?q=f-1&fuzzy=1", "?q=big", "?q=sort", "?q=.", "?q=%2F", "?q=%7B", "?q=%24", "?q=%5E", "?q=%7C",
+    "?q=%E2%80%A8", "?q=gen", "?q=only", "?q=keep", "?q=x&fuzzy=1", "?q=ZED", "?q=zeta", "?q=%C3%9Cn", "?q=%C3%BCn", "?q=%EF%BD%86", "?q=%EF%AC%81", "?q=nope"];
+  return served.map((query) => q(query));
+}
+
+/** One workspace's cases, the three answerers and the checks of the read group. */
+async function listingWorld(daemonSocket: string, fixture: Fixture, cases: ReadCase[], refusals = false): Promise<void> {
+  const opened = await openWorld(daemonSocket, fixture);
+  for (const c of cases) await runReadCase(opened.world, c);
+  if (refusals) await caseReadRefusals(opened.world, opened.real, opened.hostLink, LISTING_REFUSALS);
+  opened.close();
+}
+
+/** What the host does not read as Python does: each form is the daemon's, and only the folders and the walks it touches. */
+function oddCases(): ReadCase[] {
+  const make = (route: string): Make => (query, name = query, kind = "serves") => ({ name: `${route} ${name}`, target: `/api/session/${CASE_SESSION}/${route}${query}`, kind });
+  const files = make("files");
+  const list = make("files/list");
+  const find = make("files/find");
+  return [files("?dir=oddrules"), files("?dir=badutf"), list("", "an ignore class outside the subset and an ignore file that is not UTF-8", "delegates"), find("?q=x", "?q=x", "delegates"), find("", "no query: nothing walked"),
+    files("?dir=epoch", "?dir=epoch (a modified time next to the epoch)", "delegates"), files("?dir=zero"), files("?dir=exotic", "?dir=exotic (U+A7CE)", "delegates"), files("?dir=fffd", "?dir=fffd (U+FFFD)", "delegates")];
+}
+
+function oddWorkspace(base: string): Fixture {
+  const fixture = repoWorkspace(base);
+  put(fixture.ws, {
+    "oddrules/.gitignore": "[a-c-e]x.txt\n[z-a]y.txt\n", "oddrules/bx.txt": "x", "oddrules/ex.txt": "x", "oddrules/-x.txt": "x", "oddrules/y.txt": "x",
+    "badutf/.gitignore": Buffer.from([0x61, 0xff, 0x0a]), "badutf/a.txt": "x", "epoch/tiny.txt": "x", "zero/zero.txt": "x", "exotic/\ua7ce.txt": "x", "exotic/plain.txt": "x", "fffd/bad\ufffdname.txt": "x",
+  });
+  fs.utimesSync(join(fixture.ws, "epoch", "tiny.txt"), 0.0001, 0.0001);
+  fs.utimesSync(join(fixture.ws, "zero", "zero.txt"), 0, 0);
+  return fixture;
+}
+
+/** Names the walk lists whatever Python's `lower` does with them (U+A7CE: only `find` and a folder listing lower a name), and names it cannot (U+FFFD). */
+function lowerCases(): ReadCase[] {
+  const make = (route: string): Make => (query, name = query, kind = "serves") => ({ name: `${route} ${name}`, target: `/api/session/${CASE_SESSION}/${route}${query}`, kind });
+  return [make("files/list")("", "a name holding U+A7CE"), make("files/find")("?q=plain", "?q=plain beside a name holding U+A7CE", "delegates"), make("files/find")("", "no query")];
+}
+
+/** The 50,000-file cut and the 512-file cut of the find. */
+function capCases(): ReadCase[] {
+  const make = (route: string): Make => (query, name = query, kind = "serves") => ({ name: `${route} ${name}`, target: `/api/session/${CASE_SESSION}/${route}${query}`, kind });
+  const list = make("files/list");
+  const find = make("files/find");
+  return [list("", "50,000 files and truncated"), find("?q=xx", "?q=xx (512 matches: not truncated)"), find("?q=yy", "?q=yy (513 matches: truncated)"), find("?q=f0000", "?q=f0000 inside the cut"), find("?q=f4", "?q=f4 (past the cut)"),
+    make("files")("?dir=many", "?dir=many (50,001 entries)")];
+}
+
+function capWorkspace(base: string): Fixture {
+  const ws = join(base, "ws");
+  const outside = join(base, "outside");
+  mkdirSync(join(ws, "f512"), { recursive: true });
+  mkdirSync(join(ws, "f513"));
+  mkdirSync(join(ws, "many"));
+  mkdirSync(outside);
+  writeFileSync(join(ws, "a.txt"), "x");
+  for (let n = 1; n <= 512; n++) writeFileSync(join(ws, "f512", `xx${String(n).padStart(3, "0")}.txt`), "");
+  for (let n = 1; n <= 513; n++) writeFileSync(join(ws, "f513", `yy${String(n).padStart(3, "0")}.txt`), "");
+  for (let n = 0; n <= 50_000; n++) writeFileSync(join(ws, "many", `f${String(n).padStart(5, "0")}`), "");
+  return { ws, outside };
+}
+
+async function caseListings(daemonSocket: string): Promise<void> {
+  const main = listingWorkspace(join(scratchDir("fsp-listing-"), "one"));
+  try { await listingWorld(daemonSocket, main, listingCases(), true); } finally { unlockListing(main); }
+  await listingWorld(daemonSocket, oddWorkspace(join(scratchDir("fsp-listing-odd-"), "one")), oddCases());
+  const exotic = join(scratchDir("fsp-listing-exotic-"), "ws");
+  put(exotic, { "\ua7ce.txt": "x", "plain.txt": "x" });
+  await listingWorld(daemonSocket, { ws: exotic, outside: exotic }, lowerCases());
+  const cap = capWorkspace(scratchDir("fsp-listing-cap-"));
+  await listingWorld(daemonSocket, cap, capCases());
 }
 
 async function watchCases(socketPath: string): Promise<void> {
@@ -872,6 +1068,13 @@ async function watchCases(socketPath: string): Promise<void> {
   await caseFloor();
 }
 
+/** FILE_PARITY_ONLY=reads runs the read group alone and =listing the listing group alone (the watch's cases take about two minutes, the 15 s ping among them). */
+async function runGroups(only: string | undefined, socketPath: string): Promise<void> {
+  if (only === undefined) await watchCases(socketPath);
+  if (only === undefined || only === "reads") await caseReads(socketPath);
+  if (only === undefined || only === "listing") await caseListings(socketPath);
+}
+
 async function main(): Promise<number> {
   checkIgnored();
   delete process.env.SUBSTRATE_DAEMON_SOCK;
@@ -880,9 +1083,7 @@ async function main(): Promise<number> {
   if (socketPath.length >= SOCKET_PATH_LIMIT) throw new Error(`the daemon's socket path is ${socketPath.length} bytes; a Unix socket allows ${SOCKET_PATH_LIMIT - 1}: ${socketPath}`);
   try {
     await server.start();
-    // FILE_PARITY_ONLY=reads runs the read group alone (the watch's cases take about two minutes, the 15 s ping among them).
-    if (process.env.FILE_PARITY_ONLY !== "reads") await watchCases(socketPath);
-    await caseReads(socketPath);
+    await runGroups(process.env.FILE_PARITY_ONLY, socketPath);
   } finally {
     await server.stop();
   }

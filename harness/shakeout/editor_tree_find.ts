@@ -9,14 +9,17 @@
 //   highlight: the tree as it was, src badged 2; ↓ reveals src/cart, ↓ again src/cart/Cart.ts, ↵ opens it;
 //   `ckt` fuzzy finds src/lib/checkout.ts; continuous finds nothing and says so;
 //   Escape closes the find and the tree keeps the folders the find opened;
-//   signals — EDITOR_TREE_FOUND filter and highlight with the drawn counts; FILES_FOUND for each; the name in
-//   no trace (E1).
+//   signals — EDITOR_TREE_FOUND filter and highlight with the drawn counts; FILES_FOUND for each (the service host's since
+//   sprint 714, written by main, so read from main.jsonl and server.jsonl); the name in no trace (E1); a relay in front of
+//   the daemon's socket saw no `/files/find` request.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {
@@ -39,6 +42,7 @@ async function main(): Promise<void> {
   writeFileSync(join(folder, ".gitignore"), "build/\n");
   for (const f of ["src/cart/Cart.ts", "src/cart/index.ts", "src/lib/checkout.ts", "src/lib/tax.ts", "build/cart.js", "README.md"]) writeFileSync(join(folder, f), "x\n");
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "editor_tree_find");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -102,11 +106,13 @@ async function main(): Promise<void> {
     if (!drawn.includes(3)) throw new Error(`EDITOR_DRAWN.tree_rows never 3 (the filtered rows): ${JSON.stringify(drawn)}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    const serverFound = server.filter((r) => r.name === "FILES_FOUND").map((r) => `${String(r.payload.fuzzy)}:${String(r.payload.files)}:${String(r.payload.folders)}`);
-    if (!server.some((r) => r.name === "FILES_FOUND" && Number(r.payload.name_length) === 4)) throw new Error("no FILES_FOUND for a name of 4 characters (cart)");
+    const atDaemon = readsNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
+    const found = fileServiceRecords(launch, [Signal.FILES_FOUND]);
+    const serverFound = found.map((r) => `${String(r.payload.fuzzy)}:${String(r.payload.files)}:${String(r.payload.folders)}`);
+    if (!found.some((r) => Number(r.payload.name_length) === 4)) throw new Error("no FILES_FOUND for a name of 4 characters (cart)");
     for (const want of ["true:1:1", "true:1:0", "false:0:0"]) if (!serverFound.includes(want)) throw new Error(`FILES_FOUND lacks ${want}: ${JSON.stringify(serverFound)}`);
-    const unread = server.filter((r) => r.name === "FILES_FOUND" && Number(r.payload.unreadable) !== 0).length;
+    const unread = found.filter((r) => Number(r.payload.unreadable) !== 0).length;
     if (unread) throw new Error(`FILES_FOUND reported unreadable folders ${unread} times`);
     const allTraces = readdirSync(join(traces, boot)).map((f) => readFileSync(join(traces, boot, f), "utf8")).join("\n");
     if (allTraces.includes('"ckt"') || allTraces.includes("=ckt")) throw new Error("the name ckt is in the trace");
@@ -118,6 +124,7 @@ async function main(): Promise<void> {
     console.error(`editor_tree_find: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(folder, { recursive: true, force: true });
   }

@@ -101,6 +101,11 @@
 // left of the request's deadline; so does a read whose link closed under it, which no one lost anything by asking twice. With no link yet the request
 // waits for one under its deadline, as the watch does.
 //
+// Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) is the service host's too. The same table names them and the
+// same `{ op: "read", route, ... }` carries them, with route `files`, `list` and `find`; the answer, the refusal and the fallback to the daemon are the read
+// group's (the service host answers a listing only when it can answer it as the daemon does; a folder it cannot read, a path outside the workspace and a
+// pattern or name it does not read as Python does are the daemon's, with its text and its trace).
+//
 // Complexity (sprint 711): the link's message handler (23), `fetchMessage` (20) and the parent port's handler (11) are held in
 // eslint-suppressions.json; sprint 711 changes no behaviour. Each is one flat dispatch or one list of field checks, and splitting
 // them is its own card, run against the parity tests (fetch, daemon fetch, daemon events).
@@ -160,12 +165,16 @@ export const MOVED_STREAMS: readonly MovedRoute[] = [
 export interface MovedRequest extends MovedRoute {
   route: ReadRoute;
 }
-/** Short routes moved to the service host: the read group. Later cards of stage 5 add list, find, diff, search, replace and write. The path has
- *  the session id as its one capture group; an id with a character a path needs escaped is the daemon's, as is a path with a `%`. */
+/** Short routes moved to the service host: the read group (sprint 713) and the listing group (sprint 714: `/files`, `/files/list`, `/files/find`).
+ *  Later cards of stage 5 add diff, search, replace and write. The path has the session id as its one capture group; an id with a character a path
+ *  needs escaped is the daemon's, as is a path with a `%`. */
 export const MOVED_REQUESTS: readonly MovedRequest[] = [
   { name: "file read", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/file$/, route: "file" },
   { name: "lines read", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/lines$/, route: "lines" },
   { name: "bytes read", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/bytes$/, route: "bytes" },
+  { name: "folder listing", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/files$/, route: "files" },
+  { name: "file list", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/files\/list$/, route: "list" },
+  { name: "name find", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/files\/find$/, route: "find" },
 ];
 
 /** What a request names when the service host answers it: the route, the session and the query string, or null for a request the daemon answers. */

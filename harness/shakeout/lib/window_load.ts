@@ -40,11 +40,11 @@
 
 import { spawnSync } from "node:child_process";
 import { STATUS_CODES } from "node:http";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import * as net from "node:net";
 import { join } from "node:path";
 import type { ElectronApplication, Page, Request } from "playwright";
-import { PaneDrawnConnection } from "../../../web/vm/signals.gen";
+import { PaneDrawnConnection, type Signal } from "../../../web/vm/signals.gen";
 import { POOL_STATS_DIR_ENV } from "../../../electron/window_host/requests";
 import { daemonAt, daemonOf } from "./daemon_api";
 import { backendPids } from "./procs";
@@ -1502,14 +1502,31 @@ export async function heldRequests(label: string, net: Network, wins: number[], 
   return missed.map((verdict) => `${verdict.name}: ${verdict.why}`);
 }
 
-/** Sprint 713: the read group (`/file`, `/lines`, `/bytes`) is the service host's, not the daemon's. What the relay in front of the daemon's socket
- *  saw of it: the reads (none, when the editor's reads went to the service host) and the session manifests the window host reads each workspace
- *  from (the control: the relay does see the daemon's requests). Returns the failures, one line each; empty when the reads stayed off the daemon. */
+/** Sprints 713 and 714: the read group (`/file`, `/lines`, `/bytes`) and the listing group (`/files`, `/files/list`, `/files/find`) are the service host's,
+ *  not the daemon's. What the relay in front of the daemon's socket saw of them: the requests (none, when the editor's reads and listings went to the
+ *  service host) and the session manifests the window host reads each workspace from (the control: the relay does see the daemon's requests). Returns the
+ *  failures, one line each; empty when those routes stayed off the daemon. `files/watch`, `/diff`, `/search` and the writes are the daemon's until their cards. */
 export function readsNotAtDaemon(relay: DaemonWatch): string[] {
-  const reads = relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+\/(file|lines|bytes)$/ });
+  const moved = relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+\/(file|lines|bytes|files|files\/list|files\/find)$/ });
   const manifests = relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+$/ });
   const failed: string[] = [];
-  if (reads.length > 0) failed.push(`the daemon was asked for ${reads.length} read(s) of the moved routes: ${reads.slice(0, 3).map((request) => request.path).join("; ")}`);
+  if (moved.length > 0) failed.push(`the daemon was asked for ${moved.length} request(s) of the moved routes: ${moved.slice(0, 3).map((request) => request.path).join("; ")}`);
   if (manifests.length === 0) failed.push(`control: the relay saw no session manifest, so it saw nothing of the daemon's requests (${relay.describe()})`);
   return failed;
+}
+
+/** A record of a launch's trace, as a gate reads it from `main.jsonl` or `server.jsonl`. */
+export interface TraceRecord { name: string; wall: string; payload: Record<string, unknown> }
+
+/** Sprints 713 and 714: the records of the last launch's trace named `names`. The service host reports the file service's tags (the watch's, the read
+ *  group's, the listing group's) and main writes them, so they are in `main.jsonl`; the daemon writes the same tags for a request it answers itself, in
+ *  `server.jsonl`. A gate that reads one of them reads both files, in the order written (wall time; a file's own records keep their order). */
+export function fileServiceRecords(launch: Launch, names: readonly Signal[]): TraceRecord[] {
+  const traces = join(launch.state, "electron", "logs", "traces");
+  const boot = readdirSync(traces).sort().pop() as string;
+  const wanted = new Set<string>(names.map(String));
+  return ["server.jsonl", "main.jsonl"]
+    .flatMap((file) => readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as TraceRecord))
+    .filter((record) => wanted.has(record.name))
+    .sort((left, right) => Date.parse(left.wall) - Date.parse(right.wall));
 }

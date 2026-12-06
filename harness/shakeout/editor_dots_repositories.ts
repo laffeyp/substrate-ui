@@ -13,7 +13,8 @@
 //            projects/beta, nothing outside the repositories, and not projects/, which is above them;
 //   pixels — the anchor's modified_dots counts the files; the accent row bands count files and folders;
 //   hunks  — the edited file opened in the editor reads its hunk against its repository's HEAD (status line);
-//   trace  — DIFF_READ base repositories with repositories 2, and the one-file read base head;
+//   trace  — DIFF_READ base repositories with repositories 2, and the one-file read base head; a relay in front of the daemon's socket saw
+//            no `/files` request (the tree's listings are the service host's since sprint 714; `/diff` is the daemon's until its card);
 //   disk   — the workspace holds no .git of its own after the run.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -21,6 +22,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
+import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { readPixels } from "./lib/editor_pixels";
 import { bigWorkspace } from "./lib/multipane";
 import { scratchDir } from "./lib/scratch";
@@ -65,6 +67,7 @@ async function main(): Promise<void> {
   const dirs = [...new Set(files.flatMap((f) => f.split("/").slice(0, -1).map((_, n, a) => a.slice(0, n + 1).join("/"))))].filter((d) => d === "projects/alpha" || d.startsWith("projects/alpha/")).sort();
 
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "editor_dots_repositories");
   const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-502-dots-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
   mkdirSync(shots, { recursive: true });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -120,6 +123,7 @@ async function main(): Promise<void> {
     if (!whole.some((r) => r.base === "repositories" && r.repositories === 2 && r.files === 2)) errs.push("no DIFF_READ base repositories, repositories 2, files 2");
     if (!one.some((r) => r.base === "head" && Number(r.hunks) >= 1)) errs.push("no one-file DIFF_READ base head with a hunk");
     if (existsSync(join(plain, ".git"))) errs.push("the plain workspace was made a repository");
+    errs.push(...readsNotAtDaemon(relay));
     const drawnRecs = windowRecords(launch).filter((r) => r.name === "EDITOR_DRAWN");
     if (!drawnRecs.some((r) => r.payload.modified_dots === files.length)) errs.push(`no EDITOR_DRAWN with modified_dots ${files.length}`);
     if (errs.length) throw new Error(errs.join("; "));
@@ -129,6 +133,7 @@ async function main(): Promise<void> {
     console.error(`editor_dots_repositories: FAIL — ${(e as Error).message.split("\n")[0]}; ${seen.join("; ")}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);

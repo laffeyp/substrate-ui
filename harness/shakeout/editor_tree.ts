@@ -15,14 +15,17 @@
 //      16 px row bands of the tree hold ink;
 // and after the app closes:
 //   4. the signals: the EDITOR_DRAWN record in window-1.jsonl whose proc_seq the anchor carries must
-//      hold the fields the pixels carry, and each FILES_LISTED in server.jsonl the entry count of the
-//      folder on disk, in the order the folders were read.
+//      hold the fields the pixels carry, and each FILES_LISTED the entry count of the folder on disk, in the
+//      order the folders were read. Since sprint 714 the listings are the service host's: main writes
+//      FILES_LISTED (main.jsonl) and a relay in front of the daemon's socket must have seen no `/files` request.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle and requires its APP_BOOTED to read packaged: true.
 
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, type Launch } from "./lib/electron";
+import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 import type { Anchor } from "../../web/app/derive/anchor";
 import { readPixels } from "./lib/editor_pixels";
 
@@ -77,6 +80,7 @@ async function size(app: ElectronApplication, win: Page, w: number, h: number): 
 /** Run one folder: bind, open the editor, open each folder in turn, read every step. */
 async function runFolder(name: string, root: string, opens: string[], shots: string): Promise<{ readings: Reading[]; listed: number[]; launch: Launch; packagedOk: string }> {
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "editor_tree");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const readings: Reading[] = [];
   try {
@@ -129,13 +133,17 @@ async function runFolder(name: string, root: string, opens: string[], shots: str
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
     const lines = (f: string) => readFileSync(join(traces, boot, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    const listed = lines("server.jsonl").filter((r) => r.name === "FILES_LISTED").map((r) => Number(r.payload.entries));
-    const booted = lines("main.jsonl").find((r) => r.name === "APP_BOOTED");
+    const atDaemon = readsNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(`${name}: ${atDaemon.join("; ")}`);
+    const listed = fileServiceRecords(launch, [Signal.FILES_LISTED]).map((r) => Number(r.payload.entries));
+    const booted = lines("main.jsonl").find((r) => r.name === String(Signal.APP_BOOTED));
     return { readings, listed, launch, packagedOk: `packaged=${String(booted?.payload.packaged)} vocabulary=${String(booted?.payload.vocab_version)}` };
   } catch (e) {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: true });
     throw e;
+  } finally {
+    relay.stop();
   }
 }
 

@@ -10,7 +10,8 @@
 //   with menu.ts opened from the tree, ⌘P shows RECENT with tests/cart.test.ts;
 //   `cartd` ⌘↵ adds CartDrawer.tsx's tab and menu.ts stays shown;
 //   Escape closes the box and the editor stays; Go ▸ Quick Open opens it; the box inside the centre;
-//   FILES_LISTED_ALL lists 5 files each time; KEY_ROUTED Meta+p quick-open.
+//   FILES_LISTED_ALL lists 5 files each time (the service host's since sprint 714, written by main: read from main.jsonl and
+//   server.jsonl; a relay in front of the daemon's socket saw no `/files/list` request); KEY_ROUTED Meta+p quick-open.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
@@ -18,6 +19,8 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -52,6 +55,7 @@ async function main(): Promise<void> {
   // compared with the branch's last commit, so it is written uncommitted into the session's workspace once it exists,
   // with the ignored copy.
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "editor_quick_open");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -123,8 +127,9 @@ async function main(): Promise<void> {
     if (routed !== 3) throw new Error(`KEY_ROUTED quick-open ${routed}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    const listed = server.filter((r) => r.name === "FILES_LISTED_ALL").map((r) => Number(r.payload.files));
+    const atDaemon = readsNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
+    const listed = fileServiceRecords(launch, [Signal.FILES_LISTED_ALL]).map((r) => Number(r.payload.files));
     if (listed.length !== 4 || listed.some((n) => n !== 5)) throw new Error(`FILES_LISTED_ALL ${JSON.stringify(listed)}`);
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
@@ -134,6 +139,7 @@ async function main(): Promise<void> {
     console.error(`editor_quick_open: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }
