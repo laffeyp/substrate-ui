@@ -50,8 +50,11 @@ export function OpenTab(): React.ReactElement {
 export function ActivityTab({ paneId, workspace }: { paneId: number; workspace: string | null }): React.ReactElement {
   const editor = editorFor(paneId);
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
-  const envs = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[paneId]?.rawEnvelopes;
-  const files = React.useMemo(() => activityFiles(envs ?? [], workspace), [envs, workspace]);
+  const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[paneId];
+  const envs = paneSnap?.rawEnvelopes;
+  const envsVersion = paneSnap?.envelopesVersion ?? 0; // the array grows in place (sprint 723)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
+  const files = React.useMemo(() => activityFiles(envs ?? [], workspace), [envs, envsVersion, workspace]);
   return (
     <div data-editor-activity-tab="1" style={{ paddingTop: 6, flex: 1, overflow: "auto", minHeight: 0, minWidth: 0 }}>
       {files.length === 0 && <div style={{ padding: "2px 12px", fontSize: 10.5, color: DIM }}>no files touched yet</div>}

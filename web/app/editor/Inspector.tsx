@@ -122,12 +122,13 @@ export function Inspector({ paneId, workspace }: { paneId: number; workspace: st
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[paneId];
   const envs = paneSnap?.rawEnvelopes ?? [];
+  const envsVersion = paneSnap?.envelopesVersion ?? 0; // the array grows in place (sprint 723)
   const sessionId = paneSnap?.sessionId ?? null;
   const [openRow, setOpenRow] = React.useState<number | null>(null);
   const file = st.file && st.file.path === st.active ? st.file : null;
   const path = file?.path ?? null;
-  const activity = React.useMemo(() => (path ? fileActivity(envs, path, workspace) : []), [envs, path, workspace]);
-  const state = React.useMemo(() => (path ? fileHistoryState(envs, path, workspace, file?.text ?? null) : null), [envs, path, workspace, file?.text]);
+  const activity = React.useMemo(() => (path ? fileActivity(envs, path, workspace) : []), [envs, envsVersion, path, workspace]);
+  const state = React.useMemo(() => (path ? fileHistoryState(envs, path, workspace, file?.text ?? null) : null), [envs, envsVersion, path, workspace, file?.text]);
   const history = state?.rows ?? [];
   // Sprint 429: the lit row is the one the file's text now is; ⌘Z and ⌘⇧Z step from it.
   const lit = state ? litRow(state.rows, state.opened, file?.text ?? null) : null;

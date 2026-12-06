@@ -20,7 +20,7 @@ const base: Snapshot = {
   driverRoster: [], driverDefault: null, driverGroups: [], cliVersions: null, driverVersion: {},
   liveSessions: [], recentWorkspaces: [], bundleRoster: [], connection: PaneDrawnConnection.IDLE,
   lastError: null, topologyGraph: null, rawEnvelopes: [], progressByCallId: {}, envelopeCount: 0,
-  writeCount: 0, resultByCallId: {}, lastUserMessage: null, lastTurnEnd: null, turnToolCount: 0,
+  writeCount: 0, resultByCallId: {}, envelopesVersion: 0, transcriptVersion: 0, progressVersion: 0, resultsVersion: 0, lastUserMessage: null, lastTurnEnd: null, turnToolCount: 0,
   turnLiveToolName: "",
 };
 const mk = (p: Partial<Snapshot>): Snapshot => ({ ...base, ...p });
@@ -45,6 +45,19 @@ test("a change to the focused pane's rawEnvelopes makes the projection differ", 
   const a = { 1: focused1, 2: mk({}) };
   const b = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: [...envs, { seq: 2, kind: EnvelopeKind.ModelReply, payload: {} }] }), 2: mk({}) };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(b, 1, panes)), false);
+});
+
+void test("an append to the focused pane's rawEnvelopes in place makes the projection differ by its version", () => {
+  // sprint 723: a batch pushes onto the same array and raises envelopesVersion; the reference is unchanged.
+  const grown: RecordEnvelope[] = [...envs];
+  const a = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 4 }), 2: mk({}) };
+  const before = appInputs(a, 1, panes);
+  grown.push({ seq: 2, kind: EnvelopeKind.ModelReply, payload: {} });
+  const b = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 5 }), 2: mk({}) };
+  assert.strictEqual(a[1].rawEnvelopes, b[1].rawEnvelopes);
+  assert.strictEqual(sameAppInputs(before, appInputs(b, 1, panes)), false);
+  const same = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 5 }), 2: mk({}) };
+  assert.strictEqual(sameAppInputs(appInputs(b, 1, panes), appInputs(same, 1, panes)), true);
 });
 
 test("a non-focused pane gaining a session makes the projection differ", () => {

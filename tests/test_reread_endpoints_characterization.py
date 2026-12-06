@@ -44,7 +44,7 @@ import pytest
 from _serving import call, serving
 
 import server
-from substrate_boundary import api, build, workspace
+from substrate_boundary import api, build, language_view, workspace
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
@@ -427,7 +427,7 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
     assert status == 200
     assert list(view) == ["lines", "lanes", "shifts", "changes", "warmup", "last_seq"]
     # The answer is the kernel's view of the record, through JSON.
-    assert view == json.loads(json.dumps(server.language_view(busy.record_root)))
+    assert view == json.loads(json.dumps(language_view(busy.record_root)))
     frames = busy.frames
     assert view["last_seq"] == max(f["seq"] for f in frames) == frames[-1]["seq"]
     assert view["warmup"] == 20

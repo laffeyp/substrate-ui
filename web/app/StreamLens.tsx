@@ -70,9 +70,12 @@ export function StreamLens({ paneId }: { paneId: number }): React.ReactElement {
   const fd = useSyncExternalStore(find.subscribe, find.getSnapshot);
   const mt = useSyncExternalStore(meta.subscribe, meta.getSnapshot);
   const down = mt.dir === GraphDirection.Down;
-  const rows = useMemo(() => streamRows(st.envelopes), [st.envelopes]);
+  // The envelopes array grows in place (sprint 723): its version, not its reference, says it changed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
+  const rows = useMemo(() => streamRows(st.envelopes), [st.envelopes, st.envelopesVersion]);
   const spans = useMemo(() => streamSpans(rows), [rows]);
-  const times = useMemo(() => eventTimes(st.envelopes), [st.envelopes]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
+  const times = useMemo(() => eventTimes(st.envelopes), [st.envelopes, st.envelopesVersion]);
   const query = fd.open && fd.scope === "stream" ? fd.q.trim().toLowerCase() : "";
   const shown = lensRows(rows, spans, times, { sel: mt.sel, app: mt.level === RevealLevel.App, query });
   const bySeq = new Map(rows.map((r) => [r.seq, r]));

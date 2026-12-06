@@ -47,6 +47,7 @@ from substrate.app import (
     run_hold,
     workspace,
 )
+from substrate.cli.interpreter import own_interpreter_env
 from substrate.assay.cells import read_meta, read_rows, report_from_cells
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED
 from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
@@ -237,6 +238,7 @@ __all__ = [
     "make_run_topology_poll",
     "make_skill_tool",
     "ollama_base_url",
+    "own_interpreter_env",
     "pair_coding_application",
     "pause_await_input",
     "prefix_context_slice",

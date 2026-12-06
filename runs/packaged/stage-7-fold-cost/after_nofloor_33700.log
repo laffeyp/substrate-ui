@@ -1,0 +1,21 @@
+drawing_thread_free: record read from /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-bFduFd, 193605 envelopes
+drawing_thread_free: record 193605 envelopes (last seq 193604), 25004 ToolProgress chunks in the hot segment (65149 lines, 28.4 MiB)
+drawing_thread_free: frame gaps between animation frames
+  baseline (pane 2 unbound, typing and scrolling): n=602 p50 8.3 p99 10.3 max 10.3 ms
+  open (attach to folded, 10452.2 ms): n=1255 p50 8.3 p99 10.3 max 10.4 ms; over 100 ms: 0
+  view switch (editor left, pane 2 drawn, plus 1000 ms; 8694.9 ms): n=269 p50 8.3 p99 83.4 max 6266.9 ms
+drawing_thread_free: keypress to draw (keydown stamp to the macrotask after the frame that drew the character)
+  baseline: n=70 p50 6.9 p99 13.6 max 13.6 ms; undrawn 0; arrival delay (stamp to handler) n=70 p50 0.1 p99 0.4 max 0.4 ms
+  open: n=150 p50 6.6 p99 11.1 max 11.3 ms; undrawn 0; arrival delay n=150 p50 0.1 p99 0.5 max 0.5 ms
+drawing_thread_free: long tasks (50 ms or more, the page's own observer): open 0, max 0 ms; view switch 2, max 6267 ms
+drawing_thread_free: long session open: folded at 10452.2 ms, last row drawn at 16542.1 ms
+drawing_thread_free: pool: the page needed at most 6 connections at once from the baseline to the fold and 7 through the view switch (every request sent and not ended, streams until closed; limit 6); the operating system showed at most 3 established connections to the daemon; 12 API requests answered during the open and view switch, slowest 6618 ms; 2 unanswered at the end: GET /api/session/s_a73f78c5a04b4f4f8b31e620/language (sent 8482 ms after the baseline began); GET /api/session/s_a73f78c5a04b4f4f8b31e620/language (sent 15667 ms after the baseline began)
+drawing_thread_free: pool: pane 2's stream was sent 8273 ms after the baseline began and answered 1 ms later
+drawing_thread_free: pool: in flight at the open phase's peak: GET /api/session/s_5c7605c23c2547d1a97e326b/events?since_seq=-1 (eventsource); GET /api/session/s_5c7605c23c2547d1a97e326b/files/watch (eventsource); GET /api/session/s_5c7605c23c2547d1a97e326b/files/watch (eventsource); GET /api/session/s_a73f78c5a04b4f4f8b31e620 (fetch); GET /api/session/s_a73f78c5a04b4f4f8b31e620/events?since_seq=-1 (eventsource); GET /api/session/s_a73f78c5a04b4f4f8b31e620/runs (fetch); GET /api/records/s_a73f78c5a04b4f4f8b31e620/topology_graph (fetch)
+drawing_thread_free: editor text equals what was typed (220 characters); on disk after save equals
+drawing_thread_free: screenshot /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/runs/packaged/sprint-667-20261206-065156-turns-33700/open.png
+drawing_thread_free: PASS — worst frame 10.4 ms (bound 100), keypress p99 11.1 ms (bound 50), text exact
+drawing_thread_free: tracker — w1: pane clients wrapped; window link queue hooked; window link first request +286 ms; 62 records, 29 requests read at the boundary
+drawing_thread_free: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+drawing_thread_free: INVARIANT_BROKEN in main.jsonl: 0 T4 for pane 2 (pane 2 folds under the editor and draws nothing, by construction); 0 other
+exit=0

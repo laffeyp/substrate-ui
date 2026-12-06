@@ -14,6 +14,9 @@ export interface StreamState {
   /** The focused session's envelopes, the snapshot's own array, so a render that changes nothing
    *  notifies no one. */
   envelopes: readonly RawEnvelope[];
+  /** The snapshot's `envelopesVersion` (sprint 723). The array grows in place, so a reader that memoizes on
+   *  `envelopes` compares this as well. */
+  envelopesVersion: number;
   /** The focused session's topology, which the structure lens lists. */
   topology: TopologyGraph | null;
   /** The focused session's language view, which the language lens draws. */
@@ -23,4 +26,4 @@ export interface StreamState {
 // One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateStream";
 const scope = globalThis as unknown as Record<string, ReturnType<typeof createStore<StreamState>> | undefined>;
-export const stream = scope[KEY] ?? (scope[KEY] = createStore<StreamState>({ envelopes: [], topology: null, language: null }));
+export const stream = scope[KEY] ?? (scope[KEY] = createStore<StreamState>({ envelopes: [], envelopesVersion: 0, topology: null, language: null }));

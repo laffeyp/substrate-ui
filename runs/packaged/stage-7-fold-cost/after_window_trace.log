@@ -1,0 +1,5 @@
+
+> substrate-ui-e2e@1.1.0 gate:window-trace
+> npx tsx harness/shakeout/window_trace_characterization.ts
+
+window_trace_characterization: ok — 26 entries, identical to the fixture; a dropped STREAM_ATTACHED is reported (entry #1: want STREAM_ATTACHED pane 1 {"session_id":"S1"}; got TURN_SUBMITTED pane 1 {"attachments":0,"saved":0,"session_id":"S1","text_length":6,"turn_index":0})

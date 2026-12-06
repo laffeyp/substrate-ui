@@ -1,0 +1,64 @@
+fold_frame_profile: record 193605 envelopes (s_a73f78c5a04b4f4f8b31e620); 40 frames of 53 envelopes
+fold_frame_profile: the record folded in 18.2 s
+fold_frame_profile: frame at 193605 envelopes folded: n=40 p50 7.1 p90 10.1 max 11.3 ms (first envelope queued to the draw after the animation frame)
+fold_frame_profile: profile 188.29 ms of samples over 40 frames (4.71 ms/frame, idle excluded)
+fold_frame_profile: by self time
+      0.25 ms/frame  getBoundingClientRect native
+      0.06 ms/frame  (anonymous) reveal-x1Wld8A2.js:38936
+      0.06 ms/frame  sb reveal-x1Wld8A2.js:1259
+      0.05 ms/frame  Transcript reveal-x1Wld8A2.js:39260
+      0.04 ms/frame  Ej reveal-x1Wld8A2.js:5038
+      0.03 ms/frame  q reveal-x1Wld8A2.js:36493
+      0.03 ms/frame  bj reveal-x1Wld8A2.js:4522
+      0.03 ms/frame  Ie reveal-x1Wld8A2.js:2336
+      0.03 ms/frame  setItem native
+      0.03 ms/frame  removeChild native
+      0.02 ms/frame  ToolCardInner reveal-x1Wld8A2.js:37227
+      0.02 ms/frame  (anonymous) reveal-x1Wld8A2.js:38845
+      0.02 ms/frame  Bj reveal-x1Wld8A2.js:4969
+      0.02 ms/frame  (anonymous) native
+      0.02 ms/frame  ActivityLine reveal-x1Wld8A2.js:42009
+      0.02 ms/frame  (anonymous) reveal-x1Wld8A2.js:39398
+      0.02 ms/frame  insertBefore native
+      0.02 ms/frame  createElement native
+      0.02 ms/frame  drainBatch reveal-x1Wld8A2.js:13707
+      0.02 ms/frame  n reveal-x1Wld8A2.js:3317
+      0.02 ms/frame  envelopeToRows reveal-x1Wld8A2.js:13849
+      0.02 ms/frame  (anonymous) reveal-x1Wld8A2.js:38931
+      0.02 ms/frame  Hk reveal-x1Wld8A2.js:6652
+      0.01 ms/frame  Ik reveal-x1Wld8A2.js:6520
+      0.01 ms/frame  observe native
+      0.01 ms/frame  postMessage native
+      0.01 ms/frame  emit reveal-x1Wld8A2.js:11804
+      0.01 ms/frame  noteSkipped reveal-x1Wld8A2.js:13840
+fold_frame_profile: by time on the stack
+      0.67 ms/frame  Ek reveal-x1Wld8A2.js:6305
+      0.67 ms/frame  jg reveal-x1Wld8A2.js:3018
+      0.63 ms/frame  (anonymous) reveal-x1Wld8A2.js:6143
+      0.57 ms/frame  Ik reveal-x1Wld8A2.js:6520
+      0.49 ms/frame  Wk reveal-x1Wld8A2.js:6595
+       0.4 ms/frame  R reveal-x1Wld8A2.js:529
+       0.4 ms/frame  J reveal-x1Wld8A2.js:491
+      0.39 ms/frame  Gk reveal-x1Wld8A2.js:6168
+      0.38 ms/frame  Vk reveal-x1Wld8A2.js:6836
+      0.36 ms/frame  Pk reveal-x1Wld8A2.js:6586
+       0.3 ms/frame  kk reveal-x1Wld8A2.js:5924
+       0.3 ms/frame  ik reveal-x1Wld8A2.js:5904
+      0.26 ms/frame  (anonymous) reveal-x1Wld8A2.js:38653
+      0.26 ms/frame  Rj reveal-x1Wld8A2.js:5511
+      0.26 ms/frame  (anonymous) reveal-x1Wld8A2.js:39341
+      0.25 ms/frame  getBoundingClientRect native
+      0.25 ms/frame  measureRowHeight reveal-x1Wld8A2.js:39246
+      0.25 ms/frame  Nh reveal-x1Wld8A2.js:3771
+      0.24 ms/frame  cj reveal-x1Wld8A2.js:4560
+      0.18 ms/frame  Sk reveal-x1Wld8A2.js:6553
+      0.17 ms/frame  Ej reveal-x1Wld8A2.js:5038
+      0.12 ms/frame  Transcript reveal-x1Wld8A2.js:39260
+      0.11 ms/frame  (anonymous) reveal-x1Wld8A2.js:13648
+      0.11 ms/frame  bj reveal-x1Wld8A2.js:4522
+      0.11 ms/frame  drainBatch reveal-x1Wld8A2.js:13707
+      0.08 ms/frame  dk reveal-x1Wld8A2.js:5679
+      0.08 ms/frame  ck reveal-x1Wld8A2.js:5643
+      0.06 ms/frame  (anonymous) reveal-x1Wld8A2.js:38936
+fold_frame_profile: profile saved at /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/runs/packaged/stage-7-fold-cost/frame-193605-20261206T064957.cpuprofile
+exit=0

@@ -1,0 +1,98 @@
+[
+  {
+    "message_chars": 2000,
+    "keyed_bytes": 118874,
+    "total_bytes": 118874,
+    "median_stall_ms": 8.0,
+    "max_stall_ms": 8.1,
+    "median_duration_ms": 18.6
+  },
+  {
+    "message_chars": 10000,
+    "keyed_bytes": 135107,
+    "total_bytes": 135107,
+    "median_stall_ms": 8.0,
+    "max_stall_ms": 9.3,
+    "median_duration_ms": 31.9
+  },
+  {
+    "message_chars": 40000,
+    "keyed_bytes": 126063,
+    "total_bytes": 195290,
+    "median_stall_ms": 11.3,
+    "max_stall_ms": 11.4,
+    "median_duration_ms": 88.7
+  },
+  {
+    "message_chars": 80000,
+    "keyed_bytes": 86081,
+    "total_bytes": 275380,
+    "median_stall_ms": 8.1,
+    "max_stall_ms": 8.3,
+    "median_duration_ms": 169.5
+  },
+  {
+    "message_chars": 160000,
+    "keyed_bytes": 86099,
+    "total_bytes": 435398,
+    "median_stall_ms": 14.3,
+    "max_stall_ms": 15.3,
+    "median_duration_ms": 335.2
+  },
+  {
+    "message_chars": 320000,
+    "keyed_bytes": 86123,
+    "total_bytes": 755423,
+    "median_stall_ms": 18.6,
+    "max_stall_ms": 20.6,
+    "median_duration_ms": 665.9
+  },
+  {
+    "message_chars": 400000,
+    "keyed_bytes": 86108,
+    "total_bytes": 915408,
+    "median_stall_ms": 16.5,
+    "max_stall_ms": 17.7,
+    "median_duration_ms": 813.4
+  },
+  {
+    "message_chars": 480000,
+    "keyed_bytes": 86114,
+    "total_bytes": 1075414,
+    "median_stall_ms": 19.1,
+    "max_stall_ms": 20.8,
+    "median_duration_ms": 994.2
+  },
+  {
+    "message_chars": 560000,
+    "keyed_bytes": 86127,
+    "total_bytes": 1235427,
+    "median_stall_ms": 21.6,
+    "max_stall_ms": 22.0,
+    "median_duration_ms": 1149.9
+  },
+  {
+    "message_chars": 640000,
+    "keyed_bytes": 86113,
+    "total_bytes": 1395413,
+    "median_stall_ms": 22.7,
+    "max_stall_ms": 24.2,
+    "median_duration_ms": 1320.5
+  },
+  {
+    "message_chars": 800000,
+    "keyed_bytes": 86084,
+    "total_bytes": 1715384,
+    "median_stall_ms": 27.6,
+    "max_stall_ms": 28.8,
+    "median_duration_ms": 1635.0
+  },
+  {
+    "message_chars": 1000000,
+    "keyed_bytes": 86125,
+    "total_bytes": 2115425,
+    "median_stall_ms": 27.9,
+    "max_stall_ms": 33.3,
+    "median_duration_ms": 2010.9
+  }
+]

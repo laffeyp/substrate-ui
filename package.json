@@ -34,6 +34,7 @@
     "gate:baselines": "npx tsx harness/shakeout/connection_baselines.ts",
     "gate:main-free": "npx tsx harness/shakeout/main_free.ts",
     "gate:drawing-free": "npx tsx harness/shakeout/drawing_thread_free.ts",
+    "profile:fold-frame": "npx tsx harness/shakeout/fold_frame_profile.ts",
     "gates:lifecycle": "npx tsx harness/shakeout/lifecycle_gates.ts",
     "gates:scroll": "npx tsx harness/shakeout/transcript_follow.ts",
     "gates:tasks": "npx tsx harness/shakeout/tasks_gate.ts",

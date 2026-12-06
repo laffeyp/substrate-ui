@@ -37,7 +37,7 @@
 // open time may include a wait for a socket; the frame and keypress numbers do not.
 //
 // Bounds (card 667): no frame over FRAME_BOUND (100 ms) and keypress-to-draw p99 under KEY_P99_BOUND (50 ms), over the open
-// phase; the editor's text exactly what was typed. The view switch's frames and the open times are reported.
+// phase (the fold, and to OPEN_FLOOR_MS when it ends sooner); the editor's text exactly what was typed. The view switch's frames and the open times are reported.
 //
 // A request held fails it too (sprint 707: no answer at the end, or ended by its deadline; the tracker of lib/window_load.ts,
 // and `LOAD_PLANT_HANG=1` holds one route).
@@ -65,6 +65,10 @@ const PLANT_BLOCK_MS = Number(process.env.DRAWFREE_PLANT_BLOCK_MS ?? 0);
 const BASELINE_MS = Number(process.env.BASELINE_MS ?? 5000);
 const KEY_MS = 60;
 const MIN_KEYS = 50;
+// Sprint 723: the open is judged over at least this long. A fold that ends sooner (a 37,606-envelope record folds in 2.3 s since the
+// controller's per-frame cost stopped growing with the record, 5.2 s before) leaves fewer than MIN_KEYS keypresses to sample, so
+// the typing goes on to this floor and the keypresses and frames of that stretch are judged with the fold's, against the same bounds.
+const OPEN_FLOOR_MS = 5000;
 const OPEN_BUDGET_MS = 240_000;
 const FRAME_BOUND = 100;
 const KEY_P99_BOUND = 50;
@@ -303,7 +307,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   return { win, net, root, original, before };
 }
 
-interface Timeline { baseFrom: number; baseTo: number; requestsBefore: number; folded: number; wallFrom: number; wallFolded: number; demand: number; demandOpen: number; atPeak: string[] }
+interface Timeline { baseFrom: number; baseTo: number; requestsBefore: number; folded: number; openTo: number; wallFrom: number; wallFolded: number; demand: number; demandOpen: number; atPeak: string[] }
 
 /** The baseline (the same typing and scrolling with pane 2 unbound), then the load: pane 2 attaches the long record and
  *  the hands go on until its last envelope is folded. */
@@ -324,7 +328,8 @@ async function drive(rig: Rig, hands: Hands, rec: Built): Promise<Timeline> {
   })()`);
   // A planted fault, to see the gate fail: the page's thread blocked for PLANT_BLOCK_MS (a busy loop) 1.5 s into the open.
   if (PLANT_BLOCK_MS > 0) await win.evaluate(`setTimeout(function () { var end = performance.now() + ${PLANT_BLOCK_MS}; while (performance.now() < end) { /* busy */ } }, 1500); null`);
-  await hands.work(async () => (await win.evaluate<number | null>("window.__df.folded")) !== null, OPEN_BUDGET_MS);
+  const loadWall = Date.now();
+  await hands.work(async () => (await win.evaluate<number | null>("window.__df.folded")) !== null && Date.now() - loadWall >= OPEN_FLOOR_MS, OPEN_BUDGET_MS);
   await win.evaluate("window.__df.recording = false; null");
   const folded = await win.evaluate<number | null>("window.__df.folded");
   if (folded === null) {
@@ -332,7 +337,8 @@ async function drive(rig: Rig, hands: Hands, rec: Built): Promise<Timeline> {
     const pending = net.pendingNow().map((r) => `${r.method} ${r.path} ${Date.now() - r.t0} ms`).join(", ");
     throw new Error(`pane 2's last envelope (seq ${rec.lastSeq}) was not folded in ${OPEN_BUDGET_MS / 1000} s; pane 2 ${JSON.stringify(state)}; pending: ${pending || "none"}`);
   }
-  return { baseFrom, baseTo, requestsBefore, folded, wallFrom, wallFolded: Date.now(), demand: 0, demandOpen: 0, atPeak: [] };
+  const loadStart = await win.evaluate<number>("window.__df.marks.loadStart");
+  return { baseFrom, baseTo, requestsBefore, folded, openTo: Math.max(folded, loadStart + OPEN_FLOOR_MS), wallFrom, wallFolded: Date.now(), demand: 0, demandOpen: 0, atPeak: [] };
 }
 
 interface Typed { ok: boolean; diskOk: boolean; after: string; expected: string }
@@ -402,15 +408,15 @@ function printPool(rec: Built, time: Timeline, pool: PoolWatch, rig: Rig): void 
 function printReport(rec: Built, data: Page_, time: Timeline, sw: Switch, text: Typed, typedLength: number, pool: PoolWatch, rig: Rig, shots: string): void {
   const { loadStart } = data.marks;
   const switchEnd = sw.to;
-  const open = between(data.frames, loadStart, time.folded);
+  const open = between(data.frames, loadStart, time.openTo);
   const keyBase = keyLatency(data.keys, time.baseFrom, time.baseTo);
-  const keyOpen = keyLatency(data.keys, loadStart, time.folded);
-  const longOpen = between(data.long, loadStart, time.folded);
+  const keyOpen = keyLatency(data.keys, loadStart, time.openTo);
+  const longOpen = between(data.long, loadStart, time.openTo);
   const longSwitch = between(data.long, sw.from, switchEnd);
   console.log(`drawing_thread_free: record ${rec.envelopes} envelopes (last seq ${rec.lastSeq}), ${rec.chunks} ToolProgress chunks in the hot segment (${rec.hotLines} lines, ${fmt(rec.segmentMb)} MiB)${process.env.DRAWFREE_RECORD ? "" : `; LONG_TURNS ${LONG_TURNS}`}`);
   console.log("drawing_thread_free: frame gaps between animation frames");
   console.log(`  baseline (pane 2 unbound, typing and scrolling): ${show(dist(between(data.frames, time.baseFrom, time.baseTo)))}`);
-  console.log(`  open (attach to folded, ${fmt(time.folded - loadStart)} ms): ${show(dist(open))}; over ${FRAME_BOUND} ms: ${over(open, FRAME_BOUND)}`);
+  console.log(`  open (attach to ${fmt(time.openTo - loadStart)} ms: folded at ${fmt(time.folded - loadStart)} ms, sampled to at least ${OPEN_FLOOR_MS} ms): ${show(dist(open))}; over ${FRAME_BOUND} ms: ${over(open, FRAME_BOUND)}`);
   console.log(`  view switch (editor left, pane 2 drawn, plus ${SETTLE_MS} ms; ${fmt(switchEnd - sw.from)} ms): ${show(dist(between(data.frames, sw.from, switchEnd)))}`);
   console.log("drawing_thread_free: keypress to draw (keydown stamp to the macrotask after the frame that drew the character)");
   console.log(`  baseline: ${show(dist(keyBase.late))}; undrawn ${keyBase.undrawn}; arrival delay (stamp to handler) ${show(dist(keyBase.delay))}`);
@@ -432,8 +438,8 @@ function noVerdict(keys: { late: number[] }): string | null {
 
 /** The exit code: 0 every bound holds, 1 one broke, 2 no verdict. */
 function judge(data: Page_, time: Timeline, text: Typed): number {
-  const open = dist(between(data.frames, data.marks.loadStart, time.folded));
-  const keys = keyLatency(data.keys, data.marks.loadStart, time.folded);
+  const open = dist(between(data.frames, data.marks.loadStart, time.openTo));
+  const keys = keyLatency(data.keys, data.marks.loadStart, time.openTo);
   const keyDist = dist(keys.late);
   const why = noVerdict(keys);
   if (why !== null) {

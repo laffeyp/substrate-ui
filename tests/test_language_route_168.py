@@ -10,8 +10,17 @@ from pathlib import Path
 
 import pytest
 
+import language_child
 import server
+from _language_stand_in import stand_in
 from _serving import call, serving
+
+
+@pytest.fixture(autouse=True)
+def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests count launches of the language child, and their records are small: no record is
+    computed in process (sprint 722, `LANGUAGE_IN_PROCESS_MAX_BYTES`)."""
+    monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
 
 
 @pytest.fixture
@@ -42,25 +51,19 @@ def test_a_session_with_turns_answers_its_language(app: server.App, base: str) -
 
 
 def test_the_view_is_cached_until_the_record_grows(
-    app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
+    app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _s, body = call("POST", base + "/api/session", {"driver": "deterministic"})
     sid = body["session_id"]
     call("POST", base + f"/api/session/{sid}/turn", {"text": "one"}, timeout=60)
-    calls: list[Path] = []
-    real = server.language_view
-
-    def counted(root: Path) -> dict[str, object]:
-        calls.append(root)
-        return real(root)
-
-    monkeypatch.setattr(server, "language_view", counted)
+    launches = stand_in(tmp_path)  # sprint 722: a launch of the language child is a computation
+    monkeypatch.setattr(language_child, "child_command", launches.command)
     call("GET", base + f"/api/session/{sid}/language")
     call("GET", base + f"/api/session/{sid}/language")
-    assert len(calls) == 1
+    assert len(launches.pids()) == 1
     call("POST", base + f"/api/session/{sid}/turn", {"text": "two"}, timeout=60)
     call("GET", base + f"/api/session/{sid}/language")
-    assert len(calls) == 2
+    assert len(launches.pids()) == 2
 
 
 def test_a_session_before_its_first_turn_and_an_unknown_one(app: server.App, base: str) -> None:

@@ -39,7 +39,8 @@ export function LanguageLens({ paneId }: { paneId: number }): React.ReactElement
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
   const lg = useSyncExternalStore(language.subscribe, language.getSnapshot);
   const sel = useSyncExternalStore(meta.subscribe, meta.getSnapshot).sel;
-  const selTurn = useMemo(() => selectedTurn(st.envelopes, sel), [st.envelopes, sel]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
+  const selTurn = useMemo(() => selectedTurn(st.envelopes, sel), [st.envelopes, st.envelopesVersion, sel]);
   const lens = useMemo(() => buildLanguageLens(st.language, { stream: lg.stream, selTurn, lane: lg.lane, view: lg.view }), [st.language, lg.stream, lg.lane, lg.view, selTurn]);
   const viewNow = languageView(lg.stream, lg.view);
   const ctl = (window as unknown as { __vm?: PaneRegistry }).__vm?.get(paneId);

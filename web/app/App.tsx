@@ -245,7 +245,7 @@ export class App extends React.Component<AppProps, AppState> {
   // Written in render, published after it: a store write during a render would update other
   // components mid-render.
   private pickerViews: Record<number, PickerView> = {};
-  private streamView: StreamState = { envelopes: [], topology: null, language: null };
+  private streamView: StreamState = { envelopes: [], envelopesVersion: 0, topology: null, language: null };
   private panesView: PanesViewModel | null = null;
   private topBarVals: TopBarState | null = null;
   private topBarActs: Omit<TopBarActions, "finishEdit"> | null = null;
@@ -1231,7 +1231,7 @@ export class App extends React.Component<AppProps, AppState> {
     const envelopes = fsnap?.rawEnvelopes ?? [];
     const q = findQuery();
     this.streamMatches = q ? streamRows(envelopes).filter((e) => findText(e).includes(q)).length : 0;
-    this.streamView = { envelopes, topology: fsnap?.topologyGraph ?? null, language: fsnap?.language ?? null };
+    this.streamView = { envelopes, envelopesVersion: fsnap?.envelopesVersion ?? 0, topology: fsnap?.topologyGraph ?? null, language: fsnap?.language ?? null };
     const transcriptSize = fontSize(this.props.transcriptFontSize ?? 13);
     this.panesView = {
       cols: trackList(state.colW), rows: trackList(state.rowW), fontSize: transcriptSize,

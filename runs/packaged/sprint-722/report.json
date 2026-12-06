@@ -1,0 +1,58 @@
+{
+  "session": {
+    "id": "s_502e3440e7004012b2e71ab2",
+    "turns": 4,
+    "chars": 4000000,
+    "written_s": 7.6
+  },
+  "latency_child": {
+    "idle_max_ms": 10.6,
+    "idle_p99_ms": 10.6,
+    "during_n": 638,
+    "during_max_ms": 0.9,
+    "during_p99_ms": 0.8,
+    "language": {
+      "status": 200,
+      "seconds": 9.37560712499544,
+      "bytes": 262802,
+      "sha": "c85384bdb8f03fd7c690dd4e75b618eb01bd23c2e2008cce52777fcc3af4153f"
+    },
+    "allowed_ms": 60.6,
+    "within": true
+  },
+  "latency_in_process": {
+    "idle_max_ms": 10.2,
+    "idle_p99_ms": 10.2,
+    "during_n": 215,
+    "during_max_ms": 70.2,
+    "during_p99_ms": 66.5,
+    "language": {
+      "status": 200,
+      "seconds": 9.449818167020567,
+      "bytes": 262802,
+      "sha": "c85384bdb8f03fd7c690dd4e75b618eb01bd23c2e2008cce52777fcc3af4153f"
+    },
+    "allowed_ms": 60.2,
+    "within": false
+  },
+  "bytes_equal": true,
+  "quit_sigterm": {
+    "signal": "SIGTERM",
+    "children_at_signal": [
+      23887
+    ],
+    "daemon_exit_s": 0.56,
+    "child_gone_s": 0.56,
+    "children_left": []
+  },
+  "quit_sigkill": {
+    "signal": "SIGKILL",
+    "children_at_signal": [
+      23907
+    ],
+    "daemon_exit_s": 0.0,
+    "child_gone_s": 0.18,
+    "children_left": []
+  },
+  "daemons_left": []
+}

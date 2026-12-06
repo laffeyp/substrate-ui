@@ -1,0 +1,16 @@
+...............Exception occurred during processing of request from ('127.0.0.1', 62077)
+Traceback (most recent call last):
+  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/server.py", line 7086, in do_GET
+    self._session_language(m_language.group(1))
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/server.py", line 6280, in _session_language
+    self._json(view)
+    ~~~~~~~~~~^^^^^^
+  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/server.py", line 4511, in _json
+    self._send(code, msgspec.json.encode(obj), "application/json")
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/server.py", line 4507, in _send
+    self.end_headers()
+    ~~~~~~~~~~~~~~~~^^
+..................                                        [100%]
+33 passed in 44.28s

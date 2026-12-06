@@ -97,7 +97,9 @@ export function toggleMetaPane(paneId: number, to?: "inspector" | "meta"): void 
  *  editor view, so no editor record is written outside its run (S11); its marks go with it. */
 function Follow({ paneId, workspace }: { paneId: number; workspace: string | null }): null {
   const editor = editorFor(paneId);
-  const envs = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[paneId]?.rawEnvelopes ?? [];
+  const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[paneId];
+  const envs = paneSnap?.rawEnvelopes ?? [];
+  const envsVersion = paneSnap?.envelopesVersion ?? 0; // the array grows in place (sprint 723)
   const since = React.useRef<number | null>(null);
   if (since.current === null) since.current = envs.length ? envs[envs.length - 1].seq : -1;
   const marked = React.useRef(new Set<number>()), resolved = React.useRef(new Set<number>());
@@ -123,7 +125,7 @@ function Follow({ paneId, workspace }: { paneId: number; workspace: string | nul
       }
     }
     if (changed) editor.set({ follow });
-  }, [envs, workspace, paneId]);
+  }, [envs, envsVersion, workspace, paneId]);
   React.useEffect(() => () => editor.set({ follow: [], followLanded: null }), []);
   return null;
 }

@@ -1,0 +1,64 @@
+fold_frame_profile: record 193605 envelopes (s_a73f78c5a04b4f4f8b31e620); 40 frames of 53 envelopes
+fold_frame_profile: the record folded in 140.3 s
+fold_frame_profile: frame at 193605 envelopes folded: n=40 p50 174.3 p90 188 max 206.4 ms (first envelope queued to the draw after the animation frame)
+fold_frame_profile: profile 9797.86 ms of samples over 40 frames (244.95 ms/frame, idle excluded)
+fold_frame_profile: by self time
+     117.7 ms/frame  computeVisibleRange reveal-Cetb6M8F.js:39007
+     68.79 ms/frame  Transcript reveal-Cetb6M8F.js:39060
+     24.69 ms/frame  Nh reveal-Cetb6M8F.js:3771
+      8.88 ms/frame  (garbage collector) native
+      6.13 ms/frame  flushBatch reveal-Cetb6M8F.js:13682
+      3.46 ms/frame  isToolResultRow reveal-Cetb6M8F.js:7590
+      1.79 ms/frame  Hk reveal-Cetb6M8F.js:6652
+      1.27 ms/frame  keyForRow reveal-Cetb6M8F.js:38989
+      0.36 ms/frame  getBoundingClientRect native
+      0.36 ms/frame  (anonymous) reveal-Cetb6M8F.js:39066
+      0.14 ms/frame  k reveal-Cetb6M8F.js:3254
+      0.08 ms/frame  sb reveal-Cetb6M8F.js:1259
+      0.07 ms/frame  (anonymous) reveal-Cetb6M8F.js:39064
+      0.07 ms/frame  setItem native
+      0.06 ms/frame  processEnvelope reveal-Cetb6M8F.js:13704
+      0.06 ms/frame  Ej reveal-Cetb6M8F.js:5038
+      0.05 ms/frame  appendTranscript reveal-Cetb6M8F.js:14256
+      0.05 ms/frame  Bj reveal-Cetb6M8F.js:4969
+      0.05 ms/frame  ToolCardInner reveal-Cetb6M8F.js:37145
+      0.05 ms/frame  postMessage native
+      0.05 ms/frame  (anonymous) native
+      0.04 ms/frame  q reveal-Cetb6M8F.js:36411
+      0.04 ms/frame  emit reveal-Cetb6M8F.js:11804
+      0.04 ms/frame  queueMicrotask native
+      0.03 ms/frame  Sk reveal-Cetb6M8F.js:6553
+      0.03 ms/frame  (anonymous) reveal-Cetb6M8F.js:38763
+      0.03 ms/frame  r reveal-Cetb6M8F.js:3288
+      0.03 ms/frame  ActivityLine reveal-Cetb6M8F.js:41798
+fold_frame_profile: by time on the stack
+     216.6 ms/frame  Ik reveal-Cetb6M8F.js:6520
+     216.3 ms/frame  Vk reveal-Cetb6M8F.js:6836
+    216.01 ms/frame  cj reveal-Cetb6M8F.js:4560
+       216 ms/frame  Nh reveal-Cetb6M8F.js:3771
+    191.01 ms/frame  Transcript reveal-Cetb6M8F.js:39060
+    152.97 ms/frame  R reveal-Cetb6M8F.js:529
+    152.96 ms/frame  J reveal-Cetb6M8F.js:491
+    152.95 ms/frame  Gk reveal-Cetb6M8F.js:6168
+     117.7 ms/frame  computeVisibleRange reveal-Cetb6M8F.js:39007
+     96.98 ms/frame  Ek reveal-Cetb6M8F.js:6305
+     96.98 ms/frame  jg reveal-Cetb6M8F.js:3018
+     66.94 ms/frame  (anonymous) reveal-Cetb6M8F.js:6143
+     33.29 ms/frame  Wk reveal-Cetb6M8F.js:6595
+      8.88 ms/frame  (garbage collector) native
+      6.46 ms/frame  (anonymous) reveal-Cetb6M8F.js:13617
+      6.46 ms/frame  drainBatch reveal-Cetb6M8F.js:13658
+      6.24 ms/frame  flushBatch reveal-Cetb6M8F.js:13682
+      3.46 ms/frame  isToolResultRow reveal-Cetb6M8F.js:7590
+      3.19 ms/frame  (anonymous) reveal-Cetb6M8F.js:39064
+      2.59 ms/frame  Hk reveal-Cetb6M8F.js:6652
+      1.27 ms/frame  keyForRow reveal-Cetb6M8F.js:38989
+      0.73 ms/frame  (anonymous) reveal-Cetb6M8F.js:39066
+      0.51 ms/frame  ik reveal-Cetb6M8F.js:5904
+       0.5 ms/frame  kk reveal-Cetb6M8F.js:5924
+      0.38 ms/frame  (anonymous) reveal-Cetb6M8F.js:39135
+      0.38 ms/frame  (anonymous) reveal-Cetb6M8F.js:38571
+      0.38 ms/frame  Rj reveal-Cetb6M8F.js:5511
+      0.37 ms/frame  measureRowHeight reveal-Cetb6M8F.js:39046
+fold_frame_profile: profile saved at /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/runs/packaged/stage-7-fold-cost/frame-193605-20261206T064434.cpuprofile
+exit=0

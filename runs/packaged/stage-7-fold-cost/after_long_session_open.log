@@ -1,0 +1,9 @@
+{"phase":"record_built","session_id":"s_99a1f8604c014cbd927c6ccb","envelopes":37606,"progress_chunks":25004,"stream_bytes":3325026}
+{"s":2,"appended":840,"working_set_kb":162176,"gone":null}
+{"s":4,"appended":37606,"working_set_kb":483824,"gone":null}
+{"s":6,"appended":37606,"working_set_kb":483952,"gone":null}
+{"s":8,"appended":37606,"working_set_kb":484032,"gone":null}
+{"s":10,"appended":37606,"working_set_kb":484048,"gone":null}
+{"phase":"verdict","last_drawn_seq":37603,"record_envelopes":37606,"renderer_gone":0,"renderer_gone_reasons":[],"elapsed_s":10,"working_set_kb":484048,"budget_kb":1572864,"gone":null,"last_row_drawn":"pass","working_set":"pass","no_renderer_gone":"pass","time_under_bound":"pass"}
+long_session_open: PASS — last_row_drawn: pass, working_set: pass, no_renderer_gone: pass, time_under_bound: pass
+exit=0

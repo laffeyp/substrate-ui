@@ -103,11 +103,11 @@ from substrate_boundary import (
     SessionStatus,
     TornRecordOnResume,
     build,
-    language_view,
     release_python_home,
     review,
     run_hold,
 )
+from language_child import ChildAbandoned, LanguageChildren
 from substrate_boundary import TaskTable
 from substrate_boundary import daemon_client as _substrate_daemon_client
 from substrate_boundary import DriverParamKey
@@ -180,6 +180,9 @@ class _LanguageFlight:
         self.done = threading.Event()
         self.view: dict[str, Any] | None = None
         self.error: BaseException | None = None
+        # Requests waiting on this flight besides the one computing it (sprint 722); read and
+        # changed under `_LanguageFlights._lock`.
+        self.joiners = 0
 
 
 class _LanguageFlights:
@@ -206,9 +209,25 @@ class _LanguageFlights:
                 return hit, False
             flight = self._flying.get((session_id, size))
             if flight is not None:
+                flight.joiners += 1
                 return flight, False
             flight = self._flying[(session_id, size)] = _LanguageFlight()
             return flight, True
+
+    def leave(self, flight: _LanguageFlight) -> None:
+        """A request that joined `flight` is gone before its answer."""
+        with self._lock:
+            flight.joiners -= 1
+
+    def abandon(self, session_id: str, size: int, flight: _LanguageFlight) -> bool:
+        """The request computing `flight` is gone: when no other request waits on it, retire it, so a
+        request that arrives next starts a flight of its own, and answer True (the caller stops the
+        computation). A flight others wait on is left to finish."""
+        with self._lock:
+            if flight.joiners > 0 or self._flying.get((session_id, size)) is not flight:
+                return False
+            del self._flying[(session_id, size)]
+            return True
 
     def settle(
         self,
@@ -223,10 +242,28 @@ class _LanguageFlights:
         with self._lock:
             if view is not None:
                 cache[session_id] = (size, view)
-            del self._flying[(session_id, size)]
+            if self._flying.get((session_id, size)) is flight:
+                del self._flying[(session_id, size)]
         flight.view = view
         flight.error = error
         flight.done.set()
+
+
+# Sprint 722: how often a request that waits for a language view asks whether its client hung up.
+LANGUAGE_WAIT_S = 0.25
+
+
+def _empty_language_view() -> dict[str, Any]:
+    """The view of a session with no record, and of one whose language module is off."""
+    return {"lines": [], "lanes": {}, "shifts": [], "changes": [], "last_seq": -1}
+
+
+def _record_bytes(record_root: Path) -> int:
+    """The size of a record's files on disk, the language view's cache key; -1 before the record
+    exists."""
+    if not record_root.is_dir():
+        return -1
+    return sum(f.stat().st_size for f in record_root.glob("*") if f.is_file())
 
 
 @dataclass
@@ -257,6 +294,8 @@ class App:
     # Sprint 648: the language views being computed now, by (session id, size), so concurrent
     # requests for one record size share one computation.
     language_flights: _LanguageFlights = field(default_factory=_LanguageFlights)
+    # Sprint 722: the child processes that compute those views; the shutdown sweep kills them.
+    language_children: LanguageChildren = field(default_factory=LanguageChildren)
     # Responders by (driver name, params key), shared across sessions on purpose: an
     # OllamaResponder's connection pool is costly to rebuild per turn, and a rate-limit semaphore
     # must bound the whole process (REVIEW-2026-08-28 Q9). DeterministicResponder is never cached:
@@ -836,6 +875,8 @@ def _shutdown_all_sessions(
         "background_stopped": 0,
     }
     started = time.monotonic()
+    # Sprint 722: a language computation running as a child process does not outlive the daemon.
+    app.language_children.stop_all()
     if app.registry is None:
         return result
     # UI sprint 103: background commands do not outlive the daemon (Claude Code cleans its
@@ -6165,10 +6206,31 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, BrokenPipeError):
             return
 
+    def _client_hung_up(self) -> bool:
+        """Whether this request's client closed its end: a hung-up socket is readable with nothing
+        to read, and a reset one raises."""
+        try:
+            return _readable_within(self.connection, 0) and not self.connection.recv(
+                1, socket.MSG_PEEK
+            )
+        except OSError:
+            return True
+
+    def _wait_for_flight(self, flights: _LanguageFlights, flight: _LanguageFlight) -> bool:
+        """Wait for the flight another request computes; False when this client hung up first
+        (nothing is answered)."""
+        while not flight.done.wait(LANGUAGE_WAIT_S):
+            if self._client_hung_up():
+                flights.leave(flight)
+                return False
+        return True
+
     def _session_language(self, session_id: str) -> None:
         """UI sprint 168: GET /api/session/<id>/language. The kernel's language view of the
-        session's record (`app.language_view`: lines, lanes, shifts, changes), cached until the
-        record grows. A session with no record yet answers an empty view."""
+        session's record (`language_view`: lines, lanes, shifts, changes), cached until the
+        record grows. A session with no record yet answers an empty view. Sprint 722: the
+        computation runs in a child process (`language_child`), so it holds no lock of this
+        interpreter; the answer is the same bytes."""
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
             return
@@ -6179,46 +6241,39 @@ class Handler(BaseHTTPRequestHandler):
         if not manifest.language:
             # Sprint 551: the language module is off. Answer the empty view without reading or
             # profiling the record — this is the read-face gate that stops a stalled app.
-            self._json(
-                {
-                    "lines": [],
-                    "lanes": {},
-                    "shifts": [],
-                    "changes": [],
-                    "last_seq": -1,
-                }
-            )
+            self._json(_empty_language_view())
             return
         record_root = Path(manifest.record_root)
-        size = (
-            sum(f.stat().st_size for f in record_root.glob("*") if f.is_file())
-            if record_root.is_dir()
-            else -1
-        )
+        size = _record_bytes(record_root)
         cache = self.app.language_cache
         flights = self.app.language_flights
         flight, computes = flights.claim(cache, session_id, size)
         if computes:
             # Sprint 648: this request computes for its (session, size); a request that arrives
-            # meanwhile waits below. The computation stays in this method so a failure's
-            # SERVER_FAULTED.where still names it.
+            # meanwhile waits below. The computation is called from this method so a failure's
+            # SERVER_FAULTED.where still names it. Sprint 722: when this client hangs up and no
+            # other request waits on the flight, the child is killed and nothing is answered.
             try:
-                if size < 0:
-                    view: dict[str, Any] = {
-                        "lines": [],
-                        "lanes": {},
-                        "shifts": [],
-                        "changes": [],
-                        "last_seq": -1,
-                    }
-                else:
-                    view = language_view(record_root)
+                view = (
+                    _empty_language_view()
+                    if size < 0
+                    else self.app.language_children.compute(
+                        record_root,
+                        lambda: (
+                            self._client_hung_up() and flights.abandon(session_id, size, flight)
+                        ),
+                    )
+                )
+            except ChildAbandoned:
+                flights.settle(cache, session_id, size, flight, None, None)
+                return
             except BaseException as exc:
                 flights.settle(cache, session_id, size, flight, None, exc)
                 raise
             flights.settle(cache, session_id, size, flight, view, None)
         else:
-            flight.done.wait()
+            if not self._wait_for_flight(flights, flight):
+                return
             if flight.error is not None:
                 raise flight.error
             view = cast(dict[str, Any], flight.view)

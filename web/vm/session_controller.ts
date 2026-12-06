@@ -244,6 +244,10 @@ const EMPTY_SNAPSHOT: Snapshot = {
   envelopeCount: 0,
   writeCount: 0,
   resultByCallId: {},
+  envelopesVersion: 0,
+  transcriptVersion: 0,
+  progressVersion: 0,
+  resultsVersion: 0,
   lastUserMessage: null,
   lastTurnEnd: null,
   turnToolCount: 0,
@@ -269,6 +273,9 @@ const BATCH_FRAME_BUDGET_MS = 8;
 /** Sprint 526: each call's streaming output keeps at most this many lines in the page. */
 const STREAM_LINE_LIMIT = 1000;
 
+/** Sprint 723: the fewest taken slots before the envelope queue compacts (see `takeEnvelope`). */
+const QUEUE_COMPACT_MIN = 1024;
+
 /** Trim `text` to its last STREAM_LINE_LIMIT lines. Returns the trimmed text and how many
  *  lines were dropped. A partial last line (no trailing newline) counts as one of the kept lines. */
 function trimStreamText(text: string): { text: string; droppedLines: number } {
@@ -279,7 +286,9 @@ function trimStreamText(text: string): { text: string; droppedLines: number } {
 }
 
 export class SessionController {
-  private snap: Snapshot = { ...EMPTY_SNAPSHOT };
+  /** Sprint 723: each controller owns its collections. They grow in place (see `flushBatch`), so two controllers
+   *  must never share the empty snapshot's arrays and maps. */
+  private snap: Snapshot = { ...EMPTY_SNAPSHOT, transcript: [], rawEnvelopes: [], progressByCallId: {}, resultByCallId: {} };
   /** Sprint 444: an echo's seq → the seq of its save warning, so the warning moves with the echo when the record's
    *  UserMessage replaces it. */
   private readonly saveWarnings = new Map<number, number>();
@@ -300,8 +309,17 @@ export class SessionController {
   /** Sprint 524: seqs that produced a transcript row, maintained by `appendTranscript`;
    *  read by `noteSkipped` in place of the O(n) `transcript.some()` scan. */
   private readonly rowSeqs = new Set<number>();
-  /** Sprint 524: queued envelopes awaiting the next batch drain. */
-  private readonly envelopeQueue: { sessionId: string; env: RecordEnvelope }[] = [];
+  /** Sprint 524: queued envelopes awaiting the next batch drain. Sprint 723: a drain takes from `queueHead`, the
+   *  index of the oldest envelope still waiting, and never `shift()`s: `Array.prototype.shift` moves every element
+   *  behind the first, so draining a backlog of N envelopes one by one cost N squared moves (a long session's
+   *  backlog is its whole record). Taken slots are set to undefined; `takeEnvelope` compacts. */
+  private envelopeQueue: ({ sessionId: string; env: RecordEnvelope } | undefined)[] = [];
+  private queueHead = 0;
+  /** Sprint 723: which in-place collections the batch in progress has changed (see `flushBatch`). */
+  private dirtyEnvelopes = false;
+  private dirtyTranscript = false;
+  private dirtyProgress = false;
+  private dirtyResults = false;
   /** Sprint 524: the rAF id of the pending drain callback, or null if none is scheduled. */
   private batchRafId: number | null = null;
   /** Sprint 524: true while `drainBatch` is processing; `patch` suppresses listeners during a drain. */
@@ -1604,7 +1622,7 @@ export class SessionController {
   }
 
   private cancelPendingBatch(): void {
-    this.envelopeQueue.length = 0;
+    this.clearQueue();
     if (this.batchRafId !== null) { cancelAnimationFrame(this.batchRafId); this.batchRafId = null; }
   }
 
@@ -1662,7 +1680,7 @@ export class SessionController {
       // No requestAnimationFrame (node tests): each envelope is its own batch.
       this.beginBatch();
       this.processEnvelope(sessionId, env);
-      this.envelopeQueue.length = 0;
+      this.clearQueue();
       this.emitBatchSummaries();
       this.notifyListeners();
     }
@@ -1691,16 +1709,36 @@ export class SessionController {
     }
   }
 
+  /** Sprint 723: the oldest queued envelope. The slot is released at once; once the taken slots are at least half
+   *  the array (and at least QUEUE_COMPACT_MIN), the live tail moves to the front in one `splice`, which copies at
+   *  most as many elements as the takes since the last compaction: constant per take, amortized. */
+  private takeEnvelope(): { sessionId: string; env: RecordEnvelope } {
+    const item = this.envelopeQueue[this.queueHead]!;
+    this.envelopeQueue[this.queueHead] = undefined;
+    this.queueHead += 1;
+    if (this.queueHead === this.envelopeQueue.length) this.clearQueue();
+    else if (this.queueHead >= QUEUE_COMPACT_MIN && this.queueHead * 2 >= this.envelopeQueue.length) {
+      this.envelopeQueue.splice(0, this.queueHead);
+      this.queueHead = 0;
+    }
+    return item;
+  }
+
+  private clearQueue(): void {
+    this.envelopeQueue.length = 0;
+    this.queueHead = 0;
+  }
+
   /** Drain the envelope queue in one pass, then fire listeners once.
    *  For large backlogs (opening a long session), yields after BATCH_FRAME_BUDGET_MS
-   *  and resumes in the next frame. During the drain, rawEnvelopes, transcript, and
-   *  progressByCallId are mutated in place; flushBatch creates fresh references at the end. */
+   *  and resumes in the next frame. During the drain, rawEnvelopes, transcript, progressByCallId and
+   *  resultByCallId are mutated in place; flushBatch raises the versions of those that changed. */
   drainBatch(): void | Promise<void> {
     this.draining = true;
     this.batchChunks = new Map();
     this.beginBatch();
     const start = performance.now();
-    while (this.envelopeQueue.length > 0) {
+    while (this.queueHead < this.envelopeQueue.length) {
       if (performance.now() - start > BATCH_FRAME_BUDGET_MS) {
         this.draining = false;
         this.flushBatch();
@@ -1708,7 +1746,7 @@ export class SessionController {
         this.batchRafId = requestAnimationFrame(() => { this.batchRafId = null; void this.drainBatch(); });
         return;
       }
-      const { sessionId, env } = this.envelopeQueue.shift()!;
+      const { sessionId, env } = this.takeEnvelope();
       this.processEnvelope(sessionId, env);
     }
     this.draining = false;
@@ -1716,7 +1754,10 @@ export class SessionController {
     this.notifyListeners();
   }
 
-  /** Join chunk buffers and create fresh collection references so React detects the change. */
+  /** Join chunk buffers and raise the version of each collection the batch changed. Sprint 723: the arrays and
+   *  maps are not copied (a copy per frame made a frame's cost grow with the record: 193,605 envelopes took
+   *  4 whole-record copies a frame). The snapshot object is new, so a reader of the object redraws; a reader that
+   *  memoizes on a collection compares its version. */
   private flushBatch(): void {
     if (this.batchChunks) {
       for (const [key, chunks] of this.batchChunks) {
@@ -1725,17 +1766,23 @@ export class SessionController {
           const trimmed = trimStreamText(chunks.join(""));
           entry.text = trimmed.text;
           entry.droppedLines += trimmed.droppedLines;
+          this.dirtyProgress = true;
         }
       }
       this.batchChunks = null;
     }
+    const s = this.snap;
     this.snap = {
-      ...this.snap,
-      rawEnvelopes: this.snap.rawEnvelopes.slice(),
-      transcript: this.snap.transcript.slice(),
-      progressByCallId: { ...this.snap.progressByCallId },
-      resultByCallId: { ...this.snap.resultByCallId },
+      ...s,
+      envelopesVersion: this.dirtyEnvelopes ? s.envelopesVersion + 1 : s.envelopesVersion,
+      transcriptVersion: this.dirtyTranscript ? s.transcriptVersion + 1 : s.transcriptVersion,
+      progressVersion: this.dirtyProgress ? s.progressVersion + 1 : s.progressVersion,
+      resultsVersion: this.dirtyResults ? s.resultsVersion + 1 : s.resultsVersion,
     };
+    this.dirtyEnvelopes = false;
+    this.dirtyTranscript = false;
+    this.dirtyProgress = false;
+    this.dirtyResults = false;
     // Sprint 532: one STREAM_BATCH_FOLDED / TRANSCRIPT_ROWS_SKIPPED per frame, after the snapshot is
     // fresh. A mid-drain yield flushes a partial batch; the next frame's drainBatch calls beginBatch.
     this.emitBatchSummaries();
@@ -1765,6 +1812,7 @@ export class SessionController {
     const isTurnEnd = env.kind === EnvelopeKind.Returned || env.kind === EnvelopeKind.Park || env.kind === EnvelopeKind.SessionEnded;
     if (this.draining) {
       this.snap.rawEnvelopes.push(env);
+      this.dirtyEnvelopes = true;
       this.snap.envelopeCount++;
       if (isWrite) this.snap.writeCount++;
       if (env.kind === EnvelopeKind.UserMessage) {
@@ -1881,6 +1929,10 @@ export class SessionController {
         const warning = warningSeq === undefined ? undefined : rest.find((r) => r.seq === warningSeq);
         if (warningSeq !== undefined) this.saveWarnings.delete(transcript[echoIndex].seq);
         if (typeof env.seq === "number") this.rowSeqs.add(env.seq);
+        // Sprint 723: with no echo to replace (a replayed record, or someone else's message) the row is an append,
+        // done in place like every other row of a batch; copying the whole transcript for each message made a
+        // replay cost the square of its length.
+        if (echoIndex < 0) { this.appendTranscript({ ...row, seq: env.seq } as TranscriptRow); return; }
         this.patch({ transcript: [...rest.filter((r) => r !== warning), { ...row, seq: env.seq } as TranscriptRow, ...(warning ? [warning] : [])] });
         return;
       }
@@ -2006,6 +2058,7 @@ export class SessionController {
           if (!this.batchChunks.has(key)) this.batchChunks.set(key, [prior.text]);
           this.batchChunks.get(key)!.push(chunk);
           this.snap.progressByCallId[key] = { text: prior.text, eof: prior.eof || eof, droppedLines: prior.droppedLines };
+          this.dirtyProgress = true;
         } else {
           const trimmed = trimStreamText(prior.text + chunk);
           const nextEntry = { text: trimmed.text, eof: prior.eof || eof, droppedLines: prior.droppedLines + trimmed.droppedLines };
@@ -2051,6 +2104,7 @@ export class SessionController {
           if (!entry.eof) {
             if (this.draining) {
               entry.eof = true;
+              this.dirtyProgress = true;
             } else {
               this.patch({
                 progressByCallId: {
@@ -2276,7 +2330,8 @@ export class SessionController {
     const rKey = isResult ? (row.callKey ?? row.callId) : undefined;
     if (this.draining) {
       this.snap.transcript.push(row);
-      if (rKey) this.snap.resultByCallId[rKey] = row;
+      this.dirtyTranscript = true;
+      if (rKey) { this.snap.resultByCallId[rKey] = row; this.dirtyResults = true; }
     } else {
       const resultPatch = rKey ? { resultByCallId: { ...this.snap.resultByCallId, [rKey]: row } } : {};
       this.patch({ transcript: [...this.snap.transcript, row], ...resultPatch });
@@ -2284,7 +2339,13 @@ export class SessionController {
   }
 
   private patch(delta: Partial<Snapshot>): void {
-    this.snap = { ...this.snap, ...delta };
+    const next = { ...this.snap, ...delta };
+    // Sprint 723: a patch that replaces a collection raises its version, as a batch's append does at its flush.
+    if (delta.rawEnvelopes !== undefined) next.envelopesVersion = this.snap.envelopesVersion + 1;
+    if (delta.transcript !== undefined) next.transcriptVersion = this.snap.transcriptVersion + 1;
+    if (delta.progressByCallId !== undefined) next.progressVersion = this.snap.progressVersion + 1;
+    if (delta.resultByCallId !== undefined) next.resultsVersion = this.snap.resultsVersion + 1;
+    this.snap = next;
     if (!this.draining) {
       for (const listener of this.listeners) listener(this.snap);
     }

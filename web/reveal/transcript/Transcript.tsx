@@ -14,7 +14,7 @@ import * as React from "react";
 import { useController } from "./useController";
 import { Row } from "./Row";
 import { useScrollAnchor } from "./useScrollAnchor";
-import { isToolResultRow } from "../../vm";
+import { RowIndex, keyForRow, type VisibleRange } from "./row_index";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import type { Snapshot, TranscriptRow } from "../../vm";
 import { Signal, TranscriptRowSkippedReason } from "../../vm/signals.gen";
@@ -23,12 +23,6 @@ import { STICK_PX } from "../scroll_stick";
 export interface TranscriptProps {
   paneId: number;
   view: "terminal" | "reveal";
-}
-
-function keyForRow(row: TranscriptRow): string {
-  const id = row.callKey ?? row.callId;
-  if (id) return id;
-  return "seq:" + row.seq;
 }
 
 // UI sprint 144: "session started with <model> at <workspace>", the transcript's first line, so an
@@ -44,59 +38,6 @@ function startLine(snapshot: Snapshot): string | null {
 }
 
 // --- Windowing helpers ---
-
-const OVERSCAN = 8;
-const EST_TEXT_HEIGHT = 48;
-const EST_TOOL_HEIGHT = 200;
-
-function estimateHeight(row: TranscriptRow): number {
-  return row.role === "tool" ? EST_TOOL_HEIGHT : EST_TEXT_HEIGHT;
-}
-
-interface VisibleRange {
-  startIndex: number;
-  endIndex: number;
-  topSpacerHeight: number;
-  bottomSpacerHeight: number;
-}
-
-function computeVisibleRange(
-  rows: TranscriptRow[],
-  heightCache: Map<string, number>,
-  scrollTop: number,
-  viewportHeight: number,
-): VisibleRange {
-  if (rows.length === 0) {
-    return { startIndex: 0, endIndex: -1, topSpacerHeight: 0, bottomSpacerHeight: 0 };
-  }
-  let accum = 0;
-  let firstVisible = 0;
-  for (let i = 0; i < rows.length; i++) {
-    const ht = heightCache.get(keyForRow(rows[i])) ?? estimateHeight(rows[i]);
-    if (accum + ht > scrollTop) { firstVisible = i; break; }
-    accum += ht;
-    if (i === rows.length - 1) firstVisible = i;
-  }
-  let lastVisible = firstVisible;
-  let runningTop = accum;
-  for (let i = firstVisible; i < rows.length; i++) {
-    lastVisible = i;
-    const ht = heightCache.get(keyForRow(rows[i])) ?? estimateHeight(rows[i]);
-    runningTop += ht;
-    if (runningTop >= scrollTop + viewportHeight) break;
-  }
-  const startIndex = Math.max(0, firstVisible - OVERSCAN);
-  const endIndex = Math.min(rows.length - 1, lastVisible + OVERSCAN);
-  let topSpacerHeight = 0;
-  for (let i = 0; i < startIndex; i++) {
-    topSpacerHeight += heightCache.get(keyForRow(rows[i])) ?? estimateHeight(rows[i]);
-  }
-  let bottomSpacerHeight = 0;
-  for (let i = endIndex + 1; i < rows.length; i++) {
-    bottomSpacerHeight += heightCache.get(keyForRow(rows[i])) ?? estimateHeight(rows[i]);
-  }
-  return { startIndex, endIndex, topSpacerHeight, bottomSpacerHeight };
-}
 
 function measureRowHeight(el: HTMLElement): number {
   const mt = parseFloat(el.style.marginTop || "0") || 0;
@@ -122,7 +63,17 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
   const snapshot = useController(props.paneId);
   const { registerRow, attachTo, scrollerRef } = useScrollAnchor(`${props.view}:${props.paneId}`, props.paneId);
   const resultByCallId = snapshot.resultByCallId;
-  const rows: TranscriptRow[] = snapshot.transcript.filter((row) => !isToolResultRow(row));
+  // Height cache: row key → last measured height (including marginTop). Kept per pane+view across
+  // unmounts, so a view switch does not lose it (sprint 536; see the module-level maps above).
+  const cacheKey = `${props.view}:${props.paneId}`;
+  const heightCache = React.useRef<Map<string, number>>(getHeightCache(cacheKey));
+  // Sprint 723: the drawn rows, their keys and heights, kept between renders and extended by the rows a frame appended;
+  // the controller's transcript array grows in place, so a render that filtered and summed all of it cost the record's size.
+  const rowIndexRef = React.useRef<RowIndex | null>(null);
+  if (rowIndexRef.current === null) rowIndexRef.current = new RowIndex(heightCache.current);
+  const rowIndex = rowIndexRef.current;
+  rowIndex.sync(snapshot.transcript);
+  const rows: TranscriptRow[] = rowIndex.rows;
   // T4 (v0.12): a tool result is drawn inside its call's card, not as a row. Sprint 532: the newly
   // folded results of one snapshot change are one TRANSCRIPT_ROWS_SKIPPED batch, not one record each;
   // last_seq advances T4's answered high-water (electron/invariants.ts).
@@ -130,24 +81,18 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
   React.useEffect(() => {
     let count = 0;
     let lastSeq = -1;
-    for (const row of snapshot.transcript) {
-      if (!isToolResultRow(row) || foldedRef.current.has(row.seq)) continue;
+    for (const row of rowIndex.takeFolded(snapshot.transcript)) {
+      if (foldedRef.current.has(row.seq)) continue;
       foldedRef.current.add(row.seq);
       count += 1;
       if (typeof row.seq === "number" && row.seq > lastSeq) lastSeq = row.seq;
     }
     if (count > 0) emitSignal(Signal.TRANSCRIPT_ROWS_SKIPPED, { count, reasons: { [TranscriptRowSkippedReason.FOLDED]: count }, last_seq: lastSeq }, { pane_id: props.paneId });
-  }, [snapshot.transcript, snapshot.sessionId, props.paneId]);
+  }, [snapshot.transcript, snapshot.transcriptVersion, snapshot.sessionId, props.paneId, rowIndex]);
 
-  // Height cache: row key → last measured height (including marginTop). Kept per pane+view across
-  // unmounts, so a view switch does not lose it (sprint 536; see the module-level maps above).
-  const cacheKey = `${props.view}:${props.paneId}`;
-  const heightCache = React.useRef<Map<string, number>>(getHeightCache(cacheKey));
-
-  // seq → row key, rebuilt each render so the wrapped registerRow can look up keys by seq.
-  const seqToKeyRef = React.useRef(new Map<number, string>());
-  seqToKeyRef.current = new Map();
-  for (const row of rows) seqToKeyRef.current.set(row.seq, keyForRow(row));
+  // seq → row key, so the wrapped registerRow can look up keys by seq (the index extends it with each frame's rows).
+  const seqToKeyRef = React.useRef(rowIndex.seqToKey);
+  seqToKeyRef.current = rowIndex.seqToKey;
 
   // A tick that forces a re-render when scroll position or row heights change.
   const [, setScrollTick] = React.useState(0);
@@ -192,6 +137,7 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
         const ht = measureRowHeight(el);
         if (ht > 0 && heightCache.current.get(key) !== ht) {
           heightCache.current.set(key, ht);
+          rowIndex.noteHeight(key, ht);
           changed = true;
         }
       }
@@ -199,7 +145,7 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
     });
     rowObserverRef.current = observer;
     return () => observer.disconnect();
-  }, []);
+  }, [rowIndex]);
 
   // Wraps the scroll anchor's registerRow: measures on mount, observes for resize, unobserves on unmount.
   const windowedRegisterRow = React.useCallback(
@@ -215,7 +161,7 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
       }
       if (el) {
         const ht = measureRowHeight(el);
-        if (ht > 0) heightCache.current.set(key, ht);
+        if (ht > 0) { heightCache.current.set(key, ht); rowIndex.noteHeight(key, ht); }
         observedEls.current.set(key, el);
         elToKeyRef.current.set(el, key);
         observer?.observe(el);
@@ -223,7 +169,7 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
         observedEls.current.delete(key);
       }
     },
-    [registerRow],
+    [registerRow, rowIndex],
   );
 
   // Compute which rows are near the viewport.
@@ -236,7 +182,7 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
   const noWindowing = typeof window !== "undefined" && (window as unknown as { __noTranscriptWindowing?: boolean }).__noTranscriptWindowing === true;
   let range: VisibleRange | null = null;
   if (!noWindowing && hasScroller) {
-    range = computeVisibleRange(rows, heightCache.current, scroller.scrollTop, scroller.clientHeight);
+    range = rowIndex.visibleRange(scroller.scrollTop, scroller.clientHeight);
     viewportByKey.set(cacheKey, { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight });
     const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= STICK_PX;
     if (atBottom && range.endIndex < rows.length - 1) {
@@ -250,7 +196,7 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
     // what shifted the restored scroll position across a switch (sprint 536). On the first ever mount,
     // with no remembered viewport, render every row, as before (the windowed range takes over next frame).
     const vp = viewportByKey.get(cacheKey);
-    if (vp) range = computeVisibleRange(rows, heightCache.current, vp.scrollTop, vp.clientHeight);
+    if (vp) range = rowIndex.visibleRange(vp.scrollTop, vp.clientHeight);
   }
 
   const start = startLine(snapshot);

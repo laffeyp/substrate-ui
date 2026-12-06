@@ -1,0 +1,43 @@
+{
+  "at_threshold": {
+    "message_chars": 440000,
+    "total_bytes": 993909,
+    "latency": {
+      "idle_max_ms": 4.1,
+      "idle_p99_ms": 4.1,
+      "during_n": 25,
+      "during_max_ms": 45.2,
+      "during_p99_ms": 45.2,
+      "language": {
+        "status": 200,
+        "seconds": 0.948631374980323,
+        "bytes": 49373,
+        "sha": "e73634cec0735160487b318a05ce9764248415e3e0ed83d5ce49f0a9949d1d24"
+      },
+      "allowed_ms": 54.1,
+      "within": true
+    },
+    "child_seen": false
+  },
+  "just_above": {
+    "message_chars": 445000,
+    "total_bytes": 1003931,
+    "latency": {
+      "idle_max_ms": 4.5,
+      "idle_p99_ms": 4.5,
+      "during_n": 69,
+      "during_max_ms": 1.6,
+      "during_p99_ms": 1.6,
+      "language": {
+        "status": 200,
+        "seconds": 1.0433224170701578,
+        "bytes": 49576,
+        "sha": "662613059ca11c59b6b3ecddd3a90136fe2e5a0d783edd6a95d55a610263b42f"
+      },
+      "allowed_ms": 54.5,
+      "within": true
+    },
+    "child_seen": true
+  },
+  "daemons_left": []
+}

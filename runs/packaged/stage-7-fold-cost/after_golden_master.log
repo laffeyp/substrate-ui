@@ -1,0 +1,8 @@
+
+> substrate-ui-e2e@1.1.0 golden-master
+> npx tsx harness/golden_master.ts --compare
+
+golden_master: ok — 3 records, every stream identical to its capture
+  scripted-session: session 164 envelopes, ends close; by_path 164 envelopes, ends error
+  shape-new: session 16 envelopes, ends close; by_path 16 envelopes, ends error
+  shape-old: session 16 envelopes, ends close; by_path 16 envelopes, ends error

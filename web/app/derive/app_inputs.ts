@@ -9,8 +9,9 @@
 // A non-focused pane that streams thousands of ToolProgress envelopes changes none of that.
 //
 // appInputs names exactly those fields; sameAppInputs compares them so App renders only when one
-// changed. The batch-fresh arrays (rawEnvelopes per sprint 524's one-array-per-batch) compare by
-// reference, so the focused pane still renders per batch; the scalar binding fields compare by value.
+// changed. The focused pane's rawEnvelopes grows in place (sprint 723), so it compares by its version,
+// which the controller raises when a batch appends or a patch replaces the array, and by reference, which
+// changes when another session or pane's array stands in; the scalar binding fields compare by value.
 // No React import; no side effects.
 
 import type { Snapshot, RecordEnvelope, TopologyGraph, LanguageView, WorkspaceRow, ConnectionState } from "../../vm/types";
@@ -55,6 +56,8 @@ export interface PaneInput {
  *  replaced on the controller patch that changes them, so they compare by reference. */
 export interface FocusedInput {
   rawEnvelopes: RecordEnvelope[] | null;
+  /** The snapshot's `envelopesVersion`: the array grows in place, so its reference does not say it changed. */
+  envelopesVersion: number;
   topologyGraph: TopologyGraph | null;
   language: LanguageView | null;
   recentWorkspaces: WorkspaceRow[] | null;
@@ -105,6 +108,7 @@ export function appInputs(snapshots: Snapshots, focused: number, panes: readonly
   const fsnap = snapshots[focused];
   const focusedInput: FocusedInput = {
     rawEnvelopes: fsnap?.rawEnvelopes ?? null,
+    envelopesVersion: fsnap?.envelopesVersion ?? 0,
     topologyGraph: fsnap?.topologyGraph ?? null,
     language: fsnap?.language ?? null,
     recentWorkspaces: fsnap?.recentWorkspaces ?? null,
@@ -120,8 +124,8 @@ export function appInputs(snapshots: Snapshots, focused: number, panes: readonly
   return { focused, panes: paneInputs, focusedInput };
 }
 
-/** True when two projections draw the same window. Scalars by value; the batch-fresh arrays and roster
- *  maps by reference, so a fresh per-batch rawEnvelopes array counts as changed. */
+/** True when two projections draw the same window. Scalars by value; the roster maps by reference;
+ *  rawEnvelopes by version and reference, so a batch that appended to the array in place counts as changed. */
 export function sameAppInputs(a: AppInputs, b: AppInputs): boolean {
   if (a.focused !== b.focused) return false;
   if (a.panes.length !== b.panes.length) return false;
@@ -147,6 +151,7 @@ export function sameAppInputs(a: AppInputs, b: AppInputs): boolean {
   const fa = a.focusedInput;
   const fb = b.focusedInput;
   return Object.is(fa.rawEnvelopes, fb.rawEnvelopes)
+    && fa.envelopesVersion === fb.envelopesVersion
     && Object.is(fa.topologyGraph, fb.topologyGraph)
     && Object.is(fa.language, fb.language)
     && Object.is(fa.recentWorkspaces, fb.recentWorkspaces)

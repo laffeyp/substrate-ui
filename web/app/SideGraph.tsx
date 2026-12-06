@@ -28,7 +28,9 @@ export interface SideGraphProps { scrollRef: React.Ref<HTMLDivElement>; onScroll
 export function SideGraph({ scrollRef, onScroll, paneId }: SideGraphProps): React.ReactElement {
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
   const sel = useSyncExternalStore(meta.subscribe, meta.getSnapshot).sel;
-  const rows = useMemo(() => streamRows(st.envelopes), [st.envelopes]);
+  // The envelopes array grows in place (sprint 723): its version, not its reference, says it changed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
+  const rows = useMemo(() => streamRows(st.envelopes), [st.envelopes, st.envelopesVersion]);
   const lanes = useMemo(() => sideLanes(rows, streamSpans(rows)), [rows]);
   const axis = sideAxis(rows);
   return (

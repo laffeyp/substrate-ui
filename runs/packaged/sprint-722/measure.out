@@ -1,0 +1,102 @@
+child {"idle_max_ms": 10.6, "idle_p99_ms": 10.6, "during_n": 638, "during_max_ms": 0.9, "during_p99_ms": 0.8, "language": {"status": 200, "seconds": 9.37560712499544, "bytes": 262802, "sha": "c85384bdb8f03fd7c690dd4e75b618eb01bd23c2e2008cce52777fcc3af4153f"}, "allowed_ms": 60.6, "within": true}
+in_process {"idle_max_ms": 10.2, "idle_p99_ms": 10.2, "during_n": 215, "during_max_ms": 70.2, "during_p99_ms": 66.5, "language": {"status": 200, "seconds": 9.449818167020567, "bytes": 262802, "sha": "c85384bdb8f03fd7c690dd4e75b618eb01bd23c2e2008cce52777fcc3af4153f"}, "allowed_ms": 60.2, "within": false}
+quit {"signal": "SIGTERM", "children_at_signal": [23887], "daemon_exit_s": 0.56, "child_gone_s": 0.56, "children_left": []}
+Exception in thread Thread-4 (<lambda>):
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/runs/packaged/sprint-722/measure.py", line 142, in <lambda>
+    thread = threading.Thread(target=lambda: call(base, "GET", f"/api/session/{sid}/language"))
+                                             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/connection-refactor/substrate-ui/runs/packaged/sprint-722/measure.py", line 68, in call
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 487, in open
+    response = self._open(req, data)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 504, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 464, in _call_chain
+    result = func(*args)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 1350, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 1325, in do_open
+    r = h.getresponse()
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1450, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 336, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.4_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 305, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+                             " response")
+http.client.RemoteDisconnected: Remote end closed connection without response
+kill {"signal": "SIGKILL", "children_at_signal": [23907], "daemon_exit_s": 0.0, "child_gone_s": 0.18, "children_left": []}
+{
+  "session": {
+    "id": "s_502e3440e7004012b2e71ab2",
+    "turns": 4,
+    "chars": 4000000,
+    "written_s": 7.6
+  },
+  "latency_child": {
+    "idle_max_ms": 10.6,
+    "idle_p99_ms": 10.6,
+    "during_n": 638,
+    "during_max_ms": 0.9,
+    "during_p99_ms": 0.8,
+    "language": {
+      "status": 200,
+      "seconds": 9.37560712499544,
+      "bytes": 262802,
+      "sha": "c85384bdb8f03fd7c690dd4e75b618eb01bd23c2e2008cce52777fcc3af4153f"
+    },
+    "allowed_ms": 60.6,
+    "within": true
+  },
+  "latency_in_process": {
+    "idle_max_ms": 10.2,
+    "idle_p99_ms": 10.2,
+    "during_n": 215,
+    "during_max_ms": 70.2,
+    "during_p99_ms": 66.5,
+    "language": {
+      "status": 200,
+      "seconds": 9.449818167020567,
+      "bytes": 262802,
+      "sha": "c85384bdb8f03fd7c690dd4e75b618eb01bd23c2e2008cce52777fcc3af4153f"
+    },
+    "allowed_ms": 60.2,
+    "within": false
+  },
+  "bytes_equal": true,
+  "quit_sigterm": {
+    "signal": "SIGTERM",
+    "children_at_signal": [
+      23887
+    ],
+    "daemon_exit_s": 0.56,
+    "child_gone_s": 0.56,
+    "children_left": []
+  },
+  "quit_sigkill": {
+    "signal": "SIGKILL",
+    "children_at_signal": [
+      23907
+    ],
+    "daemon_exit_s": 0.0,
+    "child_gone_s": 0.18,
+    "children_left": []
+  },
+  "daemons_left": []
+}
+exit=0

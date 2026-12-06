@@ -294,6 +294,14 @@ export interface Snapshot {
   writeCount: number;
   /** Sprint 530: each tool call's result row, keyed by callKey (or callId). */
   resultByCallId: Record<string, TranscriptRow>;
+  /** Sprint 723: `rawEnvelopes`, `transcript`, `progressByCallId` and `resultByCallId` grow in place while the
+   *  controller folds a batch: the same array or map for as long as the session is bound, never copied per
+   *  frame. These four numbers change whenever the collection they name changes (an append, a replaced row, a
+   *  new session), so a reader that memoizes on a collection compares its version, not its reference. */
+  envelopesVersion: number;
+  transcriptVersion: number;
+  progressVersion: number;
+  resultsVersion: number;
   /** Sprint 530: the last UserMessage envelope on the record, for the activity strip. */
   lastUserMessage: RecordEnvelope | null;
   /** Sprint 530: the last Returned / Park / SessionEnded envelope, for the activity strip. */
