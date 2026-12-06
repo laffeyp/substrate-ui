@@ -132,7 +132,11 @@ const NOT_THE_SERVERS = new Set(["network", "json_parse"]);
 const REFUSAL_AREA: Partial<Record<string, string>> = { [Signal.SESSION_OPEN_REFUSED]: "session", [Signal.TURN_REFUSED]: "turn" };
 const bump = (m: Map<string, number>, k: string) => { const n = (m.get(k) ?? 0) + 1; m.set(k, n); return n; };
 
-const isWindow = (r: CheckedRecord, w: Wait) => r.process === "window" && r.window_id === w.window_id;
+const SIGNALS: ReadonlySet<string> = new Set(Object.values(Signal));
+/** The record's name as a vocabulary tag, or null for a name the vocabulary does not hold (a window of another version, a server
+ *  line that is no record): such a record equals no tag, as it did when the names were compared as strings. */
+const tagOf = (r: CheckedRecord): Signal | null => (SIGNALS.has(r.name) ? (r.name as Signal) : null);
+const isWindow = (r: CheckedRecord, waiting: Wait) => r.process === "window" && r.window_id === waiting.window_id;
 const paneOf = (r: CheckedRecord) => r.pane_id ?? (typeof r.payload?.pane_id === "number" ? r.payload.pane_id : null);
 
 export function createChecker(now: () => number = () => performance.now()): { see: (r: CheckedRecord) => Broken[]; tick: () => Broken[] } {
@@ -154,10 +158,10 @@ export function createChecker(now: () => number = () => performance.now()): { se
   function expire(out: Broken[]): void {
     const t = now();
     const kept: Wait[] = [];
-    for (const w of waits) {
-      const within = TEMPORAL_WITHIN_MS[w.rule];
-      if (t - w.at <= within) { kept.push(w); continue; }
-      out.push({ rule: w.rule, window_id: w.window_id, context: { state: { from: w.from, pane_id: w.pane_id, within_ms: within, waited_ms: Math.round(t - w.at) }, recent: recent.slice() } });
+    for (const waiting of waits) {
+      const within = TEMPORAL_WITHIN_MS[waiting.rule];
+      if (t - waiting.at <= within) { kept.push(waiting); continue; }
+      out.push({ rule: waiting.rule, window_id: waiting.window_id, context: { state: { from: waiting.from, pane_id: waiting.pane_id, within_ms: within, waited_ms: Math.round(t - waiting.at) }, recent: recent.slice() } });
     }
     waits = kept;
   }
@@ -191,6 +195,9 @@ export function createChecker(now: () => number = () => performance.now()): { se
     waits.push({ rule, from: r, at: now(), window_id: r.process === "window" ? r.window_id : null, pane_id: paneOf(r), answers });
   }
 
+  // Complexity (103 for `see`, 17 for `gone` inside it) is held in eslint-suppressions.json by sprint 711, which changes no
+  // behaviour. The rules read one shared per-record state in a fixed order, and a server record's pass ends early (`return out`)
+  // before the window rules run; splitting them by rule is a restructuring of the checker, not a lint fix, and is its own card.
   function see(r: CheckedRecord): Broken[] {
     recent.push(r);
     if (recent.length > RECENT) recent.shift();
@@ -198,34 +205,35 @@ export function createChecker(now: () => number = () => performance.now()): { se
     expire(out);
     checkT4(out);
     const p = r.payload ?? {};
+    const tag = tagOf(r);
     const broke = (rule: string, state: Record<string, unknown>) => out.push({ rule, window_id: r.window_id, context: { state, recent: recent.slice() } });
 
     // Answers, and the waits that end because their pane or window is gone.
-    const gone = (w: Wait) =>
-      (r.name === Signal.PANE_CLOSED && isWindow(r, w) && w.pane_id !== null && paneOf(r) === w.pane_id)
-      || (r.name === Signal.WINDOW_BOOTED && isWindow(r, w))
-      || (r.name === Signal.WINDOW_CLOSED && r.process === "main" && w.window_id !== null && r.window_id === w.window_id)
-      || (r.name === Signal.APP_QUIT_REQUESTED && r.process === "main" && w.rule !== "T3")
+    const gone = (waiting: Wait) =>
+      (tag === Signal.PANE_CLOSED && isWindow(r, waiting) && waiting.pane_id !== null && paneOf(r) === waiting.pane_id)
+      || (tag === Signal.WINDOW_BOOTED && isWindow(r, waiting))
+      || (tag === Signal.WINDOW_CLOSED && r.process === "main" && waiting.window_id !== null && r.window_id === waiting.window_id)
+      || (tag === Signal.APP_QUIT_REQUESTED && r.process === "main" && waiting.rule !== "T3")
       // A server that exits binds and starts nothing; SERVER_EXITED is its incident (v0.24, P-0.24-T1-T2-END-AT-EXIT).
-      || (r.name === Signal.SERVER_EXITED && r.process === "main" && (w.rule === "T1" || w.rule === "T2"));
-    waits = waits.filter((w) => !w.answers(r) && !gone(w));
+      || (tag === Signal.SERVER_EXITED && r.process === "main" && (waiting.rule === "T1" || waiting.rule === "T2"));
+    waits = waits.filter((waiting) => !waiting.answers(r) && !gone(waiting));
 
     // New waits.
-    switch (r.process === "main" ? r.name : "") {
-      case Signal.SERVER_SPAWNED: wait("T1", r, (x) => x.process === "main" && x.name === Signal.SERVER_BOUND); break;
-      case Signal.APP_QUIT_REQUESTED: quitting = true; wait("T3", r, (x) => x.process === "main" && x.name === Signal.APP_QUIT_COMPLETED); break;
+    switch (r.process === "main" ? tag : null) {
+      case Signal.SERVER_SPAWNED: wait("T1", r, (x) => x.process === "main" && tagOf(x) === Signal.SERVER_BOUND); break;
+      case Signal.APP_QUIT_REQUESTED: quitting = true; wait("T3", r, (x) => x.process === "main" && tagOf(x) === Signal.APP_QUIT_COMPLETED); break;
       case Signal.SERVER_BOUND:
-        if (!serverPorts.has(p.port)) wait("T2", r, (x) => x.process === "server" && x.name === Signal.SERVER_STARTED && x.payload?.port === p.port);
+        if (!serverPorts.has(p.port)) wait("T2", r, (x) => x.process === "server" && tagOf(x) === Signal.SERVER_STARTED && x.payload?.port === p.port);
         break;
     }
     if (r.process === "window" && paneOf(r) !== null) {
       const on = (x: CheckedRecord) => x.process === "window" && x.window_id === r.window_id && paneOf(x) === paneOf(r);
-      switch (r.name) {
+      switch (tag) {
         // T4 is no longer a per-envelope wait; it is counted per pane below (checkT4).
         case Signal.SESSION_OPEN_REQUESTED:
-          wait("T5", r, (x) => on(x) && (x.name === Signal.SESSION_OPEN_ACKED || x.name === Signal.SESSION_OPEN_REFUSED)); break;
+          wait("T5", r, (x) => on(x) && (tagOf(x) === Signal.SESSION_OPEN_ACKED || tagOf(x) === Signal.SESSION_OPEN_REFUSED)); break;
         case Signal.TURN_SUBMITTED:
-          wait("T6", r, (x) => on(x) && (x.name === Signal.TURN_ACK || x.name === Signal.TURN_REFUSED || x.name === Signal.TURN_REFUSED_VIEW_ONLY)); break;
+          wait("T6", r, (x) => on(x) && (tagOf(x) === Signal.TURN_ACK || tagOf(x) === Signal.TURN_REFUSED || tagOf(x) === Signal.TURN_REFUSED_VIEW_ONLY)); break;
       }
     }
 
@@ -234,25 +242,25 @@ export function createChecker(now: () => number = () => performance.now()): { se
       started.add(stream);
       const first = r.process === "main" ? Signal.APP_BOOTED : r.process === "server" ? Signal.SERVER_STARTED : Signal.WINDOW_BOOTED;
       // A server that dies before it binds writes the SERVER_UNCAUGHT it dies of first (v0.24, P-0.24-S1-SERVER-CRASH).
-      const crashed = r.process === "server" && r.name === Signal.SERVER_UNCAUGHT;
-      if (r.name !== first && !crashed) broke("S1", { process: r.process, window_id: r.window_id, first: r.name, expected: first });
+      const crashed = r.process === "server" && tag === Signal.SERVER_UNCAUGHT;
+      if (tag !== first && !crashed) broke("S1", { process: r.process, window_id: r.window_id, first: r.name, expected: first });
     }
 
     // The server's records, counted; each window record checked against them.
     const sid = String(p.session_id);
     if (r.process === "server") {
-      if (r.name === Signal.SERVER_STARTED) serverPorts.add(p.port);
-      if (r.name === Signal.SESSION_CREATED) bump(created, sid);
-      if (r.name === Signal.TURN_ACCEPTED) bump(accepted, sid);
-      if (r.name === Signal.API_REFUSED) bump(serverRefused, String(p.area));
+      if (tag === Signal.SERVER_STARTED) serverPorts.add(p.port);
+      if (tag === Signal.SESSION_CREATED) bump(created, sid);
+      if (tag === Signal.TURN_ACCEPTED) bump(accepted, sid);
+      if (tag === Signal.API_REFUSED) bump(serverRefused, String(p.area));
       return out;
     }
     if (r.process === "window") {
-      if (r.name === Signal.SESSION_OPEN_ACKED) {
+      if (tag === Signal.SESSION_OPEN_ACKED) {
         const n = bump(acked, sid);
         if (n > 1 || created.get(sid) !== 1) broke("S7", { pane_id: paneOf(r), session_id: p.session_id, window_acks: n, server_created: created.get(sid) ?? 0 });
       }
-      if (r.name === Signal.TURN_ACK) {
+      if (tag === Signal.TURN_ACK) {
         const n = bump(turnAcks, sid);
         if (n > (accepted.get(sid) ?? 0)) broke("S8", { pane_id: paneOf(r), session_id: p.session_id, window_acks: n, server_accepted: accepted.get(sid) ?? 0 });
       }
@@ -265,17 +273,17 @@ export function createChecker(now: () => number = () => performance.now()): { se
 
     // A reload ends the window's editor runs (S11), drops their follow marks (S10), and ends their
     // T4 backlog (the reloaded page draws afresh).
-    if (r.process === "window" && r.name === Signal.WINDOW_BOOTED) {
+    if (r.process === "window" && tag === Signal.WINDOW_BOOTED) {
       for (const [k, st] of panes) if (k.startsWith(`${r.window_id}:`)) { st.editor = false; st.marks.clear(); clearT4(st); }
     }
     // A closed window draws nothing more: end its panes' T4 backlog (its per-envelope waits used to end here).
-    if (r.process === "main" && r.name === Signal.WINDOW_CLOSED) {
+    if (r.process === "main" && tag === Signal.WINDOW_CLOSED) {
       for (const [k, st] of panes) if (k.startsWith(`${r.window_id}:`)) clearT4(st);
     }
     const paneId = paneOf(r);
     if (r.process !== "window" || paneId === null) return out;
     const key = `${r.window_id}:${paneId}`;
-    if (r.name === Signal.PANE_CLOSED) {
+    if (tag === Signal.PANE_CLOSED) {
       if (panes.get(key)?.awaitingBind) broke("S4", { pane_id: paneId, committed: true, bound: false, by: r.name });
       panes.delete(key);
       return out;
@@ -291,7 +299,7 @@ export function createChecker(now: () => number = () => performance.now()): { se
     // break's `from`. A draw or skip raises the drawn/skipped seq (so a later row catching up closes
     // the behind-spell, and windowed-out middle rows never leave it behind) and moves the clock
     // forward, clearing the one-break latch. checkT4 does the breaking.
-    if (r.name === Signal.STREAM_BATCH_FOLDED) {
+    if (tag === Signal.STREAM_BATCH_FOLDED) {
       // v0.76: a frame's fold raises the pane's appended high-water to the batch's last_seq.
       const seq = Number(p.last_seq);
       if (Number.isFinite(seq)) {
@@ -299,13 +307,13 @@ export function createChecker(now: () => number = () => performance.now()): { se
         if (seq > st.t4MaxAppended) st.t4MaxAppended = seq;
         if (!wasBehind && st.t4MaxAppended > st.t4MaxAnswered) { st.t4From = r; st.t4LastProgress = now(); st.t4Broke = false; }
       }
-    } else if (r.name === Signal.TRANSCRIPT_ROW_DRAWN) {
+    } else if (tag === Signal.TRANSCRIPT_ROW_DRAWN) {
       // A drawn row raises the answered high-water to its own seq (per row, unchanged).
       const seq = Number(p.seq);
       if (Number.isFinite(seq) && seq > st.t4MaxAnswered) st.t4MaxAnswered = seq;
       st.t4LastProgress = now();
       st.t4Broke = false;
-    } else if (r.name === Signal.TRANSCRIPT_ROWS_SKIPPED) {
+    } else if (tag === Signal.TRANSCRIPT_ROWS_SKIPPED) {
       // v0.76: a frame's skip batch raises the answered high-water to the batch's last_seq, so an
       // appended seq that is skipped (a folded result, a hidden kind) still catches up to its append.
       const seq = Number(p.last_seq);
@@ -314,29 +322,29 @@ export function createChecker(now: () => number = () => performance.now()): { se
       st.t4Broke = false;
     }
 
-    if (r.name === Signal.EDITOR_OPENED) {
+    if (tag === Signal.EDITOR_OPENED) {
       if (st.editor) broke("S11", { pane_id: paneId, editor_open: true, by: r.name });
       st.editor = true;
-    } else if (r.name === Signal.EDITOR_CLOSED) {
+    } else if (tag === Signal.EDITOR_CLOSED) {
       if (!st.editor) broke("S11", { pane_id: paneId, editor_open: false, by: r.name });
       st.editor = false;
       st.marks.clear();
     // v0.70 (P-0.70-S11-SEND): a save before send comes from any pane, its editor open or not.
-    } else if (r.name.startsWith("EDITOR_") && r.name !== Signal.EDITOR_KEY_REFUSED && r.name !== Signal.EDITOR_SAVED_FOR_SEND && !st.editor) {
+    } else if (r.name.startsWith("EDITOR_") && tag !== Signal.EDITOR_KEY_REFUSED && tag !== Signal.EDITOR_SAVED_FOR_SEND && !st.editor) {
       broke("S11", { pane_id: paneId, editor_open: false, by: r.name });
     }
     // S10: a mark is resolved once, by the call's seq.
-    if (r.name === Signal.EDITOR_FOLLOW_MARKED) {
+    if (tag === Signal.EDITOR_FOLLOW_MARKED) {
       const seq = Number(p.seq);
       if (st.marks.has(seq)) broke("S10", { pane_id: paneId, seq, marked: true, by: r.name });
       st.marks.add(seq);
-    } else if (r.name === Signal.EDITOR_FOLLOW_CONFIRMED || r.name === Signal.EDITOR_FOLLOW_WITHDRAWN) {
+    } else if (tag === Signal.EDITOR_FOLLOW_CONFIRMED || tag === Signal.EDITOR_FOLLOW_WITHDRAWN) {
       const seq = Number(p.seq);
       if (!st.marks.has(seq)) broke("S10", { pane_id: paneId, seq, marked: false, by: r.name });
       st.marks.delete(seq);
     }
 
-    switch (r.name) {
+    switch (tag) {
       case Signal.PANE_OPENED:
         st.armed = false; st.lastLine = null; break;
       case Signal.PICKER_FOLDER_ARMED:
@@ -359,7 +367,7 @@ export function createChecker(now: () => number = () => performance.now()): { se
         st.openRequested = false; break;
       case Signal.SESSION_OPEN_ACKED:
       case Signal.SESSION_ATTACH_STARTED:
-        if (r.name === Signal.SESSION_OPEN_ACKED) {
+        if (tag === Signal.SESSION_OPEN_ACKED) {
           if (!st.openRequested) broke("S6", { pane_id: paneId, open_requested: false });
           st.openRequested = false;
         }

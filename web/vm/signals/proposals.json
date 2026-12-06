@@ -1682,6 +1682,26 @@
       "rationale": "0.78 left window_closed reserved because no page can write that its requests were cancelled when its window closes. The host holds the requests and is stopped by main, so the host reports what it cancelled and main writes the tag. A reload closes the old page's ports as a closed window's do and the window lives, so main writes only for a window that closes.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-05, sprint 697; grounds: project — card 697, 0.78-rationale.md, the 2026-12-05 no-limit direction (every request that ends leaves a tag); SDD — hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice — Electron MessagePortMain 'close' event (electron.d.ts)"
+    },
+    {
+      "id": "P-0.80-HOST-LINK",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PORT_OPENED.host and PORT_CLOSED.host gain the value host_link: the link between a window's window host and the service host, carrying window_id",
+      "source": "sprint 712; sequence r8 stage 5 (a port between each window host and the service host that main creates per window)",
+      "rationale": "Main now makes a third kind of channel: one per window, with one end posted to the window's host and the other to the service host, and no page end. host named the host end of a link that has a page end (window_host, service_host); neither value names a channel between two hosts, and reusing service_host would make a page's service port and a window host's file link the same record. host_link says which channel opened or closed; window_id names the window.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 712; grounds: project — card 712, electron/main.ts openHostLink, the 0.77 rationale's port tags; SDD — hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice — Electron MessageChannelMain (electron.d.ts, as mapped in WORKING_AGREEMENT.md)"
+    },
+    {
+      "id": "P-0.80-FILES-WATCH-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILES_WATCH_OPENED and FILES_WATCH_CLOSED: emit_site gains electron/service_host/files.ts through electron/main.ts; the AppMain operator lists both tags; no field, enum value or rule changes",
+      "source": "sprint 712; sequence r8 stage 5 (the watch moves to the service host's file service)",
+      "rationale": "The watch is answered by the service host for a window host's stream, which cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, files, truncated; session_id, change_events). The daemon's route still emits them for a client that reaches it, until stage 9 removes the route.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 712; grounds: project — card 712 'an emit_site change is a typed proposal and a vocabulary patch bump', design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
     }
   ]
 }

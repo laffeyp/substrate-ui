@@ -13,7 +13,8 @@
 //   1. Kill 1, SIGTERM to window 1's host. While window 2's editor is exercised (a read, a save, a 100,000-line file, a watch
 //      change, a search), then window 1's editor again once its panes are back.
 //   2. Kill 2, SIGKILL to window 1's host (the restarted one), the same way.
-//   3. Kill 3, SIGKILL to the service host. Every window must be given a service port from the new host.
+//   3. Kill 3, SIGKILL to the service host. Every window must be given a service port from the new host, and (sprint 712) a new host link
+//      between its window host and the new service host, which the editors prove by the tree showing a file written after the kill.
 //
 // What it asserts, each against its bound:
 //   - Window 2, around each window-host kill: neither pane has a gap between envelopes, in the 4 s after the kill, larger than
@@ -309,6 +310,9 @@ async function kill(launch: Launch, wins: [Win, Win], kind: KillKind, steps: Ste
   console.log(`window_host_isolation: ${describe(done)}`);
   if (isWindowKill(done)) await window1Back(one, done, steps);
   else await servicePortsBack(wins, done, steps);
+  // Sprint 712: the editors' watches run in the service host now, over each window host's own link to it. A service host that came back with no link
+  // would leave every tree without refresh, so each window's editor is used again: a file written on disk must show in its tree.
+  if (!isWindowKill(done)) await Promise.all(wins.map((win) => editorLoad(win, `${kind} back`)));
   await load;
   if (isWindowKill(done)) await editorLoad(one, `${kind} back`);
   await sleep(Math.max(0, done.at + AROUND_AFTER + 300 - Date.now()));
@@ -371,11 +375,15 @@ function windowKillFindings(main: Rec[], one: number, kill: Kill): string[] {
   const service = [...named(main, Signal.SERVICE_HOST_STOPPED, from, to), ...named(main, Signal.SERVICE_HOST_STARTED, from, to)];
   if (service.length > 0) problems.push(`the service host was touched: ${service.map((rec) => rec.name).join(", ")}`);
   // A window host's ports are its panes' (pane_id) and, since sprint 689, its window's own link (window_id, no pane_id).
+  // Sprint 712: the window host's link to the service host (host_link, window_id) is a third kind; it ends with the host and is made again.
   const closed = named(main, Signal.PORT_CLOSED, from, to), opened = named(main, Signal.PORT_OPENED, from, to);
+  const closedLinks = closed.filter((rec) => rec.payload.host === PortClosedHost.HOST_LINK), openedLinks = opened.filter((rec) => rec.payload.host === PortOpenedHost.HOST_LINK);
+  const closedPorts = closed.filter((rec) => rec.payload.host !== PortClosedHost.HOST_LINK), openedPorts = opened.filter((rec) => rec.payload.host !== PortOpenedHost.HOST_LINK);
   const ofPane = (rec: Rec<Signal.PORT_CLOSED> | Rec<Signal.PORT_OPENED>) => rec.payload.pane_id !== undefined;
-  problems.push(...portFindings(closed.filter(ofPane), opened.filter(ofPane), PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "pane_id", PANES));
-  problems.push(...portFindings(closed.filter((rec) => !ofPane(rec)), opened.filter((rec) => !ofPane(rec)), PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "window_id", [one]));
-  if (closed.length > 0 && opened.length > 0 && Math.max(...closed.map((rec) => rec.proc_seq)) > Math.min(...opened.map((rec) => rec.proc_seq))) problems.push("a PORT_OPENED came before the last PORT_CLOSED (panes and window link together)");
+  problems.push(...portFindings(closedPorts.filter(ofPane), openedPorts.filter(ofPane), PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "pane_id", PANES));
+  problems.push(...portFindings(closedPorts.filter((rec) => !ofPane(rec)), openedPorts.filter((rec) => !ofPane(rec)), PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "window_id", [one]));
+  problems.push(...portFindings(closedLinks, openedLinks, PortClosedHost.HOST_LINK, PortOpenedHost.HOST_LINK, [one], "window_id", [one]));
+  if (closedPorts.length > 0 && openedPorts.length > 0 && Math.max(...closedPorts.map((rec) => rec.proc_seq)) > Math.min(...openedPorts.map((rec) => rec.proc_seq))) problems.push("a PORT_OPENED came before the last PORT_CLOSED (panes and window link together)");
   return problems;
 }
 
@@ -401,7 +409,10 @@ function serviceKillFindings(main: Rec[], windows: number[], kill: Kill): string
   if (started.length !== 1 || started[0].payload.reason !== ServiceHostStartedReason.RESTARTED || started[0].payload.pid === kill.pid) problems.push(`SERVICE_HOST_STARTED was ${JSON.stringify(started.map((rec) => rec.payload))}, expected restarted, a new pid, once`);
   const windowHosts = [...named(main, Signal.WINDOW_HOST_STOPPED, from, to), ...named(main, Signal.WINDOW_HOST_STARTED, from, to)];
   if (windowHosts.length > 0) problems.push(`a window host was touched: ${windowHosts.map((rec) => `${rec.name} window ${String(rec.payload.window_id)}`).join(", ")}`);
-  problems.push(...portFindings(named(main, Signal.PORT_CLOSED, from, to), named(main, Signal.PORT_OPENED, from, to), PortClosedHost.SERVICE_HOST, PortOpenedHost.SERVICE_HOST, windows, "window_id", windows));
+  const closed = named(main, Signal.PORT_CLOSED, from, to), opened = named(main, Signal.PORT_OPENED, from, to);
+  problems.push(...portFindings(closed.filter((rec) => rec.payload.host !== PortClosedHost.HOST_LINK), opened.filter((rec) => rec.payload.host !== PortOpenedHost.HOST_LINK), PortClosedHost.SERVICE_HOST, PortOpenedHost.SERVICE_HOST, windows, "window_id", windows));
+  // Sprint 712: each window's host link, between its window host and the service host, closes with the service host and opens again to the new one.
+  problems.push(...portFindings(closed.filter((rec) => rec.payload.host === PortClosedHost.HOST_LINK), opened.filter((rec) => rec.payload.host === PortOpenedHost.HOST_LINK), PortClosedHost.HOST_LINK, PortOpenedHost.HOST_LINK, windows, "window_id", windows));
   return problems;
 }
 

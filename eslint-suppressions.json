@@ -1,4 +1,19 @@
 {
+  "electron/invariants.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "electron/main.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "electron/window_host/main.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
   "harness/measure_window.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1

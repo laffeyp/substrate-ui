@@ -41,7 +41,7 @@ repos:
         pass_filenames: false
       - id: eslint
         name: eslint
-        description: eslint (web/ and harness/)
+        description: eslint (web/, harness/ and electron/)
         entry: npm run --silent lint
         language: unsupported
         pass_filenames: false

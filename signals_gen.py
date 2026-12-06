@@ -5,7 +5,7 @@ Regenerate: python3 scripts/gen_signals.py. tests/test_signals_generated.py fail
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.79"
+VOCAB_VERSION = "0.80"
 
 
 class Signal(StrEnum):
@@ -895,6 +895,7 @@ class ServiceHostStoppedReason(StrEnum):
 class PortOpenedHost(StrEnum):
     WINDOW_HOST = "window_host"
     SERVICE_HOST = "service_host"
+    HOST_LINK = "host_link"
 
 
 class PortOpenedReason(StrEnum):
@@ -906,6 +907,7 @@ class PortOpenedReason(StrEnum):
 class PortClosedHost(StrEnum):
     WINDOW_HOST = "window_host"
     SERVICE_HOST = "service_host"
+    HOST_LINK = "host_link"
 
 
 class PortClosedReason(StrEnum):

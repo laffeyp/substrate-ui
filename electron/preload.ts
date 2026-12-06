@@ -20,8 +20,8 @@ import { contextBridge, ipcRenderer } from "electron";
 // The wrapper delivers only the parsed command + payload; the raw
 // IpcRendererEvent stays inside the preload per the Electron 44
 // security guide's approved contextBridge pattern.
-const menuListeners = new Set<any>();
-const deepLinkListeners = new Set<any>();
+const menuListeners = new Set<(command: string, payload: unknown) => void>();
+const deepLinkListeners = new Set<(url: string) => void>();
 
 ipcRenderer.on("menu:open-record", (_e, p) => dispatchMenu("open-record", p));
 ipcRenderer.on("menu:open", (_e, p) => dispatchMenu("open", p));
@@ -38,7 +38,7 @@ ipcRenderer.on("menu:quick-open", (_e, p) => dispatchMenu("quick-open", p));
 ipcRenderer.on("menu:editor-swap", (_e, p) => dispatchMenu("editor-swap", p));
 ipcRenderer.on("menu:editor-focus", (_e, p) => dispatchMenu("editor-focus", p));
 ipcRenderer.on("menu:settings", (_e, p) => dispatchMenu("settings", p));
-ipcRenderer.on("deep-link", (_e, url) => dispatchDeepLink(url));
+ipcRenderer.on("deep-link", (_e, url: string) => dispatchDeepLink(url));
 
 function dispatchMenu(command: string, payload: unknown) {
   for (const cb of menuListeners) {

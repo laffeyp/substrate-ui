@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && tsc -p harness && rm -rf dist-main && tsc -p electron && uv run --project ../substrate mypy server.py && npm run lint && vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint web/ harness/",
+    "lint": "eslint web/ harness/ electron/",
     "smoke:vm": "npx tsx harness/vm_smoke.ts",
     "pixel:capture": "npx tsx harness/pixel/capture.ts",
     "pixel:diff": "npx tsx harness/pixel/diff.ts",
@@ -58,6 +58,7 @@
     "gate:daemon-events": "npx tsx harness/shakeout/daemon_events_probe.ts",
     "gate:late-answer": "npx tsx harness/shakeout/late_answer.ts",
     "test:request-deadlines": "npx tsx harness/request_deadlines.ts",
+    "test:file-parity": "npx tsx harness/file_service_parity.ts",
     "test:pool-lanes": "npx tsx harness/pool_lanes.ts",
     "pool:table": "npx tsx harness/pool_table.ts"
   },

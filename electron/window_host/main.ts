@@ -84,10 +84,22 @@
 // of the protocol runs in a plain Node test (harness/fetch_json_parity.ts) over a real port. The ports and the parent
 // port are the structural shapes the host uses (`HostPort`, `ParentPortLike`): Electron's `MessagePortMain` and
 // `ParentPort` satisfy them, and a test's `MessageChannel` end behind a small adapter does too.
+//
+// Sprint 712 (stage 5): the window host's link to the service host. Main makes one MessageChannelMain for the window and posts one
+// end here as `{ type: "service_link" }` (`serviceLink`). A route listed in `MOVED_STREAMS` is answered by the service host's file
+// service over that link, not by the daemon: the host reads the session's workspace from the daemon's manifest (the daemon keeps the
+// session table), asks the service host to watch it (`{ op: "watch", id, session, root }`), and reads back `open`, the stream's
+// bytes (parsed as the daemon's stream is, so the page's handlers are called the same way) and `end`. A refusal by the service host
+// and any manifest that names no absolute folder send the request to the daemon unchanged. With no link yet the request waits for
+// one under its open deadline; a link that closes ends the stream as a socket that was cut ends, and the page reconnects.
+//
+// Complexity (sprint 711): the link's message handler (23), `fetchMessage` (20) and the parent port's handler (11) are held in
+// eslint-suppressions.json; sprint 711 changes no behaviour. Each is one flat dispatch or one list of field checks, and splitting
+// them is its own card, run against the parity tests (fetch, daemon fetch, daemon events).
 
 import type { IncomingHttpHeaders } from "node:http";
 import { RequestTimedOutRouteFamily } from "../signals.gen";
-import { Cancelled, DaemonRequests, recordEventsPath, sessionEventsPath, type StreamEnd, type StreamHandle } from "./requests";
+import { Cancelled, DaemonRequests, SseParser, recordEventsPath, sessionEventsPath, type StreamEnd, type StreamHandle, type StreamSpec } from "./requests";
 
 /** What the host uses of a pane's port: Electron's `MessagePortMain` has all of it. */
 export interface HostPort {
@@ -120,8 +132,172 @@ export const NO_DEADLINE_MS = 2 ** 31 - 1;
  *  controller answers by trying again after a second (`SessionController.handleStreamError`). */
 const STREAM_OPEN_DEADLINE_MS = 30_000;
 
+// ── routes moved to the service host (sprint 712, connection refactor stage 5) ─────────────────────────────────────────
+
+/** A route the service host answers in place of the daemon. This table is the one place that says which; every other request goes to the
+ *  daemon as before (Strangler Fig: a route moves when its row is added, and the daemon's own route is removed in stage 9). */
+export interface MovedRoute {
+  /** The route's name, for the trace and a failing test. */
+  name: string;
+  /** The path, with the session id as its one capture group. */
+  path: RegExp;
+}
+/** Streams moved to the service host. Later cards of stage 5 add the short routes (files, diff, search, replace) as a second table, by route family. */
+export const MOVED_STREAMS: readonly MovedRoute[] = [
+  { name: "files watch", path: /^\/api\/session\/([^/]+)\/files\/watch$/ },
+];
+
+/** The session a moved stream names, or null for a path that is not one. */
+export function movedStreamSession(path: string): string | null {
+  let pathname: string;
+  try { pathname = new URL(path, "http://daemon.invalid").pathname; } catch { return null; }
+  for (const route of MOVED_STREAMS) {
+    const match = route.path.exec(pathname);
+    if (match) { try { return decodeURIComponent(match[1]); } catch { return null; } }
+  }
+  return null;
+}
+
+/** What the service host posts on a window host's link, for the request the id names. */
+interface ServiceMessage { id?: unknown; ev?: unknown; bytes?: unknown; reason?: unknown }
+
+/** This window host's end of its link to the service host: the port main makes for the window and its host (sprint 712). A new port
+ *  replaces the old one (the service host restarted); a port that closes ends every request that was waiting on it. */
+export class ServiceLink {
+  private port: HostPort | null = null;
+  private readonly listeners = new Map<string, (message: ServiceMessage) => void>();
+  private readonly linkedWaiters = new Set<() => void>();
+  private next = 0;
+
+  get linked(): boolean { return this.port !== null; }
+
+  attach(port: HostPort): void {
+    const old = this.port;
+    this.port = port;
+    if (old && old !== port) { try { old.close(); } catch { /* already closed */ } this.endAll(); }
+    port.on("message", (ev) => {
+      const m = ev.data as ServiceMessage | null;
+      if (m && typeof m.id === "string") this.listeners.get(m.id)?.(m);
+    });
+    port.on("close", () => { if (this.port === port) { this.port = null; this.endAll(); } });
+    port.start();
+    for (const waiter of [...this.linkedWaiters]) waiter();
+  }
+
+  /** A fresh id for a request on this link. */
+  newId(): string { this.next += 1; return `m${this.next}`; }
+
+  /** Calls `listener` with each message the service host posts for `id`, until `forget`. */
+  listen(id: string, listener: (message: ServiceMessage) => void): void { this.listeners.set(id, listener); }
+  forget(id: string): void { this.listeners.delete(id); }
+
+  post(message: unknown): void { try { this.port?.postMessage(message); } catch { /* the port closed */ } }
+
+  /** Runs `then` once a port is attached: at once if one is. Returns what undoes the wait. */
+  whenLinked(then: () => void): () => void {
+    if (this.port) { then(); return () => undefined; }
+    const waiter = (): void => { this.linkedWaiters.delete(waiter); then(); };
+    this.linkedWaiters.add(waiter);
+    return () => { this.linkedWaiters.delete(waiter); };
+  }
+
+  /** Every request waiting on a link that is gone hears it end. */
+  private endAll(): void {
+    for (const [id, listener] of [...this.listeners]) { this.listeners.delete(id); listener({ id, ev: "link_closed" }); }
+  }
+}
+
+/** Reads `workspace` from the daemon's answer to GET /api/session/<id>: the absolute folder the service host can watch, or null for any
+ *  answer the daemon should give the watch itself (an unknown session, a session with no workspace, a `~` path, a daemon that did not answer). */
+function workspaceFromManifest(result: Awaited<ReturnType<DaemonLike["request"]>>): string | null {
+  if (result.kind !== "response" || result.status !== 200) return null;
+  try {
+    const workspace = (JSON.parse(result.body.toString("utf8")) as { workspace?: unknown }).workspace;
+    return typeof workspace === "string" && workspace.startsWith("/") ? workspace : null;
+  } catch { return null; }
+}
+
+/** One moved event stream, opened for the pane or window that asked. The workspace comes from the session's manifest, which the daemon
+ *  keeps; the watch itself is the service host's. Whatever the service host cannot answer goes to the daemon unchanged, so a refusal keeps the
+ *  daemon's own text and trace. What the page's `EventSource` is told is what it was told when the daemon's stream was the source. */
+function openMovedStream(daemon: DaemonLike, service: ServiceLink, spec: StreamSpec, session: string): StreamHandle {
+  const { handlers } = spec;
+  let over = false;
+  let delegated: StreamHandle | null = null;
+  let id: string | null = null;
+  let stopWaiting: () => void = () => undefined;
+  const lookup = new AbortController();
+  const finish = (end: StreamEnd): void => {
+    if (over) return;
+    over = true;
+    clearTimeout(timer);
+    stopWaiting();
+    lookup.abort();
+    if (id !== null) { service.forget(id); id = null; }
+    handlers.onEnd(end);
+  };
+  const timer = setTimeout(() => finish({ kind: "timeout", deadlineMs: spec.openDeadlineMs }), spec.openDeadlineMs);
+  const toDaemon = (): void => {
+    if (over) return;
+    clearTimeout(timer);
+    stopWaiting();
+    if (id !== null) { service.forget(id); id = null; }
+    delegated = daemon.openStream(spec);
+  };
+  const parser = new SseParser({ onRetry: (ms) => handlers.onRetry?.(ms), lastEventId: spec.events?.lastEventId ?? "" });
+  let reportedId = spec.events?.lastEventId ?? "";
+  /** The bytes of the watch's stream, parsed as the daemon's stream is: each event, then the last event ID if it moved. */
+  const feed = (bytes: ArrayBuffer): void => {
+    for (const event of parser.push(new Uint8Array(bytes))) { if (over) return; handlers.onEvent?.(event); }
+    if (!over && parser.lastEventId !== reportedId) { reportedId = parser.lastEventId; handlers.onId?.(reportedId); }
+  };
+  const onMessage = (m: ServiceMessage): void => {
+    if (over) return;
+    switch (m.ev) {
+      case "refused": toDaemon(); break;
+      case "open": clearTimeout(timer); handlers.onOpen(); break;
+      case "bytes": if (m.bytes instanceof ArrayBuffer) feed(m.bytes); break;
+      case "end": finish({ kind: "error", reason: typeof m.reason === "string" ? m.reason : "the service host ended the watch" }); break;
+      case "link_closed": finish({ kind: "error", reason: "the link to the service host closed" }); break;
+    }
+  };
+  void daemon.request({ path: `/api/session/${encodeURIComponent(session)}`, method: "GET", deadlineMs: spec.openDeadlineMs, signal: lookup.signal }).then((result) => {
+    if (over) return;
+    const root = workspaceFromManifest(result);
+    if (root === null) { toDaemon(); return; }
+    stopWaiting = service.whenLinked(() => {
+      if (over) return;
+      id = service.newId();
+      service.listen(id, onMessage);
+      service.post({ op: "watch", id, session, root });
+    });
+  });
+  return {
+    cancel: (why = "cancelled") => {
+      if (delegated) { delegated.cancel(why); return; }
+      if (id !== null && !over) service.post({ op: "cancel", id });
+      finish({ kind: "cancelled", why });
+    },
+  };
+}
+
+/** The daemon connection with the moved routes sent to the service host. */
+export function routedDaemon(daemon: DaemonLike, service: ServiceLink): DaemonLike {
+  return {
+    request: (spec) => daemon.request(spec),
+    openStream: (spec) => {
+      const session = spec.events ? movedStreamSession(spec.path) : null;
+      return session === null ? daemon.openStream(spec) : openMovedStream(daemon, service, spec, session);
+    },
+  };
+}
+
 /** This host's connection to the daemon: every stream and request of this window's panes. */
 const defaultDaemon = new DaemonRequests();
+/** This host's link to the service host: the port main posts as `{ type: "service_link" }`. */
+export const serviceLink = new ServiceLink();
+/** What the pane and window links send through: the daemon, less the routes the service host answers. */
+const routed: DaemonLike = routedDaemon(defaultDaemon, serviceLink);
 
 /** What the page is told when a stream ends, as `EventSource` would have ended it. A status other than 200 fails an
  *  `EventSource` for good (`readyState` CLOSED), which the client reports as `onClose`; a socket that ends without
@@ -194,7 +370,7 @@ interface HeldFetch { abort: AbortController; family: string; survives: boolean 
  *  rejects with `TypeError("Failed to fetch")` in Chromium, which the page's client reports as this detail. */
 const NETWORK_DETAIL = "Failed to fetch";
 
-export function attachPane(pane: number, port: HostPort, daemon: DaemonLike = defaultDaemon) {
+export function attachPane(pane: number, port: HostPort, daemon: DaemonLike = routed) {
   // A pane that is linked again (its window reloaded, or main restarted its link) replaces its old link.
   const old = paneLinks.get(pane);
   if (old && old !== port) { try { old.close(); } catch { /* already closed */ } }
@@ -205,7 +381,7 @@ export function attachPane(pane: number, port: HostPort, daemon: DaemonLike = de
 /** The window's own link (sprint 689): the port for requests that belong to the window and to no pane. A window has
  *  one; a link posted again (its page reloaded, or main restarted this host) replaces the old one. It is served by the
  *  same handler as a pane's link, `serveLink`, so a request or stream means the same on either. */
-export function attachWindow(port: HostPort, daemon: DaemonLike = defaultDaemon) {
+export function attachWindow(port: HostPort, daemon: DaemonLike = routed) {
   const old = windowLink;
   if (old && old !== port) { try { old.close(); } catch { /* already closed */ } }
   windowLink = port;
@@ -293,7 +469,7 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void, isW
     if (!m) return;
     if (m.op === "ping") post({ ev: "pong", id: m.id, t: m.t, pid: process.pid });
     else if (m.op === "fetch") {
-      const request = fetchMessage(m as Record<string, unknown>);
+      const request = fetchMessage(m);
       if (request && !fetches.has(request.id)) fetchOne(request);
     } else if (m.op === "stream" || m.op === "stream_path") {
       const by = m.op === "stream" ? m.session : m.root;
@@ -332,7 +508,7 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void, isW
         },
       });
     } else if (m.op === "events") {
-      const event = eventsMessage(m as Record<string, unknown>);
+      const event = eventsMessage(m);
       if (event && !streams.has(event.id)) openEvents(event);
     } else if (m.op === "cancel" && typeof m.id === "string") {
       const stream = streams.get(m.id);
@@ -418,15 +594,22 @@ function fetchMessage(m: Record<string, unknown>): FetchMessage | null {
   if (headers !== undefined && !wellFormedHeaders(headers)) return null;
   if (body !== undefined && typeof body !== "string") return null;
   if (timeoutMs !== undefined && !(typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0)) return null;
-  return { id, method, path, headers: (headers as Record<string, string> | undefined) ?? {}, body, timeoutMs, raw: raw === true, family, survives };
+  return { id, method, path, headers: headers ?? {}, body, timeoutMs, raw: raw === true, family, survives };
+}
+
+/** What main posts on the parent port: a pane's, the window's or the service host's link (each with its port), or the order to release. */
+function onParentMessage(ev: { data: unknown; ports: HostPort[] }): void {
+  const m = ev.data as { type?: string; pane?: number; window?: number } | null;
+  if (!m) return;
+  if (m.type === "release") { tellMain({ type: "held_at_stop", items: heldAtStop() }); return; }
+  const port = ev.ports[0] as HostPort | undefined;
+  if (port === undefined) return;
+  if (m.type === "pane" && typeof m.pane === "number") attachPane(m.pane, port);
+  else if (m.type === "window" && typeof m.window === "number") attachWindow(port);
+  else if (m.type === "service_link") serviceLink.attach(port);
 }
 
 if (parentPort) {
-  parentPort.on("message", (ev) => {
-    const m = ev.data as { type?: string; pane?: number; window?: number } | null;
-    if (m && m.type === "pane" && typeof m.pane === "number" && ev.ports.length > 0) attachPane(m.pane, ev.ports[0]);
-    else if (m && m.type === "window" && typeof m.window === "number" && ev.ports.length > 0) attachWindow(ev.ports[0]);
-    else if (m && m.type === "release") tellMain({ type: "held_at_stop", items: heldAtStop() });
-  });
+  parentPort.on("message", onParentMessage);
   parentPort.postMessage({ type: "ready", pid: process.pid });
 }

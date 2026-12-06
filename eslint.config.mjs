@@ -27,7 +27,12 @@ const webFiles = ["web/**/*.ts", "web/**/*.tsx"];
 // holds no React component (no .tsx, no import of react). Not the envelope-kind ban: no gate imports
 // EnvelopeKind, and the gates compare against the raw wire strings (128 literal uses in 58 files).
 const harnessFiles = ["harness/**/*.ts"];
-const checkedFiles = [...webFiles, ...harnessFiles];
+// Sprint 711: electron/ (main, preload, menu, the invariant checker, the window host and the service host) takes the same
+// rules as web/ and harness/: `id-length`, `complexity`, `recommended-type-checked` against electron/tsconfig.json, and
+// the envelope-kind ban (no file in electron/ names a raw kind today, so it reports nothing there; a new one fails).
+// Not the hooks rules: no component here.
+const electronFiles = ["electron/**/*.ts"];
+const checkedFiles = [...webFiles, ...harnessFiles, ...electronFiles];
 
 // Sprint 096: the banned literals are every generated envelope kind, read from the generated
 // file, so the list can no longer drift from the kernel (it used to be a third hand copy).
@@ -66,7 +71,7 @@ export default [
     },
   },
   {
-    // web/ only (sprints 096, 611, 612): the envelope-kind ban and the hooks rules.
+    // web/ only (sprint 611): the hooks rules.
     files: webFiles,
     plugins: { "react-hooks": reactHooks },
     rules: {
@@ -74,6 +79,12 @@ export default [
       // 7.x also turns on the React Compiler diagnostics (react.dev/reference/eslint-plugin-react-hooks).
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
+    },
+  },
+  {
+    // web/ and electron/ (sprints 096, 711): the envelope-kind ban.
+    files: [...webFiles, ...electronFiles],
+    rules: {
       "no-restricted-syntax": [
         "error",
         {

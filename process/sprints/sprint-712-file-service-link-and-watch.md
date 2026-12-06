@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 712
-status: pending
+status: closed
 phase: connection refactor stage 5
 pass_kind: the file service in the service host, and the shared watch
 plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-05-sprint-plan-r3.md (stage 5, written 2026-12-05 from sequence r8)

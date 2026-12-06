@@ -18,10 +18,10 @@
 // it (registerAccelerator is Linux/Windows only), and a registered one
 // would compete with the renderer's handler for the same press.
 
-import { Menu, type BrowserWindow } from "electron";
+import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
 
 // onSent(command, win): main writes MENU_COMMAND_SENT for each command a window is sent (v0.7).
-let onSent: (command: string, win: any) => void = () => {};
+let onSent: (command: string, win: BrowserWindow) => void = () => {};
 
 function send(win: BrowserWindow | null, command: string, payload?: unknown) {
   if (win && !win.isDestroyed()) {
@@ -30,30 +30,32 @@ function send(win: BrowserWindow | null, command: string, payload?: unknown) {
   }
 }
 
-function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void) {
+function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void): MenuItemConstructorOptions[] {
   const isMac = process.platform === "darwin";
   const appName = "substrate";
+  // Typed on its own: a spread of an untyped literal loses the contextual type that lets `role` read as one of Electron's roles.
+  const appMenu: MenuItemConstructorOptions = {
+    label: appName,
+    submenu: [
+      { role: "about" },
+      { type: "separator" },
+      {
+        id: "menu-settings",
+        label: "Settings…",
+        click: () => send(getWin(), "settings"),
+      },
+      { type: "separator" },
+      { role: "services" },
+      { type: "separator" },
+      { role: "hide" },
+      { role: "hideOthers" },
+      { role: "unhide" },
+      { type: "separator" },
+      { role: "quit" },
+    ],
+  };
   return [
-    ...(isMac ? [{
-      label: appName,
-      submenu: [
-        { role: "about" },
-        { type: "separator" },
-        {
-          id: "menu-settings",
-          label: "Settings…",
-          click: () => send(getWin(), "settings"),
-        },
-        { type: "separator" },
-        { role: "services" },
-        { type: "separator" },
-        { role: "hide" },
-        { role: "hideOthers" },
-        { role: "unhide" },
-        { type: "separator" },
-        { role: "quit" },
-      ],
-    }] : []),
+    ...(isMac ? [appMenu] : []),
     {
       label: "File",
       submenu: [
@@ -167,7 +169,7 @@ function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void
     {
       role: "window",
       submenu: [
-        { label: "Minimize", click: () => { const w = getWin(); if (w && !w.isDestroyed()) w.minimize(); } },
+        { label: "Minimize", click: () => { const win = getWin(); if (win && !win.isDestroyed()) win.minimize(); } },
         { role: "zoom" },
         { type: "separator" },
         { role: "front" },
@@ -181,7 +183,7 @@ function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void
 function installMenu(getWin: () => BrowserWindow | null, newWindow: () => void, sent?: (command: string, win: BrowserWindow) => void) {
   if (sent) onSent = sent;
   const template = buildTemplate(getWin, newWindow);
-  const menu = Menu.buildFromTemplate(template as any);
+  const menu = Menu.buildFromTemplate(template);
   Menu.setApplicationMenu(menu);
   return menu;
 }

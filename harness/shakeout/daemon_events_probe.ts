@@ -26,7 +26,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs, settled, waitForApp } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
-import { Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, splitPane, startAttach, type HangPlant } from "./lib/window_load";
+import { Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, splitPane, startAttach, watchDaemon, type DaemonWatch, type HangPlant } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const CLI = "codex";
@@ -36,6 +36,10 @@ const BOUND = 5_000;
 
 /** Stops the planted relay when there is one (a function of its own: `main` is at the complexity bound). */
 const stopPlant = (plant: HangPlant | null): void => { plant?.stop(); };
+/** The planted hang's relay when one is asked for, else a plain recording relay. */
+const planted = (launch: Parameters<typeof plantHang>[0]): HangPlant | DaemonWatch => plantHang(launch) ?? watchDaemon(launch, "daemon_events_probe");
+/** The relay's record of the daemon's side, when the plant is a relay. */
+const relayOf = (plant: HangPlant | DaemonWatch): DaemonWatch | null => ("seen" in plant ? plant : null);
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
@@ -121,6 +125,16 @@ const echoDelays = (win: Page) => win.evaluate<Array<number | null>>(`(function 
 
 const shownRows = (win: Page): Promise<string[]> => win.evaluate(`Array.from(document.querySelectorAll("[data-tree-row]")).map(function (e) { return e.getAttribute("data-tree-row"); })`);
 
+/** Sprint 712: the watch is the service host's. The editor's two watches (tree and search tab) ran, and the daemon, which still has the route
+ *  until stage 9, was asked for neither; it was asked for the session's manifest, which names the workspace the service host watches. */
+function checkWatchesNotAtDaemon(plant: HangPlant | DaemonWatch): void {
+  const relay = relayOf(plant);
+  const watchesAtDaemon = relay?.seen({ path: /^\/api\/session\/[^/]+\/files\/watch$/ }) ?? [];
+  const manifestsAtDaemon = relay?.seen({ method: "GET", path: /^\/api\/session\/[^/]+$/ }) ?? [];
+  check("the daemon was asked for no files/watch: the editor's tree and search watches ran in the service host", relay !== null && watchesAtDaemon.length === 0, `${watchesAtDaemon.length} watch request(s) at the daemon's socket`);
+  check("control: the relay sees the daemon's requests, the session manifests among them (the window host reads the workspace from one)", manifestsAtDaemon.length > 0, `${manifestsAtDaemon.length} manifest request(s)`);
+}
+
 interface Seen { method: string; url: string; type: string }
 
 async function main(): Promise<number> {
@@ -134,7 +148,8 @@ async function main(): Promise<number> {
   launch.options.env.PATH = `${standIn()}:${process.env.PATH ?? ""}`;
   launch.options.env.SHELL = "/usr/bin/true";
   launch.options.env.SUBSTRATE_CLI_ADAPTERS = CLI;
-  const plant = plantHang(launch);
+  // The relay in front of the daemon's socket (sprint 712): it records every request the hosts send the daemon, so the probe can say that none was a watch.
+  const plant = planted(launch);
   const net = new Network();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
@@ -212,6 +227,7 @@ async function main(): Promise<number> {
     await until(win, "the control request", () => seen.length > before && seen.some((entry) => entry.type === "EventSource"), (found) => found);
     check("control: an EventSource the gate makes from the page is recorded by the session, so the probe can see one", seen.some((entry) => entry.type === "EventSource" && new URL(entry.url).pathname === "/api/bundles"));
     console.log(`probe: ${seen.length} requests seen: ${[...new Set(seen.map((entry) => `${entry.method} ${new URL(entry.url).pathname.replace(/\/api\/session\/[^/]+/, "/api/session/<id>")} (${entry.type})`))].join("; ")}`);
+    checkWatchesNotAtDaemon(plant);
     const held = await heldRequests("daemon_events_probe", net, [1], plant);
     check("no request is held: none without an answer at the end, none ended by its deadline", held.length === 0, held.join("; "));
   } finally {

@@ -224,22 +224,29 @@ export class SseParser {
     if (buffered.endsWith("\r")) this.skipLf = true;
     const out: SseEvent[] = [];
     for (const line of lines) {
-      if (line === "") {
-        this.lastEventId = this.idBuffer;
-        if (this.data.length > 0) out.push({ type: this.type, data: this.data.join("\n"), lastEventId: this.lastEventId });
-        this.data = [];
-        this.type = "message";
-      } else if (!line.startsWith(":")) {
-        const at = line.indexOf(":");
-        const field = at < 0 ? line : line.slice(0, at);
-        const value = at < 0 ? "" : line.slice(at + 1).replace(/^ /, "");
-        if (field === "data") this.data.push(value);
-        else if (field === "event") this.type = value;
-        else if (field === "id") { if (!value.includes("\u0000")) this.idBuffer = value; }
-        else if (field === "retry") { if (/^[0-9]+$/.test(value)) this.options.onRetry?.(Number(value)); }
-      }
+      if (line === "") this.dispatch(out);
+      else if (!line.startsWith(":")) this.readField(line);
     }
     return out;
+  }
+
+  /** A blank line: the buffered ID becomes the last event ID, and the buffered `data` lines, if any, are one event. */
+  private dispatch(out: SseEvent[]): void {
+    this.lastEventId = this.idBuffer;
+    if (this.data.length > 0) out.push({ type: this.type, data: this.data.join("\n"), lastEventId: this.lastEventId });
+    this.data = [];
+    this.type = "message";
+  }
+
+  /** One `field: value` line (a line with no colon is a field with an empty value; one space after the colon is dropped). */
+  private readField(line: string): void {
+    const at = line.indexOf(":");
+    const field = at < 0 ? line : line.slice(0, at);
+    const value = at < 0 ? "" : line.slice(at + 1).replace(/^ /, "");
+    if (field === "data") this.data.push(value);
+    else if (field === "event") this.type = value;
+    else if (field === "id") { if (!value.includes("\u0000")) this.idBuffer = value; }
+    else if (field === "retry") { if (/^[0-9]+$/.test(value)) this.options.onRetry?.(Number(value)); }
   }
 }
 
@@ -553,16 +560,19 @@ export class DaemonRequests {
         const parser = new SseParser(spec.events ? { onRetry: (ms) => handlers.onRetry?.(ms), lastEventId: spec.events.lastEventId } : {});
         const stop = (value: StreamEnd): void => { end(value); res.destroy(); };
         let reportedId = spec.events?.lastEventId ?? "";
+        /** Hands one parsed event to the handlers; false once the stream has ended, by this event or before it. */
+        const deliver = (event: SseEvent): boolean => {
+          if (ended) return false;
+          if (spec.events) { handlers.onEvent?.(event); return true; }
+          if (event.type === "end") { stop({ kind: "close" }); return false; }
+          if (event.type !== "message") return true;
+          let envelope: unknown;
+          try { envelope = JSON.parse(event.data); } catch (err) { stop({ kind: "error", reason: `json: ${(err as Error).message}` }); return false; }
+          handlers.onEnvelope(envelope);
+          return true;
+        };
         res.on("data", (chunk: Buffer) => {
-          for (const event of parser.push(chunk)) {
-            if (ended) return;
-            if (spec.events) { handlers.onEvent?.(event); continue; }
-            if (event.type === "end") { stop({ kind: "close" }); return; }
-            if (event.type !== "message") continue;
-            let envelope: unknown;
-            try { envelope = JSON.parse(event.data); } catch (err) { stop({ kind: "error", reason: `json: ${(err as Error).message}` }); return; }
-            handlers.onEnvelope(envelope);
-          }
+          for (const event of parser.push(chunk)) if (!deliver(event)) return;
           if (spec.events && !ended && parser.lastEventId !== reportedId) { reportedId = parser.lastEventId; handlers.onId?.(reportedId); }
         });
         const over = (): void => end({ kind: "error", reason: "socket ended without an end event" });
