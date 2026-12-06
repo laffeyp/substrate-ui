@@ -158,13 +158,13 @@ The pty stays in the daemon (round 9's header gives the reason). Card 653's char
 
 Measured (2026-12-06, `runs/packaged/milestone-2/cmd-gates-rest.log`, `runs/packaged/stage-8-measure/`): card 666's gate (four windows of three streaming panes, signal flood, `server.jsonl` grown to 65 MB) shows main's input latency p99 1.1 ms, max 5.6 ms (bounds 50, 200) with the trace and checker in main; the packaged app opens its first window 591–607 ms after `APP_BOOTED`, of which the daemon's spawn to the window is about 270 ms, once, at launch; liveness is one `http.get`; model discovery answers within the controls gate's bound at six streaming panes. No move in this stage removes a stall. Card 666's gate stays in `gates:electron` as the guard on main.
 
-### 9. Removal — dropped 2026-12-06
+### 9. Removal
 
-No removal in this stage removes a stall. The daemon's file routes still answer every refusal, fault and input the service host hands back (cards 713–717), so they are live code; the roster and static routes keep their users (stage 8 dropped); folding the by-path stream and clearing caches is tidying. The three behaviour changes listed here since design paper round 2 (deleting the `interrupted` status, the `/language off|on` display flag, `/api/agent` with `demo_topologies.py`) change what a reader sees and remove no stall; they are product decisions outside this refactor (BLACKBOARD 2026-12-06).
+**Work.**
+- Deletions, in Mikado order, each after its gate moved: the daemon's file routes and watch; the roster route; the by-path stream folded into the session stream route; the five caches the moved jobs filled. These are mechanical batches.
+- The stated behaviour changes, one card each: `/api/agent` with `demo_topologies.py`; the `/language off|on` display flag; the `interrupted` status.
 
-## The refactor's end
-
-The rule holds at milestones 1 and 2 with every stage that removes a measured stall built. What remains is landing: merge `main` into `connection-refactor`, run the full checks on the merge, land it on `main`, and run runbook commands 17 and 17a (they quit the installed Substrate and Substrate Next).
+**Done when.** The daemon serves sessions, one record stream, topologies and applications, MCP, and the read routes the hosts call; `App` holds `responder_cache` and `driver_context_cache`; every gate passes.
 
 ## Stages that can overlap
 
