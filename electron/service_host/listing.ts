@@ -30,7 +30,7 @@ import type { Dirent } from "node:fs";
 import { lstat, readFile, readdir, realpath, stat } from "node:fs/promises";
 import * as path from "node:path";
 import { Signal, type SignalPayloads } from "../signals.gen";
-import { PyFloat, WRITE_TEMP_PREFIX, byCodePoint, jsonText, modifiedSeconds, resolveWithin } from "./daemon_forms";
+import { PyFloat, Unsupported, WRITE_TEMP_PREFIX, byCodePoint, checked, jsonText, modifiedSeconds, resolveWithin, splitLines } from "./daemon_forms";
 
 /** What a listing that succeeded reports to the trace, as the daemon wrote it. */
 export type ListingReport =
@@ -40,9 +40,6 @@ export type ListingReport =
 
 /** A listing that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 interface ListingSuccess { body: string; report: ListingReport }
-
-/** The host cannot say it answers as the daemon does: the daemon answers. */
-class Unsupported extends Error {}
 
 /** `server.py` WORKSPACE_SKIP_NAMES, WORKSPACE_SKIP_DIRS, WORKSPACE_IGNORE_FILES, WORKSPACE_WALK_MAX_FILES and WORKSPACE_FIND_MAX_FILES. */
 const SKIP_NAMES: ReadonlySet<string> = new Set([".git", ".svn", ".hg", ".jj", ".DS_Store", "Thumbs.db"]);
@@ -63,20 +60,6 @@ const LOWER_DIFFERS = /[\u{16EA0}-\u{16EB8}\u{A7CE}\u{A7D2}\u{A7D4}]/u;
 function pyLower(name: string): string {
   if (name.includes("\ufffd") || LOWER_DIFFERS.test(name)) throw new Unsupported("a name the host cannot lower as Python does");
   return name.toLowerCase();
-}
-
-/** A name from the filesystem, which must be what Python reads: valid text. */
-function checked(name: string): string {
-  if (name.includes("\ufffd")) throw new Unsupported("a name that is not valid text");
-  return name;
-}
-
-/** `str.splitlines()`: breaks at `\n`, `\r`, `\r\n`, `\v`, `\f`, U+001C to U+001E, U+0085, U+2028 and U+2029, and no empty string after the last. */
-const LINE_BREAK = /\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/u;
-function splitLines(text: string): string[] {
-  const lines = text.split(LINE_BREAK);
-  if (lines[lines.length - 1] === "") lines.pop();
-  return lines;
 }
 
 /** The characters `str.isspace` holds, at the end of a string for `rstrip()`. */

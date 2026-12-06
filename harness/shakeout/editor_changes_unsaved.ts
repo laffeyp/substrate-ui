@@ -7,6 +7,7 @@
 //   a line typed in, unsaved: two hunks, the new one "by hand · unsaved", the sums equal to the status line's;
 //   ⌘S: two hunks, none unsaved, the new one "by hand"; the sums still the status line's;
 //   window-1.jsonl: an EDITOR_HUNK_DRAWN author hand for the unsaved hunk.
+// The hunks are the service host's since sprint 715: a relay in front of the daemon's socket must have seen no `/diff` request.
 // Screenshots of the three states go to runs/packaged/sprint-455-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
@@ -14,6 +15,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -52,6 +54,7 @@ async function main(): Promise<void> {
   git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
   writeFileSync(join(repo, "src/cart.ts"), CART.replace("export const b = 2;", "export const b = 20;"));
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "editor_changes_unsaved");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -79,6 +82,8 @@ async function main(): Promise<void> {
     const saved = await agree(win, "saved: two hunks, none unsaved, one by hand", (c) => c.length === 2 && !c.some((x) => x.author.includes("unsaved")) && c.some((x) => x.author === "by hand"));
     await win.screenshot({ path: join(shots, "saved.png") });
     await app.close();
+    const atDaemon = readsNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
 
     const hand = windowRecords(launch).filter((r) => r.name === "EDITOR_HUNK_DRAWN" && r.payload.author === "hand").length;
     if (hand < 1) throw new Error("no EDITOR_HUNK_DRAWN author hand");
@@ -92,6 +97,7 @@ async function main(): Promise<void> {
     console.error(`editor_changes_unsaved: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }

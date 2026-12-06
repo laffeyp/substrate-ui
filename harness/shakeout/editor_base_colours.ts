@@ -54,10 +54,12 @@ async function look(repo: string, file: string, shot: string, packaged: boolean,
     const boot = readdirSync(traces).sort().pop()!;
     const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     const main = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
+    // Sprint 715: DIFF_READ is the service host's, which reports it to main (main.jsonl); the daemon writes it for a read it answers itself (server.jsonl).
+    const diffReads = [...server, ...main].filter((r) => r.name === "DIFF_READ");
     const booted = main.find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
     ok = true;
-    return { lines, bases: [...new Set(server.filter((r) => r.name === "DIFF_READ").map((r) => String(r.payload.base)))], dots, status, changesMeta };
+    return { lines, bases: [...new Set(diffReads.map((r) => String(r.payload.base)))], dots, status, changesMeta };
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: !ok });

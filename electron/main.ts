@@ -22,7 +22,7 @@ import * as path from "node:path";
 import { installMenu } from "./menu";
 import { commitsFromPlist } from "./build_commits";
 import { createChecker, type Broken, type CheckedRecord } from "./invariants";
-import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, FileReadEncoding, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
+import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
 
 // ── The trace (vocabulary v0.7; plan process/planning/2026-11-05-sdd-signals, item 2) ─────────────
 // Each launch writes <logs>/traces/<boot_id>/: main.jsonl (main's records), window-<id>.jsonl (each
@@ -938,8 +938,8 @@ function windowsLinkedToService(host: ServiceHost): { service: number[]; host: n
   };
 }
 
-/** A message from the service host (sprints 712 to 714): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
- *  write until the trace moves to the service host (stage 8). Only the tags of the watch, of the read group and of the listing group are written,
+/** A message from the service host (sprints 712 to 715): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
+ *  write until the trace moves to the service host (stage 8). Only the tags of the watch, of the read group, of the listing group and of the diff group are written,
  *  each from a payload checked field by field, for a window main created; anything else is dropped. */
 function noteServiceReport(message: unknown) {
   const m = message as { type?: unknown; window?: unknown; name?: unknown; payload?: unknown } | null;
@@ -952,6 +952,7 @@ function noteServiceReport(message: unknown) {
   } else {
     writeFileRead(m.name, m.window, p.session_id, p);
     writeFileListing(m.name, m.window, p.session_id, p);
+    writeDiffRead(m.name, m.window, p.session_id, p);
   }
 }
 
@@ -989,6 +990,25 @@ function writeFilesListedAll(windowId: number, sessionId: string, p: Record<stri
 function writeFilesFound(windowId: number, sessionId: string, p: Record<string, unknown>) {
   if (!isFlag(p.fuzzy) || !isFlag(p.truncated) || !isCount(p.name_length) || !isCount(p.files) || !isCount(p.folders) || !isCount(p.unreadable)) return;
   traceEmit(Signal.FILES_FOUND, { session_id: sessionId, fuzzy: p.fuzzy, name_length: p.name_length, files: p.files, folders: p.folders, truncated: p.truncated, unreadable: p.unreadable }, windowId);
+}
+
+const isDiffReadBase = (value: unknown): value is DiffReadBase => Object.values<unknown>(DiffReadBase).includes(value);
+
+/** The one optional count a DIFF_READ carries: `hunks` for one file's read, `repositories` for a plain workspace's whole read, neither for any other whole
+ *  read. Null for a payload that carries both, or a count that is not a count. */
+function diffReadExtra(p: Record<string, unknown>): { hunks?: number; repositories?: number } | null {
+  const { hunks, repositories } = p;
+  if (hunks !== undefined && repositories !== undefined) return null;
+  if (hunks !== undefined) return isCount(hunks) ? { hunks } : null;
+  if (repositories !== undefined) return isCount(repositories) ? { repositories } : null;
+  return {};
+}
+
+/** The tag of the diff group (sprint 715), as the daemon wrote it: DIFF_READ (base, files, and the one optional count above); any other payload is dropped. */
+function writeDiffRead(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
+  if (name !== Signal.DIFF_READ || !isDiffReadBase(p.base) || !isCount(p.files)) return;
+  const extra = diffReadExtra(p);
+  if (extra !== null) traceEmit(Signal.DIFF_READ, { session_id: sessionId, base: p.base, files: p.files, ...extra }, windowId);
 }
 
 function writeWatchOpened(windowId: number, sessionId: string, files: unknown, truncated: unknown) {

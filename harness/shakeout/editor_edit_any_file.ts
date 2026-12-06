@@ -152,7 +152,9 @@ async function main(): Promise<void> {
     const saved = recs.filter((r) => r.name === "EDITOR_FILE_SAVED").length;
     if (saved !== 4) throw new Error(`EDITOR_FILE_SAVED ×${saved}`);
     const { boot, recs: server } = serverRecs();
-    const diffHunks = server.filter((r) => r.name === "DIFF_READ" && r.payload.hunks === 1).length;
+    // Sprint 715: DIFF_READ is the service host's, which reports it to main (main.jsonl); the daemon writes it for a read it answers itself (server.jsonl).
+    const mainRecs = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
+    const diffHunks = [...server, ...mainRecs].filter((r) => r.name === "DIFF_READ" && r.payload.hunks === 1).length;
     if (diffHunks < 3) throw new Error(`DIFF_READ hunks 1 ×${diffHunks}, want one for each edited file`);
     const written = server.filter((r) => r.name === "FILE_WRITTEN").map((r) => String(r.payload.encoding));
     if (JSON.stringify(written) !== JSON.stringify(["latin1", "utf16", "bytes", "bytes"])) throw new Error(`FILE_WRITTEN encodings ${JSON.stringify(written)}`);

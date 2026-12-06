@@ -1502,12 +1502,14 @@ export async function heldRequests(label: string, net: Network, wins: number[], 
   return missed.map((verdict) => `${verdict.name}: ${verdict.why}`);
 }
 
-/** Sprints 713 and 714: the read group (`/file`, `/lines`, `/bytes`) and the listing group (`/files`, `/files/list`, `/files/find`) are the service host's,
- *  not the daemon's. What the relay in front of the daemon's socket saw of them: the requests (none, when the editor's reads and listings went to the
- *  service host) and the session manifests the window host reads each workspace from (the control: the relay does see the daemon's requests). Returns the
- *  failures, one line each; empty when those routes stayed off the daemon. `files/watch`, `/diff`, `/search` and the writes are the daemon's until their cards. */
-export function readsNotAtDaemon(relay: DaemonWatch): string[] {
-  const moved = relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+\/(file|lines|bytes|files|files\/list|files\/find)$/ });
+/** Sprints 713 to 715: the read group (`/file`, `/lines`, `/bytes`), the listing group (`/files`, `/files/list`, `/files/find`) and the diff group (`/diff`, a
+ *  whole read or one file's hunks) are the service host's, not the daemon's. What the relay in front of the daemon's socket saw of them: the requests (none, when
+ *  the editor's reads, listings and diffs went to the service host) and the session manifests the window host reads each workspace from (the control: the relay
+ *  does see the daemon's requests). Returns the failures, one line each; empty when those routes stayed off the daemon. `expectedAtDaemon` names, in the gate's
+ *  code and with its reason there, the requests a gate sends that the daemon is meant to answer (a path outside the workspace, which the service host refuses and
+ *  the daemon answers with its 400). `files/watch`, `/search` and the writes are the daemon's until their cards. */
+export function readsNotAtDaemon(relay: DaemonWatch, expectedAtDaemon: (request: RelayRequest) => boolean = () => false): string[] {
+  const moved = relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+\/(file|lines|bytes|files|files\/list|files\/find|diff)$/ }).filter((request) => !expectedAtDaemon(request));
   const manifests = relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+$/ });
   const failed: string[] = [];
   if (moved.length > 0) failed.push(`the daemon was asked for ${moved.length} request(s) of the moved routes: ${moved.slice(0, 3).map((request) => request.path).join("; ")}`);
@@ -1518,8 +1520,8 @@ export function readsNotAtDaemon(relay: DaemonWatch): string[] {
 /** A record of a launch's trace, as a gate reads it from `main.jsonl` or `server.jsonl`. */
 export interface TraceRecord { name: string; wall: string; payload: Record<string, unknown> }
 
-/** Sprints 713 and 714: the records of the last launch's trace named `names`. The service host reports the file service's tags (the watch's, the read
- *  group's, the listing group's) and main writes them, so they are in `main.jsonl`; the daemon writes the same tags for a request it answers itself, in
+/** Sprints 713 to 715: the records of the last launch's trace named `names`. The service host reports the file service's tags (the watch's, the read
+ *  group's, the listing group's, the diff group's) and main writes them, so they are in `main.jsonl`; the daemon writes the same tags for a request it answers itself, in
  *  `server.jsonl`. A gate that reads one of them reads both files, in the order written (wall time; a file's own records keep their order). */
 export function fileServiceRecords(launch: Launch, names: readonly Signal[]): TraceRecord[] {
   const traces = join(launch.state, "electron", "logs", "traces");

@@ -5,9 +5,14 @@
 //
 // `server.py` answers the file routes with Python: its `Path.resolve`, its `sorted` over strings, its `st_mtime` float and its
 // `msgspec.json.encode`. The service host answers the same routes with the same bytes, so each group (`files.ts`: the watch and the read
-// group; `listing.ts`: list and find; later cards: diff, search, write) takes these forms from here and none writes its own copy. The
-// module imports nothing from the other two, so each can import it.
+// group; `listing.ts`: list and find; `git.ts`: diff; later cards: search, write) takes these forms from here and none writes its own copy. The
+// module imports nothing from the others, so each can import it.
+//
+// Sprint 715 (the diff group) added what git.ts and files.ts both need: the file API's text decoding (`_decode_any`, moved from files.ts, which
+// imports git.ts and so could not be imported by it), Python's `splitlines` and `strip`, and the refusal a group raises for a form it does not read
+// as Python does (`Unsupported`, which listing.ts had as its own).
 
+import { isUtf8 } from "node:buffer";
 import { lstat, readlink } from "node:fs/promises";
 
 /** `server.py` WRITE_TEMP_PREFIX: the server's own temporary files, which the walks leave out. */
@@ -87,3 +92,80 @@ export async function resolveInside(base: string, rel: string): Promise<string |
   const target = await resolveWithin(base, rel);
   return target !== base ? target : null;
 }
+
+// ── the file API's text (`_decode_any`) ───────────────────────────────────────────────────────────
+
+/** `server.py` ATTACH_BINARY_SNIFF: a NUL byte in a file's first 8 KiB makes it binary. */
+const BINARY_SNIFF = 8 * 1024;
+
+/** The 16-bit code units of UTF-16 bytes in the order given; an odd last byte is not one. */
+function codeUnits(data: Buffer, bigEndian: boolean): number[] {
+  const units: number[] = [];
+  for (let at = 0; at + 1 < data.length; at += 2) units.push(bigEndian ? (data[at] << 8) | data[at + 1] : (data[at + 1] << 8) | data[at]);
+  return units;
+}
+const isHigh = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdbff;
+const isLow = (unit: number): boolean => unit >= 0xdc00 && unit <= 0xdfff;
+
+/** UTF-16 as Python's `errors="replace"` reads it: a lone surrogate or a last odd byte is U+FFFD. `clean` is false when it was one. */
+export function decodeWide(data: Buffer, bigEndian: boolean): { text: string; clean: boolean } {
+  const units = codeUnits(data, bigEndian);
+  const pieces: string[] = [];
+  let clean = data.length % 2 === 0;
+  for (let at = 0; at < units.length; at += 1) {
+    const unit = units[at];
+    if (isHigh(unit) && isLow(units[at + 1])) { pieces.push(String.fromCharCode(unit, units[at + 1])); at += 1; }
+    else if (isHigh(unit) || isLow(unit)) { clean = false; pieces.push("\ufffd"); }
+    else pieces.push(String.fromCharCode(unit));
+  }
+  if (data.length % 2 === 1) pieces.push("\ufffd");
+  return { text: pieces.join(""), clean };
+}
+
+/** `data.decode("utf-16")`: the byte-order mark picks the order and is not part of the text; null for what Python refuses (an odd byte, a lone
+ *  surrogate). */
+function decodeUtf16Strict(data: Buffer): string | null {
+  const read = decodeWide(data.subarray(2), data[0] === 0xfe);
+  return read.clean ? read.text : null;
+}
+
+/** What `_decode_any` names a text file's encoding. */
+export type DecodedName = "UTF-8" | "UTF-16" | "Latin-1";
+
+export const hasUtf8Mark = (data: Buffer): boolean => data.length >= 3 && data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf;
+const hasUtf16Mark = (data: Buffer): boolean => data.length >= 2 && ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff));
+
+/** `_decode_any` (round 3 rule 3): a byte-order mark names the encoding; without one a NUL in the first 8 KiB is binary (null); otherwise UTF-8, and
+ *  bytes that are not UTF-8 read one for one as Latin-1. */
+export function decodeAny(data: Buffer): { text: string; name: DecodedName } | null {
+  if (hasUtf8Mark(data)) return { text: data.subarray(3).toString("utf8"), name: "UTF-8" };
+  const wide = hasUtf16Mark(data) ? decodeUtf16Strict(data) : null;
+  if (wide !== null) return { text: wide, name: "UTF-16" };
+  if (data.subarray(0, BINARY_SNIFF).includes(0)) return null;
+  return isUtf8(data) ? { text: data.toString("utf8"), name: "UTF-8" } : { text: data.toString("latin1"), name: "Latin-1" };
+}
+
+// ── what Python does to a string, as far as the groups take it ────────────────────────────────────
+
+/** The host cannot say it answers as the daemon does: the daemon answers. */
+export class Unsupported extends Error {}
+
+/** A name from the filesystem, which must be what Python reads: valid text. */
+export function checked(name: string): string {
+  if (name.includes("\ufffd")) throw new Unsupported("a name that is not valid text");
+  return name;
+}
+
+/** `str.splitlines()`: breaks at `\n`, `\r`, `\r\n`, `\v`, `\f`, U+001C to U+001E, U+0085, U+2028 and U+2029, and no empty string after the last. */
+const LINE_BREAK = /\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/u;
+export function splitLines(text: string): string[] {
+  const lines = text.split(LINE_BREAK);
+  if (lines[lines.length - 1] === "") lines.pop();
+  return lines;
+}
+
+/** What `str.isspace` holds (listing.ts's `PY_SPACE_END` is this set at the end of a string). */
+const PY_SPACE = "\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000";
+const PY_STRIP = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, "gu");
+/** `str.strip()` with no argument. */
+export const pyStrip = (text: string): string => text.replace(PY_STRIP, "");

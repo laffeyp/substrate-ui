@@ -14,15 +14,16 @@
 //   pixels — the anchor's modified_dots counts the files; the accent row bands count files and folders;
 //   hunks  — the edited file opened in the editor reads its hunk against its repository's HEAD (status line);
 //   trace  — DIFF_READ base repositories with repositories 2, and the one-file read base head; a relay in front of the daemon's socket saw
-//            no `/files` request (the tree's listings are the service host's since sprint 714; `/diff` is the daemon's until its card);
+//            no `/files` or `/diff` request (the tree's listings and the diffs are the service host's since sprints 714 and 715; main writes DIFF_READ);
 //   disk   — the workspace holds no .git of its own after the run.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
-import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 import { readPixels } from "./lib/editor_pixels";
 import { bigWorkspace } from "./lib/multipane";
 import { scratchDir } from "./lib/scratch";
@@ -115,9 +116,7 @@ async function main(): Promise<void> {
     seen.push(`the edited file reads vs head +${String(vs)}`);
     await app.close();
 
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const reads = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).filter((r) => r.name === "DIFF_READ").map((r) => r.payload);
+    const reads = fileServiceRecords(launch, [Signal.DIFF_READ]).map((r) => r.payload);
     const whole = reads.filter((r) => r.hunks === undefined), one = reads.filter((r) => r.hunks !== undefined);
     seen.push(`DIFF_READ whole ${JSON.stringify(whole.map((r) => `${String(r.base)}:${String(r.files)}:${String(r.repositories)}`))}, one-file ${JSON.stringify(one.map((r) => `${String(r.base)}:${String(r.hunks)}`))}`);
     if (!whole.some((r) => r.base === "repositories" && r.repositories === 2 && r.files === 2)) errs.push("no DIFF_READ base repositories, repositories 2, files 2");

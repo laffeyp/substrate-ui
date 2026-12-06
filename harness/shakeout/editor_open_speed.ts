@@ -66,7 +66,8 @@ async function main(): Promise<void> {
   const compared = async () => {
     const boot = readdirSync(traces).sort().pop();
     if (!boot) return 0;
-    return readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter((l) => l.includes('"DIFF_READ"') && l.includes('"hunks"')).length;
+    // Sprint 715: DIFF_READ is the service host's, written by main (main.jsonl); the daemon writes it for a read it answers itself (server.jsonl).
+    return ["server.jsonl", "main.jsonl"].reduce((count, file) => count + readFileSync(join(traces, boot, file), "utf8").split("\n").filter((l) => l.includes('"DIFF_READ"') && l.includes('"hunks"')).length, 0);
   };
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -105,7 +106,7 @@ async function main(): Promise<void> {
     const shown = windowRecords(launch).filter((r) => r.name === "EDITOR_FILE_SHOWN").map((r) => Number(r.payload.ms));
     if (shown.length < 4 || !(shown[0] < 100 && shown[1] < 100 && shown[2] < 5 && shown[3] < 5)) throw new Error(`EDITOR_FILE_SHOWN ms ${JSON.stringify(shown)}`);
     const boot = readdirSync(traces).sort().pop()!;
-    // Sprint 713: FILE_READ is the service host's, written by main (main.jsonl); DIFF_READ is the daemon's (server.jsonl); the order is by wall time.
+    // Sprints 713 and 715: FILE_READ and DIFF_READ are the service host's, written by main (main.jsonl); the daemon writes them for a read it answers itself (server.jsonl); the order is by wall time.
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) => readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; wall: string; payload: Record<string, unknown> }))
       .sort((a, b) => Date.parse(a.wall) - Date.parse(b.wall));
     const gaps: number[] = [];

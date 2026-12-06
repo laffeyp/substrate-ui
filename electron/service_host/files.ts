@@ -35,17 +35,20 @@
 // daemon wrote them. The answer's head has the daemon's `Content-Type`, `Content-Length` and `Cache-Control`; its `Server` and `Date`
 // lines are the daemon's own software and clock, which nothing reads, and are left out.
 //
+// Sprint 715: the diff group (`GET /api/session/<id>/diff`, with `?path=` one file's hunks) rides the same `read` op with route `diff` and is answered by
+// `git.ts`, the one group that runs git. A `cancel` for a read aborts it (the runs of git it has started are killed); the other groups never look at the signal.
+//
 // Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) rides the same `read` op with route `files`, `list` and `find`
 // and is answered by `listing.ts`; this file only routes to it (`readers`). What both groups share, the daemon's own forms (JSON text, a Python float,
 // `Path.resolve`, code-point order), is in `daemon_forms.ts`, which imports nothing from here or from `listing.ts`.
 
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
-import { isUtf8 } from "node:buffer";
 import { lstat, open as openFile, readdir, readFile, realpath, stat, type FileHandle } from "node:fs/promises";
 import * as path from "node:path";
 import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
-import { PyFloat, WRITE_TEMP_PREFIX, byCodePoint, jsonText, modifiedSeconds, resolveInside } from "./daemon_forms";
+import { PyFloat, WRITE_TEMP_PREFIX, byCodePoint, decodeAny, decodeWide, hasUtf8Mark, jsonText, modifiedSeconds, resolveInside, type DecodedName } from "./daemon_forms";
+import { readDiff, type DiffReport } from "./git";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 
 /** `server.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
@@ -153,9 +156,9 @@ export const PING_FRAME = ": ping\n\n";
 
 // ── the read group (sprint 713) ───────────────────────────────────────────────────────────────────
 
-/** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/` (sprint 713), and the listing group's `/files`, `/files/list`
- *  and `/files/find` (sprint 714; `listing.ts`). */
-export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find";
+/** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/` (sprint 713), the listing group's `/files`, `/files/list`
+ *  and `/files/find` (sprint 714; `listing.ts`) and the diff group's `/diff` (sprint 715; `git.ts`). */
+export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff";
 
 /** `server.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
 export const BYTES_MAX = 256 * 1024;
@@ -166,8 +169,6 @@ export const LINES_MAX = 2000;
 export const LINE_PIECE = 64 * 1024;
 const LINE_BLOCK = 1 << 20;
 const LINE_INDEX_KEEP = 8;
-/** `server.py` ATTACH_BINARY_SNIFF: a NUL byte in a file's first 8 KiB makes it binary. */
-const BINARY_SNIFF = 8 * 1024;
 /** How much of a file the host's reader takes at a time. */
 const READ_CHUNK = 256 * 1024;
 /** What a read that succeeded reports to the trace, as the daemon wrote it. */
@@ -175,7 +176,8 @@ export type ReadReport =
   | { name: Signal.FILE_READ; payload: SignalPayloads[Signal.FILE_READ] }
   | { name: Signal.FILE_LINES_READ; payload: SignalPayloads[Signal.FILE_LINES_READ] }
   | { name: Signal.FILE_BYTES_READ; payload: SignalPayloads[Signal.FILE_BYTES_READ] }
-  | ListingReport;
+  | ListingReport
+  | DiffReport;
 
 /** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 export interface ReadSuccess { body: string; report: ReadReport }
@@ -205,53 +207,6 @@ async function fileIn(base: string, rel: string): Promise<Found | null> {
   const info = await stat(target, { bigint: true }).catch(() => null);
   if (info === null || !info.isFile()) return null;
   return (await realpath(target).catch(() => null)) === target ? { target, info } : null;
-}
-
-/** The 16-bit code units of UTF-16 bytes in the order given; an odd last byte is not one. */
-function codeUnits(data: Buffer, bigEndian: boolean): number[] {
-  const units: number[] = [];
-  for (let at = 0; at + 1 < data.length; at += 2) units.push(bigEndian ? (data[at] << 8) | data[at + 1] : (data[at + 1] << 8) | data[at]);
-  return units;
-}
-const isHigh = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdbff;
-const isLow = (unit: number): boolean => unit >= 0xdc00 && unit <= 0xdfff;
-
-/** UTF-16 as Python's `errors="replace"` reads it: a lone surrogate or a last odd byte is U+FFFD. `clean` is false when it was one. */
-function decodeWide(data: Buffer, bigEndian: boolean): { text: string; clean: boolean } {
-  const units = codeUnits(data, bigEndian);
-  const pieces: string[] = [];
-  let clean = data.length % 2 === 0;
-  for (let at = 0; at < units.length; at += 1) {
-    const unit = units[at];
-    if (isHigh(unit) && isLow(units[at + 1])) { pieces.push(String.fromCharCode(unit, units[at + 1])); at += 1; }
-    else if (isHigh(unit) || isLow(unit)) { clean = false; pieces.push("\ufffd"); }
-    else pieces.push(String.fromCharCode(unit));
-  }
-  if (data.length % 2 === 1) pieces.push("\ufffd");
-  return { text: pieces.join(""), clean };
-}
-
-/** `data.decode("utf-16")`: the byte-order mark picks the order and is not part of the text; null for what Python refuses (an odd byte, a lone
- *  surrogate). */
-function decodeUtf16Strict(data: Buffer): string | null {
-  const read = decodeWide(data.subarray(2), data[0] === 0xfe);
-  return read.clean ? read.text : null;
-}
-
-/** What `_decode_any` names a text file's encoding. */
-type DecodedName = "UTF-8" | "UTF-16" | "Latin-1";
-
-const hasUtf8Mark = (data: Buffer): boolean => data.length >= 3 && data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf;
-const hasUtf16Mark = (data: Buffer): boolean => data.length >= 2 && ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff));
-
-/** `_decode_any` (round 3 rule 3): a byte-order mark names the encoding; without one a NUL in the first 8 KiB is binary (null); otherwise UTF-8, and
- *  bytes that are not UTF-8 read one for one as Latin-1. */
-function decodeAny(data: Buffer): { text: string; name: DecodedName } | null {
-  if (hasUtf8Mark(data)) return { text: data.subarray(3).toString("utf8"), name: "UTF-8" };
-  const wide = hasUtf16Mark(data) ? decodeUtf16Strict(data) : null;
-  if (wide !== null) return { text: wide, name: "UTF-16" };
-  if (data.subarray(0, BINARY_SNIFF).includes(0)) return null;
-  return isUtf8(data) ? { text: data.toString("utf8"), name: "UTF-8" } : { text: data.toString("latin1"), name: "Latin-1" };
 }
 
 /** The file API's name for an encoding (`FILE_ENCODINGS`) and FILE_READ's name for it (`FILE_READ_ENCODING`). */
@@ -731,7 +686,7 @@ interface WatchMessage { op: "watch"; id: string; session: string; root: string 
 /** A read (sprint 713): the route, the session and its workspace folder (from the daemon's manifest), and the request's query string. */
 export interface ReadMessage { op: "read"; id: string; route: ReadRoute; session: string; root: string; query: string }
 
-const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes", "files", "list", "find"]);
+const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes", "files", "list", "find", "diff"]);
 
 /** A well-formed `read` message, or null: the window host is this link's only peer, and each field is still checked. */
 function readMessage(m: Record<string, unknown>): ReadMessage | null {
@@ -805,20 +760,21 @@ export class FileService {
 
   /** One read of the groups: the daemon's body, or null for whatever the daemon is to answer (a refusal, a fault, a number or a name the host does
    *  not read as Python does). */
-  async read(m: ReadMessage): Promise<ReadSuccess | null> {
+  async read(m: ReadMessage, signal: AbortSignal = new AbortController().signal): Promise<ReadSuccess | null> {
     const base = await this.folder(m.root);
     if (base === null) return null;
-    try { return await this.readers[m.route](base, queryValues(m.query), m.session); } catch { return null; }
+    try { return await this.readers[m.route](base, queryValues(m.query), m.session, signal); } catch { return null; }
   }
 
-  /** Each route's read, by name: the read group here, the listing group in `listing.ts`. */
-  private readonly readers: Record<ReadRoute, (base: string, query: Map<string, string>, session: string) => Promise<ReadSuccess | null>> = {
+  /** Each route's read, by name: the read group here, the listing group in `listing.ts`, the diff group in `git.ts`. */
+  private readonly readers: Record<ReadRoute, (base: string, query: Map<string, string>, session: string, signal: AbortSignal) => Promise<ReadSuccess | null>> = {
     file: (base, query, session) => readWhole(base, query.get("path") ?? "", query.get("as") === "latin-1", session),
     lines: (base, query, session) => this.readLinesOf(base, query, session),
     bytes: (base, query, session) => this.readBytesOf(base, query, session),
     files: (base, query, session) => listFolder(base, query.get("dir") ?? "", session),
     list: (base, _query, session) => listAll(base, session),
     find: (base, query, session) => findNames(base, query.get("q") ?? "", query.get("fuzzy") === "1", session),
+    diff: (base, query, session, signal) => readDiff(base, query.get("path") ?? "", session, signal),
   };
 
   private async readLinesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {
@@ -836,22 +792,24 @@ export class FileService {
   /** One window's link: answers `ping` and serves `watch`, `read` and `cancel`. A link that closes ends every watch its window holds. */
   attachHostLink(window: number, port: LinkPort): void {
     const streams = new Map<string, Subscriber | "opening">();
-    /** The reads asked and not yet answered, so a cancel (or a closed link) drops an answer nobody waits for. */
-    const reads = new Set<string>();
+    /** The reads asked and not yet answered, so a cancel (or a closed link) drops an answer nobody waits for and stops the work a diff has started. */
+    const reads = new Map<string, AbortController>();
     const post = (message: unknown): void => { try { port.postMessage(message); } catch { /* the port closed */ } };
     const bytes = (text: string): ArrayBuffer => {
       const buf = Buffer.from(text);
       return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     };
     const cancel = (id: string): void => {
+      reads.get(id)?.abort();
       reads.delete(id);
       const held = streams.get(id);
       streams.delete(id);
       if (held && held !== "opening") this.closeSubscriber(held);
     };
     const answerRead = async (m: ReadMessage): Promise<void> => {
-      reads.add(m.id);
-      const done = await this.read(m);
+      const abort = new AbortController();
+      reads.set(m.id, abort);
+      const done = await this.read(m, abort.signal);
       if (done !== null) this.report({ window, ...done.report });
       if (!reads.delete(m.id)) return; // cancelled while it read
       if (done === null) { post({ id: m.id, ev: "refused", reason: "the daemon answers this read" }); return; }
@@ -888,7 +846,7 @@ export class FileService {
       const m = ev.data as Record<string, unknown> | null;
       if (m && typeof m.id === "string" && typeof m.op === "string") ops.get(m.op)?.(m, m.id);
     });
-    port.on("close", () => { reads.clear(); for (const id of [...streams.keys()]) cancel(id); });
+    port.on("close", () => { for (const id of [...reads.keys()]) cancel(id); for (const id of [...streams.keys()]) cancel(id); });
     port.start();
   }
 

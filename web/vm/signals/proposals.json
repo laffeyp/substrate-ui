@@ -1722,6 +1722,16 @@
       "rationale": "The window host's reads of /files, /files/list and /files/find are answered by the service host, which cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payloads are the daemon's (session_id, entries; session_id, files, truncated, unreadable; session_id, fuzzy, name_length, files, folders, truncated, unreadable). The daemon's routes still write them for a request the service host does not answer, until stage 9 removes the routes.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-05, sprint 714; grounds: project — card 714 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.81-FILE-READ-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+    },
+    {
+      "id": "P-0.83-DIFF-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "DIFF_READ: emit_site gains electron/service_host/git.ts through electron/service_host/files.ts and electron/main.ts; the AppMain operator lists the tag; no field, enum value or rule changes",
+      "source": "sprint 715; sequence r8 stage 5 (the diff moves to the service host's file service)",
+      "rationale": "The window host's reads of /diff (the workspace's changes, and with ?path= one file's hunks) are answered by the service host, which runs git as the daemon does and cannot write the trace (main does, until stage 8). The service host reports the tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, base, files, and hunks for a one-file read or repositories for a plain workspace's whole read). The daemon's route still writes it for a request the service host does not answer, until stage 9 removes the route.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 715; grounds: project — card 715 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.82-LISTING-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
     }
   ]
 }

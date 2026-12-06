@@ -40,6 +40,18 @@
 // tags each reports (FILES_LISTED, FILES_LISTED_ALL, FILES_FOUND). What the host does not read as Python does (an ignore class outside its subset, an
 // ignore file that is not UTF-8, a name holding U+FFFD or one of the 28 code points `str.lower` and `toLowerCase` map differently, a modified time next
 // to the epoch) is the daemon's: the window host's answer is the daemon's and no tag is reported. FILE_PARITY_ONLY=listing runs this group alone.
+// The diff group (sprint 715), from 652's /diff cases and the shapes the port itself must read as Python and git do: the same three answerers and the same
+// checks as the read group, against real repositories the harness builds with git. The whole-workspace diff and one file's hunks over every kind of change (a
+// modified, an added, a deleted, a renamed (on disk and staged), an untracked, a binary and an executable-bit file, files in Latin-1, UTF-16, with a byte-order
+// mark and with CRLF, an ignored file, a file staged and then edited, a link, a file with no final newline, an empty one, text that Python splits and git does not
+// (U+2028, U+0085, U+001C to U+001E, a lone carriage return, `\v`, `\f`), lines that read as the diff's own file headers, a non-ASCII name, a name with a space, a
+// quote and a tab), the path forms (a folder, `.`, `..`, an absolute path, a NUL, a path through a link, a path that does not exist, the first of two `path`
+// values, a blank one), and each shape of workspace (a repository, a repository with no commit, a folder outside every repository, a folder holding
+// repositories at each depth the scan reaches and not past it, a repository inside a repository, a workspace inside a repository, one reached through a
+// link, a `.git` that is not a repository, a repository whose paths git does not quote, a file rewritten in the second its index was written, and a
+// repository of 2,000 files). A path the daemon refuses (400) or faults on (500: a deleted file whose base is not UTF-8) is the daemon's: the service host
+// does not answer it. Also: git missing, a git that outlasts its deadline (both against the daemon's own `_workspace_diff` run in Python with the same PATH or a
+// shortened timeout), and a cancelled read, which kills the git it started. FILE_PARITY_ONLY=diff runs this group alone.
 // What only the service host does, counted: two windows watching one workspace share one `fs.watch`; the last to leave closes it; a
 // link that closes ends its watches and reports the closing tag; the tags it reports (FILES_WATCH_OPENED, FILES_WATCH_CLOSED).
 //
@@ -55,9 +67,10 @@ import { join } from "node:path";
 import { MessageChannel, type MessagePort as NodePort } from "node:worker_threads";
 import { setTimeout as sleep } from "node:timers/promises";
 import { FileService, PING_FRAME, type TraceReport, type WatchFn } from "../electron/service_host/files";
+import { readDiff } from "../electron/service_host/git";
 import { ServiceLink, routedDaemon, type HostPort } from "../electron/window_host/main";
 import { Cancelled, DaemonRequests, SseParser, daemonSocketPath, type SseEvent, type StreamEnd } from "../electron/window_host/requests";
-import { Signal } from "../electron/signals.gen";
+import { DiffReadBase, Signal } from "../electron/signals.gen";
 import { daemonAt } from "./shakeout/lib/daemon_api";
 import { scratchDir } from "./shakeout/lib/scratch";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
@@ -712,7 +725,7 @@ interface ReadWorld {
 }
 
 /** The route names of the service host's read op, from the request's path: `files/list` is `list`, `files/find` is `find`, `files` is `files`. */
-const ROUTE_PATH = /\/api\/session\/[^/?]+\/(files\/list|files\/find|files|file|lines|bytes)(\?|$)/;
+const ROUTE_PATH = /\/api\/session\/[^/?]+\/(files\/list|files\/find|files|file|lines|bytes|diff)(\?|$)/;
 const ROUTE_NAMES: Record<string, string> = { "files/list": "list", "files/find": "find" };
 function routeOf(target: string): string {
   const named = ROUTE_PATH.exec(target)?.[1] ?? "";
@@ -733,11 +746,21 @@ function expectedListing(route: string, session: string, body: Record<string, un
   return { name: Signal.FILES_FOUND, payload: { session_id: session, fuzzy, name_length: length, files: count("files"), folders: count("folders"), truncated: body.truncated, unreadable: body.unreadable } };
 }
 
+/** The diff's tag from the daemon's own answer: a one-file read counts its hunks (`files` is 1 when there are any), a whole read counts its files, and the
+ *  repositories of a plain workspace's read. */
+function expectedDiff(session: string, body: Record<string, unknown>): { name: Signal; payload: Record<string, unknown> } {
+  const hunks = body.hunks as unknown[] | undefined;
+  if (hunks !== undefined) return { name: Signal.DIFF_READ, payload: { session_id: session, base: body.base, files: hunks.length > 0 ? 1 : 0, hunks: hunks.length } };
+  const repositories = body.base === DiffReadBase.REPOSITORIES ? { repositories: (body.repos as unknown[]).length } : {};
+  return { name: Signal.DIFF_READ, payload: { session_id: session, base: body.base, files: (body.files as unknown[]).length, ...repositories } };
+}
+
 /** The tag a success reports, from the daemon's own answer: the payload the daemon's trace would hold. */
 function expectedReport(route: string, session: string, daemon: Raw, query: URLSearchParams): { name: Signal; payload: Record<string, unknown> } | null {
   if (daemon.status !== 200) return null;
   const body = JSON.parse(daemon.body.toString("utf8")) as Record<string, unknown>;
   if (route === "files" || route === "list" || route === "find") return expectedListing(route, session, body, query);
+  if (route === "diff") return expectedDiff(session, body);
   if (route === "file") return { name: Signal.FILE_READ, payload: { session_id: session, bytes: body.size, encoding: body.encoding === "utf-8-bom" ? "utf8_bom" : String(body.encoding).replace("-", "") } };
   if (route === "lines") return { name: Signal.FILE_LINES_READ, payload: { session_id: session, from: body.from, count: (body.lines as unknown[]).length } };
   return { name: Signal.FILE_BYTES_READ, payload: { session_id: session, offset: Number(query.get("offset") ?? "0"), length: body.length } };
@@ -1057,6 +1080,347 @@ async function caseListings(daemonSocket: string): Promise<void> {
   await listingWorld(daemonSocket, cap, capCases());
 }
 
+// ── the diff group (sprint 715): /diff ────────────────────────────────────────────────────────────
+
+const GIT_IDENTITY = ["-c", "user.email=fixture@example.invalid", "-c", "user.name=fixture", "-c", "commit.gpgsign=false"];
+
+/** `git -C cwd ...` for building a fixture: the run must succeed. */
+function git(cwd: string, ...args: string[]): void {
+  const done = spawnSync("git", ["-C", cwd, ...GIT_IDENTITY, ...args], { encoding: "utf8" });
+  if (done.status !== 0) throw new Error(`git ${args.join(" ")} in ${cwd}: ${done.stderr}`);
+}
+const commitAll = (cwd: string): void => { git(cwd, "add", "-A"); git(cwd, "commit", "-q", "-m", "base"); };
+
+/** A repository at `ws` holding `files`, committed, and then `changes` written over it. */
+function repository(ws: string, files: Record<string, string | Buffer>, changes: Record<string, string | Buffer> = {}): void {
+  mkdirSync(ws, { recursive: true });
+  git(ws, "init", "-q", "-b", "main");
+  put(ws, files);
+  commitAll(ws);
+  put(ws, changes);
+}
+
+const LATIN = Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0a]);
+const PIC = Buffer.concat([Buffer.from([0, 1, 2, 255]), Buffer.from(Array.from({ length: 256 }, (_, i) => i))]);
+const numbered = (marks: Record<number, string> = {}): string => Array.from({ length: 2500 }, (_, i) => `${marks[i + 1] ?? `line ${i + 1}`}\n`).join("");
+
+/** What the diff repository commits. */
+const DIFF_COMMITTED: Record<string, string | Buffer> = {
+  ".gitignore": "*.log\nbuild/\n", "README.md": "# Fixture\nfind the needle here\n", "src/app.py": "def main():\n    return 1\n", "src/keep.py": "unchanged\n",
+  "latin.txt": LATIN, "latin_gone.txt": LATIN, "utf16.txt": utf16("hi\n", false), "bom.txt": Buffer.concat([BOM, Buffer.from("one\ntwo\n")]), "bom_first.txt": Buffer.concat([BOM, Buffer.from("one\ntwo\n")]), "crlf.txt": "a\r\nb\r\nc\r\n",
+  "crlf_latin.txt": Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a, 0x78, 0x0d, 0x0a]), "crlf16.txt": utf16("hi\r\nx\r\n", false), "data/pic.bin": PIC, "data/gone.bin": PIC, "old_name.txt": "rename me\nsecond line\nthird line\n", "staged_old.txt": "stage a rename\nsecond line\nthird line\n",
+  "é.txt": "é\n", "a b.txt": "space\n", 'quo"te.txt': "q\n", "tab\tname.txt": "t\n", "big_lines.txt": numbered(), "line_seps.txt": "a\n", "cr.txt": "x\n", "ctl.txt": "p\n",
+  "dash.txt": "-- a\nkeep\n++ b\n", "mode.sh": "#!/bin/sh\n", "empty.txt": "", "nonl.txt": "a",
+};
+
+/** What changes after the commit: the shapes `_workspace_diff` and `_workspace_hunks` tell apart. */
+function diffChanges({ ws, outside }: Fixture): void {
+  put(ws, {
+    "src/app.py": "def main():\n    return 2\n", "latin.txt": Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x21, 0x0a]), "utf16.txt": utf16("hi\nthere\n", false),
+    "bom.txt": Buffer.concat([BOM, Buffer.from("one\nTWO\n")]), "bom_first.txt": Buffer.concat([BOM, Buffer.from("ONE\ntwo\n")]), "crlf.txt": "a\r\nB\r\nc\r\n",
+    "crlf_latin.txt": Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a, 0x79, 0x0d, 0x0a]), "crlf16.txt": utf16("hi\r\ny\r\n", false), "data/pic.bin": Buffer.concat([PIC, Buffer.from([7])]),
+    "é.txt": "é!\n", "a b.txt": "space!\n", 'quo"te.txt': "q!\n", "tab\tname.txt": "t!\n", "big_lines.txt": numbered({ 1: "first", 1500: "middle", 2500: "last" }),
+    "line_seps.txt": "a b\n", "cr.txt": "x\ry\n", "ctl.txt": "p\v\f\x1c\x1d\x1e\u0085q\n", "dash.txt": "-- A\nkeep\n++ B\n", "empty.txt": "x\n", "nonl.txt": "b",
+    "fresh.txt": "new\n", "fresh_dir/deep/x.txt": "x\n", "日本.txt": "j\n", "fresh_latin.txt": LATIN, "fresh.bin": Buffer.from([0, 1, 2]), "fresh_utf16.txt": utf16("w\n", false),
+    "fresh_bom.txt": Buffer.concat([BOM, Buffer.from("b\n")]), "debug.log": "ignored\n", "build/out.js": "ignored\n", "ignored_latin.log": LATIN, "staged_new_file.txt": "one\n",
+  });
+  for (const gone of ["README.md", "latin_gone.txt", "data/gone.bin"]) unlinkSync(join(ws, gone));
+  renameSync(join(ws, "old_name.txt"), join(ws, "new_name.txt"));
+  git(ws, "mv", "staged_old.txt", "staged_new.txt");
+  fs.chmodSync(join(ws, "mode.sh"), 0o755);
+  git(ws, "add", "staged_new_file.txt");
+  writeFileSync(join(ws, "staged_new_file.txt"), "one\ntwo\n");
+  symlinkSync("src/app.py", join(ws, "link_file"));
+  symlinkSync(outside, join(ws, "link_out"));
+}
+
+function diffRepoWorkspace(base: string): Fixture {
+  const ws = join(base, "ws");
+  const outside = join(base, "outside");
+  mkdirSync(outside, { recursive: true });
+  writeFileSync(join(outside, "secret.txt"), "outside the workspace\n");
+  repository(ws, DIFF_COMMITTED);
+  const fixture = { ws, outside };
+  diffChanges(fixture);
+  return fixture;
+}
+
+const DIFF_SESSION = `/api/session/${CASE_SESSION}/diff`;
+const diffCase = (query: string, name = query, kind: ReadCase["kind"] = "serves"): ReadCase => ({ name: `diff ${name}`, target: `${DIFF_SESSION}${query}`, kind });
+const pathQuery = (rel: string): string => `?path=${encodeURIComponent(rel).replaceAll("%2F", "/")}`;
+const pathCases = (rels: readonly string[]): ReadCase[] => rels.map((rel) => diffCase(pathQuery(rel), rel));
+
+const DIFF_PATHS = ["src/app.py", "README.md", "src/keep.py", "latin.txt", "utf16.txt", "bom.txt", "bom_first.txt", "crlf.txt", "crlf_latin.txt", "crlf16.txt", "data/pic.bin", "data/gone.bin", "old_name.txt", "new_name.txt",
+  "staged_old.txt", "staged_new.txt", "é.txt", "a b.txt", 'quo"te.txt', "tab\tname.txt", "big_lines.txt", "line_seps.txt", "cr.txt", "ctl.txt", "dash.txt", "mode.sh", "empty.txt",
+  "nonl.txt", "fresh.txt", "fresh_dir/deep/x.txt", "fresh_dir", "日本.txt", "fresh_latin.txt", "fresh.bin", "fresh_utf16.txt", "fresh_bom.txt", "debug.log", "build/out.js",
+  "ignored_latin.log", "staged_new_file.txt", "link_file", "link_file/..", "nope.txt", "src", "src/", "data", "./src/app.py", "src//app.py", "src/../README.md", "src/./app.py", "README.md/"];
+
+/** The repository's cases: the whole read, every path above, the query forms, and what the daemon refuses or faults on. */
+function repoDiffCases(): ReadCase[] {
+  const refused = ["..", "../outside", "/etc/passwd", "a%00b", "link_out/secret.txt", "link_out", "src/../.."];
+  return [diffCase("", "the whole workspace"), ...pathCases(DIFF_PATHS),
+    diffCase("?path=%C3%A9.txt", "?path=%C3%A9.txt (percent-encoded)"), diffCase("?path=a+b.txt", "?path=a+b.txt (a plus is a space)"), diffCase("?path=src/app.py&path=README.md", "the first path wins"),
+    diffCase("?path=", "a blank path reads the whole workspace"), diffCase("?PATH=src/app.py", "a name in capitals reads the whole workspace"), diffCase("?x=1", "a query it ignores"),
+    diffCase("?path=src/app.py&x=1", "a path and another name"),
+    ...refused.map((rel) => diffCase(rel.includes("%") ? `?path=${rel}` : pathQuery(rel), rel, "refuses")),
+    diffCase("?path=latin_gone.txt", "a deleted file whose base is not UTF-8", "faults"), diffCase("?path=.", "the workspace itself, whose diff holds that file's", "faults")];
+}
+
+/** A repository with no commit, a folder outside every repository, and a folder that holds a `.git` that is not a repository. */
+function shapesWorkspaces(base: string): Record<"uncommitted" | "plain" | "broken", Fixture> {
+  const uncommitted = join(base, "uncommitted");
+  mkdirSync(uncommitted, { recursive: true });
+  git(uncommitted, "init", "-q", "-b", "main");
+  put(uncommitted, { "a.txt": "a\n", "sub/b.txt": "b\n" });
+  const plain = join(base, "plain");
+  put(plain, { "a.txt": "a\n", "sub/b.txt": "b\n" });
+  const broken = join(base, "broken");
+  put(broken, { "a.txt": "a\n" });
+  mkdirSync(join(broken, ".git"), { recursive: true });
+  mkdirSync(join(broken, "inner", ".git"), { recursive: true });
+  put(broken, { "inner/c.txt": "c\n" });
+  return { uncommitted: { ws: uncommitted, outside: base }, plain: { ws: plain, outside: base }, broken: { ws: broken, outside: base } };
+}
+
+function shapeCases(): ReadCase[] {
+  return [diffCase("", "the whole workspace"), diffCase("?path=a.txt"), diffCase("?path=sub/b.txt"), diffCase("?path=inner/c.txt"), diffCase("?path=nope.txt"), diffCase("?path=..", "..", "refuses")];
+}
+
+/** A folder holding repositories: at each depth the scan reaches and not past it, in places it does not enter, one inside another, and a `.git` that is not one. */
+function repositoriesWorkspace(base: string): Fixture {
+  const ws = join(base, "ws");
+  put(ws, { "loose.txt": "loose\n" });
+  repository(join(ws, "proj"), { "x.py": "one\ntwo\n", "keep.py": "k\n" }, { "x.py": "one\nTWO\n", "y.py": "new\n" });
+  repository(join(ws, "other", "inner"), { "z.py": "z1\n" }, { "z.py": "z2\n" });
+  repository(join(ws, "d1", "d2", "d3", "repo4"), { "f.txt": "f\n" }, { "f.txt": "F\n" });
+  repository(join(ws, "d1", "d2", "d3", "x", "repo5"), { "g.txt": "g\n" }, { "g.txt": "G\n" });
+  for (const skipped of ["node_modules/r", ".hidden/r", "dist/r"]) repository(join(ws, skipped), { "s.txt": "s\n" }, { "s.txt": "S\n" });
+  repository(join(ws, "café", "p"), { "u.txt": "u\n" }, { "u.txt": "U\n" });
+  // The scan's order is the walk's, not the paths' own: `a/z` is met before `a-b`, and `a-b` sorts before `a/z`.
+  repository(join(ws, "a", "z"), { "q.txt": "q\n" }, { "q.txt": "Q\n" });
+  repository(join(ws, "a-b"), { "r.txt": "r\n" }, { "r.txt": "R\n" });
+  repository(join(ws, "proj", "vendor", "lib"), { "v.py": "v\n" }, { "v.py": "V\n" });
+  mkdirSync(join(ws, "bogus", ".git"), { recursive: true });
+  put(ws, { "bogus/x.txt": "x\n" });
+  symlinkSync(join(ws, "proj"), join(ws, "link_proj"));
+  return { ws, outside: base };
+}
+
+function repositoriesCases(): ReadCase[] {
+  return [diffCase("", "the whole workspace"), ...pathCases(["proj/x.py", "proj/y.py", "proj/keep.py", "proj", "proj/", "other/inner/z.py", "d1/d2/d3/repo4/f.txt", "d1/d2/d3/x/repo5/g.txt",
+    "node_modules/r/s.txt", ".hidden/r/s.txt", "dist/r/s.txt", "proj/vendor/lib/v.py", "bogus/x.txt", "loose.txt", "café/p/u.txt", "link_proj/x.py", "nope/x.py", "proj/../proj/x.py", "a/z/q.txt", "a-b/r.txt"]),
+  diffCase("?path=..", "..", "refuses"), diffCase(pathQuery("proj/../loose.txt"), "proj/../loose.txt (outside its repository)", "refuses")];
+}
+
+/** A repository that holds another (untracked, so the outer repository adds it as a link to a commit), and a workspace inside a repository. */
+function innerWorkspaces(base: string): { outer: Fixture; sub: Fixture; linked: Fixture } {
+  const outer = join(base, "outer");
+  repository(outer, { "a.txt": "a\n", "pkg/a.py": "a1\n", "other/b.py": "b1\n", "top.txt": "t1\n" }, { "pkg/a.py": "a2\n", "other/b.py": "b2\n", "top.txt": "t2\n", "pkg/new.py": "n\n" });
+  repository(join(outer, "vendor", "lib"), { "v.py": "v\n" }, { "v.py": "V\n" });
+  const link = join(base, "link");
+  symlinkSync(outer, link);
+  return { outer: { ws: outer, outside: base }, sub: { ws: join(outer, "pkg"), outside: base }, linked: { ws: link, outside: base } };
+}
+
+const OUTER_PATHS = [".", "a.txt", "top.txt", "pkg/a.py", "pkg/new.py", "vendor/lib/v.py", "vendor/lib", "vendor", "other/b.py"];
+const SUB_PATHS = ["a.py", "new.py", "../top.txt", "../other/b.py", "nope.py", "."];
+
+/** A repository whose paths git does not quote (`core.quotepath` false): non-ASCII names come out raw, and Python splits a line at U+2028 and U+0085. */
+function quotepathWorkspace(base: string): Fixture {
+  const ws = join(base, "ws");
+  const names = ["é.txt", "a b.txt", "n\u0085l.txt", "plain.txt", "tab\tname.txt"];
+  mkdirSync(ws, { recursive: true });
+  git(ws, "init", "-q", "-b", "main");
+  git(ws, "config", "core.quotepath", "false");
+  for (const name of names) put(ws, { [name]: "1\n" });
+  commitAll(ws);
+  for (const name of names) put(ws, { [name]: "2\n" });
+  return { ws, outside: base };
+}
+
+/** A file rewritten, to the same size and the same modified time, after the commit: git sees it only by the racy-time rule against the index's own time, which the
+ *  scratch copy of the index must keep. The harness makes it until the commit and the file share a second. */
+function racyWorkspace(base: string): Fixture {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const ws = join(base, `try${attempt}`);
+    const ref = join(base, `ref${attempt}`);
+    mkdirSync(ws, { recursive: true });
+    git(ws, "init", "-q", "-b", "main");
+    writeFileSync(join(ws, "r.txt"), "aaaa\n");
+    git(ws, "add", "-A");
+    spawnSync("cp", ["-p", join(ws, "r.txt"), ref]);
+    git(ws, "commit", "-q", "-m", "base");
+    writeFileSync(join(ws, "r.txt"), "bbbb\n");
+    spawnSync("touch", ["-r", ref, join(ws, "r.txt")]);
+    const sameSecond = Math.floor(fs.statSync(join(ws, ".git", "index")).mtimeMs / 1000) === Math.floor(fs.statSync(join(ws, "r.txt")).mtimeMs / 1000);
+    if (sameSecond) return { ws, outside: base };
+  }
+  throw new Error("the harness could not make a file and an index share a second");
+}
+
+/** A repository of 2,000 untracked files and 200 changed ones. */
+function bulkWorkspace(base: string): Fixture {
+  const ws = join(base, "ws");
+  const committed: Record<string, string> = {};
+  for (let n = 0; n < 300; n += 1) committed[`bulk/f${String(n).padStart(4, "0")}.txt`] = `${n}\n`;
+  const changed: Record<string, string> = {};
+  for (let n = 0; n < 200; n += 1) changed[`bulk/f${String(n).padStart(4, "0")}.txt`] = `${n} changed\n`;
+  for (let n = 0; n < 2000; n += 1) changed[`fresh/g${String(n).padStart(4, "0")}.txt`] = "new\n";
+  repository(ws, committed, changed);
+  return { ws, outside: base };
+}
+
+async function diffWorld(daemonSocket: string, fixture: Fixture, cases: ReadCase[], refusals = false): Promise<void> {
+  const opened = await openWorld(daemonSocket, fixture);
+  for (const c of cases) await runReadCase(opened.world, c);
+  if (refusals) await caseReadRefusals(opened.world, opened.real, opened.hostLink, [["diff", "diff"], ["diff", "diff?path=a.txt"]]);
+  opened.close();
+}
+
+const PYTHON_DIFF = [
+  "import json, subprocess, sys",
+  "from pathlib import Path",
+  "import server",
+  "real = subprocess.run",
+  "timeout = float(sys.argv[3])",
+  "if timeout > 0: server.subprocess.run = lambda *a, **k: real(*a, **{**k, 'timeout': timeout})",
+  "root, rel = Path(sys.argv[1]), sys.argv[2]",
+  "print(json.dumps(server._workspace_hunks(root, rel) if rel else server._workspace_diff(root)))",
+].join("\n");
+
+/** The daemon's own `_workspace_diff` or `_workspace_hunks`, run in Python under `env`, as JSON text. */
+function daemonFunction(root: string, rel: string, env: NodeJS.ProcessEnv, timeout = 0): string {
+  const done = spawnSync("uv", ["run", "--project", "../substrate", "python", "-c", PYTHON_DIFF, root, rel, String(timeout)], { cwd: join(__dirname, ".."), env, encoding: "utf8" });
+  if (done.status !== 0) throw new Error(`the daemon's function failed: ${done.stderr.slice(-400)}`);
+  return JSON.stringify(JSON.parse(done.stdout.trim().split("\n").pop() ?? ""));
+}
+
+/** The service host's `readDiff` under a PATH, for a folder and a path; its body as normalised JSON. */
+async function hostFunction(root: string, rel: string, path: string, deadlineMs?: number): Promise<{ text: string; report: string }> {
+  const before = process.env.PATH;
+  process.env.PATH = path;
+  try {
+    const done = await readDiff(await fs.promises.realpath(root), rel, "s_x", new AbortController().signal, deadlineMs);
+    return { text: done === null ? "null" : JSON.stringify(JSON.parse(done.body)), report: JSON.stringify(done?.report ?? null) };
+  } finally { process.env.PATH = before; }
+}
+
+const pidAlive = (pid: number): boolean => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+/** The places a git failure case needs: a PATH with no git (and uv, which runs the daemon's Python), and a PATH whose git is a script that records its pid and sleeps. */
+interface FailureWorld { fixture: Fixture; empty: string; uvPath: string; slow: string; pidFile: string }
+
+function failureWorld(): FailureWorld {
+  const base = scratchDir("fsp-git-fail-");
+  const fixture = diffRepoWorkspace(join(base, "repo"));
+  const [empty, uvPath, slow] = [join(base, "empty-path"), join(base, "uv-path"), join(base, "slow-path")];
+  for (const dir of [empty, uvPath, slow]) mkdirSync(dir);
+  symlinkSync(spawnSync("sh", ["-c", "command -v uv"], { encoding: "utf8" }).stdout.trim(), join(uvPath, "uv"));
+  const pidFile = join(base, "git.pid");
+  writeFileSync(join(slow, "git"), `#!/bin/sh\necho $$ >> '${pidFile}'\nexec sleep 30\n`, { mode: 0o755 });
+  return { fixture, empty, uvPath, slow, pidFile };
+}
+
+const pythonEnv = (path: string): NodeJS.ProcessEnv => ({ ...process.env, PATH: path, VIRTUAL_ENV: "" });
+const pidsOf = (file: string): number[] => fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map(Number);
+
+/** git missing and git past its deadline: the daemon's answer is its own Python run under the same PATH, or with its 30 s deadline shortened to the host's. */
+async function caseGitMissingAndSlow(world: FailureWorld): Promise<void> {
+  const { fixture, empty, uvPath, slow } = world;
+  const slowPath = `${slow}:${process.env.PATH ?? ""}`;
+  for (const rel of ["", "src/app.py"]) {
+    const label = rel === "" ? "the whole workspace" : rel;
+    const gone = await hostFunction(fixture.ws, rel, empty);
+    const goneWant = daemonFunction(fixture.ws, rel, pythonEnv(`${uvPath}:${empty}`));
+    check(`diff, git missing, ${label}: the answer is the daemon's, a base of none with nothing changed (its Python run with no git on PATH)`, gone.text === goneWant && gone.text.includes('"base":"none"'), gone.text.slice(0, 160));
+    row("diff", `git missing: ${label}`, hash(goneWant), hash(gone.text));
+    const began = Date.now();
+    const late = await hostFunction(fixture.ws, rel, slowPath, 300);
+    const lateWant = daemonFunction(fixture.ws, rel, pythonEnv(slowPath), 0.3);
+    check(`diff, git past its deadline, ${label}: the answer is the daemon's with its deadline shortened to 300 ms, and the host gave up within 5 s`, late.text === lateWant && Date.now() - began < 5_000 + 20_000, late.text.slice(0, 120));
+    row("diff", `git past its deadline: ${label}`, hash(lateWant), hash(late.text));
+  }
+  await sleep(200);
+  const started = pidsOf(world.pidFile);
+  check("diff, git past its deadline: every git it started was killed", started.length > 0 && started.every((pid) => !pidAlive(pid)), JSON.stringify(started.map((pid) => [pid, pidAlive(pid)])));
+}
+
+/** A cancelled read: the window host's `{ op: "cancel" }` kills the git the read started, and nothing is answered or reported. */
+async function caseGitCancel(world: FailureWorld): Promise<void> {
+  fs.rmSync(world.pidFile);
+  const svc = newService();
+  const link = rawLink(svc.service, 1);
+  const before = process.env.PATH;
+  process.env.PATH = `${world.slow}:${before ?? ""}`;
+  const heard: string[] = [];
+  const id = "cancel1";
+  link.port.on("message", (m: { id?: string; ev?: string }) => { if (m.id === id) heard.push(String(m.ev)); });
+  link.port.postMessage({ op: "read", id, route: "diff", session: "s_x", root: world.fixture.ws, query: "" });
+  await until(() => fs.existsSync(world.pidFile) && fs.readFileSync(world.pidFile, "utf8").trim() !== "", "the read started git");
+  const pids = pidsOf(world.pidFile);
+  link.port.postMessage({ op: "cancel", id });
+  await sleep(400);
+  process.env.PATH = before;
+  check("diff, a cancelled read: the git it started is killed, no answer is sent and no tag is reported", pids.length === 1 && pids.every((pid) => !pidAlive(pid)) && heard.length === 0 && svc.reports.length === 0, `${JSON.stringify(pids.map((pid) => [pid, pidAlive(pid)]))} heard ${JSON.stringify(heard)} reports ${svc.reports.length}`);
+  check("diff, a cancelled read: no git is started after the cancel", pidsOf(world.pidFile).length === 1);
+  link.close();
+}
+
+/** The repository's object files and whether an index lock is left. */
+function gitObjects(ws: string): { objects: string[]; locked: boolean } {
+  const names = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? names(join(dir, entry.name)).map((name) => `${entry.name}/${name}`) : [entry.name]));
+  return { objects: names(join(ws, ".git", "objects")).sort(), locked: fs.existsSync(join(ws, ".git", "index.lock")) };
+}
+
+/** What a file's change is called in the whole read: git's name-status letters. */
+const CHANGE = { ADDED: "A", MODIFIED: "M", DELETED: "D" } as const;
+
+/** The diff repository means what its comments say: the daemon's own answers name each kind of change, and read each odd text as the port must (so a case that
+ *  held nothing would not pass for one that held a shape). */
+async function checkDiffFacts(fixture: Fixture): Promise<void> {
+  const sid = await session(fixture.ws);
+  const read = async (query: string): Promise<Record<string, unknown>> => JSON.parse((await daemonGet(`/api/session/${sid}/diff${query}`)).body.toString("utf8")) as Record<string, unknown>;
+  const whole = (await read("")).files as Array<{ path: string; status: string }>;
+  const wants: Array<[string, string]> = [["src/app.py", CHANGE.MODIFIED], ["README.md", CHANGE.DELETED], ["fresh.txt", CHANGE.ADDED], ["fresh_dir/deep/x.txt", CHANGE.ADDED], ["data/pic.bin", CHANGE.MODIFIED],
+    ["data/gone.bin", CHANGE.DELETED], ["old_name.txt", CHANGE.DELETED], ["new_name.txt", CHANGE.ADDED], ["staged_old.txt", CHANGE.DELETED], ["staged_new.txt", CHANGE.ADDED], ["staged_new_file.txt", CHANGE.ADDED],
+    ["mode.sh", CHANGE.MODIFIED], ['"\\303\\251.txt"', CHANGE.MODIFIED], ['"\\346\\227\\245\\346\\234\\254.txt"', CHANGE.ADDED], ["link_file", CHANGE.ADDED], ["link_out", CHANGE.ADDED]];
+  const missing = wants.filter(([path, status]) => !whole.some((file) => file.path === path && file.status === status));
+  check("diff, the fixture: the daemon names a modified, an added, a deleted, a renamed (on disk and staged), a binary, an executable and a non-ASCII file, and an untracked file in a new folder", missing.length === 0, JSON.stringify(missing));
+  check("diff, the fixture: an ignored file is not listed", !whole.some((file) => ["debug.log", "build/out.js", "ignored_latin.log"].includes(file.path)));
+  const lines = async (rel: string): Promise<string> => JSON.stringify(((await read(pathQuery(rel))).hunks as Array<{ lines: string[] }>).map((hunk) => hunk.lines));
+  const facts: Array<[string, string]> = [["latin.txt", '[["-café","+café!"]]'], ["crlf.txt", '[["-b","+B"]]'], ["line_seps.txt", '[["-a","+a"]]'], ["cr.txt", '[["-x","+x"]]'], ["dash.txt", '[["+-- A"],["-++ b"]]'],
+    ["fresh_latin.txt", '[["+café"]]'], ["ignored_latin.log", "[]"], ["fresh.bin", JSON.stringify([["+\u0000\u0001\u0002"]])], ["utf16.txt", '[["+there"]]'], ["bom.txt", '[["-two","+TWO"]]'], ["bom_first.txt", '[["-one","+ONE"]]'], ["crlf_latin.txt", '[["-x","+y"]]'], ["crlf16.txt", '[["-x","+y"]]'], ["nonl.txt", '[["-a","+b"]]']];
+  for (const [rel, want] of facts) {
+    const got = await lines(rel);
+    check(`diff, the fixture: the daemon reads ${rel} as ${want}`, got === want, got);
+  }
+  check("diff, the fixture: big_lines.txt has three hunks", ((await read(pathQuery("big_lines.txt"))).hunks as unknown[]).length === 3);
+}
+
+async function caseDiffs(daemonSocket: string): Promise<void> {
+  const repo = diffRepoWorkspace(join(scratchDir("fsp-diff-"), "one"));
+  await checkDiffFacts(repo);
+  const objects = gitObjects(repo.ws);
+  await diffWorld(daemonSocket, repo, repoDiffCases(), true);
+  const after = gitObjects(repo.ws);
+  check("diff, reading a repository writes no object and leaves no lock behind (a full `git add` of the new files into the scratch index would write a blob for each)", JSON.stringify(after.objects) === JSON.stringify(objects.objects) && !after.locked, `${objects.objects.length} object file(s) before, ${after.objects.length} after; lock ${String(after.locked)}`);
+  const shapes = shapesWorkspaces(scratchDir("fsp-diff-shapes-"));
+  for (const fixture of [shapes.uncommitted, shapes.plain, shapes.broken]) await diffWorld(daemonSocket, fixture, shapeCases());
+  await diffWorld(daemonSocket, repositoriesWorkspace(scratchDir("fsp-diff-repos-")), repositoriesCases());
+  const inner = innerWorkspaces(scratchDir("fsp-diff-inner-"));
+  await diffWorld(daemonSocket, inner.outer, [diffCase("", "the whole workspace"), ...pathCases(OUTER_PATHS)]);
+  await diffWorld(daemonSocket, inner.sub, [diffCase("", "the whole workspace"), ...pathCases(SUB_PATHS.filter((rel) => !rel.startsWith("../")))]);
+  await diffWorld(daemonSocket, inner.sub, SUB_PATHS.filter((rel) => rel.startsWith("../")).map((rel) => diffCase(pathQuery(rel), rel, "refuses")));
+  await diffWorld(daemonSocket, inner.linked, [diffCase("", "the whole workspace"), ...pathCases(["pkg/a.py", "pkg/new.py", "vendor/lib/v.py"])]);
+  const quote = quotepathWorkspace(scratchDir("fsp-diff-quote-"));
+  await diffWorld(daemonSocket, quote, [diffCase("", "the whole workspace"), ...pathCases(["é.txt", "a b.txt", "n\u0085l.txt", "plain.txt", "tab\tname.txt"])]);
+  await diffWorld(daemonSocket, racyWorkspace(scratchDir("fsp-diff-racy-")), [diffCase("", "the whole workspace"), diffCase("?path=r.txt")]);
+  await diffWorld(daemonSocket, bulkWorkspace(scratchDir("fsp-diff-bulk-")), [diffCase("", "2,200 changes"), diffCase("?path=bulk/f0001.txt"), diffCase("?path=fresh/g0001.txt")]);
+  const failures = failureWorld();
+  await caseGitMissingAndSlow(failures);
+  await caseGitCancel(failures);
+}
+
 async function watchCases(socketPath: string): Promise<void> {
   await caseChanges(socketPath);
   await caseOddTree();
@@ -1068,11 +1432,12 @@ async function watchCases(socketPath: string): Promise<void> {
   await caseFloor();
 }
 
-/** FILE_PARITY_ONLY=reads runs the read group alone and =listing the listing group alone (the watch's cases take about two minutes, the 15 s ping among them). */
+/** FILE_PARITY_ONLY=reads runs the read group alone, =listing the listing group alone and =diff the diff group alone (the watch's cases take about two minutes, the 15 s ping among them). */
 async function runGroups(only: string | undefined, socketPath: string): Promise<void> {
   if (only === undefined) await watchCases(socketPath);
   if (only === undefined || only === "reads") await caseReads(socketPath);
   if (only === undefined || only === "listing") await caseListings(socketPath);
+  if (only === undefined || only === "diff") await caseDiffs(socketPath);
 }
 
 async function main(): Promise<number> {

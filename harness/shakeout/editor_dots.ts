@@ -15,8 +15,8 @@
 //            every drawn folder above a changed file;
 //   pixels — the anchor's modified_dots, and the row bands holding the accent colour (#82a5c8);
 // after close, the signals: the EDITOR_DRAWN whose proc_seq the anchor carries holds those fields,
-// and each DIFF_READ in server.jsonl names base head and the truth's file count. The tree's listings are the service
-// host's since sprint 714: a relay in front of the daemon's socket must have seen no `/files` request (`/diff` is the daemon's until its card).
+// and each DIFF_READ names base head and the truth's file count. The tree's listings (sprint 714) and its diffs (sprint 715) are the service
+// host's: main writes DIFF_READ (main.jsonl), and a relay in front of the daemon's socket must have seen no `/files` or `/diff` request.
 // A plain folder, bound the same way, must give DIFF_READ base none and no dot.
 
 import { execFileSync } from "node:child_process";
@@ -25,7 +25,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
-import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 import { readPixels, type Pixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -126,7 +127,7 @@ async function run(name: string, folder: string, shots: string, act: (win: Page,
     const lines = (f: string) => readFileSync(join(traces, boot, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(`${name}: ${atDaemon.join("; ")}`);
-    const diffs = lines("server.jsonl").filter((r) => r.name === "DIFF_READ").map((r) => `${String(r.payload.base)}:${String(r.payload.files)}`);
+    const diffs = fileServiceRecords(launch, [Signal.DIFF_READ]).map((r) => `${String(r.payload.base)}:${String(r.payload.files)}`);
     const booted = lines("main.jsonl").find((r) => r.name === "APP_BOOTED")!.payload;
     // Each truth the gate saw must appear among the server's reads, in order (the watch may read more than once).
     let at = 0;

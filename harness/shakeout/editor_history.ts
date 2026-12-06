@@ -14,7 +14,8 @@
 // lib/window_load.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes those requests, so the page route that held them
 // never fired and the gate passed with nothing held); the service host now answers the file read, which the socket never sees, and each later
 // stage-5 card moves another route there. The answer is made at once and delivered late, whoever makes it. A gate whose hold served no read
-// of the file, or none of the diff, fails.
+// of the file, or none of the diff, fails. Since sprint 715 the diff is the service host's too: a relay in front of the daemon's socket must have seen no
+// `/file` or `/diff` request.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
@@ -24,7 +25,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { EnvelopeKind } from "../../web/vm/kinds";
 import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vm/signals.gen";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
-import { sessionApi } from "./lib/window_load";
+import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -99,6 +100,7 @@ async function main(): Promise<void> {
   writeFileSync(join(repo, "src/cart.ts"), T0);
   git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "editor_history");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -172,6 +174,8 @@ async function main(): Promise<void> {
     // The kernel record.
     const record = (await sessionApi(new URL(win.url()).origin).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
+    const atDaemon = readsNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
     const written = envs.filter((e) => e.kind === EnvelopeKind.FileWritten).map((e) => [String(e.payload.view), String(e.payload.new_text)]);
     const wantWritten = [
@@ -199,6 +203,7 @@ async function main(): Promise<void> {
     console.error(`editor_history: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }
