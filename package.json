@@ -59,6 +59,7 @@
     "gate:late-answer": "npx tsx harness/shakeout/late_answer.ts",
     "test:request-deadlines": "npx tsx harness/request_deadlines.ts",
     "test:file-parity": "npx tsx harness/file_service_parity.ts",
+    "test:search-worker-stall": "npx tsx harness/search_worker_stall.ts",
     "test:pool-lanes": "npx tsx harness/pool_lanes.ts",
     "pool:table": "npx tsx harness/pool_table.ts"
   },

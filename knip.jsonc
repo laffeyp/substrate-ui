@@ -16,6 +16,8 @@
     "electron/preload.ts",
     // Sprint 677: utility-process entries main forks by path (utilityProcess.fork), not by import.
     "electron/*_host/main.ts",
+    // Sprint 718: the Worker thread entry `SearchWorkers` starts by path (`new Worker`), not by import.
+    "electron/service_host/search_worker.ts",
     "web/reveal/__tests__/*.spec.ts",
     "web/app/__tests__/*.spec.ts"
   ],

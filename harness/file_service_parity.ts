@@ -102,6 +102,45 @@ function row(route: string, name: string, daemon: string, service: string): void
   table.push({ route, case: name, daemon, service });
 }
 
+// ── timing (sprint 719): a line per case and per group, and a table at the end ─────────────────────
+// Each line is written as the case ends, so a hung run shows where it stopped. A write to a pipe is asynchronous in Node, and
+// `process.exit` drops what the pipe has not taken: measured here, a script that logged 400,000 lines and called `process.exit`
+// into `| tail -n 1` lost its last line. The run therefore exits through `exitAfterFlush`, which waits for stdout to drain.
+
+/** Exits with `code` once everything written to stdout and stderr has reached the pipe or file. */
+function exitAfterFlush(code: number): void {
+  process.stderr.write("", () => process.stdout.write("", () => process.exit(code)));
+}
+
+interface Timing { group: string; name: string; ms: number }
+const timings: Timing[] = [];
+let currentGroup = "setup";
+
+function noteTime(group: string, name: string, began: number): void {
+  const ms = performance.now() - began;
+  timings.push({ group, name, ms });
+  console.log(`TIME  ${group} | ${name} | ${ms.toFixed(0)} ms`);
+}
+
+/** Runs `fn` and writes its elapsed time as a TIME line under the current group. */
+async function timed<T>(name: string, fn: () => Promise<T> | T): Promise<T> {
+  const began = performance.now();
+  try { return await fn(); } finally { noteTime(currentGroup, name, began); }
+}
+
+/** The per-group table, with the slowest cases of each group. */
+function printTimings(): void {
+  const groups = [...new Set(timings.map((t) => t.group))];
+  console.log("\ntiming table: group | cases timed | total (s)");
+  for (const group of groups) {
+    const own = timings.filter((t) => t.group === group && t.name !== "(group)");
+    const whole = timings.find((t) => t.group === group && t.name === "(group)");
+    console.log(`  ${group} | ${own.length} | ${((whole?.ms ?? own.reduce((a, t) => a + t.ms, 0)) / 1000).toFixed(1)}`);
+  }
+  console.log("slowest 25 cases: group | case | ms");
+  for (const t of timings.filter((x) => x.name !== "(group)").sort((a, b) => b.ms - a.ms).slice(0, 25)) console.log(`  ${t.group} | ${t.name} | ${t.ms.toFixed(0)}`);
+}
+
 // ── the fixture workspaces (tests/fixtures/workspace_builder.py's repository workspace, written here) ──────────────────
 
 const COMMITTED: Record<string, string | Buffer> = {
@@ -833,6 +872,11 @@ function checkDaemons(kind: ReadCase["kind"], outcome: ReadOutcome): void {
 }
 
 async function runReadCase(world: ReadWorld, c: ReadCase): Promise<void> {
+  const began = performance.now();
+  try { await runReadCaseTimed(world, c); } finally { noteTime(currentGroup, `case ${c.name}`, began); }
+}
+
+async function runReadCaseTimed(world: ReadWorld, c: ReadCase): Promise<void> {
   const target = c.target.replace(CASE_SESSION, world.session);
   const { query } = targetOf(target);
   const route = routeOf(target);
@@ -964,10 +1008,10 @@ async function caseReads(daemonSocket: string): Promise<void> {
   readLinks(fixture.ws, fixture.outside);
   const { world, real, hostLink, close } = await openWorld(daemonSocket, fixture);
   for (const c of readCases()) await runReadCase(world, c);
-  await caseReadRefusals(world, real, hostLink, READ_REFUSALS);
+  await timed("read refusals", () => caseReadRefusals(world, real, hostLink, READ_REFUSALS));
   close();
-  await caseLineIndexes();
-  await caseReadLinks(daemonSocket);
+  await timed("read line indexes", () => caseLineIndexes());
+  await timed("read links", () => caseReadLinks(daemonSocket));
 }
 
 // ── the listing group (sprint 714): /files, /files/list, /files/find ──────────────────────────────
@@ -1113,13 +1157,13 @@ function capWorkspace(base: string): Fixture {
 }
 
 async function caseListings(daemonSocket: string): Promise<void> {
-  const main = listingWorkspace(join(scratchDir("fsp-listing-"), "one"));
+  const main = await timed("listing workspace built", () => listingWorkspace(join(scratchDir("fsp-listing-"), "one")));
   try { await listingWorld(daemonSocket, main, listingCases(), true); } finally { unlockListing(main); }
   await listingWorld(daemonSocket, oddWorkspace(join(scratchDir("fsp-listing-odd-"), "one")), oddCases());
   const exotic = join(scratchDir("fsp-listing-exotic-"), "ws");
   put(exotic, { "\ua7ce.txt": "x", "plain.txt": "x" });
   await listingWorld(daemonSocket, { ws: exotic, outside: exotic }, lowerCases());
-  const cap = capWorkspace(scratchDir("fsp-listing-cap-"));
+  const cap = await timed("listing cap workspace built (50,000 files)", () => capWorkspace(scratchDir("fsp-listing-cap-")));
   await listingWorld(daemonSocket, cap, capCases());
 }
 
@@ -1441,8 +1485,8 @@ async function checkDiffFacts(fixture: Fixture): Promise<void> {
 }
 
 async function caseDiffs(daemonSocket: string): Promise<void> {
-  const repo = diffRepoWorkspace(join(scratchDir("fsp-diff-"), "one"));
-  await checkDiffFacts(repo);
+  const repo = await timed("diff repository built", () => diffRepoWorkspace(join(scratchDir("fsp-diff-"), "one")));
+  await timed("diff fixture facts", () => checkDiffFacts(repo));
   const objects = gitObjects(repo.ws);
   await diffWorld(daemonSocket, repo, repoDiffCases(), true);
   const after = gitObjects(repo.ws);
@@ -1460,8 +1504,8 @@ async function caseDiffs(daemonSocket: string): Promise<void> {
   await diffWorld(daemonSocket, racyWorkspace(scratchDir("fsp-diff-racy-")), [diffCase("", "the whole workspace"), diffCase("?path=r.txt")]);
   await diffWorld(daemonSocket, bulkWorkspace(scratchDir("fsp-diff-bulk-")), [diffCase("", "2,200 changes"), diffCase("?path=bulk/f0001.txt"), diffCase("?path=fresh/g0001.txt")]);
   const failures = failureWorld();
-  await caseGitMissingAndSlow(failures);
-  await caseGitCancel(failures);
+  await timed("diff git missing and slow", () => caseGitMissingAndSlow(failures));
+  await timed("diff git cancel", () => caseGitCancel(failures));
 }
 
 // ── the search group (sprint 716): /search and /search/replace ────────────────────────────────────
@@ -1698,7 +1742,7 @@ async function caseSearchLarge(daemonSocket: string): Promise<void> {
       ["replace", "search/replace", { q: "zz_unique_716", replace: "ZZ", buffers: { "notes/tabs.txt": big } }],
       ["replace", "search/replace", { q: "(row) 1000\\d\\b", regex: true, replace: "$1 ten-thousand", path: "notes/tabs.txt", buffers: { "notes/tabs.txt": big } }],
     ];
-    for (const request of requests) await checkLargeRequest(world, fixture, request);
+    for (const request of requests) await timed(`large request ${request[0]}: ${String(request[2].q).slice(0, 28)}`, () => checkLargeRequest(world, fixture, request));
     opened.close();
     // A body just under the cap is the daemon's to answer, and the host answers it equal.
     const under = Math.floor((DAEMON_BODY_CAP - 200) / 70);
@@ -1798,9 +1842,13 @@ function caseSearchPatterns(): void {
   const reasons = new Map<string, number>();
   const totals = { cases: 0, answered: 0, refusedPattern: 0, refusedText: 0, pythonErrors: 0, bad: 0 };
   for (const seed of [716, 717, 718, 719]) {
+    const began = performance.now();
     const done = spawnSync("uv", ["run", "--project", "../substrate", "python", "-W", "ignore", "-c", PYTHON_PATTERNS, String(seed), "2500"], { cwd: join(__dirname, ".."), encoding: "utf8", maxBuffer: 1 << 30 });
     if (done.status !== 0) throw new Error(`the pattern generator failed: ${done.stderr.slice(-400)}`);
+    noteTime(currentGroup, `patterns: python generator, seed ${seed}`, began);
+    const compared = performance.now();
     for (const item of JSON.parse(done.stdout.trim().split("\n").pop() ?? "[]") as PatternCase[]) comparePattern(item, totals, reasons);
+    noteTime(currentGroup, `patterns: host compare, seed ${seed}`, compared);
   }
   console.log(`  patterns: ${JSON.stringify(totals)}; refused by the host, by reason: ${JSON.stringify([...reasons].sort((a, b) => b[1] - a[1]))}`);
   check("patterns: over 9,000 generated cases the host answers at least 3,000, each equal to Python's matches line by line, and never a pattern Python refuses", totals.cases >= 9_000 && totals.answered >= 3_000 && totals.bad === 0, JSON.stringify(totals));
@@ -1837,30 +1885,33 @@ async function caseSearches(daemonSocket: string): Promise<void> {
     await searchWorld(daemonSocket, main, [...searchGetCases(), ...searchRegexCases(), ...searchPostCases(), ...replaceCases()], true);
   } finally { unlockSearch(main); }
   await searchWorld(daemonSocket, oddSearchWorkspace(join(scratchDir("fsp-search-odd-"), "one")), oddSearchCases());
-  await caseSearchRefusals(daemonSocket);
-  await caseSearchLarge(daemonSocket);
-  await caseSearchCancel();
-  caseSearchPatterns();
+  await timed("search refusals", () => caseSearchRefusals(daemonSocket));
+  await timed("search large bodies", () => caseSearchLarge(daemonSocket));
+  await timed("search cancel", () => caseSearchCancel());
+  await timed("search patterns", () => { caseSearchPatterns(); });
 }
 
 async function watchCases(socketPath: string): Promise<void> {
-  await caseChanges(socketPath);
-  await caseOddTree();
-  await caseRefusals(socketPath);
-  await caseSharing();
-  await caseLinks(socketPath);
-  await caseCap();
-  await casePing();
-  await caseFloor();
+  await timed("watch changes", () => caseChanges(socketPath));
+  await timed("watch odd tree", () => caseOddTree());
+  await timed("watch refusals", () => caseRefusals(socketPath));
+  await timed("watch sharing", () => caseSharing());
+  await timed("watch links", () => caseLinks(socketPath));
+  await timed("watch cap (20,001 files)", () => caseCap());
+  await timed("watch ping (15 s)", () => casePing());
+  await timed("watch floor", () => caseFloor());
 }
 
-/** FILE_PARITY_ONLY=reads runs the read group alone, =listing the listing group alone, =diff the diff group alone and =search the search group alone (the watch's cases take about two minutes, the 15 s ping among them). */
+/** FILE_PARITY_ONLY=watch runs the watch group alone, =reads the read group alone, =listing the listing group alone, =diff the diff group alone and =search the search group alone (the watch's cases take about two minutes, the 15 s ping among them). */
+async function runGroup(name: string, run: () => Promise<void>): Promise<void> {
+  currentGroup = name;
+  const began = performance.now();
+  try { await run(); } finally { noteTime(name, "(group)", began); }
+}
+
 async function runGroups(only: string | undefined, socketPath: string): Promise<void> {
-  if (only === undefined) await watchCases(socketPath);
-  if (only === undefined || only === "reads") await caseReads(socketPath);
-  if (only === undefined || only === "listing") await caseListings(socketPath);
-  if (only === undefined || only === "diff") await caseDiffs(socketPath);
-  if (only === undefined || only === "search") await caseSearches(socketPath);
+  const groups: Array<[string, () => Promise<void>]> = [["watch", () => watchCases(socketPath)], ["reads", () => caseReads(socketPath)], ["listing", () => caseListings(socketPath)], ["diff", () => caseDiffs(socketPath)], ["search", () => caseSearches(socketPath)]];
+  for (const [name, run] of groups) if (only === undefined || only === name) await runGroup(name, run);
 }
 
 async function main(): Promise<number> {
@@ -1878,11 +1929,12 @@ async function main(): Promise<number> {
   console.log("\nparity table: route | case | daemon answer hash | service host answer hash");
   for (const r of table) console.log(`${r.daemon === r.service ? "equal  " : "DIFFER "} ${r.route} | ${r.case} | ${r.daemon} | ${r.service}`);
   for (const r of table) if (r.daemon !== r.service) { failures += 1; console.log(`FAIL  hashes differ: ${r.route} ${r.case}`); }
+  printTimings();
   console.log(failures === 0 ? "file_service_parity: ok" : `file_service_parity: ${failures} check(s) FAILED`);
   return failures === 0 ? 0 : 1;
 }
 
-main().then((code) => process.exit(code)).catch((err: unknown) => {
+main().then((code) => exitAfterFlush(code)).catch((err: unknown) => {
   console.error(`file_service_parity: FAIL (no verdict) — ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
-  process.exit(2);
+  exitAfterFlush(2);
 });

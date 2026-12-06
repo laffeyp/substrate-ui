@@ -24,10 +24,20 @@
 // non-string `q`, an unknown type for a flag are the daemon's.
 //
 // The trace: FILES_SEARCHED and FILES_REPLACE_PREPARED with the daemon's payloads. The host reports each to main, which writes them (files.ts).
+//
+// Sprint 718 (a search cannot stall the service host): the host's event loop serves every window's watch, read, listing and diff, and one match
+// of a pattern with catastrophic backtracking (`(a+)+$` over a run of `a`) never returns, so the per-slice pacer below cannot interrupt it. The
+// search and the replace therefore run in a `worker_threads` Worker (`SearchWorkers`, the last section; entry `search_worker.ts`), and the loop only
+// posts the job and waits. A cancel, or the request's deadline (the window host posts a cancel when it passes), calls `worker.terminate()`, which
+// stops the match mid-regex (measured on Node 24.22.0: 0.7 ms) and ends the thread. Everything above that section is unchanged and still runs on
+// whichever thread calls it: the Worker runs `runSearchJob`, which parses the request, so a body of any size is never parsed on the loop either.
 
 import { createHash } from "node:crypto";
 import { isUtf8 } from "node:buffer";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import * as path from "node:path";
+import { Worker } from "node:worker_threads";
 import { FilesReplacePreparedScope, Signal, type SignalPayloads } from "../signals.gen";
 import { Unsupported, byCodePoint, jsonText, resolveWithin } from "./daemon_forms";
 import { searchGlobs, walkFiles, type Walked } from "./listing";
@@ -465,3 +475,182 @@ function replaceResult(session: string, scope: FilesReplacePreparedScope, files:
   const payload = { session_id: session, scope, files: files.length, replaced };
   return { body: jsonText({ files, replaced }), report: { name: Signal.FILES_REPLACE_PREPARED, payload } };
 }
+
+// ── off the loop (sprint 718) ─────────────────────────────────────────────────────────────────────
+
+/** One search or replace as the loop receives it: the route, the workspace, the request's query and its body, unparsed (a body of any size is parsed in
+ *  the Worker, not on the loop). */
+export interface SearchJob { kind: "search" | "replace"; base: string; query: ReadonlyMap<string, string>; body: string | undefined; session: string }
+
+/** What runs a job: the success, or null for whatever the daemon is to answer (and for a job that was cancelled). */
+export type SearchRunner = (job: SearchJob, signal: AbortSignal) => Promise<SearchSuccess | null>;
+
+/** A job on the calling thread: the request's parsing and the walk, the reads and the matches. The Worker's whole work; a harness plants it on the loop
+ *  to show the stall the Worker removes. */
+export async function runSearchJob(job: SearchJob, signal: AbortSignal): Promise<SearchSuccess | null> {
+  try {
+    if (job.kind === "search") return await readSearch(job.base, job.body === undefined ? searchArgsFromQuery(job.query) : searchArgsFromBody(job.body), job.session, signal);
+    return job.body === undefined ? null : await readReplace(job.base, replaceArgsFromBody(job.body), job.session, signal);
+  } catch { return null; }
+}
+
+/** One Worker the pool holds, and when it was told to stop (null for one that was not). */
+interface Slot { worker: Worker; killedAt: number | null; idleTimer: NodeJS.Timeout | null }
+
+export interface SearchWorkerOptions {
+  /** How many finished Workers wait for the next job. A Worker that ran a job to its end is reused; one that was cancelled is gone. */
+  maxIdle?: number;
+  /** How long a Worker waits unused before it ends. */
+  idleMs?: number;
+  /** The Worker's heap limit (`resourceLimits.maxOldGenerationSizeMb`). Reaching it ends that Worker and not the host. */
+  memoryMb?: number;
+  /** The Worker's entry file: `search_worker.js` beside this file when compiled, `search_worker.ts` when run from source. */
+  entry?: string;
+}
+
+/** What the pool has done, for the tests and the load gates. `killExitMs`: from `terminate()` to the Worker's `exit` event, for each cancelled job. */
+export interface SearchWorkerStats { spawned: number; exited: number; busy: number; idle: number; killed: number; killExitMs: number[] }
+
+const MAX_IDLE = 1;
+const IDLE_MS = 30_000;
+/** A search holds one file's text and its hits at a time; a Worker that reaches a gigabyte is one that has run away. */
+const MEMORY_MB = 1024;
+
+/** `search_worker.js` where the host is compiled (`dist-main/service_host/`), `search_worker.ts` where it runs from source under `tsx` (a Worker takes the
+ *  parent's `execArgv`, which carries `tsx`'s loader). */
+function workerEntry(): string {
+  const compiled = path.join(__dirname, "search_worker.js");
+  return existsSync(compiled) ? compiled : path.join(__dirname, "search_worker.ts");
+}
+
+/** Runs each search and replace in a Worker thread, so a match that never ends stops one thread and not the host's loop. One job a Worker; a cancel
+ *  terminates it. A Worker that finishes its job waits for the next (a cold start costs more than a message), up to `maxIdle`. */
+export class SearchWorkers {
+  private readonly idle: Slot[] = [];
+  private readonly maxIdle: number;
+  private readonly idleMs: number;
+  private readonly memoryMb: number;
+  private readonly entry: string;
+  private busy = 0;
+  private spawned = 0;
+  private exited = 0;
+  private killed = 0;
+  private readonly killExitMs: number[] = [];
+
+  constructor(options: SearchWorkerOptions = {}) {
+    this.maxIdle = options.maxIdle ?? MAX_IDLE;
+    this.idleMs = options.idleMs ?? IDLE_MS;
+    this.memoryMb = options.memoryMb ?? MEMORY_MB;
+    this.entry = options.entry ?? workerEntry();
+  }
+
+  stats(): SearchWorkerStats {
+    return { spawned: this.spawned, exited: this.exited, busy: this.busy, idle: this.idle.length, killed: this.killed, killExitMs: [...this.killExitMs] };
+  }
+
+  /** The job, answered by a Worker. A cancelled job answers null and its Worker ends; a Worker that cannot start, throws or runs out of memory
+   *  answers null, which is the daemon's to answer. */
+  readonly run: SearchRunner = (job, signal) => {
+    if (signal.aborted) return Promise.resolve(null);
+    const slot = this.take();
+    if (slot === null) return Promise.resolve(null);
+    return new Promise<SearchSuccess | null>((resolve) => this.start(slot, job, signal, resolve));
+  };
+
+  /** Ends every Worker that is waiting. A busy one ends with its job. */
+  close(): void {
+    for (const slot of [...this.idle]) this.retire(slot);
+  }
+
+  private start(slot: Slot, job: SearchJob, signal: AbortSignal, resolve: (done: SearchSuccess | null) => void): void {
+    const { worker } = slot;
+    this.busy += 1;
+    let over = false;
+    const finish = (done: SearchSuccess | null, reusable: boolean): void => {
+      if (over) return;
+      over = true;
+      this.busy -= 1;
+      signal.removeEventListener("abort", onAbort);
+      worker.off("message", onMessage);
+      worker.off("error", onError);
+      worker.off("exit", onExit);
+      if (reusable) this.park(slot);
+      resolve(done);
+    };
+    const onMessage = (message: unknown): void => finish(doneOf(message), true);
+    const onError = (): void => finish(null, false);
+    const onExit = (): void => finish(null, false);
+    const onAbort = (): void => { this.kill(slot); finish(null, false); };
+    signal.addEventListener("abort", onAbort, { once: true });
+    worker.on("message", onMessage);
+    worker.on("error", onError);
+    worker.on("exit", onExit);
+    try { worker.postMessage(job); } catch { this.kill(slot); finish(null, false); }
+  }
+
+  private take(): Slot | null {
+    const parked = this.idle.pop();
+    if (parked !== undefined) {
+      if (parked.idleTimer !== null) clearTimeout(parked.idleTimer);
+      parked.idleTimer = null;
+      parked.worker.ref();
+      return parked;
+    }
+    return this.spawn();
+  }
+
+  private spawn(): Slot | null {
+    let worker: Worker;
+    try { worker = new Worker(this.entry, { resourceLimits: { maxOldGenerationSizeMb: this.memoryMb } }); } catch { return null; }
+    const slot: Slot = { worker, killedAt: null, idleTimer: null };
+    this.spawned += 1;
+    // An error event no one listens for is thrown on the loop: a Worker that dies while it waits is the pool's to forget, not the host's to crash on.
+    worker.on("error", () => undefined);
+    worker.once("exit", () => this.gone(slot));
+    return slot;
+  }
+
+  /** A Worker that ran its job to the end waits for the next one, or ends when enough are waiting. */
+  private park(slot: Slot): void {
+    if (this.idle.length >= this.maxIdle) { void slot.worker.terminate(); return; }
+    slot.worker.unref();
+    slot.idleTimer = setTimeout(() => { this.retire(slot); }, this.idleMs);
+    slot.idleTimer.unref();
+    this.idle.push(slot);
+  }
+
+  private retire(slot: Slot): void {
+    this.forget(slot);
+    void slot.worker.terminate();
+  }
+
+  /** `terminate()` stops the Worker's JavaScript where it is, a match included, and the thread ends. */
+  private kill(slot: Slot): void {
+    if (slot.killedAt !== null) return;
+    slot.killedAt = performance.now();
+    this.killed += 1;
+    void slot.worker.terminate();
+  }
+
+  private forget(slot: Slot): void {
+    const at = this.idle.indexOf(slot);
+    if (at >= 0) this.idle.splice(at, 1);
+    if (slot.idleTimer !== null) clearTimeout(slot.idleTimer);
+    slot.idleTimer = null;
+  }
+
+  private gone(slot: Slot): void {
+    this.exited += 1;
+    this.forget(slot);
+    if (slot.killedAt !== null) this.killExitMs.push(performance.now() - slot.killedAt);
+  }
+}
+
+/** A Worker's answer: `{ done }` with the success or null; anything else is not an answer. */
+function doneOf(message: unknown): SearchSuccess | null {
+  if (typeof message !== "object" || message === null || !("done" in message)) return null;
+  return (message as { done: SearchSuccess | null }).done;
+}
+
+/** The service host's pool: every search and replace of every window. */
+export const searchWorkers = new SearchWorkers();

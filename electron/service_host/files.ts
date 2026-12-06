@@ -41,6 +41,9 @@
 // Sprint 716: the search group (`GET /api/session/<id>/search`, `POST …/search` with a JSON body and `POST …/search/replace`) rides the same `read` op with route
 // `search` and `replace` and a `body` (the request's body as the page sent it, a string with no size cap: the daemon refuses a body over 4 MiB with a 413 and the
 // port carries any size). It is answered by `search.ts`.
+// Sprint 718: the search and the replace run in a Worker thread (`search.ts` `SearchWorkers`, entry `search_worker.ts`), not on this loop: a pattern that backtracks
+// without end holds the thread it runs on, and this loop serves every window's watch and reads. The reader below hands the Worker the job unparsed and awaits it; the
+// `cancel` that aborts a read ends the Worker's thread. `FileServiceOptions.searchRunner` names another runner (a harness plants the loop's own).
 //
 // Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) rides the same `read` op with route `files`, `list` and `find`
 // and is answered by `listing.ts`; this file only routes to it (`readers`). What both groups share, the daemon's own forms (JSON text, a Python float,
@@ -54,7 +57,7 @@ import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
 import { PyFloat, WRITE_TEMP_PREFIX, byCodePoint, decodeAny, decodeWide, hasUtf8Mark, jsonText, modifiedSeconds, resolveInside, type DecodedName } from "./daemon_forms";
 import { readDiff, type DiffReport } from "./git";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
-import { readReplace, readSearch, replaceArgsFromBody, searchArgsFromBody, searchArgsFromQuery, type SearchReport } from "./search";
+import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
 
 /** `server.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
 export const WATCH_MAX_FILES = 20_000;
@@ -683,6 +686,8 @@ export interface FileServiceOptions {
   settleMs?: number;
   floorMs?: number;
   maxFiles?: number;
+  /** What runs a search or a replace (sprint 718); the default is the pool of Worker threads. */
+  searchRunner?: SearchRunner;
 }
 
 /** What the service has done: watches held now, `fs.watch` calls opened and closed, subscribers, walks. */
@@ -724,6 +729,7 @@ export class FileService {
   readonly lineIndexes = new LineIndexes();
   private readonly report: (message: TraceReport) => void;
   private readonly pingMs: number;
+  private readonly searchRunner: SearchRunner;
   /** The workspaces being opened, so two requests for one folder at once share one watcher. */
   private readonly opening = new Map<string, Promise<Watcher>>();
 
@@ -734,6 +740,7 @@ export class FileService {
     this.floorMs = options.floorMs ?? WATCH_FLOOR_MS;
     this.settleMs = options.settleMs ?? SETTLE_MS;
     this.maxFiles = options.maxFiles ?? WATCH_MAX_FILES;
+    this.searchRunner = options.searchRunner ?? searchWorkers.run;
   }
 
   stats(): FileServiceStats {
@@ -783,8 +790,8 @@ export class FileService {
     list: (base, _query, session) => listAll(base, session),
     find: (base, query, session) => findNames(base, query.get("q") ?? "", query.get("fuzzy") === "1", session),
     diff: (base, query, session, signal) => readDiff(base, query.get("path") ?? "", session, signal),
-    search: (base, query, session, signal, body) => readSearch(base, body === undefined ? searchArgsFromQuery(query) : searchArgsFromBody(body), session, signal),
-    replace: (base, _query, session, signal, body) => (body === undefined ? Promise.resolve(null) : readReplace(base, replaceArgsFromBody(body), session, signal)),
+    search: (base, query, session, signal, body) => this.searchRunner({ kind: "search", base, query, body, session }, signal),
+    replace: (base, query, session, signal, body) => (body === undefined ? Promise.resolve(null) : this.searchRunner({ kind: "replace", base, query, body, session }, signal)),
   };
 
   private async readLinesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {
