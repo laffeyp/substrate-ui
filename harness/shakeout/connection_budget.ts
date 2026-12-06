@@ -168,10 +168,11 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   await extraSession(win, steps, extra, PANES + 1, "");
   await win.screenshot({ path: join(shots, "end.png") });
 
+  // Before the pending list is read: it waits for a request in flight to answer, and a held one then fails the gate (sprint 707).
+  await reportTracker("connection_budget", net, steps, [1], plant);
   const pending = pendingNow().filter((entry) => !isTurnPost(entry)).map((entry) => pendingLine(entry));
   const held = heldLines();
   const open = streamsOpen().map((entry) => entry.path);
-  reportTracker("connection_budget", net, steps, [1], plant);
   printVerdicts();
   console.log(`connection_budget: streams open at the end ${open.length}, peak ${net.peakTotal}; turn POSTs held ${held.length}`);
   for (const path of open) console.log(`  stream open: ${path}`);

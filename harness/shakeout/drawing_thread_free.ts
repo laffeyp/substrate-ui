@@ -39,6 +39,8 @@
 // Bounds (card 667): no frame over FRAME_BOUND (100 ms) and keypress-to-draw p99 under KEY_P99_BOUND (50 ms), over the open
 // phase; the editor's text exactly what was typed. The view switch's frames and the open times are reported.
 //
+// A request held fails it too (sprint 707: no answer at the end, or ended by its deadline; the tracker of lib/window_load.ts,
+// and `LOAD_PLANT_HANG=1` holds one route).
 // Exit codes: 0 every bound holds; 1 a bound broke; 2 no verdict (the record was too small, the load could not be made,
 // or too few keys were typed). DRAWFREE_PLANT_BLOCK_MS=<ms> plants a busy loop of that length in the page 1.5 s into the open, to
 // see the gate fail. LONG_TURNS (default 2500, as long_session_open.ts) scales the
@@ -53,7 +55,7 @@ import { PaneDrawnConnection } from "../../web/vm/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
 import { buildToolScript, writeSessionFile } from "./lib/long_session";
 import {
-  ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, paneState, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until,
+  ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";
 
 const LONG_TURNS = Number(process.env.LONG_TURNS ?? 2500);
@@ -268,11 +270,12 @@ interface Rig { win: Page; net: Network; root: string; original: string; before:
 
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
+  const net = new Network();
+  await net.watchClient(win, 1); // before the page's own scripts run where they can (sprint 707)
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
   const origin = new URL(win.url()).origin;
-  const net = new Network();
   net.watch(win, origin, 1);
   const api = sessionApi(origin);
 
@@ -483,6 +486,7 @@ async function measure(rec: Built, shots: string): Promise<number> {
   // plantsBreaks: cleanup must not exit on the T4 break above; judgeBreaks reads every break and fails on any other.
   const launch = launchArgs({ plantsBreaks: true });
   cpSync(join(rec.dir, "sessions"), join(launch.state, "sessions"), { recursive: true });
+  const plant = plantHang(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const pool = new PoolWatch();
   let code = 2;
@@ -501,11 +505,20 @@ async function measure(rec: Built, shots: string): Promise<number> {
     const data = await readSampler(rig.win);
     printReport(rec, data, time, sw, text, hands.typed.length, pool, rig, shots);
     code = judge(data, time, text);
+    // The view switch is the run's last step; the quit follows in `finally`, so this is the last moment a request can still answer (sprint 707).
+    // Pane 2 opens a 37,606-envelope record, and each time its envelopes change the view asks the daemon for `/language`, which re-profiles the
+    // record and has no deadline by design (web/vm/route_family.ts: 128.5 s on a 370 MB record). Those requests are still computing when the
+    // view switch ends: they are what loads the daemon in this gate, and the drawing thread is what it judges (gate:language-load judges
+    // the language request itself). They are named here, not hidden: only a `/language` request of the long session still without an answer.
+    const computing = (entry: Tracked): boolean => entry.tEnd === null && entry.method === "GET" && entry.path === `/api/session/${rec.sessionId}/language`;
+    const held = await heldRequests("drawing_thread_free", rig.net, [1], plant, computing);
+    if (held.length > 0) code = code === 2 ? 2 : 1;
   } catch (err) {
     console.error(`drawing_thread_free: NO VERDICT — ${(err as Error).message}`);
   } finally {
     await pool.stop();
     await app.close().catch(() => undefined);
+    plant?.stop();
     code = judgeBreaks(launch.state, code);
     launch.cleanup({ keep: code !== 0 });
   }

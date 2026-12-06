@@ -31,6 +31,8 @@
 // 658's 2507 ms (four-window p90) is a total, and the daemon's part of it varied from 1256 to 2519 ms between two launches
 // of this same load, so the total is reported against 2507 and not judged.
 //
+// A request held fails it too (sprint 707: no answer at the end, or ended by its deadline; the tracker of lib/window_load.ts reads each
+// window's requests, and `LOAD_PLANT_HANG=1` holds one route). The flood's own requests are the gate's, from another process, and not read.
 // Exit codes: 0 every bound holds; 1 a bound broke; 2 the load could not be made (server.jsonl never reached TRACE_MB, a
 // window never opened). RAMP=1 raises WORKERS through RAMP_STEPS, STAGE_S seconds each, and reports each stage instead of
 // asserting (exit 0 when it ran): it is how the load at which a bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs
@@ -43,8 +45,10 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type JSHandle, type Page } from "playwright";
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
 import {
-  Steps, createSession, quit, sessionApi, sleep, smallWorkspace, startStreams, type Session,
+  Network, Steps, createSession, heldRequests, plantHang, quit, sessionApi, sleep, smallWorkspace, startStreams, type HangPlant, type Session,
 } from "./lib/window_load";
+
+const net = new Network();
 
 const WINDOWS = Number(process.env.WINDOWS ?? 4);
 const PANES = Number(process.env.PANES ?? 3);
@@ -270,6 +274,7 @@ const sizeOf = (file: string): number => { try { return statSync(file).size; } c
 interface Win { no: number; page: Page; bw: JSHandle; sessions: string[] }
 
 async function adopt(app: ElectronApplication, page: Page, no: number): Promise<Win> {
+  await net.watchClient(page, no); // before the page's own scripts run where they can (sprint 707)
   await waitForApp(page);
   const bw = await app.browserWindow(page);
   await bw.evaluate((handle) => (handle as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
@@ -398,7 +403,7 @@ function quitSplit(serverFile: string): { backendMs: number; closeMs: number } |
 }
 
 /** The probes stop, the report prints, the bounds judge; then ⌘Q on the same launch. */
-async function finish(rig: Rig, flooded: { results: StageResult[]; target: boolean }): Promise<number> {
+async function finish(rig: Rig, flooded: { results: StageResult[]; target: boolean }, plant: HangPlant | null): Promise<number> {
   setPhase(rig, "after");
   await sleep(3000);
   await rig.probe.stop();
@@ -406,6 +411,9 @@ async function finish(rig: Rig, flooded: { results: StageResult[]; target: boole
   rig.hist.stop();
   report(rig.probe.samples, rig.hist.reads, rig.frame.times, flooded.results, flooded.target);
   let code = judge(rig.probe.samples, flooded.target).code;
+  // Before the quit, while the windows are up: a request open at the quit has no answer by the quit's own doing (sprint 707).
+  const held = await heldRequests("main_free", net, rig.wins.map((host) => host.no), plant);
+  if (held.length > 0) code = code === 2 ? 2 : 1;
   await quit(rig.app, rig.launch, rig.steps, QUIT_BOUND, "main_free");
   const total = rig.steps.verdicts[rig.steps.verdicts.length - 1].ms;
   const split = quitSplit(rig.serverFile);
@@ -419,6 +427,7 @@ async function finish(rig: Rig, flooded: { results: StageResult[]; target: boole
 async function run(): Promise<number> {
   const launch = launchArgs();
   const steps = new Steps();
+  const plant = plantHang(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 0;
   let rig: Rig | null = null;
@@ -426,7 +435,7 @@ async function run(): Promise<number> {
     console.log(`main_free: ${spawnSync("sysctl", ["-n", "machdep.cpu.brand_string"], { encoding: "utf8" }).stdout.trim()}, node ${process.version}, commit ${git("rev-parse", "--short=12", "HEAD")} (${git("rev-parse", "--abbrev-ref", "HEAD")}), ${new Date().toISOString()}`);
     console.log(`main_free: ${WINDOWS} windows x ${PANES} panes, ${STREAM_PER_S} lines/s per pane, ${RAMP ? `ramp ${RAMP_STEPS.join(",")} workers x ${STAGE_S} s` : `${WORKERS} workers until server.jsonl passes ${TRACE_MB} MB, then ${HOLD_S} s`}`);
     rig = await setUp(app, launch, steps);
-    code = await finish(rig, await floodAll(rig));
+    code = await finish(rig, await floodAll(rig), plant);
   } catch (err) {
     console.error(err);
     code = 2;
@@ -434,6 +443,7 @@ async function run(): Promise<number> {
     await rig?.flood.stop().catch(() => undefined);
     await Promise.all([rig?.probe.stop(), rig?.frame.stop()]).catch(() => undefined);
     await app.close().catch(() => undefined);
+    plant?.stop();
     launch.cleanup({ keep: code !== 0 });
   }
   if (code === 0) console.log("main_free: ok");

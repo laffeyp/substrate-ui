@@ -473,7 +473,7 @@ async function run(app: ElectronApplication, launch: Launch, steps: Steps): Prom
     kills.push(done);
   }
   kills[kills.length - 1].until = Date.now();
-  reportTracker("window_host_isolation", parts.net, steps, [one.no, two.no], null);
+  await reportTracker("window_host_isolation", parts.net, steps, [one.no, two.no], null);
   await app.close();
   const found = traceFindings(launch, wins, kills);
   const missed = steps.verdicts.filter((entry) => !entry.ok).map((entry) => `${entry.name} (bound ${entry.bound} ms): ${entry.why}`);

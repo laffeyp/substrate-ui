@@ -552,7 +552,7 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   await studioPage(rig);
   await interrupt(rig);
   await endSession(rig);
-  reportTracker("controls_load", net, steps, [1], plant);
+  await reportTracker("controls_load", net, steps, [1], plant); // before the quit, while the requests can still answer (sprint 707)
   await win.screenshot({ path: join(shots, "end.png") }).catch(() => undefined);
   return pendingAll().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
 }

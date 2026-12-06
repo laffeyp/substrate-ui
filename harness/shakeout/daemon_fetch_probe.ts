@@ -5,17 +5,19 @@
 // A CDP session on the window's page records every request Chromium starts (`Network.requestWillBeSent`) while the editor
 // opens, lists and reads a file, saves it (PUT) and searches. In the Electron shell those requests run in the window host,
 // over the window's port, so the page starts none of the daemon routes `daemonFetch` calls. Two controls keep the probe
-// honest: a `fetch` the gate makes from the page (which Chromium starts, so the session must record it), and the work the
+// honest: a request the gate makes from the page (an image load; the shipped CSP refuses a `fetch` before Chromium starts it), which the session must record, and the work the
 // requests did: the file's bytes on disk after the save, the search's result in the DOM and the tree's rows.
 //
-// Exit 0: the page started none of them and the work was done. Exit 1: it started one, or the work was not done. Exit 2: the
-// run itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// Exit 0: the page started none of them and the work was done. Exit 1: it started one, or the work was not done, or a request is held
+// (no answer at the end, or ended by its deadline: sprint 707, the tracker of lib/window_load.ts; `LOAD_PLANT_HANG=1` holds one route).
+// Exit 2: the run itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { Network, heldRequests, plantHang } from "./lib/window_load";
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
@@ -50,9 +52,12 @@ async function main(): Promise<number> {
   writeFileSync(join(repo, "src/cart.ts"), base);
   git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
   const launch = launchArgs();
+  const plant = plantHang(launch);
+  const net = new Network();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
+    await net.watchClient(win, 1); // before the page's own scripts run where they can
     await waitForApp(win);
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
@@ -94,13 +99,18 @@ async function main(): Promise<number> {
       mine.length === 0 ? `${seen.length} requests seen in all` : mine.map((entry) => `${entry.method} ${entry.path} (${entry.type})`).join("; "));
     check("the work was done: the file is saved on disk, the search listed it, the tree showed it", readFileSync(cart, "utf8") === saved);
 
-    // Control: a request the page does start is seen by the session.
-    await win.evaluate("void fetch('/api/bundles').catch(function () {})");
+    // Control: a request the page does start is seen by the session. A `fetch` cannot be it (sprint 707): the shipped CSP's `connect-src 'none'`
+    // refuses it before Chromium starts a request, so the session records none; an image load of the same path is allowed (`img-src 'self'`)
+    // and Chromium starts it.
+    await win.evaluate("(function () { var image = new Image(); image.src = '/api/bundles'; })()");
     await until(win, "the control request", () => seen.some((entry) => entry.path === "/api/bundles"), (found) => found);
-    check("control: a page fetch of /api/bundles is recorded by the session, so the probe can see requests", seen.some((entry) => entry.path === "/api/bundles"));
+    check("control: a page image load of /api/bundles is recorded by the session, so the probe can see requests", seen.some((entry) => entry.path === "/api/bundles"));
     console.log(`probe: ${seen.length} requests seen: ${[...new Set(seen.map((entry) => `${entry.method} ${entry.path.replace(/\/api\/session\/[^/]+/, "/api/session/<id>").split("?")[0]}`))].join("; ")}`);
+    const held = await heldRequests("daemon_fetch_probe", net, [1], plant);
+    check("no request is held: none without an answer at the end, none ended by its deadline", held.length === 0, held.join("; "));
   } finally {
     await app.close().catch(() => undefined);
+    plant?.stop();
     rmSync(repo, { recursive: true, force: true });
   }
   console.log(failures === 0 ? "daemon_fetch_probe: ok" : `daemon_fetch_probe: ${failures} check(s) FAILED`);

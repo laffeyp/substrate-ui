@@ -503,8 +503,9 @@ async function run(app: ElectronApplication, shots: string): Promise<{ code: num
     const leaving = allPollRequests();
     steps.verdicts.push({ name: "no /tasks, /runs or /children request leaves the window (stage 7)", bound: 0, ms: leaving, ok: leaving === 0, why: `${leaving} poll request(s) left the window`, streams: "" });
   }
+  // Before the pending list is read: it waits for a request in flight to answer, and a held one then fails the gate (sprint 707).
+  await reportTracker("fanout_and_polls", net, steps, [1], plant);
   const pending = net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
-  reportTracker("fanout_and_polls", net, steps, [1], plant);
   return { code: 0, pending };
 }
 

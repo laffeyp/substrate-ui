@@ -392,7 +392,7 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   await win.screenshot({ path: join(shots, "end.png") }).catch(() => undefined);
   console.log("signin_load: the pool's occupancy at each step:");
   for (const line of occupancyLog) console.log(`  ${line}`);
-  reportTracker("signin_load", net, steps, [1], plant);
+  await reportTracker("signin_load", net, steps, [1], plant); // before the quit, while the requests can still answer (sprint 707)
   return net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
 }
 

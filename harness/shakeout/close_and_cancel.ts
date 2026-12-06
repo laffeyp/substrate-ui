@@ -85,7 +85,7 @@ import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "../.
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
 import {
-  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi,
+  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
@@ -528,7 +528,8 @@ async function run(app: ElectronApplication, launch: Launch): Promise<{ pending:
   if (held) await deadlineHolds(win, api, target, launch, windowId);
   // The close's own POST .../end is short; the requests listed as pending are the ones that outlived it.
   await until("the end requests answered", 3_000, () => Promise.resolve(net.pendingNow().filter((entry) => entry.method === "POST" && entry.path.endsWith("/end"))), (open) => open.length === 0).catch(() => undefined);
-  reportTracker("close_and_cancel", net, steps, [1], relay);
+  // Part 2 gives /language a deadline on purpose and expects it to fire (REQUEST_TIMED_OUT, judged by its own step); that one request is not a held request.
+  await reportTracker("close_and_cancel", net, steps, [1], relay, (entry) => DEADLINE_MS !== null && timedOut(entry) && entry.path === languagePath(target));
   return { pending: waiting(), closed, windowId };
 }
 

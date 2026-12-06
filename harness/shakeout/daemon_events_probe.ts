@@ -17,7 +17,8 @@
 // A control keeps the probe honest: the gate itself makes `new EventSource` from the page, and the session must record it.
 //
 // Exit 0: the page opened no EventSource and every piece of work was done. Exit 1: it opened one, or a piece of work was not
-// done. Exit 2: the run itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// done, or a request is held (no answer at the end, or ended by its deadline: sprint 707, the tracker of lib/window_load.ts;
+// `LOAD_PLANT_HANG=1` holds one route). Exit 2: the run itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -25,13 +26,16 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs, settled, waitForApp } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
-import { createSession, focusPane, paneState, sessionApi, splitPane, startAttach } from "./lib/window_load";
+import { Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, splitPane, startAttach, type HangPlant } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const CLI = "codex";
 const TYPED = "abcdefghijklmnopqrst";
 const PROMPT = "Enter code: ";
 const BOUND = 5_000;
+
+/** Stops the planted relay when there is one (a function of its own: `main` is at the complexity bound). */
+const stopPlant = (plant: HangPlant | null): void => { plant?.stop(); };
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
@@ -130,9 +134,12 @@ async function main(): Promise<number> {
   launch.options.env.PATH = `${standIn()}:${process.env.PATH ?? ""}`;
   launch.options.env.SHELL = "/usr/bin/true";
   launch.options.env.SUBSTRATE_CLI_ADAPTERS = CLI;
+  const plant = plantHang(launch);
+  const net = new Network();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
+    await net.watchClient(win, 1); // before the page's own scripts run where they can
     await waitForApp(win);
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
@@ -205,8 +212,11 @@ async function main(): Promise<number> {
     await until(win, "the control request", () => seen.length > before && seen.some((entry) => entry.type === "EventSource"), (found) => found);
     check("control: an EventSource the gate makes from the page is recorded by the session, so the probe can see one", seen.some((entry) => entry.type === "EventSource" && new URL(entry.url).pathname === "/api/bundles"));
     console.log(`probe: ${seen.length} requests seen: ${[...new Set(seen.map((entry) => `${entry.method} ${new URL(entry.url).pathname.replace(/\/api\/session\/[^/]+/, "/api/session/<id>")} (${entry.type})`))].join("; ")}`);
+    const held = await heldRequests("daemon_events_probe", net, [1], plant);
+    check("no request is held: none without an answer at the end, none ended by its deadline", held.length === 0, held.join("; "));
   } finally {
     await app.close().catch(() => undefined);
+    stopPlant(plant);
     rmSync(repo, { recursive: true, force: true });
     launch.cleanup();
   }

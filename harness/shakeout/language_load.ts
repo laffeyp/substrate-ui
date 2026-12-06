@@ -443,7 +443,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   // one a late answer causes, and the quit step times the quit.
   await until("no /language request still outstanding", 240_000, () => Promise.resolve(languageRequests(large).filter((entry) => entry.tEnd === null)), (open) => open.length === 0).catch(() => undefined);
   if (SWITCH === "on") await toggleOffFromLens(win, origin, large);
-  reportTracker("language_load", net, steps, [1], null);
+  await reportTracker("language_load", net, steps, [1], null);
   printVerdicts();
   printLanguage(large, mark);
   printDaemonSide(large, mark);

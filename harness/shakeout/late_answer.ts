@@ -15,7 +15,9 @@
 // is read before the continue and after the last answer, and must be pane 1 both times.
 //
 // Exit 0 the answers landed in their own panes with the focus unmoved; 1 an answer landed in the wrong pane, or did not land;
-// 2 the run failed. It is not in gates:electron: run it with `npx tsx harness/shakeout/late_answer.ts`.
+// 2 the run failed. A request still without an answer at the end, or ended by its deadline, fails it too (sprint 707: the tracker of
+// lib/window_load.ts, `LOAD_PLANT_HANG=1` holds one route); the daemon's 1.5 s stop is shorter than any deadline, so none of its held
+// requests counts. Run it with `npm run gate:late-answer`; it is in gates:electron.
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +25,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { PaneDrawnConnection } from "../../web/vm/signals.gen";
 import { backendPids } from "./lib/procs";
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
-import { ATTACH_BOUND, createSession, focusPane, paneState, sessionApi, sleep, smallWorkspace, splitPane, startAttach, until } from "./lib/window_load";
+import { ATTACH_BOUND, Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type HangPlant } from "./lib/window_load";
 
 const FROZEN_MS = 1_500;
 const LAND_BOUND = 5_000;
@@ -126,8 +128,10 @@ function verdict(seen: Observed): number {
   return broken.length === 0 ? 0 : 1;
 }
 
-async function probe(app: ElectronApplication, launch: Launch): Promise<number> {
+async function probe(app: ElectronApplication, launch: Launch, plant: HangPlant | null): Promise<number> {
   const win = await app.firstWindow({ timeout: 30_000 });
+  const net = new Network();
+  await net.watchClient(win, 1); // before the page's own scripts run where they can (sprint 707)
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
@@ -138,7 +142,9 @@ async function probe(app: ElectronApplication, launch: Launch): Promise<number> 
   ];
   await attachPanes(win, sessions);
   await checkFocusReadable(win);
-  return verdict(await lateAnswers(win, launch.state));
+  const code = verdict(await lateAnswers(win, launch.state));
+  const held = await heldRequests("late_answer", net, [1], plant);
+  return code === 0 && held.length > 0 ? 1 : code;
 }
 
 /** Every INVARIANT_BROKEN the launch's main wrote, as a rule name: a stopped daemon may break a timing rule, and it is printed, not judged. */
@@ -157,14 +163,16 @@ function breaksOf(state: string): string[] {
 async function main(): Promise<void> {
   const launch = launchArgs({ plantsBreaks: true });
   let code = 2;
+  const plant = plantHang(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
-    code = await probe(app, launch);
+    code = await probe(app, launch, plant);
   } catch (err) {
     console.error(`late_answer: FAIL (no verdict) — ${err instanceof Error ? err.message : String(err)}`);
   } finally {
     signalDaemon(launch.state, "SIGCONT");
     await app.close().catch(() => undefined);
+    plant?.stop();
   }
   console.log(`late_answer: INVARIANT_BROKEN in main.jsonl: ${JSON.stringify(breaksOf(launch.state))}`);
   launch.cleanup({ keep: code !== 0 });

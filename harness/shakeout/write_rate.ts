@@ -380,10 +380,11 @@ function verdict(pending: string[], open: string[], held: string[]): number {
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
   const rig = await setUp(app);
   await drive(rig, shots);
+  // Before the pending list is read: it waits for a request in flight to answer, and a held one then fails the gate (sprint 707).
+  await reportTracker("write_rate", net, steps, [1], plant);
   const pending = net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
   const held = net.heldTurns().map((entry) => pendingLine(entry));
   const open = net.streamsOpen().map((entry) => entry.path);
-  reportTracker("write_rate", net, steps, [1], plant);
   printVerdicts();
   await quit(app, launch, steps, QUIT_BOUND, "write_rate");
   printTrace(launch);

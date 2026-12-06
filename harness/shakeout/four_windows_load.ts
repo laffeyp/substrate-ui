@@ -507,9 +507,10 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   console.log(`four_windows_load: at the end ${endStreams}; peak streams open: ${peaks}; total ${net.peakTotal}; turn POSTs held ${held.length} (answered when the turn parks)`);
   for (const entry of net.streamsOpen()) console.log(`  stream open: ${whose(entry)} ${entry.path}`);
   printQueueTimes();
+  // Before the quit, while the requests can still answer (sprint 707); the pending list above is the gate's own, read before the reload and the close.
+  await reportTracker("four_windows_load", net, steps, wins.filter((host) => host.page !== null).map((host) => host.no), plant);
   await quit(app, launch, steps, QUIT_BOUND, "four_windows_load");
   printTrace(launch);
-  reportTracker("four_windows_load", net, steps, wins.filter((host) => host.page !== null).map((host) => host.no), plant);
   printVerdicts();
   return verdict(pending, endStreams);
 }
