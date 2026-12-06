@@ -1501,3 +1501,15 @@ export async function heldRequests(label: string, net: Network, wins: number[], 
   for (const verdict of missed) console.error(`${label}: FAIL — ${verdict.name}: ${verdict.why}`);
   return missed.map((verdict) => `${verdict.name}: ${verdict.why}`);
 }
+
+/** Sprint 713: the read group (`/file`, `/lines`, `/bytes`) is the service host's, not the daemon's. What the relay in front of the daemon's socket
+ *  saw of it: the reads (none, when the editor's reads went to the service host) and the session manifests the window host reads each workspace
+ *  from (the control: the relay does see the daemon's requests). Returns the failures, one line each; empty when the reads stayed off the daemon. */
+export function readsNotAtDaemon(relay: DaemonWatch): string[] {
+  const reads = relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+\/(file|lines|bytes)$/ });
+  const manifests = relay.seen({ method: "GET", path: /^\/api\/session\/[^/]+$/ });
+  const failed: string[] = [];
+  if (reads.length > 0) failed.push(`the daemon was asked for ${reads.length} read(s) of the moved routes: ${reads.slice(0, 3).map((request) => request.path).join("; ")}`);
+  if (manifests.length === 0) failed.push(`control: the relay saw no session manifest, so it saw nothing of the daemon's requests (${relay.describe()})`);
+  return failed;
+}

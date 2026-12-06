@@ -20,6 +20,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -51,6 +52,8 @@ async function main(): Promise<void> {
   const big = Buffer.alloc(BIG); for (let off = 0; off < BIG; off += 16) big.writeUInt32BE(off, off + 12);
   writeFileSync(join(repo, "big.bin"), big);
   const launch = launchArgs();
+  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it; the file reads are the service host's and must not be among them.
+  const relay = watchDaemon(launch, "editor_bytes");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -103,17 +106,21 @@ async function main(): Promise<void> {
     if (JSON.stringify(viewed) !== JSON.stringify(["hex:open", "binary:selector", "octal:selector", "text:selector", "hex:open", "hex:open"])) throw new Error(`EDITOR_BYTES_VIEWED ${JSON.stringify(viewed)}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
+    // Sprint 713: the file reads are the service host's, which reports FILE_READ, FILE_LINES_READ and FILE_BYTES_READ to main; main writes them, so they are in main.jsonl, and the daemon's other tags are in server.jsonl.
+    const server = ["server.jsonl", "main.jsonl"].flatMap((file) => readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }));
     const reads = server.filter((r) => r.name === "FILE_BYTES_READ").map((r) => Number(r.payload.offset));
     if (reads.length) throw new Error(`pieces read from the server: ${JSON.stringify(reads.slice(-6))}`);
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const atDaemon = readsNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     console.log(`editor_bytes: ok — pic.jpg row 0 in hex ${JSON.stringify(forms.hex?.slice(0, 40))}, binary, octal and text as the tools print them; sound.wav ${JSON.stringify(wav?.slice(-18))}; big.bin (12 MB) opened, its last row ${JSON.stringify(end?.slice(0, 58))}, its middle row ${midRow} holds its offset; EDITOR_BYTES_VIEWED ${JSON.stringify(viewed)}; FILE_BYTES_READ ×${reads.length}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {
     console.error(`editor_bytes: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }

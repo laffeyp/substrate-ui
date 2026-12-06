@@ -23,6 +23,15 @@
 //     daemon, which answers them with its own text and trace; the status and body equal a direct request's.
 //   - watch, a walk's rules on an odd tree (a link to a folder, a link named `.git` to a folder, a file named `.git`, a folder named
 //     for the server's temporary files, a broken link, non-ASCII names): the same ready event on both sides.
+// The read group (sprint 713), from 652's /file, /lines and /bytes cases and the shapes the port itself must read as Python does: every file
+// is read three ways and the answers compared as bytes (status, reason phrase, content type, cache control, length, body): the daemon over
+// HTTP, the service host over a raw link, and the window host's routing of the page's request (`routedDaemon.request`) with a request
+// spy on its daemon connection. A request the daemon refuses (400 or 404) or reads in a way the host does not (a number Python reads and
+// the host does not) is not answered by the service host: the window host's answer is the daemon's, the daemon was asked once for the
+// read, and no tag was reported. A request the host answers is one the daemon was asked nothing for but the session's manifest, and the tag
+// it reports (FILE_READ, FILE_LINES_READ, FILE_BYTES_READ) equals the payload the daemon's own answer implies. Also: the line indexes
+// (one scan a version, shared by reads at once, eight kept, a changed file scanned again) and the window host with no link, a cancelled
+// read and a link that closes under a read.
 // What only the service host does, counted: two windows watching one workspace share one `fs.watch`; the last to leave closes it; a
 // link that closes ends its watches and reports the closing tag; the tags it reports (FILES_WATCH_OPENED, FILES_WATCH_CLOSED).
 //
@@ -39,7 +48,7 @@ import { MessageChannel, type MessagePort as NodePort } from "node:worker_thread
 import { setTimeout as sleep } from "node:timers/promises";
 import { FileService, PING_FRAME, type TraceReport, type WatchFn } from "../electron/service_host/files";
 import { ServiceLink, routedDaemon, type HostPort } from "../electron/window_host/main";
-import { DaemonRequests, SseParser, daemonSocketPath, type SseEvent, type StreamEnd } from "../electron/window_host/requests";
+import { Cancelled, DaemonRequests, SseParser, daemonSocketPath, type SseEvent, type StreamEnd } from "../electron/window_host/requests";
 import { Signal } from "../electron/signals.gen";
 import { daemonAt } from "./shakeout/lib/daemon_api";
 import { scratchDir } from "./shakeout/lib/scratch";
@@ -539,6 +548,330 @@ async function caseFloor(): Promise<void> {
   link.close();
 }
 
+// ── the read group (sprint 713): /file, /lines, /bytes ────────────────────────────────────────────
+
+/** What an answerer gave a read: the status line's number and phrase, the three headers the daemon's `_send` writes, and the body's bytes. */
+interface Raw { status: number; statusText: string; type: string; cache: string; length: string; body: Buffer }
+
+/** The same request line the window host sends: the WHATWG parse of the path, as `requestTarget` makes it. */
+const targetOf = (target: string): { path: string; query: string } => {
+  const url = new URL(target, "http://daemon.invalid");
+  return { path: url.pathname + url.search, query: url.search.startsWith("?") ? url.search.slice(1) : "" };
+};
+
+/** One GET to the daemon over its TCP port, every byte of the answer kept. */
+function daemonGet(target: string): Promise<Raw> {
+  const base = new URL(BASE_URL);
+  return new Promise((resolve, reject) => {
+    const req = http.get({ host: base.hostname, port: base.port, path: targetOf(target).path }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("end", () => resolve({
+        status: res.statusCode ?? 0, statusText: res.statusMessage ?? "", type: String(res.headers["content-type"] ?? ""),
+        cache: String(res.headers["cache-control"] ?? ""), length: String(res.headers["content-length"] ?? ""), body: Buffer.concat(chunks),
+      }));
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+  });
+}
+
+const rawOf = (result: Awaited<ReturnType<DaemonRequests["request"]>>): Raw => {
+  if (result.kind !== "response") throw new Error(`the request ended ${result.kind}`);
+  const head = (name: string): string => { const value = result.headers[name]; return Array.isArray(value) ? value.join(", ") : value ?? ""; };
+  return { status: result.status, statusText: result.statusText, type: head("content-type"), cache: head("cache-control"), length: head("content-length"), body: result.body };
+};
+
+const sameAnswer = (a: Raw, b: Raw): boolean => a.status === b.status && a.statusText === b.statusText && a.type === b.type && a.cache === b.cache && a.length === b.length && a.body.equals(b.body);
+const answerHashOf = (a: Raw): string => hash(`${a.status} ${a.statusText} ${a.type} ${a.cache} ${a.length}\n`) + hash(a.body);
+
+/** A read posted over a raw link: the service host's answer built as the window host builds it, or null when the service host refused. */
+async function rawRead(link: { port: NodePort }, route: string, session: string, root: string, query: string): Promise<Raw | null> {
+  return new Promise((resolve, reject) => {
+    const id = `r${Math.random().toString(16).slice(2)}`;
+    const timer = setTimeout(() => { link.port.off("message", onMessage); reject(new Error(`the read of ${route} never answered`)); }, 30_000);
+    const onMessage = (m: { id?: string; ev?: string; status?: number; statusText?: string; headers?: Array<[string, string]>; bytes?: ArrayBuffer }): void => {
+      if (m.id !== id) return;
+      clearTimeout(timer);
+      link.port.off("message", onMessage);
+      if (m.ev === "refused") { resolve(null); return; }
+      const head = (name: string): string => (m.headers ?? []).find(([key]) => key === name)?.[1] ?? "";
+      resolve({ status: m.status ?? 0, statusText: m.statusText ?? "", type: head("content-type"), cache: head("cache-control"), length: head("content-length"), body: Buffer.from(m.bytes ?? new ArrayBuffer(0)) });
+    };
+    link.port.on("message", onMessage);
+    link.port.postMessage({ op: "read", id, route, session, root, query });
+  });
+}
+
+const BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+const utf16 = (text: string, bigEndian: boolean, mark = true): Buffer => {
+  const le = Buffer.from(text, "utf16le");
+  const body = bigEndian ? Buffer.from(le).swap16() : le;
+  return mark ? Buffer.concat([Buffer.from(bigEndian ? [0xfe, 0xff] : [0xff, 0xfe]), body]) : body;
+};
+const rows = (count: number): string => Array.from({ length: count }, (_, i) => `row ${i}\n`).join("");
+
+/** Files the read group's 652 cases do not reach: every encoding and ending, odd names and text, links, a whole-second modified time,
+ *  lines past 64 KiB, and files that cross the scan's 1 MiB blocks. */
+const READ_EXTRAS: Record<string, string | Buffer> = {
+  "bom.txt": Buffer.concat([BOM, Buffer.from("bom text é\n")]),
+  "bom_bad.txt": Buffer.concat([BOM, Buffer.from([0x61, 0xe3, 0x81, 0x0a, 0x62, 0xff, 0x0a])]),
+  "crlf.txt": "a\r\nb\r\nc\r\n", "mixed.txt": "a\r\nb\nc\n", "empty.txt": "", "no_break.txt": "one line",
+  "odd name é 日本 😀.txt": "quote \" backslash \\ tab \t ctl \u0001 \u001f del \u007f ls   solidus / end\n",
+  "日本.txt": "日本\n", "a b.txt": "space\n",
+  "le16.txt": utf16("hi\nthere\r\nlast", false), "be16.txt": utf16("hi\nthere\r\nlast", true),
+  "be16_pair.txt": utf16("a😀b\nc", true), "odd16.txt": Buffer.concat([utf16("ab", false), Buffer.from([0x63])]),
+  "lone16.txt": Buffer.from([0xff, 0xfe, 0x3d, 0xd8, 0x0a, 0x00]), "lone16_text.txt": Buffer.from([0xff, 0xfe, 0x61, 0x00, 0x3d, 0xd8, 0x61, 0x00, 0x0a, 0x00]),
+  "nul_late.txt": `${"a".repeat(9000)}\u0000z\n`, "bad_late.txt": Buffer.concat([Buffer.from("a".repeat(9000)), Buffer.from([0xff, 0x0a])]),
+  "rows.txt": rows(200_000), "rows16.txt": utf16(rows(120_000), false),
+  "straddle.txt": `${"a".repeat((1 << 20) - 1)}é\ntail\n`, "bad_after_block.txt": Buffer.concat([Buffer.from("a\n".repeat(600_000)), Buffer.from([0xff, 0x0a])]),
+  "long_cjk.txt": `${"日".repeat(30_000)}\nshort\n`, "long_exact.txt": `${"b".repeat(65_536)}\nnext\n`, "long_one_over.txt": `${"b".repeat(65_537)}\nnext\n`,
+  "long_pair16.txt": utf16(`${"a".repeat(32_767)}😀tail\nshort`, false), "long_wide16.txt": utf16(`${"é".repeat(40_000)}\nshort\n`, true),
+  "whole_mtime.txt": "a file with a whole-second modified time\n", "frac_mtime.txt": "a file with a fractional modified time\n",
+  "src/deeper/z.txt": "z\n", "long.txt": `${"a".repeat(70_000)}\nshort\n`, "big.bin": Buffer.from(Array.from({ length: 256 * 1200 }, (_, i) => i % 256)),
+};
+
+/** Links inside the workspace, outside it, broken and circular. */
+function readLinks(ws: string, outside: string): void {
+  symlinkSync("README.md", join(ws, "link_file"));
+  symlinkSync("src", join(ws, "link_dir"));
+  symlinkSync(join(ws, "README.md"), join(ws, "link_abs"));
+  symlinkSync(join(outside, "secret.txt"), join(ws, "link_secret"));
+  symlinkSync("nowhere", join(ws, "link_broken"));
+  symlinkSync("link_loop", join(ws, "link_loop"));
+  fs.utimesSync(join(ws, "whole_mtime.txt"), 1_700_000_000, 1_700_000_000);
+  fs.utimesSync(join(ws, "frac_mtime.txt"), 1_700_000_000.123456, 1_700_000_000.123456);
+}
+
+/** Who answers a case: the service host (`serves`), the daemon because it refuses the request (`refuses`: a 400 or a 404 with its own text and tag),
+ *  or the daemon because the service host does not read the request as Python does (`delegates`: a number Python reads that the host does not). */
+interface ReadCase { name: string; target: string; kind: "serves" | "refuses" | "delegates" }
+const CASE_SESSION = "{sid}";
+
+/** The 652 cases for the three routes, then every shape the port itself must read as Python does. */
+function readCases(): ReadCase[] {
+  const make = (route: string): Make => (query, name = query, kind = "serves") => ({ name: `${route} ${name}`, target: `/api/session/${CASE_SESSION}/${route}${query}`, kind });
+  return [...fileCases(make("file")), ...lineCases(make("lines")), ...byteCases(make("bytes"))];
+}
+
+type Make = (query: string, name?: string, kind?: ReadCase["kind"]) => ReadCase;
+
+function fileCases(f: Make): ReadCase[] {
+  const ok = ["README.md", "latin.txt", "utf16.txt", "src/deep/nested/util.py", CHANGED_FILE, "debug.log", "bom.txt", "bom_bad.txt", "crlf.txt", "mixed.txt", "empty.txt", "no_break.txt", "le16.txt", "be16.txt", "be16_pair.txt", "odd16.txt", "lone16.txt", "lone16_text.txt", "nul_late.txt", "bad_late.txt", "whole_mtime.txt", "frac_mtime.txt", "rows.txt", "long_cjk.txt", "link_file", "link_abs", "link_dir/app.py", "link_dir/../README.md", "link_out/../ws/README.md", "./README.md", "src//app.py", "src/../README.md", "README.md/", "src/./app.py", "日本.txt", "a b.txt", "odd name é 日本 😀.txt"];
+  return [
+    ...ok.map((rel) => f(`?path=${encodeURIComponent(rel).replaceAll("%2F", "/")}`, rel)),
+    f("?path=%E6%97%A5%E6%9C%AC.txt", "percent-encoded"), f("?path=a+b.txt", "plus is a space"), f("?path=README.md&path=src/app.py", "the first path wins"),
+    f("?path=data/pic.bin", "binary"), f("?path=data/pic.bin&as=latin-1", "binary as latin-1"), f("?path=README.md&as=latin-1", "text as latin-1"), f("?path=README.md&as=", "as is blank"), f("?path=README.md&as=utf-8", "as is another value"),
+    f("?path=nope.txt", "nope", "refuses"), f("?path=src", "a folder", "refuses"), f("", "no path", "refuses"), f("?path=", "a blank path", "refuses"), f("?PATH=README.md", "a name in capitals", "refuses"),
+    f("?path=../outside/secret.txt", "outside", "refuses"), f("?path=link_out/secret.txt", "through a link out", "refuses"), f("?path=link_secret", "a link to a file outside", "refuses"),
+    f("?path=/etc/passwd", "absolute", "refuses"), f("?path=a%00b", "a NUL", "refuses"), f("?path=link_broken", "a broken link", "refuses"), f("?path=link_loop", "a link to itself", "refuses"), f("?path=README.md/x", "a file as a folder", "refuses"),
+    f("?path=..", "the parent", "refuses"), f("?path=.", "the folder itself", "refuses"),
+  ];
+}
+
+function lineCases(l: Make): ReadCase[] {
+  const pages = ["big_lines.txt&from=2&count=3", "big_lines.txt&count=5000", "big_lines.txt&from=9999", "big_lines.txt&from=1500&count=50", "big_lines.txt&from=1024&count=2", "big_lines.txt&from=2500&count=3", "big_lines.txt&from=2501", "big_lines.txt&count=0", "big_lines.txt&from=%2B3&count=%2B2", "big_lines.txt&from=007&count=2",
+    "latin.txt", "utf16.txt", "data/pic.bin&count=1", "long.txt", "bom.txt", "bom_bad.txt", "crlf.txt", "mixed.txt", "empty.txt", "no_break.txt", "le16.txt", "be16.txt", "be16_pair.txt", "odd16.txt", "lone16.txt", "lone16_text.txt", "nul_late.txt", "bad_late.txt", "straddle.txt", "bad_after_block.txt&from=599998&count=5",
+    "rows.txt&from=150000&count=3", "rows.txt&from=199999&count=5", "rows.txt&from=1023&count=3", "rows.txt&from=2047&count=2", "rows16.txt&from=100000&count=3", "rows16.txt&from=119999&count=5", "rows16.txt&from=1024&count=2",
+    "long_cjk.txt", "long_exact.txt", "long_one_over.txt", "long_pair16.txt", "long_wide16.txt", "link_file", "link_dir/app.py", "src/../big_lines.txt&from=5&count=2"];
+  return [
+    ...pages.map((query) => l(`?path=${query}`, query)),
+    l("?path=big_lines.txt&from=99999999999999999999&count=2", "from past a safe integer", "delegates"), l("?path=big_lines.txt&count=99999999999999999999", "count past a safe integer", "delegates"),
+    l("?path=big_lines.txt&from=-1", "from -1", "refuses"), l("?path=big_lines.txt&count=-1", "count -1", "refuses"), l("?path=big_lines.txt&from=x", "from x", "refuses"), l("?path=big_lines.txt&count=1.5", "count 1.5", "refuses"),
+    l("?path=big_lines.txt&from=%201", "from with a space", "delegates"), l("?path=big_lines.txt&from=1_0", "from with an underscore", "delegates"),
+    l("?path=nope.txt", "nope", "refuses"), l("?path=src", "a folder", "refuses"), l("", "no path", "refuses"), l("?path=../outside/secret.txt", "outside", "refuses"), l("?path=link_loop", "a link to itself", "refuses"),
+  ];
+}
+
+function byteCases(b: Make): ReadCase[] {
+  return [
+    b("?path=data/pic.bin&offset=2&length=4"), b("?path=data/pic.bin&offset=0&length=0"), b("?path=data/pic.bin&offset=250&length=99"), b("?path=data/pic.bin&offset=999&length=5"), b("?path=README.md", "README.md whole"),
+    b("?path=big.bin&offset=100&length=99999999"), b("?path=big.bin&offset=262144&length=262144"), b("?path=big.bin&offset=307100&length=262144"), b("?path=utf16.txt&length=3"), b("?path=le16.txt&offset=%2B1&length=2"), b("?path=README.md&offset=007&length=003"),
+    b("?path=README.md&offset=99999999999999999999&length=5", "offset past a safe integer", "delegates"), b("?path=README.md&length=99999999999999999999", "length past a safe integer", "delegates"), b("?path=link_file&length=8"), b("?path=rows.txt&offset=1000000&length=100"),
+    b("?path=README.md&offset=-1", "offset -1", "refuses"), b("?path=README.md&length=-1", "length -1", "refuses"), b("?path=README.md&offset=x", "offset x", "refuses"), b("?path=README.md&length=2.5", "length 2.5", "refuses"),
+    b("?path=nope", "nope", "refuses"), b("", "no path", "refuses"), b("?path=src", "a folder", "refuses"), b("?path=../outside/secret.txt", "outside", "refuses"), b("?path=link_secret", "a link out", "refuses"),
+  ];
+}
+
+interface ReadWorld {
+  fixture: Fixture;
+  session: string;
+  service: Harness;
+  link: { port: NodePort; close(): void };
+  asked: string[];
+  routed: ReturnType<typeof routedDaemon>;
+}
+
+/** The tag a success reports, from the daemon's own answer: the payload the daemon's trace would hold. */
+function expectedReport(route: string, session: string, daemon: Raw, query: URLSearchParams): { name: Signal; payload: Record<string, unknown> } | null {
+  if (daemon.status !== 200) return null;
+  const body = JSON.parse(daemon.body.toString("utf8")) as Record<string, unknown>;
+  if (route === "file") return { name: Signal.FILE_READ, payload: { session_id: session, bytes: body.size, encoding: body.encoding === "utf-8-bom" ? "utf8_bom" : String(body.encoding).replace("-", "") } };
+  if (route === "lines") return { name: Signal.FILE_LINES_READ, payload: { session_id: session, from: body.from, count: (body.lines as unknown[]).length } };
+  return { name: Signal.FILE_BYTES_READ, payload: { session_id: session, offset: Number(query.get("offset") ?? "0"), length: body.length } };
+}
+
+/** What one case gave: the three answers, the daemon requests the window host made for a read, and the tags the service host reported. */
+interface ReadOutcome { label: string; route: string; query: string; direct: Raw; raw: Raw | null; routed: Raw; readsAtDaemon: string[]; reports: TraceReport[] }
+
+/** A case the service host answers: its answer and the window host's equal the daemon's, the daemon was asked for no read, and the tag it
+ *  reported is the daemon's, once for each of the two reads. */
+function checkServed(world: ReadWorld, outcome: ReadOutcome): void {
+  const { label, direct, raw, routed } = outcome;
+  check(`${label}: the daemon answers 200`, direct.status === 200, `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`);
+  check(`${label}: the service host's answer equals the daemon's: status, reason phrase, content type, cache control, length, every byte`, raw !== null && sameAnswer(raw, direct), raw === null ? "refused" : `${raw.status} ${raw.length} against ${direct.length}`);
+  check(`${label}: the window host's answer equals the daemon's and the daemon was asked for no read`, sameAnswer(routed, direct) && outcome.readsAtDaemon.length === 0, JSON.stringify(outcome.readsAtDaemon));
+  const want = expectedReport(outcome.route, world.session, direct, new URLSearchParams(outcome.query));
+  check(`${label}: the tag reported is the daemon's (${want?.name ?? "none"}), once for each of the two reads`, want !== null && outcome.reports.length === 2 && outcome.reports.every((r) => r.name === want.name && JSON.stringify(r.payload) === JSON.stringify(want.payload)), JSON.stringify(outcome.reports.map((r) => [r.name, r.payload])));
+}
+
+/** A case the daemon answers: it refuses it with a 400 or a 404 (`refuses`) or answers 200 (`delegates`); the service host does not answer, the
+ *  window host's answer is the daemon's with its text and status, the daemon was asked once, and no tag was reported. */
+function checkDaemons(kind: ReadCase["kind"], outcome: ReadOutcome): void {
+  const { label, direct, raw, routed } = outcome;
+  const said = kind === "refuses" ? direct.status === 400 || direct.status === 404 : direct.status === 200;
+  check(`${label}: the daemon ${kind === "refuses" ? "refuses it with 400 or 404" : "answers it with 200"}`, said, `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`);
+  check(`${label}: the service host does not answer it, and the window host's answer is the daemon's, text and status included; the daemon was asked once and no tag was reported`, raw === null && sameAnswer(routed, direct) && outcome.readsAtDaemon.length === 1 && outcome.reports.length === 0, `raw ${raw === null ? "refused" : "answered"}; asked ${JSON.stringify(outcome.readsAtDaemon)}; ${outcome.reports.length} tag(s)`);
+}
+
+async function runReadCase(world: ReadWorld, c: ReadCase): Promise<void> {
+  const target = c.target.replace(CASE_SESSION, world.session);
+  const { query } = targetOf(target);
+  const route = /\/(file|lines|bytes)(\?|$)/.exec(target)?.[1] ?? "";
+  const direct = await daemonGet(target);
+  const reportsBefore = world.service.reports.length;
+  const raw = await rawRead(world.link, route, world.session, world.fixture.ws, query);
+  world.asked.length = 0;
+  const routed = rawOf(await world.routed.request({ path: targetOf(target).path, method: "GET", deadlineMs: 30_000 }));
+  const outcome: ReadOutcome = {
+    label: `read, ${c.name}`, route, query, direct, raw, routed,
+    readsAtDaemon: world.asked.filter((asked) => /\/(file|lines|bytes)(\?|$)/.test(asked)),
+    reports: world.service.reports.slice(reportsBefore),
+  };
+  if (c.kind === "serves") checkServed(world, outcome);
+  else checkDaemons(c.kind, outcome);
+  row(route, c.name, answerHashOf(direct), answerHashOf(c.kind === "serves" ? raw ?? routed : routed));
+}
+
+/** What a read for a session or a workspace the daemon cannot serve comes to through the window host: the daemon's own refusal, byte for byte. */
+async function caseReadRefusals(world: ReadWorld, real: DaemonRequests, hostLink: ServiceLink): Promise<void> {
+  const base = scratchDir("fsp-read-gone-");
+  const gone = join(base, "gone");
+  mkdirSync(gone);
+  writeFileSync(join(gone, "a.txt"), "a");
+  const sid = await session(gone);
+  rmSync(gone, { recursive: true });
+  const cases = [["a session the daemon does not know", "s_nope"], ["a workspace that is gone", sid]] as const;
+  for (const [what, id] of cases) {
+    for (const route of ["file", "lines", "bytes"]) {
+      const target = `/api/session/${id}/${route}?path=a.txt`;
+      const direct = await daemonGet(target);
+      world.asked.length = 0;
+      const routed = rawOf(await routedDaemon({ request: (spec) => { world.asked.push(spec.path); return real.request(spec); }, openStream: real.openStream.bind(real) }, hostLink).request({ path: target, method: "GET", deadlineMs: 30_000 }));
+      check(`read, ${route} of ${what}: the daemon's 404 and its text, through the window host`, direct.status === 404 && sameAnswer(routed, direct), `${direct.status} ${direct.body.toString("utf8")}`);
+      row(route, `refusal: ${what}`, answerHashOf(direct), answerHashOf(routed));
+    }
+  }
+  const raw = await rawRead(world.link, "file", sid, gone, "path=a.txt");
+  check("read, a workspace that is gone: the service host refuses a root that is not a folder", raw === null);
+}
+
+/** The line indexes: one scan a version, shared by reads at once, eight kept, a changed file scanned again. */
+async function caseLineIndexes(): Promise<void> {
+  const base = scratchDir("fsp-index-");
+  const ws = join(base, "ws");
+  mkdirSync(ws);
+  for (let n = 0; n < 10; n++) writeFileSync(join(ws, `f${n}.txt`), rows(3000 + n));
+  const svc = newService();
+  const link = rawLink(svc.service, 1);
+  const read = (name: string, from = 0): Promise<Raw | null> => rawRead(link, "lines", "s_x", ws, `path=${name}&from=${from}&count=2`);
+  const scans = (): number => svc.service.lineIndexes.scans;
+  await read("f0.txt");
+  await read("f0.txt", 1500);
+  await read("f0.txt", 2999);
+  check("line index: three reads of one version scan the file once", scans() === 1, `${scans()} scan(s)`);
+  await Promise.all([read("f1.txt"), read("f1.txt", 1200), read("f1.txt", 2000)]);
+  check("line index: three reads of one version at once share one scan", scans() === 2, `${scans()} scan(s)`);
+  writeFileSync(join(ws, "f0.txt"), rows(3000) + "more\n");
+  const changed = await read("f0.txt", 2999);
+  check("line index: a changed file is scanned again, and the new line is read", scans() === 3 && changed !== null && (JSON.parse(changed.body.toString("utf8")) as { total: number }).total === 3002, `${scans()} scan(s)`);
+  for (let n = 2; n < 10; n++) await read(`f${n}.txt`);
+  const before = scans();
+  await read("f9.txt");
+  check("line index: the last eight versions are kept: the newest is read with no scan", scans() === before, `${scans()} scan(s) after ${before}`);
+  await read("f1.txt");
+  check("line index: a version past the eighth is scanned again", scans() === before + 1, `${scans()} scan(s) after ${before}`);
+  link.close();
+}
+
+/** The window host's own behaviour around the link: no link, a cancelled request, a link that closes under a read. */
+async function caseReadLinks(daemonSocket: string): Promise<void> {
+  const base = scratchDir("fsp-read-links-");
+  const f = repoWorkspace(join(base, "one"));
+  const sid = await session(f.ws);
+  const real = new DaemonRequests({ socketPath: daemonSocket });
+  const asked: string[] = [];
+  const counting = { request: (spec: Parameters<DaemonRequests["request"]>[0]) => { asked.push(spec.path); return real.request(spec); }, openStream: real.openStream.bind(real) };
+  const target = `/api/session/${sid}/file?path=README.md`;
+  const direct = await daemonGet(target);
+
+  const unlinked = new ServiceLink();
+  const waited = await routedDaemon(counting, unlinked).request({ path: target, method: "GET", deadlineMs: 400 });
+  check("read links: with no link to the service host the read waits for one under its deadline and asks the daemon for no read", waited.kind === "timeout" && !asked.some((path) => path.endsWith("/file?path=README.md")), JSON.stringify(asked));
+
+  const controller = new AbortController();
+  const stopped = routedDaemon(counting, unlinked).request({ path: target, method: "GET", deadlineMs: 5_000, signal: controller.signal });
+  controller.abort(new Cancelled("the pane closed"));
+  const stoppedResult = await stopped;
+  check("read links: a read its caller cancels ends as cancelled with the caller's reason", stoppedResult.kind === "cancelled" && stoppedResult.why === "the pane closed", JSON.stringify(stoppedResult));
+
+  asked.length = 0;
+  const deaf = new MessageChannel();
+  const hostLink = new ServiceLink();
+  hostLink.attach(hostEnd(deaf.port1));
+  deaf.port2.on("message", () => { deaf.port2.close(); });
+  const fellBack = rawOf(await routedDaemon(counting, hostLink).request({ path: target, method: "GET", deadlineMs: 10_000 }));
+  check("read links: a link that closes under a read sends the read to the daemon, and its answer is the daemon's", sameAnswer(fellBack, direct) && asked.filter((path) => path.endsWith("/file?path=README.md")).length === 1, JSON.stringify(asked));
+  row("file", "a link that closes under a read", answerHashOf(direct), answerHashOf(fellBack));
+  real.destroy();
+}
+
+async function caseReads(daemonSocket: string): Promise<void> {
+  const base = scratchDir("fsp-reads-");
+  const fixture = repoWorkspace(join(base, "one"));
+  put(fixture.ws, READ_EXTRAS);
+  readLinks(fixture.ws, fixture.outside);
+  const sid = await session(fixture.ws);
+  const service = newService();
+  const link = rawLink(service.service, 1);
+  const real = new DaemonRequests({ socketPath: daemonSocket });
+  const hostLink = new ServiceLink();
+  const channel = new MessageChannel();
+  service.service.attachHostLink(2, hostEnd(channel.port2));
+  hostLink.attach(hostEnd(channel.port1));
+  const asked: string[] = [];
+  const counting = { request: (spec: Parameters<DaemonRequests["request"]>[0]) => { asked.push(spec.path); return real.request(spec); }, openStream: real.openStream.bind(real) };
+  const world: ReadWorld = { fixture, session: sid, service, link, asked, routed: routedDaemon(counting, hostLink) };
+  for (const c of readCases()) await runReadCase(world, c);
+  await caseReadRefusals(world, real, hostLink);
+  link.close();
+  channel.port1.close();
+  real.destroy();
+  await caseLineIndexes();
+  await caseReadLinks(daemonSocket);
+}
+
+async function watchCases(socketPath: string): Promise<void> {
+  await caseChanges(socketPath);
+  await caseOddTree();
+  await caseRefusals(socketPath);
+  await caseSharing();
+  await caseLinks(socketPath);
+  await caseCap();
+  await casePing();
+  await caseFloor();
+}
+
 async function main(): Promise<number> {
   checkIgnored();
   delete process.env.SUBSTRATE_DAEMON_SOCK;
@@ -547,14 +880,9 @@ async function main(): Promise<number> {
   if (socketPath.length >= SOCKET_PATH_LIMIT) throw new Error(`the daemon's socket path is ${socketPath.length} bytes; a Unix socket allows ${SOCKET_PATH_LIMIT - 1}: ${socketPath}`);
   try {
     await server.start();
-    await caseChanges(socketPath);
-    await caseOddTree();
-    await caseRefusals(socketPath);
-    await caseSharing();
-    await caseLinks(socketPath);
-    await caseCap();
-    await casePing();
-    await caseFloor();
+    // FILE_PARITY_ONLY=reads runs the read group alone (the watch's cases take about two minutes, the 15 s ping among them).
+    if (process.env.FILE_PARITY_ONLY !== "reads") await watchCases(socketPath);
+    await caseReads(socketPath);
   } finally {
     await server.stop();
   }

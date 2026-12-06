@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, type WindowRecord } from "./lib/electron";
+import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
@@ -38,6 +39,8 @@ async function main(): Promise<void> {
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-407-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
   const launch = launchArgs();
+  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it; the file reads are the service host's and must not be among them.
+  const relay = watchDaemon(launch, "editor_view");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   try {
@@ -154,12 +157,15 @@ async function main(): Promise<void> {
       if (!booted || booted.payload.packaged !== true) throw new Error(`APP_BOOTED in the packaged run: ${JSON.stringify(booted?.payload)}`);
       console.log(`editor_view: packaged launch, app_commit ${String(booted.payload.app_commit)}, vocabulary ${String(booted.payload.vocab_version)}`);
     }
+    const atDaemon = readsNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     console.log(`editor_view: ok — ${editor.join(" ")}; views ${views.join("; ")}; sizes left ${geo.left} right ${geo.right} bottom ${geo.bottom}; at 504 the centre is ${narrow.centre} px, labels wrapped ${narrow.wrapped}, page scrolls sideways ${narrow.scrollX}; screenshots in ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_view: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);

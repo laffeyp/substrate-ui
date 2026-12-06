@@ -9,9 +9,12 @@
 //            text is (T3, T2, T1, then "opened" at T0); the footer reads "⌘Z steps back · ⌘⇧Z forward";
 //            past the oldest and the newest a step goes nowhere and the file stays;
 //   signals — UNDO_ROUTED undo→history ×3, undo→none, redo→history ×3, redo→none; no EDITOR_FILE_SAVED for a step.
-// The three saves are made in the order a loaded machine produced by holding the page's re-reads of the file and its diff at the daemon's
-// socket (a stub on lib/window_load.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes those requests, so the page
-// route that held them never fired and the gate passed with nothing held). A gate whose hold served no read fails.
+// The three saves are made in the order a loaded machine produced by holding the answers to the page's re-reads of the file and its diff
+// where they reach the page: on the window's port (`HOLD_SCRIPT`, sprint 713). The daemon's socket was the place until sprint 713 (a stub on
+// lib/window_load.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes those requests, so the page route that held them
+// never fired and the gate passed with nothing held); the service host now answers the file read, which the socket never sees, and each later
+// stage-5 card moves another route there. The answer is made at once and delivered late, whoever makes it. A gate whose hold served no read
+// of the file, or none of the diff, fails.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
@@ -21,7 +24,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { EnvelopeKind } from "../../web/vm/kinds";
 import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vm/signals.gen";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
-import { sessionApi, watchDaemon, type DaemonAnswer, type RelayCall } from "./lib/window_load";
+import { sessionApi } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -38,6 +41,53 @@ async function historyDrawn(win: Page): Promise<{ rows: string[]; lit: string | 
   return win.evaluate(`(() => { var rows = Array.from(document.querySelectorAll("[data-history-row]")); var lit = rows.filter(function (e) { return e.getAttribute("data-lit") === "1"; }); var f = document.querySelector("[data-history-footer]"); return { rows: rows.map(function (e) { return e.getAttribute("data-history-row"); }), lit: lit.length === 1 ? lit[0].getAttribute("data-history-row") : null, footer: f ? f.textContent : null }; })()`);
 }
 
+/** The hold, in the page. A `fetch` the window posts on its port is noted by its id; the answer's message is held when the request is a GET of the
+ *  file or its diff for a path, and delivered when a save's reply has been delivered 10 ms before, or after a second. A save's own reply is delivered
+ *  at once and lets the held answers go 10 ms later (sprint 438: after a save the page reads the file again; the answer to that read reaches the page
+ *  after the next save's reply, before the next keys). Installed by the first `fetch` the port carries after the script runs. */
+const HOLD_SCRIPT = `(function () {
+  var holds = { file: 0, diff: 0, releases: [] };
+  window.__holds = holds;
+  var sent = new Map();
+  var wrapped = new WeakSet();
+  var post = MessagePort.prototype.postMessage;
+  var route = function (info) { var m = /^\\/api\\/session\\/[^/]+\\/(file|diff)\\?(.*)$/.exec(info.path); return m && m[2].indexOf("path=") >= 0 ? m[1] : null; };
+  function wrap(port) {
+    wrapped.add(port);
+    var handler = port.onmessage;
+    if (typeof handler !== "function") return;
+    port.onmessage = function (ev) {
+      var m = ev.data;
+      var info = m && m.ev === "response" && typeof m.id === "string" ? sent.get(m.id) : null;
+      var kind = info ? route(info) : null;
+      if (kind && info.method === "GET") {
+        holds[kind] += 1;
+        var done = false;
+        var go = function () { if (!done) { done = true; handler.call(port, ev); } };
+        holds.releases.push(go);
+        setTimeout(go, 1000);
+        return;
+      }
+      handler.call(port, ev);
+      if (kind === "file" && info.method === "PUT") {
+        var held = holds.releases;
+        holds.releases = [];
+        setTimeout(function () { held.forEach(function (go) { go(); }); }, 10);
+      }
+    };
+  }
+  MessagePort.prototype.postMessage = function (message) {
+    try {
+      if (message && message.op === "fetch" && typeof message.id === "string") {
+        sent.set(message.id, { method: message.method, path: message.path });
+        if (!wrapped.has(this)) wrap(this);
+      }
+    } catch (e) { /* the hold is a gate's aid */ }
+    return post.apply(this, arguments);
+  };
+  return "installed";
+})()`;
+
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -49,7 +99,6 @@ async function main(): Promise<void> {
   writeFileSync(join(repo, "src/cart.ts"), T0);
   git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
   const launch = launchArgs();
-  const relay = watchDaemon(launch, "editor_history");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -73,28 +122,11 @@ async function main(): Promise<void> {
     // save its FileWritten reaches the page, which reads the file again; the server answers that read at once,
     // but the answer reaches the page only 10 ms after the next save's reply, before the next keys. The stale
     // read must not put back the text and hash the newer save replaced. A last hold is let go after a second.
-    // The hold is at the daemon's socket (sprint 704): a read's answer is fetched from the daemon at once and written to the host when it is
-    // let go; a save's answer goes out at once and lets the held reads go 10 ms after it is sent.
-    let releases: (() => void)[] = [];
-    let heldReads = 0;
-    const holdRead = async (call: RelayCall, daemon: () => Promise<DaemonAnswer>) => {
-      if (!call.query.has("path")) return undefined;
-      const answer = await daemon();
-      if (call.method === "PUT") {
-        return { ...answer, afterSent: () => {
-          const held = releases; releases = [];
-          setTimeout(() => { for (const go of held) go(); }, 10);
-        } };
-      }
-      heldReads++;
-      await new Promise<void>((go) => { releases.push(go); setTimeout(go, 1000); });
-      return answer;
-    };
+    // The hold is on the window's port (sprint 713, `HOLD_SCRIPT`): a read's answer is made at once and delivered when it is let go; a save's reply is delivered
+    // at once and lets the held answers go 10 ms after it.
+    const holdsInstalled = await win.evaluate<string>(HOLD_SCRIPT);
+    if (holdsInstalled !== "installed") throw new Error(`the hold did not install: ${holdsInstalled}`);
     const fileWrittenOnPage = () => win.evaluate((kind) => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes?: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === kind).length, EnvelopeKind.FileWritten);
-    const holds = [
-      relay.stub({ path: /^\/api\/session\/[^/]+\/diff$/, answer: holdRead }),
-      relay.stub({ path: /^\/api\/session\/[^/]+\/file$/, answer: holdRead }),
-    ];
     const texts = [T0];
     for (const mark of ["A ", "B ", "C "]) {
       await win.locator("[data-editor-code] .cm-line").first().click();
@@ -106,9 +138,9 @@ async function main(): Promise<void> {
       await until(win, `the disk after saving ${mark.trim()}`, disk, (t) => t === want);
       await until(win, `the FileWritten of ${mark.trim()} on the page`, fileWrittenOnPage, (n) => n === texts.length - 1);
     }
-    for (const hold of holds) hold.remove();
     // A hold that served no read is not a witness of the race (Addendum A4, B4): the gate fails the step it serves.
-    if (heldReads === 0) throw new Error(`the hold served no read: no re-read of a file or its diff was held at the daemon's socket (${relay.describe()})`);
+    const held = await win.evaluate<{ file: number; diff: number }>("({ file: window.__holds.file, diff: window.__holds.diff })");
+    if (held.file === 0 || held.diff === 0) throw new Error(`the hold served no read: ${held.file} re-read(s) of the file and ${held.diff} of its diff were held on the window's port`);
     const saved = await until(win, "HISTORY after three saves", () => historyDrawn(win), (h) => h.rows.length === 4 && h.lit === h.rows[0]);
     const [r3, r2, r1] = saved.rows;
     if (saved.footer !== "⌘Z steps back · ⌘⇧Z forward") throw new Error(`the footer reads ${JSON.stringify(saved.footer)}`);
@@ -167,7 +199,6 @@ async function main(): Promise<void> {
     console.error(`editor_history: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
-    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }

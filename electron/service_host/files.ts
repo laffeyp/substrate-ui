@@ -24,11 +24,23 @@
 //
 // The host's trace: FILES_WATCH_OPENED when a subscriber's ready is sent, FILES_WATCH_CLOSED when it ends, as the daemon wrote them. The
 // host cannot write the trace (main does, until stage 8), so it reports each to main, which writes it (`report`).
+//
+// Sprint 713: the read group. `GET /api/session/<id>/file`, `/lines` and `/bytes` are answered here with the daemon's exact JSON
+// (`server.py` `_workspace_read`, `_workspace_lines`, `_workspace_bytes`; the daemon's `msgspec.json.encode` writes no spaces, and a Python
+// float keeps its `.0`). The window host sends `{ op: "read", id, route, session, root, query }`: `root` is the session's workspace from
+// the daemon's manifest and `query` is the request's query string, read as Python's `parse_qs` reads it. The host answers only a read that
+// succeeds. Everything the daemon refuses (an unknown session, a path outside the workspace or not a file, a number that is negative or
+// not a number, a file the host cannot read) it answers `refused`, and the window host asks the daemon, which gives the refusal its own
+// text, its status and its API_REFUSED or SERVER_FAULTED tag. Each success reports FILE_READ, FILE_LINES_READ or FILE_BYTES_READ, as the
+// daemon wrote them. The answer's head has the daemon's `Content-Type`, `Content-Length` and `Cache-Control`; its `Server` and `Date`
+// lines are the daemon's own software and clock, which nothing reads, and are left out.
 
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
-import { lstat, readdir, realpath, stat } from "node:fs/promises";
+import { isUtf8 } from "node:buffer";
+import { lstat, open as openFile, readdir, readFile, readlink, realpath, stat, type FileHandle } from "node:fs/promises";
 import * as path from "node:path";
-import { Signal, type SignalPayloads } from "../signals.gen";
+import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
 
 /** `server.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
 export const WATCH_MAX_FILES = 20_000;
@@ -56,7 +68,8 @@ export interface LinkPort {
 /** What the host tells main to write: a trace tag of the watch, for the window whose subscriber it was. */
 export type TraceReport =
   | { window: number; name: Signal.FILES_WATCH_OPENED; payload: SignalPayloads[Signal.FILES_WATCH_OPENED] }
-  | { window: number; name: Signal.FILES_WATCH_CLOSED; payload: SignalPayloads[Signal.FILES_WATCH_CLOSED] };
+  | { window: number; name: Signal.FILES_WATCH_CLOSED; payload: SignalPayloads[Signal.FILES_WATCH_CLOSED] }
+  | ({ window: number } & ReadReport);
 
 /** The head of the answer a window host reconstructs: `server.py` `_begin_stream` less `Connection`, which is the socket's. */
 export const WATCH_HEAD: ReadonlyArray<readonly [string, string]> = [
@@ -136,6 +149,510 @@ export const readyFrame = (files: number, truncated: boolean): string => `event:
 /** A change event. */
 export const changesFrame = (changes: Change[]): string => `data: ${JSON.stringify({ changes })}\n\n`;
 export const PING_FRAME = ": ping\n\n";
+
+// ── the read group (sprint 713) ───────────────────────────────────────────────────────────────────
+
+/** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/`. */
+export type ReadRoute = "file" | "lines" | "bytes";
+
+/** `server.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
+export const BYTES_MAX = 256 * 1024;
+/** `server.py` LINES_STEP, LINES_MAX, LINE_PIECE, `_LINE_BLOCK` and `_LINE_INDEX_KEEP`: an offset is kept for every 1,024th line, a request
+ *  gives at most 2,000 lines, a line is sent in pieces of 64 KiB, a file is scanned in 1 MiB blocks, and 8 line indexes are kept. */
+export const LINES_STEP = 1024;
+export const LINES_MAX = 2000;
+export const LINE_PIECE = 64 * 1024;
+const LINE_BLOCK = 1 << 20;
+const LINE_INDEX_KEEP = 8;
+/** `server.py` ATTACH_BINARY_SNIFF: a NUL byte in a file's first 8 KiB makes it binary. */
+const BINARY_SNIFF = 8 * 1024;
+/** How much of a file the host's reader takes at a time. */
+const READ_CHUNK = 256 * 1024;
+/** POSIX's own limit on links followed in one path is 32 (macOS `MAXSYMLINKS`); a path past this is the daemon's to answer. */
+const SYMLINKS_MAX = 40;
+
+/** What a read that succeeded reports to the trace, as the daemon wrote it. */
+export type ReadReport =
+  | { name: Signal.FILE_READ; payload: SignalPayloads[Signal.FILE_READ] }
+  | { name: Signal.FILE_LINES_READ; payload: SignalPayloads[Signal.FILE_LINES_READ] }
+  | { name: Signal.FILE_BYTES_READ; payload: SignalPayloads[Signal.FILE_BYTES_READ] };
+
+/** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. */
+export interface ReadSuccess { body: string; report: ReadReport }
+
+/** A Python float as `msgspec.json.encode` writes it: the shortest digits that read back, and `.0` on a whole number. */
+class PyFloat { constructor(readonly value: number) {} }
+const pyFloat = (value: number): string => { const text = String(value); return /[.e]/.test(text) ? text : `${text}.0`; };
+
+/** `msgspec.json.encode` for the values the read answers hold: no spaces, keys in the order given, text as UTF-8. */
+function jsonText(value: unknown): string {
+  if (value instanceof PyFloat) return pyFloat(value.value);
+  if (Array.isArray(value)) return `[${value.map(jsonText).join(",")}]`;
+  if (typeof value === "object" && value !== null) return `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}:${jsonText(item)}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+
+/** The first value of each name in a query string, a pair with no value dropped, as Python's `parse_qs(urlparse(path).query)[name][0]` reads it. */
+export function queryValues(search: string): Map<string, string> {
+  const values = new Map<string, string>();
+  for (const [key, value] of new URLSearchParams(search)) if (value !== "" && !values.has(key)) values.set(key, value);
+  return values;
+}
+
+/** `int(text)` for the plain integers a client sends (an optional sign, up to 15 digits); the default when there is no text. Anything else
+ *  (a letter, a space, an underscore, a number past a safe integer) is Python's to read and the daemon's to answer: null. */
+function wholeNumber(text: string | undefined, fallback: number): number | null {
+  if (text === undefined) return fallback;
+  return /^[+-]?[0-9]{1,15}$/.test(text) ? Number(text) : null;
+}
+
+/** A path under way: the folders it has reached, the names still to take (last first) and the links followed. */
+interface Walk { parts: string[]; todo: string[]; links: number }
+
+/** One name of the walk, as `os.path.realpath` takes it with `strict=False`: `..` goes up from where the walk is, a link is replaced by what it
+ *  names, and a name that does not exist is kept. False when the walk gives up (too many links). */
+async function walkStep(walk: Walk, name: string): Promise<boolean> {
+  if (name === "" || name === ".") return true;
+  if (name === "..") { walk.parts.pop(); return true; }
+  const candidate = `/${[...walk.parts, name].join("/")}`;
+  const info = await lstat(candidate).catch(() => null);
+  if (info === null || !info.isSymbolicLink()) { walk.parts.push(name); return true; }
+  walk.links += 1;
+  if (walk.links > SYMLINKS_MAX) return false;
+  const aim = await readlink(candidate);
+  if (aim.startsWith("/")) walk.parts = [];
+  walk.todo.push(...aim.split("/").reverse());
+  return true;
+}
+
+/** `_workspace_target`: where `rel` inside the folder `base` (resolved) leads, links followed, or null when it names something outside it or `base`
+ *  itself: an absolute path, a NUL, a path that resolves elsewhere. Those the daemon refuses with 400, and it gives the text. */
+export async function resolveInside(base: string, rel: string): Promise<string | null> {
+  if (rel.startsWith("/") || rel.includes("\0")) return null;
+  const walk: Walk = { parts: base.split("/").filter((part) => part !== ""), todo: rel.split("/").reverse(), links: 0 };
+  for (let name = walk.todo.pop(); name !== undefined; name = walk.todo.pop()) {
+    if (!(await walkStep(walk, name))) return null;
+  }
+  const target = `/${walk.parts.join("/")}`;
+  return target !== base && target.startsWith(base === "/" ? "/" : `${base}/`) ? target : null;
+}
+
+/** A file of the workspace: its resolved path and its facts. */
+interface Found { target: string; info: fs.BigIntStats }
+
+/** The file `rel` names inside `base`, or null when it is not a file in the workspace (the daemon's 404) or the host cannot be sure of it: the
+ *  resolved path must be the path `realpath` gives, so a name the filesystem reads differently (a case or a Unicode form) is the daemon's. */
+async function fileIn(base: string, rel: string): Promise<Found | null> {
+  const target = await resolveInside(base, rel);
+  if (target === null) return null;
+  const info = await stat(target, { bigint: true }).catch(() => null);
+  if (info === null || !info.isFile()) return null;
+  return (await realpath(target).catch(() => null)) === target ? { target, info } : null;
+}
+
+/** Python's `st_mtime`: whole seconds plus the nanoseconds as `nsec * 1e-9`, added as doubles, as CPython's `fill_time` does. */
+function modifiedSeconds(mtimeNs: bigint): number {
+  const billion = 1_000_000_000n;
+  let seconds = mtimeNs / billion;
+  let nanos = mtimeNs % billion;
+  if (nanos < 0n) { seconds -= 1n; nanos += billion; }
+  return Number(seconds) + Number(nanos) * 1e-9;
+}
+
+/** The 16-bit code units of UTF-16 bytes in the order given; an odd last byte is not one. */
+function codeUnits(data: Buffer, bigEndian: boolean): number[] {
+  const units: number[] = [];
+  for (let at = 0; at + 1 < data.length; at += 2) units.push(bigEndian ? (data[at] << 8) | data[at + 1] : (data[at + 1] << 8) | data[at]);
+  return units;
+}
+const isHigh = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdbff;
+const isLow = (unit: number): boolean => unit >= 0xdc00 && unit <= 0xdfff;
+
+/** UTF-16 as Python's `errors="replace"` reads it: a lone surrogate or a last odd byte is U+FFFD. `clean` is false when it was one. */
+function decodeWide(data: Buffer, bigEndian: boolean): { text: string; clean: boolean } {
+  const units = codeUnits(data, bigEndian);
+  const pieces: string[] = [];
+  let clean = data.length % 2 === 0;
+  for (let at = 0; at < units.length; at += 1) {
+    const unit = units[at];
+    if (isHigh(unit) && isLow(units[at + 1])) { pieces.push(String.fromCharCode(unit, units[at + 1])); at += 1; }
+    else if (isHigh(unit) || isLow(unit)) { clean = false; pieces.push("\ufffd"); }
+    else pieces.push(String.fromCharCode(unit));
+  }
+  if (data.length % 2 === 1) pieces.push("\ufffd");
+  return { text: pieces.join(""), clean };
+}
+
+/** `data.decode("utf-16")`: the byte-order mark picks the order and is not part of the text; null for what Python refuses (an odd byte, a lone
+ *  surrogate). */
+function decodeUtf16Strict(data: Buffer): string | null {
+  const read = decodeWide(data.subarray(2), data[0] === 0xfe);
+  return read.clean ? read.text : null;
+}
+
+/** What `_decode_any` names a text file's encoding. */
+type DecodedName = "UTF-8" | "UTF-16" | "Latin-1";
+
+const hasUtf8Mark = (data: Buffer): boolean => data.length >= 3 && data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf;
+const hasUtf16Mark = (data: Buffer): boolean => data.length >= 2 && ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff));
+
+/** `_decode_any` (round 3 rule 3): a byte-order mark names the encoding; without one a NUL in the first 8 KiB is binary (null); otherwise UTF-8, and
+ *  bytes that are not UTF-8 read one for one as Latin-1. */
+function decodeAny(data: Buffer): { text: string; name: DecodedName } | null {
+  if (hasUtf8Mark(data)) return { text: data.subarray(3).toString("utf8"), name: "UTF-8" };
+  const wide = hasUtf16Mark(data) ? decodeUtf16Strict(data) : null;
+  if (wide !== null) return { text: wide, name: "UTF-16" };
+  if (data.subarray(0, BINARY_SNIFF).includes(0)) return null;
+  return isUtf8(data) ? { text: data.toString("utf8"), name: "UTF-8" } : { text: data.toString("latin1"), name: "Latin-1" };
+}
+
+/** The file API's name for an encoding (`FILE_ENCODINGS`) and FILE_READ's name for it (`FILE_READ_ENCODING`). */
+interface Encoding { api: string; tag: FileReadEncoding }
+const ENCODINGS: Record<"utf-8" | "utf-8-bom" | "utf-16" | "latin-1" | "binary", Encoding> = {
+  "utf-8": { api: "utf-8", tag: FileReadEncoding.UTF8 },
+  "utf-8-bom": { api: "utf-8-bom", tag: FileReadEncoding.UTF8_BOM },
+  "utf-16": { api: "utf-16", tag: FileReadEncoding.UTF16 },
+  "latin-1": { api: "latin-1", tag: FileReadEncoding.LATIN1 },
+  binary: { api: "binary", tag: FileReadEncoding.BINARY },
+};
+
+function encodingOf(decoded: { name: DecodedName } | null, data: Buffer): Encoding {
+  if (decoded === null) return ENCODINGS.binary;
+  if (decoded.name === "UTF-16") return ENCODINGS["utf-16"];
+  if (decoded.name === "Latin-1") return ENCODINGS["latin-1"];
+  return hasUtf8Mark(data) ? ENCODINGS["utf-8-bom"] : ENCODINGS["utf-8"];
+}
+
+/** `_line_endings`: `lf`, `crlf`, `mixed`, or null for a text with no line break. */
+function lineEndings(text: string): string | null {
+  const crlf = text.split("\r\n").length - 1;
+  const lf = text.split("\n").length - 1 - crlf;
+  if (crlf === 0 && lf === 0) return null;
+  if (crlf > 0 && lf > 0) return "mixed";
+  return crlf > 0 ? "crlf" : "lf";
+}
+
+/** `_workspace_read`: a file's facts and its text at any size. */
+export async function readWhole(base: string, rel: string, asLatin1: boolean, session: string): Promise<ReadSuccess | null> {
+  const found = await fileIn(base, rel);
+  if (found === null) return null;
+  const data = await readFile(found.target).catch(() => null);
+  if (data === null) return null;
+  const decoded = decodeAny(data);
+  const encoding = encodingOf(decoded, data);
+  const binaryText = asLatin1 ? data.toString("latin1") : null;
+  const text = decoded === null ? binaryText : decoded.text;
+  const size = Number(found.info.size);
+  const body = jsonText({
+    path: found.target.slice(base === "/" ? 1 : base.length + 1),
+    size,
+    modified: new PyFloat(modifiedSeconds(found.info.mtimeNs)),
+    sha256: createHash("sha256").update(data).digest("hex"),
+    encoding: encoding.api,
+    line_endings: decoded === null ? null : lineEndings(decoded.text),
+    text,
+    read_only: decoded === null && !asLatin1,
+  });
+  return { body, report: { name: Signal.FILE_READ, payload: { session_id: session, bytes: size, encoding: encoding.tag } } };
+}
+
+// ── bytes ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** Up to `size` bytes of the file from `position`, as many as the file has. */
+async function readFull(handle: FileHandle, position: number, size: number): Promise<Buffer> {
+  const buffer = Buffer.alloc(size);
+  let have = 0;
+  while (have < size) {
+    const { bytesRead } = await handle.read(buffer, have, size - have, position + have);
+    if (bytesRead === 0) break;
+    have += bytesRead;
+  }
+  return buffer.subarray(0, have);
+}
+
+/** `_workspace_bytes`: up to 256 KiB of a file from `offset`, with the file's size, as base64. */
+export async function readBytes(base: string, rel: string, offset: number, length: number, session: string): Promise<ReadSuccess | null> {
+  if (offset < 0 || length < 0) return null;
+  const found = await fileIn(base, rel);
+  if (found === null) return null;
+  const size = Number(found.info.size);
+  const handle = await openFile(found.target, "r").catch(() => null);
+  if (handle === null) return null;
+  try {
+    const data = await readFull(handle, Math.min(offset, size), Math.min(length, BYTES_MAX));
+    const body = jsonText({ size, offset, length: data.length, data: data.toString("base64") });
+    return { body, report: { name: Signal.FILE_BYTES_READ, payload: { session_id: session, offset, length: data.length } } };
+  } catch { return null; } finally { await handle.close(); }
+}
+
+// ── lines ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** A file read as Python's buffered reader reads one: a position, `readline(limit)` and `read(count)`. */
+class Reader {
+  private chunk: Buffer = Buffer.alloc(0);
+  private chunkAt = 0;
+  private used = 0;
+
+  constructor(private readonly handle: FileHandle) {}
+
+  tell(): number { return this.chunkAt + this.used; }
+
+  seek(position: number): void {
+    if (position >= this.chunkAt && position <= this.chunkAt + this.chunk.length) { this.used = position - this.chunkAt; return; }
+    this.chunk = Buffer.alloc(0);
+    this.chunkAt = position;
+    this.used = 0;
+  }
+
+  /** The bytes of the current chunk not yet taken, reading the next chunk when it is used up; none at the end of the file. */
+  private async unread(): Promise<Buffer> {
+    if (this.used >= this.chunk.length) {
+      const next = this.chunkAt + this.chunk.length;
+      this.chunk = await readFull(this.handle, next, READ_CHUNK);
+      this.chunkAt = next;
+      this.used = 0;
+    }
+    return this.chunk.subarray(this.used);
+  }
+
+  /** Up to `limit` bytes, through the first line feed. */
+  async readline(limit: number): Promise<Buffer> {
+    const parts: Buffer[] = [];
+    let have = 0;
+    while (have < limit) {
+      const room = (await this.unread()).subarray(0, limit - have);
+      if (room.length === 0) break;
+      const feed = room.indexOf(0x0a);
+      const take = feed >= 0 ? feed + 1 : room.length;
+      parts.push(room.subarray(0, take));
+      this.used += take;
+      have += take;
+      if (feed >= 0) break;
+    }
+    return Buffer.concat(parts);
+  }
+
+  /** Up to `count` bytes. */
+  async read(count: number): Promise<Buffer> {
+    const parts: Buffer[] = [];
+    let have = 0;
+    while (have < count) {
+      const take = (await this.unread()).subarray(0, count - have);
+      if (take.length === 0) break;
+      parts.push(take);
+      this.used += take.length;
+      have += take.length;
+    }
+    return Buffer.concat(parts);
+  }
+}
+
+type Codec = "utf-8" | "latin-1" | "utf-16-le" | "utf-16-be";
+
+/** A text file's lines (`_LineIndex`): its encoding as the file API names it, the codec its lines decode with, the bytes before the first line (a
+ *  byte-order mark), its line break in bytes, its line count (line breaks plus one), and the byte offset of every 1,024th line. */
+interface LineIndex { encoding: string; codec: Codec; start: number; newline: Buffer; lines: number; marks: number[] }
+
+const LF = Buffer.from([0x0a]);
+
+/** The first line feed in `data` from `from` that starts on a code unit (an even offset), or -1: UTF-16's line break. */
+function alignedFind(data: Buffer, newline: Buffer, from: number): number {
+  let at = data.indexOf(newline, from);
+  while (at >= 0 && at % 2 === 1) at = data.indexOf(newline, at + 1);
+  return at;
+}
+
+/** What a file's first bytes say: where its lines start, its line break, its codec and the name the file API gives it. */
+function formOf(head: Buffer): { start: number; newline: Buffer; codec: Codec; name: string } {
+  if (head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) return { start: 3, newline: LF, codec: "utf-8", name: "utf-8-bom" };
+  if (head[0] === 0xff && head[1] === 0xfe) return { start: 2, newline: Buffer.from([0x0a, 0x00]), codec: "utf-16-le", name: "utf-16" };
+  if (head[0] === 0xfe && head[1] === 0xff) return { start: 2, newline: Buffer.from([0x00, 0x0a]), codec: "utf-16-be", name: "utf-16" };
+  return { start: 0, newline: LF, codec: "utf-8", name: "utf-8" };
+}
+
+interface Scan { breaks: number; marks: number[] }
+
+/** Counts the line feeds of a block at `pos` in a one-byte-break file, keeping the offset after every 1,024th. */
+function scanNarrow(block: Buffer, pos: number, scan: Scan): void {
+  for (let at = block.indexOf(0x0a); at >= 0; at = block.indexOf(0x0a, at + 1)) {
+    scan.breaks += 1;
+    if (scan.breaks % LINES_STEP === 0) scan.marks.push(pos + at + 1);
+  }
+}
+
+/** The same for a UTF-16 file: a break is two bytes on a code unit; an odd byte left over waits for the next block, which is returned. */
+function scanWide(block: Buffer, carry: Buffer, pos: number, newline: Buffer, scan: Scan): Buffer {
+  const data = Buffer.concat([carry, block]);
+  const base = pos - carry.length;
+  const even = data.length - (data.length % 2);
+  const head = data.subarray(0, even);
+  for (let at = alignedFind(head, newline, 0); at >= 0; at = alignedFind(head, newline, at + 2)) {
+    scan.breaks += 1;
+    if (scan.breaks % LINES_STEP === 0) scan.marks.push(base + at + 2);
+  }
+  return data.subarray(even);
+}
+
+/** True while the blocks read so far are UTF-8. */
+function stillUtf8(check: TextDecoder, block: Buffer | null): boolean {
+  try { check.decode(block ?? undefined, { stream: block !== null }); return true; } catch { return false; }
+}
+
+/** `_scan_lines`: one pass over a text file, 1 MiB at a time. */
+async function scanLines(target: string): Promise<LineIndex> {
+  const handle = await openFile(target, "r");
+  try {
+    const form = formOf(await readFull(handle, 0, 3));
+    const check = form.name === "utf-8" ? new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }) : null;
+    let valid = true;
+    const scan: Scan = { breaks: 0, marks: [form.start] };
+    let pos = form.start;
+    let carry: Buffer = Buffer.alloc(0);
+    for (let block = await readFull(handle, pos, LINE_BLOCK); block.length > 0; block = await readFull(handle, pos, LINE_BLOCK)) {
+      if (check !== null && valid) valid = stillUtf8(check, block);
+      if (form.newline.length === 1) scanNarrow(block, pos, scan);
+      else carry = scanWide(block, carry, pos, form.newline, scan);
+      pos += block.length;
+    }
+    if (check !== null && valid) valid = stillUtf8(check, null);
+    return valid
+      ? { encoding: form.name, codec: form.codec, start: form.start, newline: form.newline, lines: scan.breaks + 1, marks: scan.marks }
+      : { encoding: "latin-1", codec: "latin-1", start: form.start, newline: form.newline, lines: scan.breaks + 1, marks: scan.marks };
+  } finally { await handle.close(); }
+}
+
+/** The line indexes the host keeps: one per version of a file (path, size, modified time), the last eight. A second read of a version scans
+ *  nothing; two reads of one version at once share one scan. */
+export class LineIndexes {
+  /** Passes made over a file so far, for the tests. */
+  scans = 0;
+  private readonly kept = new Map<string, Promise<LineIndex>>();
+
+  of(target: string, info: fs.BigIntStats): Promise<LineIndex> {
+    const key = `${target}\0${info.size}\0${info.mtimeNs}`;
+    const held = this.kept.get(key);
+    if (held) return held;
+    this.scans += 1;
+    const made = scanLines(target);
+    this.kept.set(key, made);
+    void made.catch(() => { this.kept.delete(key); });
+    for (const oldest of this.kept.keys()) {
+      if (this.kept.size <= LINE_INDEX_KEEP) break;
+      this.kept.delete(oldest);
+    }
+    return made;
+  }
+}
+
+/** `_read_line` for a one-byte break: the line's first 64 KiB and the count of its bytes past them; the file is left after the break. */
+async function readNarrow(reader: Reader): Promise<{ piece: Buffer; more: number }> {
+  const piece = await reader.readline(LINE_PIECE);
+  if (piece.length > 0 && piece[piece.length - 1] === 0x0a) return { piece: piece.subarray(0, -1), more: 0 };
+  if (piece.length < LINE_PIECE) return { piece, more: 0 };
+  let more = 0;
+  for (;;) {
+    const chunk = await reader.readline(LINE_BLOCK);
+    if (chunk.length === 0) return { piece, more };
+    if (chunk[chunk.length - 1] === 0x0a) return { piece, more: more + chunk.length - 1 };
+    more += chunk.length;
+  }
+}
+
+/** `_read_line` for UTF-16's two-byte break. */
+async function readWide(reader: Reader, newline: Buffer): Promise<{ piece: Buffer; more: number }> {
+  const got: Buffer[] = [];
+  let have = 0;
+  let more = 0;
+  for (;;) {
+    const here = reader.tell();
+    const chunk = await reader.read(LINE_PIECE);
+    const at = alignedFind(chunk, newline, 0);
+    const take = at < 0 ? chunk : chunk.subarray(0, at);
+    const kept = take.subarray(0, LINE_PIECE - have);
+    got.push(kept);
+    have += kept.length;
+    more += Math.max(0, take.length - kept.length);
+    if (at >= 0) { reader.seek(here + at + newline.length); return { piece: Buffer.concat(got), more }; }
+    if (chunk.length < LINE_PIECE) return { piece: Buffer.concat(got), more };
+  }
+}
+
+/** `_whole_characters` for UTF-8: without a trailing sequence cut short. */
+function wholeUtf8(piece: Buffer): number {
+  let at = piece.length - 1;
+  while (at >= 0 && piece.length - at <= 4 && (piece[at] & 0xc0) === 0x80) at -= 1;
+  if (at < 0) return piece.length;
+  const lead = piece[at];
+  const need = lead < 0x80 ? 1 : lead >= 0xc0 && lead < 0xe0 ? 2 : lead < 0xf0 ? 3 : 4;
+  return piece.length - at < need ? at : piece.length;
+}
+
+/** `_whole_characters` for UTF-16: without an odd byte or a lone leading surrogate. */
+function wholeUtf16(piece: Buffer, bigEndian: boolean): number {
+  const even = piece.length - (piece.length % 2);
+  if (even < 2) return even;
+  const high = bigEndian ? piece[even - 2] : piece[even - 1];
+  return high >= 0xd8 && high <= 0xdb ? even - 2 : even;
+}
+
+/** `_whole_characters`: how many of `piece`'s bytes end on a whole character (Latin-1: all of them). */
+function wholeCharacters(piece: Buffer, codec: Codec): number {
+  if (codec === "latin-1") return piece.length;
+  return codec === "utf-8" ? wholeUtf8(piece) : wholeUtf16(piece, codec === "utf-16-be");
+}
+
+/** `piece.decode(codec, errors="replace")`. */
+function decodeReplace(piece: Buffer, codec: Codec): string {
+  if (codec === "latin-1") return piece.toString("latin1");
+  if (codec === "utf-8") return piece.toString("utf8");
+  return decodeWide(piece, codec === "utf-16-be").text;
+}
+
+interface LineOut { text: string; more: number; rest?: number }
+
+/** One line as `_workspace_lines` sends it: its text without its break or a `\r` before it; a line past 64 KiB in part, cut on a whole character,
+ *  with the count of bytes past it and the byte its unsent part starts at. */
+async function oneLine(reader: Reader, index: LineIndex): Promise<LineOut> {
+  const at = reader.tell();
+  const { piece, more } = index.newline.length === 1 ? await readNarrow(reader) : await readWide(reader, index.newline);
+  if (more === 0) {
+    const text = decodeReplace(piece, index.codec);
+    return { text: text.endsWith("\r") ? text.slice(0, -1) : text, more: 0 };
+  }
+  const kept = wholeCharacters(piece, index.codec);
+  return { text: decodeReplace(piece.subarray(0, kept), index.codec), more: more + piece.length - kept, rest: at + kept };
+}
+
+/** Lines `first` to `end - 1`: seek to the nearest kept line, read on to `first`, then read the lines. */
+async function readRange(target: string, index: LineIndex, first: number, end: number): Promise<LineOut[]> {
+  const handle = await openFile(target, "r");
+  try {
+    const reader = new Reader(handle);
+    reader.seek(index.marks[Math.floor(first / LINES_STEP)]);
+    for (let skip = first % LINES_STEP; skip > 0; skip -= 1) {
+      if (index.newline.length === 1) await readNarrow(reader);
+      else await readWide(reader, index.newline);
+    }
+    const lines: LineOut[] = [];
+    for (let left = end - first; left > 0; left -= 1) lines.push(await oneLine(reader, index));
+    return lines;
+  } finally { await handle.close(); }
+}
+
+/** `_workspace_lines`: lines `first` to `first + count - 1` (at most 2,000) of a text file, at any size. */
+export async function readLines(indexes: LineIndexes, base: string, rel: string, first: number, count: number, session: string): Promise<ReadSuccess | null> {
+  if (first < 0 || count < 0) return null;
+  const found = await fileIn(base, rel);
+  if (found === null) return null;
+  const index = await indexes.of(found.target, found.info).catch(() => null);
+  if (index === null) return null;
+  const from = Math.min(first, index.lines);
+  const end = Math.min(index.lines, from + Math.min(count, LINES_MAX));
+  const lines = end > from ? await readRange(found.target, index, from, end).catch(() => null) : [];
+  if (lines === null) return null;
+  const body = jsonText({ size: Number(found.info.size), encoding: index.encoding, codec: index.codec, total: index.lines, from, lines });
+  return { body, report: { name: Signal.FILE_LINES_READ, payload: { session_id: session, from, count: lines.length } } };
+}
 
 // ── the shared watch ──────────────────────────────────────────────────────────────────────────────
 
@@ -263,6 +780,24 @@ export interface FileServiceStats { watchers: number; subscribers: number; fsWat
 
 /** The messages a window host sends over its link. */
 interface WatchMessage { op: "watch"; id: string; session: string; root: string }
+/** A read (sprint 713): the route, the session and its workspace folder (from the daemon's manifest), and the request's query string. */
+export interface ReadMessage { op: "read"; id: string; route: ReadRoute; session: string; root: string; query: string }
+
+const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes"]);
+
+/** A well-formed `read` message, or null: the window host is this link's only peer, and each field is still checked. */
+function readMessage(m: Record<string, unknown>): ReadMessage | null {
+  const { op, id, route, session, root, query } = m;
+  if (op !== "read" || typeof id !== "string" || typeof session !== "string" || typeof root !== "string" || typeof query !== "string") return null;
+  return READ_ROUTES.has(route) ? { op, id, route: route as ReadRoute, session, root, query } : null;
+}
+
+/** The head of a read's answer: what `server.py` `_send` writes for a JSON body, less `Server` and `Date`. */
+export const readHead = (bodyBytes: number): Array<[string, string]> => [
+  ["content-type", "application/json"],
+  ["content-length", String(bodyBytes)],
+  ["cache-control", "no-store, no-cache, must-revalidate, max-age=0"],
+];
 
 export class FileService {
   readonly watchFn: WatchFn;
@@ -274,6 +809,8 @@ export class FileService {
   fsWatchOpened = 0;
   fsWatchClosed = 0;
   walks = 0;
+  /** The line indexes of the files `/lines` reads (sprint 713). */
+  readonly lineIndexes = new LineIndexes();
   private readonly report: (message: TraceReport) => void;
   private readonly pingMs: number;
   /** The workspaces being opened, so two requests for one folder at once share one watcher. */
@@ -318,18 +855,54 @@ export class FileService {
     try { return await made; } finally { this.opening.delete(real); }
   }
 
-  /** One window's link: answers `ping` and serves `watch` and `cancel`. A link that closes ends every watch its window holds. */
+  /** One read of the group: the daemon's body, or null for whatever the daemon is to answer (a refusal, a fault, a number or a name the host does
+   *  not read as Python does). */
+  async read(m: ReadMessage): Promise<ReadSuccess | null> {
+    const base = await this.folder(m.root);
+    if (base === null) return null;
+    const query = queryValues(m.query);
+    try {
+      if (m.route === "file") return await readWhole(base, query.get("path") ?? "", query.get("as") === "latin-1", m.session);
+      if (m.route === "lines") return await this.readLinesOf(base, query, m.session);
+      return await this.readBytesOf(base, query, m.session);
+    } catch { return null; }
+  }
+
+  private async readLinesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {
+    const first = wholeNumber(query.get("from"), 0);
+    const count = wholeNumber(query.get("count"), LINES_MAX);
+    return first === null || count === null ? null : readLines(this.lineIndexes, base, query.get("path") ?? "", first, count, session);
+  }
+
+  private readBytesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {
+    const offset = wholeNumber(query.get("offset"), 0);
+    const length = wholeNumber(query.get("length"), BYTES_MAX);
+    return Promise.resolve(offset === null || length === null ? null : readBytes(base, query.get("path") ?? "", offset, length, session));
+  }
+
+  /** One window's link: answers `ping` and serves `watch`, `read` and `cancel`. A link that closes ends every watch its window holds. */
   attachHostLink(window: number, port: LinkPort): void {
     const streams = new Map<string, Subscriber | "opening">();
+    /** The reads asked and not yet answered, so a cancel (or a closed link) drops an answer nobody waits for. */
+    const reads = new Set<string>();
     const post = (message: unknown): void => { try { port.postMessage(message); } catch { /* the port closed */ } };
     const bytes = (text: string): ArrayBuffer => {
       const buf = Buffer.from(text);
       return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     };
     const cancel = (id: string): void => {
+      reads.delete(id);
       const held = streams.get(id);
       streams.delete(id);
       if (held && held !== "opening") this.closeSubscriber(held);
+    };
+    const answerRead = async (m: ReadMessage): Promise<void> => {
+      reads.add(m.id);
+      const done = await this.read(m);
+      if (done !== null) this.report({ window, ...done.report });
+      if (!reads.delete(m.id)) return; // cancelled while it read
+      if (done === null) { post({ id: m.id, ev: "refused", reason: "the daemon answers this read" }); return; }
+      post({ id: m.id, ev: "answer", status: 200, statusText: "OK", headers: readHead(Buffer.byteLength(done.body)), bytes: bytes(done.body) });
     };
     const watch = async (m: WatchMessage): Promise<void> => {
       streams.set(m.id, "opening");
@@ -352,14 +925,17 @@ export class FileService {
       this.report({ window, name: Signal.FILES_WATCH_OPENED, payload: { session_id: m.session, files: watcher.snapshot.size, truncated: watcher.truncated } });
       sub.send(readyFrame(watcher.snapshot.size, watcher.truncated));
     };
+    const ops = new Map<string, (m: Record<string, unknown>, id: string) => void>([
+      ["ping", (m, id) => post({ id, ev: "pong", t: m.t, pid: process.pid })],
+      ["watch", (m, id) => { if (typeof m.session === "string" && typeof m.root === "string" && !streams.has(id)) void watch({ op: "watch", id, session: m.session, root: m.root }); }],
+      ["read", (m, id) => { const read = readMessage(m); if (read && !reads.has(id)) void answerRead(read); }],
+      ["cancel", (_m, id) => cancel(id)],
+    ]);
     port.on("message", (ev) => {
-      const m = ev.data as { op?: unknown; id?: unknown; t?: unknown; session?: unknown; root?: unknown } | null;
-      if (!m || typeof m.id !== "string") return;
-      if (m.op === "ping") post({ id: m.id, ev: "pong", t: m.t, pid: process.pid });
-      else if (m.op === "watch" && typeof m.session === "string" && typeof m.root === "string" && !streams.has(m.id)) void watch({ op: "watch", id: m.id, session: m.session, root: m.root });
-      else if (m.op === "cancel") cancel(m.id);
+      const m = ev.data as Record<string, unknown> | null;
+      if (m && typeof m.id === "string" && typeof m.op === "string") ops.get(m.op)?.(m, m.id);
     });
-    port.on("close", () => { for (const id of [...streams.keys()]) cancel(id); });
+    port.on("close", () => { reads.clear(); for (const id of [...streams.keys()]) cancel(id); });
     port.start();
   }
 

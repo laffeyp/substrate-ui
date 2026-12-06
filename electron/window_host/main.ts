@@ -93,13 +93,22 @@
 // and any manifest that names no absolute folder send the request to the daemon unchanged. With no link yet the request waits for
 // one under its open deadline; a link that closes ends the stream as a socket that was cut ends, and the page reconnects.
 //
+// Sprint 713: the read group (`GET /api/session/<id>/file`, `/lines`, `/bytes`) is the service host's too. `MOVED_REQUESTS`, the second table, names
+// them; `routedDaemon` sends a request that matches one over the same link as `{ op: "read", id, route, session, root, query }`, with the workspace
+// from the session's manifest as the watch has it (read from the daemon on each read, so a session the daemon no longer knows is the daemon's 404),
+// and builds the daemon's answer from what the service host posts back: `{ ev: "answer", status, statusText, headers, bytes }`. A read the service
+// host does not answer (`{ ev: "refused" }`: a refusal, a fault, a number it does not read as Python does) goes to the daemon, whole, with what is
+// left of the request's deadline; so does a read whose link closed under it, which no one lost anything by asking twice. With no link yet the request
+// waits for one under its deadline, as the watch does.
+//
 // Complexity (sprint 711): the link's message handler (23), `fetchMessage` (20) and the parent port's handler (11) are held in
 // eslint-suppressions.json; sprint 711 changes no behaviour. Each is one flat dispatch or one list of field checks, and splitting
 // them is its own card, run against the parity tests (fetch, daemon fetch, daemon events).
 
 import type { IncomingHttpHeaders } from "node:http";
 import { RequestTimedOutRouteFamily } from "../signals.gen";
-import { Cancelled, DaemonRequests, SseParser, recordEventsPath, sessionEventsPath, type StreamEnd, type StreamHandle, type StreamSpec } from "./requests";
+import type { ReadRoute } from "../service_host/files";
+import { Cancelled, DaemonRequests, SseParser, recordEventsPath, sessionEventsPath, type RequestResult, type RequestSpec, type StreamEnd, type StreamHandle, type StreamSpec } from "./requests";
 
 /** What the host uses of a pane's port: Electron's `MessagePortMain` has all of it. */
 export interface HostPort {
@@ -147,6 +156,31 @@ export const MOVED_STREAMS: readonly MovedRoute[] = [
   { name: "files watch", path: /^\/api\/session\/([^/]+)\/files\/watch$/ },
 ];
 
+/** A short request the service host answers in place of the daemon (sprint 713). `route` is the op's name for it. */
+export interface MovedRequest extends MovedRoute {
+  route: ReadRoute;
+}
+/** Short routes moved to the service host: the read group. Later cards of stage 5 add list, find, diff, search, replace and write. The path has
+ *  the session id as its one capture group; an id with a character a path needs escaped is the daemon's, as is a path with a `%`. */
+export const MOVED_REQUESTS: readonly MovedRequest[] = [
+  { name: "file read", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/file$/, route: "file" },
+  { name: "lines read", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/lines$/, route: "lines" },
+  { name: "bytes read", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/bytes$/, route: "bytes" },
+];
+
+/** What a request names when the service host answers it: the route, the session and the query string, or null for a request the daemon answers. */
+export function movedRequest(method: string | undefined, target: string): { route: ReadRoute; session: string; query: string } | null {
+  if (method !== undefined && method !== "GET") return null;
+  let url: URL;
+  try { url = new URL(target, "http://daemon.invalid"); } catch { return null; }
+  if (url.pathname.includes("%")) return null;
+  for (const moved of MOVED_REQUESTS) {
+    const match = moved.path.exec(url.pathname);
+    if (match) return { route: moved.route, session: match[1], query: url.search.startsWith("?") ? url.search.slice(1) : "" };
+  }
+  return null;
+}
+
 /** The session a moved stream names, or null for a path that is not one. */
 export function movedStreamSession(path: string): string | null {
   let pathname: string;
@@ -159,7 +193,7 @@ export function movedStreamSession(path: string): string | null {
 }
 
 /** What the service host posts on a window host's link, for the request the id names. */
-interface ServiceMessage { id?: unknown; ev?: unknown; bytes?: unknown; reason?: unknown }
+interface ServiceMessage { id?: unknown; ev?: unknown; bytes?: unknown; reason?: unknown; status?: unknown; statusText?: unknown; headers?: unknown }
 
 /** This window host's end of its link to the service host: the port main makes for the window and its host (sprint 712). A new port
  *  replaces the old one (the service host restarted); a port that closes ends every request that was waiting on it. */
@@ -281,10 +315,75 @@ function openMovedStream(daemon: DaemonLike, service: ServiceLink, spec: StreamS
   };
 }
 
+/** The daemon's answer, as the service host's `answer` message gives it: the status, its reason phrase, the headers (lower-cased names, as Node
+ *  reads them) and the body's bytes. Null for a message that is not one. */
+function answerResult(m: ServiceMessage): RequestResult | null {
+  if (typeof m.status !== "number" || typeof m.statusText !== "string" || !(m.bytes instanceof ArrayBuffer) || !Array.isArray(m.headers)) return null;
+  const headers: IncomingHttpHeaders = {};
+  for (const pair of m.headers as unknown[]) {
+    if (Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string") headers[pair[0]] = pair[1];
+  }
+  return { kind: "response", status: m.status, statusText: m.statusText, headers, body: Buffer.from(m.bytes), retries: 0, queuedMs: 0, reusedSocket: false };
+}
+
+/** One moved read for the pane or window that asked: the workspace from the session's manifest, the read on the service host, and the daemon's own
+ *  answer when the service host does not give one. Resolves, never rejects, as `DaemonRequests.request` does. */
+function movedRead(daemon: DaemonLike, service: ServiceLink, spec: RequestSpec, moved: { route: ReadRoute; session: string; query: string }): Promise<RequestResult> {
+  return new Promise<RequestResult>((resolve) => {
+    const began = Date.now();
+    let over = false;
+    let id: string | null = null;
+    let stopWaiting: () => void = () => undefined;
+    const lookup = new AbortController();
+    const settle = (): boolean => {
+      if (over) return false;
+      over = true;
+      clearTimeout(timer);
+      spec.signal?.removeEventListener("abort", onAbort);
+      stopWaiting();
+      lookup.abort();
+      if (id !== null) { service.post({ op: "cancel", id }); service.forget(id); id = null; }
+      return true;
+    };
+    const finish = (result: RequestResult): void => { if (settle()) resolve(result); };
+    const toDaemon = (): void => {
+      if (!settle()) return;
+      resolve(daemon.request({ ...spec, deadlineMs: Math.max(1, spec.deadlineMs - (Date.now() - began)) }));
+    };
+    const timer = setTimeout(() => finish({ kind: "timeout", deadlineMs: spec.deadlineMs, retries: 0 }), spec.deadlineMs);
+    function onAbort(): void {
+      const reason: unknown = spec.signal?.reason;
+      finish({ kind: "cancelled", why: reason instanceof Cancelled ? reason.why : "cancelled", retries: 0 });
+    }
+    const onMessage = (m: ServiceMessage): void => {
+      if (m.ev === "answer") {
+        const result = answerResult(m);
+        if (result) finish(result); else toDaemon();
+      } else if (m.ev === "refused" || m.ev === "link_closed") toDaemon();
+    };
+    if (spec.signal?.aborted) { onAbort(); return; }
+    spec.signal?.addEventListener("abort", onAbort, { once: true });
+    void daemon.request({ path: `/api/session/${encodeURIComponent(moved.session)}`, method: "GET", deadlineMs: spec.deadlineMs, signal: lookup.signal }).then((result) => {
+      if (over) return;
+      const root = workspaceFromManifest(result);
+      if (root === null) { toDaemon(); return; }
+      stopWaiting = service.whenLinked(() => {
+        if (over) return;
+        id = service.newId();
+        service.listen(id, onMessage);
+        service.post({ op: "read", id, route: moved.route, session: moved.session, root, query: moved.query });
+      });
+    });
+  });
+}
+
 /** The daemon connection with the moved routes sent to the service host. */
 export function routedDaemon(daemon: DaemonLike, service: ServiceLink): DaemonLike {
   return {
-    request: (spec) => daemon.request(spec),
+    request: (spec) => {
+      const moved = movedRequest(spec.method, spec.path);
+      return moved === null ? daemon.request(spec) : movedRead(daemon, service, spec, moved);
+    },
     openStream: (spec) => {
       const session = spec.events ? movedStreamSession(spec.path) : null;
       return session === null ? daemon.openStream(spec) : openMovedStream(daemon, service, spec, session);

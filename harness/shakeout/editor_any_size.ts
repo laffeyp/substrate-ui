@@ -8,7 +8,7 @@
 //   same; ⌘↓ brings "line 0999999 of the million" into view;
 //   big.bin opens in hex, editable; "ff" typed over byte 0x10 and ⌘S: the disk's byte 0x10 is 0xff, every other byte
 //   the same;
-//   server.jsonl: FILE_READ utf8 and binary (never too_large); FILE_WRITTEN utf8, bytes.
+//   server.jsonl and main.jsonl (the service host's reads, since sprint 713): FILE_READ utf8 and binary (never too_large); FILE_WRITTEN utf8, bytes.
 // The time each file takes to open and to save is printed. Screenshots go to
 // runs/packaged/sprint-471-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -38,6 +39,9 @@ async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v:
   return v;
 }
 
+/** What the pane's client answered for one `/lines` and one `/bytes` request. */
+interface Slices { lines: { ok: boolean; data: { from: number; total: number; lines: { text: string }[] } }; bytes: { ok: boolean; data: { size: number; length: number; data: string } } }
+
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -52,6 +56,8 @@ async function main(): Promise<void> {
   writeFileSync(join(repo, "big.bin"), big);
   const disk = (name: string) => readFileSync(join(repo, name));
   const launch = launchArgs();
+  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it; the file reads are the service host's and must not be among them.
+  const relay = watchDaemon(launch, "editor_any_size");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -104,23 +110,42 @@ async function main(): Promise<void> {
     const wantBin = Buffer.from(big); wantBin[16] = 0xff;
     if (!disk("big.bin").equals(wantBin)) throw new Error("big.bin on disk differs in more than byte 0x10");
     await win.screenshot({ path: join(shots, "big-typed.png") });
+    // Sprint 713: the editor reads whole files; the lines and bytes routes, which no view of it asks for now, are read here through the pane's own client, so they
+    // run the way every request does (the page, the window host, the service host) and leave their tags and no daemon request behind.
+    const slices = await win.evaluate<Slices>(`(async function () {
+      var ctl = window.__vm.get(1);
+      var base = "/api/session/" + encodeURIComponent(ctl.snapshot().sessionId);
+      var lines = await ctl.client.fetchJson(base + "/lines?path=million.txt&from=999000&count=3");
+      var bytes = await ctl.client.fetchJson(base + "/bytes?path=big.bin&offset=100&length=8");
+      return { lines: lines, bytes: bytes };
+    })()`);
+    const wantLines = [999_000, 999_001, 999_002].map(numbered);
+    if (!slices.lines.ok || slices.lines.data.from !== 999_000 || slices.lines.data.total !== LINES + 1 || JSON.stringify(slices.lines.data.lines.map((l) => l.text)) !== JSON.stringify(wantLines)) throw new Error(`/lines: ${JSON.stringify(slices.lines).slice(0, 300)}`);
+    if (!slices.bytes.ok || slices.bytes.data.size !== BIG || slices.bytes.data.length !== 8 || slices.bytes.data.data !== disk("big.bin").subarray(100, 108).toString("base64")) throw new Error(`/bytes: ${JSON.stringify(slices.bytes).slice(0, 300)}`);
     await app.close();
 
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
+    // Sprint 713: the file reads are the service host's, which reports FILE_READ, FILE_LINES_READ and FILE_BYTES_READ to main; main writes them, so they are in main.jsonl, and the daemon's other tags are in server.jsonl.
+    const server = ["server.jsonl", "main.jsonl"].flatMap((file) => readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }));
     const reads = server.filter((r) => r.name === "FILE_READ").map((r) => String(r.payload.encoding));
     if (reads.includes("too_large")) throw new Error(`FILE_READ too_large: ${JSON.stringify(reads)}`);
+    const lineReads = server.filter((r) => r.name === "FILE_LINES_READ").map((r) => `${String(r.payload.from)}:${String(r.payload.count)}`);
+    const byteReads = server.filter((r) => r.name === "FILE_BYTES_READ").map((r) => `${String(r.payload.offset)}:${String(r.payload.length)}`);
+    if (!lineReads.includes("999000:3") || !byteReads.includes("100:8")) throw new Error(`FILE_LINES_READ ${JSON.stringify(lineReads)}, FILE_BYTES_READ ${JSON.stringify(byteReads)}`);
     const written = server.filter((r) => r.name === "FILE_WRITTEN").map((r) => String(r.payload.encoding));
     if (JSON.stringify(written) !== JSON.stringify(["utf8", "bytes"])) throw new Error(`FILE_WRITTEN ${JSON.stringify(written)}`);
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const atDaemon = readsNotAtDaemon(relay);
+    if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     console.log(`editor_any_size: ok — million.txt (${million.length} bytes) opened in the code in ${openText} ms, INFO ${encoding}, status ${JSON.stringify(pos)}, "Z" saved in ${saveText} ms with every other byte the same, its last line in view; big.bin (${BIG} bytes) editable in hex in ${openBin} ms, byte 0x10 typed to ff and saved in ${saveBin} ms, no other byte changed; FILE_READ ${JSON.stringify(reads)}; FILE_WRITTEN ${JSON.stringify(written)}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {
     console.error(`editor_any_size: FAIL — ${(e as Error).message}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });
   }

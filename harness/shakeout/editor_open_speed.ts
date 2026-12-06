@@ -105,7 +105,9 @@ async function main(): Promise<void> {
     const shown = windowRecords(launch).filter((r) => r.name === "EDITOR_FILE_SHOWN").map((r) => Number(r.payload.ms));
     if (shown.length < 4 || !(shown[0] < 100 && shown[1] < 100 && shown[2] < 5 && shown[3] < 5)) throw new Error(`EDITOR_FILE_SHOWN ms ${JSON.stringify(shown)}`);
     const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; wall: string; payload: Record<string, unknown> });
+    // Sprint 713: FILE_READ is the service host's, written by main (main.jsonl); DIFF_READ is the daemon's (server.jsonl); the order is by wall time.
+    const server = ["server.jsonl", "main.jsonl"].flatMap((file) => readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; wall: string; payload: Record<string, unknown> }))
+      .sort((a, b) => Date.parse(a.wall) - Date.parse(b.wall));
     const gaps: number[] = [];
     let lastRead: number | null = null;
     for (const r of server) {

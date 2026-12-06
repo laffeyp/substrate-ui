@@ -22,7 +22,7 @@ import * as path from "node:path";
 import { installMenu } from "./menu";
 import { commitsFromPlist } from "./build_commits";
 import { createChecker, type Broken, type CheckedRecord } from "./invariants";
-import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
+import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, FileReadEncoding, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
 
 // ── The trace (vocabulary v0.7; plan process/planning/2026-11-05-sdd-signals, item 2) ─────────────
 // Each launch writes <logs>/traces/<boot_id>/: main.jsonl (main's records), window-<id>.jsonl (each
@@ -938,18 +938,29 @@ function windowsLinkedToService(host: ServiceHost): { service: number[]; host: n
   };
 }
 
-/** A message from the service host (sprint 712): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
- *  write until the trace moves to the service host (stage 8). Only the two tags of the watch are written, each from a payload checked
- *  field by field, for a window main created; anything else is dropped. */
+/** A message from the service host (sprints 712 and 713): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
+ *  write until the trace moves to the service host (stage 8). Only the tags of the watch and of the read group are written, each from a payload
+ *  checked field by field, for a window main created; anything else is dropped. */
 function noteServiceReport(message: unknown) {
   const m = message as { type?: unknown; window?: unknown; name?: unknown; payload?: unknown } | null;
   if (!m || m.type !== "trace" || typeof m.window !== "number") return;
-  const p = (m.payload ?? {}) as { session_id?: unknown; files?: unknown; truncated?: unknown; change_events?: unknown };
+  const p = (m.payload ?? {}) as Record<string, unknown>;
   if (typeof p.session_id !== "string") return;
   if (m.name === Signal.FILES_WATCH_OPENED) writeWatchOpened(m.window, p.session_id, p.files, p.truncated);
   else if (m.name === Signal.FILES_WATCH_CLOSED && typeof p.change_events === "number") {
     traceEmit(Signal.FILES_WATCH_CLOSED, { session_id: p.session_id, change_events: p.change_events }, m.window);
-  }
+  } else writeFileRead(m.name, m.window, p.session_id, p);
+}
+
+const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+const isFileReadEncoding = (value: unknown): value is FileReadEncoding => Object.values<unknown>(FileReadEncoding).includes(value);
+
+/** The tags of the read group (sprint 713), as the daemon wrote them: FILE_READ (bytes, encoding), FILE_LINES_READ (from, count) and
+ *  FILE_BYTES_READ (offset, length); a payload that is not exactly that is dropped. */
+function writeFileRead(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
+  if (name === Signal.FILE_READ && isCount(p.bytes) && isFileReadEncoding(p.encoding)) traceEmit(Signal.FILE_READ, { session_id: sessionId, bytes: p.bytes, encoding: p.encoding }, windowId);
+  else if (name === Signal.FILE_LINES_READ && isCount(p.from) && isCount(p.count)) traceEmit(Signal.FILE_LINES_READ, { session_id: sessionId, from: p.from, count: p.count }, windowId);
+  else if (name === Signal.FILE_BYTES_READ && isCount(p.offset) && isCount(p.length)) traceEmit(Signal.FILE_BYTES_READ, { session_id: sessionId, offset: p.offset, length: p.length }, windowId);
 }
 
 function writeWatchOpened(windowId: number, sessionId: string, files: unknown, truncated: unknown) {

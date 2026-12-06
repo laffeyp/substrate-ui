@@ -130,7 +130,8 @@ async function main(): Promise<void> {
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
     const lines = (f: string) => readFileSync(join(traces, boot, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    const reads = lines("server.jsonl").filter((r) => r.name === "FILE_READ").map((r) => String(r.payload.encoding));
+    // Sprint 713: FILE_READ is the service host's, written by main (main.jsonl); the daemon writes the rest (server.jsonl).
+    const reads = lines("main.jsonl").filter((r) => r.name === "FILE_READ").map((r) => String(r.payload.encoding));
     // The fourth: after ⌘W the next tab shows and its file is read again from disk.
     if (JSON.stringify(reads) !== JSON.stringify(["utf8", "utf8", "binary", "utf8"])) throw new Error(`FILE_READ encodings: ${JSON.stringify(reads)}`);
     if (lines("server.jsonl").some((r) => r.name === "SESSION_ENDED")) throw new Error("the server ended the session");
