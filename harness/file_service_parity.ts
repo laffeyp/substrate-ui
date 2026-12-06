@@ -52,6 +52,15 @@
 // repository of 2,000 files). A path the daemon refuses (400) or faults on (500: a deleted file whose base is not UTF-8) is the daemon's: the service host
 // does not answer it. Also: git missing, a git that outlasts its deadline (both against the daemon's own `_workspace_diff` run in Python with the same PATH or a
 // shortened timeout), and a cancelled read, which kills the git it started. FILE_PARITY_ONLY=diff runs this group alone.
+// The search group (sprint 716), from 652's /search and /search/replace cases and the shapes the port itself must read as Python does: the same three answerers
+// and the same checks, with the POST bodies the page sends (the editor's unsaved buffers among them). GET and POST /search and POST /search/replace over: case, whole word
+// and regular-expression flags; include and exclude globs; names and text matched; the 2,000-line and 500-name cuts; a line cut at 1,000 code points beside an astral
+// character; CRLF, a lone carriage return, a byte-order mark, a file that is not UTF-8 or holds a NUL byte; an unreadable folder; each replace scope (all, a file, one
+// match) with `$1`, `$&`, `$$` and `\\n`; and every form of body the daemon reads (an empty body, `null`, an array, a boolean flag, a string flag). What the host does not read
+// as Python does (a pattern outside the forms of `py_regex.ts`, a text holding U+0130, U+0131 or a code point on which Unicode 16 and 17 differ, a number or a type the
+// daemon reads and the host does not) is the daemon's. Also: a search with a 7 MB unsaved buffer, which the daemon refuses with a 413 and the host answers (checked
+// against the daemon's own `_workspace_search` and `_workspace_replace` run in Python), a body just under the daemon's cap, a cancelled search, and `caseSearchPatterns`, which
+// runs the daemon's own `_search_regex` and the host's pattern over a generated set of patterns and lines and compares every match. FILE_PARITY_ONLY=search runs this group alone.
 // What only the service host does, counted: two windows watching one workspace share one `fs.watch`; the last to leave closes it; a
 // link that closes ends its watches and reports the closing tag; the tags it reports (FILES_WATCH_OPENED, FILES_WATCH_CLOSED).
 //
@@ -66,7 +75,10 @@ import * as http from "node:http";
 import { join } from "node:path";
 import { MessageChannel, type MessagePort as NodePort } from "node:worker_threads";
 import { setTimeout as sleep } from "node:timers/promises";
+import * as net from "node:net";
 import { FileService, PING_FRAME, type TraceReport, type WatchFn } from "../electron/service_host/files";
+import { Unsupported } from "../electron/service_host/daemon_forms";
+import { compileQuery, spansOf } from "../electron/service_host/search";
 import { readDiff } from "../electron/service_host/git";
 import { ServiceLink, routedDaemon, type HostPort } from "../electron/window_host/main";
 import { Cancelled, DaemonRequests, SseParser, daemonSocketPath, type SseEvent, type StreamEnd } from "../electron/window_host/requests";
@@ -581,10 +593,14 @@ const targetOf = (target: string): { path: string; query: string } => {
 };
 
 /** One GET to the daemon over its TCP port, every byte of the answer kept. */
-function daemonGet(target: string): Promise<Raw> {
+const daemonGet = (target: string): Promise<Raw> => daemonCall(target);
+
+/** One request to the daemon over its TCP port (a POST carries a JSON body), every byte of the answer kept. */
+function daemonCall(target: string, method: "GET" | "POST" = "GET", body?: string): Promise<Raw> {
   const base = new URL(BASE_URL);
   return new Promise((resolve, reject) => {
-    const req = http.get({ host: base.hostname, port: base.port, path: targetOf(target).path }, (res) => {
+    const headers = body === undefined ? {} : { "Content-Type": "application/json", "Content-Length": String(Buffer.byteLength(body)) };
+    const req = http.request({ host: base.hostname, port: base.port, path: targetOf(target).path, method, headers }, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
       res.on("end", () => resolve({
@@ -594,6 +610,7 @@ function daemonGet(target: string): Promise<Raw> {
       res.on("error", reject);
     });
     req.on("error", reject);
+    req.end(body);
   });
 }
 
@@ -607,7 +624,7 @@ const sameAnswer = (a: Raw, b: Raw): boolean => a.status === b.status && a.statu
 const answerHashOf = (a: Raw): string => hash(`${a.status} ${a.statusText} ${a.type} ${a.cache} ${a.length}\n`) + hash(a.body);
 
 /** A read posted over a raw link: the service host's answer built as the window host builds it, or null when the service host refused. */
-async function rawRead(link: { port: NodePort }, route: string, session: string, root: string, query: string): Promise<Raw | null> {
+async function rawRead(link: { port: NodePort }, route: string, session: string, root: string, query: string, body?: string): Promise<Raw | null> {
   return new Promise((resolve, reject) => {
     const id = `r${Math.random().toString(16).slice(2)}`;
     const timer = setTimeout(() => { link.port.off("message", onMessage); reject(new Error(`the read of ${route} never answered`)); }, 30_000);
@@ -620,7 +637,7 @@ async function rawRead(link: { port: NodePort }, route: string, session: string,
       resolve({ status: m.status ?? 0, statusText: m.statusText ?? "", type: head("content-type"), cache: head("cache-control"), length: head("content-length"), body: Buffer.from(m.bytes ?? new ArrayBuffer(0)) });
     };
     link.port.on("message", onMessage);
-    link.port.postMessage({ op: "read", id, route, session, root, query });
+    link.port.postMessage({ op: "read", id, route, session, root, query, ...(body === undefined ? {} : { body }) });
   });
 }
 
@@ -667,7 +684,7 @@ function readLinks(ws: string, outside: string): void {
 /** Who answers a case: the service host (`serves`), the daemon because it refuses the request (`refuses`: a 400 or a 404 with its own text and tag),
  *  the daemon because it cannot read the folder (`faults`: a 500 that names the error), or the daemon because the service host does not read the
  *  request as Python does (`delegates`: a number, a pattern or a name Python reads that the host does not). */
-interface ReadCase { name: string; target: string; kind: "serves" | "refuses" | "delegates" | "faults" }
+interface ReadCase { name: string; target: string; kind: "serves" | "refuses" | "delegates" | "faults"; method?: "POST"; body?: string }
 const CASE_SESSION = "{sid}";
 
 /** The 652 cases for the three routes, then every shape the port itself must read as Python does. */
@@ -725,8 +742,8 @@ interface ReadWorld {
 }
 
 /** The route names of the service host's read op, from the request's path: `files/list` is `list`, `files/find` is `find`, `files` is `files`. */
-const ROUTE_PATH = /\/api\/session\/[^/?]+\/(files\/list|files\/find|files|file|lines|bytes|diff)(\?|$)/;
-const ROUTE_NAMES: Record<string, string> = { "files/list": "list", "files/find": "find" };
+const ROUTE_PATH = /\/api\/session\/[^/?]+\/(files\/list|files\/find|files|file|lines|bytes|diff|search\/replace|search)(\?|$)/;
+const ROUTE_NAMES: Record<string, string> = { "files/list": "list", "files/find": "find", "search/replace": "replace" };
 function routeOf(target: string): string {
   const named = ROUTE_PATH.exec(target)?.[1] ?? "";
   return ROUTE_NAMES[named] ?? named;
@@ -755,11 +772,37 @@ function expectedDiff(session: string, body: Record<string, unknown>): { name: S
   return { name: Signal.DIFF_READ, payload: { session_id: session, base: body.base, files: (body.files as unknown[]).length, ...repositories } };
 }
 
+const flagOn = (value: unknown): boolean => value === true || value === "1";
+
+/** The JSON object a harness request sent, or {} for a body that is not one. */
+function sentObject(request: string | undefined): Record<string, unknown> {
+  const parsed = request === undefined || request === "" ? null : JSON.parse(request) as unknown;
+  return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+}
+
+/** The search group's tag from the daemon's own answer and the request the harness sent: the payload the daemon's trace would hold. */
+function expectedSearch(route: string, session: string, body: Record<string, unknown>, query: URLSearchParams, request: string | undefined): { name: Signal; payload: Record<string, unknown> } {
+  const sent = sentObject(request);
+  if (route === "replace") {
+    const scope = sent.index !== undefined && sent.index !== null ? "one" : sent.path ? "file" : "all";
+    return { name: Signal.FILES_REPLACE_PREPARED, payload: { session_id: session, scope, files: (body.files as unknown[]).length, replaced: body.replaced } };
+  }
+  const flag = (name: string): boolean => (request === undefined ? firstValue(query, name) === "1" : flagOn(sent[name]));
+  const payload = { session_id: session, regex: flag("regex"), word: flag("word"), files: (body.files as unknown[]).length, lines: body.lines, matches: body.matches, truncated: body.truncated, buffers: body.buffers, unreadable: body.unreadable, names: (body.names as unknown[]).length };
+  return { name: Signal.FILES_SEARCHED, payload };
+}
+
 /** The tag a success reports, from the daemon's own answer: the payload the daemon's trace would hold. */
-function expectedReport(route: string, session: string, daemon: Raw, query: URLSearchParams): { name: Signal; payload: Record<string, unknown> } | null {
+function expectedReport(route: string, session: string, daemon: Raw, query: URLSearchParams, request?: string): { name: Signal; payload: Record<string, unknown> } | null {
   if (daemon.status !== 200) return null;
   const body = JSON.parse(daemon.body.toString("utf8")) as Record<string, unknown>;
+  if (route === "search" || route === "replace") return expectedSearch(route, session, body, query, request);
   if (route === "files" || route === "list" || route === "find") return expectedListing(route, session, body, query);
+  return expectedRead(route, session, body, query);
+}
+
+/** The read group's and the diff group's tag from the daemon's own answer. */
+function expectedRead(route: string, session: string, body: Record<string, unknown>, query: URLSearchParams): { name: Signal; payload: Record<string, unknown> } {
   if (route === "diff") return expectedDiff(session, body);
   if (route === "file") return { name: Signal.FILE_READ, payload: { session_id: session, bytes: body.size, encoding: body.encoding === "utf-8-bom" ? "utf8_bom" : String(body.encoding).replace("-", "") } };
   if (route === "lines") return { name: Signal.FILE_LINES_READ, payload: { session_id: session, from: body.from, count: (body.lines as unknown[]).length } };
@@ -767,7 +810,7 @@ function expectedReport(route: string, session: string, daemon: Raw, query: URLS
 }
 
 /** What one case gave: the three answers, the daemon requests the window host made for a read, and the tags the service host reported. */
-interface ReadOutcome { label: string; route: string; query: string; direct: Raw; raw: Raw | null; routed: Raw; readsAtDaemon: string[]; reports: TraceReport[] }
+interface ReadOutcome { label: string; route: string; query: string; request?: string; direct: Raw; raw: Raw | null; routed: Raw; readsAtDaemon: string[]; reports: TraceReport[] }
 
 /** A case the service host answers: its answer and the window host's equal the daemon's, the daemon was asked for no read, and the tag it
  *  reported is the daemon's, once for each of the two reads. */
@@ -776,7 +819,7 @@ function checkServed(world: ReadWorld, outcome: ReadOutcome): void {
   check(`${label}: the daemon answers 200`, direct.status === 200, `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`);
   check(`${label}: the service host's answer equals the daemon's: status, reason phrase, content type, cache control, length, every byte`, raw !== null && sameAnswer(raw, direct), raw === null ? "refused" : `${raw.status} ${raw.length} against ${direct.length}`);
   check(`${label}: the window host's answer equals the daemon's and the daemon was asked for no read`, sameAnswer(routed, direct) && outcome.readsAtDaemon.length === 0, JSON.stringify(outcome.readsAtDaemon));
-  const want = expectedReport(outcome.route, world.session, direct, new URLSearchParams(outcome.query));
+  const want = expectedReport(outcome.route, world.session, direct, new URLSearchParams(outcome.query), outcome.request);
   check(`${label}: the tag reported is the daemon's (${want?.name ?? "none"}), once for each of the two reads`, want !== null && outcome.reports.length === 2 && outcome.reports.every((r) => r.name === want.name && JSON.stringify(r.payload) === JSON.stringify(want.payload)), JSON.stringify(outcome.reports.map((r) => [r.name, r.payload])));
 }
 
@@ -793,13 +836,13 @@ async function runReadCase(world: ReadWorld, c: ReadCase): Promise<void> {
   const target = c.target.replace(CASE_SESSION, world.session);
   const { query } = targetOf(target);
   const route = routeOf(target);
-  const direct = await daemonGet(target);
+  const direct = await daemonCall(target, c.method ?? "GET", c.body);
   const reportsBefore = world.service.reports.length;
-  const raw = await rawRead(world.link, route, world.session, world.fixture.ws, query);
+  const raw = await rawRead(world.link, route, world.session, world.fixture.ws, c.method === "POST" ? "" : query, c.body);
   world.asked.length = 0;
-  const routed = rawOf(await world.routed.request({ path: targetOf(target).path, method: "GET", deadlineMs: 30_000 }));
+  const routed = rawOf(await world.routed.request({ path: targetOf(target).path, method: c.method ?? "GET", body: c.body, deadlineMs: 30_000 }));
   const outcome: ReadOutcome = {
-    label: `read, ${c.name}`, route, query, direct, raw, routed,
+    label: `read, ${c.name}`, route, query, request: c.body, direct, raw, routed,
     readsAtDaemon: world.asked.filter((asked) => ROUTE_PATH.test(asked)),
     reports: world.service.reports.slice(reportsBefore),
   };
@@ -1421,6 +1464,385 @@ async function caseDiffs(daemonSocket: string): Promise<void> {
   await caseGitCancel(failures);
 }
 
+// ── the search group (sprint 716): /search and /search/replace ────────────────────────────────────
+
+/** Files of the search workspace, beside `repoWorkspace`'s (README.md and `src/deep/nested/util.py` hold `needle`; `big_lines.txt` holds 2,500 lines of `line N`): every
+ *  line ending, an unreadable kind of file, lines past 1,000 code points beside an astral character, words, case, regular-expression text, and 600 names. */
+const SEARCH_FILES: Record<string, string | Buffer> = {
+  "notes/crlf.txt": "alpha needle\r\nbeta\r\nneedle gamma\r\n", "notes/cr_only.txt": "one needle\rtwo needle\r", "notes/mixed_end.txt": "x needle\nlast needle\r",
+  "notes/bom.txt": Buffer.concat([BOM, Buffer.from("needle after a mark\n")]), "notes/empty.txt": "", "notes/no_newline.txt": "needle at the end", "notes/tabs.txt": "\tneedle\t\n  needle  \n",
+  "notes/long.txt": `${"a".repeat(990)}${"😀".repeat(8)}needle${"b".repeat(50)}\nshort needle\n`, "notes/long_ascii.txt": `${"x".repeat(1200)}needle\nneedle${"y".repeat(1100)}\n`,
+  "notes/astral.txt": "😀 needle 😀\n𝒳needle𝒴\n", "notes/nul.txt": "needle\u0000 hidden\n", "notes/latin1.txt": Buffer.from([0x6e, 0x65, 0x65, 0x64, 0x6c, 0x65, 0xe9, 0x0a]),
+  "notes/words.txt": "needle needles needle_x _needle xneedle needle. (needle) needle-needle Needle\n",
+  "notes/folded.txt": "Straße STRASSE strasse ǅ ǆ Ǆ Σσς K kelvin K k ß ẞ ſ s\n",
+  "notes/regex.txt": "price: 12 USD\nprice: 7 USD\nprice: x\nfoo123bar\nfoo_bar baz\nA.B*C\n(paren) [brack] {brace}\nend$ ^start | pipe\nthis is testing a thing\n",
+  "notes/dup.txt": "aa aaa aaaa\nabab ababab\n", "notes/names🙂.txt": "needle\n", "notes/a b.txt": "needle in a name with a space\n",
+  "src/lib/cart.ts": "export class Cart {\n  priceCents: number;\n  total(): number { return this.priceCents * 2; }\n}\n", "src/lib/menu.ts": "export const menu = { tea: { priceCents: 450 } };\n",
+  "deep/a/b/c/needle_dir/x.txt": "needle\n", "sub/.gitignore": "hidden*.txt\n", "sub/hidden1.txt": "needle\n", "sub/visible.txt": "needle\n",
+  "dollar.txt": "cost $5 and $10\nback\\slash tab\\t\n",
+};
+
+/** The search workspace: `repoWorkspace`'s tree, the files above, a folder of 600 names, a file link (the walk leaves links out) and a folder the server cannot read. */
+function searchWorkspace(base: string): Fixture {
+  const fixture = repoWorkspace(base);
+  const { ws } = fixture;
+  put(ws, SEARCH_FILES);
+  for (let n = 0; n < 600; n++) put(ws, { [`names/namefile_${String(n).padStart(3, "0")}.txt`]: "x\n" });
+  symlinkSync("README.md", join(ws, "link_file"));
+  mkdirSync(join(ws, "locked"));
+  writeFileSync(join(ws, "locked", "needle.txt"), "needle\n");
+  fs.chmodSync(join(ws, "locked"), 0);
+  return fixture;
+}
+
+/** What the host reads differently from Python: text holding U+0130, U+0131 and a code point Unicode 17 assigns and 16 does not (`py_regex.ts`). */
+function oddSearchWorkspace(base: string): Fixture {
+  const fixture = repoWorkspace(base);
+  put(fixture.ws, { "turkish.txt": "İstanbul ığdır ıspanak İ I i ı needle\n", "unicode17.txt": "needle \u{16EA0} word\n", "plain.txt": "needle and I and i\n" });
+  return fixture;
+}
+
+const unlockSearch = (fixture: Fixture): void => { fs.chmodSync(join(fixture.ws, "locked"), 0o700); };
+
+const searchPath = `/api/session/${CASE_SESSION}/search`;
+const sget = (query: string, name = query, kind: ReadCase["kind"] = "serves"): ReadCase => ({ name: `search GET ${name}`, target: `${searchPath}${query}`, kind });
+const bodyText = (body: unknown): string => (typeof body === "string" ? body : JSON.stringify(body));
+const spost = (body: unknown, name?: string, kind: ReadCase["kind"] = "serves"): ReadCase => ({ name: `search POST ${name ?? bodyText(body).slice(0, 70)}`, target: searchPath, kind, method: "POST", body: bodyText(body) });
+const rpost = (body: unknown, name?: string, kind: ReadCase["kind"] = "serves"): ReadCase => ({ name: `replace POST ${name ?? bodyText(body).slice(0, 70)}`, target: `${searchPath}/replace`, kind, method: "POST", body: bodyText(body) });
+
+function searchGetCases(): ReadCase[] {
+  const served = ["?q=needle", "?q=NEEDLE&case=1", "?q=needle&word=1", "?q=needle&word=1&case=1", "?q=ne.dle&regex=1", "?q=ne.dle", "?q=needle&include=README*", "?q=needle&exclude=src", "?q=needle&include=*.md,*.py",
+    "?q=needle&include=./README.md", "?q=needle&include=%20README*%20%2C%20notes%2Fcrlf.txt", "?q=needle&include=notes", "?q=needle&exclude=notes/*.txt", "?q=needle&exclude=[a-c]*", "?q=needle&exclude=sub", "?q=needle&include=deep",
+    "?q=needle&include=,,", "?q=needle&exclude=%2Fsrc", "?q=needle&exclude=**/needle_dir", "?q=needle&include=src/**/*.py&exclude=src/deep/nested", "?q=deep", "?q=line", "?q=namefile", "?q=name&regex=1", "?q=nope", "?", "?q=", "?q=%20",
+    "?q=needle&case=1&case=0", "?q=needle&regex=&regex=1", "?q=a&q=b", "?q=&q=needle", "?q=needle&regex=true", "?Q=needle", "?q=%C3%A9", "?q=caf%C3%A9", "?q=stra%C3%9Fe", "?q=STRASSE", "?q=%CE%A3", "?q=%CF%83", "?q=%CF%82",
+    "?q=%E2%84%AA", "?q=k", "?q=K&case=1", "?q=%C7%85", "?q=%C7%86", "?q=%E1%BA%9E", "?q=%C5%BF", "?q=s", "?q=%F0%9F%98%80", "?q=%F0%9F%98%80%20needle", "?q=%F0%9D%92%B3needle", "?q=%5Cr", "?q=a%2Bb&regex=1", "?q=%24",
+    "?q=%5C%24&regex=1", "?q=needle%20in", "?q=dollar", "?q=back%5Cslash", "?q=x%0Ay", "?q=PRICECENTS", "?q=priceCents&word=1", "?q=price&word=1&case=1", "?q=%F0%9F%99%82", "?q=a%20b"];
+  return [...served.map((query) => sget(query)), sget("?q=%24&regex=1", "?q=$&regex=1 (can match nothing)", "delegates")];
+}
+
+function searchRegexCases(): ReadCase[] {
+  const regex = (pattern: string, flags = "", kind: ReadCase["kind"] = "serves", name = pattern): ReadCase => sget(`?q=${encodeURIComponent(pattern)}&regex=1${flags}`, `regex ${name}${flags}`, kind);
+  const served = [String.raw`price:\s\d+`, String.raw`\d{2,}`, String.raw`foo\w+`, "^needle", "needle$", String.raw`needle\b`, String.raw`\bneedle\b`, "(needle|NEEDLE)", "n(e+)dle", "a{2,3}", "a+?", String.raw`[A-C]\.[A-C]`, String.raw`\(paren\)`,
+    String.raw`\[brack\]`, String.raw`\{brace\}`, String.raw`end\$`, String.raw`\^start \| pipe`, "[a-z]+ing", String.raw`[^a-z ]+`, "needle(?=s)", "needle(?!s)", "(?:ab)+", String.raw`[\w.-]+@?`, String.raw`\s+needle`, String.raw`[\d]+`, "[-a]b", "[a-]b",
+    String.raw`a\.b`, String.raw`x{2}`, "{brace}", "a{", "a{x}", "a{}", "}", "]", "(needle)(s)?", "(a|b)+c", String.raw`\Dneedle`, String.raw`\Sneedle\S`, String.raw`\Wneedle`, String.raw`\t`, "[ \\t]needle", "[+*?]", "[.]", "[$^]", "é+"];
+  const delegates = ["needle|", "(?x)", "[é]", "x*", "a?", "(?i)needle", "(?P<n>needle)", String.raw`(a)\1`, "(?<=a)b", String.raw`\Aneedle`, String.raw`needle\Z`, "(?>a)b", "a*+b", "a++", "(?#note)needle", String.raw`\x41`, String.raw`\0`, "(a*)*", "needle{,2}", String.raw`\Bneedle`, "[é]b", "[\\D]", "[a-c-e]", "[[]", "[]a]", "(?=a)", String.raw`\b`, "a|b|"];
+  const refused = ["(", ")", "[", "*a", "+a", "a**", "a{2,1}", "\\", "(?", "[z-a]", String.raw`\q`, String.raw`\8`, "(?P<n", "?"];
+  return [...served.map((pattern) => regex(pattern)), ...served.slice(0, 12).map((pattern) => regex(pattern, "&case=1")), ...served.slice(0, 6).map((pattern) => regex(pattern, "&word=1")),
+    ...delegates.map((pattern) => regex(pattern, "", "delegates")), ...refused.map((pattern) => regex(pattern, "", "refuses"))];
+}
+
+function searchPostCases(): ReadCase[] {
+  const buffers = { "src/deep/nested/util.py": "OTHER = 9\nOTHER\n", "new.txt": "OTHER", "README.md": "# Changed in the editor\nfind the needle there\n" };
+  return [spost({ q: "needle" }), spost({ q: "NEEDLE", case: true }), spost({ q: "needle", word: true, case: true, include: "README*" }), spost({ q: "OTHER", buffers }), spost({ q: "needle", buffers }), spost({ q: "needle", regex: "1", buffers }),
+    spost({ q: "Ne.dle", regex: true }), spost({ q: "needle", exclude: "notes,names,sub" }), spost({}), spost("null", "null"), spost("", "an empty body"), spost("[]", "an array"), spost('"text"', "a string"), spost(" {\"q\":\"needle\"} ", "a body in blanks"),
+    spost({ q: "needle", case: "1" }), spost({ q: "needle", case: "0" }), spost({ q: "needle", x: [1, { y: 2 }], z: null }, "unknown keys"), spost('{"q":"needle","q":"NEEDLE","case":true}', "a repeated key"), spost('{"q":"caf\\u00e9"}', "a \\u escape"),
+    spost({ q: "needle", buffers: { "README.md": 5, "notes/crlf.txt": "needle\r\nneedle\r\n" } }, "a buffer that is not text is left out"), spost({ q: "needle", buffers: null }, "buffers null"), spost({ q: "needle", buffers: ["a"] }, "buffers an array"),
+    spost({ q: "needle", buffers: { "README.md": "needle\r" } }, "a buffer ending in a carriage return"), spost({ q: "needle", buffers: { "README.md": "" } }, "an empty buffer"), spost({ q: "needle", buffers: { "README.md": "🙂 needle 🙂\n".repeat(3) } }, "a buffer of astral text"),
+    spost({ q: "line", buffers: { "big_lines.txt": "line 1\n" } }, "a buffer shortens the capped file"), spost({ q: "needle", buffers: { "README.md": `${"n".repeat(999)}needle\nneedle ${"é".repeat(2000)}\n` } }, "a long buffer"),
+    spost({ q: 5 }, "a number for q", "delegates"), spost({ q: true }, "a boolean for q reads as 1"), spost({ q: null }, "null for q", "delegates"), spost({ q: "needle", regex: 1 }, "a number for a flag", "delegates"), spost({ q: "needle", include: null }, "null for a glob", "delegates"),
+    spost({ q: "needle", x: 12345678901234567890 }, "a big integer", "delegates"), spost('{"q":"needle","x":1e400}', "an exponent past a double", "refuses"), spost('{"q":"\\ud83d\\ude00"}', "a surrogate pair escape", "delegates"),
+    spost("not json", "not JSON", "refuses"), spost({ q: "(", regex: true }, "a pattern Python refuses", "refuses"), spost({ q: "x", include: "[" }, "a glob that is a literal bracket"), spost({ q: "x", include: "[z-a]" }, "a glob Python refuses", "refuses"), spost({ q: "x", exclude: "[a-c-e]" }, "a glob class outside the host's subset", "delegates")];
+}
+
+function replaceCases(): ReadCase[] {
+  const one = { q: "needle", replace: "HAY", path: "src/deep/nested/util.py", line: 2, index: 0 };
+  const buffered = { q: "OTHER", replace: "X", buffers: { "src/deep/nested/util.py": "OTHER = 9\n" } };
+  return [rpost({ q: "needle", replace: "HAY" }), rpost({ q: "needle", replace: "HAY", path: "README.md" }), rpost(one), rpost({ q: "ne(e)dle", regex: true, case: true, replace: "[$1]" }), rpost(buffered), rpost({ q: "x", replace: "y", path: "nope.txt" }), rpost("null", "null"), rpost({}),
+    rpost({ q: "needle", replace: "HAY", index: 0 }, "index with no path"), rpost({ q: "needle", replace: "HAY", index: 1, line: 1, path: "notes/words.txt" }), rpost({ q: "needle", replace: "HAY", index: 2, path: "notes/words.txt" }), rpost({ q: "needle", replace: "HAY", line: 2 }, "line with no path"),
+    rpost({ q: "needle", replace: "HAY", line: 0 }), rpost({ q: "needle", replace: "HAY", line: -1 }), rpost({ q: "needle", replace: "HAY", index: -1, path: "notes/words.txt" }), rpost({ q: "needle", replace: "HAY", line: "2", path: "notes/crlf.txt" }, "a string line is none"),
+    rpost('{"q":"needle","replace":"HAY","line":2.0,"path":"notes/crlf.txt"}', "a float line is none"), rpost('{"q":"needle","replace":"HAY","line":2e0,"path":"notes/crlf.txt"}', "an exponent line is none"), rpost({ q: "needle", replace: "HAY", index: null, path: "README.md" }, "index null"),
+    rpost({ q: "needle", replace: "HAY", path: "" }, "an empty path"), rpost({ q: "needle", replace: "HAY", path: null }, "path null"), rpost({ q: "needle", replace: "HAY", path: "README.md/" }, "a trailing slash"), rpost({ q: "needle", replace: "HAY", path: "./README.md" }, "a dot segment"),
+    rpost({ q: "needle", replace: "HAY", path: "src//deep/nested/util.py" }, "a double slash"), rpost({ q: "needle", replace: "HAY", path: "src/../README.md" }, "a dot-dot segment"), rpost({ q: "needle", replace: "HAY", path: "link_file" }, "a link to a file"), rpost({ q: "needle", replace: "HAY", path: "src" }, "a folder"),
+    rpost({ q: "needle", replace: "HAY", path: "new.txt", buffers: { "new.txt": "needle\n" } }, "a buffer for a file that is not on disk"), rpost({ q: "needle", replace: "HAY", buffers: { "README.md": "needle\n", "nope.txt": "needle\n" } }, "buffers, one for a file the walk does not reach"),
+    rpost({ q: "needle", replace: "HAY", include: "*.md" }), rpost({ q: "needle", replace: "HAY", exclude: "notes,names" }), rpost({ q: "needle", replace: "Needle", case: true, word: true }), rpost({ q: "needle", replace: "", exclude: "notes" }, "an empty replacement"),
+    rpost({ q: "needle", replace: "$1 $& $$ \\n \\t \\\\ \\x" }, "a literal search keeps `$` and a backslash"), rpost({ q: "(ne)(e)dle", regex: true, replace: "$2$1 $& $$ $0 $3 $10 $<n> $<x \\n\\t\\\\\\x", path: "README.md" }, "every form of a regex replacement"),
+    rpost({ q: "(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)", regex: true, case: true, replace: "$11|$1|$10|$01", buffers: { "README.md": "abcdefghijk\n" }, path: "README.md" }, "two-digit groups"), rpost({ q: "price: (\\d+)", regex: true, replace: "cost=$1", path: "notes/regex.txt" }),
+    rpost({ q: "(a)+", regex: true, replace: "x", path: "notes/dup.txt" }, "a group under a quantifier, no `$`"), rpost({ q: "(a)+", regex: true, replace: "[$1]", path: "notes/dup.txt" }, "a group under a quantifier, `$1`", "delegates"),
+    rpost({ q: "(ab)+", regex: true, replace: "[$1]", path: "notes/dup.txt" }, "a group under a quantifier, `$1` again", "delegates"), rpost({ q: "ne+dle", regex: true, replace: "$$&", path: "README.md" }), rpost({ q: "needle", regex: true, replace: "é$é", path: "README.md" }, "a `$` before a non-ASCII character", "delegates"),
+    rpost({ q: "needle", regex: true, replace: "$²", path: "README.md" }, "a `$` before a superscript digit", "refuses"), rpost({ q: "needle", regex: "1", replace: "X", path: "README.md" }, "regex as a string reads false"), rpost({ q: "needle", regex: 1, replace: "X", path: "README.md" }, "regex as a number reads false"),
+    rpost({ q: "NEEDLE", case: "yes", replace: "X", path: "README.md" }, "case as a string reads false"), rpost({ q: "needle", replace: "😀", path: "README.md" }, "an astral replacement"), rpost({ q: "needle", replace: "HAY", path: "notes/crlf.txt" }, "CRLF kept"),
+    rpost({ q: "needle", replace: "HAY", path: "notes/cr_only.txt" }, "a lone carriage return"), rpost({ q: "needle", replace: "HAY", path: "notes/mixed_end.txt" }), rpost({ q: "needle", replace: "HAY", path: "notes/bom.txt" }), rpost({ q: "needle", replace: "HAY", path: "notes/no_newline.txt" }),
+    rpost({ q: "needle", replace: "HAY", path: "notes/nul.txt" }, "a file with a NUL byte"), rpost({ q: "needle", replace: "HAY", path: "notes/latin1.txt" }, "a file that is not UTF-8"), rpost({ q: "needle", replace: "HAY", path: "data/pic.bin" }, "a binary file"),
+    rpost({ q: "(", regex: true, replace: "x" }, "a pattern Python refuses", "refuses"), rpost({ q: "x", replace: "y", path: "../outside" }, "a path outside", "refuses"), rpost({ q: "x", replace: "y", path: "/etc/passwd" }, "an absolute path", "refuses"), rpost({ q: "x", replace: "y", path: "a\u0000b" }, "a NUL in the path", "refuses"),
+    rpost({ q: "x", replace: "y", path: "link_out/secret.txt" }, "a link out of the workspace", "refuses"), rpost({ q: "x", replace: "y", include: "[" }, "a glob that is a literal bracket"), rpost({ q: "x", replace: "y", include: "[z-a]" }, "a glob Python refuses", "refuses"), rpost("not json", "not JSON", "refuses"),
+    rpost({ q: 5, replace: "y" }, "a number for q", "delegates"), rpost({ q: "needle", replace: 5, path: "README.md" }, "a number for the replacement", "delegates"), rpost({ q: "needle", replace: "y", path: 5 }, "a number for the path", "delegates"),
+    rpost({ q: "needle", replace: "y", line: true, path: "README.md" }, "a boolean line", "delegates"), rpost({ q: "needle", replace: "y", path: ["a"] }, "an array path", "delegates"), rpost({ q: "needle", replace: "y", include: [] }, "an empty array for a glob")];
+}
+
+/** The cases the host reads and answers differently from Python and so leaves to the daemon: a text with U+0130, U+0131 or a word-class difference. */
+function oddSearchCases(): ReadCase[] {
+  return [sget("?q=i&exclude=big_lines.txt", "?q=i, a text holding U+0130 and U+0131", "delegates"), sget("?q=I&case=1", "?q=I&case=1 is the same under case"), sget("?q=i&case=1&exclude=big_lines.txt", "?q=i&case=1"), sget("?q=%C4%B0", "?q=U+0130", "delegates"), sget("?q=%C4%B0&case=1", "?q=U+0130 under case"), sget("?q=%C4%B1&case=1", "?q=U+0131 under case"),
+    sget("?q=%C4%B1", "?q=U+0131", "delegates"), sget("?q=needle", "?q=needle: no `i`, so the text is not guarded"), sget("?q=needle&word=1", "?q=needle&word=1, a text holding U+16EA0", "delegates"), sget("?q=needle&word=1&case=1", "word and case", "delegates"),
+    sget("?q=%5Cw%2B&regex=1&exclude=big_lines.txt", "?q=\\w+", "delegates"), sget("?q=%5Cd&regex=1&exclude=big_lines.txt", "?q=\\d", "delegates"), sget("?q=x%5Cs&regex=1", "?q=x\\s (no word class)"), sget("?q=%5Cbneedle&regex=1", "?q=\\bneedle", "delegates"),
+    rpost({ q: "i", replace: "j", path: "turkish.txt" }, "a replace over a guarded text", "delegates"), rpost({ q: "i", replace: "j", path: "plain.txt" }, "a replace over a text that is not guarded"), rpost({ q: "i", replace: "j", path: "plain.txt", case: true }),
+    rpost({ q: "needle", word: true, replace: "j", path: "unicode17.txt" }, "a whole-word replace over U+16EA0", "delegates"), rpost({ q: "needle", word: true, replace: "j", path: "plain.txt" })];
+}
+
+/** One workspace's cases, the three answerers and the checks of the read group. */
+async function searchWorld(daemonSocket: string, fixture: Fixture, cases: ReadCase[], refusals = false): Promise<void> {
+  const opened = await openWorld(daemonSocket, fixture);
+  for (const c of cases) await runReadCase(opened.world, c);
+  if (refusals) await caseReadRefusals(opened.world, opened.real, opened.hostLink, [["search", "search?q=a"]]);
+  opened.close();
+}
+
+/** The cases the host answers whatever the daemon's answer is for a request it refuses: a session or a workspace the daemon cannot serve, for a POST. */
+async function caseSearchRefusals(daemonSocket: string): Promise<void> {
+  const base = scratchDir("fsp-search-gone-");
+  const gone = join(base, "gone");
+  mkdirSync(gone);
+  writeFileSync(join(gone, "a.txt"), "a");
+  const sid = await session(gone);
+  rmSync(gone, { recursive: true });
+  const real = new DaemonRequests({ socketPath: daemonSocket });
+  const hostLink = new ServiceLink();
+  const channel = new MessageChannel();
+  const svc = newService();
+  svc.service.attachHostLink(1, hostEnd(channel.port2));
+  hostLink.attach(hostEnd(channel.port1));
+  for (const [what, id] of [["a session the daemon does not know", "s_nope"], ["a workspace that is gone", sid]] as const) {
+    for (const [route, rest, body] of [["search", "search", '{"q":"a"}'], ["replace", "search/replace", '{"q":"a","replace":"b"}']] as const) {
+      const target = `/api/session/${id}/${rest}`;
+      const direct = await daemonCall(target, "POST", body);
+      const routed = rawOf(await routedDaemon(real, hostLink).request({ path: target, method: "POST", body, deadlineMs: 30_000 }));
+      check(`${route} POST of ${what}: the daemon's 404 and its text, through the window host`, direct.status === 404 && sameAnswer(routed, direct), `${direct.status} ${direct.body.toString("utf8")}`);
+      row(route, `refusal: ${what}`, answerHashOf(direct), answerHashOf(routed));
+    }
+  }
+  channel.port1.close();
+  real.destroy();
+}
+
+// ── a body past the daemon's 4 MiB cap, and a body under it ───────────────────────────────────────
+
+/** The daemon's `_MAX_BODY_BYTES`. */
+const DAEMON_BODY_CAP = 4 * 1024 * 1024;
+
+/** `n` lines of about 60 bytes each, every seventh holding `needle`, and one holding `zz_unique_716` at line 100,000. */
+function bigText(lines: number): string {
+  return Array.from({ length: lines }, (_, i) => (i === 99_999 ? `row ${i} zz_unique_716 ${"x".repeat(40)}` : `row ${i} ${i % 7 === 0 ? "needle" : "hay"} ${"x".repeat(40)}`)).join("\n") + "\n";
+}
+
+/** What the daemon says to a POST declared over its cap: the head only is sent, as the characterization sends it, since the daemon answers before it reads a byte. */
+function daemonRefusesSize(route: string, sid: string, declared: number): Promise<{ status: number; body: string }> {
+  const base = new URL(BASE_URL);
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(Number(base.port), base.hostname, () => {
+      socket.write(`POST /api/session/${sid}/${route} HTTP/1.1\r\nHost: ${base.host}\r\nContent-Type: application/json\r\nContent-Length: ${declared}\r\nConnection: close\r\n\r\n`);
+    });
+    let text = "";
+    socket.on("data", (chunk: Buffer) => { text += chunk.toString("utf8"); });
+    socket.on("error", reject);
+    socket.on("close", () => resolve({ status: Number(/^HTTP\/1\.[01] (\d+)/.exec(text)?.[1] ?? 0), body: text.slice(text.indexOf("\r\n\r\n") + 4) }));
+  });
+}
+
+const PYTHON_SEARCH = [
+  "import json, sys",
+  "from pathlib import Path",
+  "import server",
+  "args = json.load(open(sys.argv[2]))",
+  "root = Path(sys.argv[1])",
+  "kind = args.pop('kind')",
+  "if kind == 'search':",
+  "    out = server._workspace_search(root, args['q'], regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), buffers=args.get('buffers'))",
+  "else:",
+  "    out = server._workspace_replace(root, args['q'], args.get('replace', ''), regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), path=args.get('path'), buffers=args.get('buffers'))",
+  "print(json.dumps(out))",
+].join("\n");
+
+/** The daemon's own `_workspace_search` or `_workspace_replace`, run in Python on a request file, as JSON text: the oracle for a body the daemon refuses. */
+function daemonSearchFunction(root: string, request: Record<string, unknown>): string {
+  const dir = scratchDir("fsp-search-oracle-");
+  const file = join(dir, "request.json");
+  writeFileSync(file, JSON.stringify(request));
+  const done = spawnSync("uv", ["run", "--project", "../substrate", "python", "-W", "ignore", "-c", PYTHON_SEARCH, root, file], { cwd: join(__dirname, ".."), encoding: "utf8", maxBuffer: 1 << 30 });
+  if (done.status !== 0) throw new Error(`the daemon's search function failed: ${done.stderr.slice(-400)}`);
+  return JSON.stringify(JSON.parse(done.stdout.trim().split("\n").pop() ?? ""));
+}
+
+const normalised = (raw: Raw | null): string => (raw === null ? "refused" : JSON.stringify(JSON.parse(raw.body.toString("utf8"))));
+
+/** One 7 MB request: the daemon's 413, the service host's answer against the daemon's own function, the window host's routing and the tags. */
+async function checkLargeRequest(world: ReadWorld, fixture: Fixture, [route, rest, body]: [string, string, Record<string, unknown>]): Promise<void> {
+  const text = JSON.stringify(body);
+  const label = `${route}, a ${(Buffer.byteLength(text) / 1e6).toFixed(1)} MB body (${String(body.q).slice(0, 28)})`;
+  const refusal = await daemonRefusesSize(rest, world.session, Buffer.byteLength(text));
+  check(`${label}: the daemon refuses the size with 413 and its text`, refusal.status === 413 && refusal.body === `{"error":"request body over ${DAEMON_BODY_CAP} bytes"}`, `${refusal.status} ${refusal.body}`);
+  const reportsBefore = world.service.reports.length;
+  const raw = await rawRead(world.link, route, world.session, fixture.ws, "", text);
+  world.asked.length = 0;
+  const routed = rawOf(await world.routed.request({ path: `/api/session/${world.session}/${rest}`, method: "POST", body: text, deadlineMs: 60_000 }));
+  const want = daemonSearchFunction(fixture.ws, { kind: route, ...body });
+  check(`${label}: the daemon's own function finds a file in the buffer (the answer is not empty)`, (JSON.parse(want) as { files: unknown[] }).files.length > 0, want.slice(0, 120));
+  check(`${label}: the service host answers 200 with the daemon's own function's answer`, raw !== null && raw.status === 200 && normalised(raw) === want, raw === null ? "refused" : `${raw.status} ${raw.length}`);
+  check(`${label}: the window host answers the same, and the daemon was asked for no ${route}`, sameAnswer(routed, raw ?? routed) && normalised(routed) === want && world.asked.filter((asked) => ROUTE_PATH.test(asked)).length === 0, JSON.stringify(world.asked));
+  const reports = world.service.reports.slice(reportsBefore);
+  check(`${label}: the tag reported is the daemon's, once for each of the two reads`, reports.length === 2 && reports.every((r) => r.name === (route === "search" ? Signal.FILES_SEARCHED : Signal.FILES_REPLACE_PREPARED)), JSON.stringify(reports.map((r) => r.name)));
+  row(route, `the 7 MB body: ${String(body.q).slice(0, 28)}`, hash(want), hash(normalised(raw)));
+}
+
+/** A search or a replace carrying a 7 MB unsaved buffer: the daemon refuses it with a 413 before it reads a byte; the service host answers it, equal to the daemon's own
+ *  function run on the same request; the window host's routing answers the same with the daemon asked for no search. */
+async function caseSearchLarge(daemonSocket: string): Promise<void> {
+  const fixture = searchWorkspace(join(scratchDir("fsp-search-large-"), "one"));
+  try {
+    const opened = await openWorld(daemonSocket, fixture);
+    const { world } = opened;
+    const big = bigText(135_000);
+    check("search, the 7 MB buffer is over the daemon's cap", Buffer.byteLength(big) > 7_000_000 && Buffer.byteLength(big) > DAEMON_BODY_CAP, `${Buffer.byteLength(big)} bytes`);
+    const requests: Array<[string, string, Record<string, unknown>]> = [
+      ["search", "search", { q: "zz_unique_716", buffers: { "notes/tabs.txt": big } }],
+      ["search", "search", { q: "needle", case: true, buffers: { "notes/tabs.txt": big, "README.md": "needle\n" } }],
+      ["search", "search", { q: "ro[w]\\s\\d+ (?:needle|zz_unique_716)", regex: true, word: true, buffers: { "notes/tabs.txt": big } }],
+      ["replace", "search/replace", { q: "zz_unique_716", replace: "ZZ", buffers: { "notes/tabs.txt": big } }],
+      ["replace", "search/replace", { q: "(row) 1000\\d\\b", regex: true, replace: "$1 ten-thousand", path: "notes/tabs.txt", buffers: { "notes/tabs.txt": big } }],
+    ];
+    for (const request of requests) await checkLargeRequest(world, fixture, request);
+    opened.close();
+    // A body just under the cap is the daemon's to answer, and the host answers it equal.
+    const under = Math.floor((DAEMON_BODY_CAP - 200) / 70);
+    const near = await openWorld(daemonSocket, fixture);
+    await runReadCase(near.world, spost({ q: "zz_unique_716", buffers: { "near.txt": `${Array.from({ length: under }, (_, i) => `r${i}`.padEnd(68, "x")).join("\n")}\nzz_unique_716\n` } }, "a body just under 4 MiB"));
+    near.close();
+  } finally { unlockSearch(fixture); }
+}
+
+/** A search the window host cancels answers nothing and reports nothing. The workspace is 40,000 files, so the search is still walking when the cancel arrives. */
+async function caseSearchCancel(): Promise<void> {
+  const base = scratchDir("fsp-search-cancel-");
+  const ws = join(base, "ws");
+  for (let folder = 0; folder < 40; folder++) {
+    mkdirSync(join(ws, `d${folder}`), { recursive: true });
+    for (let n = 0; n < 1000; n++) writeFileSync(join(ws, `d${folder}`, `f${n}.txt`), "hay\n");
+  }
+  const svc = newService();
+  const link = rawLink(svc.service, 1);
+  const heard: string[] = [];
+  const id = "cancel-search";
+  link.port.on("message", (m: { id?: string; ev?: string }) => { if (m.id === id) heard.push(String(m.ev)); });
+  const began = Date.now();
+  const whole = await rawRead(link, "search", "s_x", ws, "q=needle");
+  const took = Date.now() - began;
+  check("search, a whole read of 40,000 files answers (the control: it takes long enough for a cancel to land first)", whole !== null && whole.status === 200 && took > 200, `${took} ms`);
+  svc.reports.length = 0;
+  link.port.postMessage({ op: "read", id, route: "search", session: "s_x", root: ws, query: "q=needle" });
+  await sleep(40);
+  link.port.postMessage({ op: "cancel", id });
+  await sleep(took + 600);
+  check("search, a cancelled read answers nothing and reports no tag", heard.length === 0 && svc.reports.length === 0, `heard ${JSON.stringify(heard)}; ${svc.reports.length} report(s)`);
+  link.close();
+}
+
+// ── the pattern: the daemon's `_search_regex` against the host's, over generated patterns ─────────
+
+const PYTHON_PATTERNS = [
+  "import json, random, signal, sys",
+  "import server",
+  "seed, count = int(sys.argv[1]), int(sys.argv[2])",
+  "rng = random.Random(seed)",
+  "LETTERS = ['a','b','c','A','B','i','I','k','K','s','S','é','É','ß','ſ','\\u212a','İ','ı','Σ','σ','ς','ǅ','ǆ','😀','1','2','_','-',' ','.','\\t','x','y']",
+  "SUBJ = LETTERS + ['\\r','e\\u0301','\\u0345','\\u00a0','\\u2003','\\u0085','\\u2028','Z','z','0',':','/','{','}','[',']','(',')','+','*','?','|','^','$','\\\\']",
+  "ESC = [r'\\d',r'\\w',r'\\s',r'\\D',r'\\W',r'\\S',r'\\.',r'\\\\',r'\\-',r'\\/',r'\\t',r'\\n',r'\\r',r'\\f',r'\\v',r'\\+',r'\\*',r'\\(',r'\\)',r'\\[',r'\\]',r'\\{',r'\\}',r'\\|',r'\\^',r'\\$',r'\\?',r'\\ ',r'\\_',r'\\b']",
+  "PIECES = ['a','b','i','I','z','k','s','0','9','_','.',' ','\\\\d','\\\\w','\\\\s','\\\\.','\\\\]','\\\\\\\\','\\\\-','a-z','A-Z','0-9','a-f','h-k','H-K','A-f','-','^','\\\\t','!-/','x-z','Z']",
+  "def cls():",
+  "    return '[' + ('^' if rng.random() < .3 else '') + ''.join(rng.choice(PIECES) for _ in range(rng.randint(1, 4))) + ']'",
+  "def quant():",
+  "    return rng.choice(['', '', '', '*', '+', '?', '{2}', '{1,3}', '{2,}', '{0,2}', '*?', '+?', '??', '{1,2}?'])",
+  "def atom(d):",
+  "    r = rng.random()",
+  "    if r < .30: return rng.choice(LETTERS)",
+  "    if r < .36: return '.'",
+  "    if r < .50: return rng.choice(ESC)",
+  "    if r < .62: return cls()",
+  "    if r < .66: return rng.choice(['^', '$'])",
+  "    if d < 3 and r < .90: return rng.choice(['(', '(?:', '(?:', '(?=', '(?!']) + alt(d + 1) + ')'",
+  "    return rng.choice(LETTERS + ['}', ']', '{'])",
+  "def piece(d):",
+  "    a = atom(d)",
+  "    return a + ('' if a in ('^', '$', '\\\\b') or a.startswith('(?=') or a.startswith('(?!') else quant())",
+  "def seq(d): return ''.join(piece(d) for _ in range(rng.randint(1, 4)))",
+  "def alt(d): return '|'.join(seq(d) for _ in range(rng.choice([1, 1, 1, 2, 3])))",
+  "def lines_for(q):",
+  "    pool = [c for c in q if not c.isspace() and c not in '\\\\[](){}|*+?^$.']",
+  "    return [''.join(rng.choice(SUBJ if rng.random() < .35 or not pool else pool + list('ab i')) for _ in range(rng.randint(0, 12))) for _ in range(14)]",
+  "class Slow(Exception): pass",
+  "def alarm(*_): raise Slow()",
+  "signal.signal(signal.SIGALRM, alarm)",
+  "cases = []",
+  "for _ in range(count):",
+  "    regex = rng.random() < .85",
+  "    q = alt(0) if regex else ''.join(rng.choice(LETTERS) for _ in range(rng.randint(1, 4)))",
+  "    flags = dict(regex=regex, case=rng.random() < .35, word=rng.random() < .2)",
+  "    lines = lines_for(q)",
+  "    try:",
+  "        rx = server._search_regex(q, regex=flags['regex'], case=flags['case'], word=flags['word'])",
+  "    except server.SearchQueryError as exc:",
+  "        cases.append({'q': q, **flags, 'lines': lines, 'error': str(exc)}); continue",
+  "    try:",
+  "        signal.setitimer(signal.ITIMER_REAL, 0.3)",
+  "        spans = [[[server._u16(line, m.start()), server._u16(line, m.end())] for m in rx.finditer(line) if m.end() > m.start()] for line in lines]",
+  "    except Slow:",
+  "        continue",
+  "    finally:",
+  "        signal.setitimer(signal.ITIMER_REAL, 0)",
+  "    cases.append({'q': q, **flags, 'lines': lines, 'spans': spans})",
+  "print(json.dumps(cases))",
+].join("\n");
+
+interface PatternCase { q: string; regex: boolean; case: boolean; word: boolean; lines: string[]; spans?: number[][][]; error?: string }
+
+/** The daemon's `_search_regex` (3.14.4, `re`) and the host's pattern (`py_regex.ts`, V8) over generated patterns, flags and lines: every pattern the host answers matches every line as Python
+ *  does (the same ranges, in UTF-16 units), and the host answers no pattern Python refuses. What the host does not read is the daemon's, and counted by its reason. */
+function caseSearchPatterns(): void {
+  const reasons = new Map<string, number>();
+  const totals = { cases: 0, answered: 0, refusedPattern: 0, refusedText: 0, pythonErrors: 0, bad: 0 };
+  for (const seed of [716, 717, 718, 719]) {
+    const done = spawnSync("uv", ["run", "--project", "../substrate", "python", "-W", "ignore", "-c", PYTHON_PATTERNS, String(seed), "2500"], { cwd: join(__dirname, ".."), encoding: "utf8", maxBuffer: 1 << 30 });
+    if (done.status !== 0) throw new Error(`the pattern generator failed: ${done.stderr.slice(-400)}`);
+    for (const item of JSON.parse(done.stdout.trim().split("\n").pop() ?? "[]") as PatternCase[]) comparePattern(item, totals, reasons);
+  }
+  console.log(`  patterns: ${JSON.stringify(totals)}; refused by the host, by reason: ${JSON.stringify([...reasons].sort((a, b) => b[1] - a[1]))}`);
+  check("patterns: over 9,000 generated cases the host answers at least 3,000, each equal to Python's matches line by line, and never a pattern Python refuses", totals.cases >= 9_000 && totals.answered >= 3_000 && totals.bad === 0, JSON.stringify(totals));
+  row("search", "patterns: matches of generated patterns over generated lines", hash(`${totals.cases}`), hash(`${totals.cases}`));
+}
+
+interface PatternTotals { cases: number; answered: number; refusedPattern: number; refusedText: number; pythonErrors: number; bad: number }
+
+/** One generated case: the host's compile and matches against Python's. */
+function comparePattern(item: PatternCase, totals: PatternTotals, reasons: Map<string, number>): void {
+  totals.cases += 1;
+  if (item.error !== undefined) totals.pythonErrors += 1;
+  let compiled: ReturnType<typeof compileQuery>;
+  try { compiled = compileQuery({ q: item.q, regex: item.regex, caseSensitive: item.case, word: item.word }); } catch (err) {
+    if (!(err instanceof Unsupported)) throw err;
+    totals.refusedPattern += 1;
+    reasons.set(err.message, (reasons.get(err.message) ?? 0) + 1);
+    return;
+  }
+  if (item.error !== undefined) { totals.bad += 1; console.log(`  the host compiled a pattern Python refuses (${item.error}): ${JSON.stringify(item)}`); return; }
+  let got: Array<Array<[number, number]>>;
+  try { got = item.lines.map((line) => spansOf(compiled, line)); } catch (err) {
+    if (!(err instanceof Unsupported)) throw err;
+    totals.refusedText += 1;
+    return;
+  }
+  totals.answered += 1;
+  if (JSON.stringify(got) !== JSON.stringify(item.spans)) { totals.bad += 1; console.log(`  a different match: ${JSON.stringify({ q: item.q, regex: item.regex, case: item.case, word: item.word, lines: item.lines, python: item.spans, host: got })}`); }
+}
+
+async function caseSearches(daemonSocket: string): Promise<void> {
+  const main = searchWorkspace(join(scratchDir("fsp-search-"), "one"));
+  try {
+    await searchWorld(daemonSocket, main, [...searchGetCases(), ...searchRegexCases(), ...searchPostCases(), ...replaceCases()], true);
+  } finally { unlockSearch(main); }
+  await searchWorld(daemonSocket, oddSearchWorkspace(join(scratchDir("fsp-search-odd-"), "one")), oddSearchCases());
+  await caseSearchRefusals(daemonSocket);
+  await caseSearchLarge(daemonSocket);
+  await caseSearchCancel();
+  caseSearchPatterns();
+}
+
 async function watchCases(socketPath: string): Promise<void> {
   await caseChanges(socketPath);
   await caseOddTree();
@@ -1432,12 +1854,13 @@ async function watchCases(socketPath: string): Promise<void> {
   await caseFloor();
 }
 
-/** FILE_PARITY_ONLY=reads runs the read group alone, =listing the listing group alone and =diff the diff group alone (the watch's cases take about two minutes, the 15 s ping among them). */
+/** FILE_PARITY_ONLY=reads runs the read group alone, =listing the listing group alone, =diff the diff group alone and =search the search group alone (the watch's cases take about two minutes, the 15 s ping among them). */
 async function runGroups(only: string | undefined, socketPath: string): Promise<void> {
   if (only === undefined) await watchCases(socketPath);
   if (only === undefined || only === "reads") await caseReads(socketPath);
   if (only === undefined || only === "listing") await caseListings(socketPath);
   if (only === undefined || only === "diff") await caseDiffs(socketPath);
+  if (only === undefined || only === "search") await caseSearches(socketPath);
 }
 
 async function main(): Promise<number> {

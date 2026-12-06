@@ -22,7 +22,7 @@ import * as path from "node:path";
 import { installMenu } from "./menu";
 import { commitsFromPlist } from "./build_commits";
 import { createChecker, type Broken, type CheckedRecord } from "./invariants";
-import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
+import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, FilesReplacePreparedScope, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
 
 // ── The trace (vocabulary v0.7; plan process/planning/2026-11-05-sdd-signals, item 2) ─────────────
 // Each launch writes <logs>/traces/<boot_id>/: main.jsonl (main's records), window-<id>.jsonl (each
@@ -938,8 +938,8 @@ function windowsLinkedToService(host: ServiceHost): { service: number[]; host: n
   };
 }
 
-/** A message from the service host (sprints 712 to 715): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
- *  write until the trace moves to the service host (stage 8). Only the tags of the watch, of the read group, of the listing group and of the diff group are written,
+/** A message from the service host (sprints 712 to 716): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
+ *  write until the trace moves to the service host (stage 8). Only the tags of the watch, of the read group, of the listing group, of the diff group and of the search group are written,
  *  each from a payload checked field by field, for a window main created; anything else is dropped. */
 function noteServiceReport(message: unknown) {
   const m = message as { type?: unknown; window?: unknown; name?: unknown; payload?: unknown } | null;
@@ -953,6 +953,7 @@ function noteServiceReport(message: unknown) {
     writeFileRead(m.name, m.window, p.session_id, p);
     writeFileListing(m.name, m.window, p.session_id, p);
     writeDiffRead(m.name, m.window, p.session_id, p);
+    writeFileSearch(m.name, m.window, p.session_id, p);
   }
 }
 
@@ -1009,6 +1010,21 @@ function writeDiffRead(name: unknown, windowId: number, sessionId: string, p: Re
   if (name !== Signal.DIFF_READ || !isDiffReadBase(p.base) || !isCount(p.files)) return;
   const extra = diffReadExtra(p);
   if (extra !== null) traceEmit(Signal.DIFF_READ, { session_id: sessionId, base: p.base, files: p.files, ...extra }, windowId);
+}
+
+const isSearchFlags = (p: Record<string, unknown>): p is Record<"regex" | "word" | "truncated", boolean> => isFlag(p.regex) && isFlag(p.word) && isFlag(p.truncated);
+const isSearchCounts = (p: Record<string, unknown>): p is Record<"files" | "lines" | "matches" | "buffers" | "unreadable" | "names", number> =>
+  isCount(p.files) && isCount(p.lines) && isCount(p.matches) && isCount(p.buffers) && isCount(p.unreadable) && isCount(p.names);
+const isReplaceScope = (value: unknown): value is FilesReplacePreparedScope => Object.values<unknown>(FilesReplacePreparedScope).includes(value);
+
+/** The tags of the search group (sprint 716), as the daemon wrote them: FILES_SEARCHED (regex, word, truncated and the counts files, lines, matches, buffers,
+ *  unreadable, names) and FILES_REPLACE_PREPARED (scope, files, replaced); a payload that is not exactly that is dropped. */
+function writeFileSearch(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
+  if (name === Signal.FILES_SEARCHED && isSearchFlags(p) && isSearchCounts(p)) {
+    traceEmit(Signal.FILES_SEARCHED, { session_id: sessionId, regex: p.regex, word: p.word, files: p.files, lines: p.lines, matches: p.matches, truncated: p.truncated, buffers: p.buffers, unreadable: p.unreadable, names: p.names }, windowId);
+  } else if (name === Signal.FILES_REPLACE_PREPARED && isReplaceScope(p.scope) && isCount(p.files) && isCount(p.replaced)) {
+    traceEmit(Signal.FILES_REPLACE_PREPARED, { session_id: sessionId, scope: p.scope, files: p.files, replaced: p.replaced }, windowId);
+  }
 }
 
 function writeWatchOpened(windowId: number, sessionId: string, files: unknown, truncated: unknown) {

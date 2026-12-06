@@ -30,7 +30,7 @@ import type { Dirent } from "node:fs";
 import { lstat, readFile, readdir, realpath, stat } from "node:fs/promises";
 import * as path from "node:path";
 import { Signal, type SignalPayloads } from "../signals.gen";
-import { PyFloat, Unsupported, WRITE_TEMP_PREFIX, byCodePoint, checked, jsonText, modifiedSeconds, resolveWithin, splitLines } from "./daemon_forms";
+import { PyFloat, Unsupported, WRITE_TEMP_PREFIX, byCodePoint, checked, jsonText, modifiedSeconds, pyStrip, resolveWithin, splitLines } from "./daemon_forms";
 
 /** What a listing that succeeded reports to the trace, as the daemon wrote it. */
 export type ListingReport =
@@ -68,7 +68,7 @@ const PY_SPACE_END = /[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u20
 // ── the ignore rules ──────────────────────────────────────────────────────────────────────────────
 
 /** One gitignore-style pattern read from a file in folder `base` (`_Glob`). */
-interface Glob { negate: boolean; dirOnly: boolean; anchored: boolean; base: string; rx: RegExp }
+export interface Glob { negate: boolean; dirOnly: boolean; anchored: boolean; base: string; rx: RegExp }
 
 /** A character the pattern takes literally, as a JavaScript regular expression takes it (`re.escape`'s other half). */
 const literal = (char: string): string => (/[\\^$.*+?()[\]{}|/]/.test(char) ? `\\${char}` : char);
@@ -175,10 +175,33 @@ function ignored(rules: readonly Glob[], rel: string, isDir: boolean): boolean {
   return out;
 }
 
+/** `_globs` (sprint 716): the search's "files to include" and "files to exclude": comma-separated globs, each read as an ignore pattern with the workspace
+ *  as its base, a leading `./` anchoring it. A glob the host does not read as Python does is `Unsupported`, as one in an ignore file is. */
+export function searchGlobs(spec: string): Glob[] {
+  const out: Glob[] = [];
+  for (const part of spec.split(",")) {
+    const stripped = pyStrip(part);
+    const pattern = stripped.startsWith("./") ? `/${stripped.slice(2)}` : stripped;
+    if (pattern !== "") out.push(makeGlob(pattern, ""));
+  }
+  return out;
+}
+
+/** The search's own filters on the walk (`_workspace_files`' `include` and `exclude`). */
+export interface WalkFilters { include: readonly Glob[]; exclude: readonly Glob[] }
+const NO_FILTERS: WalkFilters = { include: [], exclude: [] };
+
+/** `included` in `_workspace_files`: with an include glob, a file is kept when it or one of its folders matches. */
+function included(globs: readonly Glob[], rel: string): boolean {
+  if (globs.length === 0) return true;
+  const parts = rel.split("/");
+  return globs.some((glob) => parts.some((_, at) => matches(glob, parts.slice(0, at + 1).join("/"), at + 1 < parts.length)));
+}
+
 // ── the walk ──────────────────────────────────────────────────────────────────────────────────────
 
 /** What `_workspace_files` returns, and the count of folders it could not read. */
-interface Walked { paths: string[]; truncated: boolean; unreadable: number }
+export interface Walked { paths: string[]; truncated: boolean; unreadable: number }
 
 /** One walk of a workspace, folders in name order and each folder's files and folders as they come, so the 50,000-file cut falls where the daemon's falls. */
 class Walker {
@@ -186,7 +209,7 @@ class Walker {
   cut = false;
   unreadable = 0;
 
-  constructor(private readonly max: number) {}
+  constructor(private readonly max: number, private readonly filters: WalkFilters = NO_FILTERS) {}
 
   /** `walk` in `_workspace_files`. */
   async visit(folder: string, relDir: string, inherited: readonly Glob[]): Promise<void> {
@@ -205,9 +228,9 @@ class Walker {
     if (SKIP_NAMES.has(name) || name.startsWith(WRITE_TEMP_PREFIX) || entry.isSymbolicLink()) return;
     const rel = relDir === "" ? name : `${relDir}/${name}`;
     const isDir = entry.isDirectory();
-    if (leftOut(rules, name, rel, isDir)) return;
+    if (leftOut(rules, name, rel, isDir) || this.filters.exclude.some((glob) => matches(glob, rel, isDir))) return;
     if (isDir) await this.visit(path.join(folder, name), rel, rules);
-    else if (entry.isFile()) this.add(rel);
+    else if (entry.isFile() && included(this.filters.include, rel)) this.add(rel);
   }
 
   /** A file the walk keeps; the 50,001st stops the walk. */
@@ -220,9 +243,10 @@ class Walker {
 /** A folder the walk does not enter or a file it does not keep: a skipped folder, or a name the ignore rules take. */
 const leftOut = (rules: readonly Glob[], name: string, rel: string, isDir: boolean): boolean => (isDir && SKIP_DIRS.has(name)) || ignored(rules, rel, isDir);
 
-/** `_workspace_files` for a resolved folder: every searchable file, relative and `/`-separated, in path order. */
-async function walkFiles(base: string): Promise<Walked> {
-  const walker = new Walker(WALK_MAX_FILES);
+/** `_workspace_files` for a resolved folder: every searchable file, relative and `/`-separated, in path order. The search passes its include and
+ *  exclude globs (sprint 716). */
+export async function walkFiles(base: string, filters: WalkFilters = NO_FILTERS): Promise<Walked> {
+  const walker = new Walker(WALK_MAX_FILES, filters);
   await walker.visit(base, "", []);
   return { paths: walker.found.sort(byCodePoint), truncated: walker.cut, unreadable: walker.unreadable };
 }

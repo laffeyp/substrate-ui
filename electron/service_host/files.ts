@@ -38,6 +38,10 @@
 // Sprint 715: the diff group (`GET /api/session/<id>/diff`, with `?path=` one file's hunks) rides the same `read` op with route `diff` and is answered by
 // `git.ts`, the one group that runs git. A `cancel` for a read aborts it (the runs of git it has started are killed); the other groups never look at the signal.
 //
+// Sprint 716: the search group (`GET /api/session/<id>/search`, `POST …/search` with a JSON body and `POST …/search/replace`) rides the same `read` op with route
+// `search` and `replace` and a `body` (the request's body as the page sent it, a string with no size cap: the daemon refuses a body over 4 MiB with a 413 and the
+// port carries any size). It is answered by `search.ts`.
+//
 // Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) rides the same `read` op with route `files`, `list` and `find`
 // and is answered by `listing.ts`; this file only routes to it (`readers`). What both groups share, the daemon's own forms (JSON text, a Python float,
 // `Path.resolve`, code-point order), is in `daemon_forms.ts`, which imports nothing from here or from `listing.ts`.
@@ -50,6 +54,7 @@ import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
 import { PyFloat, WRITE_TEMP_PREFIX, byCodePoint, decodeAny, decodeWide, hasUtf8Mark, jsonText, modifiedSeconds, resolveInside, type DecodedName } from "./daemon_forms";
 import { readDiff, type DiffReport } from "./git";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
+import { readReplace, readSearch, replaceArgsFromBody, searchArgsFromBody, searchArgsFromQuery, type SearchReport } from "./search";
 
 /** `server.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
 export const WATCH_MAX_FILES = 20_000;
@@ -157,8 +162,9 @@ export const PING_FRAME = ": ping\n\n";
 // ── the read group (sprint 713) ───────────────────────────────────────────────────────────────────
 
 /** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/` (sprint 713), the listing group's `/files`, `/files/list`
- *  and `/files/find` (sprint 714; `listing.ts`) and the diff group's `/diff` (sprint 715; `git.ts`). */
-export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff";
+ *  and `/files/find` (sprint 714; `listing.ts`), the diff group's `/diff` (sprint 715; `git.ts`) and the search group's `/search` and `/search/replace`
+ *  (sprint 716; `search.ts`). */
+export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace";
 
 /** `server.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
 export const BYTES_MAX = 256 * 1024;
@@ -177,7 +183,8 @@ export type ReadReport =
   | { name: Signal.FILE_LINES_READ; payload: SignalPayloads[Signal.FILE_LINES_READ] }
   | { name: Signal.FILE_BYTES_READ; payload: SignalPayloads[Signal.FILE_BYTES_READ] }
   | ListingReport
-  | DiffReport;
+  | DiffReport
+  | SearchReport;
 
 /** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 export interface ReadSuccess { body: string; report: ReadReport }
@@ -684,15 +691,16 @@ export interface FileServiceStats { watchers: number; subscribers: number; fsWat
 /** The messages a window host sends over its link. */
 interface WatchMessage { op: "watch"; id: string; session: string; root: string }
 /** A read (sprint 713): the route, the session and its workspace folder (from the daemon's manifest), and the request's query string. */
-export interface ReadMessage { op: "read"; id: string; route: ReadRoute; session: string; root: string; query: string }
+export interface ReadMessage { op: "read"; id: string; route: ReadRoute; session: string; root: string; query: string; body?: string }
 
-const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes", "files", "list", "find", "diff"]);
+const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes", "files", "list", "find", "diff", "search", "replace"]);
 
 /** A well-formed `read` message, or null: the window host is this link's only peer, and each field is still checked. */
 function readMessage(m: Record<string, unknown>): ReadMessage | null {
-  const { op, id, route, session, root, query } = m;
+  const { op, id, route, session, root, query, body } = m;
   if (op !== "read" || typeof id !== "string" || typeof session !== "string" || typeof root !== "string" || typeof query !== "string") return null;
-  return READ_ROUTES.has(route) ? { op, id, route: route as ReadRoute, session, root, query } : null;
+  if (body !== undefined && typeof body !== "string") return null;
+  return READ_ROUTES.has(route) ? { op, id, route: route as ReadRoute, session, root, query, ...(body === undefined ? {} : { body }) } : null;
 }
 
 /** The head of a read's answer: what `server.py` `_send` writes for a JSON body, less `Server` and `Date`. */
@@ -763,11 +771,11 @@ export class FileService {
   async read(m: ReadMessage, signal: AbortSignal = new AbortController().signal): Promise<ReadSuccess | null> {
     const base = await this.folder(m.root);
     if (base === null) return null;
-    try { return await this.readers[m.route](base, queryValues(m.query), m.session, signal); } catch { return null; }
+    try { return await this.readers[m.route](base, queryValues(m.query), m.session, signal, m.body); } catch { return null; }
   }
 
-  /** Each route's read, by name: the read group here, the listing group in `listing.ts`, the diff group in `git.ts`. */
-  private readonly readers: Record<ReadRoute, (base: string, query: Map<string, string>, session: string, signal: AbortSignal) => Promise<ReadSuccess | null>> = {
+  /** Each route's read, by name: the read group here, the listing group in `listing.ts`, the diff group in `git.ts`, the search group in `search.ts`. */
+  private readonly readers: Record<ReadRoute, (base: string, query: Map<string, string>, session: string, signal: AbortSignal, body: string | undefined) => Promise<ReadSuccess | null>> = {
     file: (base, query, session) => readWhole(base, query.get("path") ?? "", query.get("as") === "latin-1", session),
     lines: (base, query, session) => this.readLinesOf(base, query, session),
     bytes: (base, query, session) => this.readBytesOf(base, query, session),
@@ -775,6 +783,8 @@ export class FileService {
     list: (base, _query, session) => listAll(base, session),
     find: (base, query, session) => findNames(base, query.get("q") ?? "", query.get("fuzzy") === "1", session),
     diff: (base, query, session, signal) => readDiff(base, query.get("path") ?? "", session, signal),
+    search: (base, query, session, signal, body) => readSearch(base, body === undefined ? searchArgsFromQuery(query) : searchArgsFromBody(body), session, signal),
+    replace: (base, _query, session, signal, body) => (body === undefined ? Promise.resolve(null) : readReplace(base, replaceArgsFromBody(body), session, signal)),
   };
 
   private async readLinesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {

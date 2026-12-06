@@ -21,6 +21,8 @@
 //   signals — EDITOR_DRAWN.left_tab search then files; the anchor's third row reads search;
 //   EDITOR_SEARCH_QUERIED's counts are the drawn ones; FILES_SEARCHED for each; EDITOR_SEARCH_REPLACED one,
 //   file, all, each with FILES_REPLACE_PREPARED; EDITOR_FILE_OPENED how=search; no query in any trace (E1).
+// Since sprint 716 the search and the replace are the service host's: main writes FILES_SEARCHED and FILES_REPLACE_PREPARED (main.jsonl), a relay in front of the
+// daemon's socket sees no `/search` and no `/search/replace` request, and a search with a 7 MB unsaved buffer (the daemon refuses a body over 4 MiB) is answered.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
@@ -29,6 +31,8 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
+import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { Signal } from "../../web/vm/signals.gen";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -73,6 +77,7 @@ async function main(): Promise<void> {
   const folded = ["src/lib/cart.ts:2", "src/lib/cart.ts:4", "src/lib/menu.ts:2", "src/lib/menu.ts:3", "src/lib/promo.ts:1", "src/lib/tax.ts:1", "tests/cart.test.ts:1"];
   const exact = ["src/lib/cart.ts:2", "src/lib/cart.ts:4", "src/lib/menu.ts:2", "src/lib/menu.ts:3"];
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "editor_search");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
@@ -197,6 +202,13 @@ async function main(): Promise<void> {
     await until(win, "the shown buffer after undo", () => lines(win), (l) => l[0] === "/* priceCents */ export class Cart {");
     if (await win.locator("[data-search-undo]").count()) throw new Error("undo still offered after it ran");
 
+    // A search with a 7 MB unsaved buffer: the daemon refuses a body over 4 MiB (413); the pane's request goes to the service host over the ports and is answered.
+    const hay = Array.from({ length: 135_000 }, (_, i) => (i === 99_999 ? `row ${i} zz_unique_716 ${"x".repeat(40)}` : `row ${i} hay ${"x".repeat(40)}`)).join("\n");
+    const large = await win.evaluate<{ ok: boolean; status?: number; data?: { files: Array<{ path: string; lines: Array<{ line: number }> }>; buffers: number } }>(`window.__vm.get(1).client.fetchJson(${JSON.stringify(`/api/session/${sid}/search`)}, { method: "POST", body: ${JSON.stringify({ q: "zz_unique_716", buffers: { "src/lib/menu.ts": hay } })} })`);
+    if (!large.ok || large.data?.files[0]?.path !== "src/lib/menu.ts" || large.data.files[0].lines[0].line !== 100_000) throw new Error(`the 7 MB search: ${JSON.stringify(large).slice(0, 300)}`);
+    const refused = await daemonOf(win).call("POST", `/api/session/${encodeURIComponent(sid)}/search`, { q: "zz_unique_716", buffers: { "src/lib/menu.ts": hay } }, 30_000).catch((err: unknown) => ({ status: -1, text: String(err) }));
+    if (refused.status === 200) throw new Error("the daemon answered a 7 MB body, so the step proves nothing about the port");
+
     // The files tab.
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await until(win, "the files tab", () => snap(win), (s) => s.leftTab === "files");
@@ -223,7 +235,13 @@ async function main(): Promise<void> {
     if (opened.length !== 3 || opened.some((h) => h !== "search")) throw new Error(`EDITOR_FILE_OPENED ${JSON.stringify(opened)}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
+    const server = fileServiceRecords(launch, [Signal.FILES_SEARCHED, Signal.FILES_REPLACE_PREPARED]);
+    // The one POST the daemon saw is this gate's own control: the 7 MB body, refused with its 413.
+    const atDaemon = readsNotAtDaemon(relay, (request) => request.method === "POST" && request.status === 413);
+    if (atDaemon.length) throw new Error(atDaemon.join("; "));
+    // The daemon wrote none of them: the service host reported each and main wrote it.
+    const daemonWrote = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).filter((l) => /"name": ?"FILES_(SEARCHED|REPLACE_PREPARED)"/.test(l)).length;
+    if (daemonWrote > 0) throw new Error(`the daemon wrote ${daemonWrote} search tags`);
     const searched = server.filter((r) => r.name === "FILES_SEARCHED").map((r) => `${String(r.payload.regex)}:${String(r.payload.word)}:${String(r.payload.files)}:${String(r.payload.matches)}`);
     if (!server.some((r) => r.name === "FILES_SEARCHED" && Number(r.payload.buffers) === 1)) throw new Error("no FILES_SEARCHED read the unsaved buffer");
     for (const q of queried) if (!searched.includes(q)) throw new Error(`no FILES_SEARCHED for ${q}: ${JSON.stringify(searched)}`);
@@ -240,6 +258,7 @@ async function main(): Promise<void> {
   } catch (e) {
     console.error(`editor_search: FAIL — ${(e as Error).message}`);
   } finally {
+    relay.stop();
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
     rmSync(repo, { recursive: true, force: true });

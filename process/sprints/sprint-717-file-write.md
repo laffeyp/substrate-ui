@@ -12,7 +12,7 @@ plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-202
 
 ## scope
 
-- 716.
+- 716, 718 (card 718 edits the service host's dispatch in `files.ts`).
 
 Also, the stage's loose ends (card 713): `connection_budget`, `four_windows_load`, `fanout_and_polls` and `write_rate` count `FILE_READ`, `FILE_LINES_READ`, `FILE_BYTES_READ` (and after 714–717 the list, diff, search and write tags) from `server.jsonl` only; make them read `main.jsonl` too, as card 713 did for the editor gates. And `harness/shakeout/editor_large_text.ts` (outside the chain) fails expecting a lines view for a 28 MB file that sprint 471 opens in the code editor: run it on the commit before card 713 to show whether it was already failing, then retarget it to what the app does or retire it with that evidence, and say which.
 
@@ -43,7 +43,7 @@ Move the write route (PUT `/file` with `base_sha256`: the 409 on a stale base, a
 
 ### Files created or modified
 
-- 716.
+- 716, 718 (card 718 edits the service host's dispatch in `files.ts`).
 
 ### Command exit codes
 

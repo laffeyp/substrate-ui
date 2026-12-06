@@ -110,6 +110,11 @@
 // the same answer, refusal and fallback. The service host runs git for it (electron/service_host/git.ts); a request that the window host cancels
 // (`{ op: "cancel", id }`, which `movedRead` posts when its caller aborts or its deadline passes) stops the git runs the service host started.
 //
+// Sprint 716: the search group (`GET /api/session/<id>/search`, `POST …/search` and `POST …/search/replace`) is the service host's too. The two POSTs carry a JSON
+// body, which `movedRequest` hands over as a string (a body the page sent as bytes is the daemon's) and `movedRead` posts with the read as `{ op: "read", route:
+// "search" | "replace", ..., body }`. No cap on a body's size applies on the way: the page's port, this host and the link to the service host carry a message of any
+// size, where the daemon refuses a body over 4 MiB with a 413 before it reads any of it. The answer, the refusal and the fallback to the daemon are the groups' before it.
+//
 // Complexity (sprint 711): the link's message handler (23), `fetchMessage` (20) and the parent port's handler (11) are held in
 // eslint-suppressions.json; sprint 711 changes no behaviour. Each is one flat dispatch or one list of field checks, and splitting
 // them is its own card, run against the parity tests (fetch, daemon fetch, daemon events).
@@ -165,12 +170,15 @@ export const MOVED_STREAMS: readonly MovedRoute[] = [
   { name: "files watch", path: /^\/api\/session\/([^/]+)\/files\/watch$/ },
 ];
 
-/** A short request the service host answers in place of the daemon (sprint 713). `route` is the op's name for it. */
+/** A short request the service host answers in place of the daemon (sprint 713). `route` is the op's name for it; `post` is true for a route the page POSTs a JSON
+ *  body to (sprint 716), which `GET` also reaches when `get` is true. */
 export interface MovedRequest extends MovedRoute {
   route: ReadRoute;
+  get?: boolean;
+  post?: boolean;
 }
-/** Short routes moved to the service host: the read group (sprint 713), the listing group (sprint 714: `/files`, `/files/list`, `/files/find`) and the diff
- *  group (sprint 715: `/diff`). Later cards of stage 5 add search, replace and write. The path has the session id as its one capture group; an id with a character a path
+/** Short routes moved to the service host: the read group (sprint 713), the listing group (sprint 714: `/files`, `/files/list`, `/files/find`), the diff
+ *  group (sprint 715: `/diff`) and the search group (sprint 716: GET and POST `/search`, POST `/search/replace`). A later card of stage 5 adds write. The path has the session id as its one capture group; an id with a character a path
  *  needs escaped is the daemon's, as is a path with a `%`. */
 export const MOVED_REQUESTS: readonly MovedRequest[] = [
   { name: "file read", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/file$/, route: "file" },
@@ -180,19 +188,38 @@ export const MOVED_REQUESTS: readonly MovedRequest[] = [
   { name: "file list", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/files\/list$/, route: "list" },
   { name: "name find", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/files\/find$/, route: "find" },
   { name: "workspace diff", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/diff$/, route: "diff" },
+  { name: "workspace search", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/search$/, route: "search", post: true },
+  { name: "workspace replace", path: /^\/api\/session\/([A-Za-z0-9_][A-Za-z0-9_.-]*)\/search\/replace$/, route: "replace", get: false, post: true },
 ];
 
-/** What a request names when the service host answers it: the route, the session and the query string, or null for a request the daemon answers. */
-export function movedRequest(method: string | undefined, target: string): { route: ReadRoute; session: string; query: string } | null {
-  if (method !== undefined && method !== "GET") return null;
-  let url: URL;
-  try { url = new URL(target, "http://daemon.invalid"); } catch { return null; }
-  if (url.pathname.includes("%")) return null;
+/** What a request names when the service host answers it: the route, the session and the query string (and for a POST its body, a string), or null for a
+ *  request the daemon answers. */
+export function movedRequest(method: string | undefined, target: string, body?: string | Uint8Array): { route: ReadRoute; session: string; query: string; body?: string } | null {
+  const verb = method ?? "GET";
+  const url = verb === "GET" || verb === "POST" ? plainTarget(target) : null;
+  if (url === null) return null;
   for (const moved of MOVED_REQUESTS) {
     const match = moved.path.exec(url.pathname);
-    if (match) return { route: moved.route, session: match[1], query: url.search.startsWith("?") ? url.search.slice(1) : "" };
+    if (!match) continue;
+    const query = url.search.startsWith("?") ? url.search.slice(1) : "";
+    if (verb === "GET") return moved.get === false ? null : { route: moved.route, session: match[1], query };
+    return movedPost(moved, match[1], query, body);
   }
   return null;
+}
+
+/** A request target as a URL whose path holds no percent escape (one is the daemon's), or null. */
+function plainTarget(target: string): URL | null {
+  try {
+    const url = new URL(target, "http://daemon.invalid");
+    return url.pathname.includes("%") ? null : url;
+  } catch { return null; }
+}
+
+/** A POST to a moved route: the route with its body as a string, or null when the route takes no POST or the body is bytes. */
+function movedPost(moved: MovedRequest, session: string, query: string, body: string | Uint8Array | undefined): { route: ReadRoute; session: string; query: string; body: string } | null {
+  if (moved.post !== true || (body !== undefined && typeof body !== "string")) return null;
+  return { route: moved.route, session, query, body: body ?? "" };
 }
 
 /** The session a moved stream names, or null for a path that is not one. */
@@ -342,7 +369,7 @@ function answerResult(m: ServiceMessage): RequestResult | null {
 
 /** One moved read for the pane or window that asked: the workspace from the session's manifest, the read on the service host, and the daemon's own
  *  answer when the service host does not give one. Resolves, never rejects, as `DaemonRequests.request` does. */
-function movedRead(daemon: DaemonLike, service: ServiceLink, spec: RequestSpec, moved: { route: ReadRoute; session: string; query: string }): Promise<RequestResult> {
+function movedRead(daemon: DaemonLike, service: ServiceLink, spec: RequestSpec, moved: { route: ReadRoute; session: string; query: string; body?: string }): Promise<RequestResult> {
   return new Promise<RequestResult>((resolve) => {
     const began = Date.now();
     let over = false;
@@ -385,7 +412,7 @@ function movedRead(daemon: DaemonLike, service: ServiceLink, spec: RequestSpec, 
         if (over) return;
         id = service.newId();
         service.listen(id, onMessage);
-        service.post({ op: "read", id, route: moved.route, session: moved.session, root, query: moved.query });
+        service.post({ op: "read", id, route: moved.route, session: moved.session, root, query: moved.query, ...(moved.body === undefined ? {} : { body: moved.body }) });
       });
     });
   });
@@ -395,7 +422,7 @@ function movedRead(daemon: DaemonLike, service: ServiceLink, spec: RequestSpec, 
 export function routedDaemon(daemon: DaemonLike, service: ServiceLink): DaemonLike {
   return {
     request: (spec) => {
-      const moved = movedRequest(spec.method, spec.path);
+      const moved = movedRequest(spec.method, spec.path, spec.body);
       return moved === null ? daemon.request(spec) : movedRead(daemon, service, spec, moved);
     },
     openStream: (spec) => {
