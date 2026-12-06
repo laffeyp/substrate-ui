@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 720
-status: pending
+status: dropped
 phase: connection refactor stage 6
 pass_kind: bridge
 plan: process/planning/2026-12-04-connection-architecture-refactor/BREAKDOWN-2026-12-05-sprint-plan-r3.md (stage 6, written 2026-12-05 from sequence r8)
