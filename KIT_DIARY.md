@@ -1117,3 +1117,25 @@ The clean build that followed was reported as "every suite has run". It had not:
 - A dispatch card for cross-repo work should name, in the first line, which repo each file lands in. The kernel/server split is a property of this project, not the kit, but nothing in the card template carries it, so every cross-repo sprint re-derives it under pressure.
 - The "wrong phrase → wrong conclusion" failure is a named class worth a Rubber Duck Pass category or a card checklist item: restate the mechanism in the record's own vocabulary before a research document names a fix, and check the verb against the code (append vs. rebuild).
 - The user relaxed hard rule 6 for this work: a sprint can span more than two files when the files are one coherent idea. The 550–552 chain stayed three cards but each card's file list was wider than the two-file sweet spot, and the wider cards were exactly where the builder left the most defects. Worth watching whether card width and builder miss-rate correlate.
+
+## 2026-12-06 — connection refactor: milestones 1 and 2 (cards 687–724)
+
+**What happened.** The connection refactor ran from stage 4 through stage 7 on branch `connection-refactor`, with fresh builder agents per card and the Supervisor grading by re-running and reading. Milestone 1 (the window opens no connection) closed at `c74a3a4b`; stage 5 (file work to the service host) at `dc74ae68`; milestone 2 (the drawing thread and the daemon free at any record size) at `5ed6874f`. Stage 6 was dropped and stage 7 rewritten from measurement.
+
+**What worked.**
+- Planted faults on every card. Most builder checks were mutation-checked (a removed guard, a removed abort, routing put back), and several first versions of a check were found vacuous that way: `editor_history` passed with its stub never fired; the parity test's unsorted-paths mutant survived until a case was added.
+- Diagnosing failures from the kept trace rather than re-running: the `trace_files` boot-scan timeout (main labelled the server's stdout per chunk), the 40 s quit (a queued turn taking the lock during the shutdown sweep), the W1 open that never drew (the transcript reading a layout scroll as the person's).
+- Measuring before deciding. Stage 7's plan (move all derivation to a host) was tested against card 667's gate at three record sizes; the measurements found the real costs (a whole-record copy per frame, row heights summed three times a render, one DOM row per envelope) and showed the move itself was not needed.
+
+**What got in the way.**
+- Copying the plan into cards without testing each move against the goal. Stage 6 (the sign-in pty to the service host) removed no stall; the Supervisor wrote card 720 handing the dependency choice to a builder. The Architect: "No builder is deciding... This is a failure of planning." Design is settled before a card exists.
+- Moving observers lagged moving work. Each time requests moved off the page network, gates that read that network went blind (cards 695, 701, 704, 705, 706, 708): some passed vacuously, some failed for the wrong reason. A gate's observation point has to move in the same card as the thing it observes.
+- Builder figures taken on trust. Card 719 was written on a builder's "about 3 hours" parity run; it took 78 s.
+- Bounds set without the physics. Card 724's 15 ms keypress bound sat below a 120 Hz display's two-frame wait.
+- A complexity-baseline fix in `server.py` changed a signal payload (`SERVER_FAULTED.where`), caught only by the full Python suite at stage close.
+
+**What this says about the next kit version.**
+- A refactor plan's stages should each carry the measured stall they remove; a stage with none is a candidate to drop before cards are written.
+- When a card moves work across a process boundary, its observation contract should name every gate that observes that work at the old boundary.
+- A builder's numbers that set the next card's scope are re-measured by the Supervisor first.
+- A helper extracted for a complexity limit can change frame-derived signal fields; run the signal tests for any function the extraction touches.
