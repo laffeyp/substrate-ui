@@ -33,6 +33,8 @@ export interface FollowItem {
   ok: boolean | null;
 }
 
+export const insideWorkspace = (p: string | null): p is string => !!p && !p.startsWith("/") && !p.startsWith("..");
+
 type Args = Record<string, unknown>;
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
@@ -60,7 +62,6 @@ function resultFor(envs: readonly RecordEnvelope[], call: RecordEnvelope, kind: 
 
 export function followItems(envs: readonly RecordEnvelope[], workspace: string | null, afterSeq: number): FollowItem[] {
   const out: FollowItem[] = [];
-  const inside = (p: string | null): p is string => !!p && !p.startsWith("/") && !p.startsWith("..");
   for (const e of envs) {
     if (e.seq <= afterSeq) continue;
     let files: { path: string | null; search: string | null }[] | null;
@@ -76,7 +77,7 @@ export function followItems(envs: readonly RecordEnvelope[], workspace: string |
       files = harnessFiles(tool, args)?.map((f) => ({ path: relPath(f.path, workspace), search: f.search })) ?? null;
       resultKind = EnvelopeKind.HarnessToolResult;
     } else continue;
-    const kept = (files ?? []).filter((f): f is FollowFile => inside(f.path));
+    const kept = (files ?? []).filter((f): f is FollowFile => insideWorkspace(f.path));
     if (!kept.length) continue; // not a file edit, or outside the workspace
     const res = resultFor(envs, e, resultKind);
     out.push({ callSeq: e.seq, tool, files: kept, resultSeq: res ? res.seq : null, ok: res ? res.payload.ok !== false : null });

@@ -56,6 +56,11 @@ function makeTranscript(count: number, rand: () => number, from = 0): Transcript
   return out;
 }
 
+/** A measured row: the index takes the height at every position the key names, as the row observer does for the rows drawn. */
+function note(index: RowIndex, key: string, height: number): void {
+  index.rows.forEach((r, at) => { if (keyForRow(r) === key) index.setHeight(at, height); });
+}
+
 const drawn = (transcript: TranscriptRow[]) => transcript.filter((r) => r.kind !== EnvelopeKind.ToolResult);
 const close = (a: number, b: number) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(a));
 function sameRange(got: VisibleRange, want: VisibleRange, label: string): void {
@@ -92,7 +97,7 @@ void test("the visible range equals the whole-transcript scan over random transc
     for (const r of drawn(transcript)) if (rand() < 0.5) measured.set(keyForRow(r), 20 + rand() * 300);
     index.sync(transcript);
     // Rows measured after they were indexed.
-    for (const r of drawn(transcript)) if (rand() < 0.3) { const height = 20 + rand() * 300; measured.set(keyForRow(r), height); index.noteHeight(keyForRow(r), height); }
+    for (const r of drawn(transcript)) if (rand() < 0.3) { const height = 20 + rand() * 300; measured.set(keyForRow(r), height); note(index, keyForRow(r), height); }
     const rows = drawn(transcript);
     assert.deepStrictEqual(index.rows, rows);
     const total = rows.reduce((a, r) => a + (measured.get(keyForRow(r)) ?? estimateHeight(r)), 0);
@@ -115,11 +120,11 @@ void test("rows appended in place are read from where the index stopped, and equ
     seq += grown.length;
     transcript.push(...grown);
     index.sync(transcript);
-    if (frame % 7 === 0) for (const r of drawn(transcript).slice(-3)) { const height = 30 + rand() * 90; measured.set(keyForRow(r), height); index.noteHeight(keyForRow(r), height); }
+    if (frame % 7 === 0) for (const r of drawn(transcript).slice(-3)) { const height = 30 + rand() * 90; measured.set(keyForRow(r), height); note(index, keyForRow(r), height); }
     const fresh = new RowIndex(measured);
     fresh.sync(transcript);
     assert.deepStrictEqual(index.rows, fresh.rows);
-    assert.deepStrictEqual([...index.seqToKey], [...fresh.seqToKey]);
+    assert.ok(close(index.totalHeight(), fresh.totalHeight()), `frame ${frame}: total height`);
     const scrollTop = rand() * 4000;
     sameRange(index.visibleRange(scrollTop, 700), fresh.visibleRange(scrollTop, 700), `frame ${frame}`);
     sameRange(index.visibleRange(scrollTop, 700), scan(drawn(transcript), measured, scrollTop, 700), `frame ${frame} against the scan`);
@@ -134,7 +139,6 @@ void test("a replaced transcript array starts the index over", () => {
   const next = makeTranscript(20, rand, 1000);
   index.sync(next);
   assert.deepStrictEqual(index.rows, drawn(next));
-  assert.deepStrictEqual([...index.seqToKey.keys()], drawn(next).map((r) => r.seq));
   index.sync([]);
   assert.strictEqual(index.rows.length, 0);
   assert.deepStrictEqual(index.visibleRange(0, 500), { startIndex: 0, endIndex: -1, topSpacerHeight: 0, bottomSpacerHeight: 0 });
@@ -158,6 +162,42 @@ void test("two rows with one key take one measured height", () => {
   const index = new RowIndex(measured);
   const transcript = [row(1, EnvelopeKind.ModelReply, { callKey: "k" }), row(2, EnvelopeKind.ModelReply, { callKey: "k" }), row(3, EnvelopeKind.ModelReply)];
   index.sync(transcript);
-  measured.set("k", 100); index.noteHeight("k", 100);
+  measured.set("k", 100); note(index, "k", 100);
   sameRange(index.visibleRange(150, 10), scan(transcript, measured, 150, 10), "duplicate keys");
+});
+
+void test("a long run of rows is put into the tree in one build, and totalHeight is the sum of every height", () => {
+  const rand = rng(41);
+  for (const count of [1, 60, 65, 300, 4000]) {
+    const transcript = makeTranscript(count, rand);
+    const measured = new Map<string, number>();
+    const bulk = new RowIndex(measured);
+    bulk.sync(transcript);
+    const oneByOne = new RowIndex(measured);
+    for (let i = 1; i <= transcript.length; i++) oneByOne.sync(transcript.slice(0, i));
+    assert.deepStrictEqual(bulk.rows, oneByOne.rows);
+    assert.ok(close(bulk.totalHeight(), drawn(transcript).reduce((a, r) => a + estimateHeight(r), 0)), `total of ${count}`);
+    for (const scrollTop of [0, 1234, 99999]) sameRange(bulk.visibleRange(scrollTop, 600), oneByOne.visibleRange(scrollTop, 600), `${count} rows, scrollTop ${scrollTop}`);
+  }
+  // A long run after rows already indexed, with heights set between.
+  const first = makeTranscript(200, rand);
+  const index = new RowIndex(new Map());
+  index.sync(first);
+  index.setHeight(5, 333);
+  const grown = first;
+  grown.push(...makeTranscript(500, rand, 200));
+  index.sync(grown);
+  const want = drawn(grown).map((r, i) => (i === 5 ? 333 : estimateHeight(r)));
+  assert.ok(close(index.totalHeight(), want.reduce((a, b) => a + b, 0)));
+  const last = index.visibleRange(Number.MAX_SAFE_INTEGER, 0);
+  assert.strictEqual(last.endIndex, want.length - 1);
+  assert.ok(close(last.topSpacerHeight, want.slice(0, last.startIndex).reduce((a, b) => a + b, 0)));
+});
+
+void test("a measured height is read for a row that comes after it was measured, as a rebuild reads it", () => {
+  const measured = new Map<string, number>([["seq:3", 77]]);
+  const index = new RowIndex(measured);
+  const rows = [row(3, EnvelopeKind.ModelReply), row(4, EnvelopeKind.ModelReply)];
+  index.sync(rows);
+  assert.ok(close(index.totalHeight(), 77 + estimateHeight(rows[1])));
 });

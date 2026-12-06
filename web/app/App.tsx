@@ -46,7 +46,7 @@ import { closePane, dragCols, dragRows, gutterStops, MAX_PANES, splitPane, track
 import { language, setLanguageLane } from "./state/language";
 import { languageKey, selectedTurn } from "./derive/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "./keymap";
-import { findText, streamRows } from "./derive/stream";
+import { streamIndexFor } from "./derive/stream_index";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { onCommand, shell } from "./state/shell";
 import { emit as emitSignal } from "../vm/instrumentation/sdd";
@@ -1230,7 +1230,8 @@ export class App extends React.Component<AppProps, AppState> {
     // The stream's record for meta's lenses, and find's match count in it.
     const envelopes = fsnap?.rawEnvelopes ?? [];
     const q = findQuery();
-    this.streamMatches = q ? streamRows(envelopes).filter((e) => findText(e).includes(q)).length : 0;
+    // Sprint 724: the stream index counts the rows the query matches among those it has read, and reads a frame's new ones only.
+    this.streamMatches = q ? streamIndexFor(envelopes).matches(q) : 0;
     this.streamView = { envelopes, envelopesVersion: fsnap?.envelopesVersion ?? 0, topology: fsnap?.topologyGraph ?? null, language: fsnap?.language ?? null };
     const transcriptSize = fontSize(this.props.transcriptFontSize ?? 13);
     this.panesView = {

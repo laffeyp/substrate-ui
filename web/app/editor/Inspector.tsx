@@ -15,7 +15,10 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { shell } from "../state/shell";
-import { authorLabel, fileActivity, fileHistoryState, fileType, hunkAuthor, linesText, litRow, stepText } from "../derive/inspector";
+import { authorLabel, fileType, hunkAuthor, linesText, litRow, stepText, type ActivityRow } from "../derive/inspector";
+import { InspectorFold } from "../derive/inspector_fold";
+import { envelopeBySeq } from "../derive/record_index";
+import type { RecordEnvelope } from "../../vm/types";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorHunkDrawnAuthor, Signal } from "../../vm/signals.gen";
 import { find, setHistoryStep, type FindChange } from "./Centre";
@@ -31,6 +34,8 @@ const TEXT = "#b9bec5";
 const BRIGHT = "#e2e5e9";
 const RULE = "1px solid rgba(255,255,255,.055)";
 const HEAD: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, fontSize: 9.5, letterSpacing: ".12em", color: DIM, whiteSpace: "nowrap" };
+const NO_ENVELOPES: RecordEnvelope[] = [];
+const NO_ROWS: ActivityRow[] = [];
 const META: React.CSSProperties = { marginLeft: "auto", letterSpacing: 0, fontSize: 10, color: DIM };
 
 /** OUTLINE and CHANGES: plain headers (24a draws them without a fold glyph; D85 names the ▸ sections). */
@@ -121,14 +126,18 @@ export function Inspector({ paneId, workspace }: { paneId: number; workspace: st
   const editor = editorFor(paneId);
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[paneId];
-  const envs = paneSnap?.rawEnvelopes ?? [];
-  const envsVersion = paneSnap?.envelopesVersion ?? 0; // the array grows in place (sprint 723)
+  const envs = paneSnap?.rawEnvelopes ?? NO_ENVELOPES;
   const sessionId = paneSnap?.sessionId ?? null;
   const [openRow, setOpenRow] = React.useState<number | null>(null);
   const file = st.file && st.file.path === st.active ? st.file : null;
   const path = file?.path ?? null;
-  const activity = React.useMemo(() => (path ? fileActivity(envs, path, workspace) : []), [envs, envsVersion, path, workspace]);
-  const state = React.useMemo(() => (path ? fileHistoryState(envs, path, workspace, file?.text ?? null) : null), [envs, envsVersion, path, workspace, file?.text]);
+  // Sprint 723: the array grows in place. Sprint 724: the fold reads the envelopes appended since it last read and answers with the
+  // same rows and the same history object until the record or the file's text changes.
+  const fold = React.useRef<InspectorFold | null>(null);
+  if (path && (fold.current === null || fold.current.path !== path || fold.current.workspace !== workspace)) fold.current = new InspectorFold(path, workspace);
+  if (path && fold.current) fold.current.sync(envs);
+  const activity: ActivityRow[] = path && fold.current ? fold.current.activity() : NO_ROWS;
+  const state = path && fold.current ? fold.current.history(file?.text ?? null) : null;
   const history = state?.rows ?? [];
   // Sprint 429: the lit row is the one the file's text now is; ⌘Z and ⌘⇧Z step from it.
   const lit = state ? litRow(state.rows, state.opened, file?.text ?? null) : null;
@@ -211,7 +220,7 @@ export function Inspector({ paneId, workspace }: { paneId: number; workspace: st
             </div>
             {openRow === r.seq && (
               <div data-activity-payload={r.seq} style={{ margin: "2px 14px 6px" }}>
-                <pre style={{ margin: 0, padding: "6px 9px", background: CARD, borderRadius: 4, fontFamily: "inherit", fontSize: 10.5, color: MID, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{JSON.stringify(envs.find((e) => e.seq === r.seq)?.payload ?? null, null, 2)}</pre>
+                <pre style={{ margin: 0, padding: "6px 9px", background: CARD, borderRadius: 4, fontFamily: "inherit", fontSize: 10.5, color: MID, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{JSON.stringify(envelopeBySeq(envs, r.seq)?.payload ?? null, null, 2)}</pre>
                 <div style={{ textAlign: "right" }}><span data-activity-meta={r.seq} title={`seq ${r.seq} in meta (⌘M)`} onClick={() => openSeq(r.seq, paneId, sessionId)} style={{ color: DIM, fontSize: 10, cursor: "pointer" }}>meta ›</span></div>
               </div>
             )}

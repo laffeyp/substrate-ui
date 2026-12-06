@@ -11,7 +11,8 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { shell } from "../state/shell";
-import { activityFiles } from "../derive/activity_files";
+import { ActivityFold } from "../derive/activity_fold";
+import type { RecordEnvelope } from "../../vm/types";
 import { EditorFileOpenedHow } from "../../vm/signals.gen";
 import { openFile } from "./Centre";
 
@@ -20,6 +21,7 @@ const FAINT = "#4a4e55";
 const DIM = "#62676f";
 const TEXT = "#b9bec5";
 const ACCENT = "#82a5c8";
+const NO_ENVELOPES: RecordEnvelope[] = [];
 
 function Row({ rel, lit, kind, children, onClick }: { rel: string; lit: boolean; kind: string; children?: React.ReactNode; onClick: () => void }): React.ReactElement {
   const slash = rel.lastIndexOf("/");
@@ -51,10 +53,12 @@ export function ActivityTab({ paneId, workspace }: { paneId: number; workspace: 
   const editor = editorFor(paneId);
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[paneId];
-  const envs = paneSnap?.rawEnvelopes;
-  const envsVersion = paneSnap?.envelopesVersion ?? 0; // the array grows in place (sprint 723)
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
-  const files = React.useMemo(() => activityFiles(envs ?? [], workspace), [envs, envsVersion, workspace]);
+  const envs = paneSnap?.rawEnvelopes ?? NO_ENVELOPES;
+  // The array grows in place (sprint 723). Sprint 724: the fold reads the envelopes appended since it last read, and hands back the
+  // same list until another arrives.
+  const fold = React.useRef<ActivityFold | null>(null);
+  if (fold.current === null) fold.current = new ActivityFold();
+  const files = fold.current.files(envs, workspace);
   return (
     <div data-editor-activity-tab="1" style={{ paddingTop: 6, flex: 1, overflow: "auto", minHeight: 0, minWidth: 0 }}>
       {files.length === 0 && <div style={{ padding: "2px 12px", fontSize: 10.5, color: DIM }}>no files touched yet</div>}

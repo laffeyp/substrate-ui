@@ -4,14 +4,17 @@
 // along the seq axis, one lane for the model, one per tool by name, one for the turn ends. A click on a
 // segment lights its seq, as a click on its row does. The lane names are drawn twice: hidden in the
 // scrolling track, to size it, and over it, fixed at the left, so they stay in view as the graph
-// scrolls. Styles are the side block's in
+// scrolls. Sprint 724: the lanes come from `StreamIndex` (derive/stream_index.ts), built from the envelopes a frame appended; a
+// segment's place is a fraction of the axis the track holds in `--seq-span`, so a frame that moves the axis changes one
+// property and not every segment's style, and a lane that did not change is not drawn again. Styles are the side block's in
 // the dc-runtime template (`web/reveal.html` at `d4322e1`); the lanes come from
 // web/app/derive/stream.ts, the record from web/app/state/stream.ts, the selection from
 // web/app/state/meta.ts.
 
 import * as React from "react";
-import { useMemo, useSyncExternalStore } from "react";
-import { segBox, sideAxis, sideLanes, streamRows, streamSpans } from "./derive/stream";
+import { memo, useSyncExternalStore } from "react";
+import type { SideLane, SideSeg } from "./derive/stream";
+import { streamIndexFor } from "./derive/stream_index";
 import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
 import { stopFollowingStream } from "../reveal/follow_bottom";
@@ -25,46 +28,61 @@ const laneRow: React.CSSProperties = { display: "flex", alignItems: "center", ga
 /** The meta view ties the graph's scroll to the stream's (web/app/MetaView.tsx). */
 export interface SideGraphProps { scrollRef: React.Ref<HTMLDivElement>; onScroll(el: HTMLDivElement): void; paneId: number; }
 
+/** A segment's left edge and width as fractions of the axis, from the axis's own `--seq-span` (the seqs from the first row to the last). */
+function box(sg: SideSeg, first: number): React.CSSProperties {
+  return { left: `calc(${sg.from - first} / var(--seq-span) * 100%)`, width: `calc(${sg.to - sg.from} / var(--seq-span) * 100%)` };
+}
+
+interface LaneProps { lane: SideLane; first: number; sel: number | null; paneId: number }
+
+/** One lane's track. A lane the index kept (the tool lanes, the turn ends) is the same object frame to frame, so React leaves it. */
+const LaneTrack = memo(function LaneTrack({ lane, first, sel, paneId }: LaneProps): React.ReactElement {
+  return (
+    <div data-side-lane={lane.label} style={laneRow}>
+      <span style={{ width: 92, flex: "none", visibility: "hidden", whiteSpace: "nowrap", overflow: "hidden" }}>{lane.label}</span>
+      <div style={{ position: "relative", flex: 1, height: 12 }}>
+        {lane.segs.map((sg) => (
+          <div key={sg.seq + ":" + sg.from} className="hover-side-seg" onClick={(ev) => { if (sel !== sg.seq) stopFollowingStream(ev.currentTarget); pickSeq(sg.seq, paneId, SeqSelectedHow.SIDE_GRAPH); }} title={"seq " + sg.seq + " — click to inspect"}
+            style={{ position: "absolute", ...box(sg, first), top: 1, height: 10, borderRadius: 2, background: sel === sg.seq ? LIT : sg.base, cursor: "pointer" }} />
+        ))}
+      </div>
+    </div>
+  );
+});
+
+const LaneLabel = memo(function LaneLabel({ lane }: { lane: SideLane }): React.ReactElement {
+  return (
+    <div style={laneRow}>
+      <span style={{ color: lane.color, whiteSpace: "nowrap", overflow: "hidden", textShadow: "0 0 6px #1a1c20,0 0 10px #1a1c20,0 0 3px #1a1c20" }}>{lane.label}</span>
+      <div style={{ width: 1, height: 12, flex: "none" }} />
+    </div>
+  );
+});
+
 export function SideGraph({ scrollRef, onScroll, paneId }: SideGraphProps): React.ReactElement {
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
   const sel = useSyncExternalStore(meta.subscribe, meta.getSnapshot).sel;
-  // The envelopes array grows in place (sprint 723): its version, not its reference, says it changed.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
-  const rows = useMemo(() => streamRows(st.envelopes), [st.envelopes, st.envelopesVersion]);
-  const lanes = useMemo(() => sideLanes(rows, streamSpans(rows)), [rows]);
-  const axis = sideAxis(rows);
+  // The envelopes array grows in place (sprint 723): the index reads what was appended since it last read.
+  const index = streamIndexFor(st.envelopes);
+  const lanes = index.sideLanes();
+  const axis = index.axis();
+  const span = { "--seq-span": axis.last - axis.first } as React.CSSProperties;
   return (
     <div style={{ position: "relative", borderBottom: "1px solid rgba(255,255,255,.055)", flex: "none" }}>
       <div data-side-scroll="1" ref={scrollRef} onScroll={(ev) => onScroll(ev.currentTarget)} style={{ background: "#1a1c20", padding: "12px 16px 14px", overflowX: "auto" }}>
-        <div style={{ minWidth: 540 }}>
+        <div style={{ minWidth: 540, ...span }}>
           <div style={{ display: "flex", fontSize: 11, color: "#62676f", marginBottom: 10 }}>
             <span>seq {axis.first}</span><span style={{ flex: 1, borderBottom: "1px dashed rgba(255,255,255,.12)", margin: "0 8px 5px" }} /><span>{axis.last}</span>
           </div>
           <div style={lanesCol}>
-            {lanes.map((ln, at) => (
-              <div key={at} data-side-lane={ln.label} style={laneRow}>
-                <span style={{ width: 92, flex: "none", visibility: "hidden", whiteSpace: "nowrap", overflow: "hidden" }}>{ln.label}</span>
-                <div style={{ position: "relative", flex: 1, height: 12 }}>
-                  {ln.segs.map((sg) => {
-                    const box = segBox(sg, axis);
-                    return <div key={sg.seq + ":" + sg.from} className="hover-side-seg" onClick={(ev) => { if (sel !== sg.seq) stopFollowingStream(ev.currentTarget); pickSeq(sg.seq, paneId, SeqSelectedHow.SIDE_GRAPH); }} title={"seq " + sg.seq + " — click to inspect"}
-                      style={{ position: "absolute", left: box.l, width: box.w, top: 1, height: 10, borderRadius: 2, background: sel === sg.seq ? LIT : sg.base, cursor: "pointer" }} />;
-                  })}
-                </div>
-              </div>
-            ))}
+            {lanes.map((ln, at) => <LaneTrack key={at} lane={ln} first={axis.first} sel={sel} paneId={paneId} />)}
           </div>
         </div>
       </div>
       <div style={{ position: "absolute", left: 16, top: 12, bottom: 14, pointerEvents: "none", overflow: "hidden" }}>
         <div style={{ display: "flex", fontSize: 11, marginBottom: 10, visibility: "hidden" }}><span>seq 214</span></div>
         <div style={lanesCol}>
-          {lanes.map((ln, at) => (
-            <div key={at} style={laneRow}>
-              <span style={{ color: ln.color, whiteSpace: "nowrap", overflow: "hidden", textShadow: "0 0 6px #1a1c20,0 0 10px #1a1c20,0 0 3px #1a1c20" }}>{ln.label}</span>
-              <div style={{ width: 1, height: 12, flex: "none" }} />
-            </div>
-          ))}
+          {lanes.map((ln, at) => <LaneLabel key={at} lane={ln} />)}
         </div>
       </div>
     </div>

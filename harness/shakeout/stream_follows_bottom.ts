@@ -18,10 +18,13 @@ const POS = `(() => { const s = ${SCROLLER}; return { top: s.scrollTop, gap: s.s
 type Pos = { top: number; gap: number; h: number; view: number };
 
 async function send(win: Page, text: string): Promise<void> {
-  const ROWS = `(${SCROLLER}).querySelectorAll('div[title="click to inspect · click again to close"]').length`;
+  // Sprint 724: the lens draws the rows in view, so the rows in the DOM do not count the record, and a view scrolled up does not
+  // draw the rows a turn adds at the bottom. The height of what the scroller holds does: every row adds one row's height to it
+  // (the scroll height does not, while the rows are shorter than the view), and a turn adds more than five.
+  const ROWS = `Array.from((${SCROLLER}).children).reduce((sum, el) => sum + el.getBoundingClientRect().height, 0)`;
   const before = await win.evaluate(ROWS) as number;
   await win.evaluate(`window.__vm.get(1).sendTurn(${JSON.stringify(text)})`);
-  await waitForExpression(win, `${ROWS} > ${before} + 5`, { timeout: 20_000 });
+  await waitForExpression(win, `${ROWS} > ${before} + 5 * 26`, { timeout: 20_000 });
   await settled(win);
 }
 

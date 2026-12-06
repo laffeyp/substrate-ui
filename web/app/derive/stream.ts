@@ -45,9 +45,9 @@ export interface StreamRow {
   record: Record<string, unknown>;
 }
 
-const str = (v: unknown): string => (typeof v === "string" ? v : "");
+export const str = (v: unknown): string => (typeof v === "string" ? v : "");
 export const bareKind = (k: string): string => (k.startsWith("substrate.") ? k.slice("substrate.".length) : k);
-const isTurnEnd = (k: string) => k === EnvelopeKind.Returned || k === EnvelopeKind.Park;
+export const isTurnEnd = (k: string) => k === EnvelopeKind.Returned || k === EnvelopeKind.Park;
 /** A turn ends with `Returned` from the `return` producer (vocabulary v0.3); older records with `Park`
  *  from the `park` producer. */
 export const isReturnProducer = (k: unknown) => k === "return" || k === "park";
@@ -122,26 +122,29 @@ export function envelopeGist(kind: string, payload: Record<string, unknown>): st
   return "";
 }
 
+/** One envelope's row (sprint 724: the stream index adds a row per arriving envelope). */
+export function streamRow(env: RawEnvelope): StreamRow {
+  const raw = env.payload || {};
+  // ProducerStarted and ProducerCompleted carry the producer on `payload.producer` (the wire); the
+  // lanes read it as `payload.kind` and `payload.instance`.
+  const fromPayload = raw.producer as { kind?: string; instance?: string } | undefined;
+  const producerKind = env.producer?.kind || fromPayload?.kind || "";
+  const producerInstance = env.producer?.instance || fromPayload?.instance || "";
+  const payload: Record<string, unknown> = { ...raw, kind: producerKind || raw.kind, instance: producerInstance || raw.instance };
+  const kind = env.kind;
+  return {
+    seq: env.seq, rawKind: kind, kind: bareKind(kind),
+    t: typeof env.t === "number" ? env.t : null, schema: env.schema || "",
+    prod: producerLabel(kind, producerKind, raw), producerInstance, gist: envelopeGist(kind, raw),
+    lanes: (kind === EnvelopeKind.ToolCall || kind === EnvelopeKind.ToolResult) ? "mt"
+      : (isTurnEnd(kind) || (kind === EnvelopeKind.TriggerFired && isReturnProducer(payload.starts))) ? "" : "m",
+    payload,
+    record: raw,
+  };
+}
+
 export function streamRows(envs: readonly RawEnvelope[]): StreamRow[] {
-  return envs.map((env) => {
-    const raw = env.payload || {};
-    // ProducerStarted and ProducerCompleted carry the producer on `payload.producer` (the wire); the
-    // lanes read it as `payload.kind` and `payload.instance`.
-    const fromPayload = raw.producer as { kind?: string; instance?: string } | undefined;
-    const producerKind = env.producer?.kind || fromPayload?.kind || "";
-    const producerInstance = env.producer?.instance || fromPayload?.instance || "";
-    const payload: Record<string, unknown> = { ...raw, kind: producerKind || raw.kind, instance: producerInstance || raw.instance };
-    const kind = env.kind;
-    return {
-      seq: env.seq, rawKind: kind, kind: bareKind(kind),
-      t: typeof env.t === "number" ? env.t : null, schema: env.schema || "",
-      prod: producerLabel(kind, producerKind, raw), producerInstance, gist: envelopeGist(kind, raw),
-      lanes: (kind === EnvelopeKind.ToolCall || kind === EnvelopeKind.ToolResult) ? "mt"
-        : (isTurnEnd(kind) || (kind === EnvelopeKind.TriggerFired && isReturnProducer(payload.starts))) ? "" : "m",
-      payload,
-      record: raw,
-    };
-  });
+  return envs.map(streamRow);
 }
 
 export interface Span { start: number; end: number; color: string; bright: string; kind?: string; }
@@ -320,23 +323,26 @@ export interface LensInput {
   query: string;
 }
 
+/** One lens row: the lit row, find's match lit or dimmed, with the row's lane cells and arrow (sprint 724: `lensRows` and the
+ *  stream index, which draws only the rows in view, build a row the same way). */
+export function lensRow(r: StreamRow, time: EventTime | undefined, cells: string[], conn: Connector | null, input: LensInput): LensRow {
+  const hit = !!input.query && findText(r).includes(input.query);
+  const sel = r.seq === input.sel;
+  return {
+    seq: r.seq, t: time ? formatElapsed(time.sinceStart) : "", kind: r.kind, kindColor: KIND_COLOR[r.rawKind] || "#9aa0a8",
+    line: r.prod + " · " + r.gist, sel,
+    bg: sel ? "#2e3138" : hit ? "#26292e" : "transparent",
+    opacity: input.query && !hit ? 0.3 : 1,
+    cells, conn,
+  };
+}
+
 /** The stream lens's rows: the lit row, find's matches lit and the rest dimmed, each row's lane cells
  *  and arrow. */
 export function lensRows(rows: readonly StreamRow[], spans: Spans, times: ReadonlyMap<number, EventTime>, input: LensInput): LensRow[] {
   const closesPark = new Set(spans.external.map((sp) => sp.end));
   const shown = input.app ? rows.filter((r) => !PLUMBING.has(r.rawKind)) : rows;
-  return shown.map((r) => {
-    const time = times.get(r.seq);
-    const hit = !!input.query && findText(r).includes(input.query);
-    const sel = r.seq === input.sel;
-    return {
-      seq: r.seq, t: time ? formatElapsed(time.sinceStart) : "", kind: r.kind, kindColor: KIND_COLOR[r.rawKind] || "#9aa0a8",
-      line: r.prod + " · " + r.gist, sel,
-      bg: sel ? "#2e3138" : hit ? "#26292e" : "transparent",
-      opacity: input.query && !hit ? 0.3 : 1,
-      cells: laneCells(r, spans), conn: connector(r, closesPark),
-    };
-  });
+  return shown.map((r) => lensRow(r, times.get(r.seq), laneCells(r, spans), connector(r, closesPark), input));
 }
 
 export interface InspectorView {

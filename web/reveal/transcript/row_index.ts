@@ -9,6 +9,13 @@
 // where it stopped, and starts over when the controller replaces the array. It holds the rows that are drawn (a tool
 // result is drawn inside its call's card, not as a row), their keys, and a Fenwick tree of their heights, so the first
 // row at a scroll offset, the height above a row and the height below it are each found in O(log n).
+//
+// Sprint 724: the index is no longer built row by row with two maps of every row. Card 676 left `sync` walking every row on a
+// pane's first mount (a Map entry for every seq and for every key, 21 ms for 134,800 drawn rows, a 33 ms worst frame at
+// 193,605 envelopes against 10 ms at 37,606). A row's key and height are now looked up only for the rows drawn (the caller names
+// them to `setHeight`), the heights of a long backlog are put into the tree in one linear build, and a row never measured takes
+// its estimate without a lookup. `totalHeight()` is the sum of all heights, which the first mount reads instead of rebuilding it
+// from the last window.
 
 import type { TranscriptRow } from "../../vm";
 import { isToolResultRow } from "../../vm";
@@ -19,6 +26,9 @@ export interface VisibleRange {
   topSpacerHeight: number;
   bottomSpacerHeight: number;
 }
+
+/** The fewest heights `appendAll` builds the tree again for. */
+const BULK_MIN = 64;
 
 /** Row heights with prefix sums: `set`, `append`, `prefix` and `firstBeyond` are O(log n). */
 export class HeightTree {
@@ -41,6 +51,24 @@ export class HeightTree {
     let sum = height;
     for (let step = 1; step < (i & -i); step <<= 1) sum += this.tree[i - step];
     this.tree.push(sum);
+  }
+
+  /** Appends every height. A run that is long and at least half the heights held is put in with one linear build of the tree (each
+   *  entry added to the one that covers it), where `append` costs O(log n) a height. A smaller run, such as a frame's rows while a
+   *  long record folds, is appended one by one: building the whole tree again for each frame allocated 3 GB over a fold and left the
+   *  collector working long after it (a frame at 193,605 envelopes cost 20 ms against 6). */
+  appendAll(heights: readonly number[]): void {
+    if (heights.length <= BULK_MIN || heights.length * 2 < this.values.length) { for (const height of heights) this.append(height); return; }
+    for (const height of heights) this.values.push(height);
+    const n = this.values.length;
+    // The array grows by push: setting its length far past its capacity turns it into a dictionary, and every later read and write
+    // of the tree is then a hash lookup (a frame at 193,605 envelopes cost 20 ms against 6 ms).
+    this.tree.length = 1;
+    for (let i = 1; i <= n; i++) this.tree.push(this.values[i - 1]);
+    for (let i = 1; i <= n; i++) {
+      const parent = i + (i & -i);
+      if (parent <= n) this.tree[parent] += this.tree[i];
+    }
   }
 
   set(index: number, height: number): void {
@@ -89,10 +117,7 @@ const OVERSCAN = 8;
 export class RowIndex {
   /** The drawn rows, in order. The same array for as long as the source is. */
   readonly rows: TranscriptRow[] = [];
-  /** seq of a drawn row to its key, for the scroll anchor's registerRow. */
-  readonly seqToKey = new Map<number, string>();
   private readonly heights = new HeightTree();
-  private readonly at = new Map<string, number | number[]>();
   private source: readonly TranscriptRow[] | null = null;
   private read = 0;
   /** `source` read so far by `takeFolded`. */
@@ -105,35 +130,35 @@ export class RowIndex {
    *  array than the last. */
   sync(source: readonly TranscriptRow[]): void {
     if (source !== this.source || source.length < this.read) this.reset(source);
+    if (this.read === source.length) return;
+    const heights: number[] = [];
+    // A height is measured for a row once it is drawn, so a pane that never drew a row has none to look up.
+    const looked = this.measured.size > 0;
     for (let i = this.read; i < source.length; i++) {
       const row = source[i];
       if (isToolResultRow(row)) continue;
-      const key = keyForRow(row);
-      const index = this.rows.length;
       this.rows.push(row);
-      this.seqToKey.set(row.seq, key);
-      this.heights.append(this.measured.get(key) ?? estimateHeight(row));
-      const held = this.at.get(key);
-      if (held === undefined) this.at.set(key, index);
-      else this.at.set(key, Array.isArray(held) ? [...held, index] : [held, index]);
+      heights.push((looked ? this.measured.get(keyForRow(row)) : undefined) ?? estimateHeight(row));
     }
+    this.heights.appendAll(heights);
     this.read = source.length;
   }
 
   private reset(source: readonly TranscriptRow[]): void {
     this.rows.length = 0;
-    this.seqToKey.clear();
-    this.at.clear();
     this.heights.reset();
     this.source = source;
     this.read = 0;
   }
 
-  /** A row's height was measured: `key`'s rows take it. A key with no row here changes nothing. */
-  noteHeight(key: string, height: number): void {
-    const held = this.at.get(key);
-    if (held === undefined) return;
-    for (const index of Array.isArray(held) ? held : [held]) this.heights.set(index, height);
+  /** A drawn row's height was measured: the row at `index` takes it. */
+  setHeight(index: number, height: number): void {
+    if (index >= 0 && index < this.rows.length) this.heights.set(index, height);
+  }
+
+  /** The height of every row together. */
+  totalHeight(): number {
+    return this.heights.prefix(this.rows.length);
   }
 
   /** The tool results of `source` not read before, in order (all of them when `source` is another array). The caller

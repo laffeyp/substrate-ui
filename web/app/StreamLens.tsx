@@ -7,17 +7,24 @@
 // the record from web/app/state/stream.ts, the view's state from web/app/state/meta.ts and find's
 // query from web/app/state/find.ts.
 //
+// Sprint 724: the lens draws only the rows in view. The rows and the lanes come from `StreamIndex` (derive/stream_index.ts),
+// which reads the envelopes a frame appended and no others, and every row has one height, so the first row at a scroll offset
+// is a division. A pane's record of 190,000 envelopes drew 190,000 rows, 3.4 s a frame (runs/packaged/sprint-724/before_*).
+// The selected row and its inspector are always drawn, wherever the view is scrolled (the editor's ACTIVITY jumps to them).
+//
 // F328: the inspector showed the payload with the producer's kind and instance merged in, which the
 // lanes read; it now shows the record's payload as it arrived, and the producer on its own line.
 
 import * as React from "react";
-import { useMemo, useSyncExternalStore } from "react";
-import { inspectorView, LANES, lensRows, streamRows, streamSpans, type LensRow, type StreamRow } from "./derive/stream";
-import { eventTimes, type EventTime } from "../reveal/timeline";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { inspectorView, LANES, type LensRow, type StreamRow } from "./derive/stream";
+import { streamIndexFor, type StreamIndex } from "./derive/stream_index";
+import { type EventTime } from "../reveal/timeline";
 import { find } from "./state/find";
 import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
 import { stopFollowingStream } from "../reveal/follow_bottom";
+import { STICK_PX } from "../reveal/scroll_stick";
 import { SeqSelectedHow } from "../vm/signals.gen";
 import { GraphDirection, RevealLevel } from "../vm/kinds";
 import "./hover.css";
@@ -26,6 +33,14 @@ const LANE_W = LANES.length * 12 - 4;
 const LEGEND_TITLE = "one lane per producer kind, derived from the record — spans run ToolCall→ToolResult; ⑂ child spans violet on the tool lane; sub-tracks appear only under real concurrency";
 const label: React.CSSProperties = { color: "#62676f", fontSize: 10, letterSpacing: ".1em", paddingTop: 2 };
 const value: React.CSSProperties = { color: "#9aa0a8" };
+
+/** A row's height before one is measured: 12 px at a line height of 2.05, and the row's 1 px above and below. Every row has one
+ *  height (its text does not wrap), so the lens measures one and divides. */
+const ROW_HEIGHT_ESTIMATE = 12 * 2.05 + 2;
+/** The inspector's height before it is drawn. */
+const INSPECTOR_ESTIMATE = 230;
+/** The rows drawn beyond the view on each side. */
+const OVERSCAN = 14;
 
 function Cells({ row, conn }: { row: LensRow; conn: boolean }): React.ReactElement {
   const c = conn ? row.conn : null;
@@ -40,10 +55,10 @@ function Cells({ row, conn }: { row: LensRow; conn: boolean }): React.ReactEleme
   );
 }
 
-function Inspector({ row, lens, down, times }: { row: StreamRow; lens: LensRow; down: boolean; times: ReadonlyMap<number, EventTime> }): React.ReactElement {
+function Inspector({ row, lens, down, times, measure }: { row: StreamRow; lens: LensRow; down: boolean; times: ReadonlyMap<number, EventTime>; measure: React.Ref<HTMLDivElement> }): React.ReactElement {
   const view = inspectorView(row, times);
   return (
-    <div style={{ display: "flex", gap: 10, padding: "2px 16px 8px", alignItems: "stretch" }}>
+    <div ref={measure} style={{ display: "flex", gap: 10, padding: "2px 16px 8px", alignItems: "stretch" }}>
       {down && <Cells row={lens} conn={false} />}
       <div data-stream-inspector={String(view.seq)} style={{ flex: 1, padding: "11px 14px", background: "#212327", borderLeft: `2px solid ${view.color}`, borderRadius: "0 6px 6px 0", lineHeight: 1.8, fontSize: 12 }}>
         <div style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
@@ -65,20 +80,147 @@ function Inspector({ row, lens, down, times }: { row: StreamRow; lens: LensRow; 
   );
 }
 
+/** The positions among the shown rows to draw: the view's rows with their overscan, and the selected row where it is. */
+interface RowWindow { ranges: [number, number][] }
+
+/** The row at `y` among `count` rows of height `h`, the selected row (position `selected`, or -1) followed by `extra` px of inspector. */
+function rowAt(y: number, count: number, height: number, selected: number, extra: number): number {
+  let at: number;
+  if (selected < 0 || y < (selected + 1) * height) at = Math.floor(y / height);
+  else if (y < (selected + 1) * height + extra) at = selected;
+  else at = Math.floor((y - extra) / height);
+  return Math.max(0, Math.min(count - 1, at));
+}
+
+/** The rows to draw for a view `viewHeight` tall at `scrollTop` (from the top of the rows): the view's rows, a pane at the bottom
+ *  drawing the last ones, and the selected row wherever it is. */
+function windowOf(count: number, height: number, selected: number, extra: number, scrollTop: number, viewHeight: number, atBottom: boolean): RowWindow {
+  if (count === 0) return { ranges: [] };
+  const total = count * height + (selected >= 0 ? extra : 0);
+  const top = atBottom ? Math.max(0, total - viewHeight) : Math.max(0, scrollTop);
+  const first = rowAt(top, count, height, selected, extra);
+  const last = rowAt(top + viewHeight, count, height, selected, extra);
+  const ranges: [number, number][] = [[Math.max(0, first - OVERSCAN), Math.min(count - 1, last + OVERSCAN)]];
+  if (selected >= 0 && (selected < ranges[0][0] || selected > ranges[0][1])) {
+    ranges.push([selected, selected]);
+    ranges.sort((a, b) => a[0] - b[0]);
+    if (ranges[0][1] + 1 >= ranges[1][0]) ranges.splice(0, 2, [ranges[0][0], Math.max(ranges[0][1], ranges[1][1])]);
+  }
+  return { ranges };
+}
+
+interface Layout { scrollTop: number; viewHeight: number; atBottom: boolean }
+
+/** Where the lens's rows are in its scroller, read from the scroller. Before the scroller is attached the lens is at the bottom of a
+ *  view as tall as the window, which is where a stream starts (followBottom). */
+function layoutOf(list: HTMLElement | null, scroller: HTMLElement | null): Layout {
+  if (!list || !scroller || scroller.clientHeight === 0) return { scrollTop: 0, viewHeight: typeof window === "undefined" ? 0 : window.innerHeight, atBottom: true };
+  const listTop = list.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  return {
+    scrollTop: scroller.scrollTop - listTop,
+    viewHeight: scroller.clientHeight,
+    atBottom: scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= STICK_PX,
+  };
+}
+
+function Row({ r, down, onPick }: { r: LensRow; down: boolean; onPick: (ev: React.MouseEvent<HTMLDivElement>) => void }): React.ReactElement {
+  return (
+    <div data-stream-row={String(r.seq)} className="hover-stream-row" onClick={onPick} title="click to inspect · click again to close"
+      style={{ padding: "1px 16px", display: "flex", gap: 10, alignItems: "stretch", cursor: "pointer", background: r.bg, opacity: r.opacity }}>
+      {down && <Cells row={r} conn={true} />}
+      <span style={{ color: "#4a4e55", width: 34, flex: "none", textAlign: "right" }}>{r.seq}</span>
+      <span style={{ color: "#4a4e55", width: 50, flex: "none", fontSize: 11 }}>{r.t}</span>
+      <span style={{ color: r.kindColor, width: 132, flex: "none" }}>{r.kind}</span>
+      <span style={{ color: "#62676f", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.line}</span>
+    </div>
+  );
+}
+
+interface Parts { index: StreamIndex; app: boolean; down: boolean; sel: number | null; query: string; paneId: number; rowHeight: number; measure: React.Ref<HTMLDivElement> }
+
+/** The drawn rows with a spacer for the rows between and after the ranges: one row's height each. */
+function drawnRows(parts: Parts, win: RowWindow): React.ReactNode[] {
+  const { index, app, down, sel, query, paneId, rowHeight, measure } = parts;
+  const out: React.ReactNode[] = [];
+  const count = index.shownCount(app);
+  let at = 0;
+  for (const [from, to] of win.ranges) {
+    if (from > at) out.push(<div key={"gap" + at} data-stream-spacer="1" style={{ height: (from - at) * rowHeight }} />);
+    for (let i = from; i <= to; i++) {
+      const row = index.shownRow(app, i);
+      const r = index.lensRow(row, { sel, app, query });
+      out.push(
+        <React.Fragment key={r.seq}>
+          <Row r={r} down={down} onPick={(ev) => { if (sel !== r.seq) stopFollowingStream(ev.currentTarget); pickSeq(r.seq, paneId, SeqSelectedHow.STREAM_ROW); }} />
+          {r.sel && <Inspector row={row} lens={r} down={down} times={index.times} measure={measure} />}
+        </React.Fragment>,
+      );
+    }
+    at = to + 1;
+  }
+  if (count > at) out.push(<div key={"gap" + at} data-stream-spacer="1" style={{ height: (count - at) * rowHeight }} />);
+  return out;
+}
+
 export function StreamLens({ paneId }: { paneId: number }): React.ReactElement {
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
   const fd = useSyncExternalStore(find.subscribe, find.getSnapshot);
   const mt = useSyncExternalStore(meta.subscribe, meta.getSnapshot);
   const down = mt.dir === GraphDirection.Down;
-  // The envelopes array grows in place (sprint 723): its version, not its reference, says it changed.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
-  const rows = useMemo(() => streamRows(st.envelopes), [st.envelopes, st.envelopesVersion]);
-  const spans = useMemo(() => streamSpans(rows), [rows]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- envelopesVersion names the in-place growth of the array the memo reads (sprint 723)
-  const times = useMemo(() => eventTimes(st.envelopes), [st.envelopes, st.envelopesVersion]);
+  const app = mt.level === RevealLevel.App;
+  // The envelopes array grows in place (sprint 723): the index reads what was appended since it last read.
+  const index = streamIndexFor(st.envelopes);
   const query = fd.open && fd.scope === "stream" ? fd.q.trim().toLowerCase() : "";
-  const shown = lensRows(rows, spans, times, { sel: mt.sel, app: mt.level === RevealLevel.App, query });
-  const bySeq = new Map(rows.map((r) => [r.seq, r]));
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const scrollerRef = useRef<HTMLElement | null>(null);
+  const insRef = useRef<HTMLDivElement | null>(null);
+  const [rowHeight, setRowHeight] = useState(ROW_HEIGHT_ESTIMATE);
+  const [inspectorHeight, setInspectorHeight] = useState(INSPECTOR_ESTIMATE);
+  const [, setTick] = useState(0);
+
+  // The view's scroll and size redraw the rows in view, once a frame.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const scroller = list?.closest<HTMLElement>("[data-stream-scroll]") ?? null;
+    scrollerRef.current = scroller;
+    if (!scroller) return;
+    let frame: number | null = null;
+    const invalidate = () => {
+      if (frame !== null) return;
+      frame = requestAnimationFrame(() => { frame = null; setTick((t) => t + 1); });
+    };
+    scroller.addEventListener("scroll", invalidate, { passive: true });
+    const observer = new ResizeObserver(invalidate);
+    observer.observe(scroller);
+    invalidate();
+    return () => {
+      scroller.removeEventListener("scroll", invalidate);
+      observer.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const count = index.shownCount(app);
+  const selected = mt.sel === null ? -1 : index.shownPosition(app, mt.sel);
+  const layout = layoutOf(listRef.current, scrollerRef.current);
+  const win = windowOf(count, rowHeight, selected, inspectorHeight, layout.scrollTop, layout.viewHeight, layout.atBottom);
+  const children = drawnRows({ index, app, down, sel: mt.sel, query, paneId, rowHeight, measure: insRef }, win);
+
+  // One row and the inspector are measured; a row's height is the same for every row, so one stands for all.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>("[data-stream-row]");
+    if (row) {
+      const measured = row.getBoundingClientRect().height;
+      if (measured > 0 && Math.abs(measured - rowHeight) > 0.01) setRowHeight(measured);
+    }
+    const ins = insRef.current;
+    if (ins) {
+      const measured = ins.getBoundingClientRect().height;
+      if (measured > 0 && Math.abs(measured - inspectorHeight) > 0.5) setInspectorHeight(measured);
+    }
+  }, [rowHeight, inspectorHeight, count, mt.sel, down]);
+
   return (
     <>
       {down && (
@@ -87,20 +229,8 @@ export function StreamLens({ paneId }: { paneId: number }): React.ReactElement {
           {LANES.map((ld) => <span key={ld.kind} style={{ color: "#82a5c8" }}>{ld.label}</span>)}
         </div>
       )}
-      <div style={{ fontSize: 12, lineHeight: 2.05, paddingBottom: 8 }}>
-        {shown.map((r) => (
-          <React.Fragment key={r.seq}>
-            <div data-stream-row={String(r.seq)} className="hover-stream-row" onClick={(ev) => { if (mt.sel !== r.seq) stopFollowingStream(ev.currentTarget); pickSeq(r.seq, paneId, SeqSelectedHow.STREAM_ROW); }} title="click to inspect · click again to close"
-              style={{ padding: "1px 16px", display: "flex", gap: 10, alignItems: "stretch", cursor: "pointer", background: r.bg, opacity: r.opacity }}>
-              {down && <Cells row={r} conn={true} />}
-              <span style={{ color: "#4a4e55", width: 34, flex: "none", textAlign: "right" }}>{r.seq}</span>
-              <span style={{ color: "#4a4e55", width: 50, flex: "none", fontSize: 11 }}>{r.t}</span>
-              <span style={{ color: r.kindColor, width: 132, flex: "none" }}>{r.kind}</span>
-              <span style={{ color: "#62676f", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.line}</span>
-            </div>
-            {r.sel && <Inspector row={bySeq.get(r.seq)!} lens={r} down={down} times={times} />}
-          </React.Fragment>
-        ))}
+      <div ref={listRef} style={{ fontSize: 12, lineHeight: 2.05, paddingBottom: 8 }}>
+        {children}
       </div>
     </>
   );

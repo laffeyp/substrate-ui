@@ -41,6 +41,12 @@
 // switch: no long task over LONG_TASK_BOUND (50 ms) from leaving the editor to the end of the settle, and the pane's last row drawn.
 // The view switch's frames and the open times are reported.
 //
+// Sprint 724 adds the views that read a pane's whole record (lib/long_pane_views.ts): after the view switch, with pane 2 focused and
+// its record folded, each view is opened in turn while synthetic frames of the shape a streaming session sends arrive in pane 2
+// (FRAME_CHUNKS envelopes every STREAM_MS), and a character is typed into the pane's input bar every KEY_MS. Keypress-to-draw (the
+// keydown's stamp to the macrotask after the frame that drew the character, on the `input` event) is judged per view against
+// VIEW_KEY_P99_BOUND, and the worst frame gap is reported. The view is closed before the next opens.
+//
 // A request held fails it too (sprint 707: no answer at the end, or ended by its deadline; the tracker of lib/window_load.ts,
 // and `LOAD_PLANT_HANG=1` holds one route).
 // Exit codes: 0 every bound holds; 1 a bound broke; 2 no verdict (the record was too small, the load could not be made,
@@ -56,6 +62,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { PaneDrawnConnection } from "../../web/vm/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
 import { buildToolScript, writeSessionFile } from "./lib/long_session";
+import { closeView, openView, VIEWS, type View } from "./lib/long_pane_views";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";
@@ -79,6 +86,13 @@ const LONG_TASK_BOUND = 50;
 const POOL_LIMIT = 6;
 const LAST_ROW_SLACK = 500;
 const SETTLE_MS = 1000;
+// Sprint 724: the views phase. 15 ms is the card's bound for keypress-to-draw with a view open on a long pane (a frame at 60 Hz is 16.7 ms).
+const VIEW_KEY_P99_BOUND = 15;
+const VIEW_TYPING_MS = 4000;
+const VIEW_SETTLE_MS = 1500;
+const VIEW_MIN_KEYS = 40;
+const STREAM_MS = 100;
+const FRAME_CHUNKS = 50;
 const CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 const run = promisify(execFile);
@@ -227,6 +241,99 @@ class Hands {
       await sleep(KEY_MS);
     }
   }
+}
+
+// ── the views that read a pane's whole record (sprint 724) ────────────────────────────────────────
+
+/** Installed once: a keydown's stamp, the `input` event that follows it, and the draw after the next frame; and a stream of frames into pane 2. */
+const VIEW_SAMPLER = `(function () {
+  var vf = window.__vf = { keys: [], waiting: [], on: false, timer: null, seq: 0, n: 0 };
+  document.addEventListener("keydown", function (ev) {
+    if (!vf.on) return;
+    var entry = { key: ev.key, stamp: ev.timeStamp, drawn: null };
+    vf.keys.push(entry);
+    vf.waiting.push(entry);
+  }, true);
+  document.addEventListener("input", function () {
+    var batch = vf.waiting;
+    if (!batch.length) return;
+    vf.waiting = [];
+    requestAnimationFrame(function () {
+      var ch = new MessageChannel();
+      ch.port1.onmessage = function () { var t = performance.now(); batch.forEach(function (e) { e.drawn = t; }); ch.port1.close(); };
+      ch.port2.postMessage(0);
+    });
+  }, true);
+  vf.start = function (chunks, every) {
+    var c = window.__vm.get(2);
+    var raw = c.snapshot().rawEnvelopes;
+    vf.seq = raw[raw.length - 1].seq + 1000000;
+    var sid = c.snapshot().sessionId;
+    function push(kind, payload) { c.handleEnvelope(sid, { seq: vf.seq++, kind: kind, payload: payload, t: 1 }); }
+    vf.timer = setInterval(function () {
+      var call = "vf" + (vf.n++);
+      push("ToolCall", { tool: "bash", call_id: call, args: ["echo"], step: 1 });
+      for (var i = 0; i < chunks; i++) push("ToolProgress", { call_id: call, chunk: "view line " + i + "\\n" });
+      push("ToolResult", { tool: "bash", call_id: call, ok: true, output: "done", step: 1 });
+      push("ModelReply", { text: "reply " + vf.n });
+    }, every);
+  };
+  vf.stop = function () { clearInterval(vf.timer); vf.timer = null; };
+  return null;
+})()`;
+
+interface ViewRun { view: View; drawnMs: number; keys: Dist; undrawn: number; worstFrame: number }
+
+/** The input bar a person types in with the view open: the pane's own in the meta view, the terminal's under the editor. */
+const INPUT_BAR = "textarea[data-input-bar]";
+
+async function typeInBar(win: Page, ms: number): Promise<void> {
+  const bar = win.locator(INPUT_BAR).filter({ visible: true }).last();
+  await bar.click();
+  const end = Date.now() + ms;
+  for (let step = 0; Date.now() < end; step++) {
+    await win.keyboard.press(CHARS[step % CHARS.length]);
+    await sleep(KEY_MS);
+  }
+  await win.keyboard.press("Meta+a");
+  await win.keyboard.press("Backspace");
+}
+
+/** Opens each view on pane 2 in turn and types into the input bar while frames arrive in pane 2. */
+async function viewsPhase(win: Page): Promise<ViewRun[]> {
+  await win.evaluate(VIEW_SAMPLER);
+  const out: ViewRun[] = [];
+  for (const view of VIEWS) {
+    const opened = Date.now();
+    await openView(win, view);
+    const drawnMs = Date.now() - opened;
+    await sleep(VIEW_SETTLE_MS);
+    await win.evaluate(`window.__vf.keys.length = 0; window.__vf.waiting = []; window.__vf.on = true; window.__vf.start(${FRAME_CHUNKS}, ${STREAM_MS}); null`);
+    const from = await pageNow(win);
+    await typeInBar(win, VIEW_TYPING_MS);
+    const to = await pageNow(win);
+    await win.evaluate("window.__vf.stop(); window.__vf.on = false; null");
+    await sleep(300);
+    const keys = await win.evaluate<{ stamp: number; drawn: number | null }[]>("window.__vf.keys.map(function (k) { return { stamp: k.stamp, drawn: k.drawn }; })");
+    const frames = (await readSampler(win)).frames;
+    const late = keys.filter((k) => k.drawn !== null).map((k) => (k.drawn as number) - k.stamp);
+    out.push({ view, drawnMs, keys: dist(late), undrawn: keys.filter((k) => k.drawn === null).length, worstFrame: slowest(between(frames, from, to)) });
+    await closeView(win, view);
+    await sleep(500);
+  }
+  return out;
+}
+
+function printViews(runs: ViewRun[], rec: Built): void {
+  console.log(`drawing_thread_free: the views that read the pane's record, each open on pane 2 (${rec.envelopes} envelopes) with a frame of ${FRAME_CHUNKS + 3} envelopes every ${STREAM_MS} ms and a key every ${KEY_MS} ms`);
+  for (const run of runs) console.log(`  ${run.view}: drawn ${fmt(run.drawnMs)} ms after it was asked for; keypress to draw ${show(run.keys)}; ${run.undrawn} undrawn; worst frame gap ${fmt(run.worstFrame)} ms`);
+}
+
+/** Each view's keypress-to-draw p99 against the bound, and enough keys to say. */
+function judgeViews(runs: ViewRun[]): { ok: boolean; said: string } {
+  const bad = runs.filter((run) => run.keys.n < VIEW_MIN_KEYS || run.keys.p99 > VIEW_KEY_P99_BOUND || run.undrawn > 0);
+  const said = runs.map((run) => `${run.view} p99 ${fmt(run.keys.p99)} ms`).join(", ");
+  return { ok: bad.length === 0, said: `views (bound ${VIEW_KEY_P99_BOUND}): ${said}${bad.length ? `; over: ${bad.map((run) => run.view).join(", ")}` : ""}` };
 }
 
 // ── the pool ──────────────────────────────────────────────────────────────────────────────────────
@@ -530,6 +637,7 @@ async function measure(rec: Built, shots: string): Promise<number> {
     const time = await drive(rig, hands, rec);
     const text = await checkText(app, rig, hands.typed);
     const sw = await viewSwitch(rig.win, rec, shots);
+    const views = await viewsPhase(rig.win);
     await pool.stop();
     time.demand = peakDemand(rig.net, time.wallFrom, Date.now()).peak;
     const open = peakDemand(rig.net, time.wallFrom, time.wallFolded);
@@ -537,7 +645,11 @@ async function measure(rec: Built, shots: string): Promise<number> {
     time.atPeak = open.at;
     const data = await readSampler(rig.win);
     printReport(rec, data, time, sw, text, hands.typed.length, pool, rig, shots);
+    printViews(views, rec);
     code = judge(data, time, text, sw);
+    const viewed = judgeViews(views);
+    console.log(`drawing_thread_free: ${viewed.ok ? "PASS" : "FAIL"} — ${viewed.said}`);
+    if (!viewed.ok && code === 0) code = 1;
     // The view switch is the run's last step; the quit follows in `finally`, so this is the last moment a request can still answer (sprint 707).
     // Pane 2 opens a 37,606-envelope record, and each time its envelopes change the view asks the daemon for `/language`, which re-profiles the
     // record and has no deadline by design (web/vm/route_family.ts: 128.5 s on a 370 MB record). Those requests are still computing when the

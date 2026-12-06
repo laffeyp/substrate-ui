@@ -2676,7 +2676,7 @@
       "count": 2
     },
     "react-hooks/exhaustive-deps": {
-      "count": 5
+      "count": 3
     }
   },
   "web/app/editor/LeftTabs.tsx": {

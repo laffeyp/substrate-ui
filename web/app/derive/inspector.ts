@@ -40,7 +40,7 @@ export const SEND_VIEW = "send";
 export interface Authors { lines: (number | null)[]; gaps: (number | null)[] }
 export interface Hunk { old_start: number; old_count: number; new_start: number; new_count: number; lines: string[] }
 
-const FILE_TOOLS = new Set(["read_file", "edit_file", "write_file"]);
+export const FILE_TOOLS = new Set(["read_file", "edit_file", "write_file"]);
 const lines = (s: string) => (s === "" ? 0 : s.replace(/\n$/, "").split("\n").length);
 /** Sprint 462: a count of lines in words, "1 line" or "N lines". */
 export const linesText = (n: number): string => `${n} line${n === 1 ? "" : "s"}`;
@@ -82,37 +82,42 @@ export function resultOf(envs: readonly RecordEnvelope[], call: RecordEnvelope):
   return envs.find((e) => e.kind === EnvelopeKind.ToolResult && e.seq > call.seq && e.payload.call_id === call.payload.call_id);
 }
 
+/** One call's row in a file's ACTIVITY, or null when the call does not touch the file. `res` is the call's result, when it has come. */
+export function activityRow(e: RecordEnvelope, path: string, workspace: string | null, res: RecordEnvelope | undefined, turn: number | null): ActivityRow | null {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const tool = String(e.payload.tool);
+  const args = (e.payload.args as unknown[]) ?? [];
+  let gist: string | null = null;
+  if (FILE_TOOLS.has(tool)) {
+    if (relPath(args[0], workspace) !== path) return null;
+    if (res && res.payload.ok === false) gist = `${tool} · failed`;
+    else if (tool === "read_file") {
+      const r = readResult(String(res?.payload.output ?? ""));
+      gist = r.first > 1 ? `${tool} · lines ${r.first}–${r.first + r.count - 1}` : `${tool} · ${linesText(r.count)}`;
+    }
+    else if (tool === "edit_file") gist = `${tool} · +${lines(String(args[2] ?? ""))} −${lines(String(args[1] ?? ""))}`;
+    else gist = `${tool} · ${linesText(lines(String(args[1] ?? "")))}`;
+  } else if (tool === "grep") {
+    // grep's result lists its matches by file (`path:line:text`): the matches in this file (24a: `grep "price" · 6 matches`).
+    const hits = String(res?.payload.output ?? "").split("\n").filter((l) => relPath(l.split(":")[0], workspace) === path).length;
+    if (!hits) return null;
+    gist = `grep "${String(args[0] ?? "")}" · ${hits} match${hits === 1 ? "" : "es"}`;
+  } else if (tool === "bash") {
+    // A text match, labelled as one: the command names the file (roadmap r4: ACTIVITY lists bash by text match).
+    const text = args.map(String).join(" ");
+    if (!text.includes(path) && !text.includes(name)) return null;
+    gist = `bash ${String(args[0] ?? "").slice(0, 40)} · text match`;
+  } else return null;
+  return { seq: e.seq, turn, tool, gist };
+}
+
 export function fileActivity(envs: readonly RecordEnvelope[], path: string, workspace: string | null): ActivityRow[] {
   const turn = turnOf(envs);
-  const name = path.slice(path.lastIndexOf("/") + 1);
   const rows: ActivityRow[] = [];
   for (const e of envs) {
     if (e.kind !== EnvelopeKind.ToolCall) continue;
-    const tool = String(e.payload.tool);
-    const args = (e.payload.args as unknown[]) ?? [];
-    const res = resultOf(envs, e);
-    let gist: string | null = null;
-    if (FILE_TOOLS.has(tool)) {
-      if (relPath(args[0], workspace) !== path) continue;
-      if (res && res.payload.ok === false) gist = `${tool} · failed`;
-      else if (tool === "read_file") {
-        const r = readResult(String(res?.payload.output ?? ""));
-        gist = r.first > 1 ? `${tool} · lines ${r.first}–${r.first + r.count - 1}` : `${tool} · ${linesText(r.count)}`;
-      }
-      else if (tool === "edit_file") gist = `${tool} · +${lines(String(args[2] ?? ""))} −${lines(String(args[1] ?? ""))}`;
-      else gist = `${tool} · ${linesText(lines(String(args[1] ?? "")))}`;
-    } else if (tool === "grep") {
-      // grep's result lists its matches by file (`path:line:text`): the matches in this file (24a: `grep "price" · 6 matches`).
-      const hits = String(res?.payload.output ?? "").split("\n").filter((l) => relPath(l.split(":")[0], workspace) === path).length;
-      if (!hits) continue;
-      gist = `grep "${String(args[0] ?? "")}" · ${hits} match${hits === 1 ? "" : "es"}`;
-    } else if (tool === "bash") {
-      // A text match, labelled as one: the command names the file (roadmap r4: ACTIVITY lists bash by text match).
-      const text = args.map(String).join(" ");
-      if (!text.includes(path) && !text.includes(name)) continue;
-      gist = `bash ${String(args[0] ?? "").slice(0, 40)} · text match`;
-    } else continue;
-    rows.push({ seq: e.seq, turn: turn(e.seq), tool, gist });
+    const row = activityRow(e, path, workspace, resultOf(envs, e), turn(e.seq));
+    if (row) rows.push(row);
   }
   return rows.reverse();
 }
@@ -219,7 +224,16 @@ export function stepText(rows: readonly HistoryRow[], opened: string | null, lit
 }
 
 function walk(envs: readonly RecordEnvelope[], path: string, workspace: string | null, current: string | null): { rows: HistoryRow[]; authors: Authors; opened: string | null } {
-  const turn = turnOf(envs);
+  return walkEvents(envs, path, workspace, current, turnOf(envs), (call) => resultOf(envs, call));
+}
+
+/** The walk over `events`, which are the record's envelopes or only those that name the file (a FileWritten of it, a call to
+ *  read, edit or write it): every other envelope is passed over, so the two give the same answer. `turn` and `resultOf` answer
+ *  for the whole record (sprint 724: the inspector keeps the events of its file and asks the record's index). */
+export function walkEvents(
+  events: readonly RecordEnvelope[], path: string, workspace: string | null, current: string | null,
+  turn: (seq: number) => number | null, resultOf: (call: RecordEnvelope) => RecordEnvelope | undefined,
+): { rows: HistoryRow[]; authors: Authors; opened: string | null } {
   const rows: HistoryRow[] = [];
   // The file's whole text as the walk goes forward, from a whole read, a write or a save; its authors
   // beside it. A change the record does not hold (the text differs from what the walk expects) is
@@ -232,7 +246,7 @@ function walk(envs: readonly RecordEnvelope[], path: string, workspace: string |
     if (known === null || at === null) { known = text; at = fresh(text, null); opened ??= text; seen.set(text, at); return; }
     if (known !== text) { at = carry(known, text, at, seq); outside.add(seq); known = text; seen.set(text, at); }
   };
-  for (const e of envs) {
+  for (const e of events) {
     if (e.kind === EnvelopeKind.FileWritten) {
       if (relPath(e.payload.path, workspace) !== path) continue;
       const before = e.payload.old_text == null ? "" : String(e.payload.old_text);
@@ -253,7 +267,7 @@ function walk(envs: readonly RecordEnvelope[], path: string, workspace: string |
     const tool = String(e.payload.tool);
     const args = (e.payload.args as unknown[]) ?? [];
     if (!FILE_TOOLS.has(tool) || relPath(args[0], workspace) !== path) continue;
-    const res = resultOf(envs, e);
+    const res = resultOf(e);
     if (!res || res.payload.ok === false) continue;
     if (tool === "read_file") { const r = readResult(String(res.payload.output ?? "")); if (r.text !== null) meet(r.text, e.seq); continue; }
     let after: string | null;

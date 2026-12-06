@@ -9,6 +9,13 @@
 // waits for (an animation frame, then a macrotask). It prints each frame's time from the first envelope's arrival to that
 // draw, and the profile's functions by self time and by time on the stack.
 //
+// Sprint 724: PROFILE_VIEW=<view> opens one of the views that read the focused pane's whole record before the frames run, so a
+// frame includes that view's listeners and render (the views are named in lib/long_pane_views.ts). No PROFILE_VIEW is card 723's
+// profile, the transcript alone.
+//
+// PROFILE_COLLECT=1 collects garbage before the frames and prints the heap before and after. After the frames the tool prints the
+// browser's own account of them (layouts, style recalculations, script and task time, heap).
+//
 // The profile names functions only in an unminified bundle: `npx vite build --minify false` first. Exit 0 prints the report;
 // 2 means it could not run. SHAKEOUT_APP=<Substrate.app> is not used; the app runs from source. It reads no setting from the
 // user's folders: the launch's state is a scratch folder holding a copy of the record's `sessions/`.
@@ -17,11 +24,13 @@ import { cpSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { openView, VIEWS, type View } from "./lib/long_pane_views";
 
 const FRAMES = Number(process.env.PROFILE_FRAMES ?? 40);
 const CHUNKS = Number(process.env.FRAME_CHUNKS ?? 50);
 const TOP = Number(process.env.PROFILE_TOP ?? 28);
 const FOLD_BUDGET_MS = 300_000;
+const VIEW = process.env.PROFILE_VIEW ?? "none";
 
 interface Node { id: number; callFrame: { functionName: string; url: string; lineNumber: number }; children?: number[] }
 interface CpuProfile { nodes: Node[]; startTime: number; endTime: number; samples: number[]; timeDeltas: number[] }
@@ -110,6 +119,25 @@ function table(title: string, map: Map<string, number>, frames: number): void {
   for (const [key, us] of rows) console.log(`  ${fmt(us / 1000 / frames).padStart(8)} ms/frame  ${key}`);
 }
 
+/** Opens the view the run profiles (none: the transcript alone), and with PROFILE_COLLECT collects garbage and prints the heap the page keeps. */
+async function prepare(win: Page): Promise<void> {
+  if (VIEW !== "none" && !VIEWS.includes(VIEW as View)) throw new Error(`PROFILE_VIEW ${VIEW} is none or one of ${VIEWS.join(", ")}`);
+  if (VIEW !== "none") {
+    const shownAt = Date.now();
+    await openView(win, VIEW as View);
+    console.log(`fold_frame_profile: view ${VIEW} drawn ${fmt((Date.now() - shownAt) / 1000)} s after it was asked for`);
+    await sleep(3000);
+  }
+  console.log(`fold_frame_profile: the page holds ${await win.evaluate<number>("document.getElementsByTagName('*').length")} elements`);
+  if (!process.env.PROFILE_COLLECT) return;
+  // The heap the page keeps once garbage is collected: a page that keeps what it should not (sprint 724: detached rows) shows here.
+  const session = await win.context().newCDPSession(win);
+  const heap = async (): Promise<number> => (await session.send("Runtime.getHeapUsage")).usedSize / 1048576;
+  const before = await heap();
+  await session.send("HeapProfiler.collectGarbage");
+  console.log(`fold_frame_profile: heap ${fmt(before)} MB before a collection, ${fmt(await heap())} MB after`);
+}
+
 async function main(): Promise<void> {
   const reuse = process.env.DRAWFREE_RECORD;
   if (!reuse) { console.error("fold_frame_profile: DRAWFREE_RECORD=<a record folder drawing_thread_free kept> is required"); process.exit(2); }
@@ -128,17 +156,24 @@ async function main(): Promise<void> {
     await waitForExpression(win, `window.__vm.get(1).snapshot().rawEnvelopes.length >= ${rec.envelopes}`, { timeout: FOLD_BUDGET_MS, polling: 100 });
     console.log(`fold_frame_profile: the record folded in ${fmt((Date.now() - t0) / 1000)} s`);
     await sleep(3000);
+    await prepare(win);
     const size = (await win.evaluate<number>(FRAME_DRIVER));
     // Warm the frame path (the first frames compile code), then profile.
     for (let i = 0; i < 5; i++) await win.evaluate(`window.__oneFrame(${CHUNKS})`);
     await win.evaluate("window.__prof.ms.length = 0; null");
     const cdp = await win.context().newCDPSession(win);
+    await cdp.send("Performance.enable");
+    const metricsOf = async (): Promise<Record<string, number>> => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
+    const m0 = await metricsOf();
     await cdp.send("Profiler.enable");
     await cdp.send("Profiler.setSamplingInterval", { interval: 100 });
     await cdp.send("Profiler.start");
     for (let i = 0; i < FRAMES; i++) { await win.evaluate(`window.__oneFrame(${CHUNKS})`); await sleep(40); }
     const { profile } = (await cdp.send("Profiler.stop")) as { profile: CpuProfile };
     await cdp.send("Profiler.disable");
+    const m1 = await metricsOf();
+    const d = (name: string): string => fmt(((m1[name] ?? 0) - (m0[name] ?? 0)) * (name.endsWith("Duration") ? 1000 : 1));
+    console.log(`fold_frame_profile: browser work over the frames: layouts ${d("LayoutCount")} (${d("LayoutDuration")} ms), style recalcs ${d("RecalcStyleCount")} (${d("RecalcStyleDuration")} ms), script ${d("ScriptDuration")} ms, tasks ${d("TaskDuration")} ms, heap ${fmt((m1.JSHeapUsedSize ?? 0) / 1048576)} MB`);
     const ms = await win.evaluate<number[]>("window.__prof.ms");
     const sorted = [...ms].sort((a, b) => a - b);
     console.log(`fold_frame_profile: frame at ${size} envelopes folded: n=${ms.length} p50 ${fmt(nearest(sorted, 0.5))} p90 ${fmt(nearest(sorted, 0.9))} max ${fmt(sorted[sorted.length - 1])} ms (first envelope queued to the draw after the animation frame)`);
@@ -146,7 +181,7 @@ async function main(): Promise<void> {
     console.log(`fold_frame_profile: profile ${fmt(total / 1000)} ms of samples over ${ms.length} frames (${fmt(total / 1000 / ms.length)} ms/frame, idle excluded)`);
     table("fold_frame_profile: by self time", self, ms.length);
     table("fold_frame_profile: by time on the stack", stack, ms.length);
-    const saved = join(__dirname, "..", "..", "runs", "packaged", "stage-7-fold-cost", `frame-${size}-${new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "")}.cpuprofile`);
+    const saved = join(__dirname, "..", "..", "runs", "packaged", "sprint-724", `frame-${size}${VIEW === "none" ? "" : `-${VIEW}`}-${new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "")}.cpuprofile`);
     writeFileSync(saved, JSON.stringify(profile));
     console.log(`fold_frame_profile: profile saved at ${saved}`);
     code = 0;

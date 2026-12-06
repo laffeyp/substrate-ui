@@ -29,27 +29,42 @@ export interface EventTime {
   turn: number | null;
 }
 
-/** Each event's time, by seq. Events with no `t` are left out. */
-export function eventTimes(events: readonly TimedEvent[]): Map<number, EventTime> {
-  const out = new Map<number, EventTime>();
-  let start: number | null = null;
-  let turnStart: number | null = null;
-  let turn: number | null = null;
-  for (const e of events) {
-    if (typeof e.t !== "number") continue;
-    if (start === null) start = e.t;
+/** Each event's time, by seq, as events are added in order (sprint 724: the stream lens keeps one of these and adds the
+ *  events a frame appended, where `eventTimes` walked the whole record). Events with no `t` are left out. */
+export class TimeFold {
+  readonly times = new Map<number, EventTime>();
+  private start: number | null = null;
+  private turnStart: number | null = null;
+  private turn: number | null = null;
+
+  add(e: TimedEvent): void {
+    if (typeof e.t !== "number") return;
+    if (this.start === null) this.start = e.t;
     if (e.kind === EnvelopeKind.UserMessage) {
-      turnStart = e.t;
+      this.turnStart = e.t;
       const idx = e.payload?.turn_index;
-      turn = typeof idx === "number" ? idx : turn === null ? 0 : turn + 1;
+      this.turn = typeof idx === "number" ? idx : this.turn === null ? 0 : this.turn + 1;
     }
-    out.set(e.seq, {
-      sinceStart: Math.max(0, e.t - start),
-      intoTurn: turnStart === null ? null : Math.max(0, e.t - turnStart),
-      turn,
+    this.times.set(e.seq, {
+      sinceStart: Math.max(0, e.t - this.start),
+      intoTurn: this.turnStart === null ? null : Math.max(0, e.t - this.turnStart),
+      turn: this.turn,
     });
   }
-  return out;
+
+  reset(): void {
+    this.times.clear();
+    this.start = null;
+    this.turnStart = null;
+    this.turn = null;
+  }
+}
+
+/** Each event's time, by seq. Events with no `t` are left out. */
+export function eventTimes(events: readonly TimedEvent[]): Map<number, EventTime> {
+  const fold = new TimeFold();
+  for (const e of events) fold.add(e);
+  return fold.times;
 }
 
 const MINUTE = 60;

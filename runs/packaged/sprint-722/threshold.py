@@ -1,4 +1,4 @@
-# ruff: noqa: E401,S310,S311 — a measurement driver for sprint 722: it opens only http://127.0.0.1 URLs of a daemon it started, draws test data (not secrets) at random, and asserts its own preconditions.
+# ruff: noqa: S310,S311 — a measurement driver for sprint 722: it opens only http://127.0.0.1 URLs of a daemon it started, draws test data (not secrets) at random, and asserts its own preconditions.
 """Sprint 722 follow-up: the record size at which the in-process language_view holds the interpreter for 20 ms.
 
 Run from substrate-ui/:  uv run --project ../substrate python runs/packaged/sprint-722/threshold.py <out dir>
@@ -8,7 +8,15 @@ time; the longest overshoot of a sleep is the longest the computation kept the i
 """
 
 from __future__ import annotations
-import json, os, signal, statistics, subprocess, sys, threading, time, urllib.request
+import json
+import os
+import signal
+import statistics
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
