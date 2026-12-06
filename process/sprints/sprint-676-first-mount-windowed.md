@@ -20,6 +20,8 @@ The behaviour bar holds: the rows a person sees on first show, the scroll positi
 
 Verifiable property: card 667's gate, with its view-switch block judged, shows no long task over 50 ms when the 37,606-envelope pane is first shown. Card 656's window trace is unchanged. The long-session gate (`long_session_open`) still draws the last row.
 
+Measured since (2026-12-06, `runs/packaged/stage-7-measure/`): the view switch's longest task is 462 ms, 2.7 s and 6.6 s at 37,606, 100,106 and 193,605 envelopes; the card holds at all three sizes.
+
 ## prerequisites
 
 - 667 (built), 656 (built).
