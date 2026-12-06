@@ -8,7 +8,6 @@ enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 
 from typing import Final
 
-from substrate import api
 from substrate.models import (
     CliResponder,
     DeterministicResponder,
@@ -19,17 +18,12 @@ from substrate.models import (
 )
 from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.models.models import OllamaResponder, ollama_base_url
-from substrate.api import (
-    PerEvent,
-    Runtime,
-    Subscription,
-    any_of,
-    pause_await_input,
-    quiescence,
-    read_record,
-    threshold_count,
-)
-from substrate.app import (
+from substrate.kernel.event import Subscription
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, pause_await_input, quiescence, threshold_count
+from substrate.session.registry import (
     FreshSessionRequiresUserMessage,
     NameCollision,
     SessionEndedMidTurn,
@@ -37,25 +31,25 @@ from substrate.app import (
     SessionRegistry,
     SessionStatus,
     TornRecordOnResume,
-    build,
-    daemon_client,
-    language_catalog,
-    language_drift,
-    language_view,
-    release_python_home,
-    review,
-    run_hold,
-    workspace,
 )
-from substrate.cli.interpreter import own_interpreter_env
+from substrate.session.runs import build, hold as run_hold, review
+from substrate.cli import _daemon as daemon_client
+from substrate.language import catalog as language_catalog, drift as language_drift
+from substrate.session import language_view, workspace
+from substrate.cli.interpreter import own_interpreter_env, release_python_home
 from substrate.assay.cells import read_meta, read_rows, report_from_cells
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED
-from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
+from substrate.kernel.constants import ViewName
+from substrate.kernel.producer import Producer
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.trigger import Ctx, Trigger
+from substrate.kernel.view import View
 from substrate.kernel.errors import RecordGapError
-from substrate.lifecycle import ProducerCancelled
+from substrate.kernel.event import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 from substrate import session as session_pkg
+
 from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
 from substrate.topologies.applications.fanout_review import fanout_review_topology
 from substrate.session.pair_coding_composite import pair_coding_application
@@ -141,6 +135,80 @@ def session_topology(**settings):
     """
     return _session_topology(config=SessionConfig(**settings))
 
+
+# `api` — a namespace that stands in for the retired `substrate.api` facade. Substrate's
+# public types now live in their owning modules (kernel/, record, replay, termination,
+# etc.); substrate-ui's server.py reads them through this one handle so the rename stays
+# local to this file.
+import types as _types  # noqa: E402
+
+from substrate.kernel.constants import (  # noqa: E402
+    LIFECYCLE_KINDS as _LIFECYCLE_KINDS,
+    PRODUCER_CANCELLED as _PRODUCER_CANCELLED,
+    RUN_FINALISED as _RUN_FINALISED,
+    RUN_STARTED as _RUN_STARTED,
+    TRIGGER_FIRED as _TRIGGER_FIRED,
+    RunStatus as _RunStatus,
+    substrate_home as _substrate_home,
+)
+from substrate.kernel.errors import (  # noqa: E402
+    FsyncError as _FsyncError,
+    ProducerNotFound as _ProducerNotFound,
+    RecordGapError as _RecordGapError,
+    SequenceOutOfRange as _SequenceOutOfRange,
+    describe_error as _describe_error,
+)
+from substrate.kernel.log.live import attach as _attach  # noqa: E402
+from substrate.kernel.log.record import (  # noqa: E402
+    read_last_envelope as _read_last_envelope,
+    read_record as _read_record,
+)
+from substrate.kernel.runtime import (  # noqa: E402
+    RecordNotAtRestError as _RecordNotAtRestError,
+    Runtime as _Runtime,
+)
+from substrate.record import (  # noqa: E402
+    explain_producer as _explain_producer,
+    first_divergence as _first_divergence,
+    narrate as _narrate,
+    narration_summary as _narration_summary,
+    run_graph as _run_graph,
+    topology_graph as _topology_graph,
+    trace_ancestry as _trace_ancestry,
+)
+from substrate.session.bundles import (  # noqa: E402
+    BundleNotFoundError as _BundleNotFoundError,
+    list_bundles as _list_bundles,
+)
+
+api = _types.SimpleNamespace(
+    LIFECYCLE_KINDS=_LIFECYCLE_KINDS,
+    PRODUCER_CANCELLED=_PRODUCER_CANCELLED,
+    RUN_FINALISED=_RUN_FINALISED,
+    RUN_STARTED=_RUN_STARTED,
+    TRIGGER_FIRED=_TRIGGER_FIRED,
+    RunStatus=_RunStatus,
+    substrate_home=_substrate_home,
+    FsyncError=_FsyncError,
+    ProducerNotFound=_ProducerNotFound,
+    RecordGapError=_RecordGapError,
+    SequenceOutOfRange=_SequenceOutOfRange,
+    describe_error=_describe_error,
+    attach=_attach,
+    read_last_envelope=_read_last_envelope,
+    read_record=_read_record,
+    RecordNotAtRestError=_RecordNotAtRestError,
+    Runtime=_Runtime,
+    explain_producer=_explain_producer,
+    first_divergence=_first_divergence,
+    narrate=_narrate,
+    narration_summary=_narration_summary,
+    run_graph=_run_graph,
+    topology_graph=_topology_graph,
+    trace_ancestry=_trace_ancestry,
+    BundleNotFoundError=_BundleNotFoundError,
+    list_bundles=_list_bundles,
+)
 
 __all__ = [
     "Ctx",

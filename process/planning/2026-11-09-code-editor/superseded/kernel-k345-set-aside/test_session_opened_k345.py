@@ -13,7 +13,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.constants import RUN_FINALISED, TERMINATION_MATCHED
+from substrate.kernel.log.record import read_record
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import SessionEndRequested
 from substrate.topologies.session_registry import (
@@ -32,25 +33,25 @@ def _ended(tmp_path: Path) -> tuple[SessionRegistry, str, Path]:
         sid, resume_event=SessionEndRequested(session_id=sid, source="daemon_shutdown")
     )
     assert m.status == SessionStatus.ENDED
-    assert list(api.read_record(root))[-1]["kind"] == api.RUN_FINALISED
+    assert list(read_record(root))[-1]["kind"] == RUN_FINALISED
     return reg, sid, root
 
 
 def test_an_ended_session_opens_again_and_pauses(tmp_path: Path) -> None:
     reg, sid, root = _ended(tmp_path)
-    before = list(api.read_record(root))
+    before = list(read_record(root))
     turn_before = reg.next_turn_index(sid)
 
     m = reg.open_session(sid, "reattach")
 
     assert m.status == SessionStatus.PARKED
-    after = list(api.read_record(root))
+    after = list(read_record(root))
     assert after[: len(before)] == before, "nothing already on the record moves"
     assert [e["seq"] for e in after] == list(range(len(after))), "one dense sequence"
     opened = [e for e in after[len(before) :] if e["kind"] == "SessionOpened"]
     assert len(opened) == 1 and opened[0]["payload"] == {"session_id": sid, "source": "reattach"}
     tail = after[-1]
-    assert tail["kind"] == api.TERMINATION_MATCHED
+    assert tail["kind"] == TERMINATION_MATCHED
     assert tail["payload"]["decision"] == "pause-await-input"
     assert tail["seq"] > opened[0]["seq"]
     assert not any(e["kind"] in ("UserMessage", "ModelReply") for e in after[len(before) :]), (
@@ -65,7 +66,7 @@ def test_after_the_open_an_edit_appends_at_rest(tmp_path: Path) -> None:
     reg.open_session(sid, "edit")
     out = reg.append_event(sid, _EDIT)
     assert out["written"] == "at_rest"
-    assert list(api.read_record(root))[out["seq"]]["kind"] == "FileWritten"
+    assert list(read_record(root))[out["seq"]]["kind"] == "FileWritten"
     assert _scan_record_status(root) == SessionStatus.PARKED
 
 
@@ -78,7 +79,7 @@ def test_after_the_open_a_turn_runs_with_the_next_index_and_the_earlier_turn(
     reg.open_session(sid, "reattach")
     m, _ = _turn(reg, sid, "the second message")
     assert m.status == SessionStatus.PARKED
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     indexes = [e["payload"]["turn_index"] for e in envs if e["kind"] == "UserMessage"]
     assert indexes == [0, expected]
     second = max(i for i, e in enumerate(envs) if e["kind"] == "UserMessage")
@@ -92,7 +93,7 @@ def test_a_session_that_is_not_ended_is_returned_unchanged(tmp_path: Path) -> No
     fresh = reg.open_session(sid, "edit")
     assert fresh.status != SessionStatus.ENDED
     _, root = _turn(reg, sid, "the first message")
-    before = list(api.read_record(root))
+    before = list(read_record(root))
     m = reg.open_session(sid, "reattach")
     assert m.status == SessionStatus.PARKED
-    assert list(api.read_record(root)) == before, "a parked session's record is not written"
+    assert list(read_record(root)) == before, "a parked session's record is not written"

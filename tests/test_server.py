@@ -340,7 +340,7 @@ def test_models_endpoint_lists_drivers_with_a_default(
 def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
     # review #43: protect the UI->substrate boundary MECHANICALLY. substrate enforces its own kernel/app
     # boundary with a CI gate (import-linter + an AST test); the UI's was convention + a grep. The UI may
-    # import ONLY substrate's PUBLIC surfaces — substrate.api, substrate.app, the Responders in
+    # import ONLY substrate's PUBLIC surfaces — the kernel surfaces, the Responders in
     # substrate.models, the bundled topologies, and the assay PROJECTION readers — never a kernel
     # internal (runtime/sequencer/record/encoding/attach/...).
     #
@@ -354,8 +354,6 @@ def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
     import ast
 
     sanctioned = {
-        "substrate.api",
-        "substrate.app",
         "substrate.models",
         "substrate.topologies",
         "substrate.assay",
