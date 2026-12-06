@@ -17,6 +17,15 @@ export function stopFollowing(scroller: HTMLElement): void {
   stops.get(scroller)?.();
 }
 
+/** Sprint 710: stop following before a seq is selected inside the meta view `from` sits in (a stream row, a
+ *  side-graph segment). The inspector opens under the row; a scroller still following would carry the view to the
+ *  bottom as it grew, 298 px in the gate's run, and the row selected would move up the view or out of it. A click is
+ *  not a scroll, so no scroll event says the follow ended; the follow resumes when the view is scrolled to the bottom. */
+export function stopFollowingStream(from: Element): void {
+  const scroller = from.closest("[data-meta-view]")?.querySelector<HTMLElement>("[data-stream-scroll]");
+  if (scroller) stopFollowing(scroller);
+}
+
 export function followBottom(scroller: HTMLElement): void {
   if (attached.has(scroller)) return;
   attached.add(scroller);

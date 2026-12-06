@@ -26,6 +26,7 @@ import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
 import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
+import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");
 const KEYWORD = "#7da3ca";
@@ -34,7 +35,7 @@ const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => pars
 
 /** The ink of a token: of its pixels, the ones far from the block's ground, their median colour. */
 async function ink(win: Page, el: Locator, cut = 25): Promise<{ rgb: [number, number, number]; n: number }> {
-  await el.scrollIntoViewIfNeeded();
+  await revealByWheel(win, el);
   const img = decodePng(await el.screenshot());
   const px: [number, number, number][] = [];
   for (let i = 0; i < img.data.length; i += 4) {

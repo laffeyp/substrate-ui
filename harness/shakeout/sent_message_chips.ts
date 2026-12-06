@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -68,7 +69,7 @@ async function main(): Promise<void> {
     const cart = chips.find((c) => c.ref === "src/cart.ts"), gone = chips.find((c) => c.ref === "gone.ts");
     if (!cart || cart.label !== "cart.ts" || cart.dashed || cart.title !== "src/cart.ts") throw new Error(`cart.ts's sent chip: ${JSON.stringify(cart)}`);
     if (!gone || gone.label !== "gone.ts" || !gone.dashed || gone.title !== "gone.ts\n(not found when the message was sent: gone.ts)") throw new Error(`gone.ts's sent chip: ${JSON.stringify(gone)}`);
-    await win.locator("[data-sent-chips]").first().scrollIntoViewIfNeeded();
+    await revealByWheel(win, win.locator("[data-sent-chips]").first());
     const shot = join(shots, "sent-chips.png");
     await win.screenshot({ path: shot });
     const userSeq = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string; seq: number; payload: { text?: string } }[] } } } }).__vm.get(1).snapshot().rawEnvelopes.filter((e) => e.kind === "UserMessage" && e.payload.text === "look").map((e) => e.seq)[0]);

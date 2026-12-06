@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
+import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -101,7 +102,7 @@ async function main(): Promise<void> {
     await box.fill("look");
     await win.keyboard.press("Enter");
     await until(win, "look's Returned", () => returned(win), (n) => n >= 2, 30_000);
-    await win.locator("[data-sent-chips]").first().scrollIntoViewIfNeeded();
+    await revealByWheel(win, win.locator("[data-sent-chips]").first());
     const shot = join(shots, "sent.png");
     await win.screenshot({ path: shot });
     const disk = readFileSync(join(ws, "src/cart.ts"), "utf8");

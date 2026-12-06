@@ -8,7 +8,7 @@
 //   DOM    — ⌘M opens the meta pane in the editor's right column in place of the inspector (≈300 px →
 //            ≈400 px, `META <name> · N events`, the five lens chips, no swap chip) and closes it; ◂ opens it on
 //            the stream lens with that seq's row lit, inspected inline and scrolled into view; the footer adds `seq N selected`
-//            and the hint `⌘M meta`; folded, the rail reads META and ⌘M unfolds it;
+//            and the hint `⌘M meta`; two frames on the seq is still in view and the stream, which followed the bottom, is not at it (sprint 710); folded, the rail reads META and ⌘M unfolds it;
 //   pixels — the anchor's third row, from a screenshot with the meta pane open, reads meta open, and names the
 //            EDITOR_DRAWN with showing lenses;
 //   signals — EDITOR_INSPECTOR_SWAPPED lenses, spine, lenses; SEQ_SELECTED editor_activity with the seq;
@@ -34,7 +34,7 @@ async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v:
   if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
   return v;
 }
-interface Column { showing: string | null; width: number; head: string | null; chip: string | null; label: string | null; lenses: number; rail: string | null; inspected: string | null; footer: string; inView: boolean }
+interface Column { showing: string | null; width: number; head: string | null; chip: string | null; label: string | null; lenses: number; rail: string | null; inspected: string | null; footer: string; inView: boolean; gap: number | null }
 async function column(win: Page): Promise<Column> {
   return win.evaluate(`(() => {
     var c = document.querySelector('[data-editor-area="right"]'); var t = function (s) { var e = document.querySelector(s); return e ? e.textContent : null; };
@@ -43,7 +43,8 @@ async function column(win: Page): Promise<Column> {
     return { showing: c ? c.getAttribute("data-showing") : null, width: c ? Math.round(c.getBoundingClientRect().width) : 0, head: t("[data-record-head]"), chip: t("[data-editor-swap]"), label: (function () { var h = c && c.firstElementChild; return h ? h.firstElementChild.textContent : null; })(),
       lenses: document.querySelectorAll('[data-editor-area="right"] [data-lens-chip]').length, rail: rail ? rail.textContent : null,
       inspected: ins ? ins.getAttribute("data-stream-inspector") : null, footer: t("[data-footer]") || "",
-      inView: (function () { if (!ins || !c) return false; var a = ins.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.top >= b.top && a.top < b.bottom - 20; })() };
+      inView: (function () { if (!ins || !c) return false; var a = ins.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.top >= b.top && a.top < b.bottom - 20; })(),
+      gap: (function () { var sc = document.querySelector('[data-editor-area="right"] [data-stream-scroll]'); return sc ? Math.round(sc.scrollHeight - sc.scrollTop - sc.clientHeight) : null; })() };
   })()`);
 }
 
@@ -114,6 +115,13 @@ async function main(): Promise<void> {
     await win.locator(`[data-activity-meta="${editSeq}"]`).first().click();
     const opened = await until(win, "meta › opened the seq", () => column(win), (c) => c.showing === "meta" && c.inspected === String(editSeq) && c.inView);
     if (!opened.footer.includes(`seq ${editSeq} selected`)) throw new Error(`the footer reads ${opened.footer}`);
+    // Sprint 710: the jump holds. The record's stream is longer than the column, so it followed the bottom when the
+    // pane opened, and the rows the inspector drew would carry the view back to the bottom after the jump; the jump
+    // stops the follow first. Two frames on, the seq's inspector is still in view and the view is not at the bottom.
+    await settled(win);
+    const stayed = await column(win);
+    if (!stayed.inView || stayed.inspected !== String(editSeq)) throw new Error(`the jump to seq ${editSeq} did not hold: ${JSON.stringify(stayed)}`);
+    if (stayed.gap === null || stayed.gap <= 24) throw new Error(`the stream is at the bottom after the jump to seq ${editSeq} (gap ${String(stayed.gap)}px): it followed the bottom again`);
     await win.locator('[data-editor-area="right"]').first().screenshot({ path: join(shots, "meta-pane-column.png") });
     // Folded, the rail says META; ⌘M unfolds the column.
     await win.keyboard.press("Meta+Alt+KeyR");
@@ -138,7 +146,7 @@ async function main(): Promise<void> {
     const boot = readdirSync(traces).sort().pop()!;
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
     if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
-    console.log(`editor_meta_pane: ok — inspector ${insp.width}px, ⌘M meta pane ${rec.width}px (${rec.head}; ${n} envelopes on disk); ◂ opened seq ${editSeq} (the edit_file call) inspected, footer "seq ${editSeq} selected"; folded rail META, ⌘M unfolded; anchor row 3 meta = EDITOR_DRAWN showing lenses at seq ${row3.seq}; EDITOR_INSPECTOR_SWAPPED ${swapped.join(", ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
+    console.log(`editor_meta_pane: ok — inspector ${insp.width}px, ⌘M meta pane ${rec.width}px (${rec.head}; ${n} envelopes on disk); ◂ opened seq ${editSeq} (the edit_file call) inspected and held in view, ${stayed.gap}px above the stream's bottom, footer "seq ${editSeq} selected"; folded rail META, ⌘M unfolded; anchor row 3 meta = EDITOR_DRAWN showing lenses at seq ${row3.seq}; EDITOR_INSPECTOR_SWAPPED ${swapped.join(", ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status = 0;
   } catch (e) {
     console.error(`editor_meta_pane: FAIL — ${(e as Error).message}`);

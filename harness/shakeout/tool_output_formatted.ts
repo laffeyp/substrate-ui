@@ -28,6 +28,7 @@ import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
 import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
+import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");
 const KEYWORD = "#7da3ca", STRING = "#c7ade6", FAIL = "#c26058", GREY = "#9aa0a8", GHOST_KEYWORD = "#93969a";
@@ -35,7 +36,7 @@ const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => pars
 
 /** The ink of a token: of its pixels, the ones far from the card's ground, their median colour. */
 async function ink(win: Page, el: Locator, cut = 25): Promise<{ rgb: [number, number, number]; n: number }> {
-  await el.scrollIntoViewIfNeeded();
+  await revealByWheel(win, el);
   const img = decodePng(await el.screenshot());
   const ground = rgb("#1a1c20");
   const px: [number, number, number][] = [];
@@ -157,7 +158,7 @@ async function main(): Promise<void> {
     await win.screenshot({ path: join(shots, "cards.png") });
     for (const [sel, name] of [['[data-tool-text="json"]', "json"], ['[data-tool-text="code"][data-tool-lang="TypeScript"]', "write-body"], ['[data-tool-text="terminal"]', "stream"]] as const) {
       const el = win.locator(sel).first();
-      await el.scrollIntoViewIfNeeded();
+      await revealByWheel(win, el);
       await el.screenshot({ path: join(shots, `${name}.png`) });
     }
     const dKw = ciede2000(kw.rgb, rgb(KEYWORD)), dKwGrey = ciede2000(kw.rgb, rgb(GREY)), dStr = ciede2000(str.rgb, rgb(STRING)), dRed = ciede2000(red.rgb, rgb(FAIL));
@@ -200,7 +201,7 @@ async function main(): Promise<void> {
       if (got.n < 6 || d > 12) errs.push(`510 ${what}: ink ${JSON.stringify(got.rgb)} over ${got.n} px, ΔE ${d.toFixed(1)} to ${hex}`);
     }
     for (const [loc, name] of [[catRs, "cat-rs"], [diff, "git-diff"], [grep, "grep"]] as const) {
-      if (await loc.count()) { await loc.first().scrollIntoViewIfNeeded(); await loc.first().screenshot({ path: join(shots, `${name}.png`) }); }
+      if (await loc.count()) { await revealByWheel(win, loc.first()); await loc.first().screenshot({ path: join(shots, `${name}.png`) }); }
     }
     await win.evaluate(() => { const s = (globalThis as unknown as Record<string, { set(p: object): void }>).__substrateSettings; s?.set({ scheme: "ghost" }); });
     await settled(win);

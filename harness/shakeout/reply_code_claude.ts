@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");
 const ASK = "Use no tools. Reply with a Python function that reverses the words of a sentence, in a ```python fenced block, then a shell one-liner that counts lines in every .py file under the current folder, in a ```sh fenced block. One sentence of prose before each block.";
@@ -32,7 +33,7 @@ async function main(): Promise<void> {
     await settled(win);
     const blocks = await win.locator("[data-reply-code]").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-reply-code")}:${e.getAttribute("data-closed")}:${e.getAttribute("data-tool-lang")}:${e.querySelectorAll("[data-tk]").length}`));
     const last = win.locator("[data-reply-code]").last();
-    if (await last.count()) { await last.scrollIntoViewIfNeeded(); await win.screenshot({ path: join(shots, "reply.png") }); }
+    if (await last.count()) { await revealByWheel(win, last); await win.screenshot({ path: join(shots, "reply.png") }); }
     await app.close();
     const py = blocks.find((b) => b.startsWith("python:1:Python:")), sh = blocks.find((b) => /^(sh|bash|shell|zsh):1:Shell:/.test(b));
     if (!py || !sh || Number(py.split(":")[3]) < 5 || Number(sh.split(":")[3]) < 2) throw new Error(`blocks ${JSON.stringify(blocks)}`);

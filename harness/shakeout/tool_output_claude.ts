@@ -24,6 +24,7 @@ import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
+import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");
 const KEYWORD = "#7da3ca", TEAL = "#7fb3b8";
@@ -31,8 +32,8 @@ type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 const envs = (win: Page) => win.evaluate("window.__vm.get(1).snapshot().rawEnvelopes || []") as Promise<Env[]>;
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 
-async function ink(el: Locator): Promise<{ rgb: [number, number, number]; n: number }> {
-  await el.scrollIntoViewIfNeeded();
+async function ink(win: Page, el: Locator): Promise<{ rgb: [number, number, number]; n: number }> {
+  await revealByWheel(win, el);
   const img = decodePng(await el.screenshot());
   const ground = rgb("#1a1c20");
   const px: [number, number, number][] = [];
@@ -77,6 +78,12 @@ async function main(): Promise<void> {
     await waitForApp(win);
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
     await bindPaneAsUser(win, "claude", { folder: ws.root });
+    // Raw is the default tool view (sprint 538); this gate reads the boxed cards' argument blocks, so pick them, as
+    // tool_output_formatted does. The gate had not run since 538 (it is not in gates:electron) and read raw cards.
+    await win.keyboard.press("Meta+,");
+    await win.locator('[data-setting-tool-view="cards"]').first().click();
+    await win.keyboard.press("Escape");
+    await settled(win);
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill(ASK);
     await win.keyboard.press("Enter");
     const t0 = Date.now();
@@ -142,13 +149,13 @@ async function main(): Promise<void> {
     ];
     for (const [what, el, hex] of inks) {
       if (!(await el.count())) { errs.push(`${what}: not drawn`); continue; }
-      const got = await ink(el);
+      const got = await ink(win, el);
       const d = ciede2000(got.rgb, rgb(hex));
       seen.push(`${what} ΔE ${d.toFixed(1)}`);
       if (got.n < 6 || d > 12) errs.push(`${what}: ink ${JSON.stringify(got.rgb)}, ΔE ${d.toFixed(1)} to ${hex}`);
     }
     for (const [loc, name] of [[card("Read").first(), "read"], [card("Bash").filter({ hasText: "class " }).first(), "grep-one-file"], [card("Bash").filter({ hasText: "grep -rn" }).first(), "grep-rn"], [card("Edit").first(), "edit"], [card("Bash").filter({ hasText: "git diff" }).first(), "git-diff"]] as const) {
-      if (await loc.count()) { await loc.scrollIntoViewIfNeeded(); await loc.screenshot({ path: join(shots, `${name}.png`) }); }
+      if (await loc.count()) { await revealByWheel(win, loc); await loc.screenshot({ path: join(shots, `${name}.png`) }); }
     }
     writeFileSync(join(shots, "record.json"), JSON.stringify(calls.map((c) => ({ tool: c.payload.tool, args: Object.keys((c.payload.args ?? {}) as object) }))));
     await app.close();

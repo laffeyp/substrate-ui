@@ -14,6 +14,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { segBox, sideAxis, sideLanes, streamRows, streamSpans } from "./derive/stream";
 import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
+import { stopFollowingStream } from "../reveal/follow_bottom";
 import { SeqSelectedHow } from "../vm/signals.gen";
 import "./hover.css";
 
@@ -44,7 +45,7 @@ export function SideGraph({ scrollRef, onScroll, paneId }: SideGraphProps): Reac
                 <div style={{ position: "relative", flex: 1, height: 12 }}>
                   {ln.segs.map((sg) => {
                     const box = segBox(sg, axis);
-                    return <div key={sg.seq + ":" + sg.from} className="hover-side-seg" onClick={() => pickSeq(sg.seq, paneId, SeqSelectedHow.SIDE_GRAPH)} title={"seq " + sg.seq + " — click to inspect"}
+                    return <div key={sg.seq + ":" + sg.from} className="hover-side-seg" onClick={(ev) => { if (sel !== sg.seq) stopFollowingStream(ev.currentTarget); pickSeq(sg.seq, paneId, SeqSelectedHow.SIDE_GRAPH); }} title={"seq " + sg.seq + " — click to inspect"}
                       style={{ position: "absolute", left: box.l, width: box.w, top: 1, height: 10, borderRadius: 2, background: sel === sg.seq ? LIT : sg.base, cursor: "pointer" }} />;
                   })}
                 </div>

@@ -28,6 +28,7 @@ import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
 import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { leaveEditor, openEditor } from "./lib/multipane";
+import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");
 const FIX = join(REPO, "harness", "fixtures", "code");
@@ -43,8 +44,8 @@ const OPEN_RUST = RUST.split("\n").slice(0, 34).join("\n");
 const OPEN = `${PROSE}\`\`\`rust\n${OPEN_RUST}`;
 const CLOSED = `${PROSE}\`\`\`rust\n${RUST}\n\`\`\`\n\nAnd the models:\n\n\`\`\`python\n${PY}\n\`\`\`\n\nTo count lines:\n\n\`\`\`sh\n${SH}\n\`\`\`\n\nThe listing:\n\n\`\`\`\n${PLAIN}\n\`\`\`\n`;
 
-async function ink(el: Locator): Promise<{ rgb: [number, number, number]; n: number }> {
-  await el.scrollIntoViewIfNeeded();
+async function ink(win: Page, el: Locator): Promise<{ rgb: [number, number, number]; n: number }> {
+  await revealByWheel(win, el);
   const img = decodePng(await el.screenshot());
   const ground = rgb("#1a1c20");
   const px: [number, number, number][] = [];
@@ -148,13 +149,16 @@ async function main(): Promise<void> {
     ];
     for (const [what, el, hex] of inks) {
       if (!(await el.count())) { errs.push(`${what}: not drawn`); continue; }
-      const got = await ink(el);
+      const got = await ink(win, el);
       const d = ciede2000(got.rgb, rgb(hex));
       seen.push(`${what} ΔE ${d.toFixed(1)}`);
       if (got.n < 6 || d > 12) errs.push(`${what}: ink ${JSON.stringify(got.rgb)}, ΔE ${d.toFixed(1)} to ${hex}`);
     }
+    await revealByWheel(win, rust);
     await rust.screenshot({ path: join(shots, "closed-rust.png") });
-    await win.locator('[data-reply-code="sh"]').first().screenshot({ path: join(shots, "closed-sh.png") });
+    const sh = win.locator('[data-reply-code="sh"]').first();
+    await revealByWheel(win, sh);
+    await sh.screenshot({ path: join(shots, "closed-sh.png") });
 
     // Parsed once: the pane leaves for the editor and comes back twice, remounting every block.
     for (let k = 0; k < 2; k++) { await openEditor(win); await leaveEditor(win); }

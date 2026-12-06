@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
+import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -170,7 +171,7 @@ async function main(): Promise<void> {
       throw new Error(`the row after the message: ${JSON.stringify(rows.slice(Math.max(0, at), at + 3))}`);
     }
     // Track 2: the warning row in view under the message.
-    await win.locator('[data-editor-area="bottom"]').getByText("not saved before sending", { exact: false }).first().scrollIntoViewIfNeeded();
+    await revealByWheel(win, win.locator('[data-editor-area="bottom"]').getByText("not saved before sending", { exact: false }).first());
     await settled(win);
     const shot = join(shots, "warning.png");
     await win.screenshot({ path: shot });
