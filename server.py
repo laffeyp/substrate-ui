@@ -5016,23 +5016,17 @@ class Handler(BaseHTTPRequestHandler):
             }
         )
 
-    def _turn_sync_or_answer(
-        self, session_id: str, build: Callable[[Any, Path], Any]
-    ) -> tuple[Any, Any] | None:
-        """Run a turn under the session's lock, or answer the two refusals every turn route shares: the daemon is
-        stopping (503, sprint 699) or the session ended mid-turn (410). None means the answer is sent."""
-        try:
-            return cast(SessionRegistry, self.app.registry).turn_sync(
-                session_id, resume_event_builder=build
-            )
-        except _DaemonStopping as exc:
+    def _answer_turn_refusal(self, exc: Exception) -> None:
+        """The two refusals every turn route shares: the daemon is stopping (503, sprint 699) or the session ended
+        mid-turn (410). The routes call `turn_sync` themselves, so a fault inside it names their frame
+        (`_fault_where`, SERVER_FAULTED.where)."""
+        if isinstance(exc, _DaemonStopping):
             self._error(503, str(exc))
-        except SessionEndedMidTurn:
-            self._json(
-                {"ok": False, "status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN},
-                410,
-            )
-        return None
+            return
+        self._json(
+            {"ok": False, "status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN},
+            410,
+        )
 
     def _session_turn(self, session_id: str) -> None:
         """Sprint 214a: POST /api/session/<id>/turn. Body:
@@ -5210,10 +5204,12 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             try:
-                synced = self._turn_sync_or_answer(session_id, _build)
-                if synced is None:
-                    return
-                updated_manifest, root_after = synced
+                updated_manifest, root_after = self.app.registry.turn_sync(
+                    session_id, resume_event_builder=_build
+                )
+            except (_DaemonStopping, SessionEndedMidTurn) as refusal:
+                self._answer_turn_refusal(refusal)
+                return
             except TornRecordOnResume as exc:
                 self._json(
                     {
@@ -6710,10 +6706,12 @@ class Handler(BaseHTTPRequestHandler):
             )
 
         try:
-            synced = self._turn_sync_or_answer(session_id, _build)
-            if synced is None:
-                return
-            updated_manifest, root_after = synced
+            updated_manifest, root_after = self.app.registry.turn_sync(
+                session_id, resume_event_builder=_build
+            )
+        except (_DaemonStopping, SessionEndedMidTurn) as refusal:
+            self._answer_turn_refusal(refusal)
+            return
         except Exception as exc:  # noqa: BLE001 — bridge surfaces the class + text
             self._fault(exc)
             return
