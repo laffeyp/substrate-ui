@@ -2,9 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // A real model calls Review and Build in the app (UI sprint 185; research r9 § 8.1, § 8.3).
 //
-// Live: it needs a real model (TOPOLOGIES_LIVE_MODEL, default glm-5.2:cloud through Ollama), so it
-// is not in `gates:electron`. SHAKEOUT_APP=/Applications/Substrate.app runs the installed app on
-// its own state folder.
+// It runs on the live roster's default model (TOPOLOGIES_LIVE_MODEL overrides it), in `gates:electron`.
+// SHAKEOUT_APP=/Applications/Substrate.app runs the installed app on its own state folder.
 //
 // Steps, in a fresh repository whose `feature` branch adds `mean(xs)` (it divides by zero on []):
 //   1. open a session on the model in the repository; ask it to review `feature` and to build a
@@ -27,7 +26,8 @@ type Run = { run_id: string; topology: string; running: boolean; outcome: string
 type Snap = { sessionId: string | null; transcript: Row[]; viewOnly: string | null; runs: Run[] };
 type Vm = { get(id: number): { snapshot(): Snap } | null; paneIds(): number[] };
 
-const MODEL = process.env.TOPOLOGIES_LIVE_MODEL || "glm-5.2:cloud";
+// The live roster's default model, as `editor_follow` uses; TOPOLOGIES_LIVE_MODEL overrides it.
+const MODEL_OVERRIDE = process.env.TOPOLOGIES_LIVE_MODEL || "";
 const CHECKS = [
   "python3 -m unittest -q test_text",
   "python3 -c \"from text import slugify; assert slugify('Hello Big World') == 'hello-big-world'\"",
@@ -62,7 +62,9 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await bindPaneAsUser(win, "deterministic", { folder: repo });
+    await bindPaneAsUser(win, MODEL_OVERRIDE || undefined, { folder: repo });
+    const MODEL = MODEL_OVERRIDE || ((await daemonOf(win).json<{ default?: string }>("/api/models")).default ?? "");
+    if (!MODEL) throw new Error("the live roster names no default model");
     const sid = (await daemonOf(win).post("/api/session", { driver: MODEL, workspace: repo })).session_id as string;
     await win.evaluate(async (id) => { await (window as unknown as { __vm: { get(n: number): { attachExisting(i: string): Promise<void> } } }).__vm.get(1).attachExisting(id); }, sid);
     const snap = (id: number) => win.evaluate((n) => (window as unknown as { __vm: Vm }).__vm.get(n)?.snapshot() ?? null, id);
@@ -125,7 +127,7 @@ async function main(): Promise<void> {
 
     // The review's report, read from its run record with the kernel's reader.
     const reviewText = execFileSync("uv", ["run", "--project", "../substrate", "python", "-c",
-      "import sys; from substrate import api; print(next(e['payload']['reply'] for e in api.read_record(sys.argv[1], resolve_blobs=True) if e['kind'] == 'ReportWritten'))",
+      "import sys; from substrate_boundary import read_record; print(next(e['payload']['reply'] for e in read_record(sys.argv[1], resolve_blobs=True) if e['kind'] == 'ReportWritten'))",
       join(launch.state, "sessions", "runs", review.run_id)], { cwd: join(__dirname, "..", ".."), encoding: "utf8" });
     console.log(`topologies_live: the review: ${reviewText.slice(0, 1500)}`);
     if (!reviewText.includes("mean")) throw new Error("the review does not name mean");

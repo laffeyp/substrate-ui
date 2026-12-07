@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // The handoff setting on a real model (UI sprint 184; kernel K334, vocabulary § Y.3).
 //
-// Live: it needs a real model (HANDOFF_LIVE_MODEL, default glm-5.2:cloud), so it is not in
-// `gates:electron`. SHAKEOUT_APP=/Applications/Substrate.app runs the installed app.
+// It runs on the live roster's default model (HANDOFF_LIVE_MODEL overrides it), in `gates:electron`.
+// SHAKEOUT_APP=/Applications/Substrate.app runs the installed app.
 //
 // The same task, in two sessions on the same model, one at `rare` and one at `eager`: a small code
 // change whose done-condition is a command, which the model can do itself or hand to build. Each
@@ -19,7 +19,8 @@ import { launchArgs, waitForApp } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
 import { scratchDir } from "./lib/scratch";
 
-const MODEL = process.env.HANDOFF_LIVE_MODEL || "glm-5.2:cloud";
+// The live roster's default model, as `editor_follow` uses; HANDOFF_LIVE_MODEL overrides it.
+const MODEL_OVERRIDE = process.env.HANDOFF_LIVE_MODEL || "";
 // A change whose done-condition is a command: the case the eager text names for build.
 const TASK =
   "Add a function slugify(text) to text.py that lowercases the text and joins its words with " +
@@ -36,6 +37,8 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     const rows: Record<string, unknown[]> = {};
+    const MODEL = MODEL_OVERRIDE || ((await daemonOf(win).json<{ default?: string }>("/api/models")).default ?? "");
+    if (!MODEL) throw new Error("the live roster names no default model");
     for (const position of ["rare", "eager"]) {
       const folder = scratchDir(`handoff-${position}-`);
       writeFileSync(join(folder, "text.py"), TEXT_PY);
@@ -48,13 +51,13 @@ async function main(): Promise<void> {
       rows[position] = out.trim().split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
       // The position's text reached the prompt (rare and eager each write one), or a count says nothing.
       const reached = execFileSync("uv", ["run", "--project", join(__dirname, "..", "..", "..", "substrate"), "python", "-c",
-        "import sys; from substrate.kernel.log.record import read_record; from substrate.session.vocabulary import HANDOFF_TEXTS, HandoffPosition as H; t = HANDOFF_TEXTS[H(sys.argv[2])]; print(any(t in str(e['payload'].get('system', '')) + str(e['payload'].get('text', '')) for e in read_record(sys.argv[1], resolve_blobs=True) if e['kind'] == 'PromptComposed'))",
-        record, position], { encoding: "utf8" }).trim();
+        "import sys; from substrate_boundary import HANDOFF_TEXTS, read_record, HandoffPosition as H; t = HANDOFF_TEXTS[H(sys.argv[2])]; print(any(t in str(e['payload'].get('system', '')) + str(e['payload'].get('text', '')) for e in read_record(sys.argv[1], resolve_blobs=True) if e['kind'] == 'PromptComposed'))",
+        record, position], { cwd: join(__dirname, "..", ".."), encoding: "utf8" }).trim();
       if (reached !== "True") throw new Error(`${position}: the position's text is not in any prompt of ${sid}`);
       // What it did instead, and whether the topology tools were on offer.
       const seen = execFileSync("uv", ["run", "--project", join(__dirname, "..", "..", "..", "substrate"), "python", "-c",
-        "import sys, json; from substrate import api; ev = list(api.read_record(sys.argv[1], resolve_blobs=True)); st = next(e['payload'] for e in ev if e['kind'] == 'SessionStarted'); print(json.dumps({'offered': [t for t in st['tool_suite'] if t in ('delegate', 'review', 'build')], 'called': [e['payload']['tool'] for e in ev if e['kind'] == 'ToolCall']}))",
-        record], { encoding: "utf8" }).trim();
+        "import sys, json; from substrate_boundary import read_record; ev = list(read_record(sys.argv[1], resolve_blobs=True)); st = next(e['payload'] for e in ev if e['kind'] == 'SessionStarted'); print(json.dumps({'offered': [t for t in st['tool_suite'] if t in ('delegate', 'review', 'build')], 'called': [e['payload']['tool'] for e in ev if e['kind'] == 'ToolCall']}))",
+        record], { cwd: join(__dirname, "..", ".."), encoding: "utf8" }).trim();
       console.log(`handoff_live: ${position} (${sid}): ${out.trim()} ${seen}`);
     }
     const calls = (p: string) => (rows[p] as { calls: number }[]).reduce((n, r) => n + r.calls, 0);
