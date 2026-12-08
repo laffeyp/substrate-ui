@@ -67,6 +67,7 @@ export type KeyAction =
   | { kind: "editor-find"; field: "query" | "replace" } | { kind: "editor-search" } | { kind: "tree-find" } | { kind: "quick-open" }
   | { kind: "fold-editor"; column: "left" | "right" | "bottom" }
   | { kind: "editor-split"; dir: "right" | "down" }
+  | { kind: "reveal-rate"; dir: "up" | "down"; channel: "reply" | "thinking" }
   | { kind: "menu" } | { kind: "close-menu" }
   | { kind: "close-find" } | { kind: "close-dialog" } | { kind: "close-cards" } | { kind: "close-surface" }
   | { kind: "interrupt"; tier: TurnInterruptedTier };
@@ -89,6 +90,8 @@ export function windowKey(ev: KeyLike, ctx: KeyContext): KeyAction | null {
   const cmd = ev.metaKey && !ev.ctrlKey;
   const plainCmd = cmd && !ev.shiftKey && !ev.altKey;
   const key = ev.key.toLowerCase();
+  const bracket = ev.code === "BracketRight" ? "up" : ev.code === "BracketLeft" ? "down" : null;
+  if (!ctx.editor && cmd && !ev.altKey && bracket) return { kind: "reveal-rate", dir: bracket, channel: ev.shiftKey ? "thinking" : "reply" };
   // ⌘M: the menu's Minimize gives up the key (electron/menu.ts).
   if (plainCmd && key === "m") return { kind: "toggle-meta" };
   if (plainCmd && key === "e") return { kind: "toggle-tools" };
