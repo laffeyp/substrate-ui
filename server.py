@@ -7034,19 +7034,19 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, target.read_bytes(), _CT.get(target.suffix, "application/octet-stream"))
 
 
-# The soft open-file limit the daemon asks for at start (sprint 698). A process launchd starts has a soft
-# limit of 256 (`launchctl limit maxfiles`); every connection a window host holds is one descriptor here,
-# beside record files, blobs, model sockets and pty descriptors. 10240 is `OPEN_MAX` (`sys/syslimits.h`), the
-# value `man setrlimit` on macOS names for `RLIMIT_NOFILE`: "Use `rlim_cur = min(OPEN_MAX, rlim_max)`". It is
-# 82 times the 124 connections four windows of six streaming panes hold (card 675) and 40 times the limit
-# launchd gives. No code path of the daemon is bound lower: the two calls that were bound at 1024
-# (`FD_SETSIZE`) now wait on `selectors.DefaultSelector` (sprint 702).
+# The soft open-file limit the daemon asks for at start. A process launchd starts has a soft
+# limit of 256 (`launchctl limit maxfiles`); every connection a window host holds is one
+# descriptor here, beside record files, blobs, model sockets and pty descriptors. 10240 is
+# `OPEN_MAX` (`sys/syslimits.h`), the value `man setrlimit` on macOS names for `RLIMIT_NOFILE`:
+# "Use `rlim_cur = min(OPEN_MAX, rlim_max)`". It is 82 times the 124 connections four windows
+# of six streaming panes hold and 40 times the limit launchd gives. No wait in the daemon is
+# bound by `FD_SETSIZE` (1024): the waits use `selectors.DefaultSelector`.
 OPEN_FILE_LIMIT_CAP = 10240
 
 
 def _kern_maxfilesperproc() -> int | None:
-    """macOS's per-process ceiling on a soft open-file limit (`sysctl kern.maxfilesperproc`), or None
-    where the system has no such name. `setrlimit(2)` on macOS fails with EINVAL above it."""
+    """macOS's per-process ceiling on a soft open-file limit (`sysctl kern.maxfilesperproc`), or
+    None where the system has no such name. `setrlimit(2)` on macOS fails with EINVAL above it."""
     if sys.platform != "darwin":
         return None
     import ctypes
@@ -7061,9 +7061,9 @@ def _kern_maxfilesperproc() -> int | None:
 
 def _raise_open_file_limit() -> str:
     """Raise the soft `RLIMIT_NOFILE` toward `OPEN_FILE_LIMIT_CAP`, never above the hard limit or
-    `kern.maxfilesperproc`, never lowering it. Returns the line main logs: both limits, before and after.
-    Python's `resource` documentation: `setrlimit` raises `ValueError` for a soft limit above the hard
-    limit, and a hard limit of `RLIM_INFINITY` is a valid hard limit to stay under."""
+    `kern.maxfilesperproc` and never lowering it. Returns the line main logs: both limits, before
+    and after. `setrlimit` raises `ValueError` for a soft limit above the hard limit; a hard limit
+    of `RLIM_INFINITY` adds no ceiling."""
 
     def show(limit: int) -> str:
         return "unlimited" if limit == resource.RLIM_INFINITY else str(limit)
@@ -7093,14 +7093,13 @@ def _raise_open_file_limit() -> str:
 def main() -> None:
     global HOST, PORT
     open_file_limit = _raise_open_file_limit()
-    # UI sprint 177: this interpreter found its home at startup; the processes the server starts (a
-    # session's bash, a run's checks, a CLI driver) get the user's environment, not the bundle's.
+    # This interpreter found its home at startup; the processes the server starts (a session's
+    # bash, a run's checks, a CLI driver) get the user's environment, not the bundle's.
     release_python_home()
     _install_fault_hooks()
-    # Sprint 079: --port / --host CLI flags. --port 0 binds an
-    # ephemeral port; the readback line printed before serve_forever
-    # is what Electron (electron/main.ts) matches to learn the bound
-    # port. The default is the module-level HOST/PORT.
+    # --port and --host flags. --port 0 binds an ephemeral port; the readback line printed
+    # before serve_forever is what Electron (electron/main.ts) matches to learn the bound port.
+    # The defaults are the module-level HOST and PORT.
     import argparse
 
     parser = argparse.ArgumentParser(description="substrate-ui HTTP server")
@@ -7111,44 +7110,37 @@ def main() -> None:
     args = parser.parse_args()
     HOST = args.host
     PORT = args.port
-    # WEB is served static from the bundle in packaged mode; the .app is
-    # read-only. This mkdir is a no-op when `web/dist/` already exists
-    # (the normal case, since electron-builder unpacks it), and would
-    # EPERM otherwise. Guard so a stale build doesn't crash boot.
+    # In packaged mode WEB is served from the read-only .app bundle. The mkdir is a no-op when
+    # `web/dist/` exists (electron-builder unpacks it) and would raise EPERM otherwise; the guard
+    # keeps a stale build from crashing boot.
     try:
         WEB.mkdir(exist_ok=True)
     except OSError:
         pass
-    # Sprint 211: boot-scan the on-disk session catalog. Rebuilds the in-memory
-    # SessionRegistry from ~/.substrate/sessions/*/manifest.json, checking every
-    # record's true status (hot segment → interrupted; RunFinalised → ended;
-    # otherwise → parked) and rewriting manifests whose stored status disagrees.
     cfg = _load_daemon_config()
     # The composition root: the one App every handler on both listeners reads.
     app = App()
     registry = app.install_registry(
         turn_queue_cap=int(cfg["turn_queue_cap"]),
-        # The scan runs once, on the background thread below. The constructor's default scan ran
-        # it a first time on this thread, so the port readback still waited on it (F319).
+        # The scan runs once, on the background thread below. The constructor's default scan
+        # would run on this thread and delay the port readback.
         auto_boot=False,
     )
-    # Sprint 223 — application catalog boot-scan. Scans
-    # `substrate/topologies/applications/*.manifest.toml` and loads what
-    # parses. `on_error="skip"` per §7.6: a fresh install has zero
-    # manifests; a malformed one is logged and skipped so one bad file
-    # does not kill the daemon. Served by `GET /api/applications`.
+    # Load the application catalog: the `substrate/topologies/applications/*.manifest.toml`
+    # files that parse. `on_error="skip"` logs a malformed manifest and skips it, so one bad file
+    # does not kill the daemon; a fresh install has none. Served by `GET /api/applications`.
     from substrate_boundary import load_manifests
 
     app.applications = load_manifests(on_error="skip")
-    # Sprint 087b — session boot-scan runs in the background. On this
-    # box the scan walks ~4k session dirs and re-derives status for each
-    # by tailing the record log; that blocked the port readback for
-    # 5–15 s and kept Electron from ever painting. The scan publishes each
-    # session under the registry's manifest lock as a compare-and-set, so a
-    # request landing mid-scan sees the sessions published so far and a
-    # session it changes is never overwritten by the scan (F319).
-    # /api/session returns a partial list until the scan completes; the
-    # client's Records view reloads on demand.
+    # The boot scan rebuilds the in-memory SessionRegistry from the session manifests in
+    # ~/.substrate/sessions/*/manifest.json. It checks each record's true status (hot segment:
+    # interrupted; RunFinalised: ended; otherwise parked) and rewrites manifests whose stored
+    # status disagrees. It runs in the background: it walks about 4k session dirs, tailing each
+    # record log, and run inline it delayed the port readback by 5-15 s and kept Electron from
+    # painting. It publishes each session under the registry's manifest lock as a
+    # compare-and-set, so a request landing mid-scan sees the sessions published so far and a
+    # session the request changes is never overwritten by the scan. /api/session returns a
+    # partial list until the scan completes; the client's Records view reloads on demand.
     summary = (
         f"substrate-ui read-API server on http://{HOST}:{PORT}  "
         f"(records: {', '.join(bundled.names())}; sessions: scanning in background)"
@@ -7182,11 +7174,9 @@ def main() -> None:
             },
         )
 
-    # Sprint 217e: bind a UDS listener alongside the TCP one. TECH-SPEC §6
-    # names `~/.substrate/daemon.sock` as the primary transport, with TCP as
-    # fallback. Both sockets share the same `Handler`; the CLI tries UDS first.
-    # The UDS path is fixed at `~/.substrate/daemon.sock` unless
-    # `SUBSTRATE_DAEMON_SOCK` overrides it (tests pass a tmp path).
+    # Bind a UDS listener beside the TCP one; both share `Handler`, and the CLI tries the socket
+    # first. The path is `~/.substrate/daemon.sock` unless `SUBSTRATE_DAEMON_SOCK` overrides it
+    # (tests pass a tmp path).
     uds_path = Path(
         os.environ.get("SUBSTRATE_DAEMON_SOCK", str(api.substrate_home() / "daemon.sock"))
     )
@@ -7196,10 +7186,9 @@ def main() -> None:
         uds_path.unlink()
     except FileNotFoundError:
         pass
-    # UI sprint 106: a Unix socket path is limited to sizeof(sun_path) bytes (104 on macOS,
-    # 108 on Linux; unix(4)/unix(7)). A long SUBSTRATE_HOME made the bind raise
-    # `OSError: AF_UNIX path too long` and the daemon died before serving. The socket is the
-    # CLI's preferred transport, not the only one: without it the daemon still serves TCP.
+    # A Unix socket path is limited to sizeof(sun_path) bytes (104 on macOS, 108 on Linux;
+    # unix(4)/unix(7)); a longer one makes bind raise `OSError: AF_UNIX path too long`. The socket
+    # is the CLI's preferred transport, not the only one: without it the daemon serves TCP.
     uds_srv: _UnixHTTPServer | None
     try:
         uds_srv = _UnixHTTPServer(str(uds_path), app)
@@ -7208,20 +7197,17 @@ def main() -> None:
         uds_srv = None
         summary += f"; UDS unavailable ({exc}; {len(str(uds_path))}-byte path), TCP only"
     srv = AppHTTPServer((HOST, PORT), app)
-    # Sprint 079: bound-port readback for the Electron main process.
-    # ThreadingHTTPServer((HOST, 0), ...) picks an ephemeral port; the
-    # actual bound value lives on srv.server_address. Print it as the
-    # first stdout line, flushed, so electron/main.ts can match
-    # /^substrate-ui port=(\d+)$/ deterministically before any other
-    # output. PORT is refreshed too so the summary line below prints
-    # the real value.
+    # Bound-port readback for the Electron main process: ThreadingHTTPServer((HOST, 0), ...) picks
+    # an ephemeral port, which lives on srv.server_address. It is printed as the first stdout
+    # line, flushed, so electron/main.ts matches /^substrate-ui port=(\d+)$/ before any other
+    # output. PORT is refreshed so the summary line prints the real value.
     PORT = srv.server_address[1]
     print(f"substrate-ui port={PORT}", flush=True)
     summary = summary.replace(f"http://{HOST}:{args.port}", f"http://{HOST}:{PORT}", 1)
     print(summary)
     print(open_file_limit, flush=True)
-    # v0.8 S1: the server's first record, written before either listener serves; the store's
-    # counts follow in STORE_SCANNED when the background scan ends.
+    # The server's first record, written before either listener serves; the store's counts
+    # follow in STORE_SCANNED when the background scan ends.
     TRACE.emit(Signal.SERVER_STARTED, {"port": PORT})
     TRACE.emit(Signal.TRACE_OPENED, {"process": TraceOpenedProcess.SERVER})
     if uds_srv is not None:
@@ -7237,14 +7223,12 @@ def main() -> None:
             pass
 
     def _shutdown_sequence() -> None:
-        """End sessions, then stop both servers. Must run OFF the thread that
-        runs `srv.serve_forever()`: the Python docs say `shutdown()` "must be
-        called while serve_forever() is running in a different thread
-        otherwise it will deadlock". The signal handler runs on the main
-        thread, which is the serving thread, so calling this inline from the
-        handler deadlocked — measured 2026-10-01: the server was still alive
-        31 s after SIGTERM with zero sessions, and Electron's 45 s SIGKILL
-        ended every quit (Sprint 094; Twelve-Factor IX)."""
+        """End sessions, then stop both servers. Must run off the thread that runs
+        `srv.serve_forever()`: `shutdown()` "must be called while serve_forever() is running in a
+        different thread otherwise it will deadlock" (Python docs). The signal handler runs on the
+        main thread, which is the serving thread, so calling this inline from it deadlocked: the
+        server stayed alive 31 s after SIGTERM with zero sessions, and Electron's 45 s SIGKILL
+        ended every quit."""
         _say("SIGTERM received; ending sessions cleanly...")
         outcome = _shutdown_all_sessions(app, per_session_timeout=10.0)
         _say(
@@ -7258,7 +7242,7 @@ def main() -> None:
             {
                 "ended": outcome["ended"],
                 "skipped": outcome["skipped_fresh"] + outcome["skipped_ended"],
-                # Sprint 519: a session not ended cleanly, for whatever reason, counts here.
+                # A session not ended cleanly, for whatever reason, counts here.
                 "failed": outcome["failed"] + outcome["busy"] + outcome["deferred"],
             },
         )
@@ -7271,15 +7255,14 @@ def main() -> None:
     _shutdown_claim_lock = threading.Lock()
 
     def _claim_shutdown() -> bool:
-        """True for the first caller only (Sprint 215d: a second SIGTERM, or
-        SIGTERM racing the watchdog, is a no-op). Called from threads, never
-        from the signal handler.
+        """True for the first caller only; a second SIGTERM, or SIGTERM racing the watchdog, is a
+        no-op. Called from threads, never from the signal handler.
 
-        Sprint 515: the first claim arms a hard-exit timer. A sweep that wedges
-        (a session whose interrupt hangs) used to leave the backend alive and
-        SIGTERM-deaf, because the same `shutdown_started` flag that the watchdog
-        reads was already set. The timer os._exit(0)s past the deadline no matter
-        what the sweep is stuck on, so the process cannot outlive its parent."""
+        The first claim arms a hard-exit timer. A sweep that wedges (a session whose interrupt
+        hangs) would otherwise leave the backend alive and SIGTERM-deaf, because the
+        `shutdown_started` flag the watchdog reads is already set. The timer calls os._exit(0)
+        past the deadline whatever the sweep is stuck on, so the process cannot outlive its
+        parent."""
         with _shutdown_claim_lock:
             if app.shutdown_started.is_set():
                 return False
@@ -7289,13 +7272,12 @@ def main() -> None:
             _hard_exit.start()
             return True
 
-    # Self-pipe: the signal handler writes one byte and does nothing else. The
-    # Python docs (signal, "Signals and threads"): "Synchronization primitives
-    # such as threading.Lock should not be used within signal handlers. Doing
-    # so can lead to unexpected deadlocks." A handler that called Event.set()
-    # and Thread.start() did deadlock (2026-10-01: main thread parked in the
-    # handler's lock wait, no "SIGTERM received" line, Electron's 45 s SIGKILL
-    # ended the quit). os.write takes no Python lock.
+    # Self-pipe: the signal handler writes one byte and does nothing else. Python's signal docs
+    # ("Signals and threads"): "Synchronization primitives such as threading.Lock should not be
+    # used within signal handlers. Doing so can lead to unexpected deadlocks." A handler that
+    # called Event.set() and Thread.start() deadlocked: the main thread parked in the handler's
+    # lock wait, logged no "SIGTERM received" line, and Electron's 45 s SIGKILL ended the quit.
+    # os.write takes no Python lock.
     _sig_r, _sig_w = os.pipe()
     os.set_blocking(_sig_w, False)
 
@@ -7313,18 +7295,14 @@ def main() -> None:
     threading.Thread(target=_shutdown_waiter, name="shutdown-waiter", daemon=True).start()
     signal.signal(signal.SIGTERM, _sigterm_handler)
 
-    # Sprint 082: parent-death watchdog. Electron's main process
-    # normally SIGTERMs us cleanly via the process group. When
-    # Electron is hard-terminated (Playwright's _electron.launch +
-    # app.close(), for example), the SIGTERM never fires and this
-    # subprocess becomes an orphan holding its port. The watchdog
-    # thread polls getppid() and initiates shutdown once we
-    # re-parent to init (pid 1).
+    # Parent-death watchdog. Electron's main process normally SIGTERMs this process through the
+    # process group. When Electron is hard-terminated (Playwright's _electron.launch plus
+    # app.close(), for example), no SIGTERM arrives and the process would orphan, holding its
+    # port. The watchdog thread polls getppid() and starts shutdown once the process re-parents
+    # to init (pid 1).
     parent_pid_at_start = os.getppid()
-    # Sprint 094: watch the APP, not merely our direct parent. In source
-    # mode the chain is Electron -> `uv run` -> python; when Electron dies,
-    # `uv` lives on, our ppid never changes, and the backend orphans
-    # (2026-10-01: 11 source-mode backends from Sep 28-30 still running).
+    # It also watches the app, not only the direct parent. In source mode the chain is
+    # Electron -> `uv run` -> python; when Electron dies, `uv` lives on and ppid never changes.
     # electron/main.ts passes its own pid as SUBSTRATE_PARENT_PID.
     try:
         app_pid = int(os.environ.get("SUBSTRATE_PARENT_PID", "") or 0) or None
@@ -7347,12 +7325,10 @@ def main() -> None:
             time.sleep(1)
             ppid = os.getppid()
             if not _app_alive() or (ppid != parent_pid_at_start and ppid == 1):
-                # The print used to raise BrokenPipeError here (the pipe's
-                # reader, Electron, is the process that died), killing this
-                # thread before shutdown; an orphaned backend then held its
-                # port and ~/.substrate indefinitely (seen 2026-09-29, pid
-                # 38409). _say swallows that, and the handler's sys.exit
-                # only ends this thread, so exit the process explicitly.
+                # _say swallows the BrokenPipeError a print raises when its reader, Electron, has
+                # died; unhandled, it would end this thread before shutdown and leave an orphaned
+                # backend holding the port and ~/.substrate. The shutdown sequence stops the
+                # servers, so this thread finishes with os._exit(0).
                 _say(
                     f"parent process died (was {parent_pid_at_start}, now reparented to init); shutting down"
                 )
