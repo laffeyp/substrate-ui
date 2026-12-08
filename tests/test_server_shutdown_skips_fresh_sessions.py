@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 217a invariant — `_shutdown_all_sessions` buckets fresh sessions
+"""Sprint 217a invariant — `shutdown_all_sessions` buckets fresh sessions
 under `skipped_fresh` and transitions their manifest to `"ended"` without
 opening the record.
 
@@ -18,7 +18,7 @@ never covered:
 
 Regressions this catches:
   - `FreshSessionRequiresUserMessage` renamed → bucket flips to `failed`
-    (server.py's isinstance check in `_shutdown_all_sessions` would still work, but the sweep test
+    (server.py's isinstance check in `shutdown_all_sessions` would still work, but the sweep test
     now names the outcome explicitly).
   - The catch branch drops the `update_status(..., "ended")` call →
     a fresh session survives shutdown as `"provisioned"` and re-enters
@@ -84,7 +84,7 @@ def test_shutdown_buckets_fresh_session_as_skipped_fresh(
         "fresh session must have no record dir before the sweep"
     )
 
-    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
     assert outcome == {
         "ended": 0,
         "skipped_fresh": 1,
@@ -102,7 +102,7 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
     """The daemon flips the manifest to `"ended"` at the daemon layer;
     a fresh registry over the same base dir sees `"ended"` after boot_scan."""
     sid = _create_fresh(registry, tmp_path, "fresh-then-ended")
-    lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
+    lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
     assert registry.get(sid).status == "ended"
 
     fresh = SessionRegistry(
@@ -147,7 +147,7 @@ def test_shutdown_mixes_fresh_parked_and_ended_buckets(
         ended = _create_fresh(registry, tmp_path, "ended")
         registry.update_status(ended, "ended")
 
-        outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=15.0)
+        outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=15.0)
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 1,

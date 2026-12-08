@@ -150,17 +150,17 @@ def test_dequeue_frees_a_slot_for_the_next_caller(base_cap3: str, tmp_path: Path
 def test_config_override_reads_turn_queue_cap_from_toml(tmp_path: Path) -> None:
     cfg = tmp_path / "config.toml"
     cfg.write_text("[session]\nturn_queue_cap = 7\n")
-    loaded = lifecycle._load_daemon_config(cfg)
+    loaded = lifecycle.load_daemon_config(cfg)
     assert loaded["turn_queue_cap"] == 7
 
 
 def test_config_missing_file_uses_defaults(tmp_path: Path) -> None:
-    loaded = lifecycle._load_daemon_config(tmp_path / "does-not-exist.toml")
+    loaded = lifecycle.load_daemon_config(tmp_path / "does-not-exist.toml")
     assert loaded["turn_queue_cap"] == 4
 
 
 def test_config_malformed_toml_falls_back_to_defaults(tmp_path: Path) -> None:
     cfg = tmp_path / "config.toml"
     cfg.write_text("[session\nturn_queue_cap = oops\n")  # syntactically broken
-    loaded = lifecycle._load_daemon_config(cfg)
+    loaded = lifecycle.load_daemon_config(cfg)
     assert loaded["turn_queue_cap"] == 4

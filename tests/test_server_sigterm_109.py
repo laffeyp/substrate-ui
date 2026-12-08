@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """UI sprint 109: SIGTERM to a real server process ends every session and exits.
 
-The shutdown tests call `_shutdown_all_sessions` directly; nothing sent the signal itself, so the
+The shutdown tests call `shutdown_all_sessions` directly; nothing sent the signal itself, so the
 self-pipe handler, `_claim_shutdown` and the serve-loop exit had no test (lens audit F441).
 *Twelve-Factor App*, IX: "Processes shut down gracefully when they receive a SIGTERM signal."
 """

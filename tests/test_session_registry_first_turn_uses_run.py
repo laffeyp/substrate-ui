@@ -115,7 +115,7 @@ def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
 def test_fresh_session_rejects_non_user_message(registry: SessionRegistry, tmp_path: Path) -> None:
     """A `SessionEndRequested` on an empty record raises
     `FreshSessionRequiresUserMessage` — the only kind the `session_open`
-    producer can emit first is a `UserMessage`. `_shutdown_all_sessions`
+    producer can emit first is a `UserMessage`. `shutdown_all_sessions`
     catches this and buckets under `skipped_fresh`."""
     sid = _create_deterministic(registry, tmp_path)
     with pytest.raises(FreshSessionRequiresUserMessage):

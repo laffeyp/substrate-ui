@@ -80,7 +80,7 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
     lock.acquire()  # a turn that never returns holds it
     try:
         t0 = time.monotonic()
-        outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=10.0)
+        outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=10.0)
         elapsed = time.monotonic() - t0
     finally:
         lock.release()
@@ -106,5 +106,5 @@ def test_the_sweep_defers_what_it_cannot_reach_by_its_deadline(
             seed="",
             make_repository=False,
         )
-    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=0.0)
+    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=0.0)
     assert outcome["deferred"] == 2 and outcome["ended"] == 0

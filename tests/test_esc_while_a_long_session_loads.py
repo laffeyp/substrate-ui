@@ -177,5 +177,5 @@ def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None
         assert replies[-1]["payload"]["turn_index"] == 2
 
     # And the quit ends it cleanly.
-    outcome = lifecycle._shutdown_all_sessions(app)
+    outcome = lifecycle.shutdown_all_sessions(app)
     assert outcome["ended"] == 1 and outcome["busy"] == 0 and outcome["deferred"] == 0

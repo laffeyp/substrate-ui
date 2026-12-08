@@ -285,7 +285,7 @@ def test_stopping_the_daemon_kills_the_child_at_once(
     (pid,) = launches.pids()
     assert alive(pid)
     started = time.monotonic()
-    lifecycle._shutdown_all_sessions(app)
+    lifecycle.shutdown_all_sessions(app)
     elapsed = time.monotonic() - started
     assert elapsed < 3
     assert not alive(pid)

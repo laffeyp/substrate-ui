@@ -74,7 +74,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
 
     def queued_post() -> None:
         def build(_manifest: Any, _root: Path) -> Any:
-            lifecycle._refuse_turn_while_stopping(app)
+            lifecycle.refuse_turn_while_stopping(app)
             built.append(1)  # the handler's TURN_ACCEPTED is emitted here
             return UserMessage(
                 text="and then this", turn_index=1, assembled_prompt="", slash_source="daemon"
@@ -92,12 +92,12 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     waiting.join(timeout=10)
     assert not waiting.is_alive()
     assert built == []
-    assert len(raised) == 1 and isinstance(raised[0], lifecycle._DaemonStopping)
-    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=2.0, deadline_s=10.0)
+    assert len(raised) == 1 and isinstance(raised[0], lifecycle.DaemonStopping)
+    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=2.0, deadline_s=10.0)
     assert outcome["busy"] == 0 and outcome["ended"] == 1
     manifest = reg.get(sid)
     assert manifest is not None and manifest.status == SessionStatus.ENDED
 
 
 def test_a_turn_before_the_shutdown_is_not_refused(app: server.App) -> None:
-    lifecycle._refuse_turn_while_stopping(app)  # no raise while the daemon runs
+    lifecycle.refuse_turn_while_stopping(app)  # no raise while the daemon runs

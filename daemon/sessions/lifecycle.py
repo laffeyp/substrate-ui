@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from server import App
 
 
-def _load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
+def load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
     """`{"turn_queue_cap": int}` read from `~/.substrate/config.toml`.
 
     A missing file or key takes the default; a malformed file logs a warning and takes it too.
@@ -44,7 +44,7 @@ def _load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
     return defaults
 
 
-def _interrupt_then_end(
+def interrupt_then_end(
     app: App,
     session_id: str,
     source: str,
@@ -83,22 +83,22 @@ SHUTDOWN_SWEEP_DEADLINE_S = 30.0
 SHUTDOWN_HARD_DEADLINE_S = 40.0
 
 
-class _DaemonStopping(Exception):
+class DaemonStopping(Exception):
     """A turn that was waiting for its session's lock got it after the shutdown began."""
 
 
-def _refuse_turn_while_stopping(app: App) -> None:
+def refuse_turn_while_stopping(app: App) -> None:
     """Refuse a turn that takes its session's lock after shutdown began.
 
-    Called from `resume_event_builder`, under the lock. After the sweep (`_shutdown_all_sessions`)
+    Called from `resume_event_builder`, under the lock. After the sweep (`shutdown_all_sessions`)
     interrupts a turn, a queued POST /turn can take the lock first and start a turn the sweep never
     interrupts; its tool thread then holds the interpreter until the hard deadline (40.2 s
     measured). `shutdown_started` is set before the first interrupt (`_claim_shutdown`)."""
     if app.shutdown_started.is_set():
-        raise _DaemonStopping("the daemon is shutting down")
+        raise DaemonStopping("the daemon is shutting down")
 
 
-def _shutdown_all_sessions(
+def shutdown_all_sessions(
     app: App,
     *,
     per_session_timeout: float = 10.0,
@@ -148,7 +148,7 @@ def _shutdown_all_sessions(
             continue
         wait = min(per_session_timeout, remaining)
         try:
-            _interrupt_then_end(
+            interrupt_then_end(
                 app, manifest.session_id, "daemon_shutdown", wait, lock_timeout_seconds=wait
             )
             result["ended"] += 1

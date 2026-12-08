@@ -88,7 +88,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     assert reg.get(sid).status == SessionStatus.RUNNING
 
     t1 = time.monotonic()
-    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
     elapsed = time.monotonic() - t1
 
     assert elapsed < 10, f"shutdown waited {elapsed:.1f} s behind a running turn"

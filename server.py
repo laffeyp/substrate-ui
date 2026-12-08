@@ -126,11 +126,11 @@ from daemon.sessions.workspaces import (
 )
 from daemon.sessions.lifecycle import (
     SHUTDOWN_HARD_DEADLINE_S,
-    _DaemonStopping,
-    _interrupt_then_end,
-    _load_daemon_config,
-    _refuse_turn_while_stopping,
-    _shutdown_all_sessions,
+    DaemonStopping,
+    interrupt_then_end,
+    load_daemon_config,
+    refuse_turn_while_stopping,
+    shutdown_all_sessions,
 )
 from daemon.text_forms import (
     ATTACH_BINARY_SNIFF,
@@ -1522,7 +1522,7 @@ class Handler(BaseHTTPRequestHandler):
         """Answer the two refusals every turn route shares: the daemon is stopping (503) or the
         session ended mid-turn (410). The routes call `turn_sync` themselves, so a fault inside it
         names their frame (`fault_where`, SERVER_FAULTED.where)."""
-        if isinstance(exc, _DaemonStopping):
+        if isinstance(exc, DaemonStopping):
             self._error(503, str(exc))
             return
         self._json(
@@ -1656,7 +1656,7 @@ class Handler(BaseHTTPRequestHandler):
         from substrate_boundary import UserMessage as SessionUserMessage
 
         def _build(_manifest: Any, record_root_locked: Path) -> Any:
-            _refuse_turn_while_stopping(self.app)
+            refuse_turn_while_stopping(self.app)
             # Read the registry's in-memory counter; scanning the record for the tail
             # UserMessage.turn_index would cost a full read.
             next_turn_index = cast(SessionRegistry, self.app.registry).next_turn_index(session_id)
@@ -1693,7 +1693,7 @@ class Handler(BaseHTTPRequestHandler):
                 updated_manifest, root_after = self.app.registry.turn_sync(
                     session_id, resume_event_builder=_build
                 )
-            except (_DaemonStopping, SessionEndedMidTurn) as refusal:
+            except (DaemonStopping, SessionEndedMidTurn) as refusal:
                 self._answer_turn_refusal(refusal)
                 return
             except TornRecordOnResume as exc:
@@ -1769,7 +1769,7 @@ class Handler(BaseHTTPRequestHandler):
         children = self.app.registry.descendants(session_id)
         for child_manifest in children:
             try:
-                _interrupt_then_end(
+                interrupt_then_end(
                     self.app, child_manifest.session_id, "composite_parent_end", 30.0
                 )
             except FreshSessionRequiresUserMessage:
@@ -1781,14 +1781,14 @@ class Handler(BaseHTTPRequestHandler):
         seq_at_start = tail_seq(Path(manifest.record_root))
 
         try:
-            updated_manifest, root_after = _interrupt_then_end(self.app, session_id, source, 60.0)
+            updated_manifest, root_after = interrupt_then_end(self.app, session_id, source, 60.0)
         except SessionEndedMidTurn:
             self._json({"status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN}, 410)
             return
         except FreshSessionRequiresUserMessage:
             # A fresh session that never opened its record cannot take a SessionEndRequested (not
             # a UserMessage), so the manifest goes to "ended" here without opening it, as
-            # _shutdown_all_sessions does.
+            # shutdown_all_sessions does.
             self.app.registry.update_status(session_id, SessionStatus.ENDED)
             self._json(
                 {
@@ -3105,7 +3105,7 @@ class Handler(BaseHTTPRequestHandler):
         from substrate_boundary import UserMessage as SessionUserMessage
 
         def _build(_manifest: Any, _record_root: Path) -> Any:
-            _refuse_turn_while_stopping(self.app)
+            refuse_turn_while_stopping(self.app)
             next_turn_index = cast(SessionRegistry, self.app.registry).next_turn_index(session_id)
             # The turn is handed to the kernel now, under the session's lock.
             TRACE.emit(
@@ -3123,7 +3123,7 @@ class Handler(BaseHTTPRequestHandler):
             updated_manifest, root_after = self.app.registry.turn_sync(
                 session_id, resume_event_builder=_build
             )
-        except (_DaemonStopping, SessionEndedMidTurn) as refusal:
+        except (DaemonStopping, SessionEndedMidTurn) as refusal:
             self._answer_turn_refusal(refusal)
             return
         except Exception as exc:  # noqa: BLE001 — bridge surfaces the class + text
@@ -3788,7 +3788,7 @@ def main() -> None:
         WEB.mkdir(exist_ok=True)
     except OSError:
         pass
-    cfg = _load_daemon_config()
+    cfg = load_daemon_config()
     # The composition root: the one App every handler on both listeners reads.
     app = App()
     registry = app.install_registry(
@@ -3901,7 +3901,7 @@ def main() -> None:
         server stayed alive 31 s after SIGTERM with zero sessions, and Electron's 45 s SIGKILL
         ended every quit."""
         _say("SIGTERM received; ending sessions cleanly...")
-        outcome = _shutdown_all_sessions(app, per_session_timeout=10.0)
+        outcome = shutdown_all_sessions(app, per_session_timeout=10.0)
         _say(
             f"shutdown: ended={outcome['ended']} "
             f"skipped_fresh={outcome['skipped_fresh']} "

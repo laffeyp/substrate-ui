@@ -409,7 +409,7 @@ if (process.env.SUBSTRATE_HOME) {
 const READBACK_TIMEOUT_MS = 5_000;
 const HEALTH_TIMEOUT_MS = 15_000;
 const HEALTH_POLL_MS = 200;
-// server.py's SIGTERM handler runs `_shutdown_all_sessions(per_session_timeout=10.0)`.
+// server.py's SIGTERM handler runs `shutdown_all_sessions(per_session_timeout=10.0)`.
 // With N live sessions this budget can approach N*10s. 3s SIGKILL grace cut
 // clean shutdowns short and left sessions `interrupted` on next boot (Review
 // 2026-09-28 § F9). Give the server enough time to finish its own
