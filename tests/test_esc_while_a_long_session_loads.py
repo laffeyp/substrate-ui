@@ -27,6 +27,7 @@ from _serving import call, serving
 from substrate_boundary import read_record
 
 import server
+from daemon.sessions import lifecycle
 
 _WORDS = (
     "the window counts each turn before it sends the prompt and the record holds every event "
@@ -176,5 +177,5 @@ def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None
         assert replies[-1]["payload"]["turn_index"] == 2
 
     # And the quit ends it cleanly.
-    outcome = server._shutdown_all_sessions(app)
+    outcome = lifecycle._shutdown_all_sessions(app)
     assert outcome["ended"] == 1 and outcome["busy"] == 0 and outcome["deferred"] == 0

@@ -35,6 +35,7 @@ from substrate_boundary import SessionRegistry  # noqa: E402
 from substrate_boundary import assert_event  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import lifecycle  # noqa: E402
 
 
 @pytest.fixture
@@ -74,7 +75,7 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
     _park(url, sid_a)
     _park(url, sid_b)
 
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
     # Sprint 217a: bucket set split from `skipped` into `skipped_fresh` and
     # `skipped_ended` so an operator reading the SIGTERM exit log can tell
     # a fresh session (no record on disk) from one that ended before the sweep.
@@ -107,7 +108,7 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
     sid = _create(url, tmp_path / "wsp", "reboot-me")
     _park(url, sid)
 
-    server._shutdown_all_sessions(app, per_session_timeout=10.0)
+    lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
     assert app.registry.get(sid).status == "ended"
 
     # A fresh registry against the same base dir reads the ended status
@@ -134,7 +135,7 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
     _post_json(url + f"/api/session/{sid_done}/end", {})
     assert app.registry.get(sid_done).status == "ended"
 
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
     # `done` was skipped (already ended); `live` was ended.
     # Sprint 217a: the pre-ended session buckets under `skipped_ended`.
     assert outcome == {
@@ -175,7 +176,7 @@ def test_shutdown_continues_when_one_session_fails(
 
     monkeypatch.setattr(app.registry, "turn_sync", _flaky_turn_sync)
 
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 0,

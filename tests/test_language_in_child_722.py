@@ -28,6 +28,7 @@ import pytest
 
 import language_child
 import server
+from daemon.sessions import lifecycle
 from daemon import trace
 from _language_stand_in import alive, busy_work, stand_in, wait_until
 from _serving import call, call_raw, serving
@@ -284,7 +285,7 @@ def test_stopping_the_daemon_kills_the_child_at_once(
     (pid,) = launches.pids()
     assert alive(pid)
     started = time.monotonic()
-    server._shutdown_all_sessions(app)
+    lifecycle._shutdown_all_sessions(app)
     elapsed = time.monotonic() - started
     assert elapsed < 3
     assert not alive(pid)

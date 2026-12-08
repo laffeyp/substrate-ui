@@ -24,6 +24,7 @@ from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus  
 from substrate_boundary import UserMessage, session_topology  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import lifecycle  # noqa: E402
 
 
 class _Thinks(DeterministicResponder):
@@ -87,7 +88,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     assert reg.get(sid).status == SessionStatus.RUNNING
 
     t1 = time.monotonic()
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
     elapsed = time.monotonic() - t1
 
     assert elapsed < 10, f"shutdown waited {elapsed:.1f} s behind a running turn"

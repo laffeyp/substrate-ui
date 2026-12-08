@@ -37,6 +37,7 @@ import pytest
 from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import lifecycle  # noqa: E402
 
 
 @pytest.fixture
@@ -82,7 +83,7 @@ def test_shutdown_buckets_fresh_session_as_skipped_fresh(
         "fresh session must have no record dir before the sweep"
     )
 
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
     assert outcome == {
         "ended": 0,
         "skipped_fresh": 1,
@@ -100,7 +101,7 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
     """The daemon flips the manifest to `"ended"` at the daemon layer;
     a fresh registry over the same base dir sees `"ended"` after boot_scan."""
     sid = _create_fresh(registry, tmp_path, "fresh-then-ended")
-    server._shutdown_all_sessions(app, per_session_timeout=10.0)
+    lifecycle._shutdown_all_sessions(app, per_session_timeout=10.0)
     assert registry.get(sid).status == "ended"
 
     fresh = SessionRegistry(
@@ -145,7 +146,7 @@ def test_shutdown_mixes_fresh_parked_and_ended_buckets(
         ended = _create_fresh(registry, tmp_path, "ended")
         registry.update_status(ended, "ended")
 
-        outcome = server._shutdown_all_sessions(app, per_session_timeout=15.0)
+        outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=15.0)
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 1,

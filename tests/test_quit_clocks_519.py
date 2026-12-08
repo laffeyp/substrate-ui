@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 import server
+from daemon.sessions import lifecycle
 from substrate_boundary import DeterministicResponder
 from substrate_boundary import UserMessage, session_topology
 from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus
@@ -30,7 +31,7 @@ def test_the_server_ends_itself_before_electron_kills_it() -> None:
     match = re.search(r"const KILL_GRACE_MS = ([\d_]+);", MAIN_TS.read_text(encoding="utf-8"))
     assert match is not None
     kill_grace_s = int(match.group(1).replace("_", "")) / 1000
-    assert server.SHUTDOWN_SWEEP_DEADLINE_S < server.SHUTDOWN_HARD_DEADLINE_S < kill_grace_s
+    assert lifecycle.SHUTDOWN_SWEEP_DEADLINE_S < lifecycle.SHUTDOWN_HARD_DEADLINE_S < kill_grace_s
 
 
 def _session(reg: SessionRegistry, sid: str, tmp_path: Path) -> None:
@@ -79,7 +80,7 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
     lock.acquire()  # a turn that never returns holds it
     try:
         t0 = time.monotonic()
-        outcome = server._shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=10.0)
+        outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=10.0)
         elapsed = time.monotonic() - t0
     finally:
         lock.release()
@@ -105,5 +106,5 @@ def test_the_sweep_defers_what_it_cannot_reach_by_its_deadline(
             seed="",
             make_repository=False,
         )
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=0.0)
+    outcome = lifecycle._shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=0.0)
     assert outcome["deferred"] == 2 and outcome["ended"] == 0
