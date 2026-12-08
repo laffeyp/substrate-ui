@@ -49,7 +49,8 @@ async function main(): Promise<void> {
       .catch(() => { throw new Error("the rename with the session open did not reach the manifest"); });
     const listed = JSON.stringify(await daemonOf(win).json<unknown>("/api/session"));
     if (!listed.includes("second-name")) throw new Error(`the session list does not carry the new name: ${listed.slice(0, 300)}`);
-    if ((await crumb(win)) !== "second-name") throw new Error(`the bar reads "${await crumb(win)}" after the rename`);
+    await win.waitForFunction(() => (document.querySelector("[data-top-bar] [data-crumb]")?.textContent || "").trim() === "second-name", undefined, { timeout: 5_000 })
+      .catch(async () => { throw new Error(`the bar reads "${await crumb(win)}" after the rename`); });
 
     await win.reload();
     await waitForApp(win);
