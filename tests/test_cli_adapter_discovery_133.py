@@ -13,8 +13,8 @@ from typing import Any
 
 import pytest
 
-import server  # noqa: E402
 from daemon.drivers import cli_adapters  # noqa: E402
+from daemon.drivers import roster  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
 
 
@@ -26,7 +26,7 @@ def every_cli_installed(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _cli(app: Any = None) -> list[str]:
-    return list(server._agent_models(app)["cli"])  # type: ignore[arg-type]
+    return list(roster._agent_models(app)["cli"])  # type: ignore[arg-type]
 
 
 def test_unset_discovers_every_installed_cli(
@@ -42,10 +42,10 @@ def test_empty_discovers_none_and_leaves_deterministic(
     every_cli_installed: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SUBSTRATE_CLI_ADAPTERS", "")
-    roster = server._agent_models(None)  # type: ignore[arg-type]
-    assert roster["cli"] == []
-    assert roster["models"] == ["deterministic"]
-    assert roster["default"] == "deterministic"
+    listed = roster._agent_models(None)  # type: ignore[arg-type]
+    assert listed["cli"] == []
+    assert listed["models"] == ["deterministic"]
+    assert listed["default"] == "deterministic"
 
 
 def test_named_list_discovers_only_those(
