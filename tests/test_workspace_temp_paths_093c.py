@@ -34,7 +34,7 @@ def test_state_root_paths_are_exempt() -> None:
 def test_remember_workspace_refuses_temp_paths(tmp_path: Path) -> None:
     file = api.substrate_home() / "recent-workspaces.json"
     before = file.read_bytes() if file.exists() else None
-    workspaces._remember_workspace(str(tmp_path))
+    workspaces.remember_workspace(str(tmp_path))
     after = file.read_bytes() if file.exists() else None
     assert before == after
 
@@ -52,7 +52,7 @@ def test_recent_workspaces_hides_stored_temp_rows(app: server.App, tmp_path: Pat
         )
     )
     try:
-        paths = [row["path"] for row in workspaces._recent_workspaces(app)]
+        paths = [row["path"] for row in workspaces.recent_workspaces(app)]
     finally:
         file.unlink()
     assert str(tmp_path) not in paths
@@ -64,8 +64,8 @@ def test_relative_paths_are_refused_and_hidden(app: server.App, tmp_path: Path) 
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps([{"path": ".", "shape": "path"}]))
     try:
-        assert "." not in [row["path"] for row in workspaces._recent_workspaces(app)]
-        workspaces._remember_workspace("relative/dir")
+        assert "." not in [row["path"] for row in workspaces.recent_workspaces(app)]
+        workspaces.remember_workspace("relative/dir")
         assert "relative/dir" not in file.read_text()
     finally:
         file.unlink()

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 _RECENT_WORKSPACES_MAX = 64
 
 
-def _canonical_workspace(path: str) -> str:
+def canonical_workspace(path: str) -> str:
     """One string per real directory: expands `~` and strips a trailing slash; symlinks are not
     resolved.
 
@@ -43,7 +43,7 @@ def _canonical_workspace(path: str) -> str:
 _PER_SESSION_SANDBOX_RE = None  # compiled on first use
 
 
-def _is_per_session_sandbox(path: str) -> bool:
+def is_per_session_sandbox(path: str) -> bool:
     """True for a path anywhere under ~/.substrate/sessions/, whatever its depth: `<id>/workspace`,
     nested `<id>/workspace/delegate-runs/fan-<id>/workspace`, or bare `default` and `adhoc-<x>`
     directories. All of them collapse under one Records row."""
@@ -113,7 +113,7 @@ def _is_temp_workspace(path: str) -> bool:
     return False
 
 
-def _remember_workspace(path: str) -> None:
+def remember_workspace(path: str) -> None:
     """Put the canonical form of `path` first in `~/.substrate/recent-workspaces.json`, trimmed to
     _RECENT_WORKSPACES_MAX.
 
@@ -123,12 +123,12 @@ def _remember_workspace(path: str) -> None:
     directories the user picked."""
     if not isinstance(path, str) or not path:
         return
-    canonical = _canonical_workspace(path)
+    canonical = canonical_workspace(path)
     if not os.path.isabs(canonical):
         # A relative path means the server's cwd, which differs between source and packaged
         # builds, so it is refused.
         return
-    if _is_per_session_sandbox(canonical) or _is_temp_workspace(canonical):
+    if is_per_session_sandbox(canonical) or _is_temp_workspace(canonical):
         return
     file = api.substrate_home() / "recent-workspaces.json"
     try:
@@ -152,7 +152,7 @@ def _remember_workspace(path: str) -> None:
     canonicalized = []
     canonical_seen: set[str] = set()
     for row in existing:
-        cp = _canonical_workspace(str(row["path"]))
+        cp = canonical_workspace(str(row["path"]))
         if cp in canonical_seen:
             continue
         canonical_seen.add(cp)
@@ -168,7 +168,7 @@ def _remember_workspace(path: str) -> None:
         return
 
 
-def _recent_workspaces(app: App) -> list[dict[str, str]]:
+def recent_workspaces(app: App) -> list[dict[str, str]]:
     """One row per distinct canonical directory a session ran in, plus every entry in
     `~/.substrate/recent-workspaces.json`.
 
@@ -185,7 +185,7 @@ def _recent_workspaces(app: App) -> list[dict[str, str]]:
     def _add(path: str, shape: str, *, must_exist: bool = True) -> None:
         if not isinstance(path, str) or not path:
             return
-        cp = _canonical_workspace(path)
+        cp = canonical_workspace(path)
         if not cp:
             return
         if cp in seen:
@@ -225,8 +225,8 @@ def _recent_workspaces(app: App) -> list[dict[str, str]]:
             workspace = entry.get("workspace")
             if not isinstance(workspace, str) or not workspace:
                 continue
-            canonical = _canonical_workspace(workspace)
-            if _is_per_session_sandbox(canonical):
+            canonical = canonical_workspace(workspace)
+            if is_per_session_sandbox(canonical):
                 per_session_seen = True
                 continue
             shape = (

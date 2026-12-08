@@ -119,10 +119,10 @@ from daemon.sessions.build import (
 )
 from daemon.sessions.catalog import list_sessions_snapshot
 from daemon.sessions.workspaces import (
-    _canonical_workspace,
-    _is_per_session_sandbox,
-    _recent_workspaces,
-    _remember_workspace,
+    canonical_workspace,
+    is_per_session_sandbox,
+    recent_workspaces,
+    remember_workspace,
 )
 from daemon.sessions.lifecycle import (
     SHUTDOWN_HARD_DEADLINE_S,
@@ -1133,8 +1133,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(ws_path, str) or not ws_path:
                     self._error(400, "workspace add: {path: string} required")
                     return
-                _remember_workspace(ws_path)
-                self._json({"ok": True, "workspaces": _recent_workspaces(self.app)})
+                remember_workspace(ws_path)
+                self._json({"ok": True, "workspaces": recent_workspaces(self.app)})
                 return
             # CLI auth-in-transcript control endpoints.
             if path.startswith("/api/cli/") and path.endswith("/pty/start"):
@@ -1484,8 +1484,8 @@ class Handler(BaseHTTPRequestHandler):
             self._fault(exc)
             return
         # Remember the workspace so the Records surface can offer it as a bindable row;
-        # `_remember_workspace` skips session-sandbox and temp paths.
-        _remember_workspace(manifest.workspace)
+        # `remember_workspace` skips session-sandbox and temp paths.
+        remember_workspace(manifest.workspace)
         TRACE.emit(
             Signal.SESSION_CREATED,
             {
@@ -3540,7 +3540,7 @@ class Handler(BaseHTTPRequestHandler):
                 # Read-only list of workspace paths a UI can offer as a picker default. Falls back
                 # to the distinct workspace fields across live sessions when
                 # ~/.substrate/recent-workspaces.json is absent.
-                self._json(_recent_workspaces(self.app))
+                self._json(recent_workspaces(self.app))
                 return
             # Paginated session listing for one workspace: `?path=<workspace>&offset=<n>&limit=<m>`
             # returns the newest `limit` sessions (default 50, at most 500) whose workspace
@@ -3558,8 +3558,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     self._error(400, "offset and limit must be integers")
                     return
-                target_c = _canonical_workspace(target)
-                sessions_root_c = _canonical_workspace(sessions_dir_root())
+                target_c = canonical_workspace(target)
+                sessions_root_c = canonical_workspace(sessions_dir_root())
                 snap = list_sessions_snapshot(self.app)
                 merged: list[dict[str, Any]] = []
                 for bucket_name in ("live", "parked", "interrupted", "ended"):
@@ -3569,11 +3569,11 @@ class Handler(BaseHTTPRequestHandler):
                         ws = row.get("workspace")
                         if not isinstance(ws, str):
                             continue
-                        ws_c = _canonical_workspace(ws)
+                        ws_c = canonical_workspace(ws)
                         # A per-session sandbox root collapses every <root>/<id>/workspace into one
                         # query target.
                         matches = ws_c == target_c or (
-                            target_c == sessions_root_c and _is_per_session_sandbox(ws_c)
+                            target_c == sessions_root_c and is_per_session_sandbox(ws_c)
                         )
                         if matches:
                             merged.append({**row, "workspace": ws_c, "status": bucket_name})

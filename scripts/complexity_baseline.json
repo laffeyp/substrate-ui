@@ -18,12 +18,12 @@
     },
     {
       "path": "daemon/sessions/workspaces.py",
-      "function": "_recent_workspaces",
+      "function": "recent_workspaces",
       "complexity": 20
     },
     {
       "path": "daemon/sessions/workspaces.py",
-      "function": "_remember_workspace",
+      "function": "remember_workspace",
       "complexity": 11
     },
     {
