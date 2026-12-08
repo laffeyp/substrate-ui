@@ -105,7 +105,7 @@ from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.drivers.login import _cli_pty_close, _cli_pty_start, _cli_pty_write, _cli_status
 from daemon.drivers.resolver import mcp_flags, write_mcp_config
-from daemon.drivers.roster import _agent_models
+from daemon.drivers.roster import agent_models
 from daemon.paths import WEB, bench_results, sessions_dir_root
 from daemon.record_io import RECORD_IO_ERRORS, to_builtins, tail_seq
 from daemon.text_forms import (
@@ -4104,7 +4104,7 @@ class Handler(BaseHTTPRequestHandler):
         if model == "ollama":
             driver = q.get("name", [""])[0]
             if not driver:
-                # No default tag: it would be a third model default beside `_agent_models`'
+                # No default tag: it would be a third model default beside `agent_models`'
                 # preference list and the manifests'.
                 self._error(400, "model=ollama needs name=<ollama tag>")
                 return
@@ -4577,7 +4577,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(_bundles_index())
                 return
             if path == "/api/models":
-                self._json(_agent_models(self.app))
+                self._json(agent_models(self.app))
                 return
             # CLI auth read endpoints.
             if path.startswith("/api/cli/") and path.endswith("/status"):

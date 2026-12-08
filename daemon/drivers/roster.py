@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from server import App
 
 
-def _agent_models(app: App) -> dict[str, object]:
+def agent_models(app: App) -> dict[str, object]:
     """The drivers the terminal can pick, probed live: Ollama tags from
     `<ollama_base_url()>/api/tags`, CLI adapters from `shutil.which(cmd[0])` over every entry in
     KNOWN_CLI_ADAPTERS. With nothing installed the CLI and Ollama sections are empty and

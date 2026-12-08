@@ -26,7 +26,7 @@ def every_cli_installed(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _cli(app: Any = None) -> list[str]:
-    return list(roster._agent_models(app)["cli"])  # type: ignore[arg-type]
+    return list(roster.agent_models(app)["cli"])  # type: ignore[arg-type]
 
 
 def test_unset_discovers_every_installed_cli(
@@ -42,7 +42,7 @@ def test_empty_discovers_none_and_leaves_deterministic(
     every_cli_installed: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SUBSTRATE_CLI_ADAPTERS", "")
-    listed = roster._agent_models(None)  # type: ignore[arg-type]
+    listed = roster.agent_models(None)  # type: ignore[arg-type]
     assert listed["cli"] == []
     assert listed["models"] == ["deterministic"]
     assert listed["default"] == "deterministic"
