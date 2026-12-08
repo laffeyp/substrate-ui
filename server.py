@@ -5635,16 +5635,15 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"written": written["written"], "seq": written["seq"]})
 
     def _session_tasks(self, session_id: str) -> None:
-        """UI sprint 105: GET /api/session/<id>/tasks — the session's bash background tasks."""
+        """GET /api/session/<id>/tasks: the session's bash background tasks."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
         self._json({"tasks": [t.describe() for t in self.app.tasks.tasks_of(session_id)]})
 
     def _session_task_stop(self, session_id: str, task_id: str) -> None:
-        """UI sprint 105: POST /api/session/<id>/tasks/<task_id>/stop — stop it from the app. The
-        model hears about it at its next step (sprint 104), as Claude Code's agent moves on when the
-        user stops a task from /tasks."""
+        """POST /api/session/<id>/tasks/<task_id>/stop: stop the task. The model hears of it at its
+        next step."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
@@ -5657,8 +5656,8 @@ class Handler(BaseHTTPRequestHandler):
         self._json(task.describe())
 
     def _session_children(self, session_id: str) -> None:
-        """UI sprint 183: GET /api/session/<id>/children — the sessions whose parent it is (a
-        delegate's children, kernel K333), oldest first."""
+        """GET /api/session/<id>/children: the sessions whose parent it is (a delegate's
+        children), oldest first."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
@@ -5678,16 +5677,15 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _session_runs(self, session_id: str) -> None:
-        """UI sprint 182: GET /api/session/<id>/runs — the runs the session started (kernel K330)."""
+        """GET /api/session/<id>/runs: the runs the session started."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
         self._json({"runs": self.app.runs.listing(session_id)})
 
     def _session_run_stop(self, session_id: str, run_id: str) -> None:
-        """UI sprint 182: POST /api/session/<id>/runs/<run_id>/stop — the caller stops its run from
-        the app; the run's session ends `caller_stop`, and the caller's model is told at its next
-        step."""
+        """POST /api/session/<id>/runs/<run_id>/stop: stop the run. Its session ends `caller_stop`
+        and the caller's model is told at its next step."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session {session_id!r}")
             return
@@ -5699,28 +5697,20 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"runs": self.app.runs.listing(session_id)})
 
     def _session_interrupt(self, session_id: str) -> None:
-        """Sprint 217d: POST /api/session/<id>/interrupt. Cancels the running
-        turn's model producer through the v0.3 `Runtime.cancel_producer`
-        primitive. The cancel is dispatched synchronously (up to a 1-second
-        wait for the loop-side closure); the resulting `substrate.ProducerCancelled`
-        envelope lands on the record asynchronously. This handler waits up to
-        `max_wait_ms` (default 3000; capped at 30000) for the envelope to land
-        before returning, so a client that reads the response knows whether the
-        interrupt actually landed rather than just dispatched.
+        """POST /api/session/<id>/interrupt: cancel the running turn's model producer.
 
-        Response body:
-          `{"interrupted": true, "landed": true, "producer": <ref>, "session_id": ...}`
-            — cancel dispatched and ProducerCancelled observed on the record.
-          `{"interrupted": true, "landed": false, "producer": <ref>, "session_id": ...}`
-            — cancel dispatched; envelope not yet on the record within the wait.
-             The client watches `/events` for the landing.
-          `{"interrupted": false, "landed": false, "session_id": ...}`
-            — no live producer to interrupt (idle session; not an error).
+        Dispatches `Runtime.cancel_producer`, then polls the record for the `ProducerCancelled`
+        envelope for up to `?max_wait_ms=` (default 3000, capped at 30000; 0 skips the poll).
+        `?tier=soft|hard` (default hard) picks the interrupt tier. `?record_root=<path>` routes it
+        to a delegate child's runtime instead of the session's.
 
-        Query string: `?max_wait_ms=3000` (default), `?max_wait_ms=0` skips the
-        poll and returns the dispatch outcome immediately.
+        Response, with `producer` the dispatched ref and `session_id`:
+          `{"interrupted": true, "landed": true, ...}`: the envelope is on the record.
+          `{"interrupted": true, "landed": false, ...}`: dispatched, envelope not on the record
+            within the wait; the client watches `/events` for it.
+          `{"interrupted": false, "landed": false, ...}`: no live producer (an idle session).
 
-        404 on unknown session_id.
+        404 on an unknown session_id.
         """
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
@@ -5729,25 +5719,22 @@ class Handler(BaseHTTPRequestHandler):
         if manifest is None:
             self._error(404, f"unknown session_id {session_id!r}")
             return
-        # Parse wait cap. Malformed → 400.
+        # A non-integer max_wait_ms is a 400.
         try:
             raw = parse_qs(urlparse(self.path).query).get("max_wait_ms", ["3000"])[0]
             max_wait_ms = max(0, min(30000, int(raw)))
         except ValueError:
             self._error(400, f"max_wait_ms must be an integer, got {raw!r}")
             return
-        # Phase 8 item 5: `?tier=soft|hard`; default "hard" preserves
-        # pre-Phase-8 behavior for callers that don't pass a tier.
+        # `?tier=soft|hard`; an absent tier is "hard".
         qs = parse_qs(urlparse(self.path).query)
         tier_raw = qs.get("tier", ["hard"])[0]
         if tier_raw not in ("soft", "hard"):
             self._error(400, f"tier must be 'soft' or 'hard', got {tier_raw!r}")
             return
-        # Phase 8 item 9 descent-scope: an optional `?record_root=<path>`
-        # routes the interrupt to a delegate CHILD's runtime rather than
-        # the parent session's. The client sends this when the pane is
-        # descended into a delegate — `S.descent[-1]` holds the child's
-        # record_root string. Empty / absent → session scope.
+        # `?record_root=<path>` routes the interrupt to a delegate child's runtime; the client
+        # sends it when the pane is descended into a delegate. Empty or absent means the
+        # session's own record.
         record_root_raw = qs.get("record_root", [""])[0].strip()
         record_root_arg = record_root_raw or None
         record_root = Path(record_root_arg) if record_root_arg else Path(manifest.record_root)
@@ -5759,7 +5746,7 @@ class Handler(BaseHTTPRequestHandler):
                     for env in api.read_record(record_root)
                     if env.get("kind") == api.PRODUCER_CANCELLED
                 ]
-            except _RECORD_IO_ERRORS:  # REVIEW-2026-08-28 Q6: narrow mid-write catch
+            except _RECORD_IO_ERRORS:  # the record may be mid-write
                 return []
 
         cancels_before = len(_cancels())
@@ -5767,20 +5754,17 @@ class Handler(BaseHTTPRequestHandler):
         if ref is None:
             self._json({"interrupted": False, "landed": False, "session_id": session_id})
             return
-        # Kernel K355: the turn is in flight but its loop cannot take the cancel yet (a bootstrap
-        # reading the record). The cancel runs once the loop frees; it names no instance, so the
-        # poll below looks for any ProducerCancelled that lands after the request.
+        # The turn is in flight but its loop cannot take the cancel yet (a bootstrap is reading the
+        # record). The cancel runs once the loop frees; it names no instance, so the poll below
+        # looks for any ProducerCancelled that lands after the request.
         pending = isinstance(ref, dict) and ref.get("kind") == "pending"
-        # Poll the record for a matching ProducerCancelled envelope. Poll interval
-        # 50 ms; cap at max_wait_ms. Match on the (kind, instance) pair the
-        # dispatch returned; a caller who reads landed=true knows the envelope
-        # naming this specific instance is on disk.
+        # Poll every 50 ms, up to max_wait_ms. landed=true means a ProducerCancelled naming the
+        # dispatched instance is on disk.
         landed = False
         if max_wait_ms > 0:
             deadline = time.monotonic() + (max_wait_ms / 1000.0)
             target_instance = str(ref.get("instance", ""))
-            # Descent scope: poll the CHILD's record for the ProducerCancelled
-            # or InterruptRequested envelope. Session scope: parent's record.
+            # record_root is the child's record in descent scope, the session's otherwise.
             while time.monotonic() < deadline:
                 cancels = _cancels()
                 if pending:
@@ -5794,10 +5778,8 @@ class Handler(BaseHTTPRequestHandler):
                 if landed:
                     break
                 time.sleep(0.05)
-        # Phase 8 item 5: distinguish a real cancel from a soft signal.
-        # ref = {"kind": "signal", "instance": "soft", ...} means the tier
-        # was received while a tool was running; the model will read the
-        # InterruptRequested envelope on its next turn (items 6-7).
+        # A soft tier (ref kind "signal") is received while a tool runs; the model reads the
+        # InterruptRequested envelope on its next turn. It counts as landed.
         is_signal = isinstance(ref, dict) and ref.get("kind") == "signal"
         self._json(
             {
@@ -5814,11 +5796,8 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _session_list(self) -> None:
-        """Sprint 214b: GET /api/session. Returns `{"live": [...], "parked": [...],
-        "ended": [...], "interrupted": [...]}` — every manifest bucketed by status.
-        The daemon's boot scan already reclassified each manifest against the
-        record's own tail (sprint 211 + review finding 5 fold); this handler just
-        reads the in-memory catalog.
+        """GET /api/session: every manifest bucketed by status as `{"live": [...], "parked": [...],
+        "ended": [...], "interrupted": [...]}`, read from the in-memory catalog the boot scan built.
         """
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
@@ -5826,10 +5805,8 @@ class Handler(BaseHTTPRequestHandler):
         self._json(_list_sessions_snapshot(self.app))
 
     def _session_get(self, session_id: str) -> None:
-        """Sprint 035w: GET /api/session/<id>. Returns the manifest slice the
-        UI needs to render header fields — session_id, name, driver, workspace,
-        workspace_shape, bundle, record, created_at, status, role,
-        driver_params. 404 for unknown id."""
+        """GET /api/session/<id>: the manifest fields the UI needs to render a session header.
+        404 for an unknown id."""
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
             return
@@ -5845,10 +5822,10 @@ class Handler(BaseHTTPRequestHandler):
                 "workspace": manifest.workspace,
                 "workspace_shape": manifest.workspace_shape,
                 "bundle": manifest.bundle,
-                Control.LENGTH: manifest.length,  # kernel K296
+                Control.LENGTH: manifest.length,
                 Control.TONE: manifest.tone,
-                Control.HANDOFF: manifest.handoff,  # kernel K334
-                "language": manifest.language,  # sprint 551: the kill switch
+                Control.HANDOFF: manifest.handoff,
+                "language": manifest.language,  # off switch of the language module
                 "record": manifest.record_root,
                 "created_at": manifest.created_at,
                 "status": manifest.status,
@@ -5857,16 +5834,14 @@ class Handler(BaseHTTPRequestHandler):
                 if manifest.driver_params is not None
                 else None,
                 "tools": list(manifest.tools) if manifest.tools is not None else None,
-                # Sprint 507: the index the next turn takes, so a window that attaches counts from the record,
-                # not from 0 (a reattached pane acked its new turn on the replay of an old one).
+                # The index the next turn takes, so an attaching window counts from the record,
+                # not from 0.
                 "next_turn_index": self.app.registry.next_turn_index(session_id),
             }
         )
 
     def _session_by_name(self, name: str) -> None:
-        """Sprint 214b: GET /api/session/by-name/<name>. Returns `{"session_id":
-        "..."}` or 404 with `{"error": "unknown name"}`. Names are case-sensitive.
-        """
+        """GET /api/session/by-name/<name>: the session_id for a case-sensitive name, or 404."""
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
             return
@@ -5877,22 +5852,17 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"session_id": session_id, "name": name})
 
     def _session_delete(self, session_id: str) -> None:
-        """Sprint 214b: DELETE /api/session/<id>. Removes the manifest + by-name
-        entry + per-session lock. **The record directory stays** — SDD hard rule
-        12 says the audit trail is the work, and the record is the durable
-        evidence of what the session did. Returns 204 on success; 404 on unknown
-        session_id. A subsequent POST /turn on that id returns 404 (the manifest
-        is gone) — piece B's contract for a deleted session.
+        """DELETE /api/session/<id>: remove the manifest, the by-name entry and the session lock.
+
+        The record directory stays: it is the durable evidence of what the session did. Answers
+        204, or 404 for an unknown id; a later POST /turn on the id is 404.
         """
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
             return
-        # Sprint 225b: cascade delete to child sub-agents first. Rule 12
-        # preserves every record dir on disk; only manifests + by-name
-        # entries drop. Per-child KeyError is a race (child dropped
-        # between list_children and delete); ignore per the best-effort
-        # contract.
-        children = self.app.registry.descendants(session_id)  # K333: deepest first
+        # Delete the child sub-agents first, deepest first; their record directories stay. A
+        # KeyError means the child was dropped between listing and delete, and is ignored.
+        children = self.app.registry.descendants(session_id)
         for child_manifest in children:
             try:
                 self.app.registry.delete(child_manifest.session_id)
@@ -5903,26 +5873,19 @@ class Handler(BaseHTTPRequestHandler):
         except KeyError:
             self._error(404, f"unknown session_id {session_id!r}")
             return
-        # Piece-B review finding 16: HTTP 204 must not carry a body; a missing
-        # Content-Length on a keep-alive HTTP/1.1 connection leaves some clients
-        # reading until close and stalling the pipelined session. Explicit zero.
+        # A 204 carries no body; an explicit Content-Length of 0 keeps a keep-alive HTTP/1.1 client
+        # from reading until close.
         self.send_response(204)
         self.send_header("Content-Length", "0")
         self.end_headers()
 
     def _record_events_by_path(self, raw_path: str, since_seq: int) -> None:
-        """Phase 8 item 4: SSE stream of a record given its filesystem path.
-        Descent onto a delegate child record uses this — the delegate
-        machinery writes the child at
-        `<delegation_root>/delegate-runs/d<depth>-c<n>/record` and the
-        parent's ToolResult carries that path in `payload.child_root`.
-        The shell posts the path here and streams the child's envelopes.
+        """SSE stream of the record at a filesystem path, for descent into a delegate child.
 
-        Safety: resolve the path, require it exists as a directory, and
-        require it live under one of a known set of roots so a client
-        cannot read arbitrary files off disk. Allowed roots: _runs_dir() and
-        `<substrate home>/sessions` (`api.substrate_home()`); a path anywhere
-        else answers 403.
+        A delegate writes its child record at `<delegation_root>/delegate-runs/d<depth>-c<n>/record`
+        and the parent's ToolResult carries that path as `payload.child_root`. The path must
+        resolve to a directory under `_runs_dir()` or `<substrate home>/sessions`: 400 if it does
+        not resolve, 404 if it is not a directory, 403 if it lies elsewhere.
         """
         from pathlib import Path as _Path
 
@@ -5951,7 +5914,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._begin_stream()
         try:
-            # Sprint 095: the kernel redeems blob Claim Checks (substrate.api, F-API-6).
+            # resolve_blobs=True makes the kernel redeem blob Claim Checks.
             follower = api.attach(resolved, resolve_blobs=True)
             finalised = False
             while not finalised:
@@ -5991,11 +5954,10 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def _session_language(self, session_id: str) -> None:
-        """UI sprint 168: GET /api/session/<id>/language. The kernel's language view of the
-        session's record (`language_view`: lines, lanes, shifts, changes), cached until the
-        record grows. A session with no record yet answers an empty view. Sprint 722: the
-        computation runs in a child process (`language_child`), so it holds no lock of this
-        interpreter; the answer is the same bytes."""
+        """GET /api/session/<id>/language: the kernel's language view of the session's record
+        (`language_view`: lines, lanes, shifts, changes), cached until the record grows. A session
+        with no record yet answers an empty view. A child process (`language_child`) computes it,
+        so this interpreter holds no lock while it runs."""
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
             return
@@ -6004,8 +5966,8 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, f"unknown session_id {session_id!r}")
             return
         if not manifest.language:
-            # Sprint 551: the language module is off. Answer the empty view without reading or
-            # profiling the record — this is the read-face gate that stops a stalled app.
+            # The language module is off: answer the empty view without reading or profiling the
+            # record.
             self._json(_empty_language_view())
             return
         record_root = Path(manifest.record_root)
@@ -6014,10 +5976,10 @@ class Handler(BaseHTTPRequestHandler):
         flights = self.app.language_flights
         flight, computes = flights.claim(cache, session_id, size)
         if computes:
-            # Sprint 648: this request computes for its (session, size); a request that arrives
-            # meanwhile waits below. The computation is called from this method so a failure's
-            # SERVER_FAULTED.where still names it. Sprint 722: when this client hangs up and no
-            # other request waits on the flight, the child is killed and nothing is answered.
+            # This request computes for its (session, size); requests arriving meanwhile wait
+            # below. The call sits in this method so a failure's SERVER_FAULTED.where names it. If
+            # this client hangs up and no other request waits on the flight, the child is killed
+            # and nothing is answered.
             try:
                 view = (
                     _empty_language_view()
@@ -6045,21 +6007,15 @@ class Handler(BaseHTTPRequestHandler):
         self._json(view)
 
     def _session_events(self, session_id: str, since_seq: int) -> None:
-        """Sprint 214c: GET /api/session/<id>/events?since_seq=N. Server-Sent
-        Events stream of the session's record. Each envelope arrives as
-        `data: <json>\\n\\n`. The stream stays open across turn pauses — the
-        session record keeps growing as `Runtime.resume` fires — and closes,
-        after an `end` event, when the record's last frame is a
-        `substrate.RunFinalised`, OR when the client disconnects.
+        """GET /api/session/<id>/events?since_seq=N: SSE stream of the session's record.
 
-        Filtering by `since_seq` lets a reconnecting client resume from a known
-        cursor without re-reading the whole record. Default `since_seq=-1`
-        means "from the start."
+        Each envelope arrives as `data: <json>\\n\\n`. The stream stays open across turn pauses
+        and closes, after an `end` event, when the record's last frame is a `substrate.RunFinalised`
+        past the cursor or when the client disconnects (a broken pipe ends the loop). `since_seq`
+        (default -1, the whole record) lets a reconnecting client resume from a cursor.
 
-        Runs in the thread the ThreadingHTTPServer dispatched for this GET;
-        blocking `api.attach(record_root).read_new()` polls the record filesystem
-        directly. Broken pipe (`OSError` on `self.wfile.write`) terminates the
-        loop cleanly — the SSE contract lets either side hang up.
+        Runs in the thread ThreadingHTTPServer dispatched for the GET, polling the record with
+        `api.attach(record_root).read_new()`.
         """
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
@@ -6069,28 +6025,24 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, f"unknown session_id {session_id!r}")
             return
         record_root = Path(manifest.record_root)
-        # Sprint 533: resume by SSE event id. The writer below stamps each frame `id: <seq>`.
-        # A reconnecting browser EventSource replays the last id it received as the
-        # `Last-Event-ID` request header (WHATWG SSE), carried only on the EventSource's own
-        # built-in auto-retry; the controller's own reconnect builds a fresh EventSource, whose
-        # constructor cannot set an initial Last-Event-ID, so it carries the same cursor in the
-        # `since_seq` query parameter instead. Honour whichever is further along, so neither path
-        # replays the backlog it already holds. A malformed or absent header leaves `since_seq` as
-        # given (the full stream from the query cursor); the controller's `seenSeqs` is the net for
-        # any seq that still slips through.
+        # Resume by SSE event id: each frame below is stamped `id: <seq>`. A browser EventSource's
+        # own auto-retry replays the last id as the `Last-Event-ID` header (WHATWG SSE). The
+        # controller's reconnect builds a fresh EventSource, which cannot set one, so it sends the
+        # cursor as the `since_seq` query parameter. Honour whichever is further along. A malformed
+        # header leaves `since_seq` as given; the controller's `seenSeqs` drops any seq that still
+        # slips through.
         last_event_id = self.headers.get("Last-Event-ID")
         if last_event_id is not None:
             try:
                 since_seq = max(since_seq, int(last_event_id))
             except ValueError:
                 pass
-        # SSE headers per the WHATWG spec: text/event-stream, no cache; `Connection: close` (sprint 684).
+        # SSE headers: text/event-stream, no cache, `Connection: close`.
         self._begin_stream()
         try:
-            follower = api.attach(record_root, resolve_blobs=True)  # Sprint 095
-            # Emit backlog first (frames already on the record past since_seq),
-            # then poll for new growth. The follower keeps its own segment
-            # cursors so we never re-emit frames as we cross segment rolls.
+            follower = api.attach(record_root, resolve_blobs=True)
+            # Emit the backlog past since_seq, then poll for growth. The follower keeps its own
+            # segment cursors, so no frame repeats across a segment roll.
             last_write = time.monotonic()
             while True:
                 batch = follower.read_new()
@@ -6098,8 +6050,8 @@ class Handler(BaseHTTPRequestHandler):
                     seq = int(env.get("seq", -1))
                     if seq <= since_seq:
                         continue
-                    # Sprint 533: `id: <seq>` precedes the data line so a resuming EventSource
-                    # echoes it as Last-Event-ID; the id is the envelope's seq as a string.
+                    # `id: <seq>` precedes the data line so a resuming EventSource echoes it as
+                    # Last-Event-ID.
                     frame = (
                         b"id: "
                         + str(seq).encode()
@@ -6110,16 +6062,13 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(frame)
                     self.wfile.flush()
                     last_write = time.monotonic()
-                # The stream ends when the record ends: its last frame is a RunFinalised past the
-                # client's cursor. Ended sessions are resumable (turn_sync flips ended -> parked
-                # and the run continues on the same record), so a resumed session's record holds
-                # one RunFinalised per earlier end, each followed by more turns. Closing at the
-                # first of them cut a reattaching client off from everything after it: its reply
-                # arrived only when the next typed line reopened the stream (2026-10-08). A
-                # RunFinalised at or before since_seq is history too: a client that reattaches
-                # past it to follow a resumed turn stays open, with the 15 s keep-alive, until it
-                # hangs up. The `end` event tells the client the close is final, so its
-                # EventSource does not reconnect.
+                # The stream ends when the record's last frame is a RunFinalised past the client's
+                # cursor. An ended session resumes (turn_sync flips ended to parked on the same
+                # record), so a record holds one RunFinalised per earlier end; closing at the first
+                # would cut a reattaching client off from every later turn. A RunFinalised at or
+                # before since_seq is history: a client reattaching past it to follow a resumed
+                # turn stays open, with the 15 s keep-alive, until it hangs up. The `end` event
+                # tells the client the close is final, so its EventSource does not reconnect.
                 last = batch[-1] if batch else None
                 if (
                     last is not None
@@ -6129,34 +6078,29 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(b"event: end\ndata: end\n\n")
                     self.wfile.flush()
                     break
-                # F11: SSE keep-alive comment every 15s during idle so a
-                # reverse proxy with an idle timeout does not kill the
-                # connection. An SSE comment (`: ...\n\n`) is invisible
-                # to EventSource clients per the WHATWG spec.
+                # An SSE comment (`: ...`) every 15 s while idle keeps a reverse proxy's idle
+                # timeout from killing the connection; EventSource clients ignore it.
                 if time.monotonic() - last_write >= 15.0:
                     self.wfile.write(b": ping\n\n")
                     self.wfile.flush()
                     last_write = time.monotonic()
                 time.sleep(0.2)
         except (BrokenPipeError, ConnectionResetError, OSError):
-            # Client hung up mid-stream. Every SSE server has to tolerate this.
+            # The client hung up mid-stream.
             return
 
     def _topology_run(self, application_name: str) -> None:
-        """Sprint 225a: POST /api/topology/<name>/run.
+        """POST /api/topology/<name>/run, body `{inputs: {...}, await_completion?: bool}`.
 
-        Body: `{inputs: {...}, await_completion?: bool, ...}`.
-        Reads the manifest from `app.applications`; resolves `<role>_model`
-        strings via `_daemon_driver_resolver`; hands the resolved inputs
-        to the `_APP_BUILDERS` dispatch. `runs = "session"` and
-        `runs = "session_composite"` return 400 with a pointer at the
-        right endpoint (this launcher is one-shot only per §7.6).
+        Reads the manifest from `app.applications`, resolves `<role>_model` strings through
+        `_daemon_driver_resolver`, and hands the inputs to the `_APP_BUILDERS` entry. `runs =
+        "session"` answers 400 pointing at POST /api/session; `runs = "session_composite"` goes to
+        `_topology_run_composite`.
 
-        `await_completion=true` (default): blocks; response is
-        `{run_id, record_root, status: "finalised", final_seq}`.
-        `await_completion=false`: spawns a worker thread; response is
-        `{run_id, record_root, status: "running"}` and sprint 225d's
-        status endpoint polls the record to observe transitions.
+        `await_completion` true (default) blocks and answers `{run_id, record_root, status,
+        final_seq, application}`, `status` being the run's own. False starts a worker thread and
+        answers `{run_id, record_root, status: "running", application}`; the status endpoint then
+        polls the record.
         """
         spec = self.app.applications.get(application_name)
         if spec is None:
@@ -6185,8 +6129,7 @@ class Handler(BaseHTTPRequestHandler):
         if missing:
             self._error(400, missing)
             return
-        # Fold defaults from the manifest schema into the resolved inputs
-        # so builders can rely on every field being present.
+        # Fill defaults from the manifest schema, so builders find every field present.
         resolved: dict[str, Any] = {}
         for field_name, field_spec in spec.inputs_schema.items():
             if field_name in inputs:
@@ -6202,20 +6145,19 @@ class Handler(BaseHTTPRequestHandler):
                 "_APP_BUILDERS; the manifest parses but no runner is wired",
             )
             return
-        # Sprint 115: the folder a CLI role runs in. Without one it ran in the server's
-        # directory (the kernel repo or the app bundle) and read that as its project.
+        # The folder a CLI role runs in; without one it runs in the server's directory (the kernel
+        # repo or the app bundle) and reads that as its project.
         folder = Path(tempfile.mkdtemp(prefix=f"substrate-{application_name}-"))
         try:
             topology_factory = builder(self.app, resolved, folder)
-        except Exception as exc:  # noqa: BLE001 — application builder can raise anything a topology constructor does; malformed inputs → 400 naming the class.
+        except Exception as exc:  # noqa: BLE001 — any builder error answers 400
             shutil.rmtree(folder, ignore_errors=True)
             self._error(400, api.describe_error(exc))
             return
 
         run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
-        # `<run_id>.record`, like every run under runs/: listed by /api/records, served by name,
-        # pruned by /api/runs/clear (lens audit F295: the bare dir was none of these, and 389 of
-        # them piled up in a real home).
+        # `<run_id>.record`, like every run under runs/: /api/records lists it, it is served by
+        # name, and /api/runs/clear prunes it.
         record_root = _runs_dir() / f"{run_id}.record"
         record_root.mkdir(parents=True, exist_ok=True)
         _forget_finished_topology_runs(self.app)
@@ -6227,7 +6169,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = asyncio.run(
                     api.Runtime(record_root).run(topology_factory, name=application_name)
                 )
-            except Exception as exc:  # noqa: BLE001 — topology run boundary: any Producer/View failure surfaces as HTTP 500 with the class name.
+            except Exception as exc:  # noqa: BLE001 — any run failure answers 500 naming the class
                 self._fault(exc)
                 return
             finally:
@@ -6237,8 +6179,7 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "run_id": run_id,
                     "record_root": str(record_root),
-                    # The run's own outcome: a paused or failed run said "finalised" before
-                    # (lens audit F296).
+                    # The run's own outcome: a paused or failed run is not "finalised".
                     "status": result.status,
                     "final_seq": final_seq,
                     "application": application_name,
@@ -6246,7 +6187,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
 
-        # Background thread — sprint 225d polls the record.
+        # The status endpoint polls the record while this thread runs.
         run_handle: dict[str, Any] = {}
 
         def _run_background() -> None:
@@ -6255,7 +6196,7 @@ class Handler(BaseHTTPRequestHandler):
                     api.Runtime(record_root).run(topology_factory, name=application_name)
                 )
                 run_handle["result_status"] = result.status
-            except Exception as exc:  # noqa: BLE001 — background worker; kept for the status poll
+            except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
                 traceback.print_exc()
                 TRACE.emit(
                     Signal.RUN_FAULTED,
@@ -6265,8 +6206,8 @@ class Handler(BaseHTTPRequestHandler):
                         "where": _fault_where(exc),
                     },
                 )
-                # UI sprint 102: a run that raised left no RunFinalised, and the status poll
-                # read "running" forever. The error is kept for it to report.
+                # A run that raised left no RunFinalised, so the status poll would read "running"
+                # forever. The error is kept for it to report.
                 run_handle["error"] = api.describe_error(exc)
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
@@ -6292,17 +6233,14 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _topology_status(self, application_name: str, run_id: str) -> None:
-        """Sprint 225d: GET /api/topology/<name>/status?run_id=<id>.
+        """GET /api/topology/<name>/status?run_id=<id>:
+        `{run_id, status, record_root, elapsed_seconds, output?, application}`.
 
-        Response shape per TECH-SPEC §8 line 1057: `{run_id, status,
-        record_root, elapsed_seconds, output?, application}`. Status
-        derives from the record's tail using the same rules
-        `_scan_record_status` uses on session boot: RunFinalised → finalised,
-        torn → failed, empty → running (or `unknown` if the record dir
-        never came into existence), anything else with a tail → running.
-
-        Unknown run_id → 404. Application name in the URL is a UX signal
-        for the caller; the actual lookup is by run_id.
+        Status comes from the record's tail by the rules `_scan_record_status` uses at boot:
+        RunFinalised is finalised, an unreadable record (a gap or CRC failure) is failed, an
+        empty or unfinished record is running. A worker thread that ended without finalising the
+        record is failed. An unknown run_id is 404; the lookup is by run_id, and the name in the
+        URL is not used.
         """
         handle = self.app.topology_runs.get(run_id)
         if handle is None:
@@ -6314,14 +6252,15 @@ class Handler(BaseHTTPRequestHandler):
         record_root = Path(handle["record_root"])
         elapsed_seconds = time.time() - float(handle["started_at"])
         status = "running"
-        ended = False  # the record shows how the run ended (finalised, or torn = failed)
+        ended = False  # the record shows how the run ended (finalised, or torn and so failed)
         output: Any = None
         if record_root.exists():
             try:
                 envelopes = list(
                     api.read_record(record_root, resolve_blobs=True)
-                )  # Sprint 095: output is returned
-            except Exception:  # noqa: BLE001 — read_record already skips a half-written last frame; what raises here is a gap or a CRC failure, so the run is failed (lens audit F297: this comment said "treat as running").
+                )  # blobs resolved: the output is returned
+            except Exception:  # noqa: BLE001 — the run is failed
+                # read_record skips a half-written last frame; what raises is a gap or CRC failure.
                 envelopes = []
                 status = api.RunStatus.FAILED
                 ended = True
@@ -6329,16 +6268,16 @@ class Handler(BaseHTTPRequestHandler):
                 if envelopes and envelopes[-1].get("kind") == api.RUN_FINALISED:
                     status = api.RunStatus.FINALISED
                     ended = True
-                    # Extract the application terminal envelope's payload as `output`
-                    # (Solved / Verdict / Synthesis). One tail scan; nothing exotic.
+                    # The payload of the application's terminal envelope (Solved / Verdict /
+                    # Synthesis) is the output: the last envelope whose kind is not `substrate.*`.
                     for env in reversed(envelopes):
                         kind = str(env.get("kind", ""))
                         if kind.startswith("substrate."):
                             continue
                         output = env.get("payload")
                         break
-        # UI sprint 102: the worker thread ended and the record never finalised (or never
-        # appeared): the run failed. Before, this read "running" forever.
+        # The worker thread ended and the record never finalised (or never appeared): the run
+        # failed.
         thread = handle.get("thread")
         if not ended and thread is not None and not thread.is_alive():
             if (
@@ -6362,17 +6301,12 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _topology_run_composite(self, application_name: str, spec: Any) -> None:
-        """Sprint 225c: dispatch a `runs = "session_composite"` app.
+        """Dispatch a `runs = "session_composite"` app.
 
-        Reads the manifest inputs the same way `_topology_run` does,
-        then hands them to the composite factory keyed on the app name.
-        Returns the pair of registered session_ids + record roots. The
-        caller drives turns via the ordinary POST /api/session/<id>/turn
-        endpoint on either session; sprint 225b's cascade takes care of
-        end/rm.
-
-        Only `pair_coding` today; new composites register one entry in
-        `_COMPOSITE_APP_BUILDERS`.
+        Reads the manifest inputs as `_topology_run` does and hands them to the factory in
+        `_COMPOSITE_APP_BUILDERS` keyed on the app name. Returns the two registered session_ids
+        and record roots; the caller drives turns through POST /api/session/<id>/turn on either
+        session.
         """
         try:
             body = self._read_json_body()
@@ -6404,7 +6338,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             builder_manifest, reviewer_manifest = builder(self.app.registry, resolved)
-        except Exception as exc:  # noqa: BLE001 — composite builder can raise anything a topology constructor does; malformed inputs → 400 naming the class.
+        except Exception as exc:  # noqa: BLE001 — any builder error answers 400
             self._error(400, api.describe_error(exc))
             return
         self._json(
@@ -6418,31 +6352,23 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _agent(self, q: dict[str, list[str]]) -> None:
-        """`/api/agent` compat bridge (TECH-SPEC §7 line 690).
+        """`/api/agent`: find or create a session by name and run one turn through `turn_sync`.
 
-        Per the spec: `/api/agent` stays for one release; internally creates a
-        session on first request and routes subsequent requests to
-        `/api/session/<id>/turn`. Same-`session`-param calls reuse the session
-        (find-by-name); different `session` values create separate sessions.
-        Concurrent calls on the same session serialize on the registry's
-        per-session threading.Lock.
+        A repeated `session` name reuses that session; a new name creates one. Concurrent calls on
+        a session serialize on the registry's per-session `threading.Lock`.
 
         Query params:
           - session: session name (find-or-create key). Missing → adhoc.
           - task: the user message text for this turn.
           - model: `deterministic` (default), `ollama` (with `name`), or a KNOWN_CLI_ADAPTERS key.
           - name: the Ollama model tag; required when model=ollama (400 without it).
-          - workspace: caller-supplied path (like the old shape).
+          - workspace: an absolute path for the session's workspace.
 
-        Response: `{record, session_id, ok: true}`. The pre-bridge `legacy=true` shape, which
-        ran a launch thread and could run a request-named argv, was deleted on 2026-10-08.
+        Response: `{record, session_id, ok: true}`.
         """
         if self.app.registry is None:
-            # No silent legacy fallback. The bridge is the default; the
-            # legacy shape ships one release with explicit `legacy=true`
-            # opt-in per TECH-SPEC §7 line 690. A caller reaching here
-            # without a registry is a real 503 — the daemon boots the
-            # registry at main() and every serve_forever call sees it.
+            # A caller reaching here without a registry is a real 503: main() installs the
+            # registry before any request is served.
             self._error(503, "session registry not initialized (boot ordering)")
             return
 
@@ -6450,27 +6376,24 @@ class Handler(BaseHTTPRequestHandler):
         task = q.get("task", [""])[0] or "Use the available tools to help."
         model = (q.get("model", ["deterministic"])[0] or "deterministic").lower()
         ws_arg = q.get("workspace", [""])[0]
-        # Driver string per the create/PATCH shape. `model=ollama` + `name=X`
-        # → driver=X so /api/session's PATCH-driver stays useful downstream.
+        # `model=ollama` with `name=X` sets driver=X, the form PATCH of the driver uses.
         if model == "ollama":
             driver = q.get("name", [""])[0]
             if not driver:
-                # The bridge had its own default tag (llama3.2:1b), a third model default beside
-                # `_agent_models`' preference list and the manifests' (lens audit F306).
+                # No default tag: it would be a third model default beside `_agent_models`'
+                # preference list and the manifests'.
                 self._error(400, "model=ollama needs name=<ollama tag>")
                 return
         elif model == "deterministic" or model in KNOWN_CLI_ADAPTERS:
             driver = model
         else:
-            # Any other value used to run the deterministic stub without a word, so a request for
-            # a real adapter missing from a hand list (codex, cursor-agent) got canned replies
-            # (lens audit F298).
+            # Any other value is a 400: a real adapter missing from the known list (codex,
+            # cursor-agent) would otherwise get the deterministic stub's canned replies.
             choices = ", ".join(["deterministic", "ollama", *sorted(KNOWN_CLI_ADAPTERS)])
             self._error(400, f"unknown model {model!r}; one of: {choices}")
             return
 
-        # Find-or-create by name. A collision-free session name means create;
-        # a hit means resume.
+        # Find or create by name: a free name creates, a hit resumes.
         session_id: str | None = None
         if session_name:
             session_id = self.app.registry.by_name(session_name)
@@ -6503,17 +6426,17 @@ class Handler(BaseHTTPRequestHandler):
                     },
                 )
             except NameCollision as exc:
-                # Race: another caller with the same name won. Reuse theirs.
+                # Another caller created this name first; reuse that session.
                 session_id = exc.existing_session_id
 
-        # Route the task as a UserMessage through turn_sync — same seam
-        # /api/session/<id>/turn uses. Per-session threading.Lock serializes.
+        # Route the task as a UserMessage through turn_sync, the seam POST /api/session/<id>/turn
+        # uses; the per-session lock serializes.
         from substrate_boundary import UserMessage as SessionUserMessage
 
         def _build(_manifest: Any, _record_root: Path) -> Any:
             _refuse_turn_while_stopping(self.app)
             next_turn_index = cast(SessionRegistry, self.app.registry).next_turn_index(session_id)
-            # The turn is handed to the kernel now, under the session's lock (TURN_ACCEPTED).
+            # The turn is handed to the kernel now, under the session's lock.
             TRACE.emit(
                 Signal.TURN_ACCEPTED,
                 {"session_id": session_id, "turn_index": next_turn_index, "attachments": 0},
@@ -6521,7 +6444,7 @@ class Handler(BaseHTTPRequestHandler):
             return SessionUserMessage(
                 text=task,
                 turn_index=next_turn_index,
-                assembled_prompt="",  # K261: per_turn reaches the prompt once, from the builder
+                assembled_prompt="",  # per_turn reaches the prompt once, from the builder
                 slash_source="daemon",
             )
 
@@ -6571,7 +6494,7 @@ class Handler(BaseHTTPRequestHandler):
             "tools",
             "per_turn",
             "bundle",
-            "guidance",  # UI sprint 161: a level, set as its bundle (vocabulary § U)
+            "guidance",  # a level, set as its bundle
             "language",
             "driver_params",
             *Control,
@@ -6625,7 +6548,7 @@ class Handler(BaseHTTPRequestHandler):
             ):
                 self._error(400, "tools must be a list of non-empty strings")
                 return
-            # Empty list is legitimate — treated as "no restriction" (None).
+            # An empty list means no restriction (None).
             tools_value: tuple[str, ...] | None = tuple(tools_raw) if tools_raw else None
             updated = self.app.registry.set_tools(session_id, tools_value)
         if "per_turn" in body:
@@ -6641,10 +6564,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             updated = self.app.registry.set_per_turn(session_id, per_turn_value)
         if "bundle" in body:
-            # Sprint 032b: mid-session bundle PATCH. null clears; a string is
-            # validated by `SessionRegistry.set_bundle` (loads via load_bundle
-            # to catch a typo before it lands in the manifest). Effect is
-            # seen at the next turn's UserMessage.assembled_prompt.
+            # null clears; a string is validated by `SessionRegistry.set_bundle`, which loads the
+            # bundle so a typo fails before it reaches the manifest. Takes effect in the next
+            # turn's UserMessage.assembled_prompt.
             bundle_raw = body["bundle"]
             if bundle_raw is not None and not isinstance(bundle_raw, str):
                 self._error(
@@ -6661,9 +6583,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._error(400, str(exc))
                 return
         if "guidance" in body:
-            # UI sprint 161 (vocabulary § U): a guidance level is its bundle. `auto` is the model's
-            # default level, resolved as at open; the bundle path records SessionChanged and
-            # writes the level's text again at the next turn.
+            # A guidance level is its bundle. `auto` is the model's default level, resolved as at
+            # open; the bundle path records SessionChanged and writes the level's text again at
+            # the next turn.
             level_raw = body["guidance"]
             if not isinstance(level_raw, str) or not level_raw:
                 self._error(400, f"guidance must be a level name; got {level_raw!r}")
@@ -6680,17 +6602,17 @@ class Handler(BaseHTTPRequestHandler):
                 self._error(400, f"unknown guidance level {level_raw!r}; one of {levels}")
                 return
         if "language" in body:
-            # Sprint 551 (language kill switch): on/off the language module. False stops the
-            # per-turn LanguageProfile write and the /language view; the next turn's topology
-            # build reads manifest.language. Frames already on the record stay.
+            # Switches the language module on or off. False stops the per-turn LanguageProfile
+            # write and the /language view; the next turn's topology build reads manifest.language.
+            # Frames already on the record stay.
             lang = body["language"]
             if not isinstance(lang, bool):
                 self._error(400, "language must be a boolean")
                 return
             updated = self.app.registry.set_language(session_id, lang)
         if any(control in body for control in Control):
-            # Kernel K296: either control; null returns it to the default. The next turn records
-            # SessionChanged and writes the `control` text again (vocabulary § T.3).
+            # Either control; null returns it to the default. The next turn records SessionChanged
+            # and writes the `control` text again.
             values: dict[str, str | None] = {
                 Control.LENGTH: updated.length,
                 Control.TONE: updated.tone,
@@ -6716,10 +6638,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._error(400, str(exc))
                 return
         if "driver_params" in body:
-            # Sprint 032c (piece G mechanical translation): per-session
-            # driver params (think/max_tokens/timeout/num_ctx). null clears
-            # every override. Validated by SessionRegistry.set_driver_params
-            # (unknown key / wrong type → ValueError → 400).
+            # Per-session driver params (think, max_tokens, timeout, num_ctx); null clears every
+            # override. `SessionRegistry.set_driver_params` validates them: an unknown key or a
+            # wrong type raises ValueError, answered 400.
             params_raw = body["driver_params"]
             if params_raw is not None and not isinstance(params_raw, dict):
                 self._error(
@@ -6745,9 +6666,9 @@ class Handler(BaseHTTPRequestHandler):
                 "workspace": updated.workspace,
                 "workspace_shape": updated.workspace_shape,
                 "bundle": updated.bundle,
-                Control.LENGTH: updated.length,  # kernel K296
+                Control.LENGTH: updated.length,
                 Control.TONE: updated.tone,
-                Control.HANDOFF: updated.handoff,  # kernel K334
+                Control.HANDOFF: updated.handoff,
                 "driver_params": dict(updated.driver_params)
                 if updated.driver_params is not None
                 else None,
@@ -6756,7 +6677,7 @@ class Handler(BaseHTTPRequestHandler):
             }
         )
 
-    def do_PATCH(self) -> None:  # noqa: N802 — sprint 215c: PATCH /api/session/<id>
+    def do_PATCH(self) -> None:  # noqa: N802 — PATCH /api/session/<id>
         if self._refuse_foreign_host():
             return
         path = unquote(urlparse(self.path).path)
@@ -6769,10 +6690,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._session_patch(session_id)
                 return
             self._error(404, f"no patch endpoint {path!r}")
-        except Exception as exc:  # noqa: BLE001 — top-level do_PATCH boundary: same shape as do_POST — never let a per-endpoint exception kill the daemon thread.
+        except Exception as exc:  # noqa: BLE001 — top-level boundary: keep the daemon thread alive
             self._fault(exc)
 
-    def do_PUT(self) -> None:  # noqa: N802 — UI sprint 387: PUT /api/session/<id>/file
+    def do_PUT(self) -> None:  # noqa: N802 — PUT /api/session/<id>/file
         if self._refuse_foreign_host():
             return
         parsed = urlparse(self.path)
@@ -6783,28 +6704,25 @@ class Handler(BaseHTTPRequestHandler):
                 self._session_file_write(m.group(1), parse_qs(parsed.query))
                 return
             self._error(404, f"no put endpoint {path!r}")
-        except Exception as exc:  # noqa: BLE001 — top-level do_PUT boundary: same shape as do_POST / do_PATCH.
+        except Exception as exc:  # noqa: BLE001 — top-level boundary, as in do_PATCH
             self._fault(exc)
 
-    def do_DELETE(self) -> None:  # noqa: N802 — sprint 214b: DELETE /api/session/<id>
+    def do_DELETE(self) -> None:  # noqa: N802 — DELETE /api/session/<id>
         if self._refuse_foreign_host():
             return
         path = unquote(urlparse(self.path).path)
         try:
             if path.startswith("/api/session/"):
                 session_id = path[len("/api/session/") :]
-                # Piece-B review finding 3: reject sub-resource paths like
-                # `/api/session/<id>/turn` — the `<id>` slot is flat, never a
-                # nested path. Without this, a DELETE against a sub-resource
-                # reached `SessionRegistry.delete("<id>/turn")` and returned 404
-                # pretending the mangled id was the session name.
+                # The `<id>` slot is flat: a sub-resource path like `/api/session/<id>/turn` is a
+                # 404, not a delete of an id named "<id>/turn".
                 if not session_id or "/" in session_id:
                     self._error(404, f"no delete endpoint {path!r}")
                     return
                 self._session_delete(session_id)
                 return
             self._error(404, f"no delete endpoint {path!r}")
-        except Exception as exc:  # noqa: BLE001 — top-level do_DELETE boundary: same shape as do_POST / do_PATCH.
+        except Exception as exc:  # noqa: BLE001 — top-level boundary, as in do_PATCH
             self._fault(exc)
 
     def do_GET(self) -> None:  # noqa: N802
@@ -6812,27 +6730,21 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = unquote(urlparse(self.path).path)
         try:
-            # Sprint 214b: session list + by-name lookup routed BEFORE the generic
-            # /api/records paths so `/api/session/by-name/<name>` does not fall
-            # through to `_static`.
+            # The session list and by-name lookup route before the generic /api/records paths, so
+            # `/api/session/by-name/<name>` does not fall through to `_static`.
             if path == "/api/session":
                 self._session_list()
                 return
             if path == "/api/applications":
-                # Sprint 223 — piece E's flat manifest catalog. Response
-                # shape is a JSON list of parsed specs per TECH-SPEC §7.6
-                # line 1044: `{name, description, inputs_schema,
-                # output_kind, runs}`. Read from the boot-loaded
-                # `app.applications` dict; the load fires at main().
+                # The flat catalog of parsed manifests `{name, description, inputs_schema,
+                # output_kind, runs}`, read from `app.applications`, which main() fills at boot.
                 self._json(
                     [_application_spec_to_wire(spec) for spec in self.app.applications.values()]
                 )
                 return
             if path.startswith("/api/topology/") and path.endswith("/status"):
-                # Sprint 225d — GET /api/topology/<name>/status?run_id=<id>.
-                # Piggybacks on app.topology_runs (populated by 225a's
-                # await_completion=false path); returns status derived
-                # from the record's tail.
+                # GET /api/topology/<name>/status?run_id=<id>: reads `app.topology_runs` (filled by
+                # an await_completion=false run) and derives status from the record's tail.
                 topology_name = path[len("/api/topology/") : -len("/status")]
                 run_id = parse_qs(urlparse(self.path).query).get("run_id", [""])[0]
                 if not run_id:
@@ -6847,60 +6759,58 @@ class Handler(BaseHTTPRequestHandler):
                 self._session_get(path[len("/api/session/") :])
                 return
             m_language = re.fullmatch(r"/api/session/([^/]+)/language", path)
-            if m_language:  # UI sprint 168
+            if m_language:
                 self._session_language(m_language.group(1))
                 return
             m_children = re.fullmatch(r"/api/session/([^/]+)/children", path)
-            if m_children:  # UI sprint 183
+            if m_children:
                 self._session_children(m_children.group(1))
                 return
             m_runs = re.fullmatch(r"/api/session/([^/]+)/runs", path)
-            if m_runs:  # UI sprint 182
+            if m_runs:
                 self._session_runs(m_runs.group(1))
                 return
             m_watch = re.fullmatch(r"/api/session/([^/]+)/files/watch", path)
-            if m_watch:  # UI sprint 349, editor shared work 0(c)
+            if m_watch:
                 self._session_files_watch(m_watch.group(1))
                 return
             m_diff = re.fullmatch(r"/api/session/([^/]+)/diff", path)
-            if m_diff:  # UI sprint 412: the workspace's changes against main
+            if m_diff:  # the workspace's changes against main
                 self._session_diff(m_diff.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_all = re.fullmatch(r"/api/session/([^/]+)/files/list", path)
-            if m_all:  # UI sprint 441: quick open's file list
+            if m_all:  # quick open's file list
                 self._session_files_list(m_all.group(1))
                 return
             m_find = re.fullmatch(r"/api/session/([^/]+)/files/find", path)
-            if m_find:  # UI sprint 437: the tree's find by name
+            if m_find:  # the tree's find by name
                 self._session_find_names(m_find.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_search = re.fullmatch(r"/api/session/([^/]+)/search", path)
-            if m_search:  # UI sprint 434: the workspace search (frame 24j)
+            if m_search:  # the workspace search
                 self._session_search(m_search.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_bytes = re.fullmatch(r"/api/session/([^/]+)/bytes", path)
-            if m_bytes:  # UI sprint 463: a file's bytes, in pieces, for the bytes view
+            if m_bytes:  # a file's bytes, in pieces, for the bytes view
                 self._session_bytes(m_bytes.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_lines = re.fullmatch(r"/api/session/([^/]+)/lines", path)
-            if m_lines:  # UI sprint 469: a text file's lines, by range, at any size
+            if m_lines:  # a text file's lines, by range, at any size
                 self._session_lines(m_lines.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_files = re.fullmatch(r"/api/session/([^/]+)/(files|file)", path)
-            if m_files:  # UI sprint 348, editor shared work 0(c)
+            if m_files:
                 self._session_files(
                     m_files.group(1), m_files.group(2), parse_qs(urlparse(self.path).query)
                 )
                 return
             m_tasks = re.fullmatch(r"/api/session/([^/]+)/tasks", path)
-            if m_tasks:  # UI sprint 105
+            if m_tasks:
                 self._session_tasks(m_tasks.group(1))
                 return
             if path.startswith("/api/session/") and path.endswith("/events"):
                 session_id = path[len("/api/session/") : -len("/events")]
-                # Piece-B review finding 17: a malformed query parameter is a
-                # 400 (Bad Request), not a 500. `int("abc")` used to raise
-                # ValueError and fall through to do_GET's generic 500 branch.
+                # A malformed query parameter is a 400, not a 500.
                 raw_since = parse_qs(urlparse(self.path).query).get("since_seq", ["-1"])[0]
                 try:
                     since_seq = int(raw_since)
@@ -6910,7 +6820,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._session_events(session_id, since_seq)
                 return
             if path == "/api/records":
-                # Sprint 034a: optional ?exclude_sessions=true filter.
+                # Optional ?exclude_sessions=true filter.
                 q = parse_qs(urlparse(self.path).query)
                 exclude = (q.get("exclude_sessions", ["false"])[0] or "false").lower() in (
                     "1",
@@ -6920,12 +6830,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(_records_index(self.app, exclude_sessions=exclude))
                 return
             if path == "/api/records/by-path/events":
-                # Phase 8 item 4: SSE stream of an arbitrary record path so
-                # the shell can descend into a delegate child record whose
-                # root came from a ToolResult(tool='delegate').payload.child_root.
-                # Path safety: resolve, require it exists, refuse traversal
-                # into anything outside the user's substrate tree
-                # (~/.substrate, _runs_dir(), TMP delegate-runs).
+                # SSE stream of an arbitrary record path, so the shell can descend into a delegate
+                # child record (its root is a ToolResult(tool='delegate').payload.child_root).
+                # `_record_events_by_path` resolves the path and refuses any outside `_runs_dir()`
+                # and `<substrate home>/sessions`.
                 q = parse_qs(urlparse(self.path).query)
                 raw_path = q.get("path", [""])[0]
                 if not raw_path:
@@ -6940,14 +6848,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._record_events_by_path(raw_path, since_seq)
                 return
             if path == "/api/bundles":
-                # Sprint 034a: bundle catalog for the rail's four-bucket read
-                # (034b) and the terminal-view create-time picker (035w).
+                # The bundle catalog, for the rail's four-bucket read and the terminal view's
+                # create-time picker.
                 self._json(_bundles_index())
                 return
             if path == "/api/models":
                 self._json(_agent_models(self.app))
                 return
-            # Sprint 085a — CLI auth read endpoints.
+            # CLI auth read endpoints.
             if path.startswith("/api/cli/") and path.endswith("/status"):
                 cli_name = path[len("/api/cli/") : -len("/status")]
                 self._json(_cli_status(cli_name))
@@ -6958,19 +6866,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._cli_pty_stream_endpoint(cli_name, sid)
                 return
             if path == "/api/workspaces":
-                # Phase-4 addition: read-only listing of workspace paths a
-                # UI can offer as a picker default. Falls back to distinct
-                # workspace fields across live sessions when there is no
-                # ~/.substrate/recent-workspaces.json.
+                # Read-only list of workspace paths a UI can offer as a picker default. Falls back
+                # to the distinct workspace fields across live sessions when
+                # ~/.substrate/recent-workspaces.json is absent.
                 self._json(_recent_workspaces(self.app))
                 return
-            # Sprint 086 — paginated per-workspace session listing.
-            # `?path=<workspace>&offset=<n>&limit=<m>` returns the newest
-            # `limit` sessions (default 50) whose workspace path matches
-            # exactly, starting at `offset`. Sort key is created_at desc.
-            # Response: {rows: [...], total: <n>}. Records surface uses
-            # this to render a scrollable per-workspace list without the
-            # legacy 8-item cap.
+            # Paginated session listing for one workspace: `?path=<workspace>&offset=<n>&limit=<m>`
+            # returns the newest `limit` sessions (default 50, at most 500) whose workspace
+            # matches exactly, from `offset`, sorted by created_at descending. Response:
+            # {rows: [...], total: <n>, offset, limit}.
             if path == "/api/sessions/by-workspace":
                 q = parse_qs(urlparse(self.path).query)
                 target = (q.get("path", [""])[0] or "").strip()
@@ -6995,8 +6899,8 @@ class Handler(BaseHTTPRequestHandler):
                         if not isinstance(ws, str):
                             continue
                         ws_c = _canonical_workspace(ws)
-                        # Per-session sandbox root collapses every
-                        # <root>/<id>/workspace under one query target.
+                        # A per-session sandbox root collapses every <root>/<id>/workspace into one
+                        # query target.
                         matches = ws_c == target_c or (
                             target_c == sessions_root_c and _is_per_session_sandbox(ws_c)
                         )
@@ -7024,9 +6928,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/diff":
                 self._diff(parse_qs(urlparse(self.path).query))
                 return
-            if (
-                path == "/api/resolve_child"
-            ):  # W2.2: a delegate ToolResult's child_root -> served name
+            if path == "/api/resolve_child":  # a delegate ToolResult's child_root -> served name
                 cp = parse_qs(urlparse(self.path).query).get("path", [""])[0]
                 self._json({"name": _resolve_child_name(cp)})
                 return
@@ -7035,8 +6937,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._static(path)
         except Exception as exc:  # noqa: BLE001 - surface any read error as JSON, never a crash
-            # do NOT leak a full traceback (absolute paths, internals) in the response body; the
-            # typed name + message is enough for the client. Log the traceback server-side instead.
+            # Answer the typed name and message, not the traceback (absolute paths, internals);
+            # print the traceback server-side.
             traceback.print_exc()
             self._fault(exc)
 
@@ -7047,10 +6949,10 @@ class Handler(BaseHTTPRequestHandler):
         if record is None:
             self._error(404, f"no record {name!r}")
             return
-        # Sprint 095: the inspector shows payloads, so a projection that reads payload contents gets
-        # blobs resolved. `_RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only, and
-        # a lifecycle frame's payload is never a whole-payload blob stub (only an application
-        # event's is), so they read the record as written and never open the blob store.
+        # The inspector shows payloads, so a projection that reads payload contents gets blobs
+        # resolved. `_RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only (a
+        # lifecycle frame's payload is never a whole-payload blob stub), so they read the record
+        # as written and never open the blob store.
         route = parts[1] if len(parts) > 1 else ""
         events = list(api.read_record(record, resolve_blobs=route not in _RAW_PROJECTIONS))
         if len(parts) == 1:  # the whole run: events + the manifest + the run-level status
@@ -7088,7 +6990,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json(out)
 
     def _diff(self, q: dict[str, list[str]]) -> None:
-        """first_divergence(a, b) — where two records split by seq, or D-8-equivalent (#30 Q-E1)."""
+        """GET /api/diff?a=&b=: the first seq at which records a and b diverge, or equivalent."""
         a, b = q.get("a", [""])[0], q.get("b", [""])[0]
         pa, pb = _record_path(a), _record_path(b)
         if pa is None or pb is None:
@@ -7110,11 +7012,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"explanation": _builtins(exp), "ancestry": [_builtins(e) for e in chain]})
 
     def _static(self, path: str) -> None:
-        # Phase 6 closed 2026-09-22: `/` serves the reveal shell, the
-        # only shell. The classic sprint-051 tree moved to
-        # `_deprecated/classic-tree/` — its source is intact, mineable,
-        # and re-instatable, but not routed. Every other asset path
-        # falls through to _static_root unchanged.
+        # `/` serves the reveal shell; every other path goes to `_static_root`.
         if path in ("", "/"):
             self._static_root(WEB, "/reveal.html")
             return
@@ -7123,8 +7021,8 @@ class Handler(BaseHTTPRequestHandler):
     def _static_root(self, root: Path, path: str) -> None:
         rel = "index.html" if path in ("", "/") else path.lstrip("/")
         target = (root / rel).resolve()
-        # contain to root via relative_to, not startswith — startswith(root) also passes a sibling
-        # like "…/web-evil/secret", a prefix-traversal. relative_to raises when target escapes root.
+        # Contain the path to root with relative_to, not startswith: startswith(root) also passes a
+        # sibling like "…/web-evil/secret". relative_to raises when the target escapes root.
         try:
             target.relative_to(root.resolve())
         except ValueError:
