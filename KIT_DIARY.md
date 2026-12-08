@@ -1139,3 +1139,18 @@ The clean build that followed was reported as "every suite has run". It had not:
 - When a card moves work across a process boundary, its observation contract should name every gate that observes that work at the old boundary.
 - A builder's numbers that set the next card's scope are re-measured by the Supervisor first.
 - A helper extracted for a complexity limit can change frame-derived signal fields; run the signal tests for any function the extraction touches.
+
+## 2026-12-08 — modular refactor, sprints 1–11: `server.py` from 7,724 lines to 3,437
+
+`server.py` split into 24 modules under `daemon/`, every one under 500 lines (the largest 313), in eleven sprints of moves and renames; every move proved exact by an AST comparison, the test names unchanged but for two added. An outside review of the eleven found the code sound and the record behind it.
+
+**What went wrong.**
+- The record lagged the work. The Architect's directions reached the plan's rounds but not the BLACKBOARD as `user` entries; the canonical home registry kept `server.py` as the home of code that had left it; every built entry closed on a boilerplate Rubber Duck Pass.
+- A tool list was missed and its check passed anyway. The package step added `daemon/` to ten lists that name files, not to the vocabulary linter's scan; the linter counts any `Signal.X` as an emission, so it passed for seven sprints on a reader's reference.
+- Stale comments recurred. A move left comments that named `server.py` for the moved name; a sweep fixed 24, and the next move left five more.
+- A gate raced. `naming_sessions` read the top bar once, with no wait, and failed 3 runs in 10 before any refactor change.
+
+**What this says about the next kit version.**
+- A card that moves code should assert its records in the same card: the registry row greps for the new module, and no comment pairs the old file with a moved name.
+- A check that counts references, not acts, passes vacuously when the act moves. A linter counts the act.
+- A boilerplate line in a close entry is a skipped step. The Rubber Duck Pass reads the gate traces the card named.
