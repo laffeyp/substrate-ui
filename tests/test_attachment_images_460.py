@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 import server
+from daemon.sessions import attachments
 from _serving import call, serving
 from substrate_boundary import read_record
 
@@ -111,4 +112,4 @@ def test_an_image_chip_names_its_format_and_one_without_a_signature_stays_an_ima
     ],
 )
 def test_image_format_reads_the_signatures(head: bytes, fmt: str | None) -> None:
-    assert server._image_format(head) == fmt
+    assert attachments._image_format(head) == fmt

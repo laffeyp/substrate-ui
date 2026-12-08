@@ -17,6 +17,16 @@
       "complexity": 11
     },
     {
+      "path": "daemon/sessions/attachments.py",
+      "function": "_attachment_text",
+      "complexity": 16
+    },
+    {
+      "path": "daemon/sessions/attachments.py",
+      "function": "_resolve_attachments",
+      "complexity": 16
+    },
+    {
       "path": "daemon/sessions/continuation.py",
       "function": "_claude_code_continuation",
       "complexity": 21
@@ -120,16 +130,6 @@
       "path": "server.py",
       "function": "Handler.do_POST",
       "complexity": 22
-    },
-    {
-      "path": "server.py",
-      "function": "_attachment_text",
-      "complexity": 16
-    },
-    {
-      "path": "server.py",
-      "function": "_resolve_attachments",
-      "complexity": 16
     },
     {
       "path": "server.py",

@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import server
+from daemon.sessions import attachments
 
 PAGE = Path(__file__).resolve().parent.parent / "web" / "reveal" / "transcript" / "attachments.ts"
 
 
 def test_the_page_reads_the_server_s_reference_lines() -> None:
     page = PAGE.read_text()
-    assert f'export const NOT_INLINED = "{server.ATTACH_NOT_INLINED}";' in page
-    assert f'export const NOT_FOUND = "{server.ATTACH_NOT_FOUND}";' in page
+    assert f'export const NOT_INLINED = "{attachments.ATTACH_NOT_INLINED}";' in page
+    assert f'export const NOT_FOUND = "{attachments.ATTACH_NOT_FOUND}";' in page
