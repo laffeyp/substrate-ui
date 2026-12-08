@@ -506,6 +506,10 @@ def _daemon_driver_resolver(
         cli_cmd = _cli_command(app, name, version=version)
         if cli_cmd is None:
             raise ValueError(f"no command for CLI driver {name!r}")
+        if isinstance(params, dict):
+            effort = params.get(DriverParamKey.REASONING_EFFORT)
+            if isinstance(effort, str):
+                cli_cmd = _effort_argv(name, effort, cli_cmd)
         # Responder.name carries the version too so log lines and
         # error messages point at the exact model that failed.
         display_name = f"{name}:{version}" if version else name
@@ -561,6 +565,7 @@ def _daemon_driver_resolver(
             max_tokens=int(p.get("max_tokens", 0)),
             num_ctx=int(p.get("num_ctx", num_ctx_default)),
             timeout=float(p["timeout"]) if p.get("timeout") is not None else None,
+            reasoning_effort=p.get(DriverParamKey.REASONING_EFFORT),
         )
     app.responder_cache[key] = responder
     return responder
@@ -1815,6 +1820,26 @@ def _cli_command(app: App, name: str, version: str | None = None) -> list[str] |
         return cmd
     flag = pin.get("flag") or []
     return cmd + list(flag)
+
+
+def _effort_argv(name: str, level: str, cmd: list[str]) -> list[str]:
+    if level == "off":
+        return cmd
+    if name == "claude":
+        return cmd + ["--effort", level]
+    if name == "codex":
+        return cmd + ["-c", f"model_reasoning_effort={level}"]
+    if name == "cursor-agent":
+        try:
+            at = cmd.index("--model")
+        except ValueError:
+            return cmd
+        if at + 1 >= len(cmd):
+            return cmd
+        rewritten = list(cmd)
+        rewritten[at + 1] = f"{rewritten[at + 1]}[effort={level}]"
+        return rewritten
+    return cmd
 
 
 # ── Sprint 085a — CLI adapter auth-in-transcript (pty side) ─────────────────

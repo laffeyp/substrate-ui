@@ -184,3 +184,87 @@ def test_workspace_and_seed_still_deferred(base: str, tmp_path: Path) -> None:
     st, body = _request(base + f"/api/session/{sid}", "PATCH", {"workspace": scratch_ws("other")})
     assert st == 400
     assert "workspace" in body["error"]
+
+
+def test_effort_argv_claude_appends_effort() -> None:
+    out = server._effort_argv("claude", "high", ["claude", "-p", "--model", "claude-opus-5-5"])
+    assert out[-2:] == ["--effort", "high"]
+
+
+def test_effort_argv_codex_appends_config_override() -> None:
+    out = server._effort_argv("codex", "medium", ["codex", "exec"])
+    assert "-c" in out
+    assert out[out.index("-c") + 1] == "model_reasoning_effort=medium"
+
+
+def test_effort_argv_cursor_rewrites_the_model_value() -> None:
+    cmd = ["cursor-agent", "-p", "--model", "claude-opus-4-8", "--force"]
+    out = server._effort_argv("cursor-agent", "high", cmd)
+    assert out[out.index("--model") + 1] == "claude-opus-4-8[effort=high]"
+    assert cmd[cmd.index("--model") + 1] == "claude-opus-4-8"
+
+
+def test_effort_argv_cursor_without_model_is_unchanged() -> None:
+    cmd = ["cursor-agent", "-p", "--trust"]
+    assert server._effort_argv("cursor-agent", "high", cmd) == cmd
+
+
+def test_effort_argv_off_is_unchanged_for_every_cli() -> None:
+    for name, cmd in (
+        ("claude", ["claude", "-p"]),
+        ("codex", ["codex", "exec"]),
+        ("cursor-agent", ["cursor-agent", "-p", "--model", "sonnet-4"]),
+    ):
+        assert server._effort_argv(name, "off", cmd) == cmd
+
+
+def test_effort_argv_unknown_driver_is_unchanged() -> None:
+    cmd = ["kimi-k2.6:cloud"]
+    assert server._effort_argv("kimi-k2.6:cloud", "high", cmd) == cmd
+
+
+def test_resolver_carries_effort_to_claude_argv(app: server.App) -> None:
+    responder = server._daemon_driver_resolver(
+        app, "claude", {"reasoning_effort": "high"}, workspace="/tmp"
+    )
+    command = list(responder.command)
+    assert command[command.index("--effort") + 1] == "high"
+
+
+def test_resolver_omits_claude_effort_when_off(app: server.App) -> None:
+    responder = server._daemon_driver_resolver(
+        app, "claude", {"reasoning_effort": "off"}, workspace="/tmp"
+    )
+    assert "--effort" not in responder.command
+
+
+def test_resolver_carries_effort_to_ollama_responder(
+    app: server.App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(server, "_model_supports_thinking", lambda app, model: False)
+    responder = server._daemon_driver_resolver(app, "kimi-k2.6:cloud", {"reasoning_effort": "high"})
+    assert getattr(responder, "_reasoning_effort") == "high"
+
+
+def test_resolver_ollama_default_leaves_effort_none(
+    app: server.App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(server, "_model_supports_thinking", lambda app, model: False)
+    responder = server._daemon_driver_resolver(app, "kimi-k2.6:cloud")
+    assert getattr(responder, "_reasoning_effort") is None
+
+
+def test_resolver_caches_distinctly_per_effort(app: server.App) -> None:
+    low = server._daemon_driver_resolver(
+        app, "claude", {"reasoning_effort": "low"}, workspace="/tmp"
+    )
+    high = server._daemon_driver_resolver(
+        app, "claude", {"reasoning_effort": "high"}, workspace="/tmp"
+    )
+    high_again = server._daemon_driver_resolver(
+        app, "claude", {"reasoning_effort": "high"}, workspace="/tmp"
+    )
+    assert low is not high
+    assert high is high_again
