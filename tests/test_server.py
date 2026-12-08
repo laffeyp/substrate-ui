@@ -22,6 +22,7 @@ from substrate_boundary import bundled  # noqa: E402
 import server  # noqa: E402  the module under test
 from daemon import paths  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
+from daemon.runs import records  # noqa: E402
 
 
 @pytest.fixture
@@ -254,8 +255,6 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     # doesn't pollute ~/.substrate.)
     import subprocess
 
-    import server
-
     _sb = tmp_path / "sessions"
     monkeypatch.setattr(paths, "sessions_base", lambda: _sb)
     repo = tmp_path / "repo"
@@ -285,7 +284,7 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     # the diff surface: what the agent changed in the worktree — an edit AND a new (write_file'd) file.
     (wt / "a.txt").write_text("changed")
     (wt / "new.py").write_text("print('hi')\n")
-    d = server._worktree_diff(wt)
+    d = records._worktree_diff(wt)
     assert "a.txt" in d["diff"] and "new.py" in d["diff"]  # both surface in the diff
     assert any("new.py" in f for f in d["files"])  # the new file is listed
     # a non-repo path is refused (falls back to a plain session dir at the handler).

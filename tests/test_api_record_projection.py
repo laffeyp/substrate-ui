@@ -38,6 +38,7 @@ from substrate_boundary import (  # noqa: E402
 import server  # noqa: E402  the module under test
 from daemon import paths
 from daemon.record_io import to_builtins
+from daemon.runs import records
 
 BIG = "x" * 100_000  # over BLOB_THRESHOLD_BYTES (64 KiB) once framed
 
@@ -89,7 +90,7 @@ PROJECTIONS = {
 
 
 @pytest.fixture
-def records() -> Iterator[dict[str, Path]]:
+def record_roots() -> Iterator[dict[str, Path]]:
     """Two records in the runs folder, written by running their topologies; removed after."""
     runs = paths.runs_dir()
     out: dict[str, Path] = {}
@@ -125,7 +126,7 @@ def _wire(obj: object) -> object:
 def _old_answer(root: Path, name: str, route: str) -> object:
     """The answer the route gave before the change: the projection over a resolved read."""
     events = list(api.read_record(root, resolve_blobs=True))
-    out = server._PROJECTIONS[route](events)
+    out = records._PROJECTIONS[route](events)
     if route == "run_graph" and isinstance(out, dict):
         out["live"] = False  # nothing in this test is being written
     return _wire(out)
@@ -171,9 +172,9 @@ class _BlobOpens:
         return n
 
 
-def test_fixture_records_hold_a_blob_stub(records: dict[str, Path]) -> None:
+def test_fixture_records_hold_a_blob_stub(record_roots: dict[str, Path]) -> None:
     """The records are written as designed: the large event is a stub on disk."""
-    for root in records.values():
+    for root in record_roots.values():
         raw = [e for e in api.read_record(root) if e.get("kind") == "Big"]
         assert len(raw) == 1
         assert set(raw[0]["payload"]) == {"$blob", "bytes"}
@@ -183,7 +184,7 @@ def test_fixture_records_hold_a_blob_stub(records: dict[str, Path]) -> None:
 @pytest.mark.parametrize("route", list(PROJECTIONS))
 def test_projection_equals_resolved_read_and_opens_blobs_only_when_it_reads_payloads(
     app: server.App,
-    records: dict[str, Path],
+    record_roots: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
     name: str,
     route: str,
@@ -192,7 +193,7 @@ def test_projection_equals_resolved_read_and_opens_blobs_only_when_it_reads_payl
     with serving(app) as base:
         served = _get(base, f"/api/records/{name}/{route}")
     served_opens = opens.take()  # before the oracle below reads the blobs itself
-    assert served == _old_answer(records[name], name, route)
+    assert served == _old_answer(record_roots[name], name, route)
     if PROJECTIONS[route]:
         assert served_opens >= 1
     else:
@@ -202,12 +203,12 @@ def test_projection_equals_resolved_read_and_opens_blobs_only_when_it_reads_payl
 @pytest.mark.parametrize("name", ["proj649_finished", "proj649_paused"])
 def test_whole_run_and_explain_equal_resolved_read_and_open_blobs(
     app: server.App,
-    records: dict[str, Path],
+    record_roots: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
     name: str,
 ) -> None:
     opens = _BlobOpens(monkeypatch)
-    root = records[name]
+    root = record_roots[name]
     with serving(app) as base:
         whole = _get(base, f"/api/records/{name}")
         assert opens.take() >= 1
