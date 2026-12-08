@@ -106,6 +106,7 @@ const KIND_DISPOSITION: Record<EnvelopeKindValue, "rendered" | "ignored"> = {
   [EnvelopeKind.LanguageProfile]: "ignored",
   // Kernel sprint 554 (vocabulary § AI): the model's thinking, drawn as its own dimmed row (sprint 555).
   [EnvelopeKind.ModelThinking]: "rendered",
+  [EnvelopeKind.ModelReplyFragment]: "rendered",
   [EnvelopeKind.LanguageDrift]: "ignored",
   [EnvelopeKind.InterruptRequested]: "ignored",
   [EnvelopeKind.SessionEndRequested]: "ignored",
@@ -345,6 +346,7 @@ export class SessionController {
   /** Sprint 555: a thinking step's transcript row seq, keyed `turn:step`, so its chunks fold
    *  into one dimmed row (kernel sprint 554 emits one frame under 64 KiB, several above it). */
   private thinkingRowSeq = new Map<string, number>();
+  private replyRowSeq = new Map<string, number>();
   /** UI sprint 105: the refresh timer that runs while a background task is running. */
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -668,6 +670,7 @@ export class SessionController {
     this.activityOutstanding.clear();
     this.harnessToolNames.clear();
     this.thinkingRowSeq.clear();
+    this.replyRowSeq.clear();
     this.endedEmittedFor = null;
     this.lastCompactionCut = null;
     // Sprint 085b follow-up: AuthPrompt rows persist across session boundaries
@@ -939,6 +942,7 @@ export class SessionController {
     this.activityOutstanding.clear();
     this.harnessToolNames.clear();
     this.thinkingRowSeq.clear();
+    this.replyRowSeq.clear();
     this.endedEmittedFor = null;
     this.lastCompactionCut = null;
     this.patch({
@@ -1029,6 +1033,7 @@ export class SessionController {
     this.activityOutstanding.clear();
     this.harnessToolNames.clear();
     this.thinkingRowSeq.clear();
+    this.replyRowSeq.clear();
     this.endedEmittedFor = null;
     this.lastCompactionCut = null;
     this.patch({
@@ -1937,6 +1942,18 @@ export class SessionController {
         return;
       }
       case EnvelopeKind.ModelReply: {
+        const replyKey = `${typeof payload.turn_index === "number" ? payload.turn_index : 0}:${typeof payload.step === "number" ? payload.step : 0}`;
+        const streamedSeq = this.replyRowSeq.get(replyKey);
+        if (streamedSeq !== undefined) {
+          this.replyRowSeq.delete(replyKey);
+          const finalText = typeof payload.text === "string" ? payload.text : "";
+          this.patch({
+            transcript: finalText === ""
+              ? this.snap.transcript.filter((r) => r.seq !== streamedSeq)
+              : this.snap.transcript.map((r) => (r.seq === streamedSeq ? { ...r, text: finalText } : r)),
+          });
+          return;
+        }
         // Vocabulary v0.3: a model call that only requests a tool writes a ModelReply with no text.
         if (!String(payload.text ?? "")) return;
         this.appendTranscript({
@@ -1964,6 +1981,24 @@ export class SessionController {
         }
         this.appendTranscript({ seq: env.seq, kind: env.kind, role: "thinking", text: chunk });
         if (typeof env.seq === "number") this.thinkingRowSeq.set(key, env.seq);
+        return;
+      }
+      case EnvelopeKind.ModelReplyFragment: {
+        const turn = typeof payload.turn_index === "number" ? payload.turn_index : 0;
+        const step = typeof payload.step === "number" ? payload.step : 0;
+        const chunk = typeof payload.chunk === "string" ? payload.chunk : "";
+        const key = `${turn}:${step}`;
+        const seq = this.replyRowSeq.get(key);
+        if (seq !== undefined) {
+          this.patch({
+            transcript: this.snap.transcript.map((r) =>
+              r.seq === seq ? { ...r, text: r.text + chunk } : r,
+            ),
+          });
+          return;
+        }
+        this.appendTranscript({ seq: env.seq, kind: env.kind, role: "model", text: chunk });
+        if (typeof env.seq === "number") this.replyRowSeq.set(key, env.seq);
         return;
       }
       case EnvelopeKind.FinalAnswer: {
