@@ -46,6 +46,8 @@ A comment or docstring states what the code beside it does, or a constraint the 
 - **Remove history.** Sprint, card, stage, round and wave numbers; dates; audit finding ids (`lens audit F318`); who decided something; what the code used to do, and words that point at it ("no longer", "until then", "was", "now"). When a historical comment carries a constraint, keep the constraint and drop the history.
 - **Remove narration of the obvious.** A comment that says in words what the next line says in code goes.
 - **Keep the facts.** A number that bounds something stays, with what it measures. A reason that stops a reader from "simplifying" the code stays.
+- **Short.** A comment is as long as the fact it states, and most are one line. A docstring is one sentence on what the function does or returns, plus one line for each argument whose meaning its name does not give. A measured number keeps the number and what it measures, in one sentence, without the story of how it was measured. A design explanation stays only where the code would be "simplified" wrongly without it, and then in two or three lines.
+- **Lines of 100 characters at most** in every comment you write or change: rewrap a sentence you shorten or join.
 - **Docstrings.** A function's docstring says what it does or returns, and the meaning of any argument its name does not make plain. The module docstring states what the daemon serves and how it is run.
 - **Keep byte for byte:** the first three lines (the shebang, the SPDX line, the copyright line); every `# noqa: …` and `# type: ignore[…]` directive (they are read by ruff and mypy; prose before a directive may change, the directive may not).
 - **Change no code.** Not a name, not a string, not a statement. If a comment is wrong about the code, fix the comment to match the code, never the code to match the comment.
@@ -91,7 +93,7 @@ request_queue_size = socket.SOMAXCONN
 
 ### Content assertions
 
-- `grep -cE '(sprint|card|stage|round|wave) [0-9]|20[0-9]{2}-[0-9]{2}-[0-9]{2}|lens audit|BLACKBOARD' ` over your region finds 0 lines.
+- `grep -ciE '(sprint|card|stage|round|wave) [0-9]|20[0-9]{2}-[0-9]{2}-[0-9]{2}|lens audit|BLACKBOARD'` (case-insensitive) over your region finds 0 lines.
 - `grep -c '# noqa:' server.py` and `grep -c '# type: ignore\[' server.py` print the same counts as before your edit.
 
 ### Command exit codes
@@ -107,6 +109,7 @@ Run from the repository root, and report each exit code with the last lines of i
 ## observation contract
 
 - The count of comment lines in your region, before and after, with the count of lines that matched the history pattern above, before and after.
+- The longest comment or docstring in your region, in lines, before and after.
 
 ## done criteria
 
