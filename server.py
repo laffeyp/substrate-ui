@@ -150,7 +150,7 @@ class _NamesRefusedAccepts(socketserver.TCPServer):
 class _UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServer):
     """ThreadingHTTPServer over a Unix socket.
 
-    `BaseHTTPRequestHandler` reads `server_name` and `server_port`, which a Unix socket has not;
+    `BaseHTTPRequestHandler` reads `server_name` and `server_port`, which a Unix socket lacks;
     they are set here so the handler runs unchanged. Threads are daemon so shutdown does not wait.
     """
 
@@ -818,7 +818,7 @@ def _shutdown_all_sessions(
                 try:
                     app.registry.update_status(manifest.session_id, SessionStatus.ENDED)
                     result["skipped_fresh"] += 1
-                except Exception:  # noqa: BLE001 — shutdown sweep must not raise; unknown per-session failure buckets as `failed` and the loop continues.
+                except Exception:  # noqa: BLE001 — counted as `failed`; the sweep goes on
                     result["failed"] += 1
                 continue
             traceback.print_exception(exc)
