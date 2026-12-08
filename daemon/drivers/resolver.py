@@ -117,7 +117,7 @@ def _daemon_driver_resolver(
             raw = params.get("driver_version")
             if isinstance(raw, str) and raw:
                 version = raw
-        cli_cmd = cli_versions._cli_command(app, name, version=version)
+        cli_cmd = cli_versions.cli_command(app, name, version=version)
         if cli_cmd is None:
             raise ValueError(f"no command for CLI driver {name!r}")
         # The name carries the version so errors name the exact model.

@@ -41,7 +41,7 @@ def _resolve_pin(entry: dict[str, Any], version: str | None) -> dict[str, Any] |
     return None
 
 
-# Cache for per-CLI version lists. The `/api/models` handler asks _probe_cli_versions(name) for
+# Cache for per-CLI version lists. The `/api/models` handler asks probe_cli_versions(name) for
 # each installed CLI; the result is cached per process for this many seconds. Restarting the
 # daemon refreshes the picker at once.
 _VERSION_CACHE_TTL_S = 300.0
@@ -103,7 +103,7 @@ def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
     }
 
 
-def _probe_cli_versions(app: App, name: str) -> dict[str, Any]:
+def probe_cli_versions(app: App, name: str) -> dict[str, Any]:
     """The version tree for one CLI: live-probed when the catalog entry names a `list_command` the
     CLI accepts, else the curated fallback with source="curated". Cached per process for
     _VERSION_CACHE_TTL_S seconds."""
@@ -153,7 +153,7 @@ def _probe_cli_versions(app: App, name: str) -> dict[str, Any]:
     return curated
 
 
-def _cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | None:
+def cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | None:
     """The reason a request is refused, or None. `driver_params.cache_layout` puts every
     session-stable text on the system channel, so only a driver whose profile names a system flag
     can take it."""
@@ -166,17 +166,17 @@ def _cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | N
     )
 
 
-def _cli_command(app: App, name: str, version: str | None = None) -> list[str] | None:
+def cli_command(app: App, name: str, version: str | None = None) -> list[str] | None:
     """Argv for a CLI adapter: the base command, the profile's `isolation_flags`, then the flag of
     the pin `version` selects (a family or a pin id). The pin comes from the version tree of
-    _probe_cli_versions, the tree the picker rendered, so a live-listed pin id resolves. No
+    probe_cli_versions, the tree the picker rendered, so a live-listed pin id resolves. No
     pin gives the base command and isolation flags only; an unknown adapter gives None.
     """
     entry = KNOWN_CLI_ADAPTERS.get(name)
     if entry is None:
         return None
     cmd = list(entry["command"]) + list(entry.get("isolation_flags") or [])
-    tree = _probe_cli_versions(app, name)
+    tree = probe_cli_versions(app, name)
     # `_resolve_pin` takes any tree whose families carry pins with `id` and `flag`; the curated
     # and the live tree both do.
     pin = _resolve_pin(

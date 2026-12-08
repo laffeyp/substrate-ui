@@ -324,7 +324,7 @@ def test_models_endpoint_lists_drivers_with_a_default(
     )
     monkeypatch.setattr(
         cli_versions,
-        "_probe_cli_versions",
+        "probe_cli_versions",
         lambda app, name: {
             "families": [{"family": "auto", "models": ["auto"]}],
             "source": "curated",

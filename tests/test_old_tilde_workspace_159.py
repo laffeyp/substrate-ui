@@ -30,7 +30,7 @@ _PWD = [
 def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(cli_versions, "_cli_command", lambda app, name, version=None: list(_PWD))
+    monkeypatch.setattr(cli_versions, "cli_command", lambda app, name, version=None: list(_PWD))
     built: list[Any] = []
     real = resolver._daemon_driver_resolver
 

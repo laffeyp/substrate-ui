@@ -30,7 +30,7 @@ _PWD = [
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setattr(cli_versions, "_cli_command", lambda app, name, version=None: list(_PWD))
+    monkeypatch.setattr(cli_versions, "cli_command", lambda app, name, version=None: list(_PWD))
     app.install_registry(tmp_path / "sessions")
     with serving(app) as url:
         yield url

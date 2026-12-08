@@ -80,7 +80,7 @@ def _agent_models(app: App) -> dict[str, object]:
     # answered, source="curated" when the fallback applied. The dropdown reads both alike.
     version_trees: dict[str, dict[str, Any]] = {}
     for name in cli:
-        tree = cli_versions._probe_cli_versions(app, name)
+        tree = cli_versions.probe_cli_versions(app, name)
         if tree.get("families"):
             version_trees[name] = tree
     return {

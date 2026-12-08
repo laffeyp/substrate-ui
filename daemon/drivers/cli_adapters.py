@@ -28,7 +28,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
     # `versions` is the fallback for a CLI with no listing command (`claude` and `codex` have
     # none): /api/models marks it `"source": "curated"`. A CLI with a `list_command`
     # (`cursor-agent --list-models`) is probed live and marked `"source": "live"`.
-    # `_probe_cli_versions(name)` runs the live command, parses its tree, and falls back to
+    # `probe_cli_versions(name)` runs the live command, parses its tree, and falls back to
     # `versions` if there is none or it fails. The curated fallback is edited by hand.
     "claude": {
         "command": ["claude", "-p"],

@@ -102,7 +102,7 @@ from substrate_boundary import (
 from daemon import paths, waits
 from daemon.drivers import resolver
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
-from daemon.drivers.cli_versions import _cache_layout_refusal
+from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.drivers.login import _cli_pty_close, _cli_pty_start, _cli_pty_write, _cli_status
 from daemon.drivers.resolver import _mcp_flags, _write_mcp_config
 from daemon.drivers.roster import _agent_models
@@ -818,7 +818,7 @@ def _build_session_topology_from_manifest(
             tuple(str(a) for a in getattr(responder, "command", ())),
         ),
         # The opt-in layout, only where the driver has a system channel.
-        cache_layout=_cache_layout_refusal(manifest.driver, manifest.driver_params) is None
+        cache_layout=cache_layout_refusal(manifest.driver, manifest.driver_params) is None
         and bool((manifest.driver_params or {}).get("cache_layout")),
         # The operator's and the workspace repo's memory indexes, at session open.
         memory=True,
@@ -2449,7 +2449,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             # create() stores the dict unvalidated; set_driver_params validates it after create.
             driver_params = dict(driver_params_raw)
-            refusal = _cache_layout_refusal(str(driver), driver_params)
+            refusal = cache_layout_refusal(str(driver), driver_params)
             if refusal:
                 self._error(400, refusal)
                 return
@@ -4373,7 +4373,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 return
             params_value: dict[str, Any] | None = dict(params_raw) if params_raw else None
-            refusal = _cache_layout_refusal(updated.driver, params_value)
+            refusal = cache_layout_refusal(updated.driver, params_value)
             if refusal:
                 self._error(400, refusal)
                 return
