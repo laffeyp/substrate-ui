@@ -630,7 +630,7 @@ class Handler(BaseHTTPRequestHandler):
         "reject incoming HTTP requests with unexpected Host headers"). Over TCP the Host must be
         the loopback address and port this server is bound to; a rebound page arrives under its
         own hostname. The Unix socket has no Host to forge; file permissions guard it."""
-        if isinstance(self.server, _UnixHTTPServer):
+        if isinstance(self.server, socketserver.UnixStreamServer):
             return True
         port = cast(tuple[Any, ...], self.server.server_address)[1]
         allowed = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
