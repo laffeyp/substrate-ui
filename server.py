@@ -107,6 +107,7 @@ from substrate_boundary import (
 )
 from daemon import paths
 from daemon.paths import WEB, _bench_results, _sessions_dir_root
+from daemon.record_io import _RECORD_IO_ERRORS, _builtins, _tail_seq
 from daemon.trace import TRACE, _api_area, _fault_where, _install_fault_hooks, _site
 from language_child import ChildAbandoned, LanguageChildren
 from substrate_boundary import TaskTable
@@ -346,25 +347,6 @@ class AppHTTPServer(_NamesRefusedAccepts, ThreadingHTTPServer):
         super().__init__(address, Handler)
         self.app = app
         app.mcp_base = f"http://127.0.0.1:{self.server_address[1]}"
-
-
-# The errors a "record mid-write; poll again" site catches, and only these: `RecordGapError` (a
-# torn sealed tail), `FsyncError` (a durability write hole), `OSError` (the file not yet created).
-# Anything else propagates to the caller's response.
-_RECORD_IO_ERRORS: tuple[type[BaseException], ...] = (
-    api.RecordGapError,
-    api.FsyncError,
-    OSError,
-)
-
-
-def _tail_seq(record_root: Path) -> int:
-    """The record's highest seq from its last frame alone; -1 when it has none."""
-    try:
-        last = api.read_last_envelope(record_root)
-    except _RECORD_IO_ERRORS:
-        return -1
-    return int(last["seq"]) if last is not None else -1
 
 
 def _application_spec_to_wire(spec: Any) -> dict[str, Any]:
@@ -3806,11 +3788,6 @@ def _resolve_child_name(path_str: str) -> str | None:
         if p is not None and p.resolve() == target:
             return name
     return None
-
-
-def _builtins(obj: object) -> object:
-    """msgspec Struct (frozen projection result) -> JSON-able builtins."""
-    return msgspec.to_builtins(obj)
 
 
 def _bundles_index() -> list[dict[str, object]]:
