@@ -305,6 +305,7 @@ class App:
         field(default_factory=dict)
     )
     model_thinking_cache: dict[str, bool] = field(default_factory=dict)
+    model_reasoning_cache: dict[str, dict[str, Any]] = field(default_factory=dict)
     version_cache: dict[str, dict[str, Any]] = field(default_factory=dict)
     version_cache_at: dict[str, float] = field(default_factory=dict)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
@@ -1449,6 +1450,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
             },
         ],
         "default_family": "opus",
+        "reasoning_levels": ["low", "medium", "high", "xhigh", "max"],
     },
     "codex": {
         # `exec` refuses to run outside a git repo it trusts, and by default runs read-only. A
@@ -1505,6 +1507,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
             },
         ],
         "default_family": "gpt-6",
+        "reasoning_levels": ["minimal", "low", "medium", "high", "xhigh"],
     },
     "cursor-agent": {
         # Headless, cursor-agent stops at "Workspace Trust Required" without `--trust`, and only
@@ -1563,6 +1566,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
             },
         ],
         "default_family": "sonnet",
+        "reasoning_levels": ["low", "medium", "high"],
     },
     # opencode removed 2026-09-25 — Peter's ruling: not our business.
     # aider removed 2026-09-25 — no login command exists (aider takes
@@ -1631,6 +1635,57 @@ def _model_supports_thinking(app: App, name: str) -> bool:
     except Exception:  # noqa: BLE001 — Ollama unreachable: answer the default, cache nothing
         return True
     app.model_thinking_cache[name] = result
+    return result
+
+
+def _ollama_show(name: str) -> dict[str, Any] | None:
+    import urllib.request as _u
+
+    try:
+        req = _u.Request(  # noqa: S310 - localhost
+            f"{ollama_base_url()}/api/show",
+            data=msgspec.json.encode({"name": name}),
+            headers={"Content-Type": "application/json"},
+        )
+        with _u.urlopen(req, timeout=3) as r:  # noqa: S310
+            return msgspec.json.decode(r.read())
+    except Exception:  # noqa: BLE001 — Ollama unreachable: caller degrades to no levels
+        return None
+
+
+def _thinking_to_levels(thinking: Any) -> dict[str, Any]:
+    values = thinking.get("values") if isinstance(thinking, dict) else None
+    if not isinstance(values, list):
+        return {"levels": [], "default": None, "can_disable": False}
+    levels: list[str] = []
+    can_disable = False
+    for v in values:
+        if v is False:
+            can_disable = True
+        elif v is True:
+            levels.append("on")
+        elif isinstance(v, str):
+            levels.append(v)
+    raw_default = thinking.get("default")
+    default = (
+        "on" if raw_default is True else (raw_default if isinstance(raw_default, str) else None)
+    )
+    return {"levels": levels, "default": default, "can_disable": can_disable}
+
+
+def _model_reasoning(app: App, name: str) -> dict[str, Any]:
+    if name in KNOWN_CLI_ADAPTERS:
+        levels = KNOWN_CLI_ADAPTERS[name].get("reasoning_levels") or []
+        return {"levels": list(levels), "default": None, "can_disable": False}
+    if name == "deterministic":
+        return {"levels": [], "default": None, "can_disable": False}
+    if name in app.model_reasoning_cache:
+        return app.model_reasoning_cache[name]
+    info = _ollama_show(name)
+    if info is None:
+        return {"levels": [], "default": None, "can_disable": False}
+    result = _thinking_to_levels(info.get("thinking"))
+    app.model_reasoning_cache[name] = result
     return result
 
 
@@ -2129,9 +2184,13 @@ def _agent_models(app: App) -> dict[str, object]:
         tree = _probe_cli_versions(app, name)
         if tree.get("families"):
             cli_versions[name] = tree
+    reasoning_levels = {
+        name: _model_reasoning(app, name) for name in [*ollama, *cli, "deterministic"]
+    }
     return {
         "models": [*ollama, *cli, "deterministic"],  # flat list — legacy consumers
         "cli": cli,
+        "reasoning_levels": reasoning_levels,
         "cli_login_supported": cli_login_supported,
         "cli_versions": cli_versions,
         "ollama_cloud": ollama_cloud,
