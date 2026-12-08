@@ -125,8 +125,7 @@ def _raise_from(filename: str) -> BaseException:
 def test_fault_where_names_a_function_in_a_file_under_daemon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The probe sits in a stand-in daemon folder outside the repository: coverage measures the
-    # repository, and a probe compiled under a path inside it has no source file to report.
+    # Outside the repository: coverage has no source for a probe path inside it.
     daemon_dir = str(tmp_path / "daemon") + os.sep
     monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
     exc = _raise_from(daemon_dir + "probe.py")

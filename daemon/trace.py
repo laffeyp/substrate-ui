@@ -146,9 +146,6 @@ class _Trace:
 TRACE = _Trace()
 
 
-# Every file under daemon/ and server.py count as the server's own code for _fault_where.
-# _DAEMON_DIR is the folder of this module with a trailing separator; _SERVER_FILE is server.py in
-# the folder above it.
 _DAEMON_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
 _SERVER_FILE = os.path.join(os.path.dirname(os.path.dirname(_DAEMON_DIR)), "server.py")
 
