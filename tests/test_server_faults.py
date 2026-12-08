@@ -21,7 +21,7 @@ from substrate_boundary import load_manifests
 
 import server
 from daemon import paths, trace
-from daemon.trace import _fault_where, _install_fault_hooks
+from daemon.trace import fault_where, install_fault_hooks
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
@@ -89,7 +89,7 @@ def test_an_exception_that_escapes_a_thread_writes_server_uncaught(
     heard: list[str] = []
     monkeypatch.setattr(threading, "excepthook", lambda a: heard.append(type(a.exc_value).__name__))
     monkeypatch.setattr(sys, "excepthook", lambda k, v, tb: heard.append("main:" + k.__name__))
-    _install_fault_hooks()
+    install_fault_hooks()
     mark = _mark()
 
     def boom() -> None:
@@ -129,9 +129,9 @@ def test_fault_where_names_a_function_in_a_file_under_daemon(
     daemon_dir = str(tmp_path / "daemon") + os.sep
     monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
     exc = _raise_from(daemon_dir + "probe.py")
-    assert _fault_where(exc) == "probe_function"
+    assert fault_where(exc) == "probe_function"
 
 
 def test_fault_where_ignores_a_file_outside_server_and_daemon(tmp_path: Path) -> None:
     exc = _raise_from(str(tmp_path / "elsewhere" / "probe.py"))
-    assert _fault_where(exc) == "unknown"
+    assert fault_where(exc) == "unknown"

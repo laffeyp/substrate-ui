@@ -37,7 +37,7 @@ from urllib.parse import urlparse
 import pytest
 
 import server
-from daemon.trace import _api_area
+from daemon.trace import api_area
 from signals_gen import ApiRefusedArea, FileReadEncoding, FileWrittenEncoding
 from _serving import call, serving
 from fixtures.workspace_builder import (
@@ -1423,7 +1423,7 @@ def test_the_file_routes_refuse_a_foreign_host_and_a_foreign_origin(daemon: Daem
 def test_each_file_route_belongs_to_the_area_a_refusal_or_a_fault_is_traced_under(
     path: str, area: ApiRefusedArea
 ) -> None:
-    assert _api_area(f"/api/session/s_1/{path}") == area
+    assert api_area(f"/api/session/s_1/{path}") == area
 
 
 # --------------------------------------------------------------- the watch

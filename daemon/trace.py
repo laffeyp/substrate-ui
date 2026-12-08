@@ -43,14 +43,14 @@ _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
 )
 
 
-def _api_area(path: str) -> ApiRefusedArea:
+def api_area(path: str) -> ApiRefusedArea:
     for pattern, area in _AREA_RULES:
         if re.fullmatch(pattern, path):
             return area
     return ApiRefusedArea.UNROUTED
 
 
-def _site(skip: tuple[str, ...]) -> str:
+def call_site(skip: tuple[str, ...]) -> str:
     """function:line of the first frame above the named helpers."""
     for frame in reversed(traceback.extract_stack()[:-1]):
         if frame.name not in skip:
@@ -150,7 +150,7 @@ _DAEMON_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
 _SERVER_FILE = os.path.join(os.path.dirname(os.path.dirname(_DAEMON_DIR)), "server.py")
 
 
-def _fault_where(exc: BaseException) -> str:
+def fault_where(exc: BaseException) -> str:
     """The deepest function in server.py or under daemon/ that an exception passed through.
 
     "unknown" if none. Used for SERVER_FAULTED.where, RUN_FAULTED and SERVER_UNCAUGHT."""
@@ -164,7 +164,7 @@ def _fault_where(exc: BaseException) -> str:
     return where
 
 
-def _install_fault_hooks() -> None:
+def install_fault_hooks() -> None:
     """Write an exception that escapes a thread or the main thread as SERVER_UNCAUGHT.
 
     The hook that was there before then runs, so Python prints it as usual."""
@@ -178,7 +178,7 @@ def _install_fault_hooks() -> None:
                 {
                     "thread": args.thread.name if args.thread is not None else "unknown",
                     "error_type": type(args.exc_value).__name__,
-                    "where": _fault_where(args.exc_value),
+                    "where": fault_where(args.exc_value),
                 },
             )
         before_thread(args)
@@ -187,7 +187,7 @@ def _install_fault_hooks() -> None:
         if not isinstance(value, (SystemExit, KeyboardInterrupt)):
             TRACE.emit(
                 Signal.SERVER_UNCAUGHT,
-                {"thread": "MainThread", "error_type": kind.__name__, "where": _fault_where(value)},
+                {"thread": "MainThread", "error_type": kind.__name__, "where": fault_where(value)},
             )
         before_sys(kind, value, tb)
 

@@ -113,7 +113,7 @@ from daemon.text_forms import (
     _encode_as,
     _written_encoding,
 )
-from daemon.trace import TRACE, _api_area, _fault_where, _install_fault_hooks, _site
+from daemon.trace import TRACE, api_area, fault_where, install_fault_hooks, call_site
 from daemon.workspace.git import _workspace_diff, _workspace_hunks
 from daemon.workspace.listing import (
     SearchQueryError,
@@ -2870,9 +2870,9 @@ class Handler(BaseHTTPRequestHandler):
             TRACE.emit(
                 Signal.API_REFUSED,
                 {
-                    "area": _api_area(unquote(path)),
+                    "area": api_area(unquote(path)),
                     "status": code,
-                    "cause": _site(("_send", "_json", "_error", "_fault")),
+                    "cause": call_site(("_send", "_json", "_error", "_fault")),
                 },
             )
         self.send_response(code)
@@ -2898,9 +2898,9 @@ class Handler(BaseHTTPRequestHandler):
         TRACE.emit(
             Signal.SERVER_FAULTED,
             {
-                "area": _api_area(unquote(urlparse(self.path).path)),
+                "area": api_area(unquote(urlparse(self.path).path)),
                 "error_type": type(exc).__name__,
-                "where": _fault_where(exc),
+                "where": fault_where(exc),
             },
         )
         self._error(500, api.describe_error(exc))
@@ -3407,7 +3407,7 @@ class Handler(BaseHTTPRequestHandler):
     def _answer_turn_refusal(self, exc: Exception) -> None:
         """Answer the two refusals every turn route shares: the daemon is stopping (503) or the
         session ended mid-turn (410). The routes call `turn_sync` themselves, so a fault inside it
-        names their frame (`_fault_where`, SERVER_FAULTED.where)."""
+        names their frame (`fault_where`, SERVER_FAULTED.where)."""
         if isinstance(exc, _DaemonStopping):
             self._error(503, str(exc))
             return
@@ -4760,7 +4760,7 @@ class Handler(BaseHTTPRequestHandler):
                     {
                         "run_id": run_id,
                         "error_type": type(exc).__name__,
-                        "where": _fault_where(exc),
+                        "where": fault_where(exc),
                     },
                 )
                 # A run that raised left no RunFinalised, so the status poll would read "running"
@@ -5653,7 +5653,7 @@ def main() -> None:
     # This interpreter found its home at startup; the processes the server starts (a session's
     # bash, a run's checks, a CLI driver) get the user's environment, not the bundle's.
     release_python_home()
-    _install_fault_hooks()
+    install_fault_hooks()
     # --port and --host flags. --port 0 binds an ephemeral port; the readback line printed
     # before serve_forever is what Electron (electron/main.ts) matches to learn the bound port.
     # The defaults are the module-level HOST and PORT.
