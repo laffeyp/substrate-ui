@@ -117,6 +117,7 @@ from daemon.runs.records import (
 from daemon.sessions.build import (
     _build_session_topology_from_manifest,
 )
+from daemon.sessions.catalog import _list_sessions_snapshot
 from daemon.sessions.lifecycle import (
     SHUTDOWN_HARD_DEADLINE_S,
     _DaemonStopping,
@@ -402,35 +403,6 @@ _MAX_BODY_BYTES = 4 * 1024 * 1024
 
 class BodyTooLarge(ValueError):
     """A request body over _MAX_BODY_BYTES; answered 413."""
-
-
-def _list_sessions_snapshot(app: App) -> dict[str, list[dict[str, Any]]]:
-    """Every session manifest bucketed by status. GET /api/session renders it as is;
-    `_recent_workspaces` derives distinct workspace paths from it when there is no
-    ~/.substrate/recent-workspaces.json. The buckets are empty until the registry has booted."""
-    buckets: dict[str, list[dict[str, Any]]] = {
-        "live": [],
-        "parked": [],
-        "ended": [],
-        "interrupted": [],
-    }
-    if app.registry is None:
-        return buckets
-    for manifest in app.registry.list_all():
-        payload = {
-            "session_id": manifest.session_id,
-            "name": manifest.name,
-            "driver": manifest.driver,
-            "workspace": manifest.workspace,
-            "workspace_shape": manifest.workspace_shape,
-            "record": manifest.record_root,
-            "created_at": manifest.created_at,
-            "bundle": manifest.bundle,
-        }
-        key = "live" if manifest.status == SessionStatus.RUNNING else manifest.status
-        if key in buckets:
-            buckets[key].append(payload)
-    return buckets
 
 
 _RECENT_WORKSPACES_MAX = 64
