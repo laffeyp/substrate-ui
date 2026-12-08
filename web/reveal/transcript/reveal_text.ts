@@ -60,7 +60,7 @@ export function revealRateFor(revealKey: string, state: Pick<SettingsState, "rev
 export function useRevealedText(text: string, revealKey: string): string {
   const rate = React.useSyncExternalStore(subscribeSettings, () => revealRateFor(revealKey, settings.getSnapshot()));
   const unit = React.useSyncExternalStore(subscribeSettings, () => settings.getSnapshot().revealUnit);
-  const [cursor, setCursor] = React.useState<number>(() => Math.min(cursorByKey.get(revealKey) ?? 0, text.length));
+  const [cursor, setCursor] = React.useState<number>(() => Math.min(cursorByKey.get(revealKey) ?? text.length, text.length));
   const textRef = React.useRef(text);
   const cursorRef = React.useRef(cursor);
   const lastRef = React.useRef(0);
