@@ -1,6 +1,6 @@
 ---
 id: 16
-status: pending
+status: closed
 phase: 4
 pass_kind: functional
 repo: substrate
