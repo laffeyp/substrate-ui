@@ -59,8 +59,8 @@
 // match) with `$1`, `$&`, `$$` and `\\n`; and every form of body the daemon reads (an empty body, `null`, an array, a boolean flag, a string flag). What the host does not read
 // as Python does (a pattern outside the forms of `py_regex.ts`, a text holding U+0130, U+0131 or a code point on which Unicode 16 and 17 differ, a number or a type the
 // daemon reads and the host does not) is the daemon's. Also: a search with a 7 MB unsaved buffer, which the daemon refuses with a 413 and the host answers (checked
-// against the daemon's own `_workspace_search` and `_workspace_replace` run in Python), a body just under the daemon's cap, a cancelled search, and `caseSearchPatterns`, which
-// runs the daemon's own `_search_regex` and the host's pattern over a generated set of patterns and lines and compares every match. FILE_PARITY_ONLY=search runs this group alone.
+// against the daemon's own `workspace_search` and `workspace_replace` run in Python), a body just under the daemon's cap, a cancelled search, and `caseSearchPatterns`, which
+// runs the daemon's own `search_regex` and the host's pattern over a generated set of patterns and lines and compares every match. FILE_PARITY_ONLY=search runs this group alone.
 // The write group (sprint 717), from 652's PUT /file cases and the shapes the port itself must read as Python does: three worlds, each a copy of one workspace with a
 // session of its own that has had a turn (so its record is at rest): the daemon over HTTP, the service host over a raw link, and the window host's routing of the page's
 // PUT (`routedDaemon.request`). The service host writes the file and asks the daemon, over its socket, to put the edit on that world's record. Every case is sent to the three
@@ -1701,13 +1701,13 @@ const PYTHON_SEARCH = [
   "root = Path(sys.argv[1])",
   "kind = args.pop('kind')",
   "if kind == 'search':",
-  "    out = search._workspace_search(root, args['q'], regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), buffers=args.get('buffers'))",
+  "    out = search.workspace_search(root, args['q'], regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), buffers=args.get('buffers'))",
   "else:",
-  "    out = search._workspace_replace(root, args['q'], args.get('replace', ''), regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), path=args.get('path'), buffers=args.get('buffers'))",
+  "    out = search.workspace_replace(root, args['q'], args.get('replace', ''), regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), path=args.get('path'), buffers=args.get('buffers'))",
   "print(json.dumps(out))",
 ].join("\n");
 
-/** The daemon's own `_workspace_search` or `_workspace_replace`, run in Python on a request file, as JSON text: the oracle for a body the daemon refuses. */
+/** The daemon's own `workspace_search` or `workspace_replace`, run in Python on a request file, as JSON text: the oracle for a body the daemon refuses. */
 function daemonSearchFunction(root: string, request: Record<string, unknown>): string {
   const dir = scratchDir("fsp-search-oracle-");
   const file = join(dir, "request.json");
@@ -1790,7 +1790,7 @@ async function caseSearchCancel(): Promise<void> {
   link.close();
 }
 
-// ── the pattern: the daemon's `_search_regex` against the host's, over generated patterns ─────────
+// ── the pattern: the daemon's `search_regex` against the host's, over generated patterns ─────────
 
 const PYTHON_PATTERNS = [
   "import json, random, signal, sys",
@@ -1832,12 +1832,12 @@ const PYTHON_PATTERNS = [
   "    flags = dict(regex=regex, case=rng.random() < .35, word=rng.random() < .2)",
   "    lines = lines_for(q)",
   "    try:",
-  "        rx = search._search_regex(q, regex=flags['regex'], case=flags['case'], word=flags['word'])",
+  "        rx = search.search_regex(q, regex=flags['regex'], case=flags['case'], word=flags['word'])",
   "    except listing.SearchQueryError as exc:",
   "        cases.append({'q': q, **flags, 'lines': lines, 'error': str(exc)}); continue",
   "    try:",
   "        signal.setitimer(signal.ITIMER_REAL, 0.3)",
-  "        spans = [[[search._u16(line, m.start()), search._u16(line, m.end())] for m in rx.finditer(line) if m.end() > m.start()] for line in lines]",
+  "        spans = [[[search.utf16_index(line, m.start()), search.utf16_index(line, m.end())] for m in rx.finditer(line) if m.end() > m.start()] for line in lines]",
   "    except Slow:",
   "        continue",
   "    finally:",
@@ -1848,7 +1848,7 @@ const PYTHON_PATTERNS = [
 
 interface PatternCase { q: string; regex: boolean; case: boolean; word: boolean; lines: string[]; spans?: number[][][]; error?: string }
 
-/** The daemon's `_search_regex` (3.14.4, `re`) and the host's pattern (`py_regex.ts`, V8) over generated patterns, flags and lines: every pattern the host answers matches every line as Python
+/** The daemon's `search_regex` (3.14.4, `re`) and the host's pattern (`py_regex.ts`, V8) over generated patterns, flags and lines: every pattern the host answers matches every line as Python
  *  does (the same ranges, in UTF-16 units), and the host answers no pattern Python refuses. What the host does not read is the daemon's, and counted by its reason. */
 function caseSearchPatterns(): void {
   const reasons = new Map<string, number>();

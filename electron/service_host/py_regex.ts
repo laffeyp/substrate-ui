@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // electron/service_host/py_regex.ts
-// Sprint 716 (connection refactor, stage 5): the daemon's search pattern, `server.py` `_search_regex`, as JavaScript reads it.
+// Sprint 716 (connection refactor, stage 5): the daemon's search pattern, `server.py` `search_regex`, as JavaScript reads it.
 //
 // The daemon compiles a search query with Python's `re` (3.14.4, Unicode 16.0): the query itself when the search is a regular expression, its
 // `re.escape` when it is not, `\b` at an end that is a word character when the search is whole word, `re.IGNORECASE` unless the search is case
@@ -29,7 +29,7 @@
 //     the daemon's; one that names `i` or `I` (in a literal, a class member or a range) is answered unless a line holds U+0130 or U+0131.
 //   - A capture group under a quantifier keeps its last iteration's text in Python and loses it when an iteration starts in JavaScript, so
 //     `capturesQuantified` is told to the replace, which then refuses a replacement that reads `$n`.
-// harness/file_service_parity.ts `caseSearchPatterns` runs the daemon's own `_search_regex` and this module over a generated set of patterns and
+// harness/file_service_parity.ts `caseSearchPatterns` runs the daemon's own `search_regex` and this module over a generated set of patterns and
 // lines and compares every match.
 
 import { Unsupported } from "./daemon_forms";

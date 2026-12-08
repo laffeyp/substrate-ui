@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 import server
-from daemon.workspace.search import _workspace_search
+from daemon.workspace.search import workspace_search
 from _serving import call, call_raw, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -99,6 +99,6 @@ def test_large_files_read_save_compare_and_search_as_small_ones(
     written = [e["payload"]["encoding"] for e in events if e["name"] == "FILE_WRITTEN"]
     assert written == ["utf8", "latin1", "bytes"]
     # The search reads the 5 MB UTF-8 file too (it searches UTF-8 text, as ripgrep does by default).
-    found = _workspace_search(ws, "neQdle", regex=False, case=True)
+    found = workspace_search(ws, "neQdle", regex=False, case=True)
     got = [f"{f['path']}:{ln['line']}" for f in found["files"] for ln in f["lines"]]  # type: ignore[index, union-attr]
     assert got == ["big.txt:1"]

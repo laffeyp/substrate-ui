@@ -130,7 +130,7 @@ from daemon.workspace.read import (
     _workspace_lines,
     _workspace_read,
 )
-from daemon.workspace.search import _buffers, _workspace_replace, _workspace_search
+from daemon.workspace.search import body_buffers, workspace_replace, workspace_search
 from daemon.workspace.target import (
     WRITE_TEMP_PREFIX,
     WorkspaceEscapeError,
@@ -2989,7 +2989,7 @@ class Handler(BaseHTTPRequestHandler):
                     for k, v in body.items()
                     if k in ("q", "regex", "case", "word", "include", "exclude")
                 }
-                self._session_search(m_search.group(1), args, _buffers(body))
+                self._session_search(m_search.group(1), args, body_buffers(body))
                 return
             m_replace = re.fullmatch(r"/api/session/([^/]+)/search/replace", path)
             if m_replace:  # a replace's new texts, which the page writes through PUT …/file
@@ -3897,7 +3897,7 @@ class Handler(BaseHTTPRequestHandler):
         self, session_id: str, q: dict[str, list[str]], buffers: dict[str, str] | None = None
     ) -> None:
         """GET /api/session/<id>/search?q=<query>&regex=1&case=1, the workspace's matching lines
-        (`_workspace_search`), written as FILES_SEARCHED with its counts and no query or path (E1).
+        (`workspace_search`), written as FILES_SEARCHED with its counts and no query or path (E1).
         A query git grep refuses is a 400 with git's message."""
         root = self._session_workspace_root(session_id)
         if root is None:
@@ -3908,7 +3908,7 @@ class Handler(BaseHTTPRequestHandler):
 
         regex, word = flag("regex"), flag("word")
         try:
-            out = _workspace_search(
+            out = workspace_search(
                 root,
                 q.get("q", [""])[0],
                 regex=regex,
@@ -3985,7 +3985,7 @@ class Handler(BaseHTTPRequestHandler):
     def _session_search_replace(self, session_id: str) -> None:
         """POST /api/session/<id>/search/replace, body `{q, regex, case, word, include, exclude,
         replace, path?, line?, index?}`: the new text of each file the replace changes, and the
-        hash each was read at (`_workspace_replace`). Nothing is written here; the page writes each
+        hash each was read at (`workspace_replace`). Nothing is written here; the page writes each
         file through PUT …/file, one FileWritten each, and a file changed since is refused there
         (409)."""
         root = self._session_workspace_root(session_id)
@@ -3994,7 +3994,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = self._read_json_body()
             line, index = body.get("line"), body.get("index")
-            out = _workspace_replace(
+            out = workspace_replace(
                 root,
                 str(body.get("q") or ""),
                 str(body.get("replace") or ""),
@@ -4006,7 +4006,7 @@ class Handler(BaseHTTPRequestHandler):
                 path=str(body["path"]) if body.get("path") else None,
                 line=line if isinstance(line, int) else None,
                 index=index if isinstance(index, int) else None,
-                buffers=_buffers(body),
+                buffers=body_buffers(body),
             )
         except BodyTooLarge as exc:
             self._error(413, str(exc))

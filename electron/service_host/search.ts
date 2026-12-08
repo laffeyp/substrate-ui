@@ -3,11 +3,11 @@
 // electron/service_host/search.ts
 // Sprint 716 (connection refactor, stage 5): the file service's search group, the two routes that read text.
 //
-//   GET  /api/session/<id>/search?q=&regex=1&case=1&word=1&include=&exclude=   `server.py` `_session_search` over `_workspace_search`: the matching lines
+//   GET  /api/session/<id>/search?q=&regex=1&case=1&word=1&include=&exclude=   `server.py` `_session_search` over `workspace_search`: the matching lines
 //        of the workspace's files, and the files and folders whose path matches, ranges in UTF-16 units.
 //   POST /api/session/<id>/search                                              the same with a JSON body `{q, regex, case, word, include, exclude, buffers}`:
 //        `buffers`, the editor's unsaved text by path, is searched in place of the file on disk.
-//   POST /api/session/<id>/search/replace                                      `_session_search_replace` over `_workspace_replace`: the new text of each
+//   POST /api/session/<id>/search/replace                                      `_session_search_replace` over `workspace_replace`: the new text of each
 //        file a replace changes, the hash each was read at; nothing is written. Body `{q, regex, case, word, include, exclude, replace, path?, line?,
 //        index?, buffers}`.
 //
@@ -20,7 +20,7 @@
 // that does not compile, a path outside the workspace, a body that is not JSON) keeps the daemon's text and its `API_REFUSED`, and so does a
 // request the host cannot show it reads as Python does (`Unsupported`: a pattern form, a body form, a character on which the two Unicode versions
 // differ, a replacement that reads a group Python and JavaScript hold differently). What the host reads of a JSON body is the daemon's
-// `_read_json_body` and `_buffers`, and `msgspec`: a body with a `\\ud800`-form escape, a number the host does not read as msgspec does, a
+// `_read_json_body` and `body_buffers`, and `msgspec`: a body with a `\\ud800`-form escape, a number the host does not read as msgspec does, a
 // non-string `q`, an unknown type for a flag are the daemon's.
 //
 // The trace: FILES_SEARCHED and FILES_REPLACE_PREPARED with the daemon's payloads. The host reports each to main, which writes them (files.ts).
@@ -82,7 +82,7 @@ export interface ReplaceArgs extends SearchArgs {
 
 const INTEGER_LEXEME = /^(?:0|-?[1-9]\d{0,14})$/;
 
-/** `_buffers`: the editor's unsaved text by workspace path, strings only. */
+/** `body_buffers`: the editor's unsaved text by workspace path, strings only. */
 function buffersOf(body: Record<string, unknown>): Map<string, string> {
   const raw = body.buffers;
   const out = new Map<string, string>();
@@ -164,7 +164,7 @@ function textGuard(ignoreCase: boolean, mentionsI: boolean, usesWord: boolean): 
   return parts.length === 0 ? null : new RegExp(`[${parts.join("")}]`, "u");
 }
 
-/** `_search_regex`: the query as Python's `re` reads it, as the same pattern for V8, or `Unsupported`. */
+/** `search_regex`: the query as Python's `re` reads it, as the same pattern for V8, or `Unsupported`. */
 export function compileQuery(args: Pick<SearchArgs, "q" | "regex" | "caseSensitive" | "word">): Compiled {
   if (LONE_SURROGATE.test(args.q)) throw new Unsupported("a query that holds a lone surrogate");
   const ignoreCase = !args.caseSensitive;
@@ -235,7 +235,7 @@ interface FileHits { path: string; lines: Hit[] }
 /** What the walk of the files has counted so far: lines kept, matches, and whether a cut was met. */
 interface Tally { lines: number; matches: number; truncated: boolean; buffers: number }
 
-/** The first `MAX_TEXT` code points of a line and the UTF-16 length they take (`text = line[:1000]`, `cap = _u16(line, len(text))`). */
+/** The first `MAX_TEXT` code points of a line and the UTF-16 length they take (`text = line[:1000]`, `cap = utf16_index(line, len(text))`). */
 function cutText(line: string): { text: string; cap: number } {
   if (line.length <= MAX_TEXT) return { text: line, cap: line.length };
   let at = 0;
@@ -300,7 +300,7 @@ function searchReport(session: string, args: SearchArgs, out: { files: unknown[]
   return { name: Signal.FILES_SEARCHED, payload };
 }
 
-/** Walks the files of a search and reads each one's hits, in path order, as `_workspace_search` does. */
+/** Walks the files of a search and reads each one's hits, in path order, as `workspace_search` does. */
 async function searchFiles(base: string, walked: Walked, args: SearchArgs, compiled: Compiled, pacer: Pacer): Promise<{ files: FileHits[]; tally: Tally }> {
   const tally: Tally = { lines: 0, matches: 0, truncated: walked.truncated, buffers: 0 };
   const files: FileHits[] = [];
@@ -316,7 +316,7 @@ async function searchFiles(base: string, walked: Walked, args: SearchArgs, compi
   return { files, tally };
 }
 
-/** `_workspace_search` for a resolved folder, answered as `_session_search` answers it. Null for whatever the daemon is to answer. */
+/** `workspace_search` for a resolved folder, answered as `_session_search` answers it. Null for whatever the daemon is to answer. */
 export async function readSearch(base: string, args: SearchArgs, session: string, signal: AbortSignal): Promise<SearchSuccess | null> {
   try {
     if (args.q === "") return { body: jsonText(NOTHING), report: searchReport(session, args, NOTHING) };
@@ -423,7 +423,7 @@ async function replaceFile(base: string, rel: string, compiled: Compiled, args: 
   return { path: rel, text: result.text, before, sha256, replaced: result.count, buffer: buffer !== undefined };
 }
 
-/** `_workspace_replace` for a resolved folder, answered as `_session_search_replace` answers it. Null for whatever the daemon is to answer. */
+/** `workspace_replace` for a resolved folder, answered as `_session_search_replace` answers it. Null for whatever the daemon is to answer. */
 export async function readReplace(base: string, args: ReplaceArgs, session: string, signal: AbortSignal): Promise<SearchSuccess | null> {
   try {
     if (args.q === "") {

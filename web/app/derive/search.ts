@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The workspace search's rows (sprints 434, 435; roadmap 2026-11-09-code-editor r10, E8; research
 // RESEARCH-2026-11-10-editor-search-r2). The server finds the matches with its own walk and Python's re and
-// sends each match's [start, end) in UTF-16 units (server.py `_workspace_search`); the page matches nothing
+// sends each match's [start, end) in UTF-16 units (server.py `workspace_search`); the page matches nothing
 // itself, so it lights exactly what the server found. One row per match, as VS Code lists them. No I/O.
 
 export interface SearchSpec { query: string; caseSensitive: boolean; regexp: boolean; word: boolean; include: string; exclude: string }

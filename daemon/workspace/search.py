@@ -31,7 +31,7 @@ def _read_text(path: Path) -> tuple[str, str] | None:
         return None
 
 
-def _search_regex(query: str, *, regex: bool, case: bool, word: bool) -> re.Pattern[str]:
+def search_regex(query: str, *, regex: bool, case: bool, word: bool) -> re.Pattern[str]:
     """The query as Python's `re` reads it: a pattern, or the text escaped. Whole word adds `\\b` at an end
     that is a word character, as VS Code's createRegExp does."""
     src = query if regex else re.escape(query)
@@ -47,7 +47,7 @@ def _search_regex(query: str, *, regex: bool, case: bool, word: bool) -> re.Patt
         raise SearchQueryError(str(exc)) from None
 
 
-def _u16(s: str, i: int) -> int:
+def utf16_index(s: str, i: int) -> int:
     """Index i of s counted in UTF-16 units, as the page's strings count."""
     return i if s.isascii() else len(s[:i].encode("utf-16-le")) // 2
 
@@ -61,7 +61,7 @@ def _lines(text: str) -> list[tuple[str, str]]:
     return out
 
 
-def _workspace_search(
+def workspace_search(
     root: Path,
     query: str,
     *,
@@ -90,7 +90,7 @@ def _workspace_search(
             "buffers": 0,
             "unreadable": 0,
         }
-    rx = _search_regex(query, regex=regex, case=case, word=word)
+    rx = search_regex(query, regex=regex, case=case, word=word)
     unreadable: list[str] = []
     paths, truncated = workspace_files(root, include, exclude, unreadable)
     names = _name_matches(paths, rx)
@@ -105,7 +105,7 @@ def _workspace_search(
         hits: list[dict[str, object]] = []
         for n, (line, _end) in enumerate(_lines(got[0]), 1):
             ranges = [
-                [_u16(line, m.start()), _u16(line, m.end())]
+                [utf16_index(line, m.start()), utf16_index(line, m.end())]
                 for m in rx.finditer(line)
                 if m.end() > m.start()
             ]
@@ -115,7 +115,7 @@ def _workspace_search(
                 truncated = True
                 break
             text = line[:WORKSPACE_SEARCH_MAX_TEXT]
-            cap = _u16(line, len(text))
+            cap = utf16_index(line, len(text))
             hits.append({"line": n, "text": text, "ranges": [r for r in ranges if r[0] < cap]})
             count += 1
             matches += len(ranges)
@@ -159,7 +159,7 @@ def _name_matches(paths: list[str], rx: re.Pattern[str]) -> list[dict[str, objec
                 {
                     "path": path,
                     "kind": kind,
-                    "ranges": [[_u16(path, a), _u16(path, b)] for a, b in spans],
+                    "ranges": [[utf16_index(path, a), utf16_index(path, b)] for a, b in spans],
                 },
             )
         )
@@ -239,7 +239,7 @@ def _replaced(
     return "".join(out), done
 
 
-def _workspace_replace(
+def workspace_replace(
     root: Path,
     query: str,
     replacement: str,
@@ -262,7 +262,7 @@ def _workspace_replace(
     check; `buffer` true when the text came from the editor's unsaved buffer (`buffers`), which
     the page then changes and saves."""
     buffers = buffers or {}
-    rx = _search_regex(query, regex=regex, case=case, word=word)
+    rx = search_regex(query, regex=regex, case=case, word=word)
     base = root.resolve(strict=True)
     if path is not None:
         workspace_target(root, path)
@@ -292,7 +292,7 @@ def _workspace_replace(
     return {"files": files, "replaced": total}
 
 
-def _buffers(body: dict[str, Any]) -> dict[str, str]:
+def body_buffers(body: dict[str, Any]) -> dict[str, str]:
     """A request body's `buffers`: the editor's unsaved text by workspace path, strings only."""
     raw = body.get("buffers")
     return (
