@@ -104,7 +104,7 @@ from daemon.drivers import resolver
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.drivers.login import _cli_pty_close, _cli_pty_start, _cli_pty_write, _cli_status
-from daemon.drivers.resolver import _mcp_flags, _write_mcp_config
+from daemon.drivers.resolver import mcp_flags, write_mcp_config
 from daemon.drivers.roster import _agent_models
 from daemon.paths import WEB, bench_results, sessions_dir_root
 from daemon.record_io import RECORD_IO_ERRORS, to_builtins, tail_seq
@@ -567,10 +567,10 @@ def _build_code_review_from_inputs(app: App, inputs: dict[str, Any], folder: Pat
 
     repo = str(inputs["repo"])
     responders = {
-        role: resolver._daemon_driver_resolver(app, str(inputs[f"{role}_model"]), workspace=repo)
+        role: resolver.daemon_driver_resolver(app, str(inputs[f"{role}_model"]), workspace=repo)
         for role in DEFAULT_ROLES
     }
-    judge = resolver._daemon_driver_resolver(app, str(inputs["judge_model"]), workspace=repo)
+    judge = resolver.daemon_driver_resolver(app, str(inputs["judge_model"]), workspace=repo)
     return fanout_review_topology(
         repo=repo,
         ref=str(inputs.get("ref", "HEAD~1")),
@@ -589,10 +589,10 @@ def _build_best_of_n_verified_from_inputs(
 
     return best_of_n_verified_topology(
         task=str(inputs["task"]),
-        drafter=resolver._daemon_driver_resolver(
+        drafter=resolver.daemon_driver_resolver(
             app, str(inputs["drafter_model"]), workspace=str(folder)
         ),
-        verify=resolver._daemon_driver_resolver(
+        verify=resolver.daemon_driver_resolver(
             app, str(inputs["verify_model"]), workspace=str(folder)
         ),
         n=int(inputs.get("n", 3)),
@@ -613,13 +613,13 @@ def _build_research_sweep_from_inputs(app: App, inputs: dict[str, Any], folder: 
     return research_sweep_topology(
         question=str(inputs["question"]),
         documents=documents,
-        reader=resolver._daemon_driver_resolver(
+        reader=resolver.daemon_driver_resolver(
             app, str(inputs["reader_model"]), workspace=str(folder)
         ),
-        critic=resolver._daemon_driver_resolver(
+        critic=resolver.daemon_driver_resolver(
             app, str(inputs["critic_model"]), workspace=str(folder)
         ),
-        synthesizer=resolver._daemon_driver_resolver(
+        synthesizer=resolver.daemon_driver_resolver(
             app, str(inputs["synthesizer_model"]), workspace=str(folder)
         ),
     )
@@ -696,7 +696,7 @@ def _build_session_topology_from_manifest(
             manifest, workspace=resolve_workspace_arg(cast(Any, manifest).workspace)
         )
 
-    responder = resolver._daemon_driver_resolver(
+    responder = resolver.daemon_driver_resolver(
         app,
         manifest.driver,
         manifest.driver_params,
@@ -705,9 +705,9 @@ def _build_session_topology_from_manifest(
     )
     # A harness driver given this daemon's MCP endpoint takes the session's tools as registered
     # MCP tools.
-    mcp_on = bool(_mcp_flags(app, manifest.driver, manifest.session_id, manifest.workspace))
+    mcp_on = bool(mcp_flags(app, manifest.driver, manifest.session_id, manifest.workspace))
     if mcp_on:
-        _write_mcp_config(app, manifest.driver, manifest.session_id, manifest.workspace)
+        write_mcp_config(app, manifest.driver, manifest.session_id, manifest.workspace)
     session_tools = _tools_for_manifest(manifest, app.tasks)
     # Add the substrate toolkit to every session's tools. The tools take an injected daemon client
     # and registries; the daemon binds its own here, so each session sees the current applications
@@ -750,7 +750,7 @@ def _build_session_topology_from_manifest(
         run_hold.RUN_TOOL_NAME: run_hold.make_run_tool(manifest.session_id, app.runs),
     }
     # The `skill` tool loads a named guide (dellm) when the user asks for it.
-    model_class = resolver._model_class(manifest.driver)
+    model_class = resolver.model_class(manifest.driver)
     session_tools["skill"] = make_skill_tool(Path(manifest.workspace), model_class)
     allowed = _allowed_tool_names(manifest)
     if allowed is not None:
@@ -832,7 +832,7 @@ def _run_driver(app: App, manifest: Any) -> tuple[Callable[[Path], Any], int]:
     from substrate_boundary import resolve_driver_context
 
     def driver_for(worktree: Path) -> Any:
-        return resolver._daemon_driver_resolver(
+        return resolver.daemon_driver_resolver(
             app, manifest.driver, manifest.driver_params, workspace=str(worktree)
         )
 
@@ -859,7 +859,7 @@ def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[s
         driver_for=driver_for,
         driver_name=manifest.driver,
         driver_context_tokens=tokens,
-        model_class=resolver._model_class(manifest.driver),
+        model_class=resolver.model_class(manifest.driver),
         bundle=manifest.bundle,
         worktrees=base / "wt",
         records=base / "runs",
@@ -2410,7 +2410,7 @@ class Handler(BaseHTTPRequestHandler):
         if "bundle" in body:
             bundle = body.get("bundle")
         else:
-            bundle = guidance_bundle(guidance_level(resolver._model_class(driver)))
+            bundle = guidance_bundle(guidance_level(resolver.model_class(driver)))
         # `role` is resolved at create time, so an unknown role is a 400 now, not at the first
         # `/turn`. The resolver's RegistrationError message, which carries the four-layer search
         # trail, is forwarded verbatim.
@@ -3817,7 +3817,7 @@ class Handler(BaseHTTPRequestHandler):
         """POST /api/topology/<name>/run, body `{inputs: {...}, await_completion?: bool}`.
 
         Reads the manifest from `app.applications`, resolves `<role>_model` strings through
-        `_daemon_driver_resolver`, and hands the inputs to the `_APP_BUILDERS` entry. `runs =
+        `daemon_driver_resolver`, and hands the inputs to the `_APP_BUILDERS` entry. `runs =
         "session"` answers 400 pointing at POST /api/session; `runs = "session_composite"` goes to
         `_topology_run_composite`.
 
@@ -4316,7 +4316,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 level = (
-                    guidance_level(resolver._model_class(updated.driver))
+                    guidance_level(resolver.model_class(updated.driver))
                     if level_raw == "auto"
                     else level_raw
                 )

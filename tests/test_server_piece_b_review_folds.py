@@ -154,7 +154,7 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
     finish first, so the race the test names never happened)."""
     monkeypatch.setattr(
         resolver,
-        "_daemon_driver_resolver",
+        "daemon_driver_resolver",
         lambda app, name, params=None, workspace=None, session_id=None: _SlowResponder(5.0),
     )
     created = _create(base, tmp_path / "wsp", name="delete-race")

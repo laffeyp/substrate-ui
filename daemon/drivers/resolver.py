@@ -50,14 +50,14 @@ def _owned_workspace(workspace: str | None) -> bool:
         return False
 
 
-def _mcp_flags(
+def mcp_flags(
     app: App, name: str, session_id: str | None, workspace: str | None = None
 ) -> list[str]:
     """The flags that hand a harness driver this daemon's MCP endpoint for one session.
 
     Empty when the driver's profile names no MCP style, there is no session, or the daemon has no
     TCP address. cursor-agent reads MCP servers only from `.cursor/mcp.json` in its own workspace,
-    so it gets MCP only in a per-session sandbox, where `_write_mcp_config` writes that file."""
+    so it gets MCP only in a per-session sandbox, where `write_mcp_config` writes that file."""
     style = KNOWN_CLI_ADAPTERS.get(name, {}).get("mcp_style")
     if not style or not session_id or not app.mcp_base:
         return []
@@ -72,8 +72,8 @@ def _mcp_flags(
     raise ValueError(f"{name}: unknown mcp_style {style!r}")
 
 
-def _write_mcp_config(app: App, name: str, session_id: str, workspace: str) -> None:
-    """cursor-agent's MCP config, in a per-session sandbox only (see `_mcp_flags`)."""
+def write_mcp_config(app: App, name: str, session_id: str, workspace: str) -> None:
+    """cursor-agent's MCP config, in a per-session sandbox only (see `mcp_flags`)."""
     if KNOWN_CLI_ADAPTERS.get(name, {}).get("mcp_style") != "cursor-workspace-file":
         return
     if not app.mcp_base or not _owned_workspace(workspace):
@@ -84,7 +84,7 @@ def _write_mcp_config(app: App, name: str, session_id: str, workspace: str) -> N
     config.write_text(json.dumps(servers), encoding="utf-8")
 
 
-def _daemon_driver_resolver(
+def daemon_driver_resolver(
     app: App,
     name: str,
     params: dict[str, Any] | None = None,
@@ -101,9 +101,9 @@ def _daemon_driver_resolver(
     subprocess's working directory. `session_id` selects the MCP flags a CLI driver is given.
     """
     cli_workspace = workspace if name in KNOWN_CLI_ADAPTERS else None
-    mcp_flags = _mcp_flags(app, name, session_id, cli_workspace)
+    mcp_argv = mcp_flags(app, name, session_id, cli_workspace)
     # A responder carrying a session's MCP address belongs to that session alone.
-    key = (name, _params_cache_key(params), cli_workspace, session_id if mcp_flags else None)
+    key = (name, _params_cache_key(params), cli_workspace, session_id if mcp_argv else None)
     cached = app.responder_cache.get(key)
     if cached is not None:
         return cached
@@ -124,7 +124,7 @@ def _daemon_driver_resolver(
         display_name = f"{name}:{version}" if version else name
         profile = KNOWN_CLI_ADAPTERS[name]
         responder: Any = CliResponder(
-            cli_cmd + mcp_flags,
+            cli_cmd + mcp_argv,
             name=display_name,
             cwd=cli_workspace,
             system_flag=profile.get("system_flag"),
@@ -161,7 +161,7 @@ def _daemon_driver_resolver(
 _MODEL_CLASS_CACHE: dict[str, str] = {}
 
 
-def _model_class(name: str) -> str:
+def model_class(name: str) -> str:
     """The model class: harness_agent for a CLI adapter; for an Ollama model, small below 14B
     parameters, medium below 70B (from /api/show `details.parameter_size`), else large. Cached per
     model; an unreachable Ollama answers large for this call only."""

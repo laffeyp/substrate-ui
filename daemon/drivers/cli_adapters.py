@@ -10,7 +10,7 @@ from typing import Any
 # The CLI-adapter catalog. Each entry names a CLI Substrate can speak with: an argv that reads a
 # prompt as the final positional arg and prints the reply on stdout. Roster-time detection is
 # `shutil.which(command[0])`; only present binaries surface. Adding an adapter is one entry here,
-# plus a flag in `_daemon_driver_resolver` if its argv needs one. No other file names CLI presets.
+# plus a flag in `daemon_driver_resolver` if its argv needs one. No other file names CLI presets.
 KNOWN_CLI_ADAPTERS: dict[str, Any] = {
     # `command` is what CliResponder runs for a turn (prompt appended as the final positional arg).
     # `login_command` spawns the CLI's own interactive login flow; Substrate hosts it in a pty and
@@ -170,7 +170,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         # Its stream carries every tool call.
         "stream_format": "cursor-stream-json",
         "stream_flags": ["--output-format", "stream-json"],
-        # Its MCP servers come from `.cursor/mcp.json` in the workspace (see `_mcp_flags`).
+        # Its MCP servers come from `.cursor/mcp.json` in the workspace (see `mcp_flags`).
         "mcp_style": "cursor-workspace-file",
         # `_cli_pty_start` sets NO_OPEN_BROWSER=1, which keeps the auth URL in stdout instead of
         # also opening an OS browser.

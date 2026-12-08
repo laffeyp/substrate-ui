@@ -46,7 +46,7 @@ def test_auto_is_the_models_default(app: server.App, base: str, tmp_path: Path) 
     call("PATCH", base + f"/api/session/{sid}", {"guidance": "low"}, timeout=15)
     status, body = call("PATCH", base + f"/api/session/{sid}", {"guidance": "auto"}, timeout=15)
     assert status == 200, body
-    assert body["bundle"] == guidance_bundle(guidance_level(resolver._model_class("deterministic")))
+    assert body["bundle"] == guidance_bundle(guidance_level(resolver.model_class("deterministic")))
 
 
 def test_an_unknown_level_is_refused(app: server.App, base: str, tmp_path: Path) -> None:

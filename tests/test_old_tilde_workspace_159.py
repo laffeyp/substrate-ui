@@ -32,14 +32,14 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
 ) -> None:
     monkeypatch.setattr(cli_versions, "cli_command", lambda app, name, version=None: list(_PWD))
     built: list[Any] = []
-    real = resolver._daemon_driver_resolver
+    real = resolver.daemon_driver_resolver
 
     def spy(app: server.App, name: str, params: Any = None, **kw: Any) -> Any:
         responder = real(app, name, params, **kw)
         built.append(responder)
         return responder
 
-    monkeypatch.setattr(resolver, "_daemon_driver_resolver", spy)
+    monkeypatch.setattr(resolver, "daemon_driver_resolver", spy)
     sandbox = api.substrate_home() / "sandbox"
     sandbox.mkdir(parents=True, exist_ok=True)
     manifest = SessionManifest(

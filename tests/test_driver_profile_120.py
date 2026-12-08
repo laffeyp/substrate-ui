@@ -82,7 +82,7 @@ def test_the_claude_profile_switches_off_its_own_setup() -> None:
 
 
 def test_the_daemon_builds_claude_with_the_profile(app: server.App) -> None:
-    responder = resolver._daemon_driver_resolver(app, "claude", workspace="/tmp")
+    responder = resolver.daemon_driver_resolver(app, "claude", workspace="/tmp")
     assert isinstance(responder, CliResponder)
     assert responder.command[:2] == ("claude", "-p")
     assert responder.command[2:6] == (
@@ -101,7 +101,7 @@ def test_the_daemon_builds_codex_to_run_outside_a_git_repo(app: server.App) -> N
     """A per-session sandbox is a plain directory. `codex exec` without --skip-git-repo-check
     exits 1 there: "Not inside a trusted directory"; without a sandbox setting it runs read-only
     (both found 2026-10-10 in the installed app)."""
-    responder = resolver._daemon_driver_resolver(app, "codex", workspace="/tmp")
+    responder = resolver.daemon_driver_resolver(app, "codex", workspace="/tmp")
     assert isinstance(responder, CliResponder)
     assert responder.command[:4] == (
         "codex",
@@ -131,7 +131,7 @@ def test_the_cursor_model_list_heading_is_not_a_model() -> None:
 def test_the_daemon_builds_cursor_agent_trusted_and_forced(app: server.App) -> None:
     """Headless cursor-agent stops at "Workspace Trust Required" without --trust (found
     2026-10-10 in the installed app) and only proposes edits without --force."""
-    responder = resolver._daemon_driver_resolver(app, "cursor-agent", workspace="/tmp")
+    responder = resolver.daemon_driver_resolver(app, "cursor-agent", workspace="/tmp")
     assert isinstance(responder, CliResponder)
     assert responder.command[:6] == (
         "cursor-agent",
@@ -153,7 +153,7 @@ def test_codex_answers_in_a_plain_directory(
     import pwd
 
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)  # the real Codex login
-    responder = resolver._daemon_driver_resolver(app, "codex", workspace=str(tmp_path))
+    responder = resolver.daemon_driver_resolver(app, "codex", workspace=str(tmp_path))
     reply = asyncio.run(responder.respond(ModelRequest(prompt="Reply with the single word: ready")))
     assert "ready" in reply.text.lower()
 
@@ -173,7 +173,7 @@ def test_each_harness_driver_writes_a_file_in_a_plain_directory(
     if shutil.which(driver) is None:
         pytest.skip(f"{driver} not installed")
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)  # the real logins
-    responder = resolver._daemon_driver_resolver(app, driver, workspace=str(tmp_path))
+    responder = resolver.daemon_driver_resolver(app, driver, workspace=str(tmp_path))
     asyncio.run(
         responder.respond(
             ModelRequest(
@@ -193,7 +193,7 @@ def test_claude_through_the_profile_loads_nothing_from_this_machine(app: server.
     tools and built-in skills, and nothing from this machine: no memory files, MCP tools, custom
     agents, system prompt, or skill from ~/.claude (measured 2026-10-10: 12.1k tokens of tools,
     13 built-in skills)."""
-    responder = resolver._daemon_driver_resolver(app, "claude", workspace="/tmp")
+    responder = resolver.daemon_driver_resolver(app, "claude", workspace="/tmp")
     # The profile streams (UI sprint 129); the reply is the stream's closing `result`.
     report = asyncio.run(responder.respond(ModelRequest(prompt="/context"))).text
     for absent in ("Memory files", "MCP tools", "Custom agents", "System prompt", "dellm"):

@@ -36,7 +36,7 @@ _PWD = [
 def built(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
     """Every (driver name, responder) the launcher builds, through the real resolver."""
     monkeypatch.setattr(cli_versions, "cli_command", lambda app, name, version=None: list(_PWD))
-    real = resolver._daemon_driver_resolver
+    real = resolver.daemon_driver_resolver
     seen: list[tuple[str, Any]] = []
 
     def spy(app: server.App, name: str, params: Any = None, **kw: Any) -> Any:
@@ -44,7 +44,7 @@ def built(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
         seen.append((name, responder))
         return responder
 
-    monkeypatch.setattr(resolver, "_daemon_driver_resolver", spy)
+    monkeypatch.setattr(resolver, "daemon_driver_resolver", spy)
     return seen
 
 

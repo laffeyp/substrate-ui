@@ -40,7 +40,7 @@ def test_each_harness_profile_streams() -> None:
 
 
 def test_the_resolver_builds_a_streaming_responder(app: server.App) -> None:
-    responder = resolver._daemon_driver_resolver(app, "codex", workspace="/tmp")
+    responder = resolver.daemon_driver_resolver(app, "codex", workspace="/tmp")
     assert isinstance(responder, CliResponder) and responder.stream_format == "codex-json"
     # Kernel K348: the prompt goes on standard input; the stream flags end the command line.
     argv, stdin_text = responder._call("P", "")
@@ -52,15 +52,15 @@ def test_mcp_flags_per_driver(
 ) -> None:
     app.mcp_base = "http://127.0.0.1:9999"
     url = "http://127.0.0.1:9999/api/session/s_1/mcp"
-    flags = resolver._mcp_flags(app, "claude", "s_1")
+    flags = resolver.mcp_flags(app, "claude", "s_1")
     assert flags[0] == "--mcp-config"
     assert json.loads(flags[1]) == {"mcpServers": {"substrate": {"type": "http", "url": url}}}
-    assert resolver._mcp_flags(app, "codex", "s_1") == ["-c", f'mcp_servers.substrate.url="{url}"']
+    assert resolver.mcp_flags(app, "codex", "s_1") == ["-c", f'mcp_servers.substrate.url="{url}"']
     # No session, no TCP address, or an Ollama model: no MCP.
-    assert resolver._mcp_flags(app, "claude", None) == []
-    assert resolver._mcp_flags(app, "kimi-k2.7-code:cloud", "s_1") == []
+    assert resolver.mcp_flags(app, "claude", None) == []
+    assert resolver.mcp_flags(app, "kimi-k2.7-code:cloud", "s_1") == []
     app.mcp_base = None
-    assert resolver._mcp_flags(app, "claude", "s_1") == []
+    assert resolver.mcp_flags(app, "claude", "s_1") == []
 
 
 def test_cursor_gets_mcp_only_in_a_per_session_sandbox(
@@ -76,10 +76,10 @@ def test_cursor_gets_mcp_only_in_a_per_session_sandbox(
     sandbox.mkdir(parents=True)
     picked = tmp_path / "my-repo"
     picked.mkdir()
-    assert resolver._mcp_flags(app, "cursor-agent", "s_1", str(sandbox)) == ["--approve-mcps"]
-    assert resolver._mcp_flags(app, "cursor-agent", "s_1", str(picked)) == []
-    resolver._write_mcp_config(app, "cursor-agent", "s_1", str(sandbox))
-    resolver._write_mcp_config(app, "cursor-agent", "s_1", str(picked))
+    assert resolver.mcp_flags(app, "cursor-agent", "s_1", str(sandbox)) == ["--approve-mcps"]
+    assert resolver.mcp_flags(app, "cursor-agent", "s_1", str(picked)) == []
+    resolver.write_mcp_config(app, "cursor-agent", "s_1", str(sandbox))
+    resolver.write_mcp_config(app, "cursor-agent", "s_1", str(picked))
     config = json.loads((sandbox / ".cursor" / "mcp.json").read_text())
     assert config == {
         "mcpServers": {"substrate": {"url": "http://127.0.0.1:9999/api/session/s_1/mcp"}}

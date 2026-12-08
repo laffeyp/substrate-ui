@@ -619,7 +619,7 @@ export class SessionController {
     // Sprint 087 — fold the per-CLI version pick into driver_params
     // before the request goes out. An explicit driver_params.driver_version
     // from the caller wins; otherwise snap.driverVersion[driver] fills it
-    // in. The server's _daemon_driver_resolver reads params.driver_version
+    // in. The server's daemon_driver_resolver reads params.driver_version
     // and appends the corresponding flag to the CLI argv.
     const chosenVersion = this.snap.driverVersion[driver];
     const params: Record<string, unknown> = { ...(request.driverParams ?? {}) };

@@ -171,6 +171,6 @@ def test_patch_driver_composes_with_next_turn_topology_build(
         resolved.append(name)
         return DeterministicResponder(seed=0)
 
-    monkeypatch.setattr(resolver, "_daemon_driver_resolver", stand_in_resolver)
+    monkeypatch.setattr(resolver, "daemon_driver_resolver", stand_in_resolver)
     server._build_session_topology_from_manifest(app, app.registry.get(sid))
     assert resolved[0] == "kimi-k2.6:cloud", resolved

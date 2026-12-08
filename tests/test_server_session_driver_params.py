@@ -5,7 +5,7 @@
 Closes the one substrate-side gap piece-G's mechanical translation
 review named: `OllamaResponder` accepts `think` / `max_tokens` /
 `timeout` / `num_ctx` at construction, but the daemon's
-`_daemon_driver_resolver(name)` baked fixed defaults and the
+`daemon_driver_resolver(name)` baked fixed defaults and the
 SessionManifest had no field to carry them. This test suite verifies
 the fix: PATCH lands on the manifest; response body carries the field;
 unknown keys 400; wrong types 400; the resolver rebuilds the Responder
@@ -164,9 +164,9 @@ def test_resolver_returns_distinct_responders_per_params(
     instance than think=False (or the default). The model's thinking support is fixed here:
     the real probe asks the developer's Ollama (lens audit F442)."""
     monkeypatch.setattr(resolver, "_model_supports_thinking", lambda app, model: False)
-    responder_default = resolver._daemon_driver_resolver(app, "kimi-k2.6:cloud")
-    responder_thinking = resolver._daemon_driver_resolver(app, "kimi-k2.6:cloud", {"think": True})
-    responder_thinking_again = resolver._daemon_driver_resolver(
+    responder_default = resolver.daemon_driver_resolver(app, "kimi-k2.6:cloud")
+    responder_thinking = resolver.daemon_driver_resolver(app, "kimi-k2.6:cloud", {"think": True})
+    responder_thinking_again = resolver.daemon_driver_resolver(
         app, "kimi-k2.6:cloud", {"think": True}
     )
     assert responder_default is not responder_thinking, (
