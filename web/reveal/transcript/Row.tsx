@@ -33,6 +33,7 @@ export interface RowProps {
   /** The pane and its session, for TRANSCRIPT_ROW_DRAWN (v0.12); absent outside a pane. */
   paneId?: number;
   sessionId?: string | null;
+  shown?: number;
 }
 
 interface Style {
@@ -82,15 +83,15 @@ function drawnSeq(row: TranscriptRow): { seq: number | null; kind: string } {
     : { seq: null, kind: `local:${row.kind || row.role}` };
 }
 
-const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, droppedLines, registerRow, paneId, sessionId }) => {
+const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, droppedLines, registerRow, paneId, sessionId, shown }) => {
   const style = styleFor(row);
   const text = row.text ?? "";
+  const revealed = shown === undefined ? text : text.slice(0, shown);
   const isModel = row.role === "model";
   const isTool = row.role === "tool" && isToolCallRow(row);
   const isThinking = row.role === "thinking";
   const isAuthPrompt = row.role === "system" && row.kind === "AuthPrompt";
   const streamingShow = progressText.length > 0;
-  const revealKey = `${row.role}:${sessionId ?? "-"}:${row.seq}`;
   // T4 (v0.12): a row on screen is TRANSCRIPT_ROW_DRAWN, once per mount; Transcript keys rows by
   // seq or call, so a local echo replaced by its record entry mounts again with the record's seq.
   React.useEffect(() => {
@@ -109,12 +110,13 @@ const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, 
       whiteSpace: "normal",
       maxWidth: 840,
       overflowWrap: "anywhere",
+      ...(shown === 0 ? { display: "none" } : {}),
     }}>
       <span style={{ color: style.glyphColor, marginRight: 6, verticalAlign: "top" }}>{style.glyph}</span>
       {isModel ? (
-        <ModelReply text={text} revealKey={revealKey} />
+        <ModelReply text={revealed} />
       ) : isThinking ? (
-        <ThinkingCard text={text} seq={Number.isInteger(row.seq) ? row.seq : null} revealKey={revealKey} />
+        <ThinkingCard text={revealed} seq={Number.isInteger(row.seq) ? row.seq : null} />
       ) : isTool ? (
         <ToolCard
           call={row}

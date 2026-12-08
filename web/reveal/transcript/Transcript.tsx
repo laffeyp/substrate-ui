@@ -15,6 +15,7 @@ import { useController } from "./useController";
 import { Row } from "./Row";
 import { useScrollAnchor } from "./useScrollAnchor";
 import { RowIndex, keyForRow, type VisibleRange } from "./row_index";
+import { liveTailOf, meteredRows, useTailReveal } from "./reveal_text";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import type { Snapshot, TranscriptRow } from "../../vm";
 import { Signal, TranscriptRowSkippedReason } from "../../vm/signals.gen";
@@ -241,6 +242,14 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
     else range = firstMountRange(rowIndex, typeof window !== "undefined" ? window.innerHeight : 0);
   }
 
+  const sessionKey = snapshot.sessionId ?? "-";
+  const tail = { boundary: 0, rows: meteredRows(liveTailOf(rows)) };
+  const tailShown = useTailReveal(
+    String(props.paneId),
+    `${sessionKey}:${tail.boundary}`,
+    tail.rows.map((row) => ({ text: row.text ?? "", key: `${row.role}:${sessionKey}:${row.seq}` })),
+  );
+  const shownBySeq = new Map(tail.rows.map((row, at) => [row.seq, tailShown[at]]));
   const start = startLine(snapshot);
   const visibleRows = range ? rows.slice(range.startIndex, range.endIndex + 1) : rows;
   drawnRef.current = drawnKeys(visibleRows, range ? range.startIndex : 0);
@@ -263,6 +272,7 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
             registerRow={windowedRegisterRow}
             paneId={props.paneId}
             sessionId={snapshot.sessionId}
+            shown={shownBySeq.get(row.seq)}
           />
         );
       })}
