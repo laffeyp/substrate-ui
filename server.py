@@ -4253,13 +4253,12 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    # Sprint 684: HTTP/1.1, so a client that keeps its connection alive (the window host's `http.Agent`)
-    # sends its next request on it. Python `http.server` documentation: with "HTTP/1.1" the handler
-    # keeps the connection open, and an answer then needs a Content-Length or `Connection: close`.
-    # Every non-stream answer goes through `_send` (a Content-Length) or sends its own `Content-Length: 0`;
-    # every stream sends `Connection: close` (`_begin_stream`) and holds its connection to its end.
+    # HTTP/1.1 keeps a connection open for the client's next request (the window host's
+    # `http.Agent` reuses it), so every answer needs a Content-Length or `Connection: close`.
+    # Non-stream answers go through `_send` (a Content-Length) or send `Content-Length: 0`;
+    # streams send `Connection: close` (`_begin_stream`) and hold their connection to the end.
     protocol_version = "HTTP/1.1"
-    # Per request, reset in `handle_one_request`: a response was started; the request's body was read.
+    # Reset per request in `handle_one_request`: a response was started; the body was read.
     _answered = False
     _body_read = False
 
@@ -4268,13 +4267,12 @@ class Handler(BaseHTTPRequestHandler):
         """The App of the server this request arrived on (`AppHTTPServer`, `_UnixHTTPServer`)."""
         return self.server.app  # type: ignore[attr-defined, no-any-return]
 
-    def log_message(self, *args: object) -> None:  # quiet
+    def log_message(self, *args: object) -> None:
         pass
 
     def handle_one_request(self) -> None:
-        """One request on a connection that may carry many. A request whose handler returned without
-        starting a response ends its connection, as HTTP/1.0 did, so the client is not left waiting on
-        a connection that stays open."""
+        """Serve one request on a connection that may carry many. A handler that returned without
+        starting a response closes the connection, so the client does not wait on it."""
         self._answered = False
         self._body_read = False
         super().handle_one_request()
@@ -4286,9 +4284,9 @@ class Handler(BaseHTTPRequestHandler):
         super().send_response(code, message)
 
     def _body_unread(self) -> bool:
-        """True when the request declares a body its handler did not read (a refusal sent before the
-        route read it, or a chunked body, which no route reads). Those bytes would be taken for the
-        next request's start on a connection that stays open, so the answer closes the connection."""
+        """True when the request declares a body its handler did not read (a refusal sent before
+        the route read it, or a chunked body, which no route reads). Those bytes would pass for the
+        start of the next request, so the answer closes the connection."""
         if self.headers.get("Transfer-Encoding"):
             return True
         try:
@@ -4298,8 +4296,8 @@ class Handler(BaseHTTPRequestHandler):
         return declared > 0 and not self._body_read
 
     def _begin_stream(self) -> None:
-        """The head of a Server-Sent Events answer. `Connection: close`: the stream holds its connection
-        to its end, and the daemon closes it after (as HTTP/1.0 did), so it never serves a second request."""
+        """Send the head of a Server-Sent Events answer. `Connection: close` makes the daemon close
+        the connection after the stream, so it never serves a second request."""
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
@@ -4308,8 +4306,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _send(self, code: int, body: bytes, ctype: str) -> None:
-        # Every /api/ refusal, from _error or a direct _json(..., 4xx/5xx): API_REFUSED (v0.11), its
-        # cause the handler line that refused. The response text stays out of the trace (E1).
+        # Every /api/ refusal, from _error or a direct _json(..., 4xx/5xx), emits API_REFUSED with
+        # the refusing handler line as its cause. The response text stays out of the trace (E1).
         path = urlparse(self.path).path
         if code >= 400 and path.startswith("/api/"):
             TRACE.emit(
@@ -4323,10 +4321,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        # Dev/local: never let the browser cache anything. Edits to
-        # web/dist land immediately on the next request; JSON file listings
-        # must refresh after workspace reorganizations (sprint 514).
-        # Cost is revalidation on each fetch, which is fine on 127.0.0.1.
+        # Never cache: edits to web/dist and file listings must show on the next request.
+        # Revalidation on each fetch costs little on 127.0.0.1.
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         if self._body_unread():
             self.send_header("Connection", "close")
@@ -4340,8 +4336,8 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"error": message}, code)
 
     def _fault(self, exc: BaseException) -> None:
-        """An exception reached a handler's boundary: SERVER_FAULTED (v0.11) names its type and the
-        deepest server.py function it passed through, then the request gets its 500."""
+        """Emit SERVER_FAULTED with the exception's type and the deepest server.py function it
+        passed through, then answer 500."""
         TRACE.emit(
             Signal.SERVER_FAULTED,
             {
@@ -4354,10 +4350,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _host_ok(self) -> bool:
         """DNS-rebinding defence (Jackson et al., *Protecting Browsers from DNS Rebinding Attacks*:
-        "reject incoming HTTP requests with unexpected Host headers"). Over TCP the Host must name
-        the loopback address this server is bound to, on its port. A rebound page reaches the
-        same socket under its own hostname, so its Host is foreign. The Unix socket has no Host
-        to forge; file permissions guard it."""
+        "reject incoming HTTP requests with unexpected Host headers"). Over TCP the Host must be
+        the loopback address and port this server is bound to; a rebound page arrives under its
+        own hostname. The Unix socket has no Host to forge; file permissions guard it."""
         if isinstance(self.server, _UnixHTTPServer):
             return True
         port = cast(tuple[Any, ...], self.server.server_address)[1]
@@ -4365,17 +4360,17 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host", "") in allowed
 
     def _origin_ok(self) -> bool:
-        # CSRF defence on the state-changing methods: a browser request carries an Origin; it must
-        # name this server (same-origin, allowed host). A cross-site form carries a foreign Origin
-        # -> rejected. Non-browser clients (curl, the CLI, the test runner) send no Origin.
+        # CSRF defence: a browser request carries an Origin, which must name this server. A
+        # cross-site form carries a foreign Origin and is refused. Non-browser clients (curl, the
+        # CLI, the test runner) send none.
         origin = self.headers.get("Origin")
         if not origin:
             return True
         return self._host_ok() and urlparse(origin).netloc == self.headers.get("Host", "")
 
     def _refuse_foreign_host(self) -> bool:
-        """True (and the refusal sent) when the request must not be served: a Host that is not this
-        server's (403), a foreign Origin on any method (403; a GET that carries an Origin is a
+        """Send the refusal and return True when the request must not be served: a Host that is
+        not this server's (403), a foreign Origin on any method (403; a GET with an Origin is a
         cross-origin read, e.g. a page subscribing to the login-pty stream), or a body over
         _MAX_BODY_BYTES (413, before any of it is read)."""
         if not self._host_ok():
@@ -4384,8 +4379,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._origin_ok():
             self._error(403, "cross-origin request refused")
             return True
-        # Sprint 471: a file's save carries the file, of any size; its route reads it uncapped. Sprint 717: so does the
-        # route the service host's save asks to put the edit on the record, whose body holds the file's old and new text.
+        # A file save carries the file, of any size, and its route reads it uncapped. So does the
+        # route that records the service host's save, whose body holds the file's old and new text.
         route = unquote(urlparse(self.path).path)
         saving = (self.command == "PUT" and re.fullmatch(r"/api/session/[^/]+/file", route)) or (
             self.command == "POST" and re.fullmatch(r"/api/session/[^/]+/file/written", route)
@@ -4396,7 +4391,7 @@ class Handler(BaseHTTPRequestHandler):
             return True
         return False
 
-    def do_POST(self) -> None:  # noqa: N802 — the thin control layer (launch + resume only, per ruling C1)
+    def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
             return
         path = unquote(urlparse(self.path).path)
@@ -4405,14 +4400,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._session_create()
                 return
             m_run_stop = re.fullmatch(r"/api/session/([^/]+)/runs/([^/]+)/stop", path)
-            if m_run_stop:  # UI sprint 182
+            if m_run_stop:
                 self._session_run_stop(m_run_stop.group(1), m_run_stop.group(2))
                 return
             m_stop = re.fullmatch(r"/api/session/([^/]+)/tasks/([^/]+)/stop", path)
-            if m_stop:  # UI sprint 105
+            if m_stop:
                 self._session_task_stop(m_stop.group(1), m_stop.group(2))
                 return
-            # A session's turn, end and interrupt: the id is what lies between the prefix and the suffix.
+            # /api/session/<id>/turn, /end and /interrupt: the id lies between prefix and suffix.
             for suffix, act in (
                 ("/turn", self._session_turn),
                 ("/end", self._session_end),
@@ -4422,11 +4417,11 @@ class Handler(BaseHTTPRequestHandler):
                     act(path[len("/api/session/") : -len(suffix)])
                     return
             m_written = re.fullmatch(r"/api/session/([^/]+)/file/written", path)
-            if m_written:  # sprint 717: the service host's save puts its edit on the record
+            if m_written:  # the service host's save puts its edit on the record
                 self._session_file_written(m_written.group(1))
                 return
             m_search = re.fullmatch(r"/api/session/([^/]+)/search", path)
-            if m_search:  # UI sprint 436: the search with the editor's unsaved buffers in its body
+            if m_search:  # the search, with the editor's unsaved buffers in its body
                 try:
                     body = self._read_json_body()
                 except (BodyTooLarge, ValueError) as exc:
@@ -4440,20 +4435,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._session_search(m_search.group(1), args, _buffers(body))
                 return
             m_replace = re.fullmatch(r"/api/session/([^/]+)/search/replace", path)
-            if (
-                m_replace
-            ):  # UI sprint 435: a replace's new texts, for the page to write through PUT …/file
+            if m_replace:  # a replace's new texts, which the page writes through PUT …/file
                 self._session_search_replace(m_replace.group(1))
                 return
             m_mcp = re.fullmatch(r"/api/session/([^/]+)/mcp", path)
-            if m_mcp:  # UI sprint 129
+            if m_mcp:
                 self._session_mcp(m_mcp.group(1))
                 return
             if path.startswith("/api/topology/") and path.endswith("/run"):
-                # Sprint 225a: POST /api/topology/<name>/run — piece-E
-                # application dispatch endpoint per TECH-SPEC §7.6 line
-                # 1043. One-shot only (session-shape apps route through
-                # POST /api/session or /api/session/composite instead).
+                # One-shot only; session-shape apps go through POST /api/session or
+                # POST /api/session/composite.
                 topology_name = path[len("/api/topology/") : -len("/run")]
                 self._topology_run(topology_name)
                 return
@@ -4463,9 +4454,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/runs/clear":
                 self._clear_runs()
                 return
-            # Sprint 086 — user picks a folder via the OS dialog; add it
-            # to ~/.substrate/recent-workspaces.json so the Records
-            # surface offers it.
+            # A folder picked in the OS dialog is added to ~/.substrate/recent-workspaces.json,
+            # which the Records surface offers.
             if path == "/api/workspaces":
                 body = self._read_json_body()
                 ws_path = body.get("path")
@@ -4475,7 +4465,7 @@ class Handler(BaseHTTPRequestHandler):
                 _remember_workspace(ws_path)
                 self._json({"ok": True, "workspaces": _recent_workspaces(self.app)})
                 return
-            # Sprint 085a — CLI auth-in-transcript control endpoints.
+            # CLI auth-in-transcript control endpoints.
             if path.startswith("/api/cli/") and path.endswith("/pty/start"):
                 cli_name = path[len("/api/cli/") : -len("/pty/start")]
                 self._cli_pty_start_endpoint(cli_name)
@@ -4495,13 +4485,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._cli_logout_endpoint(cli_name)
                 return
             self._error(404, f"no control endpoint {path!r}")
-        except Exception as exc:  # noqa: BLE001 — top-level do_POST boundary: a runaway inside any endpoint must become a JSON 500, not kill the daemon thread.
+        except Exception as exc:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
             self._fault(exc)
 
     def _clear_runs(self) -> None:
-        """Prune the accumulating session runs under runs/ — the hash-suffixed launch_/build_/resume_
-        records. Bundled demos live in the topology packages (not runs/) and the named demo_* fixtures
-        are KEPT; only session runs are deleted. Skip a record a live launch thread is still writing."""
+        """Delete the session runs under runs/ (the hash-suffixed launch_/build_/resume_ records).
+        Bundled demos live in the topology packages and the named demo_* fixtures are kept. A
+        record a live launch thread is still writing is skipped."""
         import shutil
 
         live = {name for name in self.app.topology_runs if _is_live(self.app, name)}
@@ -4518,7 +4508,7 @@ class Handler(BaseHTTPRequestHandler):
                     kept += 1
         self._json({"removed": removed, "kept": kept})
 
-    # ── Sprint 085a — CLI auth-in-transcript endpoints ─────────────────
+    # ── CLI auth-in-transcript endpoints ───────────────────────────────
     def _cli_pty_start_endpoint(self, cli_name: str) -> None:
         try:
             sid = _cli_pty_start(self.app, cli_name)
@@ -4615,8 +4605,9 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _read_json_body(self, capped: bool = True) -> dict[str, Any]:
-        """The one JSON body reader. A body over _MAX_BODY_BYTES raises BodyTooLarge (sent as 413)
-        before any of it is read; `capped` False (sprint 471) for a file's save, whose body is the file."""
+        """Read the request's JSON body as a dict ({} when empty or not an object); raise ValueError
+        when it is not JSON. A body over _MAX_BODY_BYTES raises BodyTooLarge (sent as 413) before
+        any of it is read; `capped=False` lifts the cap, for a save (the body is the file)."""
         length = int(self.headers.get("Content-Length", "0") or "0")
         if length <= 0:
             return {}
@@ -4631,12 +4622,12 @@ class Handler(BaseHTTPRequestHandler):
         return data if isinstance(data, dict) else {}
 
     def _session_create(self) -> None:
-        """Sprint 214a: POST /api/session. Body:
+        """POST /api/session. Body:
             {"driver": "deterministic", "name": "reviewer"?, "workspace": "/path"?,
              "workspace_shape": "flat"?, "seed": "…"?, "bundle": null?}
-        Registers the session via SessionRegistry.create, returns
-            {"session_id", "name", "record", "workspace_shape"}.
-        409 on colliding name.
+        Registers the session via SessionRegistry.create and returns the manifest's session_id,
+        name, record, workspace, workspace_shape, bundle, length, tone, handoff, role and
+        driver_params. 409 on a colliding name.
         """
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
@@ -4650,9 +4641,8 @@ class Handler(BaseHTTPRequestHandler):
         name = body.get("name")
         _workspace_arg = body.get("workspace")
         workspace_shape = str(body.get("workspace_shape") or "flat")
-        # Sprint 223c: `isolate` (§9c Mode 3). Mutual exclusion with
-        # workspace_shape: "worktree" — pick one, don't hide the operator's
-        # intent behind silent precedence.
+        # `isolate` and workspace_shape "worktree" are mutually exclusive: an error beats a silent
+        # precedence that hides the operator's intent.
         isolate = bool(body.get("isolate"))
         if isolate and workspace_shape == "worktree":
             self._error(
@@ -4660,15 +4650,10 @@ class Handler(BaseHTTPRequestHandler):
                 "isolate=true and workspace_shape='worktree' are mutually exclusive; pick one",
             )
             return
-        # Sprint 046: workspace resolution matches product spec round 12
-        # §9c and §3. Every session gets its OWN workspace under
-        # ~/.substrate/sessions/<id>/workspace/ — never a shared
-        # `default/` singleton. The session_id is not yet known at this
-        # point (create() below assigns it), so mint a fresh one here
-        # and force it through _forced_session_id. Substrate creates the
-        # workspace dir at open — the spec says "substrate creates" and
-        # a first-run bare `substrate` must Just Work, not fail on a
-        # nonexistent cwd inside the bash tool.
+        # Every session gets its own workspace under ~/.substrate/sessions/<id>/workspace/, never a
+        # shared singleton. The id is needed to place it, so one is minted here and reused as the
+        # session's id (_forced_session_id). The daemon creates the directory, so a first-run bare
+        # `substrate` works without an existing cwd for the bash tool.
         _minted_sid = f"s_{uuid.uuid4().hex[:24]}"
         _forced_session_id: str | None = None
         if isolate:
@@ -4676,18 +4661,15 @@ class Handler(BaseHTTPRequestHandler):
             workspace = str(_sessions_base() / _minted_sid / "workspace")
             _forced_session_id = _minted_sid
         elif _workspace_arg:
-            # Caller pointed at a specific path. If it's a git repo the
-            # session-registry create() promotes shape → worktree and
-            # substrate creates the worktree there; if it's a plain
-            # directory the session writes into it flat (Mode 1).
+            # A path the caller named: a git repository gets a worktree (the registry's create()
+            # promotes the shape), a plain directory is written into flat.
             try:
                 workspace = _resolve_workspace_arg(str(_workspace_arg))
             except ValueError as exc:
                 self._error(400, str(exc))
                 return
         else:
-            # Bare session, no --workspace. Spec §3 line 35 + §9c line 587:
-            # sandbox at ~/.substrate/sessions/<id>/workspace/, flat shape.
+            # No workspace named: a flat sandbox at ~/.substrate/sessions/<id>/workspace/.
             workspace = str(_sessions_base() / _minted_sid / "workspace")
             _forced_session_id = _minted_sid
         try:
@@ -4695,29 +4677,19 @@ class Handler(BaseHTTPRequestHandler):
         except OSError as exc:
             self._error(400, f"workspace {workspace!r} is not creatable: {exc}")
             return
-        # Piece-B review finding 6: TECH-SPEC §4 names this field `seed_text`;
-        # the earlier draft read `seed` only, so a client following the spec
-        # silently sent nothing. Both names accepted; the spec wins on writes.
+        # The field is `seed_text`; `seed` is accepted too, and `seed_text` wins.
         seed = str(body.get("seed_text") or body.get("seed") or "")
-        # Sprint 054: default the session bundle to substrate's shipped
-        # `session` bundle when the caller omits it. Without a bundle,
-        # substrate/topologies/session/__init__.py line 896 skips the
-        # bundle_methodology + bundle_style producers and the daily
-        # driver runs without its intended system-prompt fragments. Callers
-        # can still pass `null` explicitly to opt out; only a MISSING field
-        # defaults.
-        # UI sprint 132 (kernel K288): with no bundle named, the session gets its model's default
-        # guidance level (high for a CLI or a large model, medium, or low), resolved once, here,
-        # and stored on the manifest. A bundle the caller names, a level's bundle included, is
-        # used as given; `null` still opts out.
+        # With no `bundle` in the body, the session gets its model's default guidance level (high
+        # for a CLI or a large model, else medium or low), resolved once here and stored on the
+        # manifest. A bundle the caller names, a level's bundle included, is used as given; an
+        # explicit `null` opts out.
         if "bundle" in body:
             bundle = body.get("bundle")
         else:
             bundle = guidance_bundle(guidance_level(_model_class(driver)))
-        # Sprint 223a: `role` per TECH-SPEC §1.6.5. Resolve at create time so
-        # a nonexistent role name fails 400 immediately rather than at first
-        # `/turn`. The resolver's `RegistrationError` carries the four-layer
-        # search trail; forward the message verbatim.
+        # `role` is resolved at create time, so an unknown role is a 400 now, not at the first
+        # `/turn`. The resolver's RegistrationError message, which carries the four-layer search
+        # trail, is forwarded verbatim.
         role = str(body.get("role") or "default")
         try:
             from substrate_boundary import resolve_role_prompt
@@ -4726,9 +4698,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:  # noqa: BLE001 — RegistrationError forwarded as 400
             self._error(400, f"role {role!r}: {exc}")
             return
-        # Sprint 223b: `tools` on POST per TECH-SPEC §7 line 674. Same shape as
-        # the PATCH branch (217e): list of non-empty strings. Empty list → None
-        # (unrestricted). Missing → None. Any other type → 400.
+        # `tools`: a list of non-empty strings, as in PATCH. A missing field or an empty list means
+        # unrestricted (None); any other type is a 400.
         tools_raw = body.get("tools")
         tools: tuple[str, ...] | None = None
         if tools_raw is not None:
@@ -4740,11 +4711,9 @@ class Handler(BaseHTTPRequestHandler):
                     self._error(400, f"tools must be non-empty strings; offending element: {t!r}")
                     return
             tools = tuple(tools_raw) if tools_raw else None
-        # Sprint 032c: `driver_params` on POST. Same shape as PATCH; validated
-        # via SessionRegistry.set_driver_params-style rules but at create time
-        # we accept as-is and let the manifest carry it (the registry's
-        # `create` does not validate — it trusts the daemon boundary).
-        # Missing → None (responder defaults). Wrong shape → 400.
+        # `driver_params`: an object, as in PATCH; missing is None (the responder's defaults), any
+        # other shape is a 400. The registry's create() does not validate, so the daemon boundary
+        # does it below.
         driver_params_raw = body.get("driver_params")
         driver_params: dict[str, Any] | None = None
         if driver_params_raw is not None:
@@ -4754,16 +4723,14 @@ class Handler(BaseHTTPRequestHandler):
                     f"driver_params must be an object or absent; got {type(driver_params_raw).__name__}",
                 )
                 return
-            # Reuse the registry's validator by round-tripping through
-            # set_driver_params after create — cleaner than duplicating validation
-            # here. Store the raw dict on the manifest at create; validate below.
+            # create() stores the dict unvalidated; set_driver_params validates it after create.
             driver_params = dict(driver_params_raw)
             refusal = _cache_layout_refusal(str(driver), driver_params)
             if refusal:
                 self._error(400, refusal)
                 return
-        # Kernel K296 (session vocabulary § T): the Length and Tone positions; absent or null is
-        # the default. The registry refuses an unknown position.
+        # The Control positions (Length, Tone, Handoff); absent or null is the default. The
+        # registry refuses an unknown position.
         controls: dict[str, str | None] = {}
         for control in Control:
             raw = body.get(control)
@@ -4771,8 +4738,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._error(400, f"{control} must be a string or null; got {type(raw).__name__}")
                 return
             controls[control] = raw or None
-        # App sprint 494 (kernel § AD): a Claude Code session this one continues. Read here, as a
-        # turn's attachments are (sprint 388); the kernel records what it is given.
+        # `continue_from`: a Claude Code session this one continues. Read here, as a turn's
+        # attachments are; the kernel records what it is given.
         continue_from = body.get("continue_from")
         continued: dict[str, Any] | None = None
         if continue_from is not None:
@@ -4791,8 +4758,8 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError, UnicodeDecodeError) as exc:
                 self._error(400, f"continue_from: {exc}")
                 return
-        # App sprint 497 (kernel K349): `make_repository: false` keeps a workspace that is not
-        # inside a repository a plain folder; absent or true, it is made one, as before.
+        # `make_repository: false` keeps a workspace outside any repository a plain folder; absent
+        # or true makes it a repository.
         make_repository = body.get("make_repository", True)
         if not isinstance(make_repository, bool):
             self._error(
@@ -4824,9 +4791,8 @@ class Handler(BaseHTTPRequestHandler):
                 continued_session=continued_path,
                 make_repository=make_repository,
             )
-            # Validate driver_params at the same boundary as PATCH does. If
-            # the client sent bad shape/values, roll back the create so the
-            # session never lands corrupt.
+            # Validate driver_params at the same boundary as PATCH; bad values roll the create
+            # back, so no corrupt session lands.
             if driver_params is not None:
                 try:
                     self.app.registry.set_driver_params(session_id, driver_params)
@@ -4834,20 +4800,19 @@ class Handler(BaseHTTPRequestHandler):
                     self.app.registry.delete(session_id)
                     self._error(400, f"driver_params: {exc}")
                     return
-        except NameCollision as exc:  # carries existing_session_id (sprint 211)
+        except NameCollision as exc:  # carries existing_session_id
             self._json(
                 {"error": "name already taken", "existing_session_id": exc.existing_session_id},
                 409,
             )
             return
-        except ValueError as exc:  # an unknown Length or Tone position (K296)
+        except ValueError as exc:  # an unknown Length or Tone position
             self._error(400, str(exc))
             return
-        except Exception as exc:  # noqa: BLE001 — the handler boundary: anything else is a 500 naming its type
+        except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
             self._fault(exc)
             return
-        # Sprint 086 — remember this workspace on session open so the
-        # Records surface can offer it as a bindable row later.
+        # Remember the workspace so the Records surface can offer it as a bindable row;
         # `_remember_workspace` skips session-sandbox and temp paths.
         _remember_workspace(manifest.workspace)
         TRACE.emit(
@@ -4861,9 +4826,8 @@ class Handler(BaseHTTPRequestHandler):
                 else SessionCreatedContinuedFrom.NONE,
             },
         )
-        # Sprint 032c: re-read the manifest post-validation (set_driver_params
-        # rolls it forward with the validated dict). driver_params on the
-        # response so the UI can echo it in the header without a GET.
+        # Re-read the manifest: set_driver_params rolls it forward with the validated dict. The
+        # response carries driver_params so the UI can echo it in the header without a GET.
         current = self.app.registry.get(session_id) or manifest
         self._json(
             {
@@ -4873,9 +4837,9 @@ class Handler(BaseHTTPRequestHandler):
                 "workspace": manifest.workspace,
                 "workspace_shape": manifest.workspace_shape,
                 "bundle": manifest.bundle,
-                Control.LENGTH: manifest.length,  # kernel K296
+                Control.LENGTH: manifest.length,
                 Control.TONE: manifest.tone,
-                Control.HANDOFF: manifest.handoff,  # kernel K334
+                Control.HANDOFF: manifest.handoff,
                 "role": manifest.role,
                 "driver_params": dict(current.driver_params)
                 if current.driver_params is not None
@@ -4884,9 +4848,9 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _answer_turn_refusal(self, exc: Exception) -> None:
-        """The two refusals every turn route shares: the daemon is stopping (503, sprint 699) or the session ended
-        mid-turn (410). The routes call `turn_sync` themselves, so a fault inside it names their frame
-        (`_fault_where`, SERVER_FAULTED.where)."""
+        """Answer the two refusals every turn route shares: the daemon is stopping (503) or the
+        session ended mid-turn (410). The routes call `turn_sync` themselves, so a fault inside it
+        names their frame (`_fault_where`, SERVER_FAULTED.where)."""
         if isinstance(exc, _DaemonStopping):
             self._error(503, str(exc))
             return
@@ -4896,22 +4860,18 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _session_turn(self, session_id: str) -> None:
-        """Sprint 214a: POST /api/session/<id>/turn. Body:
-            {"text": "hello"}
-        Runs one turn via SessionRegistry.turn_sync (the same seam the delegate
-        wire uses, per piece-C review finding 3's fix). Per-session threading.Lock
-        serializes concurrent callers. Returns {status, final_seq?, error?}.
-        UI sprint 388: optional `attachments`, each {kind, label, ref, span?}, go on the
-        UserMessage with their text (`_resolve_attachments`).
+        """POST /api/session/<id>/turn. Body {"text": "hello"}, plus optional `context`, `skill`,
+        `driver_command` and `attachments`, each {kind, label, ref, span?}, which go on the
+        UserMessage with the text (`_resolve_attachments`). Runs one turn through
+        SessionRegistry.turn_sync, the seam the delegate wire uses; a per-session threading.Lock
+        serializes concurrent callers. Returns {seq, status, final_seq, record}.
         """
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
             return
-        # Sprint 216: 410 for a session that was live and is now gone. A
-        # deleted session's record directory stays (SDD rule 12); its
-        # manifest is popped. A caller that resolved the session name
-        # earlier and hits /turn after the DELETE gets 410, not 404. A
-        # never-existed session still returns 404.
+        # A session that was live and is now gone is 410: its record directory stays but its
+        # manifest is popped, so a caller that hits /turn after the DELETE gets 410, not 404. A
+        # session that never existed is 404.
         manifest = self.app.registry.get(session_id)
         if manifest is None:
             if self.app.registry.has_session_dir(session_id):
@@ -4926,9 +4886,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._error(404, f"unknown session_id {session_id!r}")
             return
-        # Sprint follow-up 2026-09-25: ended sessions are resumable now.
-        # turn_sync flips SessionStatus.ENDED to SessionStatus.PARKED under the lock and
-        # continues the record. Do not pre-reject at the server layer.
+        # Ended sessions are resumable: turn_sync flips SessionStatus.ENDED to PARKED under the
+        # lock and continues the record, so the server does not pre-reject them.
         try:
             body = self._read_json_body()
         except ValueError as exc:
@@ -4938,12 +4897,10 @@ class Handler(BaseHTTPRequestHandler):
         if not text:
             self._error(400, "POST /api/session/<id>/turn requires body {'text': '...'}")
             return
-        # Sprint 217e: optional `context` block per TECH-SPEC §4. Shape:
-        #   {"parent_seq_range": [int, int], "kinds": [str, ...]}
-        # The daemon reads a slice of this session's own record over the given
-        # seq range, filtered by kinds, capped at 8 KiB (delegate's rule), and
-        # prefixes it to UserMessage.assembled_prompt. UserMessage.text stays
-        # as the raw user text.
+        # Optional `context`: {"parent_seq_range": [int, int], "kinds": [str, ...]}. The daemon
+        # reads that seq range of this session's own record, filtered by kinds and capped at
+        # 8 KiB (delegate's rule), and prefixes it to UserMessage.assembled_prompt;
+        # UserMessage.text stays the raw user text.
         context_raw = body.get("context")
         context_slice: dict[str, Any] | None = None
         if context_raw is not None:
@@ -4969,9 +4926,8 @@ class Handler(BaseHTTPRequestHandler):
                 "parent_seq_range": tuple(seq_range),
                 "kinds": tuple(kinds),
             }
-        # UI sprint 122: `/dellm` sends {"skill": "dellm"}. The turn's UserMessage carries
-        # slash_source "skill:<name>", and the session loads the skill before the model starts
-        # (kernel K277, session vocabulary § P.10).
+        # `/dellm` sends {"skill": "dellm"}: the turn's UserMessage carries slash_source
+        # "skill:<name>", and the session loads the skill before the model starts.
         skill_raw = body.get("skill")
         slash_source = "daemon"
         if skill_raw is not None:
@@ -4982,9 +4938,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._error(400, f"skill name {skill_raw!r} must be letters, digits, '-' or '_'")
                 return
             slash_source = f"skill:{skill_raw}"
-        # UI sprint 123: `//<command>` sends {"text": "/<command>", "driver_command": true}. Only a
-        # driver whose profile takes slash commands gets it, as written (session vocabulary
-        # § P.11); the model's history leaves the turn out.
+        # `//<command>` sends {"text": "/<command>", "driver_command": true}. Only a driver whose
+        # profile takes slash commands gets it, as written; the model's history leaves the turn out.
         if body.get("driver_command"):
             driver_name = cast(
                 SessionManifest, cast(SessionRegistry, self.app.registry).get(session_id)
@@ -4996,8 +4951,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._error(400, "a driver command starts with /")
                 return
             slash_source = "driver"
-        # UI sprint 388: attachments, resolved now so a bad one is a 400 before the turn queues; since sprint
-        # 446 only a malformed one or a path outside the workspace is bad.
+        # Resolve attachments now, so a bad one is a 400 before the turn queues. Only a malformed
+        # one or a path outside the workspace is bad.
         try:
             attachments, by_reference = _resolve_attachments(
                 body.get("attachments"), Path(manifest.workspace), Path(manifest.record_root)
@@ -5005,9 +4960,8 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError) as exc:
             self._error(400, str(exc))
             return
-        # Sprint 216: per-session queue cap. Increment the counter under the
-        # registry's fast lock; refuse the (cap+1)th caller with 429
-        # immediately (no block). Every admission MUST pair with
+        # Per-session queue cap: the counter is incremented under the registry's fast lock, and
+        # the (cap+1)th caller gets 429 at once, without blocking. Every admission must pair with
         # dequeue_turn in a `finally`, or the counter leaks.
         admitted, position = self.app.registry.try_enqueue_turn(session_id)
         if not admitted:
@@ -5022,23 +4976,20 @@ class Handler(BaseHTTPRequestHandler):
                 429,
             )
             return
-        # Piece-B review finding 7: TECH-SPEC §4 names `seq` in the response
-        # as the record's tail cursor at turn start. Read before the turn fires
-        # so a client that lost the previous response can resume from a known
-        # boundary. The value is the caller's view; two concurrent callers may
-        # see the same seq — that is fine, the lock serializes what follows.
+        # `seq` in the response is the record's tail cursor at turn start, read before the turn
+        # fires so a client that lost the response can resume from a known boundary. Two
+        # concurrent callers may see the same seq; the lock serializes what follows.
         seq_at_start = _tail_seq(Path(manifest.record_root))
-        # Sprint 214a: compute next turn_index INSIDE the per-session lock via
-        # `resume_event_builder`, so two concurrent POST /turn calls see two
-        # distinct tail states rather than the same pre-lock snapshot.
+        # The next turn_index is computed inside the per-session lock, via `resume_event_builder`,
+        # so two concurrent POST /turn calls see distinct tail states.
         from substrate_boundary import UserMessage as SessionUserMessage
 
         def _build(_manifest: Any, record_root_locked: Path) -> Any:
             _refuse_turn_while_stopping(self.app)
-            # F14: use the registry's in-memory counter instead of scanning
-            # the entire record for the tail UserMessage.turn_index.
+            # Read the registry's in-memory counter; scanning the record for the tail
+            # UserMessage.turn_index would cost a full read.
             next_turn_index = cast(SessionRegistry, self.app.registry).next_turn_index(session_id)
-            # The turn is handed to the kernel now, under the session's lock (TURN_ACCEPTED).
+            # TURN_ACCEPTED: the turn is handed to the kernel, under the session's lock.
             TRACE.emit(
                 Signal.TURN_ACCEPTED,
                 {
@@ -5048,13 +4999,10 @@ class Handler(BaseHTTPRequestHandler):
                     "by_reference": by_reference,
                 },
             )
-            # Sprint 217e: prefix a context slice to assembled_prompt when the
-            # caller passed `context` in the body. The extractor is delegate's
-            # existing helper; it reads the parent (== this session's) record
-            # over the given seq range + kinds, caps at 8 KiB with event-
-            # boundary drops, and returns the formatted text. Empty slice ->
-            # empty assembled_prompt. K261: assembled_prompt is set only when a slice was
-            # attached; per_turn goes into the prompt once, from the model's prompt builder.
+            # When the caller passed `context`, prefix a slice of this session's record (seq range
+            # and kinds) to assembled_prompt, using delegate's extractor, which caps at 8 KiB with
+            # event-boundary drops. An empty slice leaves assembled_prompt empty. per_turn goes
+            # into the prompt once, from the model's prompt builder.
             assembled_prompt = ""
             if context_slice is not None and record_root_locked.exists():
                 from substrate_boundary import prefix_context_slice
@@ -5088,7 +5036,7 @@ class Handler(BaseHTTPRequestHandler):
                     410,
                 )
                 return
-            except Exception as exc:  # noqa: BLE001 — the handler boundary: anything else is a 500 naming its type
+            except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
                 self._fault(exc)
                 return
             # Return the record's tail seq so the caller can page /events from there.
@@ -5105,10 +5053,10 @@ class Handler(BaseHTTPRequestHandler):
             self.app.registry.dequeue_turn(session_id)
 
     def _session_mcp(self, session_id: str) -> None:
-        """UI sprint 129: POST /api/session/<id>/mcp, the MCP endpoint a harness driver calls
-        (streamable HTTP, JSON responses). Each JSON-RPC message goes to the registry's
-        `channels.handle_jsonrpc`; a `tools/call` waits while the session's running model step
-        runs the tool and records it (kernel K284). A notification gets 202 and no body."""
+        """POST /api/session/<id>/mcp, the MCP endpoint a harness driver calls (streamable HTTP,
+        JSON responses). Each JSON-RPC message goes to the registry's `channels.handle_jsonrpc`; a
+        `tools/call` waits while the session's running model step runs the tool and records it. A
+        notification gets 202 and no body."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
             self._error(404, f"unknown session_id {session_id!r}")
             return
@@ -5120,19 +5068,12 @@ class Handler(BaseHTTPRequestHandler):
         self._json(reply)
 
     def _session_end(self, session_id: str) -> None:
-        """Sprint 215a: POST /api/session/<id>/end. Body optional:
-            {"source": "user_end"?}
-        Injects `SessionEndRequested(session_id, source)` as the resume event
-        via `SessionRegistry.turn_sync`. The session topology's
-        `end-on-user-end` trigger (`session/__init__.py:499-509`) fires on any
-        `SessionEndRequested` and routes through the `session_end` producer to
-        emit `SessionEnded{reason: "user_end", total_turns: N}`;
-        `finalise_on("SessionEnded")` matches; the run finalises;
-        `turn_sync` transitions the manifest to `"ended"`.
-
-        Response: `{seq, status: "ended", final_seq, record}`. 404 on unknown
-        session_id; 410 on a session already ended (the `SessionEndedMidTurn`
-        shape).
+        """POST /api/session/<id>/end, optional body {"source": "user_end"?}. Ends the session's
+        descendants, then the session: SessionEndRequested(session_id, source) goes in as the
+        resume event, the session topology's `end-on-user-end` trigger routes it to the
+        `session_end` producer, which emits SessionEnded, and `turn_sync` sets the manifest to
+        "ended". Returns {seq, status: "ended", final_seq, record}; 404 for an unknown session,
+        410 for one that ended mid-request.
         """
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
@@ -5141,9 +5082,8 @@ class Handler(BaseHTTPRequestHandler):
         if manifest is None:
             self._error(404, f"unknown session_id {session_id!r}")
             return
-        # Body is optional; a client that wants to name the source can pass
-        # `{"source": "..."}` and the string lands on the SessionEndRequested
-        # payload for the record's audit trail.
+        # The body is optional; {"source": "..."} names the source, which lands on the
+        # SessionEndRequested payload.
         source = "user_end"
         try:
             body = self._read_json_body()
@@ -5153,12 +5093,8 @@ class Handler(BaseHTTPRequestHandler):
             self._error(400, str(exc))
             return
 
-        # Sprint 225b: cascade to child sub-agents FIRST. A composite parent
-        # (a session that has children via composite_of) ends each child
-        # before ending itself. Per-child failure is best-effort — logged
-        # and continued — so a single stuck child does not block the parent's
-        # SessionEnded from landing on the record.
-        # Kernel K333: delegate children nest; every descendant ends, deepest first.
+        # End the descendants first (delegate children nest; deepest first). A failure on one
+        # child is logged and skipped, so a stuck child does not block the parent's SessionEnded.
         children = self.app.registry.descendants(session_id)
         for child_manifest in children:
             try:
@@ -5167,10 +5103,10 @@ class Handler(BaseHTTPRequestHandler):
                 )
             except FreshSessionRequiresUserMessage:
                 self.app.registry.update_status(child_manifest.session_id, SessionStatus.ENDED)
-            except Exception:  # noqa: BLE001 — child cascade is best-effort; one child's failure does not block the parent.
+            except Exception:  # noqa: BLE001 — a child's failure must not block the parent
                 traceback.print_exc()
 
-        # Pre-request tail seq (piece-B review finding 7 shape).
+        # The record's tail seq before the request.
         seq_at_start = _tail_seq(Path(manifest.record_root))
 
         try:
@@ -5179,9 +5115,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN}, 410)
             return
         except FreshSessionRequiresUserMessage:
-            # Sprint 220 (piece-D dispatch): a fresh session that never opened its record cannot
-            # receive a SessionEndRequested (which is not a UserMessage). Transition the manifest
-            # to "ended" at the daemon layer without opening. Same shape as _shutdown_all_sessions.
+            # A fresh session that never opened its record cannot take a SessionEndRequested (not
+            # a UserMessage), so the manifest goes to "ended" here without opening it, as
+            # _shutdown_all_sessions does.
             self.app.registry.update_status(session_id, SessionStatus.ENDED)
             self._json(
                 {
@@ -5198,7 +5134,7 @@ class Handler(BaseHTTPRequestHandler):
                 {"status": SessionStatus.INTERRUPTED, "error": RECORD_TORN, "detail": str(exc)}, 410
             )
             return
-        except Exception as exc:  # noqa: BLE001 — the handler boundary: anything else is a 500 naming its type
+        except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
             self._fault(exc)
             return
         final_seq = _tail_seq(root_after)
@@ -5228,11 +5164,11 @@ class Handler(BaseHTTPRequestHandler):
         return root
 
     def _session_files_watch(self, session_id: str) -> None:
-        """UI sprint 349: GET /api/session/<id>/files/watch, Server-Sent Events. The first event
-        (`event: ready`) carries the file count and whether the walk was cut at WATCH_MAX_FILES; each
-        later `data:` event carries `{"changes": [{path, change}]}`, change `created`, `modified` or
-        `deleted`, found by comparing snapshots every WATCH_POLL_S. A comment every 15 s keeps the
-        stream open; a client hanging up ends it."""
+        """GET /api/session/<id>/files/watch, Server-Sent Events. The first event (`event: ready`)
+        carries the file count and whether the walk was cut at WATCH_MAX_FILES; each later `data:`
+        event carries `{"changes": [{path, change}]}`, change `created`, `modified` or `deleted`,
+        found by comparing snapshots every WATCH_POLL_S. A comment every 15 s keeps the stream
+        open; a client hanging up ends it."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5250,8 +5186,8 @@ class Handler(BaseHTTPRequestHandler):
             last_write = time.monotonic()
             while True:
                 time.sleep(WATCH_POLL_S)
-                # A client that hung up makes its socket readable with nothing to read; without this
-                # check the hang-up showed only at the second write after it (TCP accepts the first).
+                # A client that hung up makes its socket readable with nothing to read; otherwise
+                # the hang-up shows only at the second write after it (TCP accepts the first).
                 if _readable_within(self.connection, 0) and not self.connection.recv(
                     1, socket.MSG_PEEK
                 ):
@@ -5275,8 +5211,8 @@ class Handler(BaseHTTPRequestHandler):
             return
 
     def _session_bytes(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """UI sprint 463: GET /api/session/<id>/bytes?path=<rel>&offset=<n>&length=<n>, a slice of a file of the
-        session's workspace for the editor's bytes view (FILE_BYTES_READ)."""
+        """GET /api/session/<id>/bytes?path=<rel>&offset=<n>&length=<n>, a slice of a workspace file
+        for the editor's bytes view (FILE_BYTES_READ)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5300,8 +5236,8 @@ class Handler(BaseHTTPRequestHandler):
         self._json(out)
 
     def _session_lines(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """UI sprint 469: GET /api/session/<id>/lines?path=<rel>&from=<n>&count=<n>, a range of a text file's lines for
-        the editor's lines view (FILE_LINES_READ)."""
+        """GET /api/session/<id>/lines?path=<rel>&from=<n>&count=<n>, a range of a text file's
+        lines for the editor's lines view (FILE_LINES_READ)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5329,9 +5265,9 @@ class Handler(BaseHTTPRequestHandler):
         self._json(out)
 
     def _session_files(self, session_id: str, what: str, q: dict[str, list[str]]) -> None:
-        """UI sprint 348: GET /api/session/<id>/files?dir=<rel> lists a directory of the session's
-        workspace; GET /api/session/<id>/file?path=<rel> reads one file's facts and text. Each path
-        is held to the workspace (`_workspace_target`)."""
+        """GET /api/session/<id>/files?dir=<rel> lists a directory of the session's workspace;
+        GET /api/session/<id>/file?path=<rel> reads one file's facts and text. Each path is held
+        to the workspace (`_workspace_target`)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5359,9 +5295,9 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, str(exc))
 
     def _session_diff(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """UI sprint 412: GET /api/session/<id>/diff, the workspace's changes against main
-        (`_workspace_diff`), written as DIFF_READ with its base and file count. UI sprint 418:
-        `?path=<rel>` reads that file's hunks (`_workspace_hunks`), DIFF_READ carrying their count."""
+        """GET /api/session/<id>/diff, the workspace's changes against main (`_workspace_diff`),
+        written as DIFF_READ with its base and file count. `?path=<rel>` reads that file's hunks
+        (`_workspace_hunks`), DIFF_READ carrying their count."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5390,7 +5326,7 @@ class Handler(BaseHTTPRequestHandler):
                 "session_id": session_id,
                 "base": diff["base"],
                 "files": len(cast(list[Any], diff["files"])),
-                # v0.71: the repositories read inside a plain workspace.
+                # The repositories read inside a plain workspace.
                 **(
                     {"repositories": len(cast(list[Any], diff["repos"]))}
                     if diff["base"] == DiffReadBase.REPOSITORIES
@@ -5403,9 +5339,9 @@ class Handler(BaseHTTPRequestHandler):
     def _session_search(
         self, session_id: str, q: dict[str, list[str]], buffers: dict[str, str] | None = None
     ) -> None:
-        """UI sprint 434: GET /api/session/<id>/search?q=<query>&regex=1&case=1, the workspace's
-        matching lines (`_workspace_search`), written as FILES_SEARCHED with its counts and no query
-        or path (E1). A query git grep refuses is a 400 with git's message."""
+        """GET /api/session/<id>/search?q=<query>&regex=1&case=1, the workspace's matching lines
+        (`_workspace_search`), written as FILES_SEARCHED with its counts and no query or path (E1).
+        A query git grep refuses is a 400 with git's message."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5446,9 +5382,10 @@ class Handler(BaseHTTPRequestHandler):
         self._json(out)
 
     def _session_files_list(self, session_id: str) -> None:
-        """UI sprint 441: GET /api/session/<id>/files/list, every file of the workspace the search's walk
-        reaches (`_workspace_files`: ignore files applied in or out of a git repository, VS Code's skipped
-        names and folders), for quick open; written as FILES_LISTED_ALL with its counts and no path (E1)."""
+        """GET /api/session/<id>/files/list, every file of the workspace the search's walk reaches
+        (`_workspace_files`: ignore files applied in or out of a git repository, VS Code's skipped
+        names and folders), for quick open; written as FILES_LISTED_ALL with its counts and no
+        path (E1)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5466,8 +5403,9 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"files": files, "truncated": truncated, "unreadable": len(unreadable)})
 
     def _session_find_names(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """UI sprint 437: GET /api/session/<id>/files/find?q=<name>&fuzzy=1, the files and folders whose name
-        matches (`_workspace_find_names`), written as FILES_FOUND with its counts and no name or path (E1)."""
+        """GET /api/session/<id>/files/find?q=<name>&fuzzy=1, the files and folders whose name
+        matches (`_workspace_find_names`), written as FILES_FOUND with its counts and no name or
+        path (E1)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5488,10 +5426,11 @@ class Handler(BaseHTTPRequestHandler):
         self._json(out)
 
     def _session_search_replace(self, session_id: str) -> None:
-        """UI sprint 435: POST /api/session/<id>/search/replace, body `{q, regex, case, word, include,
-        exclude, replace, path?, line?, index?}`: the new text of each file the replace changes, and the
-        hash each was read at (`_workspace_replace`). Nothing is written here; the page writes each file
-        through PUT …/file, one FileWritten each, and a file changed since is refused there (409)."""
+        """POST /api/session/<id>/search/replace, body `{q, regex, case, word, include, exclude,
+        replace, path?, line?, index?}`: the new text of each file the replace changes, and the
+        hash each was read at (`_workspace_replace`). Nothing is written here; the page writes each
+        file through PUT …/file, one FileWritten each, and a file changed since is refused there
+        (409)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -5540,15 +5479,15 @@ class Handler(BaseHTTPRequestHandler):
         self._json(out)
 
     def _session_file_write(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """UI sprint 387: PUT /api/session/<id>/file?path=<rel>, body `{"text": str, "base_sha256":
-        str?, "view": str?}`. The new text goes to a temporary file beside the target; the edit goes
-        on the session's record as FileWritten (SessionRegistry.append_event, kernel K340); then the
-        temporary file replaces the target. A session whose record cannot take the edit (no record
-        yet, an ended session) still has its file written, off the record (`written: "off_record"`,
-        seq null): the editor is an editor whether the session is on or off (the Architect,
-        2026-11-09; UI sprint 427). `base_sha256`, the hash the read returned, makes a
-        write to a file changed since then a 409 (optimistic concurrency, as HTTP's If-Match). A
-        path outside the workspace is 400; a folder that does not exist, 404."""
+        """PUT /api/session/<id>/file?path=<rel>, body `{"text": str, "base_sha256": str?,
+        "view": str?, "encoding": str?}`. The new text goes to a temporary file beside the target;
+        the edit goes on the session's record as FileWritten (SessionRegistry.append_event); then
+        the temporary file replaces the target. A session whose record cannot take the edit (no
+        record yet, an ended session) still has its file written, off the record (`written:
+        "off_record"`, seq null): the editor works on or off a session. `base_sha256`, the hash
+        the read returned, makes a write to a file changed since then a 409 (optimistic
+        concurrency, as HTTP's If-Match). A path outside the workspace is 400; a folder that does
+        not exist, 404."""
         registry = self.app.registry
         if registry is None:
             self._error(503, "no session registry: the daemon has not started")
@@ -5558,13 +5497,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         rel = q.get("path", [""])[0]
         try:
-            # Sprint 471: a save's body is the file, of any size.
+            # A save's body is the file, of any size.
             body = self._read_json_body(capped=False)
             text = body.get("text")
             if not isinstance(text, str):
                 raise ValueError("body needs `text`, a string")
             view = str(body.get("view") or "editor")
-            # Sprint 465: the text is written in the file's own encoding; `latin-1` writes every character as
+            # The text is written in the file's own encoding; `latin-1` writes each character as
             # its one byte, so a file that is not text saves byte for byte.
             encoding = str(body.get("encoding") or "utf-8")
             if encoding not in WRITE_CODECS:
@@ -5641,11 +5580,11 @@ class Handler(BaseHTTPRequestHandler):
     def _append_file_written(
         self, session_id: str, rel_path: str, old_text: str | None, new_text: str, view: str
     ) -> dict[str, Any]:
-        """Puts a save on the session's record as the kernel's FileWritten (SessionRegistry.append_event) and
-        returns `{"written": "at_rest" | "live" | "off_record", "seq": int | None}`. A session whose record
-        cannot take the edit (ended, or no record yet) is `off_record`: the file is written all the same.
-        Raises TimeoutError when the record stayed busy. The one place a save reaches the record: the daemon's
-        own write route and the route the service host's write asks (sprint 717) both call it."""
+        """Put a save on the session's record as FileWritten (SessionRegistry.append_event) and
+        return `{"written": "at_rest" | "live" | "off_record", "seq": int | None}`. A session whose
+        record cannot take the edit (ended, or no record yet) is `off_record`; the file is written
+        all the same. Raises TimeoutError when the record stays busy. The one place a save reaches
+        the record: the daemon's write route and the service host's write route both call it."""
         from substrate_boundary import FileWritten
 
         registry = self.app.registry
@@ -5661,12 +5600,12 @@ class Handler(BaseHTTPRequestHandler):
         return written
 
     def _session_file_written(self, session_id: str) -> None:
-        """Sprint 717: POST /api/session/<id>/file/written, body `{"path": str, "old_text": str | null,
-        "new_text": str, "view": str}`. A save the service host makes (the file service writes the file; this
-        daemon owns the record) puts its edit on the record here, as `_session_file_write` does for its own, and
-        answers `{"written", "seq"}`. It writes no file and no FILE_WRITTEN: the service host writes the file
-        after this answers, and reports the tag. The body is the file's old and new text and has no cap, as a
-        save's has none."""
+        """POST /api/session/<id>/file/written, body `{"path": str, "old_text": str | null,
+        "new_text": str, "view": str}`. The service host's save (the file service writes the file;
+        this daemon owns the record) puts its edit on the record here, as `_session_file_write`
+        does for its own, and gets `{"written", "seq"}` back. This route writes no file and no
+        FILE_WRITTEN: the service host writes the file after the answer and reports the tag. The
+        body, the file's old and new text, has no cap, as a save has none."""
         registry = self.app.registry
         if registry is None:
             self._error(503, "no session registry: the daemon has not started")
