@@ -3,7 +3,7 @@
 """Sprint 702: the daemon watches descriptors numbered above 1024, and names a refused accept.
 
 `select.select` raises `ValueError` for a descriptor of `FD_SETSIZE` (1024) or more, and the daemon called
-it on a pty master (`cli_pty_start._drain`) and on a watch stream's socket (`_session_files_watch`).
+it on a pty master (`cli_pty_start._drain`) and on a watch stream's socket (`session_files_watch`).
 Sprint 698 capped the open-file limit at 1024 to keep every descriptor below the bound; sprint 702 waits on
 `selectors.DefaultSelector` (`kqueue` on macOS) and lifts the cap to 10240.
 

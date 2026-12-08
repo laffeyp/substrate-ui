@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Peter Laffey
 // The editor's files tree (sprint 410; roadmap 2026-11-09-code-editor r6, R4). It reads the session's
 // workspace from the server's file API (GET /api/session/<id>/files?dir=<rel>, server.py
-// _session_files, which writes FILES_LISTED), one folder at a time: the top folder on mount, a folder
+// session_files, which writes FILES_LISTED), one folder at a time: the top folder on mount, a folder
 // when it is first opened. Rows follow sheet frame 24a: 16 px, 12 px mono, ink from 12 + 14 × depth
 // px, folders `▸ name/` or `▾ name/`. The server sorts each folder (folders first, then by name without
 // case); the tree keeps its order. The number of rows drawn goes to state/editor.ts for EDITOR_DRAWN.
 //
-// Sprint 413 (R5): a file changed against main (GET /api/session/<id>/diff, daemon/workspace/routes_read.py _session_diff,
+// Sprint 413 (R5): a file changed against main (GET /api/session/<id>/diff, daemon/workspace/routes_read.py session_diff,
 // which writes DIFF_READ) carries one accent dot after its name, as 24a draws it. Sprint 502: so does every
 // folder above it, from its repository's folder down; nothing outside a repository is marked.
 // The server's watch stream (GET /api/session/<id>/files/watch) says when files change; the tree then

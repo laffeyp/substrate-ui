@@ -78,7 +78,7 @@ def _workspace_changes(
     return sorted(out, key=lambda c: (c["path"], c["change"]))
 
 
-def _session_workspace_root(h: Exchange, session_id: str) -> Path | None:
+def session_workspace_root(h: Exchange, session_id: str) -> Path | None:
     """The session's workspace as a directory, or None after sending the 404 that says why."""
     manifest = h.app.registry.get(session_id) if h.app.registry is not None else None
     if manifest is None:
@@ -95,13 +95,13 @@ def _session_workspace_root(h: Exchange, session_id: str) -> Path | None:
     return root
 
 
-def _session_files_watch(h: Exchange, session_id: str) -> None:
+def session_files_watch(h: Exchange, session_id: str) -> None:
     """GET /api/session/<id>/files/watch, Server-Sent Events. The first event (`event: ready`)
     carries the file count and whether the walk was cut at WATCH_MAX_FILES; each later `data:`
     event carries `{"changes": [{path, change}]}`, change `created`, `modified` or `deleted`,
     found by comparing snapshots every WATCH_POLL_S. A comment every 15 s keeps the stream
     open; a client hanging up ends it."""
-    root = _session_workspace_root(h, session_id)
+    root = session_workspace_root(h, session_id)
     if root is None:
         return
     h.begin_stream()
@@ -139,10 +139,10 @@ def _session_files_watch(h: Exchange, session_id: str) -> None:
         return
 
 
-def _session_bytes(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
+def session_bytes(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
     """GET /api/session/<id>/bytes?path=<rel>&offset=<n>&length=<n>, a slice of a workspace file
     for the editor's bytes view (FILE_BYTES_READ)."""
-    root = _session_workspace_root(h, session_id)
+    root = session_workspace_root(h, session_id)
     if root is None:
         return
     try:
@@ -165,10 +165,10 @@ def _session_bytes(h: Exchange, session_id: str, q: dict[str, list[str]]) -> Non
     h.json(out)
 
 
-def _session_lines(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
+def session_lines(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
     """GET /api/session/<id>/lines?path=<rel>&from=<n>&count=<n>, a range of a text file's
     lines for the editor's lines view (FILE_LINES_READ)."""
-    root = _session_workspace_root(h, session_id)
+    root = session_workspace_root(h, session_id)
     if root is None:
         return
     try:
@@ -195,11 +195,11 @@ def _session_lines(h: Exchange, session_id: str, q: dict[str, list[str]]) -> Non
     h.json(out)
 
 
-def _session_files(h: Exchange, session_id: str, what: str, q: dict[str, list[str]]) -> None:
+def session_files(h: Exchange, session_id: str, what: str, q: dict[str, list[str]]) -> None:
     """GET /api/session/<id>/files?dir=<rel> lists a directory of the session's workspace;
     GET /api/session/<id>/file?path=<rel> reads one file's facts and text. Each path is held
     to the workspace (`workspace_target`)."""
-    root = _session_workspace_root(h, session_id)
+    root = session_workspace_root(h, session_id)
     if root is None:
         return
     try:
@@ -226,11 +226,11 @@ def _session_files(h: Exchange, session_id: str, what: str, q: dict[str, list[st
         h.error(404, str(exc))
 
 
-def _session_diff(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
+def session_diff(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
     """GET /api/session/<id>/diff, the workspace's changes against main (`workspace_diff`),
     written as DIFF_READ with its base and file count. `?path=<rel>` reads that file's hunks
     (`workspace_hunks`), DIFF_READ carrying their count."""
-    root = _session_workspace_root(h, session_id)
+    root = session_workspace_root(h, session_id)
     if root is None:
         return
     rel = q.get("path", [""])[0]

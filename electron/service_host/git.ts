@@ -265,7 +265,7 @@ async function workspaceHunks(git: Git, root: string, rel: string): Promise<File
 
 // ── the route ─────────────────────────────────────────────────────────────────────────────────────
 
-/** `_session_diff` for a resolved workspace folder: the whole workspace's changes, or with `rel` one file's hunks. Null for whatever the daemon is to answer, and
+/** `session_diff` for a resolved workspace folder: the whole workspace's changes, or with `rel` one file's hunks. Null for whatever the daemon is to answer, and
  *  for a read cancelled through `signal`. `deadlineMs` is each git run's deadline (the daemon's 30 s; a test passes a short one). */
 export async function readDiff(base: string, rel: string, session: string, signal: AbortSignal, deadlineMs: number = GIT_DEADLINE_MS): Promise<DiffSuccess | null> {
   try {

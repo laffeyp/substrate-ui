@@ -10,7 +10,7 @@
 // the quit below compares with 658's), the page loaded as lib/window_load.ts loads it. Then a
 // flood of real requests from a separate process (a Node client, so this process's event loop is not the one measured):
 // WORKERS concurrent GETs of the daemon's /bytes route on a session's workspace. Each is a real request, and the daemon
-// writes one FILE_BYTES_READ record to server.jsonl per answer (daemon/workspace/routes_read.py `_session_bytes`), so server.jsonl grows by the
+// writes one FILE_BYTES_READ record to server.jsonl per answer (daemon/workspace/routes_read.py `session_bytes`), so server.jsonl grows by the
 // daemon's own tracing and nothing here writes to it. The flood runs until server.jsonl passes TRACE_MB (default 50),
 // then HOLD_S seconds more.
 //

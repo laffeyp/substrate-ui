@@ -151,12 +151,12 @@ from daemon.workspace.read import (
     file_sha256,
 )
 from daemon.workspace.routes_read import (
-    _session_bytes,
-    _session_diff,
-    _session_files,
-    _session_files_watch,
-    _session_lines,
-    _session_workspace_root,
+    session_bytes,
+    session_diff,
+    session_files,
+    session_files_watch,
+    session_lines,
+    session_workspace_root,
 )
 from daemon.workspace.search import body_buffers, workspace_replace, workspace_search
 from daemon.workspace.target import (
@@ -1208,7 +1208,7 @@ class Handler(Exchange):
         """GET /api/session/<id>/search?q=<query>&regex=1&case=1, the workspace's matching lines
         (`workspace_search`), written as FILES_SEARCHED with its counts and no query or path (E1).
         A query git grep refuses is a 400 with git's message."""
-        root = _session_workspace_root(self, session_id)
+        root = session_workspace_root(self, session_id)
         if root is None:
             return
 
@@ -1252,7 +1252,7 @@ class Handler(Exchange):
         (`workspace_files`: ignore files applied in or out of a git repository, VS Code's skipped
         names and folders), for quick open; written as FILES_LISTED_ALL with its counts and no
         path (E1)."""
-        root = _session_workspace_root(self, session_id)
+        root = session_workspace_root(self, session_id)
         if root is None:
             return
         unreadable: list[str] = []
@@ -1272,7 +1272,7 @@ class Handler(Exchange):
         """GET /api/session/<id>/files/find?q=<name>&fuzzy=1, the files and folders whose name
         matches (`workspace_find_names`), written as FILES_FOUND with its counts and no name or
         path (E1)."""
-        root = _session_workspace_root(self, session_id)
+        root = session_workspace_root(self, session_id)
         if root is None:
             return
         fuzzy = q.get("fuzzy", ["0"])[0] == "1"
@@ -1297,7 +1297,7 @@ class Handler(Exchange):
         hash each was read at (`workspace_replace`). Nothing is written here; the page writes each
         file through PUT …/file, one FileWritten each, and a file changed since is refused there
         (409)."""
-        root = _session_workspace_root(self, session_id)
+        root = session_workspace_root(self, session_id)
         if root is None:
             return
         try:
@@ -1358,7 +1358,7 @@ class Handler(Exchange):
         if registry is None:
             self.error(503, "no session registry: the daemon has not started")
             return
-        root = _session_workspace_root(self, session_id)
+        root = session_workspace_root(self, session_id)
         if root is None:
             return
         rel = q.get("path", [""])[0]
@@ -2624,11 +2624,11 @@ class Handler(Exchange):
                 return
             m_watch = re.fullmatch(r"/api/session/([^/]+)/files/watch", path)
             if m_watch:
-                _session_files_watch(self, m_watch.group(1))
+                session_files_watch(self, m_watch.group(1))
                 return
             m_diff = re.fullmatch(r"/api/session/([^/]+)/diff", path)
             if m_diff:  # the workspace's changes against main
-                _session_diff(self, m_diff.group(1), parse_qs(urlparse(self.path).query))
+                session_diff(self, m_diff.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_all = re.fullmatch(r"/api/session/([^/]+)/files/list", path)
             if m_all:  # quick open's file list
@@ -2644,15 +2644,15 @@ class Handler(Exchange):
                 return
             m_bytes = re.fullmatch(r"/api/session/([^/]+)/bytes", path)
             if m_bytes:  # a file's bytes, in pieces, for the bytes view
-                _session_bytes(self, m_bytes.group(1), parse_qs(urlparse(self.path).query))
+                session_bytes(self, m_bytes.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_lines = re.fullmatch(r"/api/session/([^/]+)/lines", path)
             if m_lines:  # a text file's lines, by range, at any size
-                _session_lines(self, m_lines.group(1), parse_qs(urlparse(self.path).query))
+                session_lines(self, m_lines.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_files = re.fullmatch(r"/api/session/([^/]+)/(files|file)", path)
             if m_files:
-                _session_files(
+                session_files(
                     self, m_files.group(1), m_files.group(2), parse_qs(urlparse(self.path).query)
                 )
                 return
