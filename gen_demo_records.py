@@ -184,7 +184,7 @@ async def main(runs: Path) -> None:
     # W2.2: a delegate PARENT that splits its task across TWO children (the plan's scenario), each a real
     # calculator tool_loop run. The scripted `delegate` tool's ToolResult carries each child's ABSOLUTE
     # record path as `child_root` — the shape a real delegate emits. Both children live under runs/ (served),
-    # so the server's _resolve_child_name matches each child_root -> a name and the UI renders TWO navigable
+    # so the server's resolve_child_name matches each child_root -> a name and the UI renders TWO navigable
     # child branches, one per delegation.
     children = []
     for cn in ("demo_delegate_child", "demo_delegate_child2"):

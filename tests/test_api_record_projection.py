@@ -126,7 +126,7 @@ def _wire(obj: object) -> object:
 def _old_answer(root: Path, name: str, route: str) -> object:
     """The answer the route gave before the change: the projection over a resolved read."""
     events = list(api.read_record(root, resolve_blobs=True))
-    out = records._PROJECTIONS[route](events)
+    out = records.PROJECTIONS[route](events)
     if route == "run_graph" and isinstance(out, dict):
         out["live"] = False  # nothing in this test is being written
     return _wire(out)

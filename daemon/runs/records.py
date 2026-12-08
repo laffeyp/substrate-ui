@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from server import App
 
 
-def _worktree_diff(wt: Path) -> dict[str, object]:
+def session_worktree_diff(wt: Path) -> dict[str, object]:
     """What the agent changed in a session worktree (`substrate.app.workspace.worktree_diff`,
     read-only).
 
@@ -32,7 +32,7 @@ def _worktree_diff(wt: Path) -> dict[str, object]:
     return workspace.worktree_diff(wt)
 
 
-_SESSION_PREFIXES = (
+SESSION_PREFIXES = (
     "launch_",
     "build_",
     "resume_",
@@ -41,13 +41,13 @@ _SESSION_PREFIXES = (
 # match records already on disk; s_topo_ records come from /api/topology/<name>/run.
 
 
-_SAFE_RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+SAFE_RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 _SESSION_ID_RE = re.compile(r"^s_[0-9a-f]{8,32}$")
 
 
-def _record_path(name: str) -> Path | None:
+def record_path(name: str) -> Path | None:
     """Resolve a record name to a path: a generated or live record under runs/ first, else a
     bundled demo record, else a session record under `sessions_base()/<session_id>/record`.
 
@@ -58,7 +58,7 @@ def _record_path(name: str) -> Path | None:
     names matching `_SESSION_ID_RE` (`s_[0-9a-f]{8,32}`) resolve to the sessions tree, so runs/
     and bundled records win first.
     """
-    if not _SAFE_RECORD_NAME.match(name) or ".." in name:
+    if not SAFE_RECORD_NAME.match(name) or ".." in name:
         return None
     local = paths.runs_dir() / f"{name}.record"
     if local.exists():
@@ -84,7 +84,7 @@ def _record_names() -> list[str]:
     return local + bundled.names()
 
 
-def _resolve_child_name(path_str: str) -> str | None:
+def resolve_child_name(path_str: str) -> str | None:
     """The served record name for a delegate ToolResult's `child_root` (an absolute `.record`
     path), or None when the server does not serve that path.
 
@@ -98,13 +98,13 @@ def _resolve_child_name(path_str: str) -> str | None:
     except (OSError, ValueError):
         return None
     for name in _record_names():
-        p = _record_path(name)
+        p = record_path(name)
         if p is not None and p.resolve() == target:
             return name
     return None
 
 
-def _bundles_index() -> list[dict[str, object]]:
+def bundles_index() -> list[dict[str, object]]:
     """The bundle catalog for the rail's four-bucket read and the daily-driver terminal's
     create-time picker, from `substrate.bundles.list_bundles()`. Response shape per bundle:
 
@@ -174,28 +174,28 @@ def _record_summary(app: App, name: str, path: Path) -> dict[str, object]:
         + s.predicate_quarantines
         + s.invalid_emissions,
         "application_events": s.application_events,
-        # a prunable run (`_SESSION_PREFIXES`) is a "run"; bundled demos and the named demo_*
+        # a prunable run (`SESSION_PREFIXES`) is a "run"; bundled demos and the named demo_*
         # fixtures are stable "demos" (kept by the prune).
-        "source": "run" if name.startswith(_SESSION_PREFIXES) else "demo",
+        "source": "run" if name.startswith(SESSION_PREFIXES) else "demo",
     }
     with app.record_summary_lock:
         app.record_summary_cache[key] = (fingerprint, row)
     return row
 
 
-def _records_index(app: App, exclude_sessions: bool = False) -> list[dict[str, object]]:
+def records_index(app: App, exclude_sessions: bool = False) -> list[dict[str, object]]:
     """The record list for the rail: each record's run-level status and a one-glance summary, so
     a broken or paused run is flagged in the list itself.
 
-    `exclude_sessions=True` drops records whose name starts with one of `_SESSION_PREFIXES` or
+    `exclude_sessions=True` drops records whose name starts with one of `SESSION_PREFIXES` or
     matches `_SESSION_ID_RE` (`s_[0-9a-f]{8,32}`): the rail renders live sessions in their own
     bucket from `GET /api/session`.
     """
     out: list[dict[str, object]] = []
     for name in _record_names():
-        if exclude_sessions and (name.startswith(_SESSION_PREFIXES) or _SESSION_ID_RE.match(name)):
+        if exclude_sessions and (name.startswith(SESSION_PREFIXES) or _SESSION_ID_RE.match(name)):
             continue
-        path = _record_path(name)
+        path = record_path(name)
         if path is None:
             continue
         out.append(_record_summary(app, name, path))
@@ -270,10 +270,10 @@ def _topology_graph(events: list[dict[str, Any]]) -> dict[str, Any]:
 # `ProducerStarted`, `RunStarted`'s manifest, `RunFinalised`'s reason), and `_topology_graph` adds
 # RunStarted's exports, baseline and config. `narrate`, `narrate_full`, `io`, `events`, `explain`
 # and the whole-run answer print or return application payloads, so they stay resolved.
-_RAW_PROJECTIONS = frozenset({"run_graph", "topology_graph", "summary"})
+RAW_PROJECTIONS = frozenset({"run_graph", "topology_graph", "summary"})
 
 # route name -> function(events) -> JSON-able
-_PROJECTIONS = {
+PROJECTIONS = {
     "events": lambda ev: ev,
     "run_graph": lambda ev: to_builtins(api.run_graph(ev)),
     "topology_graph": _topology_graph,

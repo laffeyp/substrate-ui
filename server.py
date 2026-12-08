@@ -116,15 +116,15 @@ from daemon.runs.applications import (
     validate_topology_inputs,
 )
 from daemon.runs.records import (
-    _PROJECTIONS,
-    _RAW_PROJECTIONS,
-    _SAFE_RECORD_NAME,
-    _SESSION_PREFIXES,
-    _bundles_index,
-    _record_path,
-    _records_index,
-    _resolve_child_name,
-    _worktree_diff,
+    PROJECTIONS,
+    RAW_PROJECTIONS,
+    SAFE_RECORD_NAME,
+    SESSION_PREFIXES,
+    bundles_index,
+    record_path,
+    records_index,
+    resolve_child_name,
+    session_worktree_diff,
 )
 from daemon.text_forms import (
     ATTACH_BINARY_SNIFF,
@@ -1554,7 +1554,7 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     from substrate_boundary import report_from_cells
 
     cells = bench_results() / f"{name}.jsonl"
-    if not _SAFE_RECORD_NAME.match(name) or not cells.exists():
+    if not SAFE_RECORD_NAME.match(name) or not cells.exists():
         return {"error": f"no assay {name!r}"}
     mtime = cells.stat().st_mtime
     cached = app.assay_cache.get(name)
@@ -1816,7 +1816,7 @@ class Handler(BaseHTTPRequestHandler):
         removed, kept = 0, 0
         if paths.runs_dir().exists():
             for rec in sorted(paths.runs_dir().glob("*.record")):
-                if not rec.stem.startswith(_SESSION_PREFIXES) or rec.stem in live:
+                if not rec.stem.startswith(SESSION_PREFIXES) or rec.stem in live:
                     kept += 1
                     continue
                 try:
@@ -4145,7 +4145,7 @@ class Handler(BaseHTTPRequestHandler):
                     "true",
                     "yes",
                 )
-                self._json(_records_index(self.app, exclude_sessions=exclude))
+                self._json(records_index(self.app, exclude_sessions=exclude))
                 return
             if path == "/api/records/by-path/events":
                 # SSE stream of an arbitrary record path, so the shell can descend into a delegate
@@ -4168,7 +4168,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/bundles":
                 # The bundle catalog, for the rail's four-bucket read and the terminal view's
                 # create-time picker.
-                self._json(_bundles_index())
+                self._json(bundles_index())
                 return
             if path == "/api/models":
                 self._json(agent_models(self.app))
@@ -4232,7 +4232,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/worktree_diff":  # what the agent changed in a session worktree
                 wt = parse_qs(urlparse(self.path).query).get("path", [""])[0]
                 try:
-                    self._json(_worktree_diff(Path(wt)))
+                    self._json(session_worktree_diff(Path(wt)))
                 except Exception as exc:  # noqa: BLE001 — not a worktree / git issue -> typed error
                     self._json({"error": api.describe_error(exc), "diff": "", "files": []})
                 return
@@ -4248,7 +4248,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/resolve_child":  # a delegate ToolResult's child_root -> served name
                 cp = parse_qs(urlparse(self.path).query).get("path", [""])[0]
-                self._json({"name": _resolve_child_name(cp)})
+                self._json({"name": resolve_child_name(cp)})
                 return
             if path.startswith("/api/records/"):
                 self._api_record(path[len("/api/records/") :])
@@ -4263,16 +4263,16 @@ class Handler(BaseHTTPRequestHandler):
     def _api_record(self, rest: str) -> None:
         parts = rest.split("/")
         name = parts[0]
-        record = _record_path(name)
+        record = record_path(name)
         if record is None:
             self._error(404, f"no record {name!r}")
             return
         # The inspector shows payloads, so a projection that reads payload contents gets blobs
-        # resolved. `_RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only (a
+        # resolved. `RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only (a
         # lifecycle frame's payload is never a whole-payload blob stub), so they read the record
         # as written and never open the blob store.
         route = parts[1] if len(parts) > 1 else ""
-        events = list(api.read_record(record, resolve_blobs=route not in _RAW_PROJECTIONS))
+        events = list(api.read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
         if len(parts) == 1:  # the whole run: events + the manifest + the run-level status
             manifest = next(
                 (
@@ -4296,7 +4296,7 @@ class Handler(BaseHTTPRequestHandler):
         if sub == "explain" and len(parts) >= 3:
             self._explain(name, events, parts[2])
             return
-        proj = _PROJECTIONS.get(sub)
+        proj = PROJECTIONS.get(sub)
         if proj is None:
             self._error(404, f"unknown projection {sub!r}")
             return
@@ -4310,7 +4310,7 @@ class Handler(BaseHTTPRequestHandler):
     def _diff(self, q: dict[str, list[str]]) -> None:
         """GET /api/diff?a=&b=: the first seq at which records a and b diverge, or equivalent."""
         a, b = q.get("a", [""])[0], q.get("b", [""])[0]
-        pa, pb = _record_path(a), _record_path(b)
+        pa, pb = record_path(a), record_path(b)
         if pa is None or pb is None:
             self._error(404, f"unknown record(s): {a!r} / {b!r}")
             return

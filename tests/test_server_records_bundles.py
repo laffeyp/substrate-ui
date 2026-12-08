@@ -57,7 +57,7 @@ def test_records_default_includes_bundled(base: str) -> None:
 def test_records_exclude_sessions_shape(base: str) -> None:
     """The exclude_sessions filter returns a subset of the default list.
     Session records themselves live under ~/.substrate/sessions/ and are
-    reached via `_record_path` — not enumerated by `_record_names`. The
+    reached via `record_path` — not enumerated by `_record_names`. The
     filter's job is to drop any name that MATCHES the session shape
     (prefix or id-format) if it did leak into the runs/ tree.
     """
@@ -75,7 +75,7 @@ def test_records_exclude_sessions_shape(base: str) -> None:
 
 def test_records_exclude_sessions_hides_launch_prefixed(base: str) -> None:
     """A record whose name starts with `launch_`/`build_`/`resume_` is a
-    session-run per `_SESSION_PREFIXES`; the exclude_sessions filter drops
+    session-run per `SESSION_PREFIXES`; the exclude_sessions filter drops
     those too.
     """
     import shutil

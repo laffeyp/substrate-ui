@@ -164,10 +164,10 @@ def test_the_records_index_rereads_only_a_changed_record(
         return real_read(path, *a, **k)
 
     monkeypatch.setattr(server.api, "read_record", counting)
-    first = records._records_index(app)
+    first = records.records_index(app)
     assert sorted(reads) == ["one", "two"]
     reads.clear()
-    assert records._records_index(app) == first
+    assert records.records_index(app) == first
     assert reads == [], "an unchanged record was re-read"
 
     seg = sorted((runs / "two.record").glob("events-*.jsonl"))[-1]
@@ -177,7 +177,7 @@ def test_the_records_index_rereads_only_a_changed_record(
 
     st = seg.stat()
     os.utime(seg, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
-    records._records_index(app)
+    records.records_index(app)
     assert reads == ["two"]
 
 
