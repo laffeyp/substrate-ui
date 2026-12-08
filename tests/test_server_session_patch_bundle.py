@@ -4,7 +4,7 @@
 
 The daemon promotes `bundle` from `_NOT_YET` to `_PATCHABLE`. A patched
 bundle lands on the manifest and reaches the next `Runtime.resume` via
-`_build_session_topology_from_manifest`. Unknown bundle → 400 (validated
+`build_session_topology_from_manifest`. Unknown bundle → 400 (validated
 by `SessionRegistry.set_bundle` via `substrate.bundles.load_bundle`).
 Null clears any attached bundle.
 

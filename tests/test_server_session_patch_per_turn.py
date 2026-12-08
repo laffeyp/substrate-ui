@@ -74,9 +74,7 @@ def test_per_turn_survives_boot_scan(
 
     fresh = SessionRegistry(
         base=base_path,
-        session_topology_factory=functools.partial(
-            build._build_session_topology_from_manifest, app
-        ),
+        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
     fresh.boot_scan()
     reloaded = fresh.get(sid)

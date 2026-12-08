@@ -115,7 +115,7 @@ from daemon.runs.records import (
     session_worktree_diff,
 )
 from daemon.sessions.build import (
-    _build_session_topology_from_manifest,
+    build_session_topology_from_manifest,
 )
 from daemon.sessions.catalog import _list_sessions_snapshot
 from daemon.sessions.workspaces import (
@@ -366,7 +366,7 @@ class App:
         """A session registry under `base` whose turns build this App's session topology."""
         self.registry = SessionRegistry(
             base=base,
-            session_topology_factory=functools.partial(_build_session_topology_from_manifest, self),
+            session_topology_factory=functools.partial(build_session_topology_from_manifest, self),
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
         )

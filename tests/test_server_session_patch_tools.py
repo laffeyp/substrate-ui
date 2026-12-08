@@ -4,7 +4,7 @@
 
 The daemon promotes `tools` from `_NOT_YET` to `_PATCHABLE`. A patched
 tool allow-list persists on the manifest and reaches the next
-`Runtime.resume` via `_build_session_topology_from_manifest`.
+`Runtime.resume` via `build_session_topology_from_manifest`.
 Empty list → no restriction (full_suite). Non-list → 400.
 
 """
@@ -82,7 +82,7 @@ def test_patch_tools_next_turn_sees_restricted_suite(
     monkeypatch.setattr(
         substrate_boundary, "session_topology", lambda **kw: captured.update(kw) or (lambda b: None)
     )
-    build._build_session_topology_from_manifest(app, manifest, None)
+    build.build_session_topology_from_manifest(app, manifest, None)
     assert set(captured["tools"]) == {"add", "read_file"}
 
 

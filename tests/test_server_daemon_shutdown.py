@@ -116,9 +116,7 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
     # from the on-disk manifest via boot_scan.
     fresh = SessionRegistry(
         base=tmp_path,
-        session_topology_factory=functools.partial(
-            build._build_session_topology_from_manifest, app
-        ),
+        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
     fresh.boot_scan()
     reloaded = fresh.get(sid)

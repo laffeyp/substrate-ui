@@ -63,9 +63,7 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
 
     reg = SessionRegistry(
         base=tmp_path,
-        session_topology_factory=functools.partial(
-            build._build_session_topology_from_manifest, app
-        ),
+        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
     reg.boot_scan()
     manifest = reg.get(sid)
@@ -100,9 +98,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
 
     reg = SessionRegistry(
         base=tmp_path,
-        session_topology_factory=functools.partial(
-            build._build_session_topology_from_manifest, app
-        ),
+        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
     reg.boot_scan()
     manifest = reg.get(sid)
