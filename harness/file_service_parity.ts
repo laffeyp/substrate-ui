@@ -1696,14 +1696,14 @@ function daemonRefusesSize(route: string, sid: string, declared: number): Promis
 const PYTHON_SEARCH = [
   "import json, sys",
   "from pathlib import Path",
-  "import server",
+  "from daemon.workspace import search",
   "args = json.load(open(sys.argv[2]))",
   "root = Path(sys.argv[1])",
   "kind = args.pop('kind')",
   "if kind == 'search':",
-  "    out = server._workspace_search(root, args['q'], regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), buffers=args.get('buffers'))",
+  "    out = search._workspace_search(root, args['q'], regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), buffers=args.get('buffers'))",
   "else:",
-  "    out = server._workspace_replace(root, args['q'], args.get('replace', ''), regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), path=args.get('path'), buffers=args.get('buffers'))",
+  "    out = search._workspace_replace(root, args['q'], args.get('replace', ''), regex=args.get('regex', False), case=args.get('case', False), word=args.get('word', False), path=args.get('path'), buffers=args.get('buffers'))",
   "print(json.dumps(out))",
 ].join("\n");
 
@@ -1794,8 +1794,7 @@ async function caseSearchCancel(): Promise<void> {
 
 const PYTHON_PATTERNS = [
   "import json, random, signal, sys",
-  "import server",
-  "from daemon.workspace import listing",
+  "from daemon.workspace import listing, search",
   "seed, count = int(sys.argv[1]), int(sys.argv[2])",
   "rng = random.Random(seed)",
   "LETTERS = ['a','b','c','A','B','i','I','k','K','s','S','é','É','ß','ſ','\\u212a','İ','ı','Σ','σ','ς','ǅ','ǆ','😀','1','2','_','-',' ','.','\\t','x','y']",
@@ -1833,12 +1832,12 @@ const PYTHON_PATTERNS = [
   "    flags = dict(regex=regex, case=rng.random() < .35, word=rng.random() < .2)",
   "    lines = lines_for(q)",
   "    try:",
-  "        rx = server._search_regex(q, regex=flags['regex'], case=flags['case'], word=flags['word'])",
+  "        rx = search._search_regex(q, regex=flags['regex'], case=flags['case'], word=flags['word'])",
   "    except listing.SearchQueryError as exc:",
   "        cases.append({'q': q, **flags, 'lines': lines, 'error': str(exc)}); continue",
   "    try:",
   "        signal.setitimer(signal.ITIMER_REAL, 0.3)",
-  "        spans = [[[server._u16(line, m.start()), server._u16(line, m.end())] for m in rx.finditer(line) if m.end() > m.start()] for line in lines]",
+  "        spans = [[[search._u16(line, m.start()), search._u16(line, m.end())] for m in rx.finditer(line) if m.end() > m.start()] for line in lines]",
   "    except Slow:",
   "        continue",
   "    finally:",

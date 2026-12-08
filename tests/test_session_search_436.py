@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-import server
+from daemon.workspace.search import _buffers, _workspace_replace, _workspace_search
 
 
 def rows(out: dict[str, object]) -> list[str]:
@@ -21,7 +21,7 @@ def rows(out: dict[str, object]) -> list[str]:
 def test_a_buffer_is_searched_in_place_of_the_disk(tmp_path: Path) -> None:
     (tmp_path / "a.ts").write_text("total\n")
     (tmp_path / "b.ts").write_text("nothing\n")
-    out = server._workspace_search(
+    out = _workspace_search(
         tmp_path,
         "total",
         regex=False,
@@ -36,7 +36,7 @@ def test_a_buffer_outside_the_walk_is_not_searched(tmp_path: Path) -> None:
     (tmp_path / "a.ts").write_text("total\n")
     (tmp_path / ".gitignore").write_text("gen.ts\n")
     (tmp_path / "gen.ts").write_text("x\n")
-    out = server._workspace_search(
+    out = _workspace_search(
         tmp_path, "total", regex=False, case=True, buffers={"gen.ts": "total\n"}
     )
     assert rows(out) == ["a.ts:1"] and out["buffers"] == 0
@@ -45,7 +45,7 @@ def test_a_buffer_outside_the_walk_is_not_searched(tmp_path: Path) -> None:
 def test_a_replace_works_from_the_buffer(tmp_path: Path) -> None:
     (tmp_path / "a.ts").write_text("total\n")
     (tmp_path / "b.ts").write_text("total\n")
-    out = server._workspace_replace(
+    out = _workspace_replace(
         tmp_path, "total", "sum", regex=False, case=True, buffers={"a.ts": "total total\n"}
     )
     by = {f["path"]: f for f in out["files"]}  # type: ignore[union-attr, index]
@@ -60,5 +60,5 @@ def test_a_replace_works_from_the_buffer(tmp_path: Path) -> None:
 
 
 def test_a_bodys_buffers_are_strings_by_path() -> None:
-    assert server._buffers({"buffers": {"a.ts": "x", "b.ts": 3}}) == {"a.ts": "x"}
-    assert server._buffers({"buffers": "no"}) == {} and server._buffers({}) == {}
+    assert _buffers({"buffers": {"a.ts": "x", "b.ts": 3}}) == {"a.ts": "x"}
+    assert _buffers({"buffers": "no"}) == {} and _buffers({}) == {}

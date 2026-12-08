@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-import server
+from daemon.workspace.search import _workspace_search
 
 
 @pytest.fixture
@@ -30,44 +30,44 @@ def names(out: dict[str, object]) -> list[tuple[str, str]]:
 
 
 def test_file_names_with_their_extensions(ws: Path) -> None:
-    assert names(server._workspace_search(ws, "jpeg", regex=False, case=False)) == [
+    assert names(_workspace_search(ws, "jpeg", regex=False, case=False)) == [
         ("assets/hero.jpeg", "file")
     ]
 
 
 def test_folder_names_and_paths(ws: Path) -> None:
-    assert names(server._workspace_search(ws, "lib", regex=False, case=False)) == [
+    assert names(_workspace_search(ws, "lib", regex=False, case=False)) == [
         ("src/lib", "dir"),
         ("src/lib/cart.ts", "file"),
     ]
-    out = server._workspace_search(ws, "lib/cart", regex=False, case=False)
+    out = _workspace_search(ws, "lib/cart", regex=False, case=False)
     assert names(out) == [("src/lib/cart.ts", "file")]
     assert out["names"][0]["ranges"] == [[4, 12]]  # type: ignore[index]
 
 
 def test_names_in_the_name_first_then_shorter(ws: Path) -> None:
-    assert names(server._workspace_search(ws, "cart", regex=False, case=False)) == [
+    assert names(_workspace_search(ws, "cart", regex=False, case=False)) == [
         ("src/lib/cart.ts", "file"),
         ("src/ui/CartDrawer.tsx", "file"),
     ]
-    assert names(server._workspace_search(ws, "src", regex=False, case=False))[0] == ("src", "dir")
+    assert names(_workspace_search(ws, "src", regex=False, case=False))[0] == ("src", "dir")
 
 
 def test_the_one_rule_applies_to_names(ws: Path) -> None:
-    assert names(server._workspace_search(ws, "cart", regex=False, case=True)) == [
+    assert names(_workspace_search(ws, "cart", regex=False, case=True)) == [
         ("src/lib/cart.ts", "file")
     ]
-    assert names(server._workspace_search(ws, r"\.tsx?$", regex=True, case=False)) == [
+    assert names(_workspace_search(ws, r"\.tsx?$", regex=True, case=False)) == [
         ("src/lib/cart.ts", "file"),
         ("src/ui/CartDrawer.tsx", "file"),
     ]
-    assert names(server._workspace_search(ws, "Cart", regex=False, case=False, word=True)) == [
+    assert names(_workspace_search(ws, "Cart", regex=False, case=False, word=True)) == [
         ("src/lib/cart.ts", "file")
     ]
 
 
 def test_names_and_text_together(ws: Path) -> None:
-    out = server._workspace_search(ws, "total", regex=False, case=False)
+    out = _workspace_search(ws, "total", regex=False, case=False)
     assert names(out) == [] and [f["path"] for f in out["files"]] == ["src/lib/cart.ts"]  # type: ignore[union-attr, index]
 
 
@@ -77,7 +77,7 @@ def test_an_unreadable_folder_is_counted(ws: Path) -> None:
     (locked / "cart.ts").write_text("x\n")
     locked.chmod(0)
     try:
-        out = server._workspace_search(ws, "cart", regex=False, case=False)
+        out = _workspace_search(ws, "cart", regex=False, case=False)
         assert out["unreadable"] == 1 and ("src/locked/cart.ts", "file") not in names(out)
     finally:
         locked.chmod(0o755)
