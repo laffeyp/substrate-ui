@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 import server
+from daemon.sessions import continuation
 from _serving import call, serving
 from substrate_boundary import read_record
 
@@ -41,7 +42,7 @@ def _create(base: str, ws: Path, continue_from: Any = None) -> tuple[int, dict[s
 
 
 def test_the_reader_takes_the_last_summary_and_what_follows() -> None:
-    got = server._claude_code_continuation(FIXTURE)
+    got = continuation._claude_code_continuation(FIXTURE)
     kinds = [
         (
             e["kind"],
