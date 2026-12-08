@@ -1,6 +1,7 @@
 [importlinter]
 root_package = daemon
 exclude_type_checking_imports = True
+include_external_packages = True
 
 [importlinter:contract:daemon-layers]
 name = daemon: each layer imports only the layers below it
@@ -16,3 +17,11 @@ layers =
     (workspace)
     (exchange)
     (trace) | (paths) | (record_io) | (text_forms) | (waits)
+
+[importlinter:contract:daemon-not-server]
+name = daemon: nothing imports server at run time
+type = forbidden
+source_modules =
+    daemon
+forbidden_modules =
+    server
