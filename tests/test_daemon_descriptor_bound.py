@@ -81,15 +81,15 @@ def fillers() -> Iterator[None]:
 
 @pytest.fixture
 def watched(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-    """The descriptor number of each object `_readable_within` is asked about, in order."""
+    """The descriptor number of each object `readable_within` is asked about, in order."""
     numbers: list[int] = []
-    real = waits._readable_within
+    real = waits.readable_within
 
     def record(fileobj: Any, timeout: float) -> bool:
         numbers.append(fileobj if isinstance(fileobj, int) else fileobj.fileno())
         return real(fileobj, timeout)
 
-    monkeypatch.setattr(waits, "_readable_within", record)
+    monkeypatch.setattr(waits, "readable_within", record)
     return numbers
 
 

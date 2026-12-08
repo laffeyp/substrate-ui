@@ -1597,7 +1597,7 @@ def _cli_pty_start(app: App, cli_name: str) -> str:
     def _drain() -> None:
         while True:
             try:
-                if waits._readable_within(master_fd, 0.2):
+                if waits.readable_within(master_fd, 0.2):
                     try:
                         chunk = os.read(master_fd, 4096)
                     except OSError:
@@ -3745,7 +3745,7 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(WATCH_POLL_S)
                 # A client that hung up makes its socket readable with nothing to read; otherwise
                 # the hang-up shows only at the second write after it (TCP accepts the first).
-                if waits._readable_within(self.connection, 0) and not self.connection.recv(
+                if waits.readable_within(self.connection, 0) and not self.connection.recv(
                     1, socket.MSG_PEEK
                 ):
                     raise ConnectionResetError("the client closed the watch stream")
@@ -4495,7 +4495,7 @@ class Handler(BaseHTTPRequestHandler):
         """Whether this request's client closed its end: a hung-up socket is readable with nothing
         to read, and a reset one raises."""
         try:
-            return waits._readable_within(self.connection, 0) and not self.connection.recv(
+            return waits.readable_within(self.connection, 0) and not self.connection.recv(
                 1, socket.MSG_PEEK
             )
         except OSError:
