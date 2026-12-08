@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import * as React from "react";
-import { settings, type RevealUnit, type SettingsState } from "../../app/state/settings";
+import { settings, type RevealPolicy, type RevealUnit, type SettingsState } from "../../app/state/settings";
 import type { TranscriptRow } from "../../vm";
 
 export interface RevealStep {
@@ -96,6 +96,17 @@ export function advanceTail(rows: readonly TailRow[], cursor: number, elapsedMs:
   return { cursor: held, spentMs: spent, visible: tailVisible(rows, held) };
 }
 
+export function policyCursor(metered: number, total: number, policy: RevealPolicy, cap: number): number {
+  switch (policy) {
+    case "realtime":
+      return total;
+    case "offset":
+      return Math.min(total, Math.max(metered, total - cap));
+    case "strict":
+      return metered;
+  }
+}
+
 const HARD_BOUNDARY_ROLES = new Set<string>(["user", "ended"]);
 
 export function liveTailOf(rows: readonly TranscriptRow[]): LiveTail {
@@ -152,16 +163,26 @@ export function useTailReveal(paneKey: string, turn: string, live: readonly Live
     current = { turn, cursor: total };
     setHeld(current);
   }
-  const cursor = Math.min(current.cursor, total);
-  const latest = React.useRef({ rows, unit: state.revealUnit, turn: current.turn, cursor });
+  const policy = state.revealPolicy;
+  const cap = state.revealOffsetCap;
+  const cursor = policyCursor(Math.min(current.cursor, total), total, policy, cap);
+  const latest = React.useRef({ rows, unit: state.revealUnit, policy, cap, turn: current.turn, cursor });
   React.useEffect(() => {
     latest.current.rows = rows;
     latest.current.unit = state.revealUnit;
+    latest.current.policy = policy;
+    latest.current.cap = cap;
     if (latest.current.turn !== current.turn) {
       latest.current.turn = current.turn;
       latest.current.cursor = cursor;
     }
   });
+  React.useEffect(() => {
+    if (cursor === current.cursor) return;
+    latest.current.cursor = cursor;
+    cursorByPane.set(paneKey, { turn: current.turn, cursor });
+    setHeld({ turn: current.turn, cursor });
+  }, [cursor, current.cursor, current.turn, paneKey]);
   const done = cursor >= total;
   React.useEffect(() => {
     if (done) return;
@@ -169,12 +190,14 @@ export function useTailReveal(paneKey: string, turn: string, live: readonly Live
     let frame = 0;
     const tick = (now: number): void => {
       const tail = latest.current;
+      const arrived = tailLength(tail.rows);
       const step = advanceTail(tail.rows, tail.cursor, now - last, tail.unit);
-      last = step.cursor >= tailLength(tail.rows) ? now : last + step.spentMs;
-      if (step.cursor !== tail.cursor) {
-        tail.cursor = step.cursor;
-        cursorByPane.set(paneKey, { turn: tail.turn, cursor: step.cursor });
-        setHeld({ turn: tail.turn, cursor: step.cursor });
+      const next = policyCursor(step.cursor, arrived, tail.policy, tail.cap);
+      last = next >= arrived || next !== step.cursor ? now : last + step.spentMs;
+      if (next !== tail.cursor) {
+        tail.cursor = next;
+        cursorByPane.set(paneKey, { turn: tail.turn, cursor: next });
+        setHeld({ turn: tail.turn, cursor: next });
       }
       frame = requestAnimationFrame(tick);
     };

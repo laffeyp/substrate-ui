@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { advanceTail, liveTailOf, meteredRows, tailVisible, type TailRow } from "../transcript/reveal_text";
+import { advanceTail, liveTailOf, meteredRows, policyCursor, tailVisible, type TailRow } from "../transcript/reveal_text";
 import { Row } from "../transcript/Row";
 import type { TranscriptRow } from "../../vm";
 
@@ -149,4 +149,42 @@ void test("a row handed no shown length is drawn, and only a shown of zero hides
   assert.ok(!draw(5).includes("display:none"));
   assert.ok(draw(0).includes("display:none"));
   assert.ok(!draw(0).includes("hello"));
+});
+
+void test("real-time returns the arrived total for a partially metered tail", () => {
+  assert.strictEqual(policyCursor(0, 120, "realtime", 80), 120);
+  assert.strictEqual(policyCursor(37, 120, "realtime", 80), 120);
+  assert.strictEqual(policyCursor(120, 120, "realtime", 80), 120);
+});
+
+void test("strict returns the metered cursor unchanged", () => {
+  assert.strictEqual(policyCursor(0, 500, "strict", 80), 0);
+  assert.strictEqual(policyCursor(37, 500, "strict", 80), 37);
+  assert.strictEqual(policyCursor(500, 500, "strict", 80), 500);
+});
+
+void test("offset leaves a cursor within the cap alone and snaps one beyond it to head minus cap", () => {
+  assert.strictEqual(policyCursor(60, 100, "offset", 80), 60);
+  assert.strictEqual(policyCursor(20, 100, "offset", 80), 20);
+  assert.strictEqual(policyCursor(10, 100, "offset", 80), 20);
+  assert.strictEqual(policyCursor(0, 500, "offset", 80), 420);
+});
+
+void test("offset never returns above the total or below the metered cursor", () => {
+  for (const total of [0, 1, 79, 80, 81, 500]) {
+    for (const cap of [1, 80, 1000]) {
+      for (const metered of [0, 1, total >> 1, total]) {
+        const shown = policyCursor(metered, total, "offset", cap);
+        assert.ok(shown <= total, `above total: ${metered} ${total} ${cap}`);
+        assert.ok(shown >= Math.min(metered, total), `below metered: ${metered} ${total} ${cap}`);
+        assert.ok(total - shown <= Math.max(cap, total - metered), `lag past cap: ${metered} ${total} ${cap}`);
+      }
+    }
+  }
+});
+
+void test("a metered cursor already at the total stays there under every policy", () => {
+  for (const policy of ["realtime", "offset", "strict"] as const) {
+    assert.strictEqual(policyCursor(42, 42, policy, 10), 42);
+  }
 });

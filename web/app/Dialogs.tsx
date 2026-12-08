@@ -9,7 +9,7 @@
 import * as React from "react";
 import { useSyncExternalStore } from "react";
 import { closeDialog, dialogs } from "./state/dialogs";
-import { BINDINGS as EDITOR_BINDINGS, denseTerminalType, fontSize, pickBinding, pickLook, pickRevealUnit, pickScheme, pickSelectionMatches, pickTheme, pickToolView, resetTerminalType, REVEAL_RATE_MAX, REVEAL_UNITS, setRevealRate, setRevealRateThinking, setTerminalType, settings, stepFont, THEMES } from "./state/settings";
+import { BINDINGS as EDITOR_BINDINGS, denseTerminalType, fontSize, pickBinding, pickLook, pickRevealPolicy, pickRevealUnit, pickScheme, pickSelectionMatches, pickTheme, pickToolView, resetTerminalType, REVEAL_OFFSET_CAP_MAX, REVEAL_POLICIES, REVEAL_RATE_MAX, REVEAL_UNITS, setRevealOffsetCap, setRevealRate, setRevealRateThinking, setTerminalType, settings, stepFont, THEMES } from "./state/settings";
 import { LOOKS, SCHEMES } from "./derive/look";
 import { TERM_ALIGNS, TERM_SLIDERS } from "./derive/terminal_type";
 import { TOOL_VIEWS } from "../vm/tool_view";
@@ -134,6 +134,22 @@ function SettingsDialog({ defaultFontSize }: { defaultFontSize: number }): React
           <span data-term-reset onClick={resetTerminalType} style={{ ...stepper, padding: "2px 12px" }}>reset to default</span>
         </div>
         <div data-settings-section="reveal" style={section}>REVEAL</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <span style={label}>display policy</span>
+          <span style={{ display: "flex", border: "1px solid rgba(255,255,255,.09)", borderRadius: 5, overflow: "hidden" }}>
+            {REVEAL_POLICIES.map((policy) => (
+              <span key={policy} data-setting-reveal-policy={policy} data-lit={st.revealPolicy === policy ? "1" : "0"} onClick={() => pickRevealPolicy(policy)} style={{ padding: "3px 12px", cursor: "pointer", color: st.revealPolicy === policy ? "#e2e5e9" : "#62676f", background: st.revealPolicy === policy ? "#2e3138" : "transparent" }}>{policy}</span>
+            ))}
+          </span>
+        </div>
+        {st.revealPolicy === "offset" ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <span style={label}>offset cap</span>
+            <input type="range" data-reveal-control="offset-cap" min={1} max={REVEAL_OFFSET_CAP_MAX} step={1} value={st.revealOffsetCap}
+              onChange={(ev) => setRevealOffsetCap(Number(ev.target.value))} style={{ width: 170, accentColor: "#82a5c8" }} />
+            <span data-reveal-value="offset-cap" style={{ color: "#e2e5e9", minWidth: 90, fontSize: 11 }}>{`${st.revealOffsetCap} chars`}</span>
+          </div>
+        ) : null}
         <RevealRateRow name="reply rate" rate={st.revealRate} unit={st.revealUnit} attr="reply" onChange={setRevealRate} />
         <RevealRateRow name="reasoning rate" rate={st.revealRateThinking} unit={st.revealUnit} attr="reasoning" onChange={setRevealRateThinking} />
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
