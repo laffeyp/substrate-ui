@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Where the daemon's files are: the state-root directories and the static frontend."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from substrate_boundary import api
+
+
+def _sessions_dir_root() -> str:
+    return str(api.substrate_home() / "sessions")
+
+
+# Static frontend: Vite builds web/*.ts and web/*.html to web/dist/. The server serves dist/ when
+# it exists, else web/; the source-level index.html does not load its
+# <script type="module" src="./app.ts"> without the Vite runtime.
+_WEB_SRC = Path(__file__).resolve().parent.parent / "web"
+_WEB_DIST = _WEB_SRC / "dist"
+WEB = _WEB_DIST if _WEB_DIST.is_dir() else _WEB_SRC
+
+
+def _runs_dir() -> Path:
+    """Generated and live run records: `<state root>/runs`.
+
+    Resolved at each use, never at import: an import-time constant freezes the state root before
+    tests or the launcher set SUBSTRATE_HOME, and a test run then writes into the real
+    ~/.substrate. Nothing is created here; `api.Runtime(root)` creates the record dir (and its
+    parents) when it writes."""
+    return api.substrate_home() / "runs"
+
+
+def _sessions_base() -> Path:
+    """Per-conversation session dirs: `<state root>/sessions`, resolved at each use, never at
+    import."""
+    return api.substrate_home() / "sessions"
+
+
+# The assay seam: a results file (arms x cases x trials) read as one arm comparison.
+# Read-only projections like the record ones, but across runs: many records compared.
+def _bench_results() -> Path:
+    raw = os.environ.get("BENCH_RESULTS")
+    if raw:
+        return Path(raw)
+    return api.substrate_home() / "bench_results"

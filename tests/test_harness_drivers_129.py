@@ -16,6 +16,7 @@ from _serving import call, serving
 from substrate_boundary import CliResponder
 
 import server
+from daemon import paths
 
 
 @pytest.fixture
@@ -68,7 +69,7 @@ def test_cursor_gets_mcp_only_in_a_per_session_sandbox(
     alone works: a per-session sandbox. A folder the operator picked gets the stream only."""
     app.mcp_base = "http://127.0.0.1:9999"
     sessions = tmp_path / "sessions"
-    monkeypatch.setattr(server, "_sessions_base", lambda: sessions)
+    monkeypatch.setattr(paths, "_sessions_base", lambda: sessions)
     sandbox = sessions / "s_1" / "workspace"
     sandbox.mkdir(parents=True)
     picked = tmp_path / "my-repo"

@@ -23,6 +23,7 @@ from substrate_boundary import Initial, Producer, Topology, api, threshold_count
 from substrate_boundary import daemon_client
 
 import server  # noqa: E402
+from daemon import paths  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -30,7 +31,7 @@ REPO = Path(__file__).resolve().parent.parent
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     app.install_registry(tmp_path / "sessions")
-    monkeypatch.setattr(server, "_sessions_base", lambda: tmp_path / "sessions")
+    monkeypatch.setattr(paths, "_sessions_base", lambda: tmp_path / "sessions")
     with serving(app) as url:
         yield url
 
@@ -148,7 +149,7 @@ def test_the_records_index_rereads_only_a_changed_record(
     runs = tmp_path / "runs"
     for name in ("one", "two"):
         asyncio.run(api.Runtime(runs / f"{name}.record").run(topo))
-    monkeypatch.setattr(server, "_runs_dir", lambda: runs)
+    monkeypatch.setattr(paths, "_runs_dir", lambda: runs)
     monkeypatch.setattr(server.bundled, "names", lambda: [])
     setattr(app, "record_summary_cache", {})
 

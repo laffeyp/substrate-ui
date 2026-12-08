@@ -14,6 +14,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
+from daemon import paths  # noqa: E402
 
 # A CLI that sleeps before it answers, so the build is still running when it is stopped.
 _SLEEPS = [
@@ -30,7 +31,7 @@ def test_the_caller_lists_and_stops_a_running_build(
 
     sb = tmp_path / "sessions"
     sb.mkdir()
-    monkeypatch.setattr(server, "_sessions_base", lambda: sb)
+    monkeypatch.setattr(paths, "_sessions_base", lambda: sb)
     monkeypatch.setattr(server, "_cli_command", lambda app, name, version=None: list(_SLEEPS))
     app.install_registry(base=sb)
     repo = tmp_path / "repo"

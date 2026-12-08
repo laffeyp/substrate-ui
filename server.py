@@ -105,6 +105,8 @@ from substrate_boundary import (
     review,
     run_hold,
 )
+from daemon import paths
+from daemon.paths import WEB, _bench_results, _sessions_dir_root
 from daemon.trace import TRACE, _api_area, _fault_where, _install_fault_hooks, _site
 from language_child import ChildAbandoned, LanguageChildren
 from substrate_boundary import TaskTable
@@ -390,7 +392,7 @@ def _owned_workspace(workspace: str | None) -> bool:
     if not workspace:
         return False
     try:
-        return Path(workspace).resolve().is_relative_to(_sessions_base().resolve())
+        return Path(workspace).resolve().is_relative_to(paths._sessions_base().resolve())
     except OSError:
         return False
 
@@ -842,7 +844,7 @@ def _build_session_topology_from_manifest(
         "run_topology": make_run_topology(_substrate_daemon),
         "run_topology_poll": make_run_topology_poll(_substrate_daemon),
         "inspect_record": make_inspect_record(),
-        "list_records": make_list_records(_sessions_base()),
+        "list_records": make_list_records(paths._sessions_base()),
         "list_topologies": make_list_topologies(),
         "list_applications": make_list_applications(app.applications),
         "list_sessions": make_list_sessions(cast(SessionRegistry, app.registry)),
@@ -963,7 +965,7 @@ def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[s
     bundle and model class. Records go under `<sessions>/runs/`, worktrees under
     `<sessions>/wt/`."""
     driver_for, tokens = _run_driver(app, manifest)
-    base = _sessions_base()
+    base = paths._sessions_base()
     return build.start_build(
         app.runs,
         owner=manifest.session_id,
@@ -989,7 +991,7 @@ def _start_review(
     run in its own worktree. Records go under `<sessions>/runs/`, worktrees under
     `<sessions>/wt/`."""
     driver_for, tokens = _run_driver(app, manifest)
-    base = _sessions_base()
+    base = paths._sessions_base()
     return review.start_review(
         app.runs,
         owner=manifest.session_id,
@@ -3380,10 +3382,6 @@ def _canonical_workspace(path: str) -> str:
 _PER_SESSION_SANDBOX_RE = None  # compiled on first use
 
 
-def _sessions_dir_root() -> str:
-    return str(api.substrate_home() / "sessions")
-
-
 def _is_per_session_sandbox(path: str) -> bool:
     """True for a path anywhere under ~/.substrate/sessions/, whatever its depth: `<id>/workspace`,
     nested `<id>/workspace/delegate-runs/fan-<id>/workspace`, or bare `default` and `adhoc-<x>`
@@ -3590,28 +3588,6 @@ def _recent_workspaces(app: App) -> list[dict[str, str]]:
 # drift. main() reads --host / --port and overrides these before binding; --port 0 asks the OS
 # for an ephemeral port that the readback line prints for Electron.
 HOST, PORT = _substrate_daemon_client.tcp_host_port()
-# Static frontend: Vite builds web/*.ts and web/*.html to web/dist/. The server serves dist/ when
-# it exists, else web/; the source-level index.html does not load its
-# <script type="module" src="./app.ts"> without the Vite runtime.
-_WEB_SRC = Path(__file__).resolve().parent / "web"
-_WEB_DIST = _WEB_SRC / "dist"
-WEB = _WEB_DIST if _WEB_DIST.is_dir() else _WEB_SRC
-
-
-def _runs_dir() -> Path:
-    """Generated and live run records: `<state root>/runs`.
-
-    Resolved at each use, never at import: an import-time constant freezes the state root before
-    tests or the launcher set SUBSTRATE_HOME, and a test run then writes into the real
-    ~/.substrate. Nothing is created here; `api.Runtime(root)` creates the record dir (and its
-    parents) when it writes."""
-    return api.substrate_home() / "runs"
-
-
-def _sessions_base() -> Path:
-    """Per-conversation session dirs: `<state root>/sessions`, resolved at each use, never at
-    import."""
-    return api.substrate_home() / "sessions"
 
 
 def _tool_result_text(content: Any) -> str:
@@ -3748,7 +3724,7 @@ def _worktree_diff(wt: Path) -> dict[str, object]:
     from substrate_boundary import workspace
 
     wt = Path(wt).expanduser().resolve()
-    root = (_sessions_base() / "wt").resolve()
+    root = (paths._sessions_base() / "wt").resolve()
     if not wt.is_relative_to(root) or wt == root:
         raise ValueError(f"{wt} is not a session worktree")
     return workspace.worktree_diff(wt)
@@ -3788,14 +3764,14 @@ def _record_path(name: str) -> Path | None:
     """
     if not _SAFE_RECORD_NAME.match(name) or ".." in name:
         return None
-    local = _runs_dir() / f"{name}.record"
+    local = paths._runs_dir() / f"{name}.record"
     if local.exists():
         return local
     path = bundled.record_path(name)
     if path.exists():
         return path
     if _SESSION_ID_RE.match(name):
-        session_record = _sessions_base() / name / "record"
+        session_record = paths._sessions_base() / name / "record"
         if session_record.exists():
             return session_record
     return None
@@ -3804,7 +3780,11 @@ def _record_path(name: str) -> Path | None:
 def _record_names() -> list[str]:
     """The served records: the generated non-clean runs (runs/*.record — failed/paused/broken)
     first, then the bundled clean demos."""
-    local = sorted(p.stem for p in _runs_dir().glob("*.record")) if _runs_dir().exists() else []
+    local = (
+        sorted(p.stem for p in paths._runs_dir().glob("*.record"))
+        if paths._runs_dir().exists()
+        else []
+    )
     return local + bundled.names()
 
 
@@ -4011,15 +3991,6 @@ _PROJECTIONS = {
     "narrate_full": lambda ev: [_builtins(line) for line in api.narrate(ev, lifecycle=True)],
     "io": _io,
 }
-
-
-# The assay seam: a results file (arms x cases x trials) read as one arm comparison.
-# Read-only projections like the record ones, but across runs: many records compared.
-def _bench_results() -> Path:
-    raw = os.environ.get("BENCH_RESULTS")
-    if raw:
-        return Path(raw)
-    return api.substrate_home() / "bench_results"
 
 
 def _assays_index() -> list[dict[str, object]]:
@@ -4321,8 +4292,8 @@ class Handler(BaseHTTPRequestHandler):
 
         live = {name for name in self.app.topology_runs if _is_live(self.app, name)}
         removed, kept = 0, 0
-        if _runs_dir().exists():
-            for rec in sorted(_runs_dir().glob("*.record")):
+        if paths._runs_dir().exists():
+            for rec in sorted(paths._runs_dir().glob("*.record")):
                 if not rec.stem.startswith(_SESSION_PREFIXES) or rec.stem in live:
                     kept += 1
                     continue
@@ -4483,7 +4454,7 @@ class Handler(BaseHTTPRequestHandler):
         _forced_session_id: str | None = None
         if isolate:
             workspace_shape = "isolate"
-            workspace = str(_sessions_base() / _minted_sid / "workspace")
+            workspace = str(paths._sessions_base() / _minted_sid / "workspace")
             _forced_session_id = _minted_sid
         elif _workspace_arg:
             # A path the caller named: a git repository gets a worktree (the registry's create()
@@ -4495,7 +4466,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
         else:
             # No workspace named: a flat sandbox at ~/.substrate/sessions/<id>/workspace/.
-            workspace = str(_sessions_base() / _minted_sid / "workspace")
+            workspace = str(paths._sessions_base() / _minted_sid / "workspace")
             _forced_session_id = _minted_sid
         try:
             Path(workspace).mkdir(parents=True, exist_ok=True)
@@ -4594,7 +4565,7 @@ class Handler(BaseHTTPRequestHandler):
         session_id = _forced_session_id or f"s_{uuid.uuid4().hex[:24]}"
         continued_path: str | None = None
         if continued is not None:
-            target = _sessions_base() / session_id / "continued_session.json"
+            target = paths._sessions_base() / session_id / "continued_session.json"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(json.dumps(continued, ensure_ascii=False), encoding="utf-8")
             continued_path = str(target)
@@ -5723,7 +5694,7 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, f"no record directory at {raw_path!r}")
             return
         allowed_roots = [
-            _runs_dir().resolve(),
+            paths._runs_dir().resolve(),
             (api.substrate_home() / "sessions").resolve(),
         ]
         ok = False
@@ -5983,7 +5954,7 @@ class Handler(BaseHTTPRequestHandler):
         run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
         # `<run_id>.record`, like every run under runs/: /api/records lists it, it is served by
         # name, and /api/runs/clear prunes it.
-        record_root = _runs_dir() / f"{run_id}.record"
+        record_root = paths._runs_dir() / f"{run_id}.record"
         record_root.mkdir(parents=True, exist_ok=True)
         _forget_finished_topology_runs(self.app)
         await_completion = body.get("await_completion", True)
@@ -6228,7 +6199,7 @@ class Handler(BaseHTTPRequestHandler):
             workspace = (
                 str(Path(ws_arg).expanduser().resolve())
                 if ws_arg and Path(ws_arg).expanduser().is_absolute()
-                else str(_sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}"))
+                else str(paths._sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}"))
             )
             Path(workspace).mkdir(parents=True, exist_ok=True)
             try:

@@ -36,6 +36,7 @@ from substrate_boundary import (  # noqa: E402
 )
 
 import server  # noqa: E402  the module under test
+from daemon import paths  # noqa: E402
 
 BIG = "x" * 100_000  # over BLOB_THRESHOLD_BYTES (64 KiB) once framed
 
@@ -89,7 +90,7 @@ PROJECTIONS = {
 @pytest.fixture
 def records() -> Iterator[dict[str, Path]]:
     """Two records in the runs folder, written by running their topologies; removed after."""
-    runs = server._runs_dir()
+    runs = paths._runs_dir()
     out: dict[str, Path] = {}
     for name, topo, persistent in (
         ("proj649_finished", _BLOB_FINISHED, False),

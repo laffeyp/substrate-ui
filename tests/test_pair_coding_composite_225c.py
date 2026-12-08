@@ -19,14 +19,15 @@ from substrate_boundary import SessionStatus  # noqa: E402
 from substrate_boundary import load_manifests  # noqa: E402
 
 import server  # noqa: E402
+from daemon import paths  # noqa: E402
 
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[str, Path]:
     _sb = tmp_path / "sessions"
-    monkeypatch.setattr(server, "_sessions_base", lambda: _sb)
-    server._sessions_base().mkdir(parents=True)
-    app.install_registry(base=server._sessions_base())
+    monkeypatch.setattr(paths, "_sessions_base", lambda: _sb)
+    paths._sessions_base().mkdir(parents=True)
+    app.install_registry(base=paths._sessions_base())
     app.applications = load_manifests()
     with serving(app) as base:
         yield base, tmp_path

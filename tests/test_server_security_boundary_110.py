@@ -18,12 +18,13 @@ import pytest
 from _serving import call, call_raw, serving  # noqa: E402
 
 import server  # noqa: E402
+from daemon import paths  # noqa: E402
 
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     app.install_registry(tmp_path / "sessions")
-    monkeypatch.setattr(server, "_sessions_base", lambda: tmp_path / "sessions")
+    monkeypatch.setattr(paths, "_sessions_base", lambda: tmp_path / "sessions")
     with serving(app) as url:
         yield url
 
@@ -125,7 +126,7 @@ def test_worktree_diff_shows_new_files_without_writing_the_index(base: str, tmp_
     repo = _repo(tmp_path / "repo")
     from substrate_boundary import workspace
 
-    wt = workspace.make_worktree(repo, "substrate/s_sec", server._sessions_base() / "wt" / "s_sec")
+    wt = workspace.make_worktree(repo, "substrate/s_sec", paths._sessions_base() / "wt" / "s_sec")
     (wt / "new.py").write_text("print('hi')\n")
     (wt / "a.txt").write_text("changed\n")
     before = _git(wt, "status", "--porcelain")
