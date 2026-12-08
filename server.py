@@ -513,6 +513,197 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     return result
 
 
+def _session_workspace_root(h: Exchange, session_id: str) -> Path | None:
+    """The session's workspace as a directory, or None after sending the 404 that says why."""
+    manifest = h.app.registry.get(session_id) if h.app.registry is not None else None
+    if manifest is None:
+        h.error(404, f"unknown session {session_id!r}")
+        return None
+    raw = str(manifest.workspace or "")
+    if not raw:
+        h.error(404, f"session {session_id!r} has no workspace")
+        return None
+    root = Path(resolve_workspace_arg(raw) if raw.startswith("~") else raw)
+    if not root.is_dir():
+        h.error(404, f"the workspace {raw!r} does not exist")
+        return None
+    return root
+
+
+def _session_files_watch(h: Exchange, session_id: str) -> None:
+    """GET /api/session/<id>/files/watch, Server-Sent Events. The first event (`event: ready`)
+    carries the file count and whether the walk was cut at WATCH_MAX_FILES; each later `data:`
+    event carries `{"changes": [{path, change}]}`, change `created`, `modified` or `deleted`,
+    found by comparing snapshots every WATCH_POLL_S. A comment every 15 s keeps the stream
+    open; a client hanging up ends it."""
+    root = _session_workspace_root(h, session_id)
+    if root is None:
+        return
+    h.begin_stream()
+    try:
+        before, cut = _workspace_snapshot(root)
+        sent = 0
+        TRACE.emit(
+            Signal.FILES_WATCH_OPENED,
+            {"session_id": session_id, "files": len(before), "truncated": cut},
+        )
+        ready = msgspec.json.encode({"files": len(before), "truncated": cut})
+        h.wfile.write(b"event: ready\ndata: " + ready + b"\n\n")
+        h.wfile.flush()
+        last_write = time.monotonic()
+        while True:
+            time.sleep(WATCH_POLL_S)
+            # A client that hung up makes its socket readable with nothing to read; otherwise
+            # the hang-up shows only at the second write after it (TCP accepts the first).
+            if waits.readable_within(h.connection, 0) and not h.connection.recv(1, socket.MSG_PEEK):
+                raise ConnectionResetError("the client closed the watch stream")
+            after, _ = _workspace_snapshot(root)
+            changes = _workspace_changes(before, after)
+            before = after
+            if changes:
+                h.wfile.write(b"data: " + msgspec.json.encode({"changes": changes}) + b"\n\n")
+                h.wfile.flush()
+                sent += 1
+                last_write = time.monotonic()
+            elif time.monotonic() - last_write >= 15.0:
+                h.wfile.write(b": ping\n\n")
+                h.wfile.flush()
+                last_write = time.monotonic()
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        TRACE.emit(Signal.FILES_WATCH_CLOSED, {"session_id": session_id, "change_events": sent})
+        return
+
+
+def _session_bytes(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
+    """GET /api/session/<id>/bytes?path=<rel>&offset=<n>&length=<n>, a slice of a workspace file
+    for the editor's bytes view (FILE_BYTES_READ)."""
+    root = _session_workspace_root(h, session_id)
+    if root is None:
+        return
+    try:
+        offset = int(q.get("offset", ["0"])[0])
+        length = int(q.get("length", [str(WORKSPACE_BYTES_MAX)])[0])
+        out = workspace_bytes(root, q.get("path", [""])[0], offset, length)
+    except WorkspaceEscapeError as exc:
+        h.error(400, str(exc))
+        return
+    except ValueError as exc:
+        h.error(400, str(exc))
+        return
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        h.error(404, str(exc))
+        return
+    TRACE.emit(
+        Signal.FILE_BYTES_READ,
+        {"session_id": session_id, "offset": offset, "length": out["length"]},
+    )
+    h.json(out)
+
+
+def _session_lines(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
+    """GET /api/session/<id>/lines?path=<rel>&from=<n>&count=<n>, a range of a text file's
+    lines for the editor's lines view (FILE_LINES_READ)."""
+    root = _session_workspace_root(h, session_id)
+    if root is None:
+        return
+    try:
+        first = int(q.get("from", ["0"])[0])
+        count = int(q.get("count", [str(LINES_MAX)])[0])
+        out = workspace_lines(root, q.get("path", [""])[0], first, count)
+    except WorkspaceEscapeError as exc:
+        h.error(400, str(exc))
+        return
+    except ValueError as exc:
+        h.error(400, str(exc))
+        return
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        h.error(404, str(exc))
+        return
+    TRACE.emit(
+        Signal.FILE_LINES_READ,
+        {
+            "session_id": session_id,
+            "from": out["from"],
+            "count": len(cast(list[Any], out["lines"])),
+        },
+    )
+    h.json(out)
+
+
+def _session_files(h: Exchange, session_id: str, what: str, q: dict[str, list[str]]) -> None:
+    """GET /api/session/<id>/files?dir=<rel> lists a directory of the session's workspace;
+    GET /api/session/<id>/file?path=<rel> reads one file's facts and text. Each path is held
+    to the workspace (`workspace_target`)."""
+    root = _session_workspace_root(h, session_id)
+    if root is None:
+        return
+    try:
+        if what == "files":
+            listing = workspace_list(root, q.get("dir", [""])[0])
+            TRACE.emit(
+                Signal.FILES_LISTED,
+                {"session_id": session_id, "entries": len(cast(list[Any], listing["entries"]))},
+            )
+            h.json(listing)
+        else:
+            facts = workspace_read(
+                root, q.get("path", [""])[0], as_latin1=q.get("as", [""])[0] == "latin-1"
+            )
+            encoding = FILE_READ_ENCODING[str(facts["encoding"])]
+            TRACE.emit(
+                Signal.FILE_READ,
+                {"session_id": session_id, "bytes": facts["size"], "encoding": encoding},
+            )
+            h.json(facts)
+    except WorkspaceEscapeError as exc:
+        h.error(400, str(exc))
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        h.error(404, str(exc))
+
+
+def _session_diff(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
+    """GET /api/session/<id>/diff, the workspace's changes against main (`workspace_diff`),
+    written as DIFF_READ with its base and file count. `?path=<rel>` reads that file's hunks
+    (`workspace_hunks`), DIFF_READ carrying their count."""
+    root = _session_workspace_root(h, session_id)
+    if root is None:
+        return
+    rel = q.get("path", [""])[0]
+    if rel:
+        try:
+            one = workspace_hunks(root, rel)
+        except WorkspaceEscapeError as exc:
+            h.error(400, str(exc))
+            return
+        TRACE.emit(
+            Signal.DIFF_READ,
+            {
+                "session_id": session_id,
+                "base": one["base"],
+                "files": 1 if one["hunks"] else 0,
+                "hunks": len(cast(list[Any], one["hunks"])),
+            },
+        )
+        h.json(one)
+        return
+    diff = workspace_diff(root)
+    TRACE.emit(
+        Signal.DIFF_READ,
+        {
+            "session_id": session_id,
+            "base": diff["base"],
+            "files": len(cast(list[Any], diff["files"])),
+            # The repositories read inside a plain workspace.
+            **(
+                {"repositories": len(cast(list[Any], diff["repos"]))}
+                if diff["base"] == DiffReadBase.REPOSITORIES
+                else {}
+            ),
+        },
+    )
+    h.json(diff)
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -1251,202 +1442,13 @@ class Handler(Exchange):
             }
         )
 
-    def _session_workspace_root(self, session_id: str) -> Path | None:
-        """The session's workspace as a directory, or None after sending the 404 that says why."""
-        manifest = self.app.registry.get(session_id) if self.app.registry is not None else None
-        if manifest is None:
-            self.error(404, f"unknown session {session_id!r}")
-            return None
-        raw = str(manifest.workspace or "")
-        if not raw:
-            self.error(404, f"session {session_id!r} has no workspace")
-            return None
-        root = Path(resolve_workspace_arg(raw) if raw.startswith("~") else raw)
-        if not root.is_dir():
-            self.error(404, f"the workspace {raw!r} does not exist")
-            return None
-        return root
-
-    def _session_files_watch(self, session_id: str) -> None:
-        """GET /api/session/<id>/files/watch, Server-Sent Events. The first event (`event: ready`)
-        carries the file count and whether the walk was cut at WATCH_MAX_FILES; each later `data:`
-        event carries `{"changes": [{path, change}]}`, change `created`, `modified` or `deleted`,
-        found by comparing snapshots every WATCH_POLL_S. A comment every 15 s keeps the stream
-        open; a client hanging up ends it."""
-        root = self._session_workspace_root(session_id)
-        if root is None:
-            return
-        self.begin_stream()
-        try:
-            before, cut = _workspace_snapshot(root)
-            sent = 0
-            TRACE.emit(
-                Signal.FILES_WATCH_OPENED,
-                {"session_id": session_id, "files": len(before), "truncated": cut},
-            )
-            ready = msgspec.json.encode({"files": len(before), "truncated": cut})
-            self.wfile.write(b"event: ready\ndata: " + ready + b"\n\n")
-            self.wfile.flush()
-            last_write = time.monotonic()
-            while True:
-                time.sleep(WATCH_POLL_S)
-                # A client that hung up makes its socket readable with nothing to read; otherwise
-                # the hang-up shows only at the second write after it (TCP accepts the first).
-                if waits.readable_within(self.connection, 0) and not self.connection.recv(
-                    1, socket.MSG_PEEK
-                ):
-                    raise ConnectionResetError("the client closed the watch stream")
-                after, _ = _workspace_snapshot(root)
-                changes = _workspace_changes(before, after)
-                before = after
-                if changes:
-                    self.wfile.write(
-                        b"data: " + msgspec.json.encode({"changes": changes}) + b"\n\n"
-                    )
-                    self.wfile.flush()
-                    sent += 1
-                    last_write = time.monotonic()
-                elif time.monotonic() - last_write >= 15.0:
-                    self.wfile.write(b": ping\n\n")
-                    self.wfile.flush()
-                    last_write = time.monotonic()
-        except (BrokenPipeError, ConnectionResetError, OSError):
-            TRACE.emit(Signal.FILES_WATCH_CLOSED, {"session_id": session_id, "change_events": sent})
-            return
-
-    def _session_bytes(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """GET /api/session/<id>/bytes?path=<rel>&offset=<n>&length=<n>, a slice of a workspace file
-        for the editor's bytes view (FILE_BYTES_READ)."""
-        root = self._session_workspace_root(session_id)
-        if root is None:
-            return
-        try:
-            offset = int(q.get("offset", ["0"])[0])
-            length = int(q.get("length", [str(WORKSPACE_BYTES_MAX)])[0])
-            out = workspace_bytes(root, q.get("path", [""])[0], offset, length)
-        except WorkspaceEscapeError as exc:
-            self.error(400, str(exc))
-            return
-        except ValueError as exc:
-            self.error(400, str(exc))
-            return
-        except (FileNotFoundError, NotADirectoryError) as exc:
-            self.error(404, str(exc))
-            return
-        TRACE.emit(
-            Signal.FILE_BYTES_READ,
-            {"session_id": session_id, "offset": offset, "length": out["length"]},
-        )
-        self.json(out)
-
-    def _session_lines(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """GET /api/session/<id>/lines?path=<rel>&from=<n>&count=<n>, a range of a text file's
-        lines for the editor's lines view (FILE_LINES_READ)."""
-        root = self._session_workspace_root(session_id)
-        if root is None:
-            return
-        try:
-            first = int(q.get("from", ["0"])[0])
-            count = int(q.get("count", [str(LINES_MAX)])[0])
-            out = workspace_lines(root, q.get("path", [""])[0], first, count)
-        except WorkspaceEscapeError as exc:
-            self.error(400, str(exc))
-            return
-        except ValueError as exc:
-            self.error(400, str(exc))
-            return
-        except (FileNotFoundError, NotADirectoryError) as exc:
-            self.error(404, str(exc))
-            return
-        TRACE.emit(
-            Signal.FILE_LINES_READ,
-            {
-                "session_id": session_id,
-                "from": out["from"],
-                "count": len(cast(list[Any], out["lines"])),
-            },
-        )
-        self.json(out)
-
-    def _session_files(self, session_id: str, what: str, q: dict[str, list[str]]) -> None:
-        """GET /api/session/<id>/files?dir=<rel> lists a directory of the session's workspace;
-        GET /api/session/<id>/file?path=<rel> reads one file's facts and text. Each path is held
-        to the workspace (`workspace_target`)."""
-        root = self._session_workspace_root(session_id)
-        if root is None:
-            return
-        try:
-            if what == "files":
-                listing = workspace_list(root, q.get("dir", [""])[0])
-                TRACE.emit(
-                    Signal.FILES_LISTED,
-                    {"session_id": session_id, "entries": len(cast(list[Any], listing["entries"]))},
-                )
-                self.json(listing)
-            else:
-                facts = workspace_read(
-                    root, q.get("path", [""])[0], as_latin1=q.get("as", [""])[0] == "latin-1"
-                )
-                encoding = FILE_READ_ENCODING[str(facts["encoding"])]
-                TRACE.emit(
-                    Signal.FILE_READ,
-                    {"session_id": session_id, "bytes": facts["size"], "encoding": encoding},
-                )
-                self.json(facts)
-        except WorkspaceEscapeError as exc:
-            self.error(400, str(exc))
-        except (FileNotFoundError, NotADirectoryError) as exc:
-            self.error(404, str(exc))
-
-    def _session_diff(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """GET /api/session/<id>/diff, the workspace's changes against main (`workspace_diff`),
-        written as DIFF_READ with its base and file count. `?path=<rel>` reads that file's hunks
-        (`workspace_hunks`), DIFF_READ carrying their count."""
-        root = self._session_workspace_root(session_id)
-        if root is None:
-            return
-        rel = q.get("path", [""])[0]
-        if rel:
-            try:
-                one = workspace_hunks(root, rel)
-            except WorkspaceEscapeError as exc:
-                self.error(400, str(exc))
-                return
-            TRACE.emit(
-                Signal.DIFF_READ,
-                {
-                    "session_id": session_id,
-                    "base": one["base"],
-                    "files": 1 if one["hunks"] else 0,
-                    "hunks": len(cast(list[Any], one["hunks"])),
-                },
-            )
-            self.json(one)
-            return
-        diff = workspace_diff(root)
-        TRACE.emit(
-            Signal.DIFF_READ,
-            {
-                "session_id": session_id,
-                "base": diff["base"],
-                "files": len(cast(list[Any], diff["files"])),
-                # The repositories read inside a plain workspace.
-                **(
-                    {"repositories": len(cast(list[Any], diff["repos"]))}
-                    if diff["base"] == DiffReadBase.REPOSITORIES
-                    else {}
-                ),
-            },
-        )
-        self.json(diff)
-
     def _session_search(
         self, session_id: str, q: dict[str, list[str]], buffers: dict[str, str] | None = None
     ) -> None:
         """GET /api/session/<id>/search?q=<query>&regex=1&case=1, the workspace's matching lines
         (`workspace_search`), written as FILES_SEARCHED with its counts and no query or path (E1).
         A query git grep refuses is a 400 with git's message."""
-        root = self._session_workspace_root(session_id)
+        root = _session_workspace_root(self, session_id)
         if root is None:
             return
 
@@ -1490,7 +1492,7 @@ class Handler(Exchange):
         (`workspace_files`: ignore files applied in or out of a git repository, VS Code's skipped
         names and folders), for quick open; written as FILES_LISTED_ALL with its counts and no
         path (E1)."""
-        root = self._session_workspace_root(session_id)
+        root = _session_workspace_root(self, session_id)
         if root is None:
             return
         unreadable: list[str] = []
@@ -1510,7 +1512,7 @@ class Handler(Exchange):
         """GET /api/session/<id>/files/find?q=<name>&fuzzy=1, the files and folders whose name
         matches (`workspace_find_names`), written as FILES_FOUND with its counts and no name or
         path (E1)."""
-        root = self._session_workspace_root(session_id)
+        root = _session_workspace_root(self, session_id)
         if root is None:
             return
         fuzzy = q.get("fuzzy", ["0"])[0] == "1"
@@ -1535,7 +1537,7 @@ class Handler(Exchange):
         hash each was read at (`workspace_replace`). Nothing is written here; the page writes each
         file through PUT …/file, one FileWritten each, and a file changed since is refused there
         (409)."""
-        root = self._session_workspace_root(session_id)
+        root = _session_workspace_root(self, session_id)
         if root is None:
             return
         try:
@@ -1596,7 +1598,7 @@ class Handler(Exchange):
         if registry is None:
             self.error(503, "no session registry: the daemon has not started")
             return
-        root = self._session_workspace_root(session_id)
+        root = _session_workspace_root(self, session_id)
         if root is None:
             return
         rel = q.get("path", [""])[0]
@@ -2862,11 +2864,11 @@ class Handler(Exchange):
                 return
             m_watch = re.fullmatch(r"/api/session/([^/]+)/files/watch", path)
             if m_watch:
-                self._session_files_watch(m_watch.group(1))
+                _session_files_watch(self, m_watch.group(1))
                 return
             m_diff = re.fullmatch(r"/api/session/([^/]+)/diff", path)
             if m_diff:  # the workspace's changes against main
-                self._session_diff(m_diff.group(1), parse_qs(urlparse(self.path).query))
+                _session_diff(self, m_diff.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_all = re.fullmatch(r"/api/session/([^/]+)/files/list", path)
             if m_all:  # quick open's file list
@@ -2882,16 +2884,16 @@ class Handler(Exchange):
                 return
             m_bytes = re.fullmatch(r"/api/session/([^/]+)/bytes", path)
             if m_bytes:  # a file's bytes, in pieces, for the bytes view
-                self._session_bytes(m_bytes.group(1), parse_qs(urlparse(self.path).query))
+                _session_bytes(self, m_bytes.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_lines = re.fullmatch(r"/api/session/([^/]+)/lines", path)
             if m_lines:  # a text file's lines, by range, at any size
-                self._session_lines(m_lines.group(1), parse_qs(urlparse(self.path).query))
+                _session_lines(self, m_lines.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_files = re.fullmatch(r"/api/session/([^/]+)/(files|file)", path)
             if m_files:
-                self._session_files(
-                    m_files.group(1), m_files.group(2), parse_qs(urlparse(self.path).query)
+                _session_files(
+                    self, m_files.group(1), m_files.group(2), parse_qs(urlparse(self.path).query)
                 )
                 return
             m_tasks = re.fullmatch(r"/api/session/([^/]+)/tasks", path)
