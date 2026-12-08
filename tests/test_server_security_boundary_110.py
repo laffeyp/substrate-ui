@@ -19,6 +19,7 @@ from _serving import call, call_raw, serving  # noqa: E402
 
 import server  # noqa: E402
 from daemon import paths  # noqa: E402
+from daemon.drivers import login  # noqa: E402
 
 
 @pytest.fixture
@@ -172,9 +173,9 @@ def test_a_closed_login_pty_leaves_the_table(app: server.App) -> None:
     with app.cli_pty_lock:
         app.cli_pty_sessions[sid] = {"proc": proc, "cli": "claude"}
     try:
-        assert server._cli_pty_close(app, sid) is True
+        assert login._cli_pty_close(app, sid) is True
         assert sid not in app.cli_pty_sessions
-        assert server._cli_pty_close(app, sid) is False
+        assert login._cli_pty_close(app, sid) is False
         proc.wait(timeout=5)
     finally:
         if proc.poll() is None:

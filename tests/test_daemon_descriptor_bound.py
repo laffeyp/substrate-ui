@@ -42,6 +42,7 @@ import pytest
 import server
 from daemon import waits
 from daemon.drivers import cli_adapters
+from daemon.drivers import login
 from _serving import call, serving
 
 REPO = Path(__file__).resolve().parent.parent
@@ -115,21 +116,21 @@ def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
     monkeypatch.setitem(
         cli_adapters.KNOWN_CLI_ADAPTERS, "descriptor-login", {"login_command": ["descriptor-login"]}
     )
-    sid = server._cli_pty_start(app, "descriptor-login")
+    sid = login._cli_pty_start(app, "descriptor-login")
     session = app.cli_pty_sessions[sid]
     try:
         master_fd = session["master_fd"]
         print(f"\npty master descriptor: {master_fd}")
         assert master_fd > ABOVE
         _wait_for(lambda: bytes(session["output_bytes"]).endswith(b"Enter code: "), "the prompt")
-        assert server._cli_pty_write(app, sid, b"hello\n")
+        assert login._cli_pty_write(app, sid, b"hello\n")
         _wait_for(lambda: session["closed"], "the drain reaching the child's end")
         output = bytes(session["output_bytes"])
         assert b"got: hello" in output, output
         print(f"descriptors watched: {sorted(set(watched))[:3]} ({len(watched)} waits)")
         assert watched and set(watched) == {master_fd}
     finally:
-        server._cli_pty_close(app, sid)
+        login._cli_pty_close(app, sid)
 
 
 # ------------------------------------------------------------------ the watch stream

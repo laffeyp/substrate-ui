@@ -39,6 +39,7 @@ import pytest
 
 import server
 from daemon.drivers import cli_adapters
+from daemon.drivers import login
 from _serving import serving
 from signals_gen import ApiRefusedArea
 
@@ -189,7 +190,7 @@ def _reap(app: server.App) -> Iterator[None]:
     """A test that fails halfway leaves its children running; end them."""
     yield
     for sid in list(app.cli_pty_sessions):
-        server._cli_pty_close(app, sid)
+        login._cli_pty_close(app, sid)
 
 
 @pytest.fixture
@@ -317,7 +318,7 @@ def test_a_finished_session_leaves_the_table_after_its_linger(
     base: str, cli: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mark = _mark()
-    monkeypatch.setattr(server, "_CLI_PTY_LINGER_S", 0.2)
+    monkeypatch.setattr(login, "_CLI_PTY_LINGER_S", 0.2)
     name = cli("fake-login", "exit3")
     sid = _start(base, name)
     with Stream(base, name, sid) as stream:

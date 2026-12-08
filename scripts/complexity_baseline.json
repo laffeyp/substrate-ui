@@ -7,6 +7,16 @@
       "complexity": 12
     },
     {
+      "path": "daemon/drivers/login.py",
+      "function": "_cli_pty_start",
+      "complexity": 16
+    },
+    {
+      "path": "daemon/drivers/login.py",
+      "function": "_cli_pty_start._drain",
+      "complexity": 11
+    },
+    {
       "path": "daemon/workspace/listing.py",
       "function": "workspace_files",
       "complexity": 14
@@ -105,16 +115,6 @@
       "path": "server.py",
       "function": "_claude_code_continuation",
       "complexity": 21
-    },
-    {
-      "path": "server.py",
-      "function": "_cli_pty_start",
-      "complexity": 16
-    },
-    {
-      "path": "server.py",
-      "function": "_cli_pty_start._drain",
-      "complexity": 11
     },
     {
       "path": "server.py",
