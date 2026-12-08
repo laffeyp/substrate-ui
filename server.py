@@ -827,18 +827,14 @@ def _shutdown_all_sessions(
 
 
 def _tools_for_manifest(manifest: Any, tasks: Any = None) -> dict[str, Any]:
-    """Pure function: given a session manifest, return the tool dict the
-    session topology will bind. Extracted so tests can observe the filter
-    without wiring an in-process daemon.
+    """The tool dict a session topology binds: the full suite, narrowed to `manifest.tools`.
 
-    manifest.tools == None or () → the full suite (unrestricted).
-    manifest.tools == ("read_file", "grep") → those two tools only.
-    An allow-list entry that names a tool absent from full_suite is
-    dropped silently (unknown name → nothing to bind to).
+    `manifest.tools` None or empty gives the full suite; ("read_file", "grep") gives those two.
+    A name in the allow-list that is not in the full suite is dropped.
     """
 
-    # UI sprint 103: the session id owns the bash tool's background tasks, so this session's tools
-    # see only its tasks and ending or deleting the session stops them.
+    # The session id owns the bash tool's background tasks: this session's tools see only its
+    # tasks, and ending or deleting the session stops them.
     all_tools = full_suite(Path(manifest.workspace), owner=manifest.session_id, tasks=tasks)
     allowed = _allowed_tool_names(manifest)
     if allowed is None:
@@ -848,8 +844,7 @@ def _tools_for_manifest(manifest: Any, tasks: Any = None) -> dict[str, Any]:
 
 def _allowed_tool_names(manifest: Any) -> set[str] | None:
     """The session's tool allow-list, or None for unrestricted. It governs every tool the session
-    binds, the substrate toolkit (delegate, run_topology, …) included (UI sprint 109, N001: the
-    toolkit was added after the filter, so a read-only reviewer could still delegate)."""
+    binds, the substrate toolkit (delegate, run_topology, ...) included."""
     if not manifest.tools:
         return None
     allowed = set(manifest.tools)
@@ -858,13 +853,12 @@ def _allowed_tool_names(manifest: Any) -> set[str] | None:
     return allowed
 
 
-# ── sprint 225a: application dispatch — one-shot topology launcher ──────
+# ── application dispatch: one-shot topology launcher ──────
 
 
 def _build_code_review_from_inputs(app: App, inputs: dict[str, Any], folder: Path) -> Topology:
-    """`fanout_review_topology` — inputs.<role>_model per DEFAULT_ROLES
-    resolve into the `responders` dict; `judge_model` into `judge`. A CLI
-    role runs in the repo under review, not the run folder (sprint 115)."""
+    """`fanout_review_topology`: each `<role>_model` input, per DEFAULT_ROLES, becomes a responder
+    and `judge_model` the judge. A CLI role runs in the repo under review, not the run folder."""
     from substrate_boundary import fanout_review_topology
     from substrate_boundary import DEFAULT_ROLES
 
@@ -886,9 +880,8 @@ def _build_code_review_from_inputs(app: App, inputs: dict[str, Any], folder: Pat
 def _build_best_of_n_verified_from_inputs(
     app: App, inputs: dict[str, Any], folder: Path
 ) -> Topology:
-    """`best_of_n_verified_topology` — drafter_model + verify_model both
-    resolve into Responders. The verify=Check | Responder union collapses
-    to Responder here; a deterministic-check variant is a future card."""
+    """`best_of_n_verified_topology`: `drafter_model` and `verify_model` each resolve to a
+    Responder. The topology's verify Check-or-Responder union is always a Responder here."""
     from substrate_boundary import best_of_n_verified_topology
 
     return best_of_n_verified_topology(
@@ -901,9 +894,9 @@ def _build_best_of_n_verified_from_inputs(
 
 
 def _build_research_sweep_from_inputs(app: App, inputs: dict[str, Any], folder: Path) -> Topology:
-    """`research_sweep_topology` — three role-model kwargs; documents is a
-    list of {label, text} dicts on the wire, translated here to the
-    [(label, text), ...] tuple shape the topology expects."""
+    """`research_sweep_topology`: the reader, critic and synthesizer models each resolve to a
+    Responder. `documents` is a list of {label, text} dicts on the wire, turned into the
+    [(label, text), ...] tuples the topology takes."""
     from substrate_boundary import research_sweep_topology
 
     docs_raw = inputs.get("documents") or []
@@ -921,13 +914,11 @@ def _build_research_sweep_from_inputs(app: App, inputs: dict[str, Any], folder: 
     )
 
 
-# Dispatch table: manifest.name -> callable that builds the topology from
-# the wire inputs. New applications wire in one entry per name. The
-# manifest's [inputs] schema still gates required fields at the endpoint
-# layer; this table only knows how to translate resolved values into
-# topology kwargs (including the role-to-Responder mapping). `folder` is the
-# run's own directory, where a CLI role runs (sprint 115); the launcher makes it
-# and removes it when the run ends.
+# Dispatch table: manifest.name -> builder of the topology from the wire inputs, one entry per
+# application. The manifest's [inputs] schema gates required fields at the endpoint; a builder
+# only turns resolved values into topology kwargs, including the role-to-Responder mapping.
+# `folder` is the run's own directory, where a CLI role runs; the launcher makes it and removes
+# it when the run ends.
 _APP_BUILDERS: dict[str, Callable[[App, dict[str, Any], Path], Topology]] = {
     "code_review": _build_code_review_from_inputs,
     "best_of_n_verified": _build_best_of_n_verified_from_inputs,
@@ -936,10 +927,9 @@ _APP_BUILDERS: dict[str, Callable[[App, dict[str, Any], Path], Topology]] = {
 
 
 def _build_pair_coding_composite(session_registry: Any, inputs: dict[str, Any]) -> tuple[Any, Any]:
-    """Sprint 225c — register the pair_coding builder + reviewer pair.
-    Returns `(builder_manifest, reviewer_manifest)` — the reviewer's
-    `composite_of` points at the builder's session_id so sprint 225b's
-    cascade end/rm ties both together."""
+    """Register the pair_coding builder and reviewer sessions; return `(builder_manifest,
+    reviewer_manifest)`. The reviewer's `composite_of` is the builder's session_id, so ending or
+    removing one cascades to the other."""
     from substrate_boundary import (
         pair_coding_application,
     )
@@ -952,21 +942,20 @@ def _build_pair_coding_composite(session_registry: Any, inputs: dict[str, Any]) 
     )
 
 
-# Dispatch table for `runs = "session_composite"` apps. Each entry takes
-# the SessionRegistry + resolved inputs and returns two session manifests
-# (parent + one child today; a fan-composite extension would return N+1).
+# Dispatch table for `runs = "session_composite"` apps. Each entry takes the SessionRegistry and
+# the resolved inputs and returns two session manifests: parent and child.
 _COMPOSITE_APP_BUILDERS: dict[str, Callable[[Any, dict[str, Any]], tuple[Any, Any]]] = {
     "pair_coding": _build_pair_coding_composite,
 }
 
 
 def _validate_topology_inputs(spec: Any, inputs: dict[str, Any]) -> str | None:
-    """Return an error message if required fields are missing; None if OK."""
+    """An error message naming the first required input that is missing, else None."""
     for field_name, field_spec in spec.inputs_schema.items():
         if not isinstance(field_spec, dict):
             continue
-        # A field with no `default` and not marked optional is required. The
-        # manifest schema uses TOML inline-table shape {type=..., default=...}.
+        # A field without a `default` is required; a field spec is the TOML inline table
+        # {type=..., default=...}.
         if "default" in field_spec:
             continue
         if field_name not in inputs:
@@ -977,23 +966,20 @@ def _validate_topology_inputs(spec: Any, inputs: dict[str, Any]) -> str | None:
 def _build_session_topology_from_manifest(
     app: App, manifest: Any, first_turn_user_message: Any = None
 ) -> Any:
-    """The `session_topology_factory` closure the SessionRegistry calls per turn.
-    Reconstructs the session_topology from a manifest's persistent fields —
-    driver string, workspace, seed, session_id. The daemon binds this at boot.
+    """The `session_topology_factory` closure the SessionRegistry calls per turn: rebuilds the
+    session topology from a manifest's driver string, workspace, seed and session_id.
 
-    Sprint 217a: `first_turn_user_message` threads the first-turn UserMessage
-    into the topology's `first_message` producer when `turn_sync` detects an
-    empty record and composes `Runtime.run(...)`. On subsequent turns the
-    argument is None; the topology registers no `first_message` producer
-    and `Runtime.resume(topology, resume_event=UserMessage)` continues the run.
+    `first_turn_user_message` is the first turn's UserMessage, fed to the topology's
+    `first_message` producer when `turn_sync` finds an empty record and runs `Runtime.run(...)`.
+    On later turns it is None, the topology has no `first_message` producer, and
+    `Runtime.resume(topology, resume_event=UserMessage)` continues the run.
     """
     from substrate_boundary import session_topology
     from substrate_boundary import resolve_driver_context
 
-    # UI sprint 159: a session opened before workspaces were expanded at open stores
-    # `~/.substrate/sandbox`; a CLI driver given that as its cwd fails with FileNotFoundError on
-    # every turn. Resolve it once, by the open's own rule, for every use below; the manifest on
-    # disk is left as it is.
+    # A session opened before workspaces were expanded at open stores `~/.substrate/sandbox`; a CLI
+    # driver given that as its cwd fails with FileNotFoundError every turn. Expand it once, by the
+    # open's own rule, for every use below; the manifest on disk is unchanged.
     if isinstance(manifest, msgspec.Struct) and str(cast(Any, manifest).workspace).startswith("~"):
         manifest = msgspec.structs.replace(
             manifest, workspace=_resolve_workspace_arg(cast(Any, manifest).workspace)
@@ -1006,18 +992,15 @@ def _build_session_topology_from_manifest(
         workspace=manifest.workspace,
         session_id=manifest.session_id,
     )
-    # UI sprint 129: a harness driver given this daemon's MCP endpoint takes the session's tools
-    # as registered MCP tools (kernel K284).
+    # A harness driver given this daemon's MCP endpoint takes the session's tools as registered
+    # MCP tools.
     mcp_on = bool(_mcp_flags(app, manifest.driver, manifest.session_id, manifest.workspace))
     if mcp_on:
         _write_mcp_config(app, manifest.driver, manifest.session_id, manifest.workspace)
     session_tools = _tools_for_manifest(manifest, app.tasks)
-    # Sprint 228: fold the substrate toolkit (piece F sprints 226-228)
-    # into every session's tool suite alongside full_suite. The tools
-    # accept an injected daemon client + registries — substrate._daemon
-    # is the shipped wire client; the daemon binds its own registries
-    # here so every session sees the CURRENT applications catalog,
-    # session list, and record dir.
+    # Add the substrate toolkit to every session's tools. The tools take an injected daemon client
+    # and registries; the daemon binds its own here, so each session sees the current applications
+    # catalog, session list and record dir.
     from substrate_boundary import daemon_client as _substrate_daemon
     from substrate_boundary import (
         make_inspect_record,
@@ -1038,19 +1021,15 @@ def _build_session_topology_from_manifest(
         "list_topologies": make_list_topologies(),
         "list_applications": make_list_applications(app.applications),
         "list_sessions": make_list_sessions(cast(SessionRegistry, app.registry)),
-        # Sprint 053: fold `delegate` in, closing the Sprint 228 card-vs-implementation
-        # drift the shakeout (sprint 052) surfaced. Sprint 228's card specified eight
-        # substrate-toolkit tools including delegate; commit c455b5a shipped seven.
-        # Kernel K333: every child is a session in the registry, on this session's model unless
-        # the call names another, with this session's bundle, controls and tools.
+        # `delegate`: every child is a session in the registry, on this session's model unless the
+        # call names another, with this session's bundle, controls and tools.
         "delegate": make_delegate(
             session_registry=cast(SessionRegistry, app.registry),
             parent_session_id=manifest.session_id,
             parent_record_root=Path(manifest.record_root),
         ),
-        # Kernel K330-K332: the session holds the runs it starts. `build` works one task on a new
-        # branch, `review` starts one reviewer per style; `run` stops, steps through and replays
-        # them.
+        # The session holds the runs it starts. `build` works one task on a new branch, `review`
+        # starts one reviewer per style; `run` stops, steps through and replays them.
         build.BUILD_TOOL_NAME: build.make_build_tool(
             functools.partial(_start_build, app, manifest), Path(manifest.workspace)
         ),
@@ -1059,13 +1038,13 @@ def _build_session_topology_from_manifest(
         ),
         run_hold.RUN_TOOL_NAME: run_hold.make_run_tool(manifest.session_id, app.runs),
     }
-    # Kernel K277: the `skill` tool loads a named guide (dellm) when the user asks for it.
+    # The `skill` tool loads a named guide (dellm) when the user asks for it.
     model_class = _model_class(manifest.driver)
     session_tools["skill"] = make_skill_tool(Path(manifest.workspace), model_class)
     allowed = _allowed_tool_names(manifest)
     if allowed is not None:
         session_tools = {name: tool for name, tool in session_tools.items() if name in allowed}
-    # § S.9: the window and the layer it came from (CLI settings, documented, config, default).
+    # The context window and the layer it came from (CLI settings, documented, config, default).
     context_tokens, context_source = resolve_driver_context(
         manifest.driver, responder, cache=app.driver_context_cache
     )
@@ -1074,35 +1053,33 @@ def _build_session_topology_from_manifest(
         driver_name=manifest.driver,
         driver_context_tokens=context_tokens,
         driver_context_source=context_source,
-        # Kernel K296: the Length and Tone positions, at their defaults when the manifest names none.
+        # The Length and Tone positions, at their defaults when the manifest names none.
         length=manifest.length or LENGTH_DEFAULT,
         tone=manifest.tone or TONE_DEFAULT,
-        # Kernel K334 (§ Y): how readily the model hands work to a topology.
+        # How readily the model hands work to a topology.
         handoff=manifest.handoff or HANDOFF_DEFAULT,
         seed=manifest.seed,
         tools=session_tools,
         per_turn=manifest.per_turn,
         max_turns=200,
-        # Sprint 549: 200, matching max_turns. The prototype-era 24 cut off a third of the
-        # installed session's real work turns (research r3, 2026-11-29); the distant
-        # backstop stays, the work stoppage goes.
+        # 200, matching max_turns: a distant backstop on a turn's steps, not a work limit. A cap of
+        # 24 cut off real work turns.
         turn_max_steps=200,
         session_id=manifest.session_id,
         workspace_path=manifest.workspace,
-        # Sprint 240 wires SessionStarted; thread the manifest fields
-        # required by that envelope's schema.
+        # The manifest fields the SessionStarted envelope's schema requires.
         workspace_shape=manifest.workspace_shape,
-        # UI sprint 132: the guidance level was resolved at creation and is on the manifest; the
-        # session reads that bundle every turn (no per-turn remap by model class).
+        # The guidance level was resolved at creation and is on the manifest; the session reads
+        # that bundle every turn, with no per-turn remap by model class.
         bundle=manifest.bundle,
         parent_session_id=manifest.composite_of,
-        # UI sprint 182: a deterministic session may carry its tool calls in its driver params.
-        # An empty script still means scripted, so no script param passes None.
+        # A deterministic session may carry its tool calls in its driver params. An empty script
+        # still means scripted; no script param passes None.
         script=[(str(t), list(a)) for t, a in (manifest.driver_params or {})["script"]]
         if manifest.driver == "deterministic" and (manifest.driver_params or {}).get("script")
         else None,
         first_turn_user_message=first_turn_user_message,
-        # App sprint 494 (kernel § AD): the turns of the session this one continues.
+        # The turns of the session this one continues.
         continued_session=(
             json.loads(Path(manifest.continued_session).read_text(encoding="utf-8"))
             if getattr(manifest, "continued_session", None)
@@ -1112,28 +1089,27 @@ def _build_session_topology_from_manifest(
         channels=app.registry.channels if app.registry is not None else None,
         tasks=app.tasks,
         runs=app.runs,
-        # Kernel K310-K311 (vocabulary v0.11 § W): each turn's language is measured before it
-        # returns, and LanguageProfile / LanguageDrift land on the record. Sprint 551: the
-        # manifest flag, so the kill switch reaches the next turn's topology.
+        # Each turn's language is measured before it returns, and LanguageProfile / LanguageDrift
+        # land on the record. The manifest flag is the kill switch and reaches the next turn's
+        # topology.
         language=manifest.language,
         # The role prompt resolves against the session's workspace, the same root the create-time
-        # check used. Before 2026-10-08 neither argument was passed and no UI session carried its
-        # role's prompt (lens audit F316, N004).
+        # check uses.
         role=class_variant(manifest.role, model_class)
         if manifest.role == "default"
         else manifest.role,
         role_repo_root=Path(manifest.workspace),
-        # Kernel sprint K273: the environment the model is told about, computed here because it
-        # reads git, the clock and the platform. The session records it once, at open.
+        # The environment the model is told about, computed here because it reads git, the clock
+        # and the platform. The session records it once, at open.
         baseline=session_baseline(
             manifest.workspace,
             manifest.driver,
             tuple(str(a) for a in getattr(responder, "command", ())),
         ),
-        # UI sprint 121: the opt-in layout, only where the driver has a system channel.
+        # The opt-in layout, only where the driver has a system channel.
         cache_layout=_cache_layout_refusal(manifest.driver, manifest.driver_params) is None
         and bool((manifest.driver_params or {}).get("cache_layout")),
-        # Kernel K276: the operator's and the workspace repo's memory indexes, at session open.
+        # The operator's and the workspace repo's memory indexes, at session open.
         memory=True,
         model_class=model_class,
     )
@@ -1159,7 +1135,8 @@ def _run_driver(app: App, manifest: Any) -> tuple[Callable[[Path], Any], int]:
 
 def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[str, str]:
     """Start a build of `card` on the session's repository, on the session's model, guidance
-    bundle and model class. Records go under `<sessions>/runs/`, worktrees under `<sessions>/wt/`."""
+    bundle and model class. Records go under `<sessions>/runs/`, worktrees under
+    `<sessions>/wt/`."""
     driver_for, tokens = _run_driver(app, manifest)
     base = _sessions_base()
     return build.start_build(
@@ -1184,7 +1161,8 @@ def _start_review(
     app: App, manifest: Any, target: str, styles: list[str], focus: str, ctx: Any = None
 ) -> list[str]:
     """Start the session's reviewers on its workspace's repository, each on the session's model
-    run in its own worktree. Records go under `<sessions>/runs/`, worktrees under `<sessions>/wt/`."""
+    run in its own worktree. Records go under `<sessions>/runs/`, worktrees under
+    `<sessions>/wt/`."""
     driver_for, tokens = _run_driver(app, manifest)
     base = _sessions_base()
     return review.start_review(
@@ -1205,7 +1183,7 @@ def _start_review(
 
 
 # A finished topology run's handle stays this long, so a status poll after it ends still reads
-# its outcome; then it is dropped (lens audit F295: the table only grew).
+# its outcome; then it is dropped.
 _TOPOLOGY_RUN_LINGER_S = 3600.0
 
 
@@ -1217,67 +1195,45 @@ def _forget_finished_topology_runs(app: App) -> None:
 
 
 def _is_live(app: App, name: str) -> bool:
-    """A topology run this server started is still writing its record (`<run_id>.record`). The
-    server spawned the run, so its thread is the authority on liveness: incomplete with a live
-    thread is still being written; incomplete with a dead one is torn (review #36)."""
+    """Whether a topology run this server started is still writing its record (`<run_id>.record`).
+    The server spawned the run, so its thread is the authority on liveness: incomplete with a live
+    thread is still being written; incomplete with a dead one is torn."""
     handle = app.topology_runs.get(name)
     return handle is not None and handle["thread"].is_alive()
 
 
-# Sprint 084 — the CLI-adapter catalog. Every entry names a CLI Substrate
-# knows how to speak with (argv shape that reads a prompt as the final
-# positional arg and prints the reply on stdout). Detection at roster time
-# is `shutil.which(command[0])`; only present binaries surface. Adding a
-# new CLI adapter is one entry here plus (if the argv shape needs a
-# different flag) the same entry consulted by `_daemon_driver_resolver`.
-# The catalog IS the source of truth — no other file names CLI presets.
+# The CLI-adapter catalog. Each entry names a CLI Substrate can speak with: an argv that reads a
+# prompt as the final positional arg and prints the reply on stdout. Roster-time detection is
+# `shutil.which(command[0])`; only present binaries surface. Adding an adapter is one entry here,
+# plus a flag in `_daemon_driver_resolver` if its argv needs one. No other file names CLI presets.
 KNOWN_CLI_ADAPTERS: dict[str, Any] = {
-    # Sprint 085 — catalog widened from [cmd, flag] to a dict with the
-    # full auth lifecycle. Every value verified live on peterlaffey@
-    # 2026-09-25 (see process/planning/RESEARCH-2026-09-25-cli-adapter-
-    # login-flow-in-substrate-v2.md). `command` is what CliResponder
-    # runs for a turn (prompt appended as final positional arg).
-    # `login_command` spawns the CLI's own interactive login flow —
-    # Substrate hosts it inside a pty and streams the stdout into a
-    # transcript card. Only URL-based OAuth flows fit the current card;
-    # login_command:None means the CLI is selectable as a driver but
-    # no auth card fires. `logout_command` clears
-    # stored creds. `status_command` reports authed state.
+    # `command` is what CliResponder runs for a turn (prompt appended as the final positional arg).
+    # `login_command` spawns the CLI's own interactive login flow; Substrate hosts it in a pty and
+    # streams its stdout into a transcript card. Only URL-based OAuth flows fit the card;
+    # login_command None means the CLI is selectable as a driver but no auth card fires.
+    # `logout_command` clears stored creds. `status_command` reports authed state.
     #
-    # Sprint 087 (2026-09-27) — `versions` names the curated model
-    # picks the dropdown exposes per CLI. Each entry:
-    #   id     — stable identifier the client sends back as
-    #            driver_version; also feeds cache keys.
-    #   label  — short display string for the dropdown row.
-    #   flag   — argv fragment appended after `command`. Verified via
-    #            each CLI's `--help` on 2026-09-27.
-    # `default_version`: the id picked when the client sends no
-    # driver_version. Passing None as the version sends no flag —
-    # the CLI picks its own default. Adding a version to the picker
-    # is one row in this list; no other file names CLI versions.
-    # Sprint 087c (2026-09-27) — versions are LIVE-PROBED per CLI when
-    # the CLI exposes a listing command (see `list_command` below).
-    # Anthropic's `claude` and OpenAI's `codex` publish no such
-    # command today, so those two carry a curated fallback here and
-    # the `/api/models` payload marks them `"source": "curated"`.
-    # Cursor's `cursor-agent --list-models` is a real listing command;
-    # its result marks `"source": "live"` when the probe succeeds.
-    # `versions` is the FALLBACK for the two curated CLIs. The
-    # runtime pipeline is: `_probe_cli_versions(name)` → live command
-    # (if any) → parsed tree → else this fallback. Editing the
-    # curated fallback stays a hand-maintained step; live-listed
-    # CLIs never touch this block.
+    # `versions` names the curated model picks the dropdown exposes per CLI. Each family:
+    #   id     - stable identifier the client sends back as driver_version; also feeds cache keys.
+    #   label  - short display string for the dropdown row.
+    #   pins   - the family's models; a pin's `flag` is the argv fragment appended after `command`.
+    # `default_family` is the family whose `default_pin` is used when the client sends no
+    # driver_version. No other file names CLI versions.
+    #
+    # `versions` is the fallback for a CLI with no listing command (`claude` and `codex` have
+    # none): /api/models marks it `"source": "curated"`. A CLI with a `list_command`
+    # (`cursor-agent --list-models`) is probed live and marked `"source": "live"`.
+    # `_probe_cli_versions(name)` runs the live command, parses its tree, and falls back to
+    # `versions` if there is none or it fails. The curated fallback is edited by hand.
     "claude": {
         "command": ["claude", "-p"],
-        # The driver profile (UI sprint 120; RESEARCH-2026-10-10-substrate-default-guidance-r7).
-        # `isolation_flags` switch off what Claude Code would load from this machine: its MCP
-        # servers and every settings source (CLAUDE.md, hooks, output style, memory). Its own
-        # tools stay on, and `--dangerously-skip-permissions` lets them write and run without a
-        # prompt; headless `-p` otherwise starts read-only. `system_flag` carries Substrate's
-        # system text (session vocabulary § P.3).
-        # `env` removes Claude Code's git and commit instructions, where its attribution
-        # trailer lives. `slash_commands`: `claude -p "/<command>"` runs the command locally
-        # (UI sprint 123).
+        # The driver profile. `isolation_flags` switch off what Claude Code would load from this
+        # machine: its MCP servers and every settings source (CLAUDE.md, hooks, output style,
+        # memory). Its own tools stay on, and `--dangerously-skip-permissions` lets them write and
+        # run without a prompt; headless `-p` otherwise starts read-only. `system_flag` carries
+        # Substrate's system text.
+        # `env` removes Claude Code's git and commit instructions, where its attribution trailer
+        # lives. `slash_commands`: `claude -p "/<command>"` runs the command locally.
         "isolation_flags": [
             "--strict-mcp-config",
             "--setting-sources",
@@ -1286,8 +1242,8 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         ],
         "system_flag": ["--system-prompt"],
         "env": {"CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1"},
-        # UI sprint 129 (kernel K283, K284): its event stream carries every tool call it makes,
-        # and it takes Substrate's tools as an MCP server named in `--mcp-config`.
+        # Its event stream carries every tool call it makes, and it takes Substrate's tools as an
+        # MCP server named in `--mcp-config`.
         "stream_format": "claude-stream-json",
         "stream_flags": ["--output-format", "stream-json", "--verbose"],
         "mcp_style": "claude-mcp-config",
@@ -1295,10 +1251,8 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         "login_command": ["claude", "auth", "login"],
         "logout_command": ["claude", "auth", "logout"],
         "status_command": ["claude", "auth", "status"],
-        # No `list_command`: `claude --help` shows no models subcommand
-        # (2026-09-27) and a bogus `--model` returns
-        # `[claude-code:unrecognized_model]` without listing valid
-        # choices. Fallback is curated by hand.
+        # No `list_command`: `claude --help` shows no models subcommand, and a bogus `--model`
+        # returns `[claude-code:unrecognized_model]` without listing valid choices.
         "versions": [
             {
                 "id": "opus",
@@ -1361,19 +1315,16 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
             "--skip-git-repo-check",
             "--dangerously-bypass-approvals-and-sandbox",
         ],
-        # UI sprint 129: `exec --json` streams every item; an MCP server is a config override.
+        # `exec --json` streams every item; an MCP server is a config override.
         "stream_format": "codex-json",
         "stream_flags": ["--json"],
         "mcp_style": "codex-config",
-        # `--device-auth` prints URL + one-time code to stdout without
-        # spawning a local callback server, so the pty renders cleanly
-        # even when Substrate is sandboxed.
+        # `--device-auth` prints the URL and a one-time code to stdout without spawning a local
+        # callback server, so the pty renders cleanly even when Substrate is sandboxed.
         "login_command": ["codex", "login", "--device-auth"],
         "logout_command": ["codex", "logout"],
         "status_command": ["codex", "login", "status"],
-        # No `list_command`: codex.js has no `list-models` subcommand;
-        # its embedded catalog is only reachable by binary inspection,
-        # which we don't do. Fallback is curated by hand.
+        # No `list_command`: codex has no `list-models` subcommand.
         "versions": [
             {
                 "id": "gpt-6",
@@ -1411,25 +1362,22 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         # Headless, cursor-agent stops at "Workspace Trust Required" without `--trust`, and only
         # proposes file changes without `--force`. A session driver has to work and write.
         "command": ["cursor-agent", "-p", "--trust", "--force", "--sandbox", "disabled"],
-        # UI sprint 129: its stream carries every tool call.
+        # Its stream carries every tool call.
         "stream_format": "cursor-stream-json",
         "stream_flags": ["--output-format", "stream-json"],
         # Its MCP servers come from `.cursor/mcp.json` in the workspace (see `_mcp_flags`).
         "mcp_style": "cursor-workspace-file",
-        # NO_OPEN_BROWSER=1 keeps the auth URL in stdout instead of also
-        # spawning an OS browser open — the pty renders the URL as a
-        # click for the user.
+        # `_cli_pty_start` sets NO_OPEN_BROWSER=1, which keeps the auth URL in stdout instead of
+        # also opening an OS browser.
         "login_command": ["cursor-agent", "login"],
         "logout_command": ["cursor-agent", "logout"],
-        # `cursor-agent status` (alias `whoami`) exists as of 2026.09.23 (`cursor-agent --help`:
-        # "status|whoami — View authentication status"); prints "Not logged in" when unauthed.
-        # The old "no status subcommand" left authed=None, so an unauthed cursor-agent was
-        # offered and every turn came back empty (UI sprint 097).
+        # `cursor-agent status` (alias `whoami`) prints "Not logged in" when unauthed. With no
+        # status command, authed would be None and an unauthed cursor-agent would be offered, every
+        # turn returning empty.
         "status_command": ["cursor-agent", "status"],
-        # LIVE listing available: `cursor-agent --list-models` prints
-        # the account's supported models when authed. The probe
-        # invokes it with a short timeout; on any failure (unauthed,
-        # network) the fallback below applies with source="curated".
+        # `cursor-agent --list-models` prints the account's supported models when authed. The probe
+        # runs it with a short timeout; on any failure (unauthed, network) the fallback below
+        # applies with source="curated".
         "list_command": ["cursor-agent", "--list-models"],
         "versions": [
             {
@@ -1465,25 +1413,21 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         ],
         "default_family": "sonnet",
     },
-    # opencode removed 2026-09-25 — Peter's ruling: not our business.
-    # aider removed 2026-09-25 — no login command exists (aider takes
-    # OPENAI_API_KEY / ANTHROPIC_API_KEY / --api-key PROVIDER=KEY per
-    # invocation). Peter's ruling: not supported until the API-key
-    # dropdown section lands.
-    # gemini removed 2026-09-25 — the Gemini CLI is deprecated upstream.
+    # Not in the catalog: opencode (unsupported); aider (no login command, it takes an API key per
+    # invocation); gemini (the CLI is deprecated upstream).
 }
 
 
-# UI sprint 122: a skill name is one path component the kernel resolves under a skills directory.
+# A skill name is one path component the kernel resolves under a skills directory.
 _SKILL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
 _MODEL_CLASS_CACHE: dict[str, str] = {}
 
 
 def _model_class(name: str) -> str:
-    """Kernels K278, K288: harness_agent for a CLI adapter; for an Ollama model, small below 14B
-    parameters, medium below 70B (from /api/show `details.parameter_size`), else large. Cached per model; an
-    unreachable Ollama answers large for this call only."""
+    """The model class: harness_agent for a CLI adapter; for an Ollama model, small below 14B
+    parameters, medium below 70B (from /api/show `details.parameter_size`), else large. Cached per
+    model; an unreachable Ollama answers large for this call only."""
     if name in KNOWN_CLI_ADAPTERS:
         return classify(is_cli=True)
     if name == "deterministic":
@@ -1509,12 +1453,10 @@ def _model_class(name: str) -> str:
 
 
 def _model_supports_thinking(app: App, name: str) -> bool:
-    """Probe Ollama's /api/show for the model's capabilities; returns True iff
-    "thinking" is in the capabilities list. Cached per-model for the process
-    lifetime — capabilities don't change without a re-pull. A failed probe
-    answers True (the Sprint 045 default for the cloud reasoning models) for
-    this call only and is not cached: while Ollama is unreachable the turn's
-    chat call fails anyway, and the next turn probes again (lens audit F305)."""
+    """Whether Ollama's /api/show lists "thinking" among the model's capabilities. Cached per model
+    for the process lifetime, since capabilities change only on a re-pull. A failed probe answers
+    True, the default for the cloud reasoning models, for this call only and is not cached: while
+    Ollama is unreachable the turn's chat call fails anyway, and the next turn probes again."""
     if name in app.model_thinking_cache:
         return app.model_thinking_cache[name]
     import urllib.request as _u
@@ -1536,12 +1478,10 @@ def _model_supports_thinking(app: App, name: str) -> bool:
 
 
 def _resolve_pin(entry: dict[str, Any], version: str | None) -> dict[str, Any] | None:
-    """Walk the CLI catalog's family tree to find the pin whose flag we
-    append. `version` may be:
-      - None                → default_family → its default_pin.
-      - a family id         → that family's default_pin.
-      - a pin id            → that pin (searched across every family).
-    Returns the pin dict (with `flag`), or None when nothing matches.
+    """The pin dict (with `flag`) in a CLI catalog's family tree, or None when nothing matches.
+
+    `version` is None (the default family's default_pin), a family id (that family's default_pin)
+    or a pin id (that pin, searched across every family).
     """
     families = entry.get("versions") or []
 
@@ -1564,22 +1504,16 @@ def _resolve_pin(entry: dict[str, Any], version: str | None) -> dict[str, Any] |
     return None
 
 
-# Sprint 087c — live-probe cache for per-CLI version lists. The
-# `/api/models` handler asks _probe_cli_versions(name) for each
-# installed CLI; the result is cached per-process for VERSION_CACHE_TTL_S
-# seconds. Users who log a CLI in/out and want the picker to refresh
-# right away can restart the daemon; a longer-lived cache-bust hook
-# (e.g. clear on POST /api/cli/<name>/logout) is a follow-up.
+# Cache for per-CLI version lists. The `/api/models` handler asks _probe_cli_versions(name) for
+# each installed CLI; the result is cached per process for this many seconds. Restarting the
+# daemon refreshes the picker at once.
 _VERSION_CACHE_TTL_S = 300.0
 
 
 def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
-    """Best-effort parser for `cursor-agent --list-models`. Cursor's own
-    docs describe the output as a plain list of ids, one per line, in
-    the shape `<id>[ (default)]`. We collect ids, drop anything that
-    doesn't look like a slug, and group by family prefix (segment
-    before the first dash-number). Returns None on empty or
-    unparseable output — the caller falls back to curated.
+    """Parse `cursor-agent --list-models`: one id per line, `<id>[ (default)]`. Lines that do not
+    look like a slug are dropped and the ids grouped by family, the segment before the first dash.
+    Returns None on empty or unparseable output; the caller falls back to curated.
     """
     if not text:
         return None
@@ -1589,9 +1523,9 @@ def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        # A model line is `<id>`, `<id> (default)` or, since 2026.09, `<id> - <Label>`. Any other
-        # line is a heading: "Available models:" once, "Available models" with no colon now, which
-        # was taken as a model id and sent as `--model Available`.
+        # A model line is `<id>`, `<id> (default)` or `<id> - <Label>`. Any other line is a
+        # heading, such as "Available models" with no colon, which would be taken as a model id
+        # and sent as `--model Available`.
         parts = line.split()
         head = parts[0]
         if not head[0].isalpha() or head.endswith(":"):
@@ -1603,7 +1537,7 @@ def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
             default = head
     if not ids:
         return None
-    # Group by family: the prefix up to and including the first digit.
+    # Group by family: the segment before the first dash.
     families: dict[str, list[str]] = {}
 
     def _family_key(mid: str) -> str:
@@ -1633,10 +1567,9 @@ def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
 
 
 def _probe_cli_versions(app: App, name: str) -> dict[str, Any]:
-    """Return the version tree for one CLI. Live-probes when the
-    catalog entry names a `list_command` and the CLI accepts it;
-    otherwise returns the curated fallback with source="curated".
-    Cached per-process for _VERSION_CACHE_TTL_S seconds."""
+    """The version tree for one CLI: live-probed when the catalog entry names a `list_command` the
+    CLI accepts, else the curated fallback with source="curated". Cached per process for
+    _VERSION_CACHE_TTL_S seconds."""
     now = time.monotonic()
     cached_at = app.version_cache_at.get(name, 0.0)
     if now - cached_at < _VERSION_CACHE_TTL_S and name in app.version_cache:
@@ -1651,9 +1584,8 @@ def _probe_cli_versions(app: App, name: str) -> dict[str, Any]:
                 "label": f["label"],
                 "default_pin": f.get("default_pin"),
                 "pins": [
-                    # Preserve `flag` so _resolve_pin below can build
-                    # the argv from this tree without going back to
-                    # KNOWN_CLI_ADAPTERS.
+                    # Keep `flag` so _resolve_pin can build the argv from this tree without
+                    # going back to KNOWN_CLI_ADAPTERS.
                     {"id": p["id"], "label": p["label"], "flag": p.get("flag") or []}
                     for p in (f.get("pins") or [])
                 ],
@@ -1685,9 +1617,9 @@ def _probe_cli_versions(app: App, name: str) -> dict[str, Any]:
 
 
 def _cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | None:
-    """UI sprint 121: `driver_params.cache_layout` puts every session-stable text on the system
-    channel, so only a driver whose profile names a system flag can take it. The reason a
-    request is refused, or None."""
+    """The reason a request is refused, or None. `driver_params.cache_layout` puts every
+    session-stable text on the system channel, so only a driver whose profile names a system flag
+    can take it."""
     if not params or not params.get("cache_layout"):
         return None
     if (KNOWN_CLI_ADAPTERS.get(driver) or {}).get("system_flag"):
@@ -1698,21 +1630,18 @@ def _cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | N
 
 
 def _cli_command(app: App, name: str, version: str | None = None) -> list[str] | None:
-    """Argv for a CLI adapter. Reads the LIVE version tree from
-    _probe_cli_versions so a client that picks a live-listed pin id
-    resolves against the same tree the picker rendered — not a stale
-    curated snapshot. `version` selects a family or a pin from that
-    tree; the resolved pin's flag is appended after the base command and
-    the profile's `isolation_flags` (UI sprint 120).
-    Missing entry / no pin resolved → base command and isolation flags only.
+    """Argv for a CLI adapter: the base command, the profile's `isolation_flags`, then the flag of
+    the pin `version` selects (a family or a pin id). The pin comes from the version tree of
+    _probe_cli_versions, the tree the picker rendered, so a live-listed pin id resolves. No
+    pin gives the base command and isolation flags only; an unknown adapter gives None.
     """
     entry = KNOWN_CLI_ADAPTERS.get(name)
     if entry is None:
         return None
     cmd = list(entry["command"]) + list(entry.get("isolation_flags") or [])
     tree = _probe_cli_versions(app, name)
-    # `_resolve_pin` works on any shape whose families carry pins with
-    # `id` and `flag`; both the curated and the live tree do.
+    # `_resolve_pin` takes any tree whose families carry pins with `id` and `flag`; the curated
+    # and the live tree both do.
     pin = _resolve_pin(
         {"versions": tree.get("families", []), "default_family": tree.get("default_family")},
         version,
@@ -1723,14 +1652,11 @@ def _cli_command(app: App, name: str, version: str | None = None) -> list[str] |
     return cmd + list(flag)
 
 
-# ── Sprint 085a — CLI adapter auth-in-transcript (pty side) ─────────────────
-# Substrate spawns the CLI's own login command inside a pseudo-terminal and
-# streams its stdout into a transcript card. The card's stdin routes back to
-# the pty. Everything below runs inside the substrate-ui HTTP server; the
-# renderer talks to it via /api/cli/<name>/pty/{start,stream,stdin,close}
-# and /api/cli/<name>/{status,logout}. See
-# process/planning/RESEARCH-2026-09-25-cli-adapter-login-flow-in-substrate-v2.md
-# for the per-CLI verified behavior.
+# ── CLI adapter login in the transcript (pty side) ────────────────────
+# Substrate spawns the CLI's own login command inside a pseudo-terminal and streams its stdout
+# into a transcript card. The card's stdin routes back to the pty. Everything below runs inside
+# the substrate-ui HTTP server; the renderer talks to it via
+# /api/cli/<name>/pty/{start,stream,stdin,close} and /api/cli/<name>/{status,logout}.
 
 # Request bodies are JSON control messages; the largest legitimate one is a pasted turn. 4 MiB is
 # above any of those and far below what would exhaust memory.
@@ -1745,8 +1671,8 @@ _CLI_PTY_MAX_BUFFER = 512 * 1024  # 512KB per session — plenty for a login wal
 
 
 def _cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
-    """Probe a CLI's authed state. Returns {authed: bool, raw: str, detail?: str}.
-    A CLI with no status_command returns {authed: None} — caller decides."""
+    """Probe a CLI's authed state: {authed: bool, raw: str, detail?: str}. A CLI with no
+    status_command gives {authed: None}; the caller decides."""
     entry = KNOWN_CLI_ADAPTERS.get(cli_name)
     if entry is None:
         return {"authed": None, "raw": "", "detail": "unknown cli"}
@@ -1764,7 +1690,7 @@ def _cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
     except FileNotFoundError:
         return {"authed": False, "raw": "", "detail": "cli binary not found"}
     combined = (proc.stdout + proc.stderr).strip()
-    # Per-CLI parse. Small, explicit — the research doc §2 verified each shape.
+    # Per-CLI parse of the status output.
     if cli_name == "claude":
         # Emits JSON; loggedIn:true means authed.
         try:
@@ -1781,10 +1707,10 @@ def _cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
 
 
 def _readable_within(fileobj: Any, timeout: float) -> bool:
-    """Whether `fileobj` (a descriptor or an object with `fileno()`) is readable, or hung up, within
-    `timeout` seconds. `selectors.DefaultSelector` is `kqueue` on macOS and `epoll` on Linux, neither
-    bound by `FD_SETSIZE`; `select.select` raises `ValueError` for a descriptor numbered 1024 or more
-    (sprint 702). A selector lives for one call, so no descriptor outlives it."""
+    """Whether `fileobj` (a descriptor or an object with `fileno()`) is readable, or hung up,
+    within `timeout` seconds. `selectors.DefaultSelector` is `kqueue` on macOS and `epoll` on
+    Linux, neither bound by `FD_SETSIZE`; `select.select` raises `ValueError` for a descriptor
+    numbered 1024 or more. A selector lives for one call, so no descriptor outlives it."""
     with selectors.DefaultSelector() as selector:
         selector.register(fileobj, selectors.EVENT_READ)
         return bool(selector.select(timeout))
@@ -1792,9 +1718,10 @@ def _readable_within(fileobj: Any, timeout: float) -> bool:
 
 def _cli_pty_start(app: App, cli_name: str) -> str:
     """Fork a pty, spawn the CLI's login_command, return the session id.
-    Bytes accumulate in a rolling buffer; the SSE stream reads from index 0
-    on connect (so late subscribers see backlog + growth) and truncates at
-    _CLI_PTY_MAX_BUFFER. Non-blocking master fd; a background thread drains."""
+
+    Output accumulates in a rolling buffer truncated at _CLI_PTY_MAX_BUFFER; the SSE stream reads
+    from index 0 on connect, so a late subscriber sees the backlog and the growth. The master fd
+    is non-blocking and a background thread drains it."""
     import fcntl
     import pty
 
@@ -1883,8 +1810,7 @@ def _cli_pty_start(app: App, cli_name: str) -> str:
 
 
 def _cli_pty_write(app: App, sid: str, data: bytes) -> bool:
-    """Forward user keystrokes to the pty's master fd. Returns False if the
-    session is gone or closed."""
+    """Forward user keystrokes to the pty's master fd; False if the session is gone or closed."""
     with app.cli_pty_lock:
         session = app.cli_pty_sessions.get(sid)
     if session is None:
@@ -1901,7 +1827,7 @@ def _cli_pty_write(app: App, sid: str, data: bytes) -> bool:
 
 
 # A finished login pty stays readable this long, so a stream that connects late still gets the
-# backlog and the exit code; then it leaves the table (lens audit F317: entries were never removed).
+# backlog and the exit code; then it leaves the table.
 _CLI_PTY_LINGER_S = 60.0
 
 
@@ -1935,14 +1861,11 @@ def _cli_pty_close(app: App, sid: str) -> bool:
 
 
 def _agent_models(app: App) -> dict[str, object]:
-    """The drivers the terminal can pick — live-probed on both sides.
-    Ollama tags come from `<ollama_base_url()>/api/tags`. CLI adapters
-    come from `shutil.which(cmd[0])` against every entry in
-    KNOWN_CLI_ADAPTERS. The dropdown reflects what is actually on the box:
-    nothing installed → empty CLI section + empty Ollama section (with
-    deterministic still in Testing for harness pins). The default is a
-    verified-agentic Ollama cloud tag if one is present, else the first
-    installed CLI, else the first Ollama tag, else deterministic."""
+    """The drivers the terminal can pick, probed live: Ollama tags from
+    `<ollama_base_url()>/api/tags`, CLI adapters from `shutil.which(cmd[0])` over every entry in
+    KNOWN_CLI_ADAPTERS. With nothing installed the CLI and Ollama sections are empty and
+    `deterministic` stays under testing. The default is a verified-agentic Ollama cloud tag if
+    one is present, else the first installed CLI, else the first Ollama tag, else deterministic."""
     import shutil
     import urllib.request as _u
 
@@ -1978,17 +1901,14 @@ def _agent_models(app: App) -> dict[str, object]:
         and isinstance(cmd, list)
         and shutil.which(cmd[0])
     )
-    # Sprint 085 followup — subset of cli entries with a login_command
-    # the AuthPromptCard can host. Opencode is present as a driver but
-    # its TUI login does not fit the text-stream card; excluded here.
+    # The CLI entries with a login_command the AuthPromptCard can host.
     cli_login_supported = sorted(
         name for name in cli if KNOWN_CLI_ADAPTERS[name].get("login_command")
     )
-    # Preference order for the default — see agency assay R-16/R-17. Fall
-    # through: verified-agentic cloud → first installed CLI → first Ollama
-    # tag → deterministic. Harnesses that must not pay cloud tokens open
-    # the terminal with ?driver=deterministic (reveal.ts reads
-    # window.location.search) — that wins over this server-side default.
+    # Default preference: a verified-agentic cloud tag, then the first installed CLI, then the
+    # first Ollama tag, then deterministic. A harness that must not pay cloud tokens opens the
+    # terminal with ?driver=deterministic (reveal.ts reads window.location.search), which wins
+    # over this default.
     prefer = [
         "kimi-k2.7-code:cloud",
         "glm-5.2:cloud",
@@ -1999,12 +1919,8 @@ def _agent_models(app: App) -> dict[str, object]:
         (m for m in prefer if m in ollama),
         cli[0] if cli else (ollama[0] if ollama else "deterministic"),
     )
-    # Sprint 087c — LIVE per-CLI version probe. Each entry carries
-    # source="live" when the CLI's own list command answered, or
-    # source="curated" when we fell back. The dropdown reads both
-    # branches identically; the source flag is data the daemon summary
-    # and future UI banners can surface ("Cursor list from account",
-    # "Claude list curated 2026-09-27").
+    # Per-CLI version probe. Each entry carries source="live" when the CLI's own list command
+    # answered, source="curated" when the fallback applied. The dropdown reads both alike.
     cli_versions: dict[str, dict[str, Any]] = {}
     for name in cli:
         tree = _probe_cli_versions(app, name)
@@ -2023,11 +1939,9 @@ def _agent_models(app: App) -> dict[str, object]:
 
 
 def _list_sessions_snapshot(app: App) -> dict[str, list[dict[str, Any]]]:
-    """Every session manifest bucketed by status. Shared by GET
-    /api/session (rendered as-is) and by `_recent_workspaces` (used to
-    derive distinct workspace paths when there is no
-    ~/.substrate/recent-workspaces.json file). Returns empty buckets
-    when the registry has not booted yet."""
+    """Every session manifest bucketed by status. GET /api/session renders it as is;
+    `_recent_workspaces` derives distinct workspace paths from it when there is no
+    ~/.substrate/recent-workspaces.json. The buckets are empty until the registry has booted."""
     buckets: dict[str, list[dict[str, Any]]] = {
         "live": [],
         "parked": [],
@@ -2060,8 +1974,7 @@ def _resolve_workspace_arg(raw: str) -> str:
     """A client's workspace string as the absolute directory it names. `~/.substrate/sandbox` is
     the sandbox under this daemon's state root (`substrate_home()/sandbox`, so a test or gate home
     keeps its own); any other `~` expands to the user's home. A relative path is refused: it
-    would resolve against the server's working directory, which is how literal `~` folders
-    appeared inside the kernel and UI repos (lens audit F002, F375)."""
+    would resolve against the server's working directory and create literal `~` folders there."""
     if raw == "~/.substrate/sandbox" or raw.startswith("~/.substrate/sandbox/"):
         tail = raw[len("~/.substrate/sandbox") :].lstrip("/")
         return (
@@ -2075,11 +1988,10 @@ def _resolve_workspace_arg(raw: str) -> str:
     return str(path)
 
 
-# Editor shared work 0(c) (UI sprints 348, 387): the workspace file API. Each path is held to the
-# session's workspace: an absolute path is refused, and so is any path that resolves, symlinks
-# followed, outside it. A write goes on the session's record as the kernel's FileWritten (item 0(d),
-# K340) before the file changes. UI sprint 471 (the Architect, 2026-11-11: "File size limits shouldn't change anything
-# at all"): a file of any size is read, saved, compared with its base and searched by the same path.
+# The workspace file API. Each path is held to the session's workspace: an absolute path is
+# refused, and so is any path that resolves, symlinks followed, outside it. A write goes on the
+# session's record as the kernel's FileWritten before the file changes. A file of any size is
+# read, saved, compared with its base and searched by the same path.
 
 
 class WorkspaceEscapeError(ValueError):
@@ -2098,14 +2010,15 @@ def _workspace_target(root: Path, rel: str) -> Path:
     return target
 
 
-# UI sprint 467 (roadmap r13 E14): a write's temp file, beside its target from `mkstemp` to `os.replace`. The window
-# re-lists on the write's record entry, inside that span, so the listings skip the server's own write files.
+# A write's temp file sits beside its target from `mkstemp` to `os.replace`. The window re-lists
+# on the write's record entry, inside that span, so listings skip the server's own write files.
 WRITE_TEMP_PREFIX = ".substrate-write-"
 
 
 def _workspace_list(root: Path, rel: str) -> dict[str, object]:
     """A directory's entries, directories first, each by name: kind (`dir`, `file`, `link`), size,
-    modified time. A symlink is listed as `link` and not followed; a write's temp file is not listed."""
+    modified time. A symlink is listed as `link` and not followed; a write's temp file is not
+    listed."""
     target = _workspace_target(root, rel or ".")
     if not target.is_dir():
         raise NotADirectoryError(f"{rel!r} is not a directory")
