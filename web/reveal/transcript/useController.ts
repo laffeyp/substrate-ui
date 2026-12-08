@@ -50,6 +50,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   driverDefault: null,
   driverGroups: [],
   cliVersions: null,
+  reasoningLevels: {},
   driverVersion: {},
   liveSessions: [],
   recentWorkspaces: [],

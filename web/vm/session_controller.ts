@@ -167,6 +167,7 @@ interface ModelsRoster {
     families: { id: string; label: string; default_pin: string | null; pins: { id: string; label: string }[] }[];
     default_family: string | null;
   }>;
+  reasoning_levels?: Record<string, { levels: string[]; default: string | null; can_disable: boolean }>;
   ollama_cloud?: string[];
   ollama_local?: string[];
   testing?: string[];
@@ -234,6 +235,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   driverDefault: null,
   driverGroups: [],
   cliVersions: null,
+  reasoningLevels: {},
   driverVersion: {},
   liveSessions: [],
   recentWorkspaces: [],
@@ -277,8 +279,6 @@ const STREAM_LINE_LIMIT = 1000;
 
 /** Sprint 723: the fewest taken slots before the envelope queue compacts (see `takeEnvelope`). */
 const QUEUE_COMPACT_MIN = 1024;
-
-const THINK_LEVELS: ReadonlySet<string> = new Set(["minimal", "low", "medium", "high", "xhigh"]);
 
 /** Trim `text` to its last STREAM_LINE_LIMIT lines. Returns the trimmed text and how many
  *  lines were dropped. A partial last line (no trailing newline) counts as one of the kept lines. */
@@ -432,7 +432,10 @@ export class SessionController {
     const cliVersions = (result.data.cli_versions && typeof result.data.cli_versions === "object")
       ? result.data.cli_versions
       : null;
-    this.patch({ driverRoster: roster, driverDefault: defaultDriver, driverGroups, cliVersions });
+    const reasoningLevels = (result.data.reasoning_levels && typeof result.data.reasoning_levels === "object")
+      ? result.data.reasoning_levels
+      : {};
+    this.patch({ driverRoster: roster, driverDefault: defaultDriver, driverGroups, cliVersions, reasoningLevels });
     this.emit(Signal.DRIVER_ROSTER_LOADED, { count: roster.length, default: defaultDriver });
   }
 
@@ -1304,6 +1307,10 @@ export class SessionController {
         ? this.setControl(field, rest.trim())
         : this.controlRow(`${field}: ${current()}. use /${field} <${choices.join("|")}>.`, false),
     });
+    const thinkEntry = this.snap.driver ? this.snap.reasoningLevels[this.snap.driver] : undefined;
+    const thinkLevels = thinkEntry?.levels ?? [];
+    const thinkOffered = [...(thinkEntry?.can_disable ? ["off"] : []), "auto", ...thinkLevels];
+    const thinkUsage = `/think <${thinkOffered.join("|")}>`;
     return [
       { names: ["exit", "quit", "end"], usage: "/exit", about: "end this session", run: () => this.endSession("user_end") },
       {
@@ -1337,21 +1344,24 @@ export class SessionController {
       {
         // Sprint 553: the model's thinking switch (research r2 §4). Tri-state: unset is "auto" (the
         // per-model probe decides). The setter merges over the manifest's whole driver_params.
-        names: ["think"], usage: "/think <on|off|auto|minimal|low|medium|high|xhigh>",
+        names: ["think"], usage: thinkUsage,
         about: "the model's thinking output: on, off, auto (the per-model probe decides), or a reasoning level",
-        choices: ["on", "off", "auto", ...THINK_LEVELS],
+        choices: thinkOffered,
         current: () => (this.snap.reasoningEffort !== null ? this.snap.reasoningEffort : this.snap.think === null ? "auto" : this.snap.think ? "on" : "off"),
         run: (rest: string) => {
           const arg = rest.trim();
           if (!arg) {
+            if (thinkOffered.length === 1) { this.controlRow("think: this model has no thinking control.", false); return; }
             const state = this.snap.reasoningEffort !== null ? this.snap.reasoningEffort : this.snap.think === null ? "auto" : this.snap.think ? "on" : "off";
-            this.controlRow(`think: ${state}. use /think <on|off|auto|minimal|low|medium|high|xhigh>.`, false);
+            this.controlRow(`think: ${state}. use ${thinkUsage}.`, false);
+            return;
+          }
+          if (!thinkOffered.includes(arg)) {
+            this.controlRow(`think: unknown option ${JSON.stringify(arg)}. use ${thinkUsage}.`, true);
             return;
           }
           if (arg === "on" || arg === "off" || arg === "auto") return this.setThink(arg);
-          if (THINK_LEVELS.has(arg)) return this.setReasoningEffort(arg);
-          this.controlRow(`think: unknown option ${JSON.stringify(arg)}. use /think <on|off|auto|minimal|low|medium|high|xhigh>.`, true);
-          return;
+          return this.setReasoningEffort(arg);
         },
       },
       {

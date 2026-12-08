@@ -267,6 +267,7 @@ export interface Snapshot {
     families: { id: string; label: string; default_pin: string | null; pins: { id: string; label: string }[] }[];
     default_family: string | null;
   }> | null;
+  reasoningLevels: Record<string, { levels: string[]; default: string | null; can_disable: boolean }>;
   /** Sprint 087 — the current pick per CLI. The value is either a
    *  family id or a pin id; the server resolves either shape.
    *  Absent key = default (server substitutes default_family →

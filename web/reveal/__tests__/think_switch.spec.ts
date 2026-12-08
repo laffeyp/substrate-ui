@@ -31,6 +31,13 @@ function controller(replies: FetchResult<unknown>[]): { ctl: SessionController; 
 const bind = (ctl: SessionController) =>
   (ctl as unknown as { patch(d: { sessionId: string }): void }).patch({ sessionId: "s_test" });
 
+const roster = (
+  ctl: SessionController, driver: string,
+  entry: { levels: string[]; default: string | null; can_disable: boolean },
+) =>
+  (ctl as unknown as { patch(d: { driver: string; reasoningLevels: Record<string, typeof entry> }): void })
+    .patch({ driver, reasoningLevels: { [driver]: entry } });
+
 void test("/think off merges over the session's current driver_params", async () => {
   const { ctl, calls } = controller([
     { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768 } } },
@@ -69,27 +76,75 @@ void test("/think auto with no other params clears the dict, which the server re
   assert.strictEqual(ctl.snapshot().think, null);
 });
 
-void test("/think is in the slash catalog with the levels, auto current until a pick", () => {
+void test("/think offers the model's advertised levels, auto current until a pick", () => {
   const { ctl } = controller([]);
+  roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
   const entry = ctl.slashCatalog().find((c) => c.name === "think");
   assert.ok(entry, "/think is listed");
-  assert.deepStrictEqual(entry.choices, ["on", "off", "auto", "minimal", "low", "medium", "high", "xhigh"]);
+  assert.deepStrictEqual(entry.choices, ["off", "auto", "low", "high", "max"]);
   assert.strictEqual(entry.current, "auto");
-  assert.strictEqual(entry.usage, "/think <on|off|auto|minimal|low|medium|high|xhigh>");
-  bind(ctl);
-  const { ctl: bound } = controller([]);
-  bind(bound);
-  assert.strictEqual(bound.slashCatalog().find((c) => c.name === "think")?.current, "auto");
+  assert.strictEqual(entry.usage, "/think <off|auto|low|high|max>");
+});
+
+void test("a boolean-only model offers off/auto/on; a non-thinking model offers only auto", () => {
+  const { ctl } = controller([]);
+  roster(ctl, "b", { levels: ["on"], default: "on", can_disable: true });
+  assert.deepStrictEqual(ctl.slashCatalog().find((c) => c.name === "think")?.choices, ["off", "auto", "on"]);
+  roster(ctl, "n", { levels: [], default: null, can_disable: false });
+  const nonThinking = ctl.slashCatalog().find((c) => c.name === "think");
+  assert.deepStrictEqual(nonThinking?.choices, ["auto"]);
+  assert.strictEqual(nonThinking?.usage, "/think <auto>");
 });
 
 void test("/think with no argument prints the current value and sends no request", async () => {
   const { ctl, calls } = controller([]);
+  roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
   bind(ctl);
   await ctl.submitLine("/think");
   assert.strictEqual(calls.length, 0);
   const last = ctl.snapshot().transcript[ctl.snapshot().transcript.length - 1];
-  assert.strictEqual(last.text, "think: auto. use /think <on|off|auto|minimal|low|medium|high|xhigh>.");
+  assert.strictEqual(last.text, "think: auto. use /think <off|auto|low|high|max>.");
   assert.strictEqual(last.kind, "ControlSet");
+});
+
+void test("/think with no argument on a non-thinking model says it has no thinking control", async () => {
+  const { ctl, calls } = controller([]);
+  roster(ctl, "n", { levels: [], default: null, can_disable: false });
+  bind(ctl);
+  await ctl.submitLine("/think");
+  assert.strictEqual(calls.length, 0);
+  const last = ctl.snapshot().transcript[ctl.snapshot().transcript.length - 1];
+  assert.strictEqual(last.text, "think: this model has no thinking control.");
+  assert.strictEqual(last.kind, "ControlSet");
+});
+
+void test("a model's level routes through /think to reasoning_effort", async () => {
+  const { ctl, calls } = controller([
+    { ok: true, data: { driver_params: { driver_version: "x" } } },
+    { ok: true, data: { driver_params: { driver_version: "x", reasoning_effort: "high" } } },
+  ]);
+  roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
+  bind(ctl);
+  await ctl.submitLine("/think high");
+  const last = calls[calls.length - 1];
+  assert.strictEqual(last.opts?.method, "PATCH");
+  assert.deepStrictEqual((last.opts?.body as { driver_params: unknown }).driver_params, {
+    driver_version: "x", reasoning_effort: "high",
+  });
+  assert.strictEqual(ctl.snapshot().reasoningEffort, "high");
+});
+
+void test("a boolean-only model routes /think on to think true", async () => {
+  const { ctl, calls } = controller([
+    { ok: true, data: { driver_params: {} } },
+    { ok: true, data: { driver_params: { think: true } } },
+  ]);
+  roster(ctl, "b", { levels: ["on"], default: "on", can_disable: true });
+  bind(ctl);
+  await ctl.submitLine("/think on");
+  const patched = (calls[calls.length - 1].opts?.body as { driver_params: Record<string, unknown> }).driver_params;
+  assert.deepStrictEqual(patched, { think: true });
+  assert.strictEqual(ctl.snapshot().think, true);
 });
 
 void test("/think high sets reasoning_effort and clears think, snapshot shows the level", async () => {
@@ -152,13 +207,14 @@ void test("/think on sets think true and carries no reasoning_effort", async () 
   assert.strictEqual(ctl.snapshot().reasoningEffort, null);
 });
 
-void test("/think turbo is refused with the usage and sends no PATCH", async () => {
+void test("a level the model does not advertise is refused with the offered list and sends no PATCH", async () => {
   const { ctl, calls } = controller([]);
+  roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
   bind(ctl);
-  await ctl.submitLine("/think turbo");
+  await ctl.submitLine("/think minimal");
   assert.strictEqual(calls.length, 0);
   const last = ctl.snapshot().transcript[ctl.snapshot().transcript.length - 1];
-  assert.strictEqual(last.text, 'think: unknown option "turbo". use /think <on|off|auto|minimal|low|medium|high|xhigh>.');
+  assert.strictEqual(last.text, 'think: unknown option "minimal". use /think <off|auto|low|high|max>.');
   assert.strictEqual(last.kind, "ControlRefused");
 });
 
