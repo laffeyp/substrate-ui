@@ -106,3 +106,27 @@ def test_an_exception_that_escapes_a_thread_writes_server_uncaught(
         {"thread": "MainThread", "error_type": "KeyError", "where": "unknown"},
     ]
     assert heard == ["LookupError", "main:KeyError"], "the hooks before still run"
+
+
+def _raise_from(filename: str) -> BaseException:
+    """The exception a two-line function compiled under `filename` raises when called."""
+    source = "def probe_function():\n    raise ValueError('probe')\n"
+    namespace: dict[str, Any] = {}
+    exec(compile(source, filename, "exec"), namespace)  # noqa: S102 - a fixed two-line probe
+    try:
+        namespace["probe_function"]()
+    except ValueError as exc:
+        return exc
+    raise AssertionError("the probe did not raise")
+
+
+def test_fault_where_names_a_function_in_a_file_under_daemon() -> None:
+    exc = _raise_from(os.path.join(server._DAEMON_DIR, "probe.py"))
+    assert server._fault_where(exc) == "probe_function"
+
+
+def test_fault_where_ignores_a_file_outside_server_and_daemon() -> None:
+    exc = _raise_from(
+        os.path.join(os.path.dirname(server._DAEMON_DIR.rstrip(os.sep)), "elsewhere", "probe.py")
+    )
+    assert server._fault_where(exc) == "unknown"

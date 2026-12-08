@@ -711,14 +711,19 @@ class _Trace:
 TRACE = _Trace()
 
 
+# Every file under daemon/ counts as the server's own code for _fault_where.
+_DAEMON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "daemon") + os.sep
+
+
 def _fault_where(exc: BaseException) -> str:
-    """The deepest server.py function an exception passed through; "unknown" if none.
+    """The deepest function in server.py or under daemon/ an exception passed through; "unknown" if none.
 
     Used for SERVER_FAULTED.where, RUN_FAULTED and SERVER_UNCAUGHT."""
     where = "unknown"
     tb = exc.__traceback__
     while tb is not None:
-        if tb.tb_frame.f_code.co_filename == __file__:
+        filename = tb.tb_frame.f_code.co_filename
+        if filename == __file__ or filename.startswith(_DAEMON_DIR):
             where = tb.tb_frame.f_code.co_name
         tb = tb.tb_next
     return where
