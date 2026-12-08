@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""substrate-ui read-API server — the production seam (build-order step 1).
+"""substrate-ui daemon: the HTTP server the UI reads and drives sessions through.
 
-Serves the REAL substrate read API over HTTP as JSON: `read_record` + the tested projections
-(`run_graph`, `topology_graph`, `narration_summary`, `narrate`) + provenance
-(`explain_producer` / `trace_ancestry`). The UI reads a record THROUGH this; it never
-re-implements the runtime (replacing the prototype's embedded `data.js` + client-side
-`engine.js` with the one tested Python source of truth).
+Serves the substrate read API as JSON: `read_record`, the projections (`run_graph`,
+`topology_graph`, `narration_summary`, `narrate`) and provenance (`explain_producer` /
+`trace_ancestry`). It also serves the session, file, task, run and MCP endpoints, over a TCP
+listener and a Unix-socket listener. The UI reads a record through this server and does not
+re-implement the runtime.
 
-Built on `substrate.api` for the READ SEAM (read_record + the projections — the api-faithful
-core; product principle 8 / F-API-6 in spirit). The bundled-topology registry is imported only to
-ENUMERATE the demo records (`record_path` / `names`); it is NOT the read path and isn't needed when
-pointed at a live `runs/` dir. No new dependencies (stdlib http.server + msgspec, which substrate
-ships). Records today are the generated `runs/*.record` + the bundled CI records; pointing this at
-live `attach()` is the same read code with a different record source.
+Reads go through `substrate.api`. The bundled-topology registry is imported only to enumerate the
+demo records (`record_path` / `names`); it is not on the read path and is not needed when the
+server points at a live `runs/` dir. The server uses the stdlib `http.server` and `msgspec`, which
+substrate ships. The records it serves are the generated `runs/*.record` and the bundled CI
+records; a live `attach()` source goes through the same read code.
 
 Run (from the substrate venv so `substrate` imports):
     cd substrate && uv run python ../substrate-ui/server.py
@@ -120,11 +119,10 @@ from substrate_boundary import (
 
 
 class _NamesRefusedAccepts(socketserver.TCPServer):
-    """A listener that says so when it cannot accept for want of descriptors (sprint 702).
+    """A listener that says so when it cannot accept for want of descriptors.
 
     `socketserver` swallows an `OSError` from `accept()` (`_handle_request_noblock`: `except OSError:
-    return`), so a daemon at its open-file limit drops connections with no word: sprint 698 found 52 of 300
-    dropped and nothing in any log. `accept()` fails with `EMFILE` (the process is at its limit) or `ENFILE`
+    return`), so a daemon at its open-file limit drops connections with no word. `accept()` fails with `EMFILE` (the process is at its limit) or `ENFILE`
     (the system is). The accept loop is level-triggered, so while the limit holds it fails again at once,
     thousands of times a second; one line is written for the first failure of a run of them, naming the
     errno and the soft limit, and the next line waits for an accept that succeeded in between. The
@@ -152,7 +150,7 @@ class _NamesRefusedAccepts(socketserver.TCPServer):
 
 
 class _UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServer):
-    """Sprint 217e: UDS variant of ThreadingHTTPServer. `BaseHTTPRequestHandler`
+    """UDS variant of ThreadingHTTPServer. `BaseHTTPRequestHandler`
     reads `self.server.server_name` and `server_port` in `date_time_string`;
     `ThreadingUnixStreamServer` does not set them (no host/port for a Unix
     socket). Synthesized here so the handler runs unchanged over UDS.
@@ -162,7 +160,7 @@ class _UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServ
     daemon_threads = True
     # The listen backlog. socketserver's default is 5, and a client with no per-origin cap that
     # opens more connections than that before the accept loop drains them has the rest refused
-    # (ECONNREFUSED); the window host's Node `http.Agent` is such a client (sprint 674).
+    # (ECONNREFUSED); the window host's Node `http.Agent` is such a client.
     request_queue_size = socket.SOMAXCONN
 
     def __init__(self, socket_path: str, app: App) -> None:
@@ -180,13 +178,13 @@ class _LanguageFlight:
         self.done = threading.Event()
         self.view: dict[str, Any] | None = None
         self.error: BaseException | None = None
-        # Requests waiting on this flight besides the one computing it (sprint 722); read and
+        # Requests waiting on this flight besides the one computing it; read and
         # changed under `_LanguageFlights._lock`.
         self.joiners = 0
 
 
 class _LanguageFlights:
-    """Single-flight for `GET /api/session/<id>/language` (sprint 648): the first request for a
+    """Single-flight for `GET /api/session/<id>/language`: the first request for a
     (session id, size) computes and later ones wait for its answer, so one record size is computed
     once however many panes ask at once. `claim` and `settle` hold the lock only to read or change
     the tables, never across the computation. A failed computation leaves no cache entry."""
@@ -249,7 +247,7 @@ class _LanguageFlights:
         flight.done.set()
 
 
-# Sprint 722: how often a request that waits for a language view asks whether its client hung up.
+# How often a request that waits for a language view asks whether its client hung up.
 LANGUAGE_WAIT_S = 0.25
 
 
@@ -269,13 +267,12 @@ def _record_bytes(record_root: Path) -> int:
 @dataclass
 class App:
     """Everything the console's request handlers share, built once by `main()` and handed to both
-    HTTP servers; a handler reads it as `self.app` (lens audit F318, F412: these were 13
-    module-level tables that every test reassigned or relied on the conftest to restore). A test
+    HTTP servers; a handler reads it as `self.app`. A test
     builds its own App and serves it with `_serving.serving(app)`."""
 
     # The session catalog and its per-session locks; None until `install_registry`.
     registry: SessionRegistry | None = None
-    # The tables this daemon owns (cycle cause 4, design r4:577): the bash tool's background tasks
+    # The tables this daemon owns: the bash tool's background tasks
     # and the topology runs a session holds, by session id. The session build binds each into its
     # tools and model step, the endpoints read them, and `install_registry` registers the
     # end-of-session callbacks that stop a session's tasks and runs in these same instances.
@@ -288,19 +285,19 @@ class App:
     topology_runs: dict[str, dict[str, Any]] = field(default_factory=dict)
     # Set once shutdown starts, so a second SIGTERM is a no-op.
     shutdown_started: threading.Event = field(default_factory=threading.Event)
-    # UI sprint 168: session_id -> (the record's size on disk, its language view). The view is
-    # recomputed only when the record has grown.
+    # session_id -> (the record's size on disk, its language view). The view is recomputed only
+    # when the record has grown.
     language_cache: dict[str, tuple[int, dict[str, Any]]] = field(default_factory=dict)
-    # Sprint 648: the language views being computed now, by (session id, size), so concurrent
+    # The language views in flight, by (session id, size), so concurrent
     # requests for one record size share one computation.
     language_flights: _LanguageFlights = field(default_factory=_LanguageFlights)
-    # Sprint 722: the child processes that compute those views; the shutdown sweep kills them.
+    # The child processes that compute those views; the shutdown sweep kills them.
     language_children: LanguageChildren = field(default_factory=LanguageChildren)
-    # Responders by (driver name, params key), shared across sessions on purpose: an
-    # OllamaResponder's connection pool is costly to rebuild per turn, and a rate-limit semaphore
-    # must bound the whole process (REVIEW-2026-08-28 Q9). DeterministicResponder is never cached:
-    # its seed is state.
-    # Key: (driver, params, workspace); the workspace is set for CLI drivers only (sprint 114).
+    # Responders, shared across sessions on purpose: an OllamaResponder's connection pool is
+    # costly to rebuild per turn, and a rate-limit semaphore must bound the whole process.
+    # DeterministicResponder is never cached: its seed is state.
+    # Key: (driver, params key, workspace, session id); the workspace is set for CLI drivers only,
+    # the session id only when the responder carries that session's MCP address.
     responder_cache: dict[tuple[str, tuple[tuple[str, Any], ...], str | None, str | None], Any] = (
         field(default_factory=dict)
     )
@@ -315,9 +312,9 @@ class App:
     record_summary_lock: threading.Lock = field(default_factory=threading.Lock)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
     # Drivers' advertised context windows by (driver class, model tag), 60 s TTL; cross-session
-    # driver data, so one per daemon (sprint 444).
+    # driver data, so one per daemon.
     driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
-    # The address a harness driver reaches this daemon's MCP endpoint on (UI sprint 129); set when
+    # The address a harness driver reaches this daemon's MCP endpoint on; set when
     # the TCP server binds. None: no TCP server, so no driver is given MCP.
     mcp_base: str | None = None
 
@@ -360,10 +357,7 @@ class AppHTTPServer(_NamesRefusedAccepts, ThreadingHTTPServer):
         app.mcp_base = f"http://127.0.0.1:{self.server_address[1]}"
 
 
-# REVIEW-2026-08-28 Q6: the six "record mid-write; poll again" sites
-# used to catch bare Exception, which swallowed every bug inside
-# `api.read_record` + every bug in the filter predicate + every bug
-# in the payload access. The correct shape names the record-io classes.
+# The errors a "record mid-write; poll again" site catches, and only these.
 # `api.RecordGapError` covers a torn sealed tail; `api.FsyncError`
 # covers a durability write hole; `OSError` covers the file-not-yet-
 # created race a fresh session's poll hits. Everything else — a
@@ -377,8 +371,8 @@ _RECORD_IO_ERRORS: tuple[type[BaseException], ...] = (
 
 
 def _tail_seq(record_root: Path) -> int:
-    """The record's highest seq, -1 when it has none, from its last frame alone (lens audit F310:
-    the turn, end and run handlers read the whole record to find this one number)."""
+    """The record's highest seq, -1 when it has none, from its last frame alone,
+    without reading the whole record."""
     try:
         last = api.read_last_envelope(record_root)
     except _RECORD_IO_ERRORS:
@@ -387,7 +381,7 @@ def _tail_seq(record_root: Path) -> int:
 
 
 def _application_spec_to_wire(spec: Any) -> dict[str, Any]:
-    """Local wire adapter re-export so the handler stays import-side-effect free."""
+    """The wire form of an application spec, via `substrate_boundary.spec_to_wire`, imported at call time."""
     from substrate_boundary import spec_to_wire
 
     return spec_to_wire(spec)
@@ -396,7 +390,7 @@ def _application_spec_to_wire(spec: Any) -> dict[str, Any]:
 def _params_cache_key(params: dict[str, Any] | None) -> tuple[tuple[str, Any], ...]:
     """Turn a driver_params dict into a hashable, order-independent cache key.
     Empty dict and None hash the same (both mean "responder defaults"). A deterministic session's
-    `script` (UI sprint 182) is the session's tool calls, not the responder's, so it is left out."""
+    `script` is the session's tool calls, not the responder's, so it is left out."""
     if not params:
         return ()
     return tuple(sorted((k, v) for k, v in params.items() if k != DriverParamKey.SCRIPT))
@@ -419,10 +413,9 @@ def _owned_workspace(workspace: str | None) -> bool:
 def _mcp_flags(
     app: App, name: str, session_id: str | None, workspace: str | None = None
 ) -> list[str]:
-    """The flags that hand a harness driver this daemon's MCP endpoint for one session (UI sprint
-    129, kernel K284), or none: the driver's profile names no MCP style, there is no session, or
+    """The flags that hand a harness driver this daemon's MCP endpoint for one session, or none: the driver's profile names no MCP style, there is no session, or
     the daemon has no TCP address. cursor-agent reads MCP servers only from `.cursor/mcp.json` in
-    its workspace (a parent folder's is not read, tested 2026-10-10), so it gets MCP only in a
+    its workspace (a parent folder's is not read), so it gets MCP only in a
     per-session sandbox, where `_write_mcp_config` puts that file; in a folder the operator picked
     it gets the stream alone and nothing is written there."""
     style = KNOWN_CLI_ADAPTERS.get(name, {}).get("mcp_style")
@@ -459,28 +452,25 @@ def _daemon_driver_resolver(
     workspace: str | None = None,
     session_id: str | None = None,
 ) -> Any:
-    """Daemon-side resolver: `deterministic` → seeded stub; `claude` / `gemini` →
-    CliResponder; anything else → OllamaResponder (a real local or `:cloud` tag).
-    Sprint 213a's `_default_model_resolver` in substrate ships a smaller default
-    without CLI knowledge; the daemon knows more, so it wraps.
+    """Daemon-side driver resolver: `deterministic` gives a seeded stub; a name in
+    `KNOWN_CLI_ADAPTERS` gives a CliResponder; anything else gives an OllamaResponder (a local or
+    `:cloud` tag). It wraps substrate's default model resolver, which has no CLI knowledge.
 
-    F13: cached by `(driver name, params key)` so the HTTP client + connection
-    pool survive across turns for the same param combo. A param change lands a
-    fresh Responder instance (cache miss on the new key); the old one lingers in
-    the cache until the process exits — fine because Responders are lightweight
-    and the daemon's session count is bounded. DeterministicResponder is
-    excluded (stateful seed).
+    Responders are cached by `(driver name, params key, CLI workspace, session id)`, so the HTTP
+    client and connection pool survive across turns for the same combination. A changed param is a
+    cache miss and builds a fresh Responder; the old one stays in the cache until the process
+    exits, which is cheap because Responders are light and the session count is bounded.
+    DeterministicResponder is never cached (its seed is state).
 
-    Sprint 032c (piece G mechanical translation): `params` names the per-session
-    driver knobs OllamaResponder accepts at construction — `think`, `max_tokens`,
-    `timeout`, `num_ctx`. None or empty means "responder defaults." Ignored for
-    the CLI-adapter and Deterministic branches (those adapters have no equivalent
-    knobs; documented as such).
+    `params` names the per-session driver knobs: `think`, `max_tokens`, `timeout` and `num_ctx`
+    for OllamaResponder, `driver_version` for a CLI driver. None or empty means the responder
+    defaults. The CLI-adapter and Deterministic branches have no equivalent of the Ollama knobs and
+    ignore them.
 
-    Sprint 114: `workspace` is the session's workspace. A CLI adapter runs its
-    subprocess there, so the CLI agent reads and writes the session's files; the
-    CLI branch's cache key carries it, so two sessions on one CLI driver hold two
-    Responders. The Ollama and deterministic branches ignore it.
+    `workspace` is the session's workspace. A CLI adapter runs its subprocess there, so the CLI
+    agent reads and writes the session's files; the CLI branch's cache key carries it, so two
+    sessions on one CLI driver hold two Responders. The Ollama and deterministic branches ignore
+    it. `session_id` selects the MCP flags a CLI driver is given.
     """
     cli_workspace = workspace if name in KNOWN_CLI_ADAPTERS else None
     mcp_flags = _mcp_flags(app, name, session_id, cli_workspace)
@@ -490,14 +480,12 @@ def _daemon_driver_resolver(
     if cached is not None:
         return cached
     if name == "deterministic":
-        # DeterministicResponder is stateful; skip cache entirely.
+        # DeterministicResponder is stateful: built per call, never stored in the cache.
         return DeterministicResponder(seed=0)
     if name in KNOWN_CLI_ADAPTERS:
-        # One catalog, one source of truth. Adding a CLI adapter here
-        # requires only the KNOWN_CLI_ADAPTERS entry above.
-        # Sprint 087: params may name a specific model version via
-        # `driver_version`. The cache key already folds params in, so
-        # two versions of the same CLI cache as two Responders.
+        # KNOWN_CLI_ADAPTERS is the one catalog of CLI drivers. `driver_version` in params
+        # names a specific model version; the cache key folds params in, so two versions of
+        # the same CLI cache as two Responders.
         version = None
         if isinstance(params, dict):
             raw = params.get("driver_version")
@@ -521,35 +509,24 @@ def _daemon_driver_resolver(
         )
     else:
         p = params or {}
-        # Sprint 051: num_ctx must match the model's advertised context, not
-        # a hardcoded 32768. Live probe (2026-08-31) confirmed Ollama
-        # SILENTLY TRUNCATES a prompt that exceeds num_ctx — sent a ~2000-
-        # token prompt with num_ctx=512, got prompt_eval_count=258 back,
-        # no warning field, no error, just the tail of the prompt. That
-        # means: our compaction budgeted against kimi's 262144-token
-        # advertised context (via resolve_driver_context_tokens), but the
-        # responder built here capped Ollama input at 32768. Kimi silently
-        # lost ~200 K tokens per turn and the TranscriptCompacted event
-        # on the record undercounted what actually got dropped.
-        #
-        # Resolution: probe /api/show once at responder construction
-        # (light call, cached process-wide by resolve_driver_context_tokens
-        # too), cap at 262144 in case of a runaway advert, and let the
-        # user override with a smaller num_ctx if VRAM matters. The
-        # session topology also passes this same value to compaction
-        # via resolve_driver_context_tokens — one number, two consumers.
+        # num_ctx defaults to the model's advertised context, capped at 262144 against a runaway
+        # advert. Ollama silently truncates a prompt that exceeds num_ctx, keeping the tail, with
+        # no warning field and no error: a ~2000-token prompt sent with num_ctx=512 came back
+        # with prompt_eval_count=258. A num_ctx below the advertised context therefore drops
+        # input without a trace, so the default is the advertised value. One /api/show probe at
+        # construction supplies it (cached process-wide by resolve_driver_context_tokens), and
+        # the session topology passes the same value to compaction, so the compaction budget and
+        # num_ctx are one number. A smaller num_ctx in params overrides it, for VRAM.
         probe = OllamaResponder(model=name)  # for the /api/show probe only
         try:
             advertised = probe.context_tokens()
         except Exception:  # noqa: BLE001 — /api/show unreachable → fall back
             advertised = 32768
         num_ctx_default = min(advertised, 262144)
-        # Sprint 085 followup — think capability is per model. Ollama returns
-        # 400 "model does not support thinking" when think:true is sent to
-        # a non-thinking model (e.g. huihui_ai/qwen2.5-coder-abliterate:7b).
-        # Sprint 045 defaulted think=True across the board for the cloud
-        # reasoning models; that broke local coder models. Probe the
-        # model's capabilities via /api/show and let it decide.
+        # Thinking support is per model. Ollama returns 400 "model does not support
+        # thinking" when think:true is sent to a non-thinking model (e.g.
+        # huihui_ai/qwen2.5-coder-abliterate:7b), so the model's /api/show capabilities
+        # decide the default.
         think_default = _model_supports_thinking(app, name)
         responder = OllamaResponder(
             model=name,
@@ -567,7 +544,7 @@ def _daemon_driver_resolver(
 
 
 def _load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
-    """Sprint 216: read `~/.substrate/config.toml` for daemon knobs. Returns
+    """Read `~/.substrate/config.toml` for daemon knobs. Returns
     `{"turn_queue_cap": int}` with defaults filled. Missing file or missing
     keys use defaults; a malformed file logs a warning and uses defaults.
     """
@@ -598,9 +575,9 @@ def _interrupt_then_end(
     timeout_seconds: float,
     lock_timeout_seconds: float | None = None,
 ) -> tuple[Any, Path]:
-    """End a session, interrupting its running turn first. UI sprint 101 (quit) and 107 (`/end`
-    and the child cascade): turns have no time limit and the end turn waits for the session's
-    lock, so ending a session mid-turn used to wait for the model to finish. A hard interrupt
+    """End a session, interrupting its running turn first (quit, `/end` and the child cascade use
+    it). Turns have no time limit and the end turn waits for the session's lock, so without the
+    interrupt, ending a session mid-turn waits for the model to finish. A hard interrupt
     stops the turn the way ctrl+c does (it parks; the record says it was cancelled), then the
     end turn runs. Raises what `turn_sync` raises."""
     from substrate_boundary import SessionEndRequested
@@ -621,18 +598,17 @@ def _interrupt_then_end(
     )
 
 
-# Sprint 519: the quit's clocks, in one place. The sweep stops starting sessions at
+# The quit's clocks, in one place. The sweep stops starting sessions at
 # SHUTDOWN_SWEEP_DEADLINE_S; the server ends itself at SHUTDOWN_HARD_DEADLINE_S whatever the sweep
-# is doing (sprint 515's timer); Electron kills the process group at KILL_GRACE_MS
-# (electron/main.ts), which must be later, so the server always ends itself first. Before 519 the
-# server's deadline was 60 s against Electron's 45 s, and the server's timer never fired under
-# Electron (review 2026-11-18, § 3.1). tests/test_quit_clocks_519.py holds the order.
+# is doing; Electron kills the process group at KILL_GRACE_MS (electron/main.ts), which must be
+# later, so the server always ends itself first. A server deadline later than Electron's kill
+# never fires. tests/test_quit_clocks_519.py holds the order.
 SHUTDOWN_SWEEP_DEADLINE_S = 30.0
 SHUTDOWN_HARD_DEADLINE_S = 40.0
 
 
 class _DaemonStopping(Exception):
-    """A turn that was waiting for its session's lock got it after the shutdown began (sprint 699)."""
+    """A turn that was waiting for its session's lock got it after the shutdown began."""
 
 
 def _refuse_turn_while_stopping(app: App) -> None:
@@ -640,14 +616,14 @@ def _refuse_turn_while_stopping(app: App) -> None:
     sweep (`_shutdown_all_sessions`) interrupts a running turn, which releases the lock, and a POST
     /turn queued behind it takes the lock before the sweep's end turn can: it starts a new turn the sweep
     never interrupts. That turn ends the sweep's wait for the lock with `SessionBusy` after 10 s, and its
-    tool thread keeps the interpreter from exiting until the hard deadline: 40.2 s with a second message
-    queued behind a running turn (sprint 699). `shutdown_started` is set before the sweep's first
+    tool thread keeps the interpreter from exiting until the hard deadline (40.2 s measured, with a
+    second message queued behind a running turn). `shutdown_started` is set before the sweep's first
     interrupt (`_claim_shutdown`), so a turn that takes the lock after it never starts."""
     if app.shutdown_started.is_set():
         raise _DaemonStopping("the daemon is shutting down")
 
 
-# The domain an /api/ path belongs to (API_REFUSED.area, SERVER_FAULTED.area; vocabulary v0.11).
+# The domain an /api/ path belongs to (API_REFUSED.area, SERVER_FAULTED.area).
 # Most specific first; a path no route serves is "unrouted".
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
     (r"/api/session/[^/]+/(turn|interrupt)", ApiRefusedArea.TURN),
@@ -691,8 +667,7 @@ def _site(skip: tuple[str, ...]) -> str:
 
 
 class _Trace:
-    """The server's part of the launch trace (vocabulary v0.8; plan
-    process/planning/2026-11-05-sdd-signals, item 2). Electron main names the launch's folder and
+    """The server's part of the launch trace. Electron main names the launch's folder and
     boot id in SUBSTRATE_TRACE_DIR and SUBSTRATE_BOOT_ID; this writes server.jsonl there, one JSON
     object per line with the record context (boot_id, process, proc_seq, wall, window_id null).
     Writes are synchronous appends under a lock (the HTTP server is threaded), so lines stay in
@@ -700,7 +675,7 @@ class _Trace:
     on stdout as `substrate-ui trace_lost=<total>`: the first loss at once, later ones on the next
     line that is written and at shutdown (`flush_loss`). Main writes each report to main.jsonl as
     TRACE_LOST (process server), so a capped or unopenable server.jsonl still has its losses in the
-    trace. No size cap ("no cap on the trace", 2026-11-05); SUBSTRATE_SERVER_TRACE_CAP (bytes) sets
+    trace. No size cap; SUBSTRATE_SERVER_TRACE_CAP (bytes) sets
     one for the loss gate only. Without the folder (the server run alone, the Python tests) nothing
     is written and nothing is reported."""
 
@@ -763,7 +738,7 @@ class _Trace:
             pass
 
     def emit(self, name: Signal, payload: dict[str, Any]) -> None:
-        """Writes the record. The tag is a generated name (signals_gen.py, sprint 363)."""
+        """Writes one line to server.jsonl. The tag is a generated name (signals_gen.py)."""
         if not self._on:
             return
         with self._lock:
@@ -796,7 +771,7 @@ def _fault_where(exc: BaseException) -> str:
 
 def _install_fault_hooks() -> None:
     """An exception that escapes a server thread outside the request handlers is written as
-    SERVER_UNCAUGHT (vocabulary v0.24, P-0.24-FAULTS), then handed to the hook that was there before,
+    SERVER_UNCAUGHT, then handed to the hook that was there before,
     so Python prints it as it always did. The main thread's own uncaught exception goes through
     sys.excepthook the same way."""
     before_thread = threading.excepthook
@@ -832,36 +807,32 @@ def _shutdown_all_sessions(
     per_session_timeout: float = 10.0,
     deadline_s: float = SHUTDOWN_SWEEP_DEADLINE_S,
 ) -> dict[str, int]:
-    """Sprint 215d + 217a: end every running/parked session cleanly on daemon
-    shutdown. For each manifest whose status is not `ended` or `interrupted`,
-    inject `SessionEndRequested(session_id, source="daemon_shutdown")` via
-    `SessionRegistry.turn_sync`. The session topology's `end-on-user-end`
-    trigger reads the source and yields `SessionEnded{reason: "daemon_shutdown"}`;
+    """End every running or parked session cleanly on daemon shutdown. For each manifest whose
+    status is not `ended` or `interrupted`, inject `SessionEndRequested(session_id,
+    source="daemon_shutdown")` via `SessionRegistry.turn_sync`. The session topology's
+    `end-on-user-end` trigger reads the source and yields `SessionEnded{reason: "daemon_shutdown"}`;
     `RunFinalised` follows; `turn_sync` transitions the manifest to `"ended"`.
 
-    Sprint 217a: `FreshSessionRequiresUserMessage` catches the fresh-session
-    edge — a manifest whose record was never opened (created via POST /session
-    but no /turn ever fired). SIGTERM's SessionEndRequested cannot open a
-    fresh record via the `first_message` path; the manifest transitions to
-    `"ended"` at the daemon layer without opening the record on disk.
+    `FreshSessionRequiresUserMessage` marks a fresh session: a manifest whose record was never
+    opened (created via POST /session, no /turn ever fired). `SessionEndRequested` cannot open a
+    fresh record via the `first_message` path, so the manifest transitions to `"ended"` at the
+    daemon layer without opening the record on disk.
 
-    Sequential — waits up to `per_session_timeout` seconds per session,
-    matching the parent card's "wait up to 10s per session for graceful
-    pause, then exit" wording. Best-effort per session: an exception on
-    one session does not stop the loop.
+    Sequential: waits up to `per_session_timeout` seconds per session for a graceful pause.
+    Best-effort per session: an exception on one session does not stop the loop.
 
-    Returns `{"ended": N, "skipped_fresh": F, "skipped_ended": M, "failed": K, "background_stopped": B}`:
+    Returns the count of each outcome:
       - ended:         SessionEndRequested drove a clean SessionEnded on the record
       - skipped_fresh: manifest had no record on disk; transitioned to "ended"
                        at the daemon layer without opening
       - skipped_ended: manifest already had status "ended" or "interrupted"
                        before the sweep — nothing to do
       - failed:        an unexpected exception on one session; the sweep continued
-      - busy:          another turn held the session's lock past `per_session_timeout`
-                       (sprint 519, kernel K356); the sweep moved on
+      - busy:          another turn held the session's lock past `per_session_timeout`;
+                       the sweep moved on
       - deferred:      the sweep's `deadline_s` passed before it reached the session; its
                        record says where it stands and the next boot reads it
-      - background_stopped: bash background tasks stopped at quit (UI sprint 103)
+      - background_stopped: bash background tasks stopped at quit
     """
     from substrate_boundary import SessionBusy
 
@@ -875,12 +846,11 @@ def _shutdown_all_sessions(
         "background_stopped": 0,
     }
     started = time.monotonic()
-    # Sprint 722: a language computation running as a child process does not outlive the daemon.
+    # A language computation running as a child process does not outlive the daemon.
     app.language_children.stop_all()
     if app.registry is None:
         return result
-    # UI sprint 103: background commands do not outlive the daemon (Claude Code cleans its
-    # background tasks up at exit). This runs first and the sweep below cannot undo it.
+    # Background commands do not outlive the daemon. This runs first and the sweep below cannot undo it.
     try:
         result["background_stopped"] = app.tasks.stop_all("the app quit")
     except Exception as exc:  # noqa: BLE001 — shutdown must not raise
@@ -907,8 +877,7 @@ def _shutdown_all_sessions(
             if isinstance(exc, FreshSessionRequiresUserMessage):
                 # Fresh session: no record on disk to end. Transition the
                 # manifest to "ended" at the daemon layer without opening
-                # the run. Rule 12 preserves nothing (no record existed);
-                # the manifest hint just gets a terminal status.
+                # the run; the manifest just gets a terminal status.
                 try:
                     app.registry.update_status(manifest.session_id, SessionStatus.ENDED)
                     result["skipped_fresh"] += 1
