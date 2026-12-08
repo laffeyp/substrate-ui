@@ -1,6 +1,12 @@
 {
   "findings": [
     {
+      "file": "daemon/sessions/workspaces.py",
+      "kind": "unused function",
+      "symbol": "_is_test_fixture_workspace",
+      "note": "no reference anywhere in the repository (first seen 2026-12-03, line 3556)"
+    },
+    {
       "file": "demo_topologies.py",
       "kind": "unused function",
       "symbol": "approval_event",
@@ -29,12 +35,6 @@
       "kind": "exports",
       "symbol": "lineCount",
       "note": "no caller"
-    },
-    {
-      "file": "server.py",
-      "kind": "unused function",
-      "symbol": "_is_test_fixture_workspace",
-      "note": "no reference anywhere in the repository (first seen 2026-12-03, line 3556)"
     },
     {
       "file": "web/app/App.tsx",
