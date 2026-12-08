@@ -917,12 +917,6 @@ def _is_live(app: App, name: str) -> bool:
 _SKILL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
 
-# ── CLI adapter login in the transcript (pty side) ────────────────────
-# Substrate spawns the CLI's own login command inside a pseudo-terminal and streams its stdout
-# into a transcript card. The card's stdin routes back to the pty. Everything below runs inside
-# the substrate-ui HTTP server; the renderer talks to it via
-# /api/cli/<name>/pty/{start,stream,stdin,close} and /api/cli/<name>/{status,logout}.
-
 # Request bodies are JSON control messages; the largest legitimate one is a pasted turn. 4 MiB is
 # above any of those and far below what would exhaust memory.
 _MAX_BODY_BYTES = 4 * 1024 * 1024
