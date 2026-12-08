@@ -2040,7 +2040,7 @@ def _git_out(root: Path, *args: str, env: dict[str, str] | None = None) -> str |
     """`git -C root args…` stdout, or None when git fails or is missing."""
     try:
         proc = subprocess.run(  # noqa: S603 — git with fixed arguments, in the session's workspace
-            ["git", "-C", str(root), *args],  # noqa: S607 — git from PATH, as the kernel's workspace.py runs it
+            ["git", "-C", str(root), *args],  # noqa: S607 — git from PATH
             capture_output=True,
             text=True,
             timeout=30,
@@ -2053,11 +2053,12 @@ def _git_out(root: Path, *args: str, env: dict[str, str] | None = None) -> str |
 
 
 def _git_bytes(root: Path, *args: str, ok: tuple[int, ...] = (0,)) -> bytes | None:
-    """`git -C root args…` stdout as bytes, or None when git exits with a code not in `ok` or is missing (UI sprint
-    466: a file's base as it is, and `diff --no-index`, which exits 1 when the files differ)."""
+    """`git -C root args…` stdout as bytes, or None when git is missing or exits outside `ok`.
+
+    `ok` lists the accepted exit codes; `diff --no-index` exits 1 when the files differ."""
     try:
         proc = subprocess.run(  # noqa: S603 — git with fixed arguments, in the session's workspace
-            ["git", "-C", str(root), *args],  # noqa: S607 — git from PATH, as `_git_out` runs it
+            ["git", "-C", str(root), *args],  # noqa: S607 — git from PATH
             capture_output=True,
             timeout=30,
             check=False,
@@ -2067,7 +2068,7 @@ def _git_bytes(root: Path, *args: str, ok: tuple[int, ...] = (0,)) -> bytes | No
     return proc.stdout if proc.returncode in ok else None
 
 
-# Sprint 502: folders a scan for repositories inside a plain workspace does not enter.
+# Folders a scan for repositories inside a plain workspace does not enter.
 _REPO_SCAN_SKIP = frozenset(
     {"node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target"}
 )
@@ -2075,10 +2076,11 @@ _REPO_SCAN_DEPTH = 4
 
 
 def _repositories_under(root: Path) -> list[str]:
-    """Sprint 502 (the Architect, 2026-11-14: "the change recognition starts at the repository level always"): the
-    git repositories inside a workspace that is not itself in one, as workspace-relative folders, sorted. A folder
-    holding `.git` (a folder, or a file as a worktree or submodule has) is a repository, and the scan does not enter
-    it; hidden folders and `_REPO_SCAN_SKIP` are not entered; the scan goes `_REPO_SCAN_DEPTH` folders deep."""
+    """The git repositories inside a workspace that is not itself in one, as sorted folders.
+
+    A folder holding `.git` (a folder, or a file in a worktree or submodule) is a repository, and
+    the scan does not enter it. The scan skips hidden folders and `_REPO_SCAN_SKIP`, and goes
+    `_REPO_SCAN_DEPTH` folders deep."""
     found: list[str] = []
 
     def walk(d: Path, rel: str, depth: int) -> None:
@@ -2105,8 +2107,8 @@ def _repositories_under(root: Path) -> list[str]:
 
 
 def _repository_of(root: Path, rel: str) -> str | None:
-    """Sprint 502: the repository inside a plain workspace that holds `rel`, the nearest folder above it with `.git`;
-    None when no folder on its path is one."""
+    """The repository inside a plain workspace that holds `rel`: the nearest folder above it with
+    `.git`, or None when no folder on its path has one."""
     parts = rel.strip("/").split("/")[:-1]
     for n in range(len(parts), 0, -1):
         cand = "/".join(parts[:n])
@@ -2116,16 +2118,18 @@ def _repository_of(root: Path, rel: str) -> str | None:
 
 
 def _workspace_diff(root: Path) -> dict[str, object]:
-    """What changed in a session's workspace since its branch's last commit (UI sprint 412; D48: modified dots from
-    the real diff; sprint 483: the base is HEAD on any branch, `_diff_base`); no base and no files in a repository
-    with no commit (`no_commit`), and `none` outside a git repository. New files count:
-    they are marked intent-to-add in a scratch copy of the index (`GIT_INDEX_FILE`), so the
-    workspace's own index is never written, as the kernel's `worktree_diff` does. Paths are relative to
-    the workspace; ignored files are left out. Each file is `{path, status}`, status `A`, `M` or `D`."""
+    """What changed in a session's workspace since the last commit of its branch (`_diff_base`).
+
+    A repository with no commit has no base and no files (`no_commit`); a folder outside git is
+    `none`. New files count: they are marked intent-to-add in a scratch copy of the index
+    (`GIT_INDEX_FILE`), so the workspace's own index is never written, as the kernel's
+    `worktree_diff` does. Paths are relative to the workspace; ignored files are left out. Each
+    file is `{path, status}`, status `A`, `M` or `D`."""
     base_kind, base = _diff_base(root)
     if base_kind == DiffReadBase.NONE:
-        # Sprint 502: a plain workspace is read through the repositories inside it, each against its own HEAD,
-        # paths relative to the workspace; `repos` names them, so the tree marks folders only from a repository down.
+        # A plain workspace is read through the repositories inside it, each against its own HEAD,
+        # paths relative to the workspace; `repos` names them, so the tree marks folders only from
+        # a repository down.
         repos = _repositories_under(root)
         if not repos:
             return {"base": base_kind, "files": [], "repos": []}
@@ -2146,17 +2150,17 @@ def _workspace_diff(root: Path) -> dict[str, object]:
         status, _, path = line.partition("\t")
         if path:
             files.append({"path": path, "status": status[:1]})
-    # Sprint 502: "" is the workspace itself, inside a repository.
+    # "" names the workspace itself as the repository.
     return {"base": base_kind, "files": files, "repos": [""]}
 
 
 def _diff_base(root: Path) -> tuple[DiffReadBase, str | None]:
-    """The base `_workspace_diff` and `_workspace_hunks` compare against, and its kind: HEAD, the last commit of the
-    branch the workspace is on, whatever that branch is (`git diff HEAD`; the Architect, 2026-11-11: "You're changing
-    against whatever branch you're on … Main is just a branch"), so a commit clears the changes. Before sprint 483 the
-    base was main's merge-base, or the default branch's, and a branch's committed work stayed marked until merged. A
-    repository with no commit has no base (NO_COMMIT; sprint 450: comparing with git's empty tree marked every line
-    added), and a folder outside a git work tree none (NONE)."""
+    """The base `_workspace_diff` and `_workspace_hunks` compare against, and its kind.
+
+    The base is HEAD, the last commit of whichever branch the workspace is on (`git diff HEAD`),
+    so a commit clears the changes. A repository with no commit has no base (NO_COMMIT: git's
+    empty tree would mark every line added), and a folder outside a git work tree has none
+    (NONE)."""
     if _git_out(root, "rev-parse", "--is-inside-work-tree") is None:
         return DiffReadBase.NONE, None
     if _git_out(root, "rev-parse", "--verify", "--quiet", "HEAD") is None:
@@ -2173,8 +2177,9 @@ def _scratch_index(root: Path) -> Iterator[dict[str, str]]:
     with tempfile.TemporaryDirectory(prefix="substrate-ui-diff-") as tmp:
         scratch = Path(tmp) / "index"
         if index_path.is_file():
-            # Sprint 474: the copy keeps the index's modification time, so git's racy-clean rule (an entry not older
-            # than the index is checked by content) still sees a file rewritten in the second the index was written.
+            # The copy keeps the index's modification time, so git's racy-clean rule (an entry not
+            # older than the index is checked by content) sees a file rewritten in the second the
+            # index was written.
             shutil.copy2(index_path, scratch)
         env = {**os.environ, "GIT_INDEX_FILE": str(scratch)}
         _git_out(root, "add", "-A", "--intent-to-add", ".", env=env)
@@ -2185,17 +2190,21 @@ _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def _workspace_hunks(root: Path, rel: str) -> dict[str, object]:
-    """One file's changes against the base `_workspace_diff` uses (UI sprint 418; roadmap
-    2026-11-09-code-editor r8, E2): `git diff -U0 <base> -- <path>`. UI sprint 474: against the workspace's own
-    index, read-only, for that file alone; a file not in the base reads as all added and an ignored one has none
-    (`_decoded_hunks`). Sprint 418's scratch index ran `git add -A --intent-to-add .` over the whole workspace for
-    every file (about a second with 60,000 untracked files) and, copied with a new time, hid a same-second edit. Each hunk: `old_start`, `old_count`, `new_start`, `new_count` (git's ranges, a count of 0
-    for a pure insertion or removal) and `lines`, each `-text` or `+text`. Outside a git work tree the
-    base is `none` and there are no hunks. The path is held to the workspace (`_workspace_target`)."""
+    """One file's changes against the base `_workspace_diff` uses: `git diff -U0 <base> -- <path>`.
+
+    The diff runs against the workspace's own index, read-only, for that file alone. A scratch
+    index (`_scratch_index`) is not used: adding every untracked file to it took about a second
+    with 60,000 untracked files, and a copy with a new modification time hid a same-second edit.
+    A file not in the base reads as all added and an ignored one has none (`_decoded_hunks`).
+    Each hunk has `old_start`, `old_count`, `new_start`, `new_count` (git's ranges, a count of 0
+    for a pure insertion or removal) and `lines`, each `-text` or `+text`. Outside a git work
+    tree the base is `none` and there are no hunks. The path is held to the workspace
+    (`_workspace_target`)."""
     target = _workspace_target(root, rel)
     base_kind, base = _diff_base(root)
     if base_kind == DiffReadBase.NONE:
-        # Sprint 502: in a plain workspace, the file's hunks are its repository's, against that repository's HEAD.
+        # In a plain workspace, the file's hunks are its repository's, against that repository's
+        # HEAD.
         repo = _repository_of(root, rel)
         if repo is None:
             return {"base": base_kind, "path": rel, "hunks": []}
@@ -2247,14 +2256,15 @@ def _parse_hunks(lines: Iterable[str]) -> list[dict[str, object]]:
 
 
 def _plain_utf8(data: bytes) -> bool:
-    """`data` is UTF-8 with no byte-order mark and no NUL byte in its first 8 KB: git diffs it as the editor shows it."""
+    """True when `data` is UTF-8 with no byte-order mark and no NUL byte in its first 8 KB, so git
+    diffs it as the editor shows it."""
     decoded = _decode_any(data)
     return decoded is not None and decoded[1] == "UTF-8" and not data.startswith(b"\xef\xbb\xbf")
 
 
 def _shown_text(data: bytes) -> str:
-    """`data` as the editor shows it: text by the file API's rule (`_decode_any`) with its line ends as `\n` (the
-    centre's `normal`); a file that is not text every byte one character (Latin-1, sprint 465), its `\r` bytes kept."""
+    """`data` as the editor shows it: text by the file API's rule (`_decode_any`) with line ends as
+    `\\n`; a file that is not text is Latin-1, every byte one character, its `\\r` bytes kept."""
     decoded = _decode_any(data)
     if decoded is None:
         return data.decode("latin-1")
@@ -2262,13 +2272,14 @@ def _shown_text(data: bytes) -> str:
 
 
 def _decoded_hunks(root: Path, base: str, rel: str, target: Path) -> list[dict[str, object]] | None:
-    """UI sprint 466 (roadmap r13 E14): the hunks of a file that is not plain UTF-8, or whose base is not, in the text
-    the editor shows. git diffs the bytes: a NUL byte or UTF-16 makes "Binary files differ" and no hunk, and a Latin-1
-    diff does not decode as UTF-8. Each side is decoded (`_shown_text`) and git compares the two texts written in
-    UTF-8 to scratch files (`git diff --no-index -U0 --text`), so the ranges are git's own; lines split only at `\\n`,
-    as the editor's do. None for a plain UTF-8 file and base, which `_workspace_hunks` diffs with git. A file not in
-    the base reads as all added, in any encoding (sprint 474: here, not through a scratch index), and an ignored one
-    has no hunk."""
+    """The hunks of a file that is not plain UTF-8, or whose base is not, as the editor shows it.
+
+    git diffs bytes: a NUL byte or UTF-16 gives "Binary files differ" and no hunk, and a Latin-1
+    diff does not decode as UTF-8. So each side is decoded (`_shown_text`) and git compares the
+    two texts, written as UTF-8 to scratch files (`git diff --no-index -U0 --text`); the ranges
+    are git's own, and lines split only at `\\n`, as the editor's do. Returns None for a plain
+    UTF-8 file and base, which `_workspace_hunks` diffs with git directly. A file not in the base
+    reads as all added, in any encoding, and an ignored one has no hunk."""
     data = target.read_bytes()
     show = _git_bytes(root, "show", f"{base}:./{rel}")
     if show is None:
@@ -2295,12 +2306,12 @@ def _decoded_hunks(root: Path, base: str, rel: str, target: Path) -> list[dict[s
     return _parse_hunks((out or b"").decode("utf-8").split("\n"))
 
 
-# UI sprints 434, 435 (roadmap 2026-11-09-code-editor r10, E8; research RESEARCH-2026-11-10-editor-search-r2): the
-# workspace search, the server's own walk and match as VS Code's ripgrep does it, with no git. The walk skips
-# VS Code's files.exclude names and its search.exclude folders, applies each folder's .gitignore and .ignore
-# whether or not the workspace is a git repository (ripgrep --no-require-git), searches hidden files, follows
-# no symlink, and skips a file over the file API's read cap, with a NUL byte (binary, as ripgrep decides) or
-# not UTF-8. Lines split on \n, as the editor counts them; a match never spans lines.
+# The workspace search: the server's own walk and match, as VS Code's ripgrep does it, with no git.
+# The walk skips VS Code's files.exclude names and its search.exclude folders, applies each
+# folder's .gitignore and .ignore whether or not the workspace is a git repository (ripgrep
+# --no-require-git), searches hidden files, follows no symlink, and skips a file with a NUL byte
+# (binary, as ripgrep decides) or that is not UTF-8. Lines split on \n, as the editor counts them;
+# a match never spans lines.
 WORKSPACE_SKIP_NAMES = frozenset({".git", ".svn", ".hg", ".jj", ".DS_Store", "Thumbs.db"})
 WORKSPACE_SKIP_DIRS = frozenset({"node_modules", "bower_components"})
 WORKSPACE_IGNORE_FILES = (".gitignore", ".ignore")
@@ -2481,7 +2492,7 @@ def _workspace_files(
 
 
 def _read_text(path: Path) -> tuple[str, str] | None:
-    """A file's text and its SHA-256, or None when it is binary or not UTF-8 (sprint 471: at any size)."""
+    """A file's text and its SHA-256, at any size, or None when it is binary or not UTF-8."""
     try:
         data = path.read_bytes()
     except OSError:
@@ -2535,12 +2546,13 @@ def _workspace_search(
     exclude: str = "",
     buffers: dict[str, str] | None = None,
 ) -> dict[str, object]:
-    """The workspace's matches (UI sprint 435). Each file is `{path, lines: [{line, text, ranges}]}`, ranges
-    the [start, end) of each match in UTF-16 units; `lines` and `matches` count them; `truncated` marks a
-    result cut at WORKSPACE_SEARCH_MAX_LINES or a walk cut at WORKSPACE_WALK_MAX_FILES. UI sprint 436:
-    `buffers`, the editor's unsaved text by path, is searched in place of the file on disk, as VS Code
-    searches an open editor's text (searchService.ts `getOpenEditorResults`); `buffers` in the result counts
-    the walked files read from them."""
+    """The workspace's matches. Each file is `{path, lines: [{line, text, ranges}]}`, ranges the
+    [start, end) of each match in UTF-16 units; `lines` and `matches` count them; `truncated` marks
+    a result cut at WORKSPACE_SEARCH_MAX_LINES or a walk cut at WORKSPACE_WALK_MAX_FILES.
+
+    `buffers`, the editor's unsaved text by path, is searched in place of the file on disk, as VS
+    Code searches an open editor's text (searchService.ts `getOpenEditorResults`); `buffers` in the
+    result counts the walked files read from them."""
     buffers = buffers or {}
     if not query:
         return {
@@ -2596,7 +2608,7 @@ def _workspace_search(
     }
 
 
-# UI sprint 442 (SEARCH-BAR-2026-11-10): the search bar finds names as well as text, by the bar's one rule.
+# The search bar finds names as well as text, by the bar's one rule.
 WORKSPACE_SEARCH_MAX_NAMES = 500
 
 
@@ -2629,9 +2641,9 @@ def _name_matches(paths: list[str], rx: re.Pattern[str]) -> list[dict[str, objec
     return [x[3] for x in found[:WORKSPACE_SEARCH_MAX_NAMES]]
 
 
-# UI sprint 437: the tree's find by name, as VS Code's ExplorerFindProvider (explorerViewer.ts): files whose
-# name matches, at most 512, and folders whose name matches, both from the same walk as the search (so ignored
-# files are not found), case ignored; fuzzy reads `abc` as `*a*b*c*`, else `*abc*`.
+# The tree's find by name, as VS Code's ExplorerFindProvider (explorerViewer.ts): files whose name
+# matches, at most 512, and folders whose name matches, both from the same walk as the search (so
+# ignored files are not found), case ignored; fuzzy reads `abc` as `*a*b*c*`, else `*abc*`.
 WORKSPACE_FIND_MAX_FILES = 512
 
 
@@ -2641,7 +2653,7 @@ def _name_regex(query: str, *, fuzzy: bool) -> re.Pattern[str]:
 
 
 def _workspace_find_names(root: Path, query: str, *, fuzzy: bool) -> dict[str, object]:
-    """The files and folders whose name matches `query` (UI sprint 437), relative and in path order;
+    """The files and folders whose name matches `query`, relative and in path order;
     `truncated` when more than WORKSPACE_FIND_MAX_FILES files matched or the walk was cut."""
     if not query:
         return {"files": [], "folders": [], "truncated": False, "unreadable": 0}
@@ -2755,11 +2767,13 @@ def _workspace_replace(
     index: int | None = None,
     buffers: dict[str, str] | None = None,
 ) -> dict[str, object]:
-    """The new text of each file a replace changes (UI sprint 435), not written: every file the search
-    finds, the one `path`, or one match (`path`, `line`, `index`). Each file is `{path, text, before,
-    sha256, replaced, buffer}`: before, the text replaced in (UI sprint 436, for the replace's one undo);
-    sha256 the hash of the file on disk, for the write's conflict check; buffer true when the text came
-    from the editor's unsaved buffer (`buffers`), which the page then changes and saves."""
+    """The new text of each file a replace changes, not written: every file the search finds, the
+    one `path`, or one match (`path`, `line`, `index`).
+
+    Each file is `{path, text, before, sha256, replaced, buffer}`: `before` the text replaced in
+    (for the replace's one undo); `sha256` the hash of the file on disk, for the write's conflict
+    check; `buffer` true when the text came from the editor's unsaved buffer (`buffers`), which
+    the page then changes and saves."""
     buffers = buffers or {}
     rx = _search_regex(query, regex=regex, case=case, word=word)
     base = root.resolve(strict=True)
@@ -2822,13 +2836,13 @@ class WorkspaceConflictError(ValueError):
 
 
 def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, object]:
-    """A file's facts and its text, at any size (sprint 471): size, modified time, the sha256 of its bytes (a write
-    sends it back as `base_sha256`), encoding, line endings, and `read_only`.
+    """A file's facts and its text, at any size: size, modified time, the sha256 of its bytes (a
+    write sends it back as `base_sha256`), encoding, line endings, and `read_only`.
 
-    Sprint 462 (roadmap r13 E14): a file decodes by the attachments' rule (`_decode_any`, round 3 rule 3),
-    and its encoding is named: `utf-8`, `utf-8-bom`, `utf-16`, `latin-1`, or `binary` with no text for a
-    file with a NUL byte in its first 8 KB. Sprint 465: every text file is editable, and the write saves it
-    in its own encoding; a binary file comes as Latin-1 text when `as_latin1` asks (the editor's text form)."""
+    A file decodes by the attachments' rule (`_decode_any`) and its encoding is named: `utf-8`,
+    `utf-8-bom`, `utf-16`, `latin-1`, or `binary` with no text for a file with a NUL byte in its
+    first 8 KB. Every text file is editable, and the write saves it in its own encoding; a binary
+    file comes as Latin-1 text when `as_latin1` asks (the editor's text form)."""
     target = _workspace_target(root, rel)
     if not target.is_file():
         raise FileNotFoundError(f"{rel!r} is not a file in the workspace")
@@ -2847,7 +2861,7 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
     data = target.read_bytes()
     decoded = _decode_any(data)
     if decoded is None:
-        # Sprint 465: asked for, a file that is not text comes as Latin-1, every byte one character, to edit.
+        # Asked for, a file that is not text comes as Latin-1, every byte one character, to edit.
         if as_latin1:
             out.update(encoding="binary", text=data.decode("latin-1"), read_only=False)
         else:
@@ -2864,17 +2878,17 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
     return out
 
 
-# Sprint 463 (roadmap r13 E14): the bytes view reads a file in pieces, so no file is too big to open.
+# The bytes view reads a file in pieces, so no file is too big to open.
 WORKSPACE_BYTES_MAX = 256 * 1024
 
 
-# Sprint 465: the encodings a save writes in, and how.
+# The encodings a save writes in.
 WRITE_CODECS = ("utf-8", "utf-8-bom", "utf-16", "latin-1")
 
 
 def _written_encoding(encoding: str, data: bytes) -> FileWrittenEncoding:
-    """FILE_WRITTEN's name for a save: `bytes` for a Latin-1 save of a file that is not text (a NUL byte in
-    its first 8 KB, before the save or, for a new file, after it)."""
+    """FILE_WRITTEN's name for a save: `bytes` for a Latin-1 save of a file that is not text (a NUL
+    byte in its first 8 KB, before the save or, for a new file, after it)."""
     if encoding == "latin-1":
         return (
             FileWrittenEncoding.BYTES
@@ -2932,9 +2946,10 @@ def _workspace_bytes(root: Path, rel: str, offset: int, length: int) -> dict[str
     }
 
 
-# UI sprint 469 (roadmap r13 E14): a text file over the read limit is read by line range. One pass in 1 MB blocks counts
-# its line breaks and keeps the byte offset of every LINES_STEP-th line, and checks the bytes as UTF-8; a request seeks to
-# the nearest kept line and reads on. An index is kept per file version (path, size, modified time).
+# A text file is read by line range, at any size. One pass in 1 MB blocks counts its line breaks,
+# keeps the byte offset of every LINES_STEP-th line, and checks the bytes as UTF-8; a request seeks
+# to the nearest kept line and reads on. An index is kept per file version (path, size, modified
+# time).
 LINES_STEP = 1024
 LINES_MAX = 2000
 LINE_PIECE = 64 * 1024
@@ -2948,9 +2963,10 @@ line_index_scans = 0
 
 @dataclass(frozen=True)
 class _LineIndex:
-    """A text file's lines: its encoding as the file API names it, the codec its lines decode with, the bytes before
-    the first line (a byte-order mark), its line break in bytes, its line count (line breaks plus one, as the editor
-    counts), and the byte offset of every LINES_STEP-th line."""
+    """A text file's lines: its encoding as the file API names it, the codec its lines decode with,
+    the bytes before the first line (a byte-order mark), its line break in bytes, its line count
+    (line breaks plus one, as the editor counts), and the byte offset of every LINES_STEP-th
+    line."""
 
     encoding: str
     codec: str
@@ -2961,7 +2977,9 @@ class _LineIndex:
 
 
 def _aligned_find(data: bytes, nl: bytes, at: int = 0) -> int:
-    """The first `nl` in `data` from `at` that starts on a code unit (an even offset), or -1: UTF-16's line break."""
+    """The first `nl` in `data` from `at` that starts on a code unit (an even offset), or -1.
+
+    `nl` is UTF-16's line break."""
     i = data.find(nl, at)
     while i >= 0 and i % 2:
         i = data.find(nl, i + 1)
@@ -3048,8 +3066,8 @@ def _line_index(target: Path) -> _LineIndex:
 
 
 def _read_line(fh: Any, nl: bytes) -> tuple[bytes, int]:
-    """The line at the file's position: its first LINE_PIECE bytes and the count of its bytes past them; the file is
-    left after the line's break."""
+    """The line at the file's position: its first LINE_PIECE bytes and the count of its bytes past
+    them; the file is left after the line's break."""
     if len(nl) == 1:
         piece = fh.readline(LINE_PIECE)
         if piece.endswith(nl):
@@ -3081,8 +3099,8 @@ def _read_line(fh: Any, nl: bytes) -> tuple[bytes, int]:
 
 
 def _whole_characters(piece: bytes, codec: str) -> int:
-    """How many of `piece`'s bytes end on a whole character: UTF-8 without a trailing sequence cut short, UTF-16 without
-    an odd byte or a lone leading surrogate, Latin-1 all of them (UI sprint 470)."""
+    """How many of `piece`'s bytes end on a whole character: UTF-8 without a trailing sequence cut
+    short, UTF-16 without an odd byte or a lone leading surrogate, Latin-1 all of them."""
     if codec == "utf-8":
         j = len(piece) - 1
         while j >= 0 and len(piece) - j <= 4 and piece[j] & 0xC0 == 0x80:
@@ -3102,10 +3120,11 @@ def _whole_characters(piece: bytes, codec: str) -> int:
 
 
 def _workspace_lines(root: Path, rel: str, first: int, count: int) -> dict[str, object]:
-    """Lines `first` to `first + count - 1` (at most LINES_MAX) of a text file of the workspace, at any size: the file's
-    size, encoding and line count, and each line's text without its break or a `\r` before it, a line past LINE_PIECE
-    bytes sent in part, cut on a whole character, with the count of bytes past it (`more`) and the byte its unsent part
-    starts at (`rest`, sprint 470)."""
+    """Lines `first` to `first + count - 1` (at most LINES_MAX) of a text file of the workspace.
+
+    Returns the file's size, encoding and line count, and each line's text without its break or a
+    `\\r` before it. A line past LINE_PIECE bytes is sent in part, cut on a whole character, with
+    the count of bytes past it (`more`) and the byte its unsent part starts at (`rest`)."""
     target = _workspace_target(root, rel)
     if not target.is_file():
         raise FileNotFoundError(f"{rel!r} is not a file in the workspace")
@@ -3127,8 +3146,8 @@ def _workspace_lines(root: Path, rel: str, first: int, count: int) -> dict[str, 
                     text = piece.decode(idx.codec, errors="replace")
                     lines.append({"text": text[:-1] if text.endswith("\r") else text, "more": 0})
                     continue
-                # Sprint 470: a line sent in part is cut on a whole character, and `rest` is the byte its unsent part
-                # starts at, which the editor reads on through the bytes route.
+                # A line sent in part is cut on a whole character; `rest` is the byte its unsent
+                # part starts at, which the editor reads on through the bytes route.
                 kept = _whole_characters(piece, idx.codec)
                 more += len(piece) - kept
                 text = piece[:kept].decode(idx.codec, errors="replace")
@@ -3143,7 +3162,7 @@ def _workspace_lines(root: Path, rel: str, first: int, count: int) -> dict[str, 
     }
 
 
-# Sprint 462: the file API's encoding as FILE_READ names it (vocabulary v0.61).
+# The file API's encoding as FILE_READ names it.
 FILE_READ_ENCODING = {
     "utf-8": FileReadEncoding.UTF8,
     "utf-8-bom": FileReadEncoding.UTF8_BOM,
@@ -3152,7 +3171,7 @@ FILE_READ_ENCODING = {
     "binary": FileReadEncoding.BINARY,
 }
 
-# Sprint 462: `_decode_any`'s name and whether the bytes open with UTF-8's mark, to the file API's encoding.
+# `_decode_any`'s name and whether the bytes open with UTF-8's mark, to the file API's encoding.
 FILE_ENCODINGS = {
     ("UTF-8", False): "utf-8",
     ("UTF-8", True): "utf-8-bom",
