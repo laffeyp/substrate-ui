@@ -90,6 +90,7 @@ const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, 
   const isThinking = row.role === "thinking";
   const isAuthPrompt = row.role === "system" && row.kind === "AuthPrompt";
   const streamingShow = progressText.length > 0;
+  const revealKey = `${row.role}:${sessionId ?? "-"}:${row.seq}`;
   // T4 (v0.12): a row on screen is TRANSCRIPT_ROW_DRAWN, once per mount; Transcript keys rows by
   // seq or call, so a local echo replaced by its record entry mounts again with the record's seq.
   React.useEffect(() => {
@@ -111,9 +112,9 @@ const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, 
     }}>
       <span style={{ color: style.glyphColor, marginRight: 6, verticalAlign: "top" }}>{style.glyph}</span>
       {isModel ? (
-        <ModelReply text={text} />
+        <ModelReply text={text} revealKey={revealKey} />
       ) : isThinking ? (
-        <ThinkingCard text={text} seq={Number.isInteger(row.seq) ? row.seq : null} />
+        <ThinkingCard text={text} seq={Number.isInteger(row.seq) ? row.seq : null} revealKey={revealKey} />
       ) : isTool ? (
         <ToolCard
           call={row}

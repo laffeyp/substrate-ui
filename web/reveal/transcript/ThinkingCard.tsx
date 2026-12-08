@@ -9,10 +9,12 @@
 
 import * as React from "react";
 import { ReplyBlocks } from "./ModelReply";
+import { useRevealedText } from "./reveal_text";
 
 interface Props {
   text: string;
   seq: number | null;
+  revealKey: string;
 }
 
 // Open state per seq, outliving a remount, as ToolCard's `openByCallId` does: the panes view and
@@ -20,7 +22,8 @@ interface Props {
 // the flag on a view switch.
 const openBySeq: Map<number, boolean> = new Map();
 
-const ThinkingCardInner: React.FC<Props> = ({ text, seq }) => {
+const ThinkingCardInner: React.FC<Props> = ({ text, seq, revealKey }) => {
+  const shown = useRevealedText(text, revealKey);
   const key = typeof seq === "number" ? seq : -1;
   const [isOpen, setIsOpen] = React.useState<boolean>(openBySeq.get(key) ?? false);
   const onToggle = React.useCallback(
@@ -53,7 +56,7 @@ const ThinkingCardInner: React.FC<Props> = ({ text, seq }) => {
               }),
         }}
       >
-        <ReplyBlocks text={text} plain />
+        <ReplyBlocks text={shown} plain />
       </summary>
     </details>
   );

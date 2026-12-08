@@ -11,8 +11,9 @@ import * as React from "react";
 import { mdBlocks, renderBlock } from "../markdown";
 import type { RenderedBlock, RenderedInline } from "../markdown";
 import { ReplyCode } from "./ToolText";
+import { useRevealedText } from "./reveal_text";
 
-interface Props { text: string }
+interface Props { text: string; revealKey: string }
 
 function inlineSpan(inline: RenderedInline, key: number, plain: boolean): React.ReactElement {
   // `plain` (the thinking row): every inline segment reads as the row's own grey — no inline-code
@@ -145,13 +146,14 @@ export const ReplyBlocks = React.memo(function ReplyBlocksInner({ text, plain = 
   return <>{blocks.map((block, key) => blockElement(block, key, plain))}</>;
 });
 
-const ModelReplyInner: React.FC<Props> = ({ text }) => {
+const ModelReplyInner: React.FC<Props> = ({ text, revealKey }) => {
+  const shown = useRevealedText(text, revealKey);
   return (
     // Sprint 512: a set width, not shrink-to-fit. A reply's box took its widest content, so a code box grew with the
     // reply's text (570.8 px with a block cut off, 715.2 px whole) and its long lines rewrapped; card 506 set tool cards
     // the same way.
     <span style={{ display: "inline-block", verticalAlign: "top", width: "calc(100% - 24px)" }}>
-      <ReplyBlocks text={text} />
+      <ReplyBlocks text={shown} />
     </span>
   );
 };
