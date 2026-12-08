@@ -22,6 +22,12 @@ _WEB_DIST = _WEB_SRC / "dist"
 WEB = _WEB_DIST if _WEB_DIST.is_dir() else _WEB_SRC
 
 
+# The runs root is under the state root (`~/.substrate/`), not beside server.py. In the packaged
+# .app the server's directory is `Contents/Resources/app.asar.unpacked/`, which macOS refuses
+# writes to on a notarized bundle installed under /Applications: a record write there fails with
+# `PermissionError: [Errno 1] Operation not permitted`, and the HTTP layer answers
+# `"status":"incomplete"`. Sessions already live in `~/.substrate/`, so every writable record
+# path sits in one tree, in source and packaged mode.
 def runs_dir() -> Path:
     """Generated and live run records: `<state root>/runs`.
 
@@ -32,6 +38,9 @@ def runs_dir() -> Path:
     return api.substrate_home() / "runs"
 
 
+# Session dirs (`sessions_base()`) are per-conversation agent workspaces: a dedicated dir, never
+# the server cwd. A bare `?workspace=<name>` resolves under there; an absolute path is a project
+# the user picked.
 def sessions_base() -> Path:
     """Per-conversation session dirs: `<state root>/sessions`, resolved at each use, never at
     import."""
