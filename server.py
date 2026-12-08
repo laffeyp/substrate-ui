@@ -119,7 +119,7 @@ from daemon.sessions.build import (
 )
 from daemon.sessions.attachments import _resolve_attachments
 from daemon.sessions.catalog import list_sessions_snapshot
-from daemon.sessions.continuation import _claude_code_continuation
+from daemon.sessions.continuation import claude_code_continuation
 from daemon.sessions.workspaces import (
     canonical_workspace,
     is_per_session_sandbox,
@@ -1031,7 +1031,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 return
             try:
-                continued = _claude_code_continuation(Path(continue_from["path"]).expanduser())
+                continued = claude_code_continuation(Path(continue_from["path"]).expanduser())
             except (OSError, ValueError, UnicodeDecodeError) as exc:
                 self._error(400, f"continue_from: {exc}")
                 return

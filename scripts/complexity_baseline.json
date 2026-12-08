@@ -28,7 +28,7 @@
     },
     {
       "path": "daemon/sessions/continuation.py",
-      "function": "_claude_code_continuation",
+      "function": "claude_code_continuation",
       "complexity": 21
     },
     {

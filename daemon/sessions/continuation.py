@@ -23,7 +23,7 @@ def _tool_result_text(content: Any) -> str:
     return "\n".join(parts)
 
 
-def _claude_code_continuation(path: Path) -> dict[str, Any]:
+def claude_code_continuation(path: Path) -> dict[str, Any]:
     """A Claude Code session file as the turns of a session that continues it.
 
     The file is JSONL, read from its last `compact_boundary` entry (from its start when it has no

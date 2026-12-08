@@ -42,7 +42,7 @@ def _create(base: str, ws: Path, continue_from: Any = None) -> tuple[int, dict[s
 
 
 def test_the_reader_takes_the_last_summary_and_what_follows() -> None:
-    got = continuation._claude_code_continuation(FIXTURE)
+    got = continuation.claude_code_continuation(FIXTURE)
     kinds = [
         (
             e["kind"],
