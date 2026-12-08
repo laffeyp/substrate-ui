@@ -1,11 +1,11 @@
 ---
-id: 730
+id: 2
 status: pending
 phase: 1
 pass_kind: docs
 ---
 
-# Sprint 730 — `server.py`'s comments state what the code does
+# Sprint 2 — `server.py`'s comments state what the code does
 
 ## scope
 
@@ -13,7 +13,7 @@ Rewrite the comments and docstrings of `server.py` so each states what the code 
 
 ## prerequisites
 
-- 729 (`scripts/check_code_unchanged.py`)
+- 1 (`scripts/check_code_unchanged.py`)
 
 ## context_files
 

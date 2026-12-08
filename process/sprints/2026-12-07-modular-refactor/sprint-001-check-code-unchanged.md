@@ -1,11 +1,11 @@
 ---
-id: 729
+id: 1
 status: closed
 phase: 0
 pass_kind: functional
 ---
 
-# Sprint 729 — a check that a commit changed comments and no code
+# Sprint 1 — a check that a commit changed comments and no code
 
 ## scope
 
