@@ -9,7 +9,7 @@
 //   app-builder-lib 26.15.3 ("^7.5.7") and node-gyp 12.4.0 (via @electron/rebuild; "^7.5.4"). Forcing tar 8.1.2
 //   with an npm override breaks node-gyp: lib/install.js:233 pipes into tar.extract(...), the stream form that
 //   tar 8 removed, and fails with ERR_MISSING_ARGS (process/signal_reports/sprint-632-report.md).
-//   The 19th tar advisory npm audit reports, GHSA-p96f-8xj2-g85p, is moderate: below `--high`, it never fails
+//   The 22nd tar advisory npm audit reports, GHSA-p96f-8xj2-g85p, is moderate: below `--high`, it never fails
 //   the job, and audit-ci says "Consider not allowlisting" an advisory under the threshold, so it is not listed.
 //   Revisit when: a node-gyp or app-builder-lib release whose tar range admits 8.x ships. Then
 //   upgrade to it, delete every entry here; audit-ci lists any allowlisted id the audit no longer finds
@@ -21,16 +21,22 @@
   "allowlist": [
     // high, tar >=7.5.22 <8.0.0: node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)
     "GHSA-25mm-r35j-6hgm",
+    // high, tar <8.0.0: node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS
+    "GHSA-343g-5v7x-x325",
     // high, tar >=7.5.5 <8.0.0: node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)
     "GHSA-3wwj-8j6r-q339",
     // high, tar >=7.5.5 <8.0.0: node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain
     "GHSA-4pf9-5fpx-xmr6",
+    // high, tar <8.0.0: node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS
+    "GHSA-5qxq-cgm8-6j7r",
     // high, tar >=7.5.22 <8.0.0: node-tar: Nested symlink target can escape node-tar extraction root
     "GHSA-6wwr-g865-f46r",
     // high, tar >=7.5.22 <8.0.0: node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd
     "GHSA-72fp-85cc-g945",
     // high, tar <8.0.2: node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping
     "GHSA-7c32-79xj-j3jp",
+    // high, tar <8.0.0: node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio
+    "GHSA-9239-v992-p74f",
     // high, tar >=7.5.22 <8.0.0: node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path
     "GHSA-98v3-7xjr-fg83",
     // high, tar <8.0.0: node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound

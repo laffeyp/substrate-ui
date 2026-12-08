@@ -89,7 +89,10 @@ jobs:
       # reads, and finds each changed file through the XML's <sources> entries (absolute paths of the
       # two source directories in .coveragerc); the XML itself sits in the kernel checkout. Staged and
       # unstaged changes count by default (none exist in a CI checkout); untracked files do not.
+      # Pull requests only: on a push to main, origin/main is the pushed commit, so the diff is empty and
+      # the step measures nothing (run 47571149343: "No lines with coverage information in this diff").
       - name: Coverage of changed lines (diff-cover)
+        if: github.event_name == 'pull_request'
         working-directory: substrate-ui
         run: uvx diff-cover@12.0.0 ../substrate/coverage.xml --compare-branch=origin/main --fail-under=90
 
@@ -151,7 +154,9 @@ jobs:
       # Changed TypeScript lines, gated at the same 90% as the Python step in `server-tests` (sprint 617;
       # source: Google Testing Blog, "Code Coverage Best Practices", 2020). c8's LCOV (`--all`) lists every
       # file under `web/`, so a changed line in a file no spec imports counts as missing here (sprint 622).
+      # Pull requests only, as the Python step: on a push to main the diff against origin/main is empty.
       - name: Coverage of changed lines (diff-cover, LCOV)
+        if: github.event_name == 'pull_request'
         working-directory: substrate-ui
         run: uvx diff-cover@12.0.0 coverage/lcov.info --compare-branch=origin/main --fail-under=90
       # Sprint 626: no separate knip step. Sprint 623's step ran `npm run knip`; the `dead-code` hook in the

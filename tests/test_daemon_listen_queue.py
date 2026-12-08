@@ -20,9 +20,11 @@ backlog whatever the accept loop's speed. The same burst against the same classe
 `request_queue_size` set back to 5 must show connections that did not get through, so the test can
 fail; against the classes as they are, none.
 
-On a Unix socket a full backlog refuses at once (ECONNREFUSED). On TCP the kernel drops the SYN and
-the connect hangs until it retransmits, a second or more later, so a TCP connection "not through"
-is one still unconnected at the deadline.
+On a Unix socket a full backlog turns a connect away at once, in a form that depends on the kernel:
+macOS refuses it (ECONNREFUSED); Linux returns EAGAIN for a nonblocking Unix socket (connect(2)), and
+the connection then fails at its first read (CI run 47966728146: 94 `read failed: OSError`, 6
+answered, none refused). On TCP the kernel drops the SYN and the connect hangs until it retransmits,
+a second or more later, so a TCP connection "not through" is one still unconnected at the deadline.
 """
 
 from __future__ import annotations
@@ -151,7 +153,6 @@ def test_listeners_ask_for_the_system_maximum_queue() -> None:
 
 def test_unix_listener_queue_of_5_refuses_a_burst(app: server.App) -> None:
     outcomes = _unix_burst(app, _UnixQueueOf5)
-    assert outcomes["refused"] > 0, outcomes
     assert outcomes[THROUGH] < CONNECTS, outcomes
 
 
