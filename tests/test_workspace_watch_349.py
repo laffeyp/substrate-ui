@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 
 import server
 from _serving import call, serving
+from daemon.workspace import routes_read
 
 
 def test_snapshots_give_created_modified_and_deleted(tmp_path: Path) -> None:
@@ -27,19 +28,19 @@ def test_snapshots_give_created_modified_and_deleted(tmp_path: Path) -> None:
     os.symlink(tmp_path, root / "loop")  # a link to a folder above: a file here, not followed
     (root / ".git" / "objects").mkdir(parents=True)
     (root / ".git" / "objects" / "ab").write_text("git's own")
-    before, cut = server._workspace_snapshot(root)
+    before, cut = routes_read._workspace_snapshot(root)
     assert (sorted(before), cut) == (["b.txt", "loop", "src/a.py"], False)
     (root / "src" / "a.py").write_text("x = 2")
     (root / "b.txt").unlink()
     (root / "src" / "c.py").write_text("c")
-    after, _ = server._workspace_snapshot(root)
-    assert server._workspace_changes(before, after) == [
+    after, _ = routes_read._workspace_snapshot(root)
+    assert routes_read._workspace_changes(before, after) == [
         {"path": "b.txt", "change": "deleted"},
         {"path": "src/a.py", "change": "modified"},
         {"path": "src/c.py", "change": "created"},
     ]
-    assert server._workspace_changes(after, after) == []
-    cut_files, cut = server._workspace_snapshot(root, max_files=1)
+    assert routes_read._workspace_changes(after, after) == []
+    cut_files, cut = routes_read._workspace_snapshot(root, max_files=1)
     assert (len(cut_files), cut) == (1, True)
 
 

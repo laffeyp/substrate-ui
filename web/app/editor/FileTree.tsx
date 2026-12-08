@@ -7,7 +7,7 @@
 // px, folders `▸ name/` or `▾ name/`. The server sorts each folder (folders first, then by name without
 // case); the tree keeps its order. The number of rows drawn goes to state/editor.ts for EDITOR_DRAWN.
 //
-// Sprint 413 (R5): a file changed against main (GET /api/session/<id>/diff, server.py _session_diff,
+// Sprint 413 (R5): a file changed against main (GET /api/session/<id>/diff, daemon/workspace/routes_read.py _session_diff,
 // which writes DIFF_READ) carries one accent dot after its name, as 24a draws it. Sprint 502: so does every
 // folder above it, from its repository's folder down; nothing outside a repository is marked.
 // The server's watch stream (GET /api/session/<id>/files/watch) says when files change; the tree then
@@ -128,7 +128,7 @@ export function FileTree({ sessionId, paneId }: { sessionId: string; paneId: num
     if (!listing) return;
     if ("error" in listing) { rows.push({ rel, name: "cannot list: " + listing.error, kind: "error", depth, open: false }); return; }
     for (const e of listing.entries) {
-      // `.git` is git's bookkeeping, not the work: the watch stream leaves it out too (server.py _workspace_snapshot).
+      // `.git` is git's bookkeeping, not the work: the watch stream leaves it out too (daemon/workspace/routes_read.py _workspace_snapshot).
       if (e.name === ".git") continue;
       const child = rel ? rel + "/" + e.name : e.name;
       const isOpen = e.kind === "dir" && !!open[child];

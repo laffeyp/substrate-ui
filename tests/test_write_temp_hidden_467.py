@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import server
+from daemon.workspace import routes_read
 from daemon.workspace.listing import workspace_files, workspace_list
 from daemon.workspace.target import WRITE_TEMP_PREFIX
 
@@ -26,7 +27,7 @@ def test_the_listings_skip_a_write_temp_file(tmp_path: Path) -> None:
     assert names == ["sub", ".keep"]
     sub = [e["name"] for e in workspace_list(root, "sub")["entries"]]  # type: ignore[index]
     assert sub == [".keep"]
-    snapshot, cut = server._workspace_snapshot(root)
+    snapshot, cut = routes_read._workspace_snapshot(root)
     assert (sorted(snapshot), cut) == ([".keep", "sub/.keep"], False)
     files, cut = workspace_files(root)
     assert (files, cut) == ([".keep", "sub/.keep"], False)

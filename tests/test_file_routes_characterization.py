@@ -38,7 +38,7 @@ import pytest
 
 import server
 from daemon.trace import api_area
-from signals_gen import ApiRefusedArea, FileReadEncoding, FileWrittenEncoding
+from signals_gen import ApiRefusedArea, DiffReadBase, FileReadEncoding, FileWrittenEncoding
 from _serving import call, serving
 from fixtures.workspace_builder import (
     CHANGED_FILE,
@@ -823,7 +823,7 @@ def test_bytes_refuses_a_negative_range_and_a_path_that_is_not_a_file_in_the_wor
 
 def test_diff_in_a_repository_with_one_change_names_it_and_its_hunks(daemon: Daemon) -> None:
     mark = _mark()
-    head = server.DiffReadBase.HEAD
+    head = DiffReadBase.HEAD
     assert daemon.get("diff") == (
         200,
         {"base": head, "files": [{"path": CHANGED_FILE, "status": "M"}], "repos": [""]},
@@ -921,24 +921,24 @@ def test_diff_has_a_base_for_each_shape_of_workspace(app: server.App, tmp_path: 
 
         assert get(no_commit, "diff") == (
             200,
-            {"base": server.DiffReadBase.NO_COMMIT, "files": [], "repos": [""]},
+            {"base": DiffReadBase.NO_COMMIT, "files": [], "repos": [""]},
         )
         assert get(no_commit, "diff?path=a.txt") == (
             200,
-            {"base": server.DiffReadBase.NO_COMMIT, "path": "a.txt", "hunks": []},
+            {"base": DiffReadBase.NO_COMMIT, "path": "a.txt", "hunks": []},
         )
         assert get(loose, "diff") == (
             200,
-            {"base": server.DiffReadBase.NONE, "files": [], "repos": []},
+            {"base": DiffReadBase.NONE, "files": [], "repos": []},
         )
         assert get(loose, "diff?path=a.txt") == (
             200,
-            {"base": server.DiffReadBase.NONE, "path": "a.txt", "hunks": []},
+            {"base": DiffReadBase.NONE, "path": "a.txt", "hunks": []},
         )
         assert get(repos, "diff") == (
             200,
             {
-                "base": server.DiffReadBase.REPOSITORIES,
+                "base": DiffReadBase.REPOSITORIES,
                 "files": [{"path": "proj/x.py", "status": "M"}],
                 "repos": ["proj"],
             },
@@ -946,7 +946,7 @@ def test_diff_has_a_base_for_each_shape_of_workspace(app: server.App, tmp_path: 
         assert get(repos, "diff?path=proj/x.py") == (
             200,
             {
-                "base": server.DiffReadBase.HEAD,
+                "base": DiffReadBase.HEAD,
                 "path": "proj/x.py",
                 "hunks": [
                     {
@@ -961,17 +961,17 @@ def test_diff_has_a_base_for_each_shape_of_workspace(app: server.App, tmp_path: 
         )
         assert get(repos, "diff?path=loose.txt") == (
             200,
-            {"base": server.DiffReadBase.NONE, "path": "loose.txt", "hunks": []},
+            {"base": DiffReadBase.NONE, "path": "loose.txt", "hunks": []},
         ), "outside every repository nothing is marked"
     assert not (tmp_path / "plain" / ".git").exists()
     assert [(n, p) for n, p in _events_of_any(mark, server.Signal.DIFF_READ)] == [
-        (no_commit, {"base": server.DiffReadBase.NO_COMMIT, "files": 0}),
-        (no_commit, {"base": server.DiffReadBase.NO_COMMIT, "files": 0, "hunks": 0}),
-        (loose, {"base": server.DiffReadBase.NONE, "files": 0}),
-        (loose, {"base": server.DiffReadBase.NONE, "files": 0, "hunks": 0}),
-        (repos, {"base": server.DiffReadBase.REPOSITORIES, "files": 1, "repositories": 1}),
-        (repos, {"base": server.DiffReadBase.HEAD, "files": 1, "hunks": 1}),
-        (repos, {"base": server.DiffReadBase.NONE, "files": 0, "hunks": 0}),
+        (no_commit, {"base": DiffReadBase.NO_COMMIT, "files": 0}),
+        (no_commit, {"base": DiffReadBase.NO_COMMIT, "files": 0, "hunks": 0}),
+        (loose, {"base": DiffReadBase.NONE, "files": 0}),
+        (loose, {"base": DiffReadBase.NONE, "files": 0, "hunks": 0}),
+        (repos, {"base": DiffReadBase.REPOSITORIES, "files": 1, "repositories": 1}),
+        (repos, {"base": DiffReadBase.HEAD, "files": 1, "hunks": 1}),
+        (repos, {"base": DiffReadBase.NONE, "files": 0, "hunks": 0}),
     ]
 
 

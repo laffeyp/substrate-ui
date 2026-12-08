@@ -4,7 +4,7 @@
 // Sprint 712 (connection refactor, stage 5): the file service in the service host. The first route group is the watch.
 //
 // A window host asks for a workspace's watch over its link to this host (main makes one MessageChannelMain per window, sprint 712).
-// The host answers with the bytes of the Server-Sent-Events body `server.py` `_session_files_watch` writes, so the window host reads
+// The host answers with the bytes of the Server-Sent-Events body `daemon/workspace/routes_read.py` `_session_files_watch` writes, so the window host reads
 // them with the parser it reads the daemon's stream with, and the page's `EventSource` cannot tell the two apart:
 //   event: ready\ndata: {"files":N,"truncated":B}\n\n     once, first: the file count of the first snapshot and whether the walk stopped at the cap
 //   data: {"changes":[{"path":P,"change":C}, ...]}\n\n    each time the workspace changed: C is created, modified or deleted; sorted by path
@@ -64,11 +64,11 @@ import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
 import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
 
-/** `server.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
+/** `daemon/workspace/routes_read.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
 export const WATCH_MAX_FILES = 20_000;
-/** `server.py` `_session_files_watch`: a comment after this long with nothing written keeps the stream open. */
+/** `daemon/workspace/routes_read.py` `_session_files_watch`: a comment after this long with nothing written keeps the stream open. */
 export const WATCH_PING_MS = 15_000;
-/** The floor under FSEvents: a walk at least this often, the daemon's own poll (`server.py` `WATCH_POLL_S = 0.5`). FSEvents can coalesce or drop
+/** The floor under FSEvents: a walk at least this often, the daemon's own poll (`daemon/workspace/routes_read.py` `WATCH_POLL_S = 0.5`). FSEvents can coalesce or drop
  *  events (Apple's File System Events guide: `kFSEventStreamEventFlagMustScanSubDirs`), so an event starts a walk at once and this timer
  *  catches what no event announced; the watch never sees less than the daemon's poll did. */
 export const WATCH_FLOOR_MS = 500;
