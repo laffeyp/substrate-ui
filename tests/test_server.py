@@ -21,6 +21,7 @@ from substrate_boundary import bundled  # noqa: E402
 
 import server  # noqa: E402  the module under test
 from daemon import paths  # noqa: E402
+from daemon.drivers import cli_versions  # noqa: E402
 
 
 @pytest.fixture
@@ -322,7 +323,7 @@ def test_models_endpoint_lists_drivers_with_a_default(
         shutil, "which", lambda cmd, *a, **k: "/bin/x" if cmd == "cursor-agent" else None
     )
     monkeypatch.setattr(
-        server,
+        cli_versions,
         "_probe_cli_versions",
         lambda app, name: {
             "families": [{"family": "auto", "models": ["auto"]}],

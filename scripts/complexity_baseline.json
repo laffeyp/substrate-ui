@@ -2,6 +2,11 @@
   "limit": 10,
   "functions": [
     {
+      "path": "daemon/drivers/cli_versions.py",
+      "function": "_parse_cursor_agent_list_models",
+      "complexity": 12
+    },
+    {
       "path": "daemon/workspace/listing.py",
       "function": "workspace_files",
       "complexity": 14
@@ -110,11 +115,6 @@
       "path": "server.py",
       "function": "_cli_pty_start._drain",
       "complexity": 11
-    },
-    {
-      "path": "server.py",
-      "function": "_parse_cursor_agent_list_models",
-      "complexity": 12
     },
     {
       "path": "server.py",

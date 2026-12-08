@@ -17,6 +17,7 @@ from _serving import call, serving  # noqa: E402
 from substrate_boundary import api
 
 import server  # noqa: E402
+from daemon.drivers import cli_versions  # noqa: E402
 
 # Prints its working directory as a Claude Code stream would end (UI sprint 129: the claude
 # profile reads `--output-format stream-json`, whose closing `result` event is the reply).
@@ -29,7 +30,7 @@ _PWD = [
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setattr(server, "_cli_command", lambda app, name, version=None: list(_PWD))
+    monkeypatch.setattr(cli_versions, "_cli_command", lambda app, name, version=None: list(_PWD))
     app.install_registry(tmp_path / "sessions")
     with serving(app) as url:
         yield url

@@ -16,6 +16,7 @@ from substrate_boundary import api
 from substrate_boundary import ModelRequest, SessionManifest, SessionStatus
 
 import server
+from daemon.drivers import cli_versions
 
 # Prints its working directory as a Claude Code stream would end.
 _PWD = [
@@ -28,7 +29,7 @@ _PWD = [
 def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(server, "_cli_command", lambda app, name, version=None: list(_PWD))
+    monkeypatch.setattr(cli_versions, "_cli_command", lambda app, name, version=None: list(_PWD))
     built: list[Any] = []
     real = server._daemon_driver_resolver
 

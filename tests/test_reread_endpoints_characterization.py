@@ -45,6 +45,7 @@ from _serving import call, serving
 
 import server
 from daemon import paths
+from daemon.drivers import cli_versions
 from signals_gen import ApiRefusedArea
 from substrate_boundary import api, build, language_view, workspace
 
@@ -309,7 +310,7 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
     sessions = tmp_path / "sessions"
     sessions.mkdir()
     monkeypatch.setattr(paths, "sessions_base", lambda: sessions)
-    monkeypatch.setattr(server, "_cli_command", lambda app, name, version=None: list(_SLEEPS))
+    monkeypatch.setattr(cli_versions, "_cli_command", lambda app, name, version=None: list(_SLEEPS))
     app.install_registry(base=sessions)
     repo = tmp_path / "repo"
     repo.mkdir()

@@ -24,6 +24,7 @@ from substrate_boundary import CliResponder, ModelRequest
 
 import server
 from daemon.drivers import cli_adapters
+from daemon.drivers import cli_versions
 
 ROOT = Path(__file__).resolve().parents[1]
 KERNEL = ROOT.parent / "substrate" / "src" / "substrate"
@@ -118,7 +119,7 @@ def test_the_cursor_model_list_heading_is_not_a_model() -> None:
         "gpt-5.3-codex-low - Codex 5.3 Low\n"
         "composer-2.5 - Composer 2.5\n"
     )
-    parsed = server._parse_cursor_agent_list_models(text)
+    parsed = cli_versions._parse_cursor_agent_list_models(text)
     assert parsed is not None
     pins = [p["id"] for fam in parsed["families"] for p in fam["pins"]]
     assert pins == ["auto", "gpt-5.3-codex-low", "composer-2.5"]
