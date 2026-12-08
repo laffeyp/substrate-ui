@@ -153,11 +153,11 @@ from daemon.workspace.routes_read import (
     session_workspace_root,
 )
 from daemon.workspace.routes_search import (
-    _session_files_list,
-    _session_find_names,
-    _session_search,
-    _session_search_posted,
-    _session_search_replace,
+    session_files_list,
+    session_find_names,
+    session_search,
+    session_search_posted,
+    session_search_replace,
 )
 from daemon.workspace.target import (
     WRITE_TEMP_PREFIX,
@@ -496,11 +496,11 @@ class Handler(Exchange):
                 return
             m_search = re.fullmatch(r"/api/session/([^/]+)/search", path)
             if m_search:
-                _session_search_posted(self, m_search.group(1))
+                session_search_posted(self, m_search.group(1))
                 return
             m_replace = re.fullmatch(r"/api/session/([^/]+)/search/replace", path)
             if m_replace:  # a replace's new texts, which the page writes through PUT …/file
-                _session_search_replace(self, m_replace.group(1))
+                session_search_replace(self, m_replace.group(1))
                 return
             m_mcp = re.fullmatch(r"/api/session/([^/]+)/mcp", path)
             if m_mcp:
@@ -2480,15 +2480,15 @@ class Handler(Exchange):
                 return
             m_all = re.fullmatch(r"/api/session/([^/]+)/files/list", path)
             if m_all:  # quick open's file list
-                _session_files_list(self, m_all.group(1))
+                session_files_list(self, m_all.group(1))
                 return
             m_find = re.fullmatch(r"/api/session/([^/]+)/files/find", path)
             if m_find:  # the tree's find by name
-                _session_find_names(self, m_find.group(1), parse_qs(urlparse(self.path).query))
+                session_find_names(self, m_find.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_search = re.fullmatch(r"/api/session/([^/]+)/search", path)
             if m_search:  # the workspace search
-                _session_search(self, m_search.group(1), parse_qs(urlparse(self.path).query))
+                session_search(self, m_search.group(1), parse_qs(urlparse(self.path).query))
                 return
             m_bytes = re.fullmatch(r"/api/session/([^/]+)/bytes", path)
             if m_bytes:  # a file's bytes, in pieces, for the bytes view

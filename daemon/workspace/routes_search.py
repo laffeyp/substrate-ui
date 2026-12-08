@@ -16,7 +16,7 @@ from daemon.workspace.search import body_buffers, workspace_replace, workspace_s
 from daemon.workspace.target import WorkspaceEscapeError
 
 
-def _session_search(
+def session_search(
     h: Exchange, session_id: str, q: dict[str, list[str]], buffers: dict[str, str] | None = None
 ) -> None:
     """GET /api/session/<id>/search?q=<query>&regex=1&case=1, the workspace's matching lines
@@ -62,7 +62,7 @@ def _session_search(
     h.json(out)
 
 
-def _session_search_posted(h: Exchange, session_id: str) -> None:
+def session_search_posted(h: Exchange, session_id: str) -> None:
     """The search, with the editor's unsaved buffers in its body."""
     try:
         body = h.read_json_body()
@@ -74,10 +74,10 @@ def _session_search_posted(h: Exchange, session_id: str) -> None:
         for k, v in body.items()
         if k in ("q", "regex", "case", "word", "include", "exclude")
     }
-    _session_search(h, session_id, args, body_buffers(body))
+    session_search(h, session_id, args, body_buffers(body))
 
 
-def _session_files_list(h: Exchange, session_id: str) -> None:
+def session_files_list(h: Exchange, session_id: str) -> None:
     """GET /api/session/<id>/files/list, every file of the workspace the search's walk reaches
     (`workspace_files`: ignore files applied in or out of a git repository, VS Code's skipped
     names and folders), for quick open; written as FILES_LISTED_ALL with its counts and no
@@ -99,7 +99,7 @@ def _session_files_list(h: Exchange, session_id: str) -> None:
     h.json({"files": files, "truncated": truncated, "unreadable": len(unreadable)})
 
 
-def _session_find_names(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
+def session_find_names(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
     """GET /api/session/<id>/files/find?q=<name>&fuzzy=1, the files and folders whose name
     matches (`workspace_find_names`), written as FILES_FOUND with its counts and no name or
     path (E1)."""
@@ -123,7 +123,7 @@ def _session_find_names(h: Exchange, session_id: str, q: dict[str, list[str]]) -
     h.json(out)
 
 
-def _session_search_replace(h: Exchange, session_id: str) -> None:
+def session_search_replace(h: Exchange, session_id: str) -> None:
     """POST /api/session/<id>/search/replace, body `{q, regex, case, word, include, exclude,
     replace, path?, line?, index?}`: the new text of each file the replace changes, and the
     hash each was read at (`workspace_replace`). Nothing is written here; the page writes each

@@ -295,7 +295,7 @@ export async function listFolder(base: string, rel: string, session: string): Pr
   } catch { return null; }
 }
 
-/** `_session_files_list`: every file the search's walk reaches, for quick open. */
+/** `session_files_list`: every file the search's walk reaches, for quick open. */
 export async function listAll(base: string, session: string): Promise<ListingSuccess | null> {
   try {
     const { paths, truncated, unreadable } = await walkFiles(base);
@@ -343,7 +343,7 @@ async function findIn(base: string, query: string, fuzzy: boolean): Promise<Foun
   return { files: found.files, folders: found.folders, truncated: walked.truncated || found.cut, unreadable: walked.unreadable };
 }
 
-/** `_session_find_names`: the files and folders whose name holds `query`, case ignored. */
+/** `session_find_names`: the files and folders whose name holds `query`, case ignored. */
 export async function findNames(base: string, query: string, fuzzy: boolean, session: string): Promise<ListingSuccess | null> {
   try {
     const { files, folders, truncated, unreadable } = await findIn(base, query, fuzzy);

@@ -1236,7 +1236,7 @@ def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_
         assert caught.value.code == 400
     refused = [r["payload"] for r in _records(mark) if r["name"] == server.Signal.API_REFUSED]
     assert len(refused) == 1
-    assert re.fullmatch(r"_session_search_posted:\d+", refused[0]["cause"])
+    assert re.fullmatch(r"session_search_posted:\d+", refused[0]["cause"])
 
 
 # -------------------------------------------------------- /search/replace
