@@ -19,7 +19,7 @@ const ROW_HEIGHT = 20;
 const PAGE = 1000;
 const KEEP = 64;
 const MAX_HEIGHT = 8_000_000;
-/** The bytes route's largest piece (server.py WORKSPACE_BYTES_MAX). */
+/** The bytes route's largest piece (daemon/workspace/read.py WORKSPACE_BYTES_MAX). */
 const REST_PIECE = 256 * 1024;
 const ACCENT = "#82a5c8";
 /** The characters a row shows of a line that has more: the rest is in the line reader. */

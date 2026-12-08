@@ -99,7 +99,7 @@ export function daemonAppender(connect: () => Pick<DaemonRequests, "request"> = 
 
 // ── the body ──────────────────────────────────────────────────────────────────────────────────────
 
-/** `server.py` WRITE_CODECS. */
+/** `daemon/text_forms.py` WRITE_CODECS. */
 const CODECS = ["utf-8", "utf-8-bom", "utf-16", "latin-1"] as const;
 type Codec = typeof CODECS[number];
 

@@ -287,7 +287,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   for (const route of ["/api/models", "/api/bundles", "/api/workspaces"]) {
     await until(`pane ${LINK_PANE}'s ${route} answered`, ATTACH_BOUND, () => loadersSettled(route), (answered) => answered >= 1);
   }
-  // The Records page and the recents leave out $TMPDIR paths (server.py _is_temp_workspace), so the folder the picker arms and the link's
+  // The Records page and the recents leave out $TMPDIR paths (daemon/sessions/workspaces.py _is_temp_workspace), so the folder the picker arms and the link's
   // target runs in is under the repo's git-ignored gate scratch folder, as records_workspace_box.ts does; it is removed when the run ends.
   const workspace = join(__dirname, ".scratch", `controls-ws-${process.pid}`);
   mkdirSync(workspace, { recursive: true });

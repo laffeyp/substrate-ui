@@ -3,11 +3,11 @@
 // electron/service_host/git.ts
 // Sprint 715 (connection refactor, stage 5): the file service's diff group, the one route that runs git.
 //
-//   GET /api/session/<id>/diff              `server.py` `workspace_diff`: what changed in the workspace since its branch's last commit, `{base, files, repos}`;
+//   GET /api/session/<id>/diff              `daemon/workspace/git.py` `workspace_diff`: what changed in the workspace since its branch's last commit, `{base, files, repos}`;
 //                                           each file `{path, status}`, status `A`, `M` or `D`; the tree's dots, quick open's changed list and the editor's marks.
 //   GET /api/session/<id>/diff?path=<rel>   `workspace_hunks`: one file's hunks against the same base, `{base, path, hunks}`.
 //
-// How the daemon runs git, and what this file does the same (`server.py` `_git_out`, `_git_bytes`, `_diff_base`, `_scratch_index`):
+// How the daemon runs git, and what this file does the same (`daemon/workspace/git.py` `_git_out`, `_git_bytes`, `_diff_base`, `_scratch_index`):
 //   - arguments: `git -C <workspace> <args>`, git from PATH, the arguments of the functions below, in the same order;
 //   - environment: the process's own, and for the runs under a scratch index also `GIT_INDEX_FILE`; the service host is forked with the environment the
 //     daemon's child gets (`electron/main.ts`), after main restored the login shell's PATH;
@@ -42,9 +42,9 @@ export type DiffReport = { name: Signal.DIFF_READ; payload: SignalPayloads[Signa
 /** A diff that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 export interface DiffSuccess { body: string; report: DiffReport }
 
-/** `server.py` `_git_out` and `_git_bytes`: each run's deadline. */
+/** `daemon/workspace/git.py` `_git_out` and `_git_bytes`: each run's deadline. */
 export const GIT_DEADLINE_MS = 30_000;
-/** `server.py` `_REPO_SCAN_SKIP` and `_REPO_SCAN_DEPTH`: the folders a scan for repositories does not enter, and how deep it goes. */
+/** `daemon/workspace/git.py` `_REPO_SCAN_SKIP` and `_REPO_SCAN_DEPTH`: the folders a scan for repositories does not enter, and how deep it goes. */
 const REPO_SCAN_SKIP: ReadonlySet<string> = new Set(["node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target"]);
 const REPO_SCAN_DEPTH = 4;
 

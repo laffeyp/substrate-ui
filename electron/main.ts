@@ -144,7 +144,7 @@ const checker = createChecker();
 function writeBroken(found: Broken[]) {
   for (const b of found) mainRecord(Signal.INVARIANT_BROKEN, { rule: b.rule, context: b.context }, b.window_id);
 }
-// The server writes server.jsonl itself (server.py _Trace). Its records reach the checker from that
+// The server writes server.jsonl itself (daemon/trace.py _Trace). Its records reach the checker from that
 // file as it grows (sprint 376): read before each record main checks, on the timer, and at the close.
 // A line cut short by the read waits, as bytes, for the rest.
 const serverTail = { offset: 0, rest: Buffer.alloc(0), reading: false };
@@ -628,7 +628,7 @@ function spawnServer() {
     // trace-loss report and the boot-scan line land together under SUBSTRATE_SERVER_TRACE_CAP), and a reader
     // matching "[server] <line>" must find each of them. A line split across chunks is labelled once, at its start.
     process.stderr.write(text.replace(/(^|\n)(?=.)/g, (_m: string, nl: string) => (nl === "\n" || serverLineBuf === "" ? nl + "[server] " : nl)));
-    // The server's trace losses (server.py _Trace): each report is its running total; main writes
+    // The server's trace losses (daemon/trace.py _Trace): each report is its running total; main writes
     // the difference to main.jsonl as TRACE_LOST (process server) and counts it on APP_QUIT_COMPLETED.
     serverLineBuf += text;
     const lines = serverLineBuf.split("\n");

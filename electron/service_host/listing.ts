@@ -3,7 +3,7 @@
 // electron/service_host/listing.ts
 // Sprint 714 (connection refactor, stage 5): the file service's listing group, the three routes that read a workspace's names.
 //
-//   GET /api/session/<id>/files?dir=<rel>        `server.py` `workspace_list`: one folder's entries (kind, size, modified time), folders first, each
+//   GET /api/session/<id>/files?dir=<rel>        `daemon/workspace/listing.py` `workspace_list`: one folder's entries (kind, size, modified time), folders first, each
 //                                                group by name without case; a link is listed as a link and not followed; a write's temporary file is left out.
 //   GET /api/session/<id>/files/list             `workspace_files`: every file of the workspace in path order, the search's walk (below).
 //   GET /api/session/<id>/files/find?q=&fuzzy=1  `workspace_find_names`: the files (at most 512) and folders whose name holds the query, case ignored.
@@ -41,7 +41,7 @@ export type ListingReport =
 /** A listing that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 interface ListingSuccess { body: string; report: ListingReport }
 
-/** `server.py` WORKSPACE_SKIP_NAMES, WORKSPACE_SKIP_DIRS, WORKSPACE_IGNORE_FILES, WORKSPACE_WALK_MAX_FILES and WORKSPACE_FIND_MAX_FILES. */
+/** `daemon/workspace/listing.py` WORKSPACE_SKIP_NAMES, WORKSPACE_SKIP_DIRS, WORKSPACE_IGNORE_FILES, WORKSPACE_WALK_MAX_FILES and WORKSPACE_FIND_MAX_FILES. */
 const SKIP_NAMES: ReadonlySet<string> = new Set([".git", ".svn", ".hg", ".jj", ".DS_Store", "Thumbs.db"]);
 const SKIP_DIRS: ReadonlySet<string> = new Set(["node_modules", "bower_components"]);
 const IGNORE_FILES = [".gitignore", ".ignore"];

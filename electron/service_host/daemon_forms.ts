@@ -18,7 +18,7 @@
 import { isUtf8 } from "node:buffer";
 import { lstat, readlink } from "node:fs/promises";
 
-/** `server.py` WRITE_TEMP_PREFIX: the server's own temporary files, which the walks leave out. */
+/** `daemon/workspace/target.py` WRITE_TEMP_PREFIX: the server's own temporary files, which the walks leave out. */
 export const WRITE_TEMP_PREFIX = ".substrate-write-";
 
 /** Python orders strings by code point. JavaScript's `<` orders by UTF-16 code unit, which differs only where a surrogate (a code point
@@ -98,7 +98,7 @@ export async function resolveInside(base: string, rel: string): Promise<string |
 
 // ── the file API's text (`decode_any`) ───────────────────────────────────────────────────────────
 
-/** `server.py` ATTACH_BINARY_SNIFF: a NUL byte in a file's first 8 KiB makes it binary. */
+/** `daemon/text_forms.py` ATTACH_BINARY_SNIFF: a NUL byte in a file's first 8 KiB makes it binary. */
 export const BINARY_SNIFF = 8 * 1024;
 
 /** The 16-bit code units of UTF-16 bytes in the order given; an odd last byte is not one. */

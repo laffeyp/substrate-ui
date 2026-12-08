@@ -51,7 +51,7 @@ export type SearchReport =
 /** A search or a replace that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 export interface SearchSuccess { body: string; report: SearchReport }
 
-/** `server.py` WORKSPACE_SEARCH_MAX_LINES, WORKSPACE_SEARCH_MAX_TEXT and WORKSPACE_SEARCH_MAX_NAMES. */
+/** `daemon/workspace/search.py` WORKSPACE_SEARCH_MAX_LINES, WORKSPACE_SEARCH_MAX_TEXT and WORKSPACE_SEARCH_MAX_NAMES. */
 const MAX_LINES = 2000;
 const MAX_TEXT = 1000;
 const MAX_NAMES = 500;

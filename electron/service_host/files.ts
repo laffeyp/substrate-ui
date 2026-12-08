@@ -26,7 +26,7 @@
 // host cannot write the trace (main does, until stage 8), so it reports each to main, which writes it (`report`).
 //
 // Sprint 713: the read group. `GET /api/session/<id>/file`, `/lines` and `/bytes` are answered here with the daemon's exact JSON
-// (`server.py` `workspace_read`, `workspace_lines`, `workspace_bytes`; the daemon's `msgspec.json.encode` writes no spaces, and a Python
+// (`daemon/workspace/read.py` `workspace_read`, `workspace_lines`, `workspace_bytes`; the daemon's `msgspec.json.encode` writes no spaces, and a Python
 // float keeps its `.0`). The window host sends `{ op: "read", id, route, session, root, query }`: `root` is the session's workspace from
 // the daemon's manifest and `query` is the request's query string, read as Python's `parse_qs` reads it. The host answers only a read that
 // succeeds. Everything the daemon refuses (an unknown session, a path outside the workspace or not a file, a number that is negative or
@@ -174,9 +174,9 @@ export const PING_FRAME = ": ping\n\n";
  *  (sprint 716; `search.ts`) and the write group's `PUT /file` (sprint 717; `write.ts`). */
 export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace" | "write";
 
-/** `server.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
+/** `daemon/workspace/read.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
 export const BYTES_MAX = 256 * 1024;
-/** `server.py` LINES_STEP, LINES_MAX, LINE_PIECE, `_LINE_BLOCK` and `_LINE_INDEX_KEEP`: an offset is kept for every 1,024th line, a request
+/** `daemon/workspace/read.py` LINES_STEP, LINES_MAX, LINE_PIECE, `_LINE_BLOCK` and `_LINE_INDEX_KEEP`: an offset is kept for every 1,024th line, a request
  *  gives at most 2,000 lines, a line is sent in pieces of 64 KiB, a file is scanned in 1 MiB blocks, and 8 line indexes are kept. */
 export const LINES_STEP = 1024;
 export const LINES_MAX = 2000;

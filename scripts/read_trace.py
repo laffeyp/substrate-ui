@@ -3,7 +3,7 @@
 """Print one launch's signals for an AI reader (plan 2026-11-05-sdd-signals item 6, sprint 378).
 
 A launch writes <logs>/traces/<boot_id>/: main.jsonl, server.jsonl and window-<id>.jsonl, one record
-per line (electron/main.ts, server.py _Trace). This prints them as one listing in foundation 02's
+per line (electron/main.ts, daemon/trace.py _Trace). This prints them as one listing in foundation 02's
 format_for_ai shape: a header, the count, then the records in order under a "### <category>" line
 each time the category changes, each record as `t=<s>  TAG  [where]  field=value ...`.
 
