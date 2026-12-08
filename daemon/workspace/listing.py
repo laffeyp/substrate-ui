@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A workspace folder's listing, the walk of its files with their ignore rules, and the find by name."""
+"""A workspace folder's listing, the walk of its files with their ignore rules, and the find by
+name."""
 
 from __future__ import annotations
 

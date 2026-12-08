@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Run records on disk: names, paths, bundles, the index, and the projections the record routes answer with."""
+"""Run records on disk: names, paths, bundles, the index, and the projections the record routes
+answer with."""
 
 from __future__ import annotations
 

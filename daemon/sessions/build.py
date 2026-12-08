@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Building a session: its tools, its topology from the manifest, and the build and review runs it starts."""
+"""Building a session: its tools, its topology from the manifest, and the build and review runs it
+starts."""
 
 from __future__ import annotations
 

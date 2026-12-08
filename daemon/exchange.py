@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""One HTTP request and its answer: the Host and Origin checks, the body cap, JSON, error, fault and stream answers, and static files."""
+"""One HTTP request and its answer: the Host and Origin checks, the body cap, JSON, error, fault and
+stream answers, and static files."""
 
 from __future__ import annotations
 
@@ -127,8 +128,8 @@ class Exchange(BaseHTTPRequestHandler):
         self._json({"error": message}, code)
 
     def _fault(self, exc: BaseException) -> None:
-        """Emit SERVER_FAULTED with the exception's type and the deepest function in server.py or under daemon/
-        it passed through, then answer 500."""
+        """Emit SERVER_FAULTED with the exception's type and the deepest function in server.py or
+        under daemon/ it passed through, then answer 500."""
         TRACE.emit(
             Signal.SERVER_FAULTED,
             {

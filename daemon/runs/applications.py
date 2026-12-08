@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The applications a topology run launches: builders from wire inputs, the input check, and the runs still live."""
+"""The applications a topology run launches: builders from wire inputs, the input check, and the
+runs still live."""
 
 from __future__ import annotations
 

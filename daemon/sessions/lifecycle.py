@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The daemon's config and its quit: the sweep that ends every session, its clocks, and the refusal of a turn once it starts."""
+"""The daemon's config and its quit: the sweep that ends every session, its clocks, and the refusal
+of a turn once it starts."""
 
 from __future__ import annotations
 
