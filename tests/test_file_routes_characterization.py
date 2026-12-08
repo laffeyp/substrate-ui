@@ -26,6 +26,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import shutil
 import time
 from collections.abc import Callable, Iterator
@@ -1214,6 +1215,22 @@ def test_post_search_refuses_a_body_that_is_not_json_and_one_declared_over_4_mib
         finally:
             conn.close()
     assert _refusals(mark) == [(FILES, 400), (FILES, 413), (FILES, 413)]
+
+
+def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_read_it(
+    daemon: Daemon,
+) -> None:
+    mark = _mark()
+    from urllib.error import HTTPError
+    from urllib.request import Request, urlopen
+
+    with pytest.raises(HTTPError) as caught:
+        urlopen(Request(daemon.url("search"), data=b"not json", method="POST"))  # noqa: S310
+    with caught.value:
+        assert caught.value.code == 400
+    refused = [r["payload"] for r in _records(mark) if r["name"] == server.Signal.API_REFUSED]
+    assert len(refused) == 1
+    assert re.fullmatch(r"_session_search_posted:\d+", refused[0]["cause"])
 
 
 # -------------------------------------------------------- /search/replace

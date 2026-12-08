@@ -510,6 +510,21 @@ def _session_search(
     h.json(out)
 
 
+def _session_search_posted(h: Exchange, session_id: str) -> None:
+    """The search, with the editor's unsaved buffers in its body."""
+    try:
+        body = h.read_json_body()
+    except (BodyTooLarge, ValueError) as exc:
+        h.error(400, str(exc))
+        return
+    args = {
+        k: ["1" if v is True else "0" if v is False else str(v)]
+        for k, v in body.items()
+        if k in ("q", "regex", "case", "word", "include", "exclude")
+    }
+    _session_search(h, session_id, args, body_buffers(body))
+
+
 def _session_files_list(h: Exchange, session_id: str) -> None:
     """GET /api/session/<id>/files/list, every file of the workspace the search's walk reaches
     (`workspace_files`: ignore files applied in or out of a git repository, VS Code's skipped
@@ -641,18 +656,8 @@ class Handler(Exchange):
                 self._session_file_written(m_written.group(1))
                 return
             m_search = re.fullmatch(r"/api/session/([^/]+)/search", path)
-            if m_search:  # the search, with the editor's unsaved buffers in its body
-                try:
-                    body = self.read_json_body()
-                except (BodyTooLarge, ValueError) as exc:
-                    self.error(400, str(exc))
-                    return
-                args = {
-                    k: ["1" if v is True else "0" if v is False else str(v)]
-                    for k, v in body.items()
-                    if k in ("q", "regex", "case", "word", "include", "exclude")
-                }
-                _session_search(self, m_search.group(1), args, body_buffers(body))
+            if m_search:
+                _session_search_posted(self, m_search.group(1))
                 return
             m_replace = re.fullmatch(r"/api/session/([^/]+)/search/replace", path)
             if m_replace:  # a replace's new texts, which the page writes through PUT …/file
