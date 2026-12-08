@@ -120,13 +120,17 @@ def _raise_from(filename: str) -> BaseException:
     raise AssertionError("the probe did not raise")
 
 
-def test_fault_where_names_a_function_in_a_file_under_daemon() -> None:
-    exc = _raise_from(os.path.join(server._DAEMON_DIR, "probe.py"))
+def test_fault_where_names_a_function_in_a_file_under_daemon(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The probe sits in a stand-in daemon folder outside the repository: coverage measures the
+    # repository, and a probe compiled under a path inside it has no source file to report.
+    daemon_dir = str(tmp_path / "daemon") + os.sep
+    monkeypatch.setattr(server, "_DAEMON_DIR", daemon_dir)
+    exc = _raise_from(daemon_dir + "probe.py")
     assert server._fault_where(exc) == "probe_function"
 
 
-def test_fault_where_ignores_a_file_outside_server_and_daemon() -> None:
-    exc = _raise_from(
-        os.path.join(os.path.dirname(server._DAEMON_DIR.rstrip(os.sep)), "elsewhere", "probe.py")
-    )
+def test_fault_where_ignores_a_file_outside_server_and_daemon(tmp_path: Path) -> None:
+    exc = _raise_from(str(tmp_path / "elsewhere" / "probe.py"))
     assert server._fault_where(exc) == "unknown"
