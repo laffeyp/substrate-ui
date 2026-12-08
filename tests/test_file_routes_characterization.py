@@ -38,7 +38,7 @@ import pytest
 
 import server
 from daemon.trace import _api_area
-from signals_gen import ApiRefusedArea
+from signals_gen import ApiRefusedArea, FileReadEncoding, FileWrittenEncoding
 from _serving import call, serving
 from fixtures.workspace_builder import (
     CHANGED_FILE,
@@ -305,15 +305,15 @@ def test_file_reads_text_with_its_facts_and_its_encoding(daemon: Daemon) -> None
         "ignored files read too"
     )
     assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILE_READ)] == [
-        {"bytes": len(readme), "encoding": server.FileReadEncoding.UTF8},
-        {"bytes": 5, "encoding": server.FileReadEncoding.LATIN1},
-        {"bytes": 8, "encoding": server.FileReadEncoding.UTF16},
+        {"bytes": len(readme), "encoding": FileReadEncoding.UTF8},
+        {"bytes": 5, "encoding": FileReadEncoding.LATIN1},
+        {"bytes": 8, "encoding": FileReadEncoding.UTF16},
         {
             "bytes": len(COMMITTED["src/deep/nested/util.py"]),
-            "encoding": server.FileReadEncoding.UTF8,
+            "encoding": FileReadEncoding.UTF8,
         },
-        {"bytes": len(CHANGED_TEXT), "encoding": server.FileReadEncoding.UTF8},
-        {"bytes": len(IGNORED["debug.log"]), "encoding": server.FileReadEncoding.UTF8},
+        {"bytes": len(CHANGED_TEXT), "encoding": FileReadEncoding.UTF8},
+        {"bytes": len(IGNORED["debug.log"]), "encoding": FileReadEncoding.UTF8},
     ]
 
 
@@ -341,9 +341,9 @@ def test_file_names_a_file_with_a_nul_byte_binary_and_gives_it_as_latin_1_on_req
     )
     assert daemon.get("file?path=README.md&as=latin-1")[1]["encoding"] == "utf-8"
     assert [e["encoding"] for _, e in _events(mark, daemon.sid, server.Signal.FILE_READ)] == [
-        server.FileReadEncoding.BINARY,
-        server.FileReadEncoding.BINARY,
-        server.FileReadEncoding.UTF8,
+        FileReadEncoding.BINARY,
+        FileReadEncoding.BINARY,
+        FileReadEncoding.UTF8,
     ]
 
 
@@ -419,14 +419,14 @@ def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
             "created": False,
             "written": server.FileWrittenWritten.AT_REST,
             "seq": out["seq"],
-            "encoding": server.FileWrittenEncoding.UTF8,
+            "encoding": FileWrittenEncoding.UTF8,
         },
         {
             "bytes": 6,
             "created": True,
             "written": server.FileWrittenWritten.AT_REST,
             "seq": made["seq"],
-            "encoding": server.FileWrittenEncoding.UTF8,
+            "encoding": FileWrittenEncoding.UTF8,
         },
     ]
     assert not [p for p in daemon.ws.rglob(".substrate-write-*")], "the temporary file is gone"
@@ -454,7 +454,7 @@ def test_put_file_on_a_session_with_no_record_yet_writes_off_the_record(daemon: 
                 "created": False,
                 "written": server.FileWrittenWritten.OFF_RECORD,
                 "seq": None,
-                "encoding": server.FileWrittenEncoding.UTF8,
+                "encoding": FileWrittenEncoding.UTF8,
             },
         )
     ]
@@ -489,11 +489,11 @@ def test_put_file_writes_in_the_encoding_named_and_a_binary_file_back_byte_for_b
     status, fresh = daemon.put("file?path=plain.txt", {"text": "abc", "encoding": "latin-1"})
     assert status == 200 and fresh["size"] == 3
     assert [e["encoding"] for _, e in _events(mark, daemon.sid, server.Signal.FILE_WRITTEN)] == [
-        server.FileWrittenEncoding.UTF8_BOM,
-        server.FileWrittenEncoding.UTF16,
-        server.FileWrittenEncoding.UTF16,
-        server.FileWrittenEncoding.BYTES,
-        server.FileWrittenEncoding.LATIN1,
+        FileWrittenEncoding.UTF8_BOM,
+        FileWrittenEncoding.UTF16,
+        FileWrittenEncoding.UTF16,
+        FileWrittenEncoding.BYTES,
+        FileWrittenEncoding.LATIN1,
     ]
 
 

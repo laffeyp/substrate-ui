@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.text_forms import _decode_any
 from _serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -38,7 +39,7 @@ def ws(tmp_path: Path) -> Path:
 
 def expected(ws: Path, name: str) -> list[str]:
     data = (ws / name).read_bytes()
-    text = server._decode_any(data)
+    text = _decode_any(data)
     assert text is not None
     return [line.removesuffix("\r") for line in text[0].split("\n")]
 

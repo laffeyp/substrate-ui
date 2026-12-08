@@ -54,9 +54,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import msgspec
 from signals_gen import (
     DiffReadBase,
-    FileReadEncoding,
     FilesReplacePreparedScope,
-    FileWrittenEncoding,
     FileWrittenWritten,
     Signal,
     SessionCreatedContinuedFrom,
@@ -108,6 +106,17 @@ from substrate_boundary import (
 from daemon import paths
 from daemon.paths import WEB, _bench_results, _sessions_dir_root
 from daemon.record_io import _RECORD_IO_ERRORS, _builtins, _tail_seq
+from daemon.text_forms import (
+    ATTACH_BINARY_SNIFF,
+    FILE_ENCODINGS,
+    FILE_READ_ENCODING,
+    WRITE_CODECS,
+    _decode_any,
+    _decode_as,
+    _encode_as,
+    _line_endings,
+    _written_encoding,
+)
 from daemon.trace import TRACE, _api_area, _fault_where, _install_fault_hooks, _site
 from language_child import ChildAbandoned, LanguageChildren
 from substrate_boundary import TaskTable
@@ -2622,15 +2631,6 @@ def _buffers(body: dict[str, Any]) -> dict[str, str]:
     )
 
 
-def _line_endings(text: str) -> str | None:
-    """`lf`, `crlf`, `mixed`, or None for a text with no line break."""
-    crlf = text.count("\r\n")
-    lf = text.count("\n") - crlf
-    if not crlf and not lf:
-        return None
-    return "mixed" if crlf and lf else "crlf" if crlf else "lf"
-
-
 def _file_sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -2689,48 +2689,6 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
 
 # The bytes view reads a file in pieces, so no file is too big to open.
 WORKSPACE_BYTES_MAX = 256 * 1024
-
-
-# The encodings a save writes in.
-WRITE_CODECS = ("utf-8", "utf-8-bom", "utf-16", "latin-1")
-
-
-def _written_encoding(encoding: str, data: bytes) -> FileWrittenEncoding:
-    """FILE_WRITTEN's name for a save: `bytes` for a Latin-1 save of a file that is not text (a NUL
-    byte in its first 8 KB, before the save or, for a new file, after it)."""
-    if encoding == "latin-1":
-        return (
-            FileWrittenEncoding.BYTES
-            if b"\x00" in data[:ATTACH_BINARY_SNIFF]
-            else FileWrittenEncoding.LATIN1
-        )
-    return {
-        "utf-8": FileWrittenEncoding.UTF8,
-        "utf-8-bom": FileWrittenEncoding.UTF8_BOM,
-        "utf-16": FileWrittenEncoding.UTF16,
-    }[encoding]
-
-
-def _decode_as(data: bytes, encoding: str) -> str:
-    """`data` read in `encoding`; a UTF-8 mark or a UTF-16 mark is not part of the text."""
-    if encoding == "utf-8-bom":
-        return data.decode("utf-8-sig")
-    if encoding == "utf-16":
-        return data.decode("utf-16")
-    return data.decode(encoding)
-
-
-def _encode_as(text: str, encoding: str, old: bytes) -> bytes:
-    """`text` written in `encoding`: UTF-8 with its mark; UTF-16 with its mark in the old file's byte order
-    (little-endian for a new file); Latin-1 one byte a character, so a file that is not text saves byte
-    for byte. A character the encoding cannot hold raises UnicodeEncodeError."""
-    if encoding == "utf-8-bom":
-        return b"\xef\xbb\xbf" + text.encode("utf-8")
-    if encoding == "utf-16":
-        if old.startswith(b"\xfe\xff"):
-            return b"\xfe\xff" + text.encode("utf-16-be")
-        return b"\xff\xfe" + text.encode("utf-16-le")
-    return text.encode(encoding)
 
 
 def _workspace_bytes(root: Path, rel: str, offset: int, length: int) -> dict[str, object]:
@@ -2971,26 +2929,6 @@ def _workspace_lines(root: Path, rel: str, first: int, count: int) -> dict[str, 
     }
 
 
-# The file API's encoding as FILE_READ names it.
-FILE_READ_ENCODING = {
-    "utf-8": FileReadEncoding.UTF8,
-    "utf-8-bom": FileReadEncoding.UTF8_BOM,
-    "utf-16": FileReadEncoding.UTF16,
-    "latin-1": FileReadEncoding.LATIN1,
-    "binary": FileReadEncoding.BINARY,
-}
-
-# `_decode_any`'s name and whether the bytes open with UTF-8's mark, to the file API's encoding.
-FILE_ENCODINGS = {
-    ("UTF-8", False): "utf-8",
-    ("UTF-8", True): "utf-8-bom",
-    ("UTF-16", False): "utf-16",
-    ("UTF-16", True): "utf-16",
-    ("Latin-1", False): "latin-1",
-    ("Latin-1", True): "latin-1",
-}
-
-
 # A turn's attachments: the kinds the chips carry. File, lines, folder and image resolve through
 # `_attachment_text` to content or a reference line; event resolves to the record entry's kind and
 # payload; the others are recorded with empty text.
@@ -3014,7 +2952,6 @@ ATTACHMENT_KINDS = (
 ATTACH_FILE_INLINE_MAX = 64 * 1024
 ATTACH_MESSAGE_INLINE_MAX = 256 * 1024
 ATTACH_FOLDER_LIST_MAX = 200
-ATTACH_BINARY_SNIFF = 8 * 1024
 # A file past this is not read whole to decide what it holds; its lines are counted by LF bytes.
 ATTACH_READ_MAX = 2 * 1024 * 1024
 ATTACH_FOLLOW = "read it with your file tools"
@@ -3045,27 +2982,6 @@ def _human_size(n: int) -> str:
     if n < 1024 * 1024:
         return f"{n / 1024:.1f} KB"
     return f"{n / (1024 * 1024):.1f} MB"
-
-
-def _decode_any(data: bytes) -> tuple[str, str] | None:
-    """`data` as text with its encoding's name, or None for binary, by ripgrep's rule.
-
-    A byte-order mark names the encoding; without one, a NUL byte in the first 8 KB means binary;
-    otherwise UTF-8, and bytes that are not UTF-8 decode one for one as Latin-1, which reads every
-    byte."""
-    if data.startswith(b"\xef\xbb\xbf"):
-        return data[3:].decode("utf-8", errors="replace"), "UTF-8"
-    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
-        try:
-            return data.decode("utf-16"), "UTF-16"
-        except UnicodeDecodeError:
-            pass
-    if b"\x00" in data[:ATTACH_BINARY_SNIFF]:
-        return None
-    try:
-        return data.decode("utf-8"), "UTF-8"
-    except UnicodeDecodeError:
-        return data.decode("latin-1"), "Latin-1"
 
 
 def _line_count(text: str) -> int:
