@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import * as React from "react";
-import { settings, type RevealUnit } from "../../app/state/settings";
+import { settings, type RevealUnit, type SettingsState } from "../../app/state/settings";
 
 export interface RevealStep {
   cursor: number;
@@ -53,8 +53,12 @@ function subscribeSettings(listener: () => void): () => void {
   return settings.subscribe(listener);
 }
 
+export function revealRateFor(revealKey: string, state: Pick<SettingsState, "revealRate" | "revealRateThinking">): number {
+  return revealKey.split(":", 1)[0] === "thinking" ? state.revealRateThinking : state.revealRate;
+}
+
 export function useRevealedText(text: string, revealKey: string): string {
-  const rate = React.useSyncExternalStore(subscribeSettings, () => settings.getSnapshot().revealRate);
+  const rate = React.useSyncExternalStore(subscribeSettings, () => revealRateFor(revealKey, settings.getSnapshot()));
   const unit = React.useSyncExternalStore(subscribeSettings, () => settings.getSnapshot().revealUnit);
   const [cursor, setCursor] = React.useState<number>(() => Math.min(cursorByKey.get(revealKey) ?? 0, text.length));
   const textRef = React.useRef(text);

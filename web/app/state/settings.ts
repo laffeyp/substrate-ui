@@ -19,7 +19,8 @@ export const THEMES: readonly Theme[] = ["dark", "light", "system"];
 export type Binding = "standard" | "vim" | "nano";
 export const BINDINGS: readonly Binding[] = ["standard", "vim", "nano"];
 export type RevealUnit = "char" | "word";
-const REVEAL_UNITS: readonly RevealUnit[] = ["char", "word"];
+export const REVEAL_UNITS: readonly RevealUnit[] = ["char", "word"];
+export const REVEAL_RATE_MAX = 200;
 export const FONT_MIN = 9;
 export const FONT_MAX = 19;
 const KEY = "substrate-ui.settings";
@@ -48,13 +49,14 @@ export interface SettingsState {
   terminalType: TerminalType;
   revealRate: number;
   revealUnit: RevealUnit;
+  revealRateThinking: number;
 }
 
 // One instance per window, kept on globalThis as in shell.ts. The page once loaded two copies of this
 // module (sprint 213); Vite now bundles one, and the shared key costs nothing.
 const KEY_SHARED = "__substrateSettings";
 const scope = globalThis as unknown as Record<string, ReturnType<typeof createStore<SettingsState>> | undefined>;
-export const settings = scope[KEY_SHARED] ?? (scope[KEY_SHARED] = createStore<SettingsState>({ theme: "dark", fontOverride: null, settingsNote: "", binding: "standard", look: "new", selectionMatches: true, scheme: "colour", toolView: "raw", terminalType: { ...DEFAULT_TERMINAL_TYPE }, revealRate: 40, revealUnit: "word" }));
+export const settings = scope[KEY_SHARED] ?? (scope[KEY_SHARED] = createStore<SettingsState>({ theme: "dark", fontOverride: null, settingsNote: "", binding: "standard", look: "new", selectionMatches: true, scheme: "colour", toolView: "raw", terminalType: { ...DEFAULT_TERMINAL_TYPE }, revealRate: 40, revealUnit: "word", revealRateThinking: 40 }));
 
 /** The saved fields that pass their checks; anything else is left at its default. */
 export function readSaved(raw: string | null): Partial<SettingsState> {
@@ -74,6 +76,7 @@ export function readSaved(raw: string | null): Partial<SettingsState> {
   if (saved.terminalType && typeof saved.terminalType === "object") patch.terminalType = sanitizeTerminalType(saved.terminalType);
   if (typeof saved.revealRate === "number" && Number.isFinite(saved.revealRate) && saved.revealRate >= 0) patch.revealRate = saved.revealRate;
   if (REVEAL_UNITS.includes(saved.revealUnit as RevealUnit)) patch.revealUnit = saved.revealUnit as RevealUnit;
+  if (typeof saved.revealRateThinking === "number" && Number.isFinite(saved.revealRateThinking) && saved.revealRateThinking >= 0) patch.revealRateThinking = saved.revealRateThinking;
   return patch;
 }
 
@@ -85,8 +88,8 @@ export function loadSettings(): void {
 
 function save(): void {
   try {
-    const { theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit } = settings.getSnapshot();
-    window.localStorage.setItem(KEY, JSON.stringify({ theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit }));
+    const { theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking } = settings.getSnapshot();
+    window.localStorage.setItem(KEY, JSON.stringify({ theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking }));
   } catch { /* not saved */ }
 }
 
@@ -152,6 +155,25 @@ export function resetTerminalType(): void {
  *  "tight," "dense"). Leaves the other parameters as they are. */
 export function denseTerminalType(): void {
   setTerminalType(DENSE_PRESET);
+}
+
+function clampRate(rate: number): number {
+  return Number.isFinite(rate) ? Math.min(REVEAL_RATE_MAX, Math.max(0, rate)) : 0;
+}
+
+export function setRevealRate(rate: number): void {
+  settings.set({ revealRate: clampRate(rate) });
+  save();
+}
+
+export function setRevealRateThinking(rate: number): void {
+  settings.set({ revealRateThinking: clampRate(rate) });
+  save();
+}
+
+export function pickRevealUnit(revealUnit: RevealUnit): void {
+  settings.set({ revealUnit });
+  save();
 }
 
 export function clearNote(): void {

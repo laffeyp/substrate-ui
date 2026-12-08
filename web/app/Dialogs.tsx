@@ -9,7 +9,7 @@
 import * as React from "react";
 import { useSyncExternalStore } from "react";
 import { closeDialog, dialogs } from "./state/dialogs";
-import { BINDINGS as EDITOR_BINDINGS, denseTerminalType, fontSize, pickBinding, pickLook, pickScheme, pickSelectionMatches, pickTheme, pickToolView, resetTerminalType, setTerminalType, settings, stepFont, THEMES } from "./state/settings";
+import { BINDINGS as EDITOR_BINDINGS, denseTerminalType, fontSize, pickBinding, pickLook, pickRevealUnit, pickScheme, pickSelectionMatches, pickTheme, pickToolView, resetTerminalType, REVEAL_RATE_MAX, REVEAL_UNITS, setRevealRate, setRevealRateThinking, setTerminalType, settings, stepFont, THEMES } from "./state/settings";
 import { LOOKS, SCHEMES } from "./derive/look";
 import { TERM_ALIGNS, TERM_SLIDERS } from "./derive/terminal_type";
 import { TOOL_VIEWS } from "../vm/tool_view";
@@ -44,6 +44,17 @@ const confirmDialog = () => closeDialog(DialogClosedOutcome.CONFIRMED);
 
 /** A section's heading in Settings (sprint 484), quieter than the rows it heads. */
 const section: React.CSSProperties = { fontSize: 9, letterSpacing: ".14em", color: "#4a4e55", marginBottom: -6 };
+
+function RevealRateRow({ name, rate, unit, attr, onChange }: { name: string; rate: number; unit: string; attr: string; onChange: (rate: number) => void }): React.ReactElement {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <span style={label}>{name}</span>
+      <input type="range" data-reveal-control={attr} min={0} max={REVEAL_RATE_MAX} step={1} value={rate}
+        onChange={(ev) => onChange(Number(ev.target.value))} style={{ width: 170, accentColor: "#82a5c8" }} />
+      <span data-reveal-value={attr} style={{ color: rate === 0 ? "#4a4e55" : "#e2e5e9", minWidth: 90, fontSize: 11 }}>{rate === 0 ? "instant" : `${rate} ${unit}s / sec`}</span>
+    </div>
+  );
+}
 
 function SettingsDialog({ defaultFontSize }: { defaultFontSize: number }): React.ReactElement {
   const st = useSyncExternalStore(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
@@ -121,6 +132,17 @@ function SettingsDialog({ defaultFontSize }: { defaultFontSize: number }): React
           <span style={label}>presets</span>
           <span data-term-preset="dense" onClick={denseTerminalType} style={{ ...stepper, padding: "2px 12px" }}>dense</span>
           <span data-term-reset onClick={resetTerminalType} style={{ ...stepper, padding: "2px 12px" }}>reset to default</span>
+        </div>
+        <div data-settings-section="reveal" style={section}>REVEAL</div>
+        <RevealRateRow name="reply rate" rate={st.revealRate} unit={st.revealUnit} attr="reply" onChange={setRevealRate} />
+        <RevealRateRow name="reasoning rate" rate={st.revealRateThinking} unit={st.revealUnit} attr="reasoning" onChange={setRevealRateThinking} />
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <span style={label}>step unit</span>
+          <span style={{ display: "flex", border: "1px solid rgba(255,255,255,.09)", borderRadius: 5, overflow: "hidden" }}>
+            {REVEAL_UNITS.map((step) => (
+              <span key={step} data-setting-reveal-unit={step} data-lit={st.revealUnit === step ? "1" : "0"} onClick={() => pickRevealUnit(step)} style={{ padding: "3px 12px", cursor: "pointer", color: st.revealUnit === step ? "#e2e5e9" : "#62676f", background: st.revealUnit === step ? "#2e3138" : "transparent" }}>{step}</span>
+            ))}
+          </span>
         </div>
         <div data-settings-section="editor" style={section}>EDITOR</div>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
