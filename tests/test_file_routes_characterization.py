@@ -39,7 +39,13 @@ import pytest
 
 import server
 from daemon.trace import api_area
-from signals_gen import ApiRefusedArea, DiffReadBase, FileReadEncoding, FileWrittenEncoding
+from signals_gen import (
+    ApiRefusedArea,
+    DiffReadBase,
+    FileReadEncoding,
+    FilesReplacePreparedScope,
+    FileWrittenEncoding,
+)
 from _serving import call, serving
 from fixtures.workspace_builder import (
     CHANGED_FILE,
@@ -1322,7 +1328,7 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
     )
     assert daemon.post("search/replace", None) == (200, {"files": [], "replaced": 0})
     assert _tree(daemon.ws) == before
-    prepared = server.FilesReplacePreparedScope
+    prepared = FilesReplacePreparedScope
     assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILES_REPLACE_PREPARED)] == [
         {"scope": prepared.ALL, "files": 2, "replaced": 3},
         {"scope": prepared.FILE, "files": 1, "replaced": 1},

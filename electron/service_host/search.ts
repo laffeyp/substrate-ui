@@ -3,7 +3,7 @@
 // electron/service_host/search.ts
 // Sprint 716 (connection refactor, stage 5): the file service's search group, the two routes that read text.
 //
-//   GET  /api/session/<id>/search?q=&regex=1&case=1&word=1&include=&exclude=   `server.py` `_session_search` over `workspace_search`: the matching lines
+//   GET  /api/session/<id>/search?q=&regex=1&case=1&word=1&include=&exclude=   `daemon/workspace/routes_search.py` `_session_search` over `workspace_search`: the matching lines
 //        of the workspace's files, and the files and folders whose path matches, ranges in UTF-16 units.
 //   POST /api/session/<id>/search                                              the same with a JSON body `{q, regex, case, word, include, exclude, buffers}`:
 //        `buffers`, the editor's unsaved text by path, is searched in place of the file on disk.
