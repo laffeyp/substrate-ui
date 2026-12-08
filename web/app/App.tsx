@@ -25,7 +25,7 @@ import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
 import { LOOK, transcriptVars } from "./derive/look";
 import { transcriptTypeStyle } from "./derive/terminal_type";
 import { liveActivity } from "../reveal/activity";
-import { fontSize, loadSettings, setRevealRate, setRevealRateThinking, settings } from "./state/settings";
+import { fontSize, loadSettings, setRevealRate, setRevealRateThinking, settings, toggleThinkingOpen } from "./state/settings";
 import { closeDialog, dialogOpen, openSettings } from "./state/dialogs";
 import { chrome } from "./state/chrome";
 import { editor as editorStore, editorFor, showEditorFor, dropEditor, groupLayout } from "./state/editor";
@@ -210,6 +210,7 @@ const KEY_TARGET: Partial<Record<KeyAction["kind"], KeyRoutedTarget>> = {
   "add-selection": KeyRoutedTarget.EDITOR,
   "reveal-rate": KeyRoutedTarget.WINDOW,
   "reveal-flow": KeyRoutedTarget.WINDOW,
+  "toggle-thinking": KeyRoutedTarget.WINDOW,
 };
 const REVEAL_RATE_STEP = 10;
 /** The picker line PICKER_LINE_ENTERED names, as the pane's open line. */
@@ -892,6 +893,7 @@ export class App extends React.Component<AppProps, AppState> {
       editorFor(s.focused).set({ leftTab: "files", treeFindFocus: editorFor(s.focused).getSnapshot().treeFindFocus + 1 });
     }
     else if (action.kind === "toggle-tools") toggleToolOutputMode(ToolOutputModeSetCause.KEY);
+    else if (action.kind === "toggle-thinking") toggleThinkingOpen();
     else if (action.kind === "split") this.split(action.dir);
     else if (action.kind === "toggle-find") toggleFind();
     else if (action.kind === "settings") openSettings();

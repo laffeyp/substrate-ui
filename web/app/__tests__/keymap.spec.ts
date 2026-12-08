@@ -35,6 +35,11 @@ test("the ⌘ keys", () => {
   assert.deepStrictEqual(windowKey(key("m", { metaKey: true }), CTX), { kind: "toggle-meta" });
   assert.strictEqual(windowKey(key("m", { metaKey: true, shiftKey: true }), CTX), null);
   assert.deepStrictEqual(windowKey(key("E", { metaKey: true }), CTX), { kind: "toggle-tools" });
+  assert.deepStrictEqual(windowKey(key("t", { metaKey: true }), CTX), { kind: "toggle-thinking" });
+  assert.deepStrictEqual(windowKey(key("T", { metaKey: true }), CTX), { kind: "toggle-thinking" });
+  assert.strictEqual(windowKey(key("T", { metaKey: true, shiftKey: true }), CTX), null);
+  assert.strictEqual(windowKey({ ...key("†", { metaKey: true, altKey: true }), code: "KeyT" }, CTX), null);
+  assert.strictEqual(windowKey(key("t"), CTX), null);
   assert.deepStrictEqual(windowKey(key("d", { metaKey: true }), CTX), { kind: "split", dir: "right" });
   assert.deepStrictEqual(windowKey(key("D", { metaKey: true, shiftKey: true }), CTX), { kind: "split", dir: "down" });
   assert.deepStrictEqual(windowKey(key("f", { metaKey: true }), CTX), { kind: "toggle-find" });

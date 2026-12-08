@@ -55,13 +55,15 @@ export interface SettingsState {
   revealRateThinking: number;
   revealPolicy: RevealPolicy;
   revealOffsetCap: number;
+  thinkingOpen: boolean;
+  thinkingGen: number;
 }
 
 // One instance per window, kept on globalThis as in shell.ts. The page once loaded two copies of this
 // module (sprint 213); Vite now bundles one, and the shared key costs nothing.
 const KEY_SHARED = "__substrateSettings";
 const scope = globalThis as unknown as Record<string, ReturnType<typeof createStore<SettingsState>> | undefined>;
-export const settings = scope[KEY_SHARED] ?? (scope[KEY_SHARED] = createStore<SettingsState>({ theme: "dark", fontOverride: null, settingsNote: "", binding: "standard", look: "new", selectionMatches: true, scheme: "colour", toolView: "raw", terminalType: { ...DEFAULT_TERMINAL_TYPE }, revealRate: 40, revealUnit: "word", revealRateThinking: 40, revealPolicy: "strict", revealOffsetCap: 80 }));
+export const settings = scope[KEY_SHARED] ?? (scope[KEY_SHARED] = createStore<SettingsState>({ theme: "dark", fontOverride: null, settingsNote: "", binding: "standard", look: "new", selectionMatches: true, scheme: "colour", toolView: "raw", terminalType: { ...DEFAULT_TERMINAL_TYPE }, revealRate: 40, revealUnit: "word", revealRateThinking: 40, revealPolicy: "strict", revealOffsetCap: 80, thinkingOpen: false, thinkingGen: 0 }));
 
 /** The saved fields that pass their checks; anything else is left at its default. */
 export function readSaved(raw: string | null): Partial<SettingsState> {
@@ -84,6 +86,7 @@ export function readSaved(raw: string | null): Partial<SettingsState> {
   if (typeof saved.revealRateThinking === "number" && Number.isFinite(saved.revealRateThinking) && saved.revealRateThinking >= 0) patch.revealRateThinking = saved.revealRateThinking;
   if (REVEAL_POLICIES.includes(saved.revealPolicy as RevealPolicy)) patch.revealPolicy = saved.revealPolicy as RevealPolicy;
   if (typeof saved.revealOffsetCap === "number" && Number.isFinite(saved.revealOffsetCap) && saved.revealOffsetCap > 0) patch.revealOffsetCap = saved.revealOffsetCap;
+  if (typeof saved.thinkingOpen === "boolean") patch.thinkingOpen = saved.thinkingOpen;
   return patch;
 }
 
@@ -95,8 +98,8 @@ export function loadSettings(): void {
 
 function save(): void {
   try {
-    const { theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking, revealPolicy, revealOffsetCap } = settings.getSnapshot();
-    window.localStorage.setItem(KEY, JSON.stringify({ theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking, revealPolicy, revealOffsetCap }));
+    const { theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking, revealPolicy, revealOffsetCap, thinkingOpen } = settings.getSnapshot();
+    window.localStorage.setItem(KEY, JSON.stringify({ theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking, revealPolicy, revealOffsetCap, thinkingOpen }));
   } catch { /* not saved */ }
 }
 
@@ -191,6 +194,11 @@ export function pickRevealPolicy(revealPolicy: RevealPolicy): void {
 export function setRevealOffsetCap(cap: number): void {
   if (!Number.isFinite(cap)) return;
   settings.set({ revealOffsetCap: Math.min(REVEAL_OFFSET_CAP_MAX, Math.max(1, Math.round(cap))) });
+  save();
+}
+
+export function toggleThinkingOpen(): void {
+  settings.set((state) => ({ thinkingOpen: !state.thinkingOpen, thinkingGen: state.thinkingGen + 1 }));
   save();
 }
 
