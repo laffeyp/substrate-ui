@@ -62,7 +62,7 @@ jobs:
           repository: laffeyp/substrate
           path: substrate
       - name: Install uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v7
       - name: Install substrate (locked environment, with dev extras)
         working-directory: substrate
         run: uv sync --locked --extra dev --python 3.14
@@ -112,7 +112,7 @@ jobs:
           repository: laffeyp/substrate
           path: substrate
       - name: Install uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v7
       - name: Install substrate (locked environment, with dev extras)
         working-directory: substrate
         run: uv sync --locked --extra dev --python 3.14
