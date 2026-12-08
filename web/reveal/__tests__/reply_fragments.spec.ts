@@ -23,6 +23,7 @@ void test("reply fragments grow one row per turn:step and the terminal ModelRepl
 
   fragment(2, "foo", 0, false);
   assert.deepStrictEqual(replyRows().map((r) => r.text), ["foo"], "first fragment opens the row");
+  assert.strictEqual(replyRows()[0].kind, EnvelopeKind.ModelReply, "the accumulated reply row is a ModelReply, not a fragment");
 
   fragment(3, "bar", 3, true);
   assert.deepStrictEqual(replyRows().map((r) => r.text), ["foobar"], "second fragment grows the same row");

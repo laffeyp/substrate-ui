@@ -1997,7 +1997,7 @@ export class SessionController {
           });
           return;
         }
-        this.appendTranscript({ seq: env.seq, kind: env.kind, role: "model", text: chunk });
+        this.appendTranscript({ seq: env.seq, kind: EnvelopeKind.ModelReply, role: "model", text: chunk });
         if (typeof env.seq === "number") this.replyRowSeq.set(key, env.seq);
         return;
       }
