@@ -567,9 +567,6 @@ def _allowed_tool_names(manifest: Any) -> set[str] | None:
     return allowed
 
 
-# ── application dispatch: one-shot topology launcher ──────
-
-
 def _build_session_topology_from_manifest(
     app: App, manifest: Any, first_turn_user_message: Any = None
 ) -> Any:
