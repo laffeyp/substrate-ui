@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.workspace.listing import SearchQueryError
 
 
 def git(root: Path, *args: str) -> str:
@@ -109,7 +110,7 @@ def test_nothing_matches_and_an_empty_query_reads_nothing(ws: Path) -> None:
 
 
 def test_a_pattern_git_refuses_raises(ws: Path) -> None:
-    with pytest.raises(server.SearchQueryError):
+    with pytest.raises(SearchQueryError):
         server._workspace_search(ws, "(", regex=True, case=True)
 
 

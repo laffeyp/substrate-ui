@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.workspace.listing import SearchQueryError, _Glob, _workspace_files
 from daemon.workspace.target import WorkspaceEscapeError
 
 
@@ -54,7 +55,7 @@ def test_the_walk_needs_no_git_and_applies_ignore_files(
         raise AssertionError(f"git was run: {a}")
 
     monkeypatch.setattr(subprocess, "run", no_git)
-    files, cut = server._workspace_files(ws)
+    files, cut = _workspace_files(ws)
     assert files == [
         ".env",
         ".gitignore",
@@ -95,7 +96,7 @@ def test_the_regex_editors_write(ws: Path) -> None:
     assert rows(server._workspace_search(ws, r"(?<=const )total", regex=True, case=True)) == [
         "src/lib/cart.ts:1"
     ]
-    with pytest.raises(server.SearchQueryError):
+    with pytest.raises(SearchQueryError):
         server._workspace_search(ws, "(", regex=True, case=True)
 
 
@@ -176,19 +177,19 @@ def test_a_fixed_replacement_is_taken_as_written(tmp_path: Path) -> None:
 
 
 def test_gitignore_globs() -> None:
-    g = server._Glob("**/gen/*.ts", "")
+    g = _Glob("**/gen/*.ts", "")
     assert (
         g.matches("gen/a.ts", False)
         and g.matches("x/y/gen/a.ts", False)
         and not g.matches("gen/sub/a.ts", False)
     )
-    d = server._Glob("out/", "pkg")
+    d = _Glob("out/", "pkg")
     assert (
         d.matches("pkg/out", True)
         and d.matches("pkg/x/out", True)
         and not d.matches("pkg/out", False)
         and not d.matches("out", True)
     )
-    assert server._Glob("[!a]bc", "").matches("xbc", False) and not server._Glob(
-        "[!a]bc", ""
-    ).matches("abc", False)
+    assert _Glob("[!a]bc", "").matches("xbc", False) and not _Glob("[!a]bc", "").matches(
+        "abc", False
+    )

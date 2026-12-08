@@ -2,6 +2,16 @@
   "limit": 10,
   "functions": [
     {
+      "path": "daemon/workspace/listing.py",
+      "function": "_workspace_files",
+      "complexity": 14
+    },
+    {
+      "path": "daemon/workspace/listing.py",
+      "function": "_workspace_files.walk",
+      "complexity": 11
+    },
+    {
       "path": "gen_demo_records.py",
       "function": "main",
       "complexity": 12
@@ -120,16 +130,6 @@
       "path": "server.py",
       "function": "_scan_lines",
       "complexity": 17
-    },
-    {
-      "path": "server.py",
-      "function": "_workspace_files",
-      "complexity": 14
-    },
-    {
-      "path": "server.py",
-      "function": "_workspace_files.walk",
-      "complexity": 11
     },
     {
       "path": "server.py",

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-import server
+from daemon.workspace.listing import _workspace_files
 from daemon.trace import _api_area
 from signals_gen import ApiRefusedArea
 
@@ -26,7 +26,7 @@ def test_the_list_is_the_walk_without_git(tmp_path: Path, monkeypatch: pytest.Mo
         raise AssertionError("git was run")
 
     monkeypatch.setattr(subprocess, "run", no_git)
-    assert server._workspace_files(tmp_path) == ([".gitignore", "README.md", "src/cart.ts"], False)
+    assert _workspace_files(tmp_path) == ([".gitignore", "README.md", "src/cart.ts"], False)
 
 
 def test_the_route_is_in_the_files_area() -> None:

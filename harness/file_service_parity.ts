@@ -1795,6 +1795,7 @@ async function caseSearchCancel(): Promise<void> {
 const PYTHON_PATTERNS = [
   "import json, random, signal, sys",
   "import server",
+  "from daemon.workspace import listing",
   "seed, count = int(sys.argv[1]), int(sys.argv[2])",
   "rng = random.Random(seed)",
   "LETTERS = ['a','b','c','A','B','i','I','k','K','s','S','é','É','ß','ſ','\\u212a','İ','ı','Σ','σ','ς','ǅ','ǆ','😀','1','2','_','-',' ','.','\\t','x','y']",
@@ -1833,7 +1834,7 @@ const PYTHON_PATTERNS = [
   "    lines = lines_for(q)",
   "    try:",
   "        rx = server._search_regex(q, regex=flags['regex'], case=flags['case'], word=flags['word'])",
-  "    except server.SearchQueryError as exc:",
+  "    except listing.SearchQueryError as exc:",
   "        cases.append({'q': q, **flags, 'lines': lines, 'error': str(exc)}); continue",
   "    try:",
   "        signal.setitimer(signal.ITIMER_REAL, 0.3)",
