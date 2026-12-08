@@ -117,7 +117,7 @@ from daemon.runs.records import (
 from daemon.sessions.build import (
     build_session_topology_from_manifest,
 )
-from daemon.sessions.catalog import _list_sessions_snapshot
+from daemon.sessions.catalog import list_sessions_snapshot
 from daemon.sessions.workspaces import (
     _canonical_workspace,
     _is_per_session_sandbox,
@@ -2473,7 +2473,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.app.registry is None:
             self._error(503, "session registry not initialized (boot ordering)")
             return
-        self._json(_list_sessions_snapshot(self.app))
+        self._json(list_sessions_snapshot(self.app))
 
     def _session_get(self, session_id: str) -> None:
         """GET /api/session/<id>: the manifest fields the UI needs to render a session header.
@@ -3560,7 +3560,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 target_c = _canonical_workspace(target)
                 sessions_root_c = _canonical_workspace(sessions_dir_root())
-                snap = _list_sessions_snapshot(self.app)
+                snap = list_sessions_snapshot(self.app)
                 merged: list[dict[str, Any]] = []
                 for bucket_name in ("live", "parked", "interrupted", "ended"):
                     for row in snap.get(bucket_name, []):

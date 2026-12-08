@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from server import App
 
 
-def _list_sessions_snapshot(app: App) -> dict[str, list[dict[str, Any]]]:
+def list_sessions_snapshot(app: App) -> dict[str, list[dict[str, Any]]]:
     """Every session manifest bucketed by status. GET /api/session renders it as is;
     `_recent_workspaces` derives distinct workspace paths from it when there is no
     ~/.substrate/recent-workspaces.json. The buckets are empty until the registry has booted."""

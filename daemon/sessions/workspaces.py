@@ -11,7 +11,7 @@ import msgspec
 from substrate_boundary import api
 
 from daemon.paths import sessions_dir_root
-from daemon.sessions.catalog import _list_sessions_snapshot
+from daemon.sessions.catalog import list_sessions_snapshot
 
 if TYPE_CHECKING:
     from server import App
@@ -215,7 +215,7 @@ def _recent_workspaces(app: App) -> list[dict[str, str]]:
     # other path (real folders, test fixtures) appears as-is.
     per_session_seen = False
     try:
-        sessions = _list_sessions_snapshot(app)
+        sessions = list_sessions_snapshot(app)
     except Exception:  # noqa: BLE001
         sessions = {"live": [], "parked": [], "interrupted": [], "ended": []}
     for bucket in ("live", "parked", "interrupted", "ended"):
