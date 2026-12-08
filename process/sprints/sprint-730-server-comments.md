@@ -49,7 +49,7 @@ A comment or docstring states what the code beside it does, or a constraint the 
 - **Short.** A comment is as long as the fact it states, and most are one line. A docstring is one sentence on what the function does or returns, plus one line for each argument whose meaning its name does not give. A measured number keeps the number and what it measures, in one sentence, without the story of how it was measured. A design explanation stays only where the code would be "simplified" wrongly without it, and then in two or three lines.
 - **Lines of 100 characters at most** in every comment you write or change: rewrap a sentence you shorten or join.
 - **Docstrings.** A function's docstring says what it does or returns, and the meaning of any argument its name does not make plain. The module docstring states what the daemon serves and how it is run.
-- **Keep byte for byte:** the first three lines (the shebang, the SPDX line, the copyright line); every `# noqa: …` and `# type: ignore[…]` directive (they are read by ruff and mypy; prose before a directive may change, the directive may not).
+- **Keep byte for byte:** the first three lines (the shebang, the SPDX line, the copyright line); every `# noqa: …` and `# type: ignore[…]` directive's codes (ruff and mypy read them). A reason written after the codes, such as `# noqa: BLE001 — the sweep must not raise`, is prose: it follows this rule and the 100-character line.
 - **Change no code.** Not a name, not a string, not a statement. If a comment is wrong about the code, fix the comment to match the code, never the code to match the comment.
 
 Before and after, as an example of the rule (not from this file):
