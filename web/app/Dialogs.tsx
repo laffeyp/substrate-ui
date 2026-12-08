@@ -60,7 +60,7 @@ function SettingsDialog({ defaultFontSize }: { defaultFontSize: number }): React
   const st = useSyncExternalStore(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
   return (
     <div onClick={cancelDialog} style={backdrop}>
-      <div onClick={swallow} style={{ ...panel, gap: 14, fontSize: 12 }}>
+      <div onClick={swallow} style={{ ...panel, gap: 14, fontSize: 12, maxHeight: "85vh", overflowY: "auto" }}>
         <div style={{ fontSize: 9.5, letterSpacing: ".14em", color: "#62676f" }}>SETTINGS · ⌘,</div>
         {/* Sprint 484: the tweaks in sections, so each new one has its place (the Architect, 2026-11-11). */}
         <div data-settings-section="appearance" style={section}>APPEARANCE</div>
