@@ -108,12 +108,12 @@ from daemon.drivers.roster import agent_models
 from daemon.paths import WEB, bench_results, sessions_dir_root
 from daemon.record_io import RECORD_IO_ERRORS, to_builtins, tail_seq
 from daemon.runs.applications import (
-    _APP_BUILDERS,
-    _COMPOSITE_APP_BUILDERS,
-    _application_spec_to_wire,
-    _forget_finished_topology_runs,
-    _is_live,
-    _validate_topology_inputs,
+    APP_BUILDERS,
+    COMPOSITE_APP_BUILDERS,
+    application_spec_to_wire,
+    forget_finished_topology_runs,
+    run_is_live,
+    validate_topology_inputs,
 )
 from daemon.runs.records import (
     _PROJECTIONS,
@@ -1812,7 +1812,7 @@ class Handler(BaseHTTPRequestHandler):
         record a live launch thread is still writing is skipped."""
         import shutil
 
-        live = {name for name in self.app.topology_runs if _is_live(self.app, name)}
+        live = {name for name in self.app.topology_runs if run_is_live(self.app, name)}
         removed, kept = 0, 0
         if paths.runs_dir().exists():
             for rec in sorted(paths.runs_dir().glob("*.record")):
@@ -3411,7 +3411,7 @@ class Handler(BaseHTTPRequestHandler):
         """POST /api/topology/<name>/run, body `{inputs: {...}, await_completion?: bool}`.
 
         Reads the manifest from `app.applications`, resolves `<role>_model` strings through
-        `daemon_driver_resolver`, and hands the inputs to the `_APP_BUILDERS` entry. `runs =
+        `daemon_driver_resolver`, and hands the inputs to the `APP_BUILDERS` entry. `runs =
         "session"` answers 400 pointing at POST /api/session; `runs = "session_composite"` goes to
         `_topology_run_composite`.
 
@@ -3443,7 +3443,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(inputs, dict):
             self._error(400, "`inputs` must be an object")
             return
-        missing = _validate_topology_inputs(spec, inputs)
+        missing = validate_topology_inputs(spec, inputs)
         if missing:
             self._error(400, missing)
             return
@@ -3455,12 +3455,12 @@ class Handler(BaseHTTPRequestHandler):
             elif isinstance(field_spec, dict) and "default" in field_spec:
                 resolved[field_name] = field_spec["default"]
 
-        builder = _APP_BUILDERS.get(application_name)
+        builder = APP_BUILDERS.get(application_name)
         if builder is None:
             self._error(
                 501,
                 f"application {application_name!r} has no dispatch builder in "
-                "_APP_BUILDERS; the manifest parses but no runner is wired",
+                "APP_BUILDERS; the manifest parses but no runner is wired",
             )
             return
         # The folder a CLI role runs in; without one it runs in the server's directory (the kernel
@@ -3478,7 +3478,7 @@ class Handler(BaseHTTPRequestHandler):
         # name, and /api/runs/clear prunes it.
         record_root = paths.runs_dir() / f"{run_id}.record"
         record_root.mkdir(parents=True, exist_ok=True)
-        _forget_finished_topology_runs(self.app)
+        forget_finished_topology_runs(self.app)
         await_completion = body.get("await_completion", True)
         started_at = time.time()
 
@@ -3622,7 +3622,7 @@ class Handler(BaseHTTPRequestHandler):
         """Dispatch a `runs = "session_composite"` app.
 
         Reads the manifest inputs as `_topology_run` does and hands them to the factory in
-        `_COMPOSITE_APP_BUILDERS` keyed on the app name. Returns the two registered session_ids
+        `COMPOSITE_APP_BUILDERS` keyed on the app name. Returns the two registered session_ids
         and record roots; the caller drives turns through POST /api/session/<id>/turn on either
         session.
         """
@@ -3635,7 +3635,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(inputs, dict):
             self._error(400, "`inputs` must be an object")
             return
-        missing = _validate_topology_inputs(spec, inputs)
+        missing = validate_topology_inputs(spec, inputs)
         if missing:
             self._error(400, missing)
             return
@@ -3646,12 +3646,12 @@ class Handler(BaseHTTPRequestHandler):
             elif isinstance(field_spec, dict) and "default" in field_spec:
                 resolved[field_name] = field_spec["default"]
 
-        builder = _COMPOSITE_APP_BUILDERS.get(application_name)
+        builder = COMPOSITE_APP_BUILDERS.get(application_name)
         if builder is None:
             self._error(
                 501,
                 f"composite application {application_name!r} has no builder in "
-                "_COMPOSITE_APP_BUILDERS",
+                "COMPOSITE_APP_BUILDERS",
             )
             return
         try:
@@ -4057,7 +4057,7 @@ class Handler(BaseHTTPRequestHandler):
                 # The flat catalog of parsed manifests `{name, description, inputs_schema,
                 # output_kind, runs}`, read from `app.applications`, which main() fills at boot.
                 self._json(
-                    [_application_spec_to_wire(spec) for spec in self.app.applications.values()]
+                    [application_spec_to_wire(spec) for spec in self.app.applications.values()]
                 )
                 return
             if path.startswith("/api/topology/") and path.endswith("/status"):
@@ -4302,7 +4302,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         out = proj(events)
         if sub == "run_graph" and isinstance(out, dict):
-            out["live"] = _is_live(
+            out["live"] = run_is_live(
                 self.app, name
             )  # server-authoritative liveness: is the launch still writing?
         self._json(out)

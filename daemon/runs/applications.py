@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from server import App
 
 
-def _application_spec_to_wire(spec: Any) -> dict[str, Any]:
+def application_spec_to_wire(spec: Any) -> dict[str, Any]:
     """The wire form of an application spec, via `substrate_boundary.spec_to_wire`."""
     from substrate_boundary import spec_to_wire
 
@@ -95,7 +95,7 @@ def _build_research_sweep_from_inputs(app: App, inputs: dict[str, Any], folder: 
 # only turns resolved values into topology kwargs, including the role-to-Responder mapping.
 # `folder` is the run's own directory, where a CLI role runs; the launcher makes it and removes
 # it when the run ends.
-_APP_BUILDERS: dict[str, Callable[[App, dict[str, Any], Path], Topology]] = {
+APP_BUILDERS: dict[str, Callable[[App, dict[str, Any], Path], Topology]] = {
     "code_review": _build_code_review_from_inputs,
     "best_of_n_verified": _build_best_of_n_verified_from_inputs,
     "research_sweep": _build_research_sweep_from_inputs,
@@ -120,12 +120,12 @@ def _build_pair_coding_composite(session_registry: Any, inputs: dict[str, Any]) 
 
 # Dispatch table for `runs = "session_composite"` apps. Each entry takes the SessionRegistry and
 # the resolved inputs and returns two session manifests: parent and child.
-_COMPOSITE_APP_BUILDERS: dict[str, Callable[[Any, dict[str, Any]], tuple[Any, Any]]] = {
+COMPOSITE_APP_BUILDERS: dict[str, Callable[[Any, dict[str, Any]], tuple[Any, Any]]] = {
     "pair_coding": _build_pair_coding_composite,
 }
 
 
-def _validate_topology_inputs(spec: Any, inputs: dict[str, Any]) -> str | None:
+def validate_topology_inputs(spec: Any, inputs: dict[str, Any]) -> str | None:
     """An error message naming the first required input that is missing, else None."""
     for field_name, field_spec in spec.inputs_schema.items():
         if not isinstance(field_spec, dict):
@@ -144,14 +144,14 @@ def _validate_topology_inputs(spec: Any, inputs: dict[str, Any]) -> str | None:
 _TOPOLOGY_RUN_LINGER_S = 3600.0
 
 
-def _forget_finished_topology_runs(app: App) -> None:
+def forget_finished_topology_runs(app: App) -> None:
     now = time.time()
     for run_id, handle in list(app.topology_runs.items()):
         if not handle["thread"].is_alive() and now - handle["started_at"] > _TOPOLOGY_RUN_LINGER_S:
             app.topology_runs.pop(run_id, None)
 
 
-def _is_live(app: App, name: str) -> bool:
+def run_is_live(app: App, name: str) -> bool:
     """Whether a topology run this server started is still writing its record (`<run_id>.record`).
     The server spawned the run, so its thread is the authority on liveness: incomplete with a live
     thread is still being written; incomplete with a dead one is torn."""
