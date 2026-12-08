@@ -18,6 +18,7 @@ import pytest
 from _serving import call, serving
 
 import server
+from daemon.trace import _api_area
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
@@ -67,7 +68,7 @@ def _since(mark: int) -> list[dict[str, Any]]:
     ],
 )
 def test_area_of_every_route(path: str, area: str) -> None:
-    assert server._api_area(path) == area
+    assert _api_area(path) == area
 
 
 def test_create_turn_refusal_and_fault(

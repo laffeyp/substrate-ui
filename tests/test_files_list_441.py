@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.trace import _api_area
+from signals_gen import ApiRefusedArea
 
 
 def test_the_list_is_the_walk_without_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -28,4 +30,4 @@ def test_the_list_is_the_walk_without_git(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_the_route_is_in_the_files_area() -> None:
-    assert server._api_area("/api/session/s_1/files/list") == server.ApiRefusedArea.FILES
+    assert _api_area("/api/session/s_1/files/list") == ApiRefusedArea.FILES

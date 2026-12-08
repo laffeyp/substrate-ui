@@ -37,6 +37,8 @@ from urllib.parse import urlparse
 import pytest
 
 import server
+from daemon.trace import _api_area
+from signals_gen import ApiRefusedArea
 from _serving import call, serving
 from fixtures.workspace_builder import (
     CHANGED_FILE,
@@ -52,8 +54,8 @@ from fixtures.workspace_builder import (
 from substrate_boundary import read_record
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
-FILES = server.ApiRefusedArea.FILES
-SESSION = server.ApiRefusedArea.SESSION
+FILES = ApiRefusedArea.FILES
+SESSION = ApiRefusedArea.SESSION
 BAD_JSON = "POST body is not JSON: JSON is malformed: invalid character (byte 4)"
 
 
@@ -1419,9 +1421,9 @@ def test_the_file_routes_refuse_a_foreign_host_and_a_foreign_origin(daemon: Daem
     ],
 )
 def test_each_file_route_belongs_to_the_area_a_refusal_or_a_fault_is_traced_under(
-    path: str, area: server.ApiRefusedArea
+    path: str, area: ApiRefusedArea
 ) -> None:
-    assert server._api_area(f"/api/session/s_1/{path}") == area
+    assert _api_area(f"/api/session/s_1/{path}") == area
 
 
 # --------------------------------------------------------------- the watch

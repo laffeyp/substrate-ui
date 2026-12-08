@@ -20,6 +20,8 @@ from _serving import call, serving
 from substrate_boundary import load_manifests
 
 import server
+from daemon import trace
+from daemon.trace import _fault_where, _install_fault_hooks
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
@@ -87,7 +89,7 @@ def test_an_exception_that_escapes_a_thread_writes_server_uncaught(
     heard: list[str] = []
     monkeypatch.setattr(threading, "excepthook", lambda a: heard.append(type(a.exc_value).__name__))
     monkeypatch.setattr(sys, "excepthook", lambda k, v, tb: heard.append("main:" + k.__name__))
-    server._install_fault_hooks()
+    _install_fault_hooks()
     mark = _mark()
 
     def boom() -> None:
@@ -126,11 +128,11 @@ def test_fault_where_names_a_function_in_a_file_under_daemon(
     # The probe sits in a stand-in daemon folder outside the repository: coverage measures the
     # repository, and a probe compiled under a path inside it has no source file to report.
     daemon_dir = str(tmp_path / "daemon") + os.sep
-    monkeypatch.setattr(server, "_DAEMON_DIR", daemon_dir)
+    monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
     exc = _raise_from(daemon_dir + "probe.py")
-    assert server._fault_where(exc) == "probe_function"
+    assert _fault_where(exc) == "probe_function"
 
 
 def test_fault_where_ignores_a_file_outside_server_and_daemon(tmp_path: Path) -> None:
     exc = _raise_from(str(tmp_path / "elsewhere" / "probe.py"))
-    assert server._fault_where(exc) == "unknown"
+    assert _fault_where(exc) == "unknown"

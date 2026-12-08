@@ -28,6 +28,7 @@ import pytest
 
 import language_child
 import server
+from daemon import trace
 from _language_stand_in import alive, busy_work, stand_in, wait_until
 from _serving import call, call_raw, serving
 from signals_gen import Signal
@@ -115,14 +116,14 @@ def test_a_failure_in_the_child_answers_what_the_same_failure_in_process_answere
     sid = _session(base)
     monkeypatch.setattr(language_child, "child_command", stand_in(tmp_path, raises=raises).command)
     faults: list[dict[str, Any]] = []
-    real_emit = server.TRACE.emit
+    real_emit = trace.TRACE.emit
 
     def emit(tag: Signal, payload: dict[str, Any]) -> None:
         if tag == Signal.SERVER_FAULTED:
             faults.append(payload)
         real_emit(tag, payload)
 
-    monkeypatch.setattr(server.TRACE, "emit", emit)
+    monkeypatch.setattr(trace.TRACE, "emit", emit)
     status, body = call("GET", base + f"/api/session/{sid}/language")
     assert (status, body) == (500, {"error": answer})
     assert faults == [{"area": "language", "error_type": error_type, "where": "_session_language"}]

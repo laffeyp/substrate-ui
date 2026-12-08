@@ -39,10 +39,11 @@ import pytest
 
 import server
 from _serving import serving
+from signals_gen import ApiRefusedArea
 
 FAKE_CLI = Path(__file__).parent / "fixtures" / "fake_cli.py"
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
-CLI = server.ApiRefusedArea.CLI
+CLI = ApiRefusedArea.CLI
 BUFFER_BYTES = 512 * 1024
 SID = re.compile(r"[0-9a-f]{32}")
 

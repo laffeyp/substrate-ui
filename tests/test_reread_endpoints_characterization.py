@@ -44,6 +44,7 @@ import pytest
 from _serving import call, serving
 
 import server
+from signals_gen import ApiRefusedArea
 from substrate_boundary import api, build, language_view, workspace
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -251,7 +252,7 @@ def test_tasks_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
         assert (status, body) == (200, {"tasks": []})
         status, body = call("GET", f"{base}/api/session/s_nope/tasks")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
-    assert _refusals(mark) == [(server.ApiRefusedArea.TASKS, 404)]
+    assert _refusals(mark) == [(ApiRefusedArea.TASKS, 404)]
     # No registry yet: every session is unknown.
     with serving(server.App()) as base:
         status, body = call("GET", f"{base}/api/session/s_nope/tasks")
@@ -357,7 +358,7 @@ def test_runs_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
         assert (status, body) == (200, {"runs": []})
         status, body = call("GET", f"{base}/api/session/s_nope/runs")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
-    assert _refusals(mark) == [(server.ApiRefusedArea.RUNS, 404)]
+    assert _refusals(mark) == [(ApiRefusedArea.RUNS, 404)]
 
 
 # ---------------------------------------------------------------- children
@@ -400,7 +401,7 @@ def test_children_of_an_unknown_session_and_of_one_with_none(
         assert (status, body) == (200, {"children": []})
         status, body = call("GET", f"{base}/api/session/s_nope/children")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
-    assert _refusals(mark) == [(server.ApiRefusedArea.CHILDREN, 404)]
+    assert _refusals(mark) == [(ApiRefusedArea.CHILDREN, 404)]
 
 
 # ---------------------------------------------------------------- language
@@ -659,6 +660,6 @@ def test_language_of_an_unknown_session_and_of_a_daemon_with_no_registry(
             {"error": "session registry not initialized (boot ordering)"},
         )
     assert _refusals(mark) == [
-        (server.ApiRefusedArea.LANGUAGE, 404),
-        (server.ApiRefusedArea.LANGUAGE, 503),
+        (ApiRefusedArea.LANGUAGE, 404),
+        (ApiRefusedArea.LANGUAGE, 503),
     ]
