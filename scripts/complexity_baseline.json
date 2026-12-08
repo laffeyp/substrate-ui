@@ -23,7 +23,7 @@
     },
     {
       "path": "daemon/sessions/attachments.py",
-      "function": "_resolve_attachments",
+      "function": "resolve_attachments",
       "complexity": 16
     },
     {

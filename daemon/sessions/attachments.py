@@ -213,7 +213,7 @@ def _attachment_text(
     return f"({ref}{lines_note}{enc})\n{text}", used, False
 
 
-def _resolve_attachments(
+def resolve_attachments(
     raw: object, workspace: Path, record_root: Path
 ) -> tuple[tuple[Any, ...], int]:
     """The body's `attachments`, each {kind, label, ref, span?, text?}, as kernel `Attachment`s with

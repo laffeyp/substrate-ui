@@ -117,7 +117,7 @@ from daemon.runs.records import (
 from daemon.sessions.build import (
     build_session_topology_from_manifest,
 )
-from daemon.sessions.attachments import _resolve_attachments
+from daemon.sessions.attachments import resolve_attachments
 from daemon.sessions.catalog import list_sessions_snapshot
 from daemon.sessions.continuation import claude_code_continuation
 from daemon.sessions.workspaces import (
@@ -1139,7 +1139,7 @@ class Handler(BaseHTTPRequestHandler):
     def _session_turn(self, session_id: str) -> None:
         """POST /api/session/<id>/turn. Body {"text": "hello"}, plus optional `context`, `skill`,
         `driver_command` and `attachments`, each {kind, label, ref, span?}, which go on the
-        UserMessage with the text (`_resolve_attachments`). Runs one turn through
+        UserMessage with the text (`resolve_attachments`). Runs one turn through
         SessionRegistry.turn_sync, the seam the delegate wire uses; a per-session threading.Lock
         serializes concurrent callers. Returns {seq, status, final_seq, record}.
         """
@@ -1231,7 +1231,7 @@ class Handler(BaseHTTPRequestHandler):
         # Resolve attachments now, so a bad one is a 400 before the turn queues. Only a malformed
         # one or a path outside the workspace is bad.
         try:
-            attachments, by_reference = _resolve_attachments(
+            attachments, by_reference = resolve_attachments(
                 body.get("attachments"), Path(manifest.workspace), Path(manifest.record_root)
             )
         except (ValueError, OSError) as exc:

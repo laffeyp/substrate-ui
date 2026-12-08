@@ -22,7 +22,7 @@ import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { InputChipRemovedHow, InputChipRemovedKind, Signal } from "../../vm/signals.gen";
 
 /** Sprint 443 (D94; 24k): a thing added to the message, sent with it as one of the turn's attachments
- *  (server.py `_resolve_attachments`). Sprint 454: `lines`, an editor selection: its span ([first, last] lines, or
+ *  (daemon/sessions/attachments.py `resolve_attachments`). Sprint 454: `lines`, an editor selection: its span ([first, last] lines, or
  *  [line, column, line, column]) and its text, the buffer as shown (ADD-TO-MESSAGE-2026-11-10-r3 rule 9). */
 export interface Chip { kind: "file" | "folder" | "lines"; label: string; ref: string; span?: number[]; text?: string }
 

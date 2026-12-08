@@ -16,7 +16,7 @@ const nameOf = (rel: string) => rel.slice(rel.lastIndexOf("/") + 1);
 export const fileChip = (rel: string): Chip => ({ kind: "file", label: nameOf(rel), ref: rel });
 /** A folder's label ends in "/", as the tree draws it. */
 export const folderChip = (rel: string): Chip => ({ kind: "folder", label: `${nameOf(rel)}/`, ref: rel });
-/** One line by its number, without text: the server reads it from the file when the message goes (`server.py`
+/** One line by its number, without text: the server reads it from the file when the message goes (`daemon/sessions/attachments.py`
  *  `_attachment_text`), after the buffers are saved (sprint 444). */
 export const lineChip = (rel: string, line: number): Chip => ({ kind: "lines", label: `${nameOf(rel)} ${line}`, ref: rel, span: [line, line] });
 
