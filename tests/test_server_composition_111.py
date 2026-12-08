@@ -24,6 +24,7 @@ from substrate_boundary import daemon_client
 
 import server  # noqa: E402
 from daemon import paths  # noqa: E402
+from daemon.drivers import cli_adapters  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -110,7 +111,7 @@ def test_the_default_address_is_the_cli_fallback(monkeypatch: pytest.MonkeyPatch
 
 
 def test_the_claude_catalog_defaults_to_the_current_models() -> None:
-    families = {f["id"]: f for f in server.KNOWN_CLI_ADAPTERS["claude"]["versions"]}
+    families = {f["id"]: f for f in cli_adapters.KNOWN_CLI_ADAPTERS["claude"]["versions"]}
     for family, model in (("opus", "claude-opus-5-5"), ("sonnet", "claude-sonnet-5-5")):
         pin = families[family]["default_pin"]
         flags = {p["id"]: p["flag"] for p in families[family]["pins"]}

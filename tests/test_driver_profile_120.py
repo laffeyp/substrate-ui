@@ -23,6 +23,7 @@ from substrate_boundary import api
 from substrate_boundary import CliResponder, ModelRequest
 
 import server
+from daemon.drivers import cli_adapters
 
 ROOT = Path(__file__).resolve().parents[1]
 KERNEL = ROOT.parent / "substrate" / "src" / "substrate"
@@ -64,7 +65,7 @@ def test_no_email_or_attribution_in_substrate_code_or_texts() -> None:
 
 
 def test_the_claude_profile_switches_off_its_own_setup() -> None:
-    entry = server.KNOWN_CLI_ADAPTERS["claude"]
+    entry = cli_adapters.KNOWN_CLI_ADAPTERS["claude"]
     flags = entry["isolation_flags"]
     assert flags == [
         "--strict-mcp-config",

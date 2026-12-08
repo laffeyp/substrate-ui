@@ -17,6 +17,7 @@ from substrate_boundary import CliResponder
 
 import server
 from daemon import paths
+from daemon.drivers import cli_adapters
 
 
 @pytest.fixture
@@ -33,7 +34,7 @@ def test_each_harness_profile_streams() -> None:
         "cursor-agent": ("cursor-stream-json", ["--output-format", "stream-json"]),
     }
     for name, (fmt, flags) in expected.items():
-        profile = server.KNOWN_CLI_ADAPTERS[name]
+        profile = cli_adapters.KNOWN_CLI_ADAPTERS[name]
         assert (profile["stream_format"], profile["stream_flags"]) == (fmt, flags)
 
 

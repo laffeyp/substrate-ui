@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 import server  # noqa: E402
+from daemon.drivers import cli_adapters  # noqa: E402
 
 
 @pytest.fixture
@@ -31,7 +32,9 @@ def test_unset_discovers_every_installed_cli(
     every_cli_installed: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("SUBSTRATE_CLI_ADAPTERS", raising=False)
-    assert _cli() == sorted(n for n, e in server.KNOWN_CLI_ADAPTERS.items() if e.get("command"))
+    assert _cli() == sorted(
+        n for n, e in cli_adapters.KNOWN_CLI_ADAPTERS.items() if e.get("command")
+    )
 
 
 def test_empty_discovers_none_and_leaves_deterministic(

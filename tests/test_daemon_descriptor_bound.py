@@ -41,6 +41,7 @@ import pytest
 
 import server
 from daemon import waits
+from daemon.drivers import cli_adapters
 from _serving import call, serving
 
 REPO = Path(__file__).resolve().parent.parent
@@ -112,7 +113,7 @@ def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
     script.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setitem(
-        server.KNOWN_CLI_ADAPTERS, "descriptor-login", {"login_command": ["descriptor-login"]}
+        cli_adapters.KNOWN_CLI_ADAPTERS, "descriptor-login", {"login_command": ["descriptor-login"]}
     )
     sid = server._cli_pty_start(app, "descriptor-login")
     session = app.cli_pty_sessions[sid]
