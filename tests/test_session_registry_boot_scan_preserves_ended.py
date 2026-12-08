@@ -29,6 +29,7 @@ import pytest
 from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import build  # noqa: E402
 
 
 def _write_ended_manifest(session_dir: Path) -> None:
@@ -63,7 +64,7 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
     reg = SessionRegistry(
         base=tmp_path,
         session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
+            build._build_session_topology_from_manifest, app
         ),
     )
     reg.boot_scan()
@@ -100,7 +101,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
     reg = SessionRegistry(
         base=tmp_path,
         session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
+            build._build_session_topology_from_manifest, app
         ),
     )
     reg.boot_scan()

@@ -11,6 +11,7 @@ import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import build  # noqa: E402
 from daemon import paths  # noqa: E402
 
 
@@ -96,7 +97,7 @@ def test_isolate_write_lands_in_isolated_dir_not_caller_path(
     # Struct `(path, text)` and returns a status string on success; a failure
     # raises. See Tool.run signature at
     # substrate/src/substrate/tools/tools.py:58.
-    session_tools = server._tools_for_manifest(manifest)
+    session_tools = build._tools_for_manifest(manifest)
     write = session_tools["write_file"]
     write.run(write.args_type("foo.txt", "hi"))
     # The file is under the isolated workspace, NOT the caller's.

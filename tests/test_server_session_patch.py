@@ -33,6 +33,7 @@ from _serving import call, serving  # noqa: E402
 from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import build  # noqa: E402
 from daemon.drivers import resolver  # noqa: E402
 
 
@@ -91,7 +92,7 @@ def test_patch_driver_survives_registry_reboot(app: server.App, base: tuple[str,
     fresh = SessionRegistry(
         base=tmp_path,
         session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
+            build._build_session_topology_from_manifest, app
         ),
     )
     fresh.boot_scan()
@@ -172,5 +173,5 @@ def test_patch_driver_composes_with_next_turn_topology_build(
         return DeterministicResponder(seed=0)
 
     monkeypatch.setattr(resolver, "daemon_driver_resolver", stand_in_resolver)
-    server._build_session_topology_from_manifest(app, app.registry.get(sid))
+    build._build_session_topology_from_manifest(app, app.registry.get(sid))
     assert resolved[0] == "kimi-k2.6:cloud", resolved

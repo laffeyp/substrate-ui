@@ -16,6 +16,7 @@ from substrate_boundary import api
 from substrate_boundary import ModelRequest, SessionManifest, SessionStatus
 
 import server
+from daemon.sessions import build
 from daemon.drivers import resolver
 from daemon.drivers import cli_versions
 
@@ -55,7 +56,7 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
         seed="",
         driver_params={"driver_version": "opus-4-5"},
     )
-    server._build_session_topology_from_manifest(server.App(), manifest)
+    build._build_session_topology_from_manifest(server.App(), manifest)
     assert built, "the turn builder resolved no driver"
     # macOS: $TMPDIR sits under /var, a link to /private/var; os.getcwd() reports the real path.
     reply = asyncio.run(built[0].respond(ModelRequest(prompt="where are you?")))

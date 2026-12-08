@@ -17,6 +17,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import build  # noqa: E402
 
 
 @pytest.fixture
@@ -81,7 +82,7 @@ def test_patch_tools_next_turn_sees_restricted_suite(
     monkeypatch.setattr(
         substrate_boundary, "session_topology", lambda **kw: captured.update(kw) or (lambda b: None)
     )
-    server._build_session_topology_from_manifest(app, manifest, None)
+    build._build_session_topology_from_manifest(app, manifest, None)
     assert set(captured["tools"]) == {"add", "read_file"}
 
 

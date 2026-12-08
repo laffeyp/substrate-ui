@@ -14,6 +14,7 @@ from _serving import call, serving  # noqa: E402
 from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import build  # noqa: E402
 
 
 @pytest.fixture
@@ -74,7 +75,7 @@ def test_per_turn_survives_boot_scan(
     fresh = SessionRegistry(
         base=base_path,
         session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
+            build._build_session_topology_from_manifest, app
         ),
     )
     fresh.boot_scan()

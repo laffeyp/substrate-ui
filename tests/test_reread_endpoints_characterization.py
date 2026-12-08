@@ -46,6 +46,7 @@ from _serving import call, serving
 import server
 from daemon import paths
 from daemon.drivers import cli_versions
+from daemon.sessions import build as sessions_build
 from signals_gen import ApiRefusedArea
 from substrate_boundary import api, build, language_view, workspace
 
@@ -325,7 +326,7 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
         bundle=None,
         seed="",
     )
-    run_id, _branch = server._start_build(app, caller, build.Card(task="look at a.py"))
+    run_id, _branch = sessions_build._start_build(app, caller, build.Card(task="look at a.py"))
     row = {
         "run_id": run_id,
         "topology": "build",

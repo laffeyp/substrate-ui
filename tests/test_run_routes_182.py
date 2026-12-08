@@ -16,6 +16,7 @@ from _serving import call, serving  # noqa: E402
 import server  # noqa: E402
 from daemon import paths  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
+from daemon.sessions import build as sessions_build  # noqa: E402
 
 # A CLI that sleeps before it answers, so the build is still running when it is stopped.
 _SLEEPS = [
@@ -48,7 +49,7 @@ def test_the_caller_lists_and_stops_a_running_build(
         bundle=None,
         seed="",
     )
-    run_id, _branch = server._start_build(app, caller, build.Card(task="look at a.py"))
+    run_id, _branch = sessions_build._start_build(app, caller, build.Card(task="look at a.py"))
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/session/s_caller_182/runs")
         assert status == 200 and body["runs"][0]["run_id"] == run_id and body["runs"][0]["running"]

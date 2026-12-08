@@ -35,6 +35,7 @@ from substrate_boundary import SessionRegistry  # noqa: E402
 from substrate_boundary import assert_event  # noqa: E402
 
 import server  # noqa: E402
+from daemon.sessions import build  # noqa: E402
 from daemon.sessions import lifecycle  # noqa: E402
 
 
@@ -116,7 +117,7 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
     fresh = SessionRegistry(
         base=tmp_path,
         session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
+            build._build_session_topology_from_manifest, app
         ),
     )
     fresh.boot_scan()

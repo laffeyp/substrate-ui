@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 import server
+from daemon.sessions import build
 from substrate_boundary import SessionRegistry
 from substrate_boundary import load_manifests
 
@@ -44,7 +45,7 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
     reg = SessionRegistry(
         base=tmp_path,
         session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
+            build._build_session_topology_from_manifest, app
         ),
     )
     setattr(app, "registry", reg)
@@ -67,7 +68,7 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
 
     # the factory imports session_topology at call time, from substrate_boundary
     monkeypatch.setattr(substrate_boundary, "session_topology", capture)
-    server._build_session_topology_from_manifest(app, manifest)
+    build._build_session_topology_from_manifest(app, manifest)
     tools = set(captured["tools"])
     assert TOOLKIT <= tools, f"missing toolkit tools: {TOOLKIT - tools}"
     for expected in ("read_file", "grep", "write_file", "bash"):

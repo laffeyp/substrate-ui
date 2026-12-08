@@ -22,6 +22,7 @@ import server  # noqa: E402
 from daemon import paths  # noqa: E402
 from daemon.drivers import resolver  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
+from daemon.sessions import build as sessions_build  # noqa: E402
 
 # Prints its working directory as a Claude Code stream would end (UI sprint 129: the claude
 # profile reads `--output-format stream-json`, whose closing `result` event is the reply).
@@ -74,7 +75,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
     manifest = SimpleNamespace(
         driver="claude", driver_params=None, workspace=str(repo), session_id="s_rev_115"
     )
-    run_ids = server._start_review(app, manifest, "feature", ["defects", "design"], "")
+    run_ids = sessions_build._start_review(app, manifest, "feature", ["defects", "design"], "")
     deadline = time.monotonic() + 60
     while any(app.runs.running("s_rev_115", rid) for rid in run_ids):
         assert time.monotonic() < deadline, "the reviews did not end"
@@ -116,7 +117,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
         bundle=None,
     )
     card = build.card_from_form({"task": "look at a.py"}, repo)
-    run_id, branch = server._start_build(app, manifest, card)
+    run_id, branch = sessions_build._start_build(app, manifest, card)
     deadline = time.monotonic() + 60
     while app.runs.running("s_build_115", run_id):
         assert time.monotonic() < deadline, "the build did not end"
