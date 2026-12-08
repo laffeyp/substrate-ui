@@ -8,12 +8,12 @@
     },
     {
       "path": "daemon/drivers/login.py",
-      "function": "_cli_pty_start",
+      "function": "cli_pty_start",
       "complexity": 16
     },
     {
       "path": "daemon/drivers/login.py",
-      "function": "_cli_pty_start._drain",
+      "function": "cli_pty_start._drain",
       "complexity": 11
     },
     {

@@ -30,7 +30,7 @@
 //   tasks      30 s      GET /tasks, POST /tasks/<id>/stop: 45 to 59 ms (card 670); /tasks polls every 3 s.
 //   children   30 s      GET /children, polled every 500 ms while a delegate call is open; inside the 5 s ceiling.
 //   cli        30 s      the sign-in card's status probe, pty start, stdin and close. The server bounds the probe itself at 5 s
-//                        (`_cli_status`, server.py: `timeout: float = 5.0`); the stand-in CLI answered in 70 to 363 ms (card 671).
+//                        (`cli_status`, server.py: `timeout: float = 5.0`); the stand-in CLI answered in 70 to 363 ms (card 671).
 //   files      120 s     the editor's list, read, lines, bytes, search, replace, find and write. These grow with the file or the
 //                        workspace: whole-file reads have no size bound (`workspace_read`), so a large file is the one place a short
 //                        route is slow. Measured with a 3 MiB file and a 100,000-line file: tree 458 ms, file 300 ms, search 458 ms

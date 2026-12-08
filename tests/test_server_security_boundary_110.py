@@ -173,9 +173,9 @@ def test_a_closed_login_pty_leaves_the_table(app: server.App) -> None:
     with app.cli_pty_lock:
         app.cli_pty_sessions[sid] = {"proc": proc, "cli": "claude"}
     try:
-        assert login._cli_pty_close(app, sid) is True
+        assert login.cli_pty_close(app, sid) is True
         assert sid not in app.cli_pty_sessions
-        assert login._cli_pty_close(app, sid) is False
+        assert login.cli_pty_close(app, sid) is False
         proc.wait(timeout=5)
     finally:
         if proc.poll() is None:

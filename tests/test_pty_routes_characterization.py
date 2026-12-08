@@ -53,7 +53,7 @@ SID = re.compile(r"[0-9a-f]{32}")
 def _exit(code: int) -> tuple[int | None, int]:
     """What the exit frame may hold for a child that ended with `code`: null, or the code.
 
-    The server's drain thread (`_cli_pty_start._drain`) ends on the pty's end-of-file and records
+    The server's drain thread (`cli_pty_start._drain`) ends on the pty's end-of-file and records
     `proc.returncode`, which is None until something calls `proc.poll()`; the thread polls only after a
     read that returned bytes. A child that exits after its last write ends the thread before any poll, so
     the frame carries `{"exit_code":null}`: 30 of 30 probe runs of `exit3` on the macOS development
@@ -190,7 +190,7 @@ def _reap(app: server.App) -> Iterator[None]:
     """A test that fails halfway leaves its children running; end them."""
     yield
     for sid in list(app.cli_pty_sessions):
-        login._cli_pty_close(app, sid)
+        login.cli_pty_close(app, sid)
 
 
 @pytest.fixture

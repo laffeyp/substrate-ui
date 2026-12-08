@@ -103,7 +103,7 @@ from daemon import paths, waits
 from daemon.drivers import resolver
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 from daemon.drivers.cli_versions import cache_layout_refusal
-from daemon.drivers.login import _cli_pty_close, _cli_pty_start, _cli_pty_write, _cli_status
+from daemon.drivers.login import cli_pty_close, cli_pty_start, cli_pty_write, cli_status
 from daemon.drivers.resolver import mcp_flags, write_mcp_config
 from daemon.drivers.roster import agent_models
 from daemon.paths import WEB, bench_results, sessions_dir_root
@@ -2235,7 +2235,7 @@ class Handler(BaseHTTPRequestHandler):
     # ── CLI auth-in-transcript endpoints ───────────────────────────────
     def _cli_pty_start_endpoint(self, cli_name: str) -> None:
         try:
-            sid = _cli_pty_start(self.app, cli_name)
+            sid = cli_pty_start(self.app, cli_name)
         except ValueError as exc:
             self._error(400, str(exc))
             return
@@ -2290,7 +2290,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0") or "0")
         data = self.rfile.read(length) if length > 0 else b""
         self._body_read = True
-        ok = _cli_pty_write(self.app, sid, data)
+        ok = cli_pty_write(self.app, sid, data)
         self._json({"ok": ok, "wrote": len(data) if ok else 0})
 
     def _cli_pty_close_endpoint(self, cli_name: str, sid: str) -> None:
@@ -2299,7 +2299,7 @@ class Handler(BaseHTTPRequestHandler):
         if session is None or session["cli"] != cli_name:
             self._error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
             return
-        _cli_pty_close(self.app, sid)
+        cli_pty_close(self.app, sid)
         self._json({"ok": True})
 
     def _cli_logout_endpoint(self, cli_name: str) -> None:
@@ -4582,7 +4582,7 @@ class Handler(BaseHTTPRequestHandler):
             # CLI auth read endpoints.
             if path.startswith("/api/cli/") and path.endswith("/status"):
                 cli_name = path[len("/api/cli/") : -len("/status")]
-                self._json(_cli_status(cli_name))
+                self._json(cli_status(cli_name))
                 return
             if path.startswith("/api/cli/") and "/pty/stream/" in path:
                 head, _, sid = path.rpartition("/pty/stream/")

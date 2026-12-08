@@ -172,7 +172,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         "stream_flags": ["--output-format", "stream-json"],
         # Its MCP servers come from `.cursor/mcp.json` in the workspace (see `mcp_flags`).
         "mcp_style": "cursor-workspace-file",
-        # `_cli_pty_start` sets NO_OPEN_BROWSER=1, which keeps the auth URL in stdout instead of
+        # `cli_pty_start` sets NO_OPEN_BROWSER=1, which keeps the auth URL in stdout instead of
         # also opening an OS browser.
         "login_command": ["cursor-agent", "login"],
         "logout_command": ["cursor-agent", "logout"],

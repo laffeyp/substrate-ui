@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 _CLI_PTY_MAX_BUFFER = 512 * 1024  # 512KB per session — plenty for a login walk
 
 
-def _cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
+def cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
     """Probe a CLI's authed state: {authed: bool, raw: str, detail?: str}. A CLI with no
     status_command gives {authed: None}; the caller decides."""
     entry = KNOWN_CLI_ADAPTERS.get(cli_name)
@@ -59,7 +59,7 @@ def _cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
     return {"authed": None, "raw": combined, "detail": "no parser"}
 
 
-def _cli_pty_start(app: App, cli_name: str) -> str:
+def cli_pty_start(app: App, cli_name: str) -> str:
     """Fork a pty, spawn the CLI's login_command, return the session id.
 
     Output accumulates in a rolling buffer truncated at _CLI_PTY_MAX_BUFFER; the SSE stream reads
@@ -152,7 +152,7 @@ def _cli_pty_start(app: App, cli_name: str) -> str:
     return sid
 
 
-def _cli_pty_write(app: App, sid: str, data: bytes) -> bool:
+def cli_pty_write(app: App, sid: str, data: bytes) -> bool:
     """Forward user keystrokes to the pty's master fd; False if the session is gone or closed."""
     with app.cli_pty_lock:
         session = app.cli_pty_sessions.get(sid)
@@ -184,7 +184,7 @@ def _cli_pty_forget_later(app: App, sid: str) -> None:
     t.start()
 
 
-def _cli_pty_close(app: App, sid: str) -> bool:
+def cli_pty_close(app: App, sid: str) -> bool:
     """Kill the pty session and remove it from the table. Idempotent. A stream already reading
     holds its own reference and still sees the exit."""
     with app.cli_pty_lock:

@@ -3,7 +3,7 @@
 """Sprint 702: the daemon watches descriptors numbered above 1024, and names a refused accept.
 
 `select.select` raises `ValueError` for a descriptor of `FD_SETSIZE` (1024) or more, and the daemon called
-it on a pty master (`_cli_pty_start._drain`) and on a watch stream's socket (`_session_files_watch`).
+it on a pty master (`cli_pty_start._drain`) and on a watch stream's socket (`_session_files_watch`).
 Sprint 698 capped the open-file limit at 1024 to keep every descriptor below the bound; sprint 702 waits on
 `selectors.DefaultSelector` (`kqueue` on macOS) and lifts the cap to 10240.
 
@@ -116,21 +116,21 @@ def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
     monkeypatch.setitem(
         cli_adapters.KNOWN_CLI_ADAPTERS, "descriptor-login", {"login_command": ["descriptor-login"]}
     )
-    sid = login._cli_pty_start(app, "descriptor-login")
+    sid = login.cli_pty_start(app, "descriptor-login")
     session = app.cli_pty_sessions[sid]
     try:
         master_fd = session["master_fd"]
         print(f"\npty master descriptor: {master_fd}")
         assert master_fd > ABOVE
         _wait_for(lambda: bytes(session["output_bytes"]).endswith(b"Enter code: "), "the prompt")
-        assert login._cli_pty_write(app, sid, b"hello\n")
+        assert login.cli_pty_write(app, sid, b"hello\n")
         _wait_for(lambda: session["closed"], "the drain reaching the child's end")
         output = bytes(session["output_bytes"])
         assert b"got: hello" in output, output
         print(f"descriptors watched: {sorted(set(watched))[:3]} ({len(watched)} waits)")
         assert watched and set(watched) == {master_fd}
     finally:
-        login._cli_pty_close(app, sid)
+        login.cli_pty_close(app, sid)
 
 
 # ------------------------------------------------------------------ the watch stream
