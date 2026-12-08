@@ -77,7 +77,7 @@ async function walkStep(walk: Walk, name: string): Promise<boolean> {
   return true;
 }
 
-/** `_workspace_target`: where `rel` inside the folder `base` (resolved) leads, links followed, or null when it names something outside it: an
+/** `workspace_target`: where `rel` inside the folder `base` (resolved) leads, links followed, or null when it names something outside it: an
  *  absolute path, a NUL, a path that resolves elsewhere. The folder `base` itself is inside (the daemon lists it, and reads no file there).
  *  Those the daemon refuses with 400, and it gives the text. */
 export async function resolveWithin(base: string, rel: string): Promise<string | null> {

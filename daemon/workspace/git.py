@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import cast
 
 from daemon.text_forms import decode_any
-from daemon.workspace.target import _workspace_target
+from daemon.workspace.target import workspace_target
 from signals_gen import DiffReadBase
 
 
@@ -182,8 +182,8 @@ def _workspace_hunks(root: Path, rel: str) -> dict[str, object]:
     Each hunk has `old_start`, `old_count`, `new_start`, `new_count` (git's ranges, a count of 0
     for a pure insertion or removal) and `lines`, each `-text` or `+text`. Outside a git work
     tree the base is `none` and there are no hunks. The path is held to the workspace
-    (`_workspace_target`)."""
-    target = _workspace_target(root, rel)
+    (`workspace_target`)."""
+    target = workspace_target(root, rel)
     base_kind, base = _diff_base(root)
     if base_kind == DiffReadBase.NONE:
         # In a plain workspace, the file's hunks are its repository's, against that repository's

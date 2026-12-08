@@ -186,7 +186,7 @@ function writtenEncoding(encoding: Codec, data: Buffer): FileWrittenEncoding {
 /** A file the save may replace: its resolved path, its folder, and whether it exists. */
 interface Place { target: string; folder: string; exists: boolean }
 
-/** `_workspace_target` and the daemon's checks of the folder and the file: where `rel` leads inside the resolved folder `base`, or null when the daemon refuses it
+/** `workspace_target` and the daemon's checks of the folder and the file: where `rel` leads inside the resolved folder `base`, or null when the daemon refuses it
  *  (outside the workspace, a folder, a folder that does not exist) or the host cannot be sure it reads the path as the daemon does (the resolved path must be
  *  the path `realpath` gives, for the file and for its folder). */
 async function placeOf(base: string, rel: string): Promise<Place | null> {

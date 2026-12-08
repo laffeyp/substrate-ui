@@ -134,8 +134,8 @@ from daemon.workspace.search import _buffers, _workspace_replace, _workspace_sea
 from daemon.workspace.target import (
     WRITE_TEMP_PREFIX,
     WorkspaceEscapeError,
-    _resolve_workspace_arg,
-    _workspace_target,
+    resolve_workspace_arg,
+    workspace_target,
 )
 from language_child import ChildAbandoned, LanguageChildren
 from substrate_boundary import TaskTable
@@ -819,7 +819,7 @@ def _build_session_topology_from_manifest(
     # open's own rule, for every use below; the manifest on disk is unchanged.
     if isinstance(manifest, msgspec.Struct) and str(cast(Any, manifest).workspace).startswith("~"):
         manifest = msgspec.structs.replace(
-            manifest, workspace=_resolve_workspace_arg(cast(Any, manifest).workspace)
+            manifest, workspace=resolve_workspace_arg(cast(Any, manifest).workspace)
         )
 
     responder = _daemon_driver_resolver(
@@ -1895,7 +1895,7 @@ def _attachment_text(
     `room` is what is left of the message's 256 KB. `given` is a line range's text from the page,
     the buffer as shown, used in place of the file's. A path outside the workspace raises
     WorkspaceEscapeError, the one refusal besides a malformed request."""
-    target = _workspace_target(workspace, ref or ".")
+    target = workspace_target(workspace, ref or ".")
     lines_note = f", {_span_note(span)}" if kind == "lines" else ""
     if kind == "lines" and given is not None:
         used = len(given.encode("utf-8"))
@@ -3221,7 +3221,7 @@ class Handler(BaseHTTPRequestHandler):
             # A path the caller named: a git repository gets a worktree (the registry's create()
             # promotes the shape), a plain directory is written into flat.
             try:
-                workspace = _resolve_workspace_arg(str(_workspace_arg))
+                workspace = resolve_workspace_arg(str(_workspace_arg))
             except ValueError as exc:
                 self._error(400, str(exc))
                 return
@@ -3714,7 +3714,7 @@ class Handler(BaseHTTPRequestHandler):
         if not raw:
             self._error(404, f"session {session_id!r} has no workspace")
             return None
-        root = Path(_resolve_workspace_arg(raw) if raw.startswith("~") else raw)
+        root = Path(resolve_workspace_arg(raw) if raw.startswith("~") else raw)
         if not root.is_dir():
             self._error(404, f"the workspace {raw!r} does not exist")
             return None
@@ -3824,7 +3824,7 @@ class Handler(BaseHTTPRequestHandler):
     def _session_files(self, session_id: str, what: str, q: dict[str, list[str]]) -> None:
         """GET /api/session/<id>/files?dir=<rel> lists a directory of the session's workspace;
         GET /api/session/<id>/file?path=<rel> reads one file's facts and text. Each path is held
-        to the workspace (`_workspace_target`)."""
+        to the workspace (`workspace_target`)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
@@ -4065,7 +4065,7 @@ class Handler(BaseHTTPRequestHandler):
             encoding = str(body.get("encoding") or "utf-8")
             if encoding not in WRITE_CODECS:
                 raise ValueError(f"encoding must be one of {', '.join(WRITE_CODECS)}")
-            target = _workspace_target(root, rel)
+            target = workspace_target(root, rel)
             if not target.parent.is_dir():
                 raise FileNotFoundError(f"no folder for {rel!r} in the workspace")
             if target.is_dir():

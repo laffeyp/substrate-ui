@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from daemon.text_forms import FILE_ENCODINGS, decode_any, line_endings
-from daemon.workspace.target import _workspace_target
+from daemon.workspace.target import workspace_target
 
 
 def _file_sha256(path: Path) -> str:
@@ -36,7 +36,7 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
     `utf-8-bom`, `utf-16`, `latin-1`, or `binary` with no text for a file with a NUL byte in its
     first 8 KB. Every text file is editable, and the write saves it in its own encoding; a binary
     file comes as Latin-1 text when `as_latin1` asks (the editor's text form)."""
-    target = _workspace_target(root, rel)
+    target = workspace_target(root, rel)
     if not target.is_file():
         raise FileNotFoundError(f"{rel!r} is not a file in the workspace")
     st = target.stat()
@@ -80,7 +80,7 @@ def _workspace_bytes(root: Path, rel: str, offset: int, length: int) -> dict[str
     as base64."""
     import base64
 
-    target = _workspace_target(root, rel)
+    target = workspace_target(root, rel)
     if not target.is_file():
         raise FileNotFoundError(f"{rel!r} is not a file in the workspace")
     if offset < 0 or length < 0:
@@ -276,7 +276,7 @@ def _workspace_lines(root: Path, rel: str, first: int, count: int) -> dict[str, 
     Returns the file's size, encoding and line count, and each line's text without its break or a
     `\\r` before it. A line past LINE_PIECE bytes is sent in part, cut on a whole character, with
     the count of bytes past it (`more`) and the byte its unsent part starts at (`rest`)."""
-    target = _workspace_target(root, rel)
+    target = workspace_target(root, rel)
     if not target.is_file():
         raise FileNotFoundError(f"{rel!r} is not a file in the workspace")
     if first < 0 or count < 0:

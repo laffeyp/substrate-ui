@@ -8,14 +8,14 @@ import os
 import re
 from pathlib import Path
 
-from daemon.workspace.target import WRITE_TEMP_PREFIX, _workspace_target
+from daemon.workspace.target import WRITE_TEMP_PREFIX, workspace_target
 
 
 def _workspace_list(root: Path, rel: str) -> dict[str, object]:
     """A directory's entries, directories first, each by name: kind (`dir`, `file`, `link`), size,
     modified time. A symlink is listed as `link` and not followed; a write's temp file is not
     listed."""
-    target = _workspace_target(root, rel or ".")
+    target = workspace_target(root, rel or ".")
     if not target.is_dir():
         raise NotADirectoryError(f"{rel!r} is not a directory")
     entries: list[dict[str, object]] = []

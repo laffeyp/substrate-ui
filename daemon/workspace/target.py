@@ -9,7 +9,7 @@ from pathlib import Path
 from substrate_boundary import api
 
 
-def _resolve_workspace_arg(raw: str) -> str:
+def resolve_workspace_arg(raw: str) -> str:
     """A client's workspace string as the absolute directory it names. `~/.substrate/sandbox` is
     the sandbox under this daemon's state root (`substrate_home()/sandbox`, so a test or gate home
     keeps its own); any other `~` expands to the user's home. A relative path is refused: it
@@ -37,7 +37,7 @@ class WorkspaceEscapeError(ValueError):
     """A path names something outside the session's workspace."""
 
 
-def _workspace_target(root: Path, rel: str) -> Path:
+def workspace_target(root: Path, rel: str) -> Path:
     """`rel` inside `root`, resolved. Raises WorkspaceEscapeError for an absolute path, a NUL, or a
     path that resolves (symlinks followed) outside `root`."""
     if rel.startswith("/") or "\x00" in rel:

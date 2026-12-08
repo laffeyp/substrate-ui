@@ -11,7 +11,7 @@ import type { TreeItem } from "./tree_key";
 import { PaneDrawnPickerLine } from "../../vm/signals.gen";
 
 /** The shared sandbox as the UI names it. The server reads this exact string as the sandbox under its
- *  own state root (server.py `_resolve_workspace_arg`), so a gate's home keeps its own (F337: the
+ *  own state root (server.py `resolve_workspace_arg`), so a gate's home keeps its own (F337: the
  *  string was typed out in five places). */
 export const SHARED_SANDBOX = "~/.substrate/sandbox";
 

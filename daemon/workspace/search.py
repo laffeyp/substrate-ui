@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from daemon.workspace.listing import SearchQueryError, _workspace_files
-from daemon.workspace.target import _workspace_target
+from daemon.workspace.target import workspace_target
 
 
 WORKSPACE_SEARCH_MAX_LINES = 2000
@@ -265,7 +265,7 @@ def _workspace_replace(
     rx = _search_regex(query, regex=regex, case=case, word=word)
     base = root.resolve(strict=True)
     if path is not None:
-        _workspace_target(root, path)
+        workspace_target(root, path)
         paths = [path]
     else:
         paths = _workspace_files(root, include, exclude)[0]
