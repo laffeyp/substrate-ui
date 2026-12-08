@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""scripts/check_server_refs.py: a comment that places a moved name in server.py fails."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+SERVER = "server" + ".py"
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_server_refs.py"
+
+
+def build_tree(root: Path, comment: str) -> None:
+    (root / "daemon").mkdir()
+    (root / "server.py").write_text(
+        "class Handler:\n    def do_GET(self): ...\n\n\ndef main(): ...\n"
+    )
+    (root / "daemon" / "exchange.py").write_text("class Exchange:\n    def _send(self): ...\n")
+    (root / "notes.md").write_text(comment + "\n")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+
+
+def run(root: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), str(root)], capture_output=True, text=True, check=False
+    )
+
+
+def test_a_name_server_py_defines_passes(tmp_path: Path) -> None:
+    build_tree(tmp_path, f"see {SERVER} `main` and daemon/exchange.py `_send`")
+    result = run(tmp_path)
+    assert result.returncode == 0
+    assert result.stdout == ""
+
+
+def test_a_moved_name_beside_server_py_fails(tmp_path: Path) -> None:
+    build_tree(tmp_path, f"line one\nthe reply goes out through {SERVER} `_send`")
+    result = run(tmp_path)
+    assert result.returncode == 1
+    assert result.stdout.strip() == "notes.md:2: _send"

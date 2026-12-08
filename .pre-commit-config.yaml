@@ -89,6 +89,13 @@ repos:
         language: unsupported
         pass_filenames: false
         files: ^(server\.py|daemon/.*\.py|\.importlinter)$
+      - id: server-refs
+        name: server-refs
+        description: no comment places a name that lives under daemon/ in server.py
+        entry: uv run --project ../substrate python scripts/check_server_refs.py
+        language: unsupported
+        pass_filenames: false
+        files: \.(py|ts|tsx|md)$
       - id: gen-kinds
         name: gen-kinds
         description: generated kernel names are current
