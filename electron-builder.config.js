@@ -72,6 +72,7 @@ module.exports = {
     "demo_topologies.py",
     "signals_gen.py",
     "substrate_boundary.py",
+    "daemon/**",
     // Python's http server serves the reveal shell from disk via
     // `Path(__file__).parent / "web" / "dist"`. Inside asar the
     // files are compressed archive members Python can't stat.
@@ -89,6 +90,7 @@ module.exports = {
     "demo_topologies.py",
     "signals_gen.py",
     "substrate_boundary.py",
+    "daemon/**",
     "package.json",
     "electron/identity.json",
     "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",

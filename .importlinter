@@ -1,0 +1,18 @@
+[importlinter]
+root_package = daemon
+exclude_type_checking_imports = True
+
+[importlinter:contract:daemon-layers]
+name = daemon: each layer imports only the layers below it
+type = layers
+containers =
+    daemon
+layers =
+    (listeners) | (process)
+    (handler)
+    (app_state)
+    (sessions) | (runs)
+    (drivers)
+    (workspace)
+    (exchange)
+    (trace) | (paths) | (record_io) | (text_forms) | (waits)

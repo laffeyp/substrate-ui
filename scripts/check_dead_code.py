@@ -57,6 +57,7 @@ VULTURE = [
     "--min-confidence",
     "60",
     "server.py",
+    "daemon",
     "session_errors.py",
     "demo_topologies.py",
     "substrate_boundary.py",

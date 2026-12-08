@@ -36,7 +36,7 @@ repos:
         entry: >-
           bash -c 'gate=../substrate/scripts/check_status_literals.sh;
           [ -f "$gate" ] || { echo "status-literals: missing $gate (the kernel checkout beside this repository)" >&2; exit 1; };
-          bash "$gate" *.py scripts web'
+          bash "$gate" *.py daemon scripts web'
         language: unsupported
         pass_filenames: false
       - id: eslint
@@ -82,6 +82,13 @@ repos:
         entry: uv run --project ../substrate ruff format --check --force-exclude
         language: unsupported
         types: [python]
+      - id: import-layers
+        name: import-layers
+        description: the daemon package's layers (import-linter 2.11, .importlinter)
+        entry: uv run --project ../substrate lint-imports
+        language: unsupported
+        pass_filenames: false
+        files: ^(server\.py|daemon/.*\.py|\.importlinter)$
       - id: gen-kinds
         name: gen-kinds
         description: generated kernel names are current

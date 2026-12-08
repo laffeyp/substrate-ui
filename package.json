@@ -7,7 +7,7 @@
   "main": "dist-main/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && tsc -p harness && rm -rf dist-main && tsc -p electron && uv run --project ../substrate mypy server.py && npm run lint && vite build",
+    "build": "tsc --noEmit && tsc -p harness && rm -rf dist-main && tsc -p electron && uv run --project ../substrate mypy server.py daemon && npm run lint && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint web/ harness/ electron/",
     "smoke:vm": "npx tsx harness/vm_smoke.ts",

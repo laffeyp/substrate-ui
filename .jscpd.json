@@ -4,6 +4,7 @@
     "electron",
     "harness",
     "server.py",
+    "daemon",
     "session_errors.py",
     "signals_gen.py",
     "substrate_boundary.py",
