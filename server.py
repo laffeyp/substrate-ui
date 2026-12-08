@@ -31,7 +31,6 @@ import hashlib
 import os
 import re
 import resource
-import selectors
 import shutil
 import signal
 import socket
@@ -103,7 +102,7 @@ from substrate_boundary import (
     review,
     run_hold,
 )
-from daemon import paths
+from daemon import paths, waits
 from daemon.paths import WEB, _bench_results, _sessions_dir_root
 from daemon.record_io import _RECORD_IO_ERRORS, _builtins, _tail_seq
 from daemon.text_forms import (
@@ -1524,16 +1523,6 @@ def _cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
     return {"authed": None, "raw": combined, "detail": "no parser"}
 
 
-def _readable_within(fileobj: Any, timeout: float) -> bool:
-    """Whether `fileobj` (a descriptor or an object with `fileno()`) is readable, or hung up,
-    within `timeout` seconds. `selectors.DefaultSelector` is `kqueue` on macOS and `epoll` on
-    Linux, neither bound by `FD_SETSIZE`; `select.select` raises `ValueError` for a descriptor
-    numbered 1024 or more. A selector lives for one call, so no descriptor outlives it."""
-    with selectors.DefaultSelector() as selector:
-        selector.register(fileobj, selectors.EVENT_READ)
-        return bool(selector.select(timeout))
-
-
 def _cli_pty_start(app: App, cli_name: str) -> str:
     """Fork a pty, spawn the CLI's login_command, return the session id.
 
@@ -1588,7 +1577,7 @@ def _cli_pty_start(app: App, cli_name: str) -> str:
     def _drain() -> None:
         while True:
             try:
-                if _readable_within(master_fd, 0.2):
+                if waits._readable_within(master_fd, 0.2):
                     try:
                         chunk = os.read(master_fd, 4096)
                     except OSError:
@@ -4877,7 +4866,7 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(WATCH_POLL_S)
                 # A client that hung up makes its socket readable with nothing to read; otherwise
                 # the hang-up shows only at the second write after it (TCP accepts the first).
-                if _readable_within(self.connection, 0) and not self.connection.recv(
+                if waits._readable_within(self.connection, 0) and not self.connection.recv(
                     1, socket.MSG_PEEK
                 ):
                     raise ConnectionResetError("the client closed the watch stream")
@@ -5627,7 +5616,7 @@ class Handler(BaseHTTPRequestHandler):
         """Whether this request's client closed its end: a hung-up socket is readable with nothing
         to read, and a reset one raises."""
         try:
-            return _readable_within(self.connection, 0) and not self.connection.recv(
+            return waits._readable_within(self.connection, 0) and not self.connection.recv(
                 1, socket.MSG_PEEK
             )
         except OSError:

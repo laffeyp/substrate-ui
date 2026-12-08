@@ -40,6 +40,7 @@ from typing import Any
 import pytest
 
 import server
+from daemon import waits
 from _serving import call, serving
 
 REPO = Path(__file__).resolve().parent.parent
@@ -82,13 +83,13 @@ def fillers() -> Iterator[None]:
 def watched(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     """The descriptor number of each object `_readable_within` is asked about, in order."""
     numbers: list[int] = []
-    real = server._readable_within
+    real = waits._readable_within
 
     def record(fileobj: Any, timeout: float) -> bool:
         numbers.append(fileobj if isinstance(fileobj, int) else fileobj.fileno())
         return real(fileobj, timeout)
 
-    monkeypatch.setattr(server, "_readable_within", record)
+    monkeypatch.setattr(waits, "_readable_within", record)
     return numbers
 
 
