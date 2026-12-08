@@ -30,6 +30,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   tone: null,
   handoff: null,
   think: null,
+  reasoningEffort: null,
   workspacePath: null,
   workspaceShape: null,
   turnIndex: 0,

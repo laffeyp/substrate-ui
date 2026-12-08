@@ -214,6 +214,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   tone: null,
   handoff: null,
   think: null,
+  reasoningEffort: null,
   workspacePath: null,
   workspaceShape: null,
   turnIndex: 0,
@@ -276,6 +277,8 @@ const STREAM_LINE_LIMIT = 1000;
 
 /** Sprint 723: the fewest taken slots before the envelope queue compacts (see `takeEnvelope`). */
 const QUEUE_COMPACT_MIN = 1024;
+
+const THINK_LEVELS: ReadonlySet<string> = new Set(["minimal", "low", "medium", "high", "xhigh"]);
 
 /** Trim `text` to its last STREAM_LINE_LIMIT lines. Returns the trimmed text and how many
  *  lines were dropped. A partial last line (no trailing newline) counts as one of the kept lines. */
@@ -631,6 +634,7 @@ export class SessionController {
     // Sprint 553: a thinking pick made before the session opened rides the open. An explicit
     // request.driverParams.think wins; the snapshot holds the tri-state pick.
     if (this.snap.think !== null && params.think == null) params.think = this.snap.think;
+    if (this.snap.reasoningEffort !== null && params.reasoning_effort == null) params.reasoning_effort = this.snap.reasoningEffort;
     if (Object.keys(params).length > 0) body.driver_params = params;
     // Sprint 086 followup — the picker sets snap.workspacePath via
     // pickWorkspace when the user picks a real folder. Fall back to
@@ -708,6 +712,7 @@ export class SessionController {
       // Sprint 553: the thinking switch as the open left it. A pre-session pick rode the POST and
       // the server echoes it back in the ack's driver_params; a non-bool reads as "auto".
       think: typeof ack.driver_params?.think === "boolean" ? ack.driver_params.think : null,
+      reasoningEffort: typeof ack.driver_params?.reasoning_effort === "string" ? ack.driver_params.reasoning_effort : null,
       endedReason: null,
     });
     this.attachStream(ack.session_id);
@@ -970,6 +975,7 @@ export class SessionController {
       languageClearedSeq: -1,
       languageOpenTick: 0,
       think: null,
+      reasoningEffort: null,
       endedReason: null,
       connection: PaneDrawnConnection.CONNECTING,
     });
@@ -1047,6 +1053,7 @@ export class SessionController {
       // Sprint 553: the thinking switch read from the manifest's driver_params. A non-bool (unset,
       // or a record from before the key) reads as null, the tri-state's "auto".
       think: typeof manifest.driver_params?.think === "boolean" ? manifest.driver_params.think : null,
+      reasoningEffort: typeof manifest.driver_params?.reasoning_effort === "string" ? manifest.driver_params.reasoning_effort : null,
       languageEnabled: manifest.language ?? true,
       workspacePath: manifest.workspace ?? null,
       workspaceShape: manifest.workspace_shape ?? null,
@@ -1330,21 +1337,21 @@ export class SessionController {
       {
         // Sprint 553: the model's thinking switch (research r2 §4). Tri-state: unset is "auto" (the
         // per-model probe decides). The setter merges over the manifest's whole driver_params.
-        names: ["think"], usage: "/think <on|off|auto>",
-        about: "the model's thinking output: on, off, or auto (the per-model probe decides)",
-        choices: ["on", "off", "auto"],
-        current: () => (this.snap.think === null ? "auto" : this.snap.think ? "on" : "off"),
+        names: ["think"], usage: "/think <on|off|auto|minimal|low|medium|high|xhigh>",
+        about: "the model's thinking output: on, off, auto (the per-model probe decides), or a reasoning level",
+        choices: ["on", "off", "auto", ...THINK_LEVELS],
+        current: () => (this.snap.reasoningEffort !== null ? this.snap.reasoningEffort : this.snap.think === null ? "auto" : this.snap.think ? "on" : "off"),
         run: (rest: string) => {
           const arg = rest.trim();
           if (!arg) {
-            this.controlRow(`think: ${this.snap.think === null ? "auto" : this.snap.think ? "on" : "off"}. use /think <on|off|auto>.`, false);
+            const state = this.snap.reasoningEffort !== null ? this.snap.reasoningEffort : this.snap.think === null ? "auto" : this.snap.think ? "on" : "off";
+            this.controlRow(`think: ${state}. use /think <on|off|auto|minimal|low|medium|high|xhigh>.`, false);
             return;
           }
-          if (arg !== "on" && arg !== "off" && arg !== "auto") {
-            this.controlRow(`think: unknown option ${JSON.stringify(arg)}. use /think <on|off|auto>.`, true);
-            return;
-          }
-          return this.setThink(arg);
+          if (arg === "on" || arg === "off" || arg === "auto") return this.setThink(arg);
+          if (THINK_LEVELS.has(arg)) return this.setReasoningEffort(arg);
+          this.controlRow(`think: unknown option ${JSON.stringify(arg)}. use /think <on|off|auto|minimal|low|medium|high|xhigh>.`, true);
+          return;
         },
       },
       {
@@ -1501,7 +1508,7 @@ export class SessionController {
   async setThink(value: "on" | "off" | "auto"): Promise<void> {
     const sessionId = this.snap.sessionId;
     if (!sessionId) {
-      this.patch({ think: value === "auto" ? null : value === "on" });
+      this.patch({ think: value === "auto" ? null : value === "on", reasoningEffort: null });
       this.controlRow(`think ${value} for the session this pane opens`, false);
       return;
     }
@@ -1510,6 +1517,7 @@ export class SessionController {
     );
     if (!current.ok) { this.controlRow(`think not changed: ${current.detail}`, true); return; }
     const params: Record<string, unknown> = { ...(current.data.driver_params ?? {}) };
+    delete params.reasoning_effort;
     if (value === "auto") delete params.think;
     else params.think = value === "on";
     const result = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
@@ -1518,8 +1526,32 @@ export class SessionController {
     );
     if (!result.ok) { this.controlRow(`think not changed: ${result.detail}`, true); return; }
     const saved = result.data.driver_params?.think;
-    this.patch({ think: typeof saved === "boolean" ? saved : null });
+    this.patch({ think: typeof saved === "boolean" ? saved : null, reasoningEffort: null });
     this.controlRow(`think ${value}; it applies from the next message`, false);
+  }
+
+  async setReasoningEffort(level: string): Promise<void> {
+    const sessionId = this.snap.sessionId;
+    if (!sessionId) {
+      this.patch({ reasoningEffort: level, think: null });
+      this.controlRow(`think ${level} for the session this pane opens`, false);
+      return;
+    }
+    const current = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
+      `/api/session/${encodeURIComponent(sessionId)}`,
+    );
+    if (!current.ok) { this.controlRow(`think not changed: ${current.detail}`, true); return; }
+    const params: Record<string, unknown> = { ...(current.data.driver_params ?? {}) };
+    delete params.think;
+    params.reasoning_effort = level;
+    const result = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
+      `/api/session/${encodeURIComponent(sessionId)}`,
+      { method: "PATCH", body: { driver_params: Object.keys(params).length ? params : null } },
+    );
+    if (!result.ok) { this.controlRow(`think not changed: ${result.detail}`, true); return; }
+    const saved = result.data.driver_params?.reasoning_effort;
+    this.patch({ reasoningEffort: typeof saved === "string" ? saved : null, think: null });
+    this.controlRow(`think ${level}; it applies from the next message`, false);
   }
 
   private controlRow(text: string, refused: boolean): void {

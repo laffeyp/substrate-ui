@@ -222,6 +222,7 @@ export interface Snapshot {
   /** Sprint 553 — the model's thinking switch: `driver_params.think`. null is unset, so the
    *  per-model probe decides (on for every daily driver today). */
   think: boolean | null;
+  reasoningEffort: string | null;
   workspacePath: string | null;
   workspaceShape: string | null;
   turnIndex: number;

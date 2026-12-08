@@ -14,7 +14,7 @@ import { EnvelopeKind } from "../../vm/kinds";
 
 const base: Snapshot = {
   sessionId: null, sessionName: null, driver: null, bundleSlug: null, length: null, tone: null,
-  handoff: null, think: null, workspacePath: null, workspaceShape: null, turnIndex: 0, transcript: [],
+  handoff: null, think: null, reasoningEffort: null, workspacePath: null, workspaceShape: null, turnIndex: 0, transcript: [],
   parkReason: null, turnFailure: null, backgroundTasks: [], runs: [], viewOnly: null,
   language: null, languageOff: false, languageEnabled: true, languageClearedSeq: 0, languageOpenTick: 0, endedReason: null,
   driverRoster: [], driverDefault: null, driverGroups: [], cliVersions: null, driverVersion: {},
