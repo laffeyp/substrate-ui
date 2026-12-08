@@ -21,6 +21,7 @@ import { toggleToolOutputMode } from "../vm/tool_output_mode";
 import { GUIDANCE_LEVEL_BUNDLES, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "../vm/controls.gen";
 import { buildLanguageLens, type Lens } from "../reveal/language_lens";
 import { Transcript } from "../reveal/transcript";
+import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
 import { LOOK, transcriptVars } from "./derive/look";
 import { transcriptTypeStyle } from "./derive/terminal_type";
 import { liveActivity } from "../reveal/activity";
@@ -208,6 +209,7 @@ const KEY_TARGET: Partial<Record<KeyAction["kind"], KeyRoutedTarget>> = {
   "quick-open": KeyRoutedTarget.EDITOR,
   "add-selection": KeyRoutedTarget.EDITOR,
   "reveal-rate": KeyRoutedTarget.WINDOW,
+  "reveal-flow": KeyRoutedTarget.WINDOW,
 };
 const REVEAL_RATE_STEP = 10;
 /** The picker line PICKER_LINE_ENTERED names, as the pane's open line. */
@@ -899,6 +901,10 @@ export class App extends React.Component<AppProps, AppState> {
       const delta = action.dir === "up" ? REVEAL_RATE_STEP : -REVEAL_RATE_STEP;
       if (action.channel === "thinking") setRevealRateThinking(rates.revealRateThinking + delta);
       else setRevealRate(rates.revealRate + delta);
+    }
+    else if (action.kind === "reveal-flow") {
+      if (action.op === "hold") pauseReveal(String(this.state.focused));
+      else jumpToLive(String(this.state.focused));
     }
     // Escape is hard by default, the terminal habit: stop now. ⇧Esc is softer: stop after this tool.
     else if (action.kind === "interrupt") ctlOf(s.focused)?.interruptTurn(action.tier).catch(() => undefined);

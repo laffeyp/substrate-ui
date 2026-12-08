@@ -107,6 +107,11 @@ export function policyCursor(metered: number, total: number, policy: RevealPolic
   }
 }
 
+export function displayedCursor(held: number, total: number, paused: boolean, policy: RevealPolicy, cap: number): number {
+  const clamped = Math.min(Math.max(0, held), total);
+  return paused ? clamped : policyCursor(clamped, total, policy, cap);
+}
+
 const HARD_BOUNDARY_ROLES = new Set<string>(["user", "ended"]);
 
 export function liveTailOf(rows: readonly TranscriptRow[]): LiveTail {
@@ -131,14 +136,49 @@ export function meteredRows(tail: LiveTail): TranscriptRow[] {
 interface TailCursor {
   turn: string;
   cursor: number;
+  jumps: number;
 }
+
+export interface PaneFlow {
+  paused: boolean;
+  jumps: number;
+}
+
+const IDLE_FLOW: PaneFlow = { paused: false, jumps: 0 };
 
 export interface LiveRow {
   text: string;
   key: string;
 }
 
-const cursorByPane = new Map<string, TailCursor>();
+const cursorByPane = new Map<string, Pick<TailCursor, "turn" | "cursor">>();
+const flowByPane = new Map<string, PaneFlow>();
+const flowListeners = new Set<() => void>();
+
+export function paneFlow(paneKey: string): PaneFlow {
+  return flowByPane.get(paneKey) ?? IDLE_FLOW;
+}
+
+function setFlow(paneKey: string, next: PaneFlow): void {
+  flowByPane.set(paneKey, next);
+  flowListeners.forEach((listener) => listener());
+}
+
+function subscribeFlow(listener: () => void): () => void {
+  flowListeners.add(listener);
+  return () => {
+    flowListeners.delete(listener);
+  };
+}
+
+export function pauseReveal(paneKey: string): void {
+  const flow = paneFlow(paneKey);
+  setFlow(paneKey, { paused: !flow.paused, jumps: flow.jumps });
+}
+
+export function jumpToLive(paneKey: string): void {
+  setFlow(paneKey, { paused: false, jumps: paneFlow(paneKey).jumps + 1 });
+}
 
 function subscribeSettings(listener: () => void): () => void {
   return settings.subscribe(listener);
@@ -148,44 +188,48 @@ export function revealRateFor(revealKey: string, state: Pick<SettingsState, "rev
   return revealKey.split(":", 1)[0] === "thinking" ? state.revealRateThinking : state.revealRate;
 }
 
-function resumeCursor(paneKey: string, turn: string, total: number): TailCursor {
+function resumeCursor(paneKey: string, turn: string, total: number, jumps: number): TailCursor {
   const saved = cursorByPane.get(paneKey);
-  return { turn, cursor: saved && saved.turn === turn ? Math.min(saved.cursor, total) : total };
+  return { turn, jumps, cursor: saved && saved.turn === turn ? Math.min(saved.cursor, total) : total };
 }
 
 export function useTailReveal(paneKey: string, turn: string, live: readonly LiveRow[]): number[] {
   const state = React.useSyncExternalStore(subscribeSettings, () => settings.getSnapshot());
   const rows = live.map((row) => ({ text: row.text, rate: revealRateFor(row.key, state) }));
   const total = tailLength(rows);
-  const [held, setHeld] = React.useState<TailCursor>(() => resumeCursor(paneKey, turn, total));
+  const flow = React.useSyncExternalStore(subscribeFlow, () => paneFlow(paneKey));
+  const [held, setHeld] = React.useState<TailCursor>(() => resumeCursor(paneKey, turn, total, flow.jumps));
   let current = held;
-  if (held.turn !== turn) {
-    current = { turn, cursor: total };
+  if (held.turn !== turn || held.jumps !== flow.jumps) {
+    current = { turn, jumps: flow.jumps, cursor: total };
     setHeld(current);
   }
   const policy = state.revealPolicy;
   const cap = state.revealOffsetCap;
-  const cursor = policyCursor(Math.min(current.cursor, total), total, policy, cap);
-  const latest = React.useRef({ rows, unit: state.revealUnit, policy, cap, turn: current.turn, cursor });
+  const cursor = displayedCursor(current.cursor, total, flow.paused, policy, cap);
+  const latest = React.useRef({ rows, unit: state.revealUnit, policy, cap, turn: current.turn, jumps: current.jumps, cursor });
   React.useEffect(() => {
     latest.current.rows = rows;
     latest.current.unit = state.revealUnit;
     latest.current.policy = policy;
     latest.current.cap = cap;
-    if (latest.current.turn !== current.turn) {
+    if (latest.current.turn !== current.turn || latest.current.jumps !== current.jumps) {
       latest.current.turn = current.turn;
+      latest.current.jumps = current.jumps;
       latest.current.cursor = cursor;
+      cursorByPane.set(paneKey, { turn: current.turn, cursor });
     }
   });
   React.useEffect(() => {
     if (cursor === current.cursor) return;
     latest.current.cursor = cursor;
     cursorByPane.set(paneKey, { turn: current.turn, cursor });
-    setHeld({ turn: current.turn, cursor });
-  }, [cursor, current.cursor, current.turn, paneKey]);
+    setHeld({ turn: current.turn, jumps: current.jumps, cursor });
+  }, [cursor, current.cursor, current.turn, current.jumps, paneKey]);
   const done = cursor >= total;
+  const paused = flow.paused;
   React.useEffect(() => {
-    if (done) return;
+    if (done || paused) return;
     let last = performance.now();
     let frame = 0;
     const tick = (now: number): void => {
@@ -197,12 +241,12 @@ export function useTailReveal(paneKey: string, turn: string, live: readonly Live
       if (next !== tail.cursor) {
         tail.cursor = next;
         cursorByPane.set(paneKey, { turn: tail.turn, cursor: next });
-        setHeld({ turn: tail.turn, cursor: next });
+        setHeld({ turn: tail.turn, jumps: tail.jumps, cursor: next });
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [done, paneKey, current.turn]);
+  }, [done, paused, paneKey, current.turn]);
   return tailVisible(rows, cursor);
 }

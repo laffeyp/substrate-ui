@@ -51,6 +51,13 @@ test("the ⌘ keys", () => {
   }
   assert.strictEqual(windowKey({ ...key("]"), code: "BracketRight" }, CTX), null);
   assert.strictEqual(windowKey(bracket("BracketRight", { ctrlKey: true }), CTX), null);
+  const period = (mods: Partial<KeyLike> = {}): KeyLike => ({ ...key(".", { metaKey: true, ...mods }), code: "Period" });
+  assert.deepStrictEqual(windowKey(period(), CTX), { kind: "reveal-flow", op: "hold" });
+  assert.deepStrictEqual(windowKey({ ...period({ shiftKey: true }), key: ">" }, CTX), { kind: "reveal-flow", op: "head" });
+  assert.strictEqual(windowKey(period(), { ...CTX, editor: true }), null);
+  assert.strictEqual(windowKey(period({ shiftKey: true }), { ...CTX, editor: true }), null);
+  assert.strictEqual(windowKey(period({ ctrlKey: true }), CTX), null);
+  assert.strictEqual(windowKey({ ...key("."), code: "Period" }, CTX), null);
 });
 
 test("the arrows go to the records list, the picker, or the language lens, by what has them", () => {
