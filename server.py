@@ -125,10 +125,10 @@ from daemon.workspace.read import (
     LINES_MAX,
     WORKSPACE_BYTES_MAX,
     WorkspaceConflictError,
-    _file_sha256,
-    _workspace_bytes,
-    _workspace_lines,
-    _workspace_read,
+    file_sha256,
+    workspace_bytes,
+    workspace_lines,
+    workspace_read,
 )
 from daemon.workspace.search import body_buffers, workspace_replace, workspace_search
 from daemon.workspace.target import (
@@ -3776,7 +3776,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             offset = int(q.get("offset", ["0"])[0])
             length = int(q.get("length", [str(WORKSPACE_BYTES_MAX)])[0])
-            out = _workspace_bytes(root, q.get("path", [""])[0], offset, length)
+            out = workspace_bytes(root, q.get("path", [""])[0], offset, length)
         except WorkspaceEscapeError as exc:
             self._error(400, str(exc))
             return
@@ -3801,7 +3801,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             first = int(q.get("from", ["0"])[0])
             count = int(q.get("count", [str(LINES_MAX)])[0])
-            out = _workspace_lines(root, q.get("path", [""])[0], first, count)
+            out = workspace_lines(root, q.get("path", [""])[0], first, count)
         except WorkspaceEscapeError as exc:
             self._error(400, str(exc))
             return
@@ -3837,7 +3837,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 self._json(listing)
             else:
-                facts = _workspace_read(
+                facts = workspace_read(
                     root, q.get("path", [""])[0], as_latin1=q.get("as", [""])[0] == "latin-1"
                 )
                 encoding = FILE_READ_ENCODING[str(facts["encoding"])]
@@ -4074,7 +4074,7 @@ class Handler(BaseHTTPRequestHandler):
             old_data = b""
             if target.exists():
                 base = body.get("base_sha256")
-                if base is not None and base != _file_sha256(target):
+                if base is not None and base != file_sha256(target):
                     raise WorkspaceConflictError(f"{rel!r} changed since it was read")
                 old_data = target.read_bytes()
                 try:

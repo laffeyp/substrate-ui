@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 import server
-from daemon.workspace.read import _workspace_read
+from daemon.workspace.read import workspace_read
 from daemon.workspace.listing import workspace_list
 from daemon.workspace.target import WorkspaceEscapeError
 from _serving import call, serving
@@ -50,15 +50,15 @@ def test_listing_orders_directories_first_and_does_not_follow_links(ws: Path) ->
 
 
 def test_reading_text_binary_and_over_the_cap(ws: Path) -> None:
-    text = _workspace_read(ws, "src/a.py")
+    text = workspace_read(ws, "src/a.py")
     assert (text["encoding"], text["line_endings"], text["text"], text["size"]) == (
         "utf-8",
         "lf",
         "x = 1\ny = 2\n",
         12,
     )
-    assert _workspace_read(ws, "notes.md")["line_endings"] == "crlf"
-    binary = _workspace_read(ws, "img.bin")
+    assert workspace_read(ws, "notes.md")["line_endings"] == "crlf"
+    binary = workspace_read(ws, "img.bin")
     assert (binary["encoding"], binary["text"]) == ("binary", None)
     # Sprint 471: no size limit; the facts carry no `too_large`.
     assert "too_large" not in text
@@ -69,7 +69,7 @@ def test_reading_text_binary_and_over_the_cap(ws: Path) -> None:
 )
 def test_paths_outside_the_workspace_are_refused(ws: Path, rel: str) -> None:
     with pytest.raises(WorkspaceEscapeError):
-        _workspace_read(ws, rel)
+        workspace_read(ws, rel)
 
 
 def test_the_routes_serve_a_sessions_workspace(app: server.App, tmp_path: Path, ws: Path) -> None:

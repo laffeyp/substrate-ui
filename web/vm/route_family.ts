@@ -32,7 +32,7 @@
 //   cli        30 s      the sign-in card's status probe, pty start, stdin and close. The server bounds the probe itself at 5 s
 //                        (`_cli_status`, server.py: `timeout: float = 5.0`); the stand-in CLI answered in 70 to 363 ms (card 671).
 //   files      120 s     the editor's list, read, lines, bytes, search, replace, find and write. These grow with the file or the
-//                        workspace: whole-file reads have no size bound (`_workspace_read`), so a large file is the one place a short
+//                        workspace: whole-file reads have no size bound (`workspace_read`), so a large file is the one place a short
 //                        route is slow. Measured with a 3 MiB file and a 100,000-line file: tree 458 ms, file 300 ms, search 458 ms
 //                        (card 690, `gate:write-rate`). 120 s is four times the other families' bound, chosen not derived: no file
 //                        larger than those was timed. Revisit when one is.

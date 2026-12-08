@@ -15,7 +15,7 @@ from daemon.text_forms import FILE_ENCODINGS, decode_any, line_endings
 from daemon.workspace.target import workspace_target
 
 
-def _file_sha256(path: Path) -> str:
+def file_sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
         for block in iter(lambda: fh.read(1 << 20), b""):
@@ -28,7 +28,7 @@ class WorkspaceConflictError(ValueError):
     (`base_sha256` differs), or the file is not UTF-8 text."""
 
 
-def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, object]:
+def workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, object]:
     """A file's facts and its text, at any size: size, modified time, the sha256 of its bytes (a
     write sends it back as `base_sha256`), encoding, line endings, and `read_only`.
 
@@ -45,7 +45,7 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
         "path": str(target.relative_to(base)),
         "size": st.st_size,
         "modified": st.st_mtime,
-        "sha256": _file_sha256(target),
+        "sha256": file_sha256(target),
         "encoding": None,
         "line_endings": None,
         "text": None,
@@ -75,7 +75,7 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
 WORKSPACE_BYTES_MAX = 256 * 1024
 
 
-def _workspace_bytes(root: Path, rel: str, offset: int, length: int) -> dict[str, object]:
+def workspace_bytes(root: Path, rel: str, offset: int, length: int) -> dict[str, object]:
     """Up to WORKSPACE_BYTES_MAX bytes of a file from `offset`: the file's size, the count read, and the bytes
     as base64."""
     import base64
@@ -270,7 +270,7 @@ def _whole_characters(piece: bytes, codec: str) -> int:
     return len(piece)
 
 
-def _workspace_lines(root: Path, rel: str, first: int, count: int) -> dict[str, object]:
+def workspace_lines(root: Path, rel: str, first: int, count: int) -> dict[str, object]:
     """Lines `first` to `first + count - 1` (at most LINES_MAX) of a text file of the workspace.
 
     Returns the file's size, encoding and line count, and each line's text without its break or a

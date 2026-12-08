@@ -776,7 +776,7 @@ async function familyLinks(ctx: Ctx, ws: Workspace): Promise<void> {
   });
 }
 
-/** The two views the card names, reached through the window. The server reads every file whole (`_workspace_read`: no size
+/** The two views the card names, reached through the window. The server reads every file whole (`workspace_read`: no size
  *  bound, no `too_large`), and the centre asks for Latin-1 text (`Centre.tsx:861`), so `text` is null only for no file:
  *  `LinesView` never mounts, and `BytesView` is handed the centre's buffer and issues no `/bytes` request. What the window
  *  does for a 3 MiB file the centre shows by its bytes is the whole-file read, which this step loads. */

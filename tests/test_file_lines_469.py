@@ -16,7 +16,7 @@ import pytest
 
 import server
 from daemon.workspace import read
-from daemon.workspace.read import LINES_MAX, LINE_PIECE, _whole_characters, _workspace_lines
+from daemon.workspace.read import LINES_MAX, LINE_PIECE, _whole_characters, workspace_lines
 from daemon.text_forms import decode_any
 from _serving import call, serving
 
@@ -59,7 +59,7 @@ def test_ranges_of_lines_equal_the_decoded_file(ws: Path, name: str, encoding: s
     want = expected(ws, name)
     total = len(want)
     for first, count in [(0, 5), (1020, 10), (2040, 20), (total - 3, 10), (total, 5)]:
-        out = _workspace_lines(ws, name, first, count)
+        out = workspace_lines(ws, name, first, count)
         assert (out["encoding"], out["total"], out["from"]) == (encoding, total, min(first, total))
         got = [line["text"] for line in out["lines"]]  # type: ignore[attr-defined]
         assert got == want[first : first + count], (name, first)
@@ -72,27 +72,27 @@ def test_ranges_of_lines_equal_the_decoded_file(ws: Path, name: str, encoding: s
 def test_a_file_over_the_read_limit_reads_anywhere_after_one_pass(ws: Path) -> None:
     assert (ws / "big.txt").stat().st_size > 2 * 1024 * 1024
     before = read.line_index_scans
-    first = _workspace_lines(ws, "big.txt", 0, 1)
-    last = _workspace_lines(ws, "big.txt", 149_999, 1)
-    middle = _workspace_lines(ws, "big.txt", 75_000, 2000)
+    first = workspace_lines(ws, "big.txt", 0, 1)
+    last = workspace_lines(ws, "big.txt", 149_999, 1)
+    middle = workspace_lines(ws, "big.txt", 75_000, 2000)
     assert read.line_index_scans == before + 1
     assert first["lines"] == [{"text": "ligne é 0", "more": 0}]
     assert last["lines"] == [{"text": "ligne é 149999", "more": 0}]
     texts = [line["text"] for line in middle["lines"]]  # type: ignore[attr-defined]
     assert texts == [f"ligne é {k}" for k in range(75_000, 77_000)]
     # A request is held to LINES_MAX lines.
-    assert len(_workspace_lines(ws, "big.txt", 0, 10_000)["lines"]) == LINES_MAX  # type: ignore[arg-type]
+    assert len(workspace_lines(ws, "big.txt", 0, 10_000)["lines"]) == LINES_MAX  # type: ignore[arg-type]
     # A changed file is a new version: its index is built again.
     with (ws / "big.txt").open("a", encoding="utf-8") as fh:
         fh.write("one more\n")
-    again = _workspace_lines(ws, "big.txt", 150_000, 2)
+    again = workspace_lines(ws, "big.txt", 150_000, 2)
     assert read.line_index_scans == before + 2
     assert [line["text"] for line in again["lines"]] == ["one more", ""]  # type: ignore[attr-defined]
 
 
 def test_a_line_past_64_kb_is_sent_in_part(ws: Path) -> None:
     size = (ws / "one.json").stat().st_size
-    out = _workspace_lines(ws, "one.json", 0, 10)
+    out = workspace_lines(ws, "one.json", 0, 10)
     assert out["total"] == 1
     (line,) = out["lines"]  # type: ignore[misc]
     assert len(line["text"]) == LINE_PIECE
@@ -101,14 +101,14 @@ def test_a_line_past_64_kb_is_sent_in_part(ws: Path) -> None:
     # Sprint 470: the byte the unsent part starts at, for the editor to read on.
     assert line["rest"] == LINE_PIECE
     assert out["codec"] == "utf-8"
-    assert _workspace_lines(ws, "wide.txt", 0, 1)["codec"] == "utf-16-le"
+    assert workspace_lines(ws, "wide.txt", 0, 1)["codec"] == "utf-16-le"
 
 
 def test_a_line_sent_in_part_is_cut_on_a_whole_character(ws: Path) -> None:
     # "x" then two-byte characters: byte 65,535 is the first byte of one, so the cut keeps 65,535 bytes.
     data = ("x" + "é" * 40_000 + "\nnext\n").encode()
     (ws / "accents.txt").write_bytes(data)
-    out = _workspace_lines(ws, "accents.txt", 0, 2)
+    out = workspace_lines(ws, "accents.txt", 0, 2)
     first, second = out["lines"]  # type: ignore[misc]
     assert first["text"] == "x" + "é" * 32_767
     assert (first["rest"], first["more"]) == (65_535, 80_001 - 65_535)

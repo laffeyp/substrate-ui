@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import server
-from daemon.workspace.read import _workspace_read
+from daemon.workspace.read import workspace_read
 from _serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -45,7 +45,7 @@ def ws(tmp_path: Path) -> Path:
 def test_each_encoding_reads_as_its_text_and_is_named(
     ws: Path, name: str, encoding: str, read_only: bool, text: str | None, ends: str | None
 ) -> None:
-    got = _workspace_read(ws, name)
+    got = workspace_read(ws, name)
     assert (got["encoding"], got["read_only"], got["text"]) == (encoding, read_only, text)
     if ends is not None:
         assert str(got["line_endings"]).lower() == ends

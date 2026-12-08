@@ -26,7 +26,7 @@
 // host cannot write the trace (main does, until stage 8), so it reports each to main, which writes it (`report`).
 //
 // Sprint 713: the read group. `GET /api/session/<id>/file`, `/lines` and `/bytes` are answered here with the daemon's exact JSON
-// (`server.py` `_workspace_read`, `_workspace_lines`, `_workspace_bytes`; the daemon's `msgspec.json.encode` writes no spaces, and a Python
+// (`server.py` `workspace_read`, `workspace_lines`, `workspace_bytes`; the daemon's `msgspec.json.encode` writes no spaces, and a Python
 // float keeps its `.0`). The window host sends `{ op: "read", id, route, session, root, query }`: `root` is the session's workspace from
 // the daemon's manifest and `query` is the request's query string, read as Python's `parse_qs` reads it. The host answers only a read that
 // succeeds. Everything the daemon refuses (an unknown session, a path outside the workspace or not a file, a number that is negative or
@@ -252,7 +252,7 @@ function lineEndings(text: string): string | null {
   return crlf > 0 ? "crlf" : "lf";
 }
 
-/** `_workspace_read`: a file's facts and its text at any size. */
+/** `workspace_read`: a file's facts and its text at any size. */
 export async function readWhole(base: string, rel: string, asLatin1: boolean, session: string): Promise<ReadSuccess | null> {
   const found = await fileIn(base, rel);
   if (found === null) return null;
@@ -290,7 +290,7 @@ async function readFull(handle: FileHandle, position: number, size: number): Pro
   return buffer.subarray(0, have);
 }
 
-/** `_workspace_bytes`: up to 256 KiB of a file from `offset`, with the file's size, as base64. */
+/** `workspace_bytes`: up to 256 KiB of a file from `offset`, with the file's size, as base64. */
 export async function readBytes(base: string, rel: string, offset: number, length: number, session: string): Promise<ReadSuccess | null> {
   if (offset < 0 || length < 0) return null;
   const found = await fileIn(base, rel);
@@ -530,7 +530,7 @@ function decodeReplace(piece: Buffer, codec: Codec): string {
 
 interface LineOut { text: string; more: number; rest?: number }
 
-/** One line as `_workspace_lines` sends it: its text without its break or a `\r` before it; a line past 64 KiB in part, cut on a whole character,
+/** One line as `workspace_lines` sends it: its text without its break or a `\r` before it; a line past 64 KiB in part, cut on a whole character,
  *  with the count of bytes past it and the byte its unsent part starts at. */
 async function oneLine(reader: Reader, index: LineIndex): Promise<LineOut> {
   const at = reader.tell();
@@ -559,7 +559,7 @@ async function readRange(target: string, index: LineIndex, first: number, end: n
   } finally { await handle.close(); }
 }
 
-/** `_workspace_lines`: lines `first` to `first + count - 1` (at most 2,000) of a text file, at any size. */
+/** `workspace_lines`: lines `first` to `first + count - 1` (at most 2,000) of a text file, at any size. */
 export async function readLines(indexes: LineIndexes, base: string, rel: string, first: number, count: number, session: string): Promise<ReadSuccess | null> {
   if (first < 0 || count < 0) return null;
   const found = await fileIn(base, rel);
