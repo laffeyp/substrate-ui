@@ -1063,7 +1063,7 @@ def _build_session_topology_from_manifest(
         per_turn=manifest.per_turn,
         max_turns=200,
         # 200, matching max_turns: a distant backstop on a turn's steps, not a work limit. A cap of
-        # 24 cut off real work turns.
+        # 24 cut off a third of the installed app's real work turns.
         turn_max_steps=200,
         session_id=manifest.session_id,
         workspace_path=manifest.workspace,

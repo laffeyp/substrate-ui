@@ -19,6 +19,7 @@ Rewrite the comments and docstrings of `server.py` so each states what the code 
 
 - `../sdd-kit-3/AGENTS.md`
 - this card
+- `/Users/peterlaffey/.claude/skills/dellm/SKILL.md`, the writing passes every comment gets
 - `server.py`, your region of it
 
 ## where to work
@@ -48,6 +49,7 @@ A comment or docstring states what the code beside it does, or a constraint the 
 - **Keep the facts.** A number that bounds something stays, with what it measures. A reason that stops a reader from "simplifying" the code stays.
 - **Short.** A comment is as long as the fact it states, and most are one line. A docstring is one sentence on what the function does or returns, plus one line for each argument whose meaning its name does not give. A measured number keeps the number and what it measures, in one sentence, without the story of how it was measured. A design explanation stays only where the code would be "simplified" wrongly without it, and then in two or three lines.
 - **Lines of 100 characters at most** in every comment you write or change: rewrap a sentence you shorten or join.
+- **Plain words.** Apply the passes of `/Users/peterlaffey/.claude/skills/dellm/SKILL.md` to every comment and docstring you write: no inflated words (its list), no stock phrases, concrete nouns, active verbs, the actor named.
 - **Docstrings.** A function's docstring says what it does or returns, and the meaning of any argument its name does not make plain. The module docstring states what the daemon serves and how it is run.
 - **Keep byte for byte:** the first three lines (the shebang, the SPDX line, the copyright line); every `# noqa: …` and `# type: ignore[…]` directive's codes (ruff and mypy read them). A reason written after the codes, such as `# noqa: BLE001 — the sweep must not raise`, is prose: it follows this rule and the 100-character line.
 - **Change no code.** Not a name, not a string, not a statement. If a comment is wrong about the code, fix the comment to match the code, never the code to match the comment.
