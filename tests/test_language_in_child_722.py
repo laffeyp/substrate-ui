@@ -227,10 +227,12 @@ def _slowdown(base: str, sid: str) -> tuple[float, float, int]:
     def one() -> float:
         # Paced: a tight loop of connects (thousands a second) fills the daemon's accept queue, and
         # the kernel's retransmit of a dropped connect adds a second to one sample whatever runs.
-        time.sleep(SAMPLE_EVERY_S)
+        # The clock starts before the pause: the daemon shares this interpreter, so a stall that
+        # begins during the pause holds this thread past it, and the sample counts that wait.
         started = time.monotonic()
+        time.sleep(SAMPLE_EVERY_S)
         assert call("GET", url)[0] == 200
-        return time.monotonic() - started
+        return time.monotonic() - started - SAMPLE_EVERY_S
 
     idle = max(one() for _ in range(IDLE_SAMPLES))
     thread, _answer = _get_in_thread(base + f"/api/session/{sid}/language")
