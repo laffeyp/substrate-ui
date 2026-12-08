@@ -37,7 +37,7 @@ from substrate_boundary import (  # noqa: E402
 
 import server  # noqa: E402  the module under test
 from daemon import paths
-from daemon.record_io import _builtins
+from daemon.record_io import to_builtins
 
 BIG = "x" * 100_000  # over BLOB_THRESHOLD_BYTES (64 KiB) once framed
 
@@ -222,8 +222,8 @@ def test_whole_run_and_explain_equal_resolved_read_and_open_blobs(
             assert opens.take() >= 1
             expected = _wire(
                 {
-                    "explanation": _builtins(api.explain_producer(events, producer)),
-                    "ancestry": [_builtins(e) for e in api.trace_ancestry(events, producer)],
+                    "explanation": to_builtins(api.explain_producer(events, producer)),
+                    "ancestry": [to_builtins(e) for e in api.trace_ancestry(events, producer)],
                 }
             )
             assert served == expected

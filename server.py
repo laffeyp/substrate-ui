@@ -103,7 +103,7 @@ from substrate_boundary import (
 )
 from daemon import paths, waits
 from daemon.paths import WEB, bench_results, sessions_dir_root
-from daemon.record_io import _RECORD_IO_ERRORS, _builtins, _tail_seq
+from daemon.record_io import RECORD_IO_ERRORS, to_builtins, tail_seq
 from daemon.text_forms import (
     ATTACH_BINARY_SNIFF,
     FILE_READ_ENCODING,
@@ -2714,7 +2714,7 @@ def _topology_graph(events: list[dict[str, Any]]) -> dict[str, Any]:
     `outside` is read from the record, for any topology: a kind some trigger subscribes to that no
     producer emits, or a kind the record holds with no producer (the app's `inject_event` and a
     resume's input). Lifecycle kinds (`substrate.*`) are the runtime's and are left out."""
-    graph = _builtins(api.topology_graph(events))
+    graph = to_builtins(api.topology_graph(events))
     if not isinstance(graph, dict):
         raise TypeError(f"topology_graph projected to {type(graph).__name__}, not an object")
     emitted = {k for p in graph.get("producers", []) for k in p.get("emits", [])}
@@ -2745,11 +2745,11 @@ _RAW_PROJECTIONS = frozenset({"run_graph", "topology_graph", "summary"})
 # route name -> function(events) -> JSON-able
 _PROJECTIONS = {
     "events": lambda ev: ev,
-    "run_graph": lambda ev: _builtins(api.run_graph(ev)),
+    "run_graph": lambda ev: to_builtins(api.run_graph(ev)),
     "topology_graph": _topology_graph,
-    "summary": lambda ev: _builtins(api.narration_summary(ev)),
-    "narrate": lambda ev: [_builtins(line) for line in api.narrate(ev)],
-    "narrate_full": lambda ev: [_builtins(line) for line in api.narrate(ev, lifecycle=True)],
+    "summary": lambda ev: to_builtins(api.narration_summary(ev)),
+    "narrate": lambda ev: [to_builtins(line) for line in api.narrate(ev)],
+    "narrate_full": lambda ev: [to_builtins(line) for line in api.narrate(ev, lifecycle=True)],
     "io": _io,
 }
 
@@ -2803,7 +2803,7 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     result: dict[str, object] = {
         "name": name,
         "meta": meta,
-        "report": _builtins(report),
+        "report": to_builtins(report),
     }
     app.assay_cache[name] = (mtime, result)
     return result
@@ -3536,7 +3536,7 @@ class Handler(BaseHTTPRequestHandler):
         # `seq` in the response is the record's tail cursor at turn start, read before the turn
         # fires so a client that lost the response can resume from a known boundary. Two
         # concurrent callers may see the same seq; the lock serializes what follows.
-        seq_at_start = _tail_seq(Path(manifest.record_root))
+        seq_at_start = tail_seq(Path(manifest.record_root))
         # The next turn_index is computed inside the per-session lock, via `resume_event_builder`,
         # so two concurrent POST /turn calls see distinct tail states.
         from substrate_boundary import UserMessage as SessionUserMessage
@@ -3597,7 +3597,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._fault(exc)
                 return
             # Return the record's tail seq so the caller can page /events from there.
-            final_seq = _tail_seq(root_after)
+            final_seq = tail_seq(root_after)
             self._json(
                 {
                     "seq": seq_at_start,
@@ -3664,7 +3664,7 @@ class Handler(BaseHTTPRequestHandler):
                 traceback.print_exc()
 
         # The record's tail seq before the request.
-        seq_at_start = _tail_seq(Path(manifest.record_root))
+        seq_at_start = tail_seq(Path(manifest.record_root))
 
         try:
             updated_manifest, root_after = _interrupt_then_end(self.app, session_id, source, 60.0)
@@ -3694,7 +3694,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
             self._fault(exc)
             return
-        final_seq = _tail_seq(root_after)
+        final_seq = tail_seq(root_after)
         self._json(
             {
                 "seq": seq_at_start,
@@ -4303,7 +4303,7 @@ class Handler(BaseHTTPRequestHandler):
                     for env in api.read_record(record_root)
                     if env.get("kind") == api.PRODUCER_CANCELLED
                 ]
-            except _RECORD_IO_ERRORS:  # the record may be mid-write
+            except RECORD_IO_ERRORS:  # the record may be mid-write
                 return []
 
         cancels_before = len(_cancels())
@@ -4731,7 +4731,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
-            final_seq = _tail_seq(record_root)
+            final_seq = tail_seq(record_root)
             self._json(
                 {
                     "run_id": run_id,
@@ -5557,7 +5557,7 @@ class Handler(BaseHTTPRequestHandler):
         if div is None:
             self._json({"a": a, "b": b, "equivalent": True})
         else:
-            self._json({"a": a, "b": b, "equivalent": False, "divergence": _builtins(div)})
+            self._json({"a": a, "b": b, "equivalent": False, "divergence": to_builtins(div)})
 
     def _explain(self, name: str, events: list[dict[str, object]], producer: str) -> None:
         try:
@@ -5566,7 +5566,7 @@ class Handler(BaseHTTPRequestHandler):
         except (api.ProducerNotFound, api.SequenceOutOfRange) as exc:
             self._error(404, str(exc))
             return
-        self._json({"explanation": _builtins(exp), "ancestry": [_builtins(e) for e in chain]})
+        self._json({"explanation": to_builtins(exp), "ancestry": [to_builtins(e) for e in chain]})
 
     def _static(self, path: str) -> None:
         # `/` serves the reveal shell; every other path goes to `_static_root`.
