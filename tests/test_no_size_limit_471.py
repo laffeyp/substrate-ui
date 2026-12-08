@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon import exchange
 from daemon.workspace.search import workspace_search
 from _serving import call, call_raw, serving
 
@@ -48,7 +49,7 @@ def test_large_files_read_save_compare_and_search_as_small_ones(
     app: server.App, tmp_path: Path, ws: Path
 ) -> None:
     for name in ("big.txt", "latin.txt", "blob.bin"):
-        assert (ws / name).stat().st_size > server._MAX_BODY_BYTES
+        assert (ws / name).stat().st_size > exchange._MAX_BODY_BYTES
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
@@ -90,7 +91,7 @@ def test_large_files_read_save_compare_and_search_as_small_ones(
             "POST",
             base + "/api/session",
             None,
-            headers={"Content-Length": str(server._MAX_BODY_BYTES + 1)},
+            headers={"Content-Length": str(exchange._MAX_BODY_BYTES + 1)},
         )
         assert status == 413
     events = [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]

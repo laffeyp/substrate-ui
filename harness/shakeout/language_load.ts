@@ -77,7 +77,7 @@ const FLOOR_MS = 10_000;
 const TARGET_S = 15;
 const CAL_TURNS = 4;
 const CAL_CHARS = 250_000;
-/** One message's length: under the daemon's 4 MiB body cap (server.py _MAX_BODY_BYTES) with room. */
+/** One message's length: under the daemon's 4 MiB body cap (daemon/exchange.py _MAX_BODY_BYTES) with room. */
 const TURN_CHARS = 1_000_000;
 /** The route answers the empty view in under this (off), and a cached answer in under CACHED_MS. */
 const EMPTY_MS = 100;

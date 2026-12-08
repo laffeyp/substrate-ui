@@ -18,6 +18,7 @@ import pytest
 from _serving import call, call_raw, serving  # noqa: E402
 
 import server  # noqa: E402
+from daemon import exchange  # noqa: E402
 from daemon import paths  # noqa: E402
 from daemon.drivers import login  # noqa: E402
 
@@ -90,7 +91,7 @@ def test_a_body_over_the_cap_is_413(base: str) -> None:
         "POST",
         base + "/api/session",
         None,
-        headers={"Content-Length": str(server._MAX_BODY_BYTES + 1)},
+        headers={"Content-Length": str(exchange._MAX_BODY_BYTES + 1)},
     )
     assert status == 413
 

@@ -58,6 +58,7 @@ const SCAN_PATHS = [
   // Sprint 355: Electron main and the server.
   join(REPO_ROOT, "electron"),
   join(REPO_ROOT, "server.py"),
+  join(REPO_ROOT, "daemon"),
 ];
 const SCAN_EXTS = new Set([".ts", ".tsx", ".js", ".py"]);
 const UNEMITTED_PATH = join(__dirname, "..", "signals", "unemitted.json");
