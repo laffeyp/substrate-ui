@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-import server
+from daemon.workspace.git import _workspace_hunks, _decoded_hunks
 
 BLOB = bytes(range(256))
 
@@ -41,7 +41,7 @@ def ws(tmp_path: Path) -> Path:
 
 
 def _hunks(ws: Path, rel: str) -> list[tuple[int, int, int, int, list[str]]]:
-    out = server._workspace_hunks(ws, rel)
+    out = _workspace_hunks(ws, rel)
     assert out["base"] == "head"  # sprint 483: the branch's own last commit
     return [
         (h["old_start"], h["old_count"], h["new_start"], h["new_count"], h["lines"])
@@ -82,5 +82,5 @@ def test_a_plain_utf8_file_is_diffed_as_before(ws: Path) -> None:
     git(ws, "add", "plain.txt")
     git(ws, "commit", "-q", "-m", "plain")
     (ws / "plain.txt").write_text("a\nB\n")
-    assert server._decoded_hunks(ws, "main", "plain.txt", ws / "plain.txt") is None
+    assert _decoded_hunks(ws, "main", "plain.txt", ws / "plain.txt") is None
     assert _hunks(ws, "plain.txt") == [(2, 1, 2, 1, ["-b", "+B"])]

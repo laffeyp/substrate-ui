@@ -1379,12 +1379,12 @@ async function diffWorld(daemonSocket: string, fixture: Fixture, cases: ReadCase
 const PYTHON_DIFF = [
   "import json, subprocess, sys",
   "from pathlib import Path",
-  "import server",
+  "from daemon.workspace import git",
   "real = subprocess.run",
   "timeout = float(sys.argv[3])",
-  "if timeout > 0: server.subprocess.run = lambda *a, **k: real(*a, **{**k, 'timeout': timeout})",
+  "if timeout > 0: git.subprocess.run = lambda *a, **k: real(*a, **{**k, 'timeout': timeout})",
   "root, rel = Path(sys.argv[1]), sys.argv[2]",
-  "print(json.dumps(server._workspace_hunks(root, rel) if rel else server._workspace_diff(root)))",
+  "print(json.dumps(git._workspace_hunks(root, rel) if rel else git._workspace_diff(root)))",
 ].join("\n");
 
 /** The daemon's own `_workspace_diff` or `_workspace_hunks`, run in Python under `env`, as JSON text. */

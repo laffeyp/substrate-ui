@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-import server
+from daemon.workspace.git import _workspace_diff, _workspace_hunks
 from daemon.workspace.target import WorkspaceEscapeError
 
 
@@ -46,7 +46,7 @@ def ws(tmp_path: Path) -> Path:
 
 
 def test_an_edited_file_has_gits_own_hunks(ws: Path) -> None:
-    out = server._workspace_hunks(ws, "cart.ts")
+    out = _workspace_hunks(ws, "cart.ts")
     assert out["base"] == "head"  # sprint 483: the branch's own last commit
     got = [
         (h["old_start"], h["old_count"], h["new_start"], h["new_count"], h["lines"])
@@ -68,7 +68,7 @@ def test_an_edited_file_has_gits_own_hunks(ws: Path) -> None:
 
 def test_a_new_file_is_all_added_and_the_index_is_untouched(ws: Path) -> None:
     before = (ws / ".git" / "index").read_bytes()
-    out = server._workspace_hunks(ws, "new.ts")
+    out = _workspace_hunks(ws, "new.ts")
     assert [(h["old_count"], h["new_start"], h["new_count"], h["lines"]) for h in out["hunks"]] == [
         (0, 1, 2, ["+x", "+y"])
     ]
@@ -79,13 +79,13 @@ def test_an_unchanged_file_has_no_hunk(ws: Path) -> None:
     git(ws, "add", "-A")
     git(ws, "commit", "-q", "-m", "all")
     git(ws, "checkout", "-q", "main")
-    assert server._workspace_hunks(ws, "cart.ts")["hunks"] == []
+    assert _workspace_hunks(ws, "cart.ts")["hunks"] == []
 
 
 def test_outside_git_there_is_no_base_and_no_hunk(tmp_path: Path) -> None:
     (tmp_path / "plain").mkdir()
     (tmp_path / "plain" / "a.txt").write_text("a\n")
-    assert server._workspace_hunks(tmp_path / "plain", "a.txt") == {
+    assert _workspace_hunks(tmp_path / "plain", "a.txt") == {
         "base": "none",
         "path": "a.txt",
         "hunks": [],
@@ -94,11 +94,11 @@ def test_outside_git_there_is_no_base_and_no_hunk(tmp_path: Path) -> None:
 
 def test_a_path_outside_the_workspace_is_refused(ws: Path) -> None:
     with pytest.raises(WorkspaceEscapeError):
-        server._workspace_hunks(ws, "../outside.txt")
+        _workspace_hunks(ws, "../outside.txt")
 
 
 def test_the_whole_workspace_read_is_unchanged(ws: Path) -> None:
-    out = server._workspace_diff(ws)
+    out = _workspace_diff(ws)
     assert sorted((f["path"], f["status"]) for f in out["files"]) == [
         ("cart.ts", "M"),
         ("gone.ts", "M"),
