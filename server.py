@@ -117,9 +117,9 @@ from daemon.trace import TRACE, api_area, fault_where, install_fault_hooks, call
 from daemon.workspace.git import _workspace_diff, _workspace_hunks
 from daemon.workspace.listing import (
     SearchQueryError,
-    _workspace_files,
-    _workspace_find_names,
-    _workspace_list,
+    workspace_files,
+    workspace_find_names,
+    workspace_list,
 )
 from daemon.workspace.read import (
     LINES_MAX,
@@ -1919,7 +1919,7 @@ def _attachment_text(
         base = workspace.resolve(strict=True)
         rel_dir = str(target.relative_to(base)) if target != base else ""
         files, cut = (
-            _workspace_files(workspace, include=rel_dir) if rel_dir else _workspace_files(workspace)
+            workspace_files(workspace, include=rel_dir) if rel_dir else workspace_files(workspace)
         )
         shown = files[:ATTACH_FOLDER_LIST_MAX]
         files_n = lambda n: f"{n:,} file{'' if n == 1 else 's'}"  # noqa: E731
@@ -3830,7 +3830,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if what == "files":
-                listing = _workspace_list(root, q.get("dir", [""])[0])
+                listing = workspace_list(root, q.get("dir", [""])[0])
                 TRACE.emit(
                     Signal.FILES_LISTED,
                     {"session_id": session_id, "entries": len(cast(list[Any], listing["entries"]))},
@@ -3940,14 +3940,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _session_files_list(self, session_id: str) -> None:
         """GET /api/session/<id>/files/list, every file of the workspace the search's walk reaches
-        (`_workspace_files`: ignore files applied in or out of a git repository, VS Code's skipped
+        (`workspace_files`: ignore files applied in or out of a git repository, VS Code's skipped
         names and folders), for quick open; written as FILES_LISTED_ALL with its counts and no
         path (E1)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
         unreadable: list[str] = []
-        files, truncated = _workspace_files(root, unreadable=unreadable)
+        files, truncated = workspace_files(root, unreadable=unreadable)
         TRACE.emit(
             Signal.FILES_LISTED_ALL,
             {
@@ -3961,13 +3961,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def _session_find_names(self, session_id: str, q: dict[str, list[str]]) -> None:
         """GET /api/session/<id>/files/find?q=<name>&fuzzy=1, the files and folders whose name
-        matches (`_workspace_find_names`), written as FILES_FOUND with its counts and no name or
+        matches (`workspace_find_names`), written as FILES_FOUND with its counts and no name or
         path (E1)."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
         fuzzy = q.get("fuzzy", ["0"])[0] == "1"
-        out = _workspace_find_names(root, q.get("q", [""])[0], fuzzy=fuzzy)
+        out = workspace_find_names(root, q.get("q", [""])[0], fuzzy=fuzzy)
         TRACE.emit(
             Signal.FILES_FOUND,
             {

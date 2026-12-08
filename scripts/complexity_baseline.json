@@ -3,12 +3,12 @@
   "functions": [
     {
       "path": "daemon/workspace/listing.py",
-      "function": "_workspace_files",
+      "function": "workspace_files",
       "complexity": 14
     },
     {
       "path": "daemon/workspace/listing.py",
-      "function": "_workspace_files.walk",
+      "function": "workspace_files.walk",
       "complexity": 11
     },
     {

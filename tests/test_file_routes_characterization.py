@@ -258,7 +258,7 @@ def test_a_folder_the_server_cannot_read_is_a_500_that_names_the_error(daemon: D
     assert status == 500
     assert body == {"error": f"PermissionError: [Errno 13] Permission denied: {str(locked)!r}"}
     faults = [r["payload"] for r in _records(mark) if r["name"] == server.Signal.SERVER_FAULTED]
-    assert faults == [{"area": FILES, "error_type": "PermissionError", "where": "_workspace_list"}]
+    assert faults == [{"area": FILES, "error_type": "PermissionError", "where": "workspace_list"}]
     assert _refusals(mark) == [(FILES, 500)]
 
 

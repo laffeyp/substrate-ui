@@ -11,7 +11,7 @@ from pathlib import Path
 from daemon.workspace.target import WRITE_TEMP_PREFIX, workspace_target
 
 
-def _workspace_list(root: Path, rel: str) -> dict[str, object]:
+def workspace_list(root: Path, rel: str) -> dict[str, object]:
     """A directory's entries, directories first, each by name: kind (`dir`, `file`, `link`), size,
     modified time. A symlink is listed as `link` and not followed; a write's temp file is not
     listed."""
@@ -157,7 +157,7 @@ def _globs(spec: str) -> list[_Glob]:
     return out
 
 
-def _workspace_files(
+def workspace_files(
     root: Path, include: str = "", exclude: str = "", unreadable: list[str] | None = None
 ) -> tuple[list[str], bool]:
     """The workspace's searchable files, relative and /-separated, in path order, and whether the walk
@@ -226,14 +226,14 @@ def _name_regex(query: str, *, fuzzy: bool) -> re.Pattern[str]:
     return re.compile(".*".join(re.escape(c) for c in q) if fuzzy else re.escape(q))
 
 
-def _workspace_find_names(root: Path, query: str, *, fuzzy: bool) -> dict[str, object]:
+def workspace_find_names(root: Path, query: str, *, fuzzy: bool) -> dict[str, object]:
     """The files and folders whose name matches `query`, relative and in path order;
     `truncated` when more than WORKSPACE_FIND_MAX_FILES files matched or the walk was cut."""
     if not query:
         return {"files": [], "folders": [], "truncated": False, "unreadable": 0}
     rx = _name_regex(query, fuzzy=fuzzy)
     unreadable: list[str] = []
-    paths, truncated = _workspace_files(root, unreadable=unreadable)
+    paths, truncated = workspace_files(root, unreadable=unreadable)
     files: list[str] = []
     folders: set[str] = set()
     for rel in paths:

@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from daemon.workspace.listing import SearchQueryError, _workspace_files
+from daemon.workspace.listing import SearchQueryError, workspace_files
 from daemon.workspace.target import workspace_target
 
 
@@ -92,7 +92,7 @@ def _workspace_search(
         }
     rx = _search_regex(query, regex=regex, case=case, word=word)
     unreadable: list[str] = []
-    paths, truncated = _workspace_files(root, include, exclude, unreadable)
+    paths, truncated = workspace_files(root, include, exclude, unreadable)
     names = _name_matches(paths, rx)
     base = root.resolve(strict=True)
     files: list[dict[str, object]] = []
@@ -268,7 +268,7 @@ def _workspace_replace(
         workspace_target(root, path)
         paths = [path]
     else:
-        paths = _workspace_files(root, include, exclude)[0]
+        paths = workspace_files(root, include, exclude)[0]
     files: list[dict[str, object]] = []
     total = 0
     for rel in paths:

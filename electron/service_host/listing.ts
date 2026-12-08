@@ -3,10 +3,10 @@
 // electron/service_host/listing.ts
 // Sprint 714 (connection refactor, stage 5): the file service's listing group, the three routes that read a workspace's names.
 //
-//   GET /api/session/<id>/files?dir=<rel>        `server.py` `_workspace_list`: one folder's entries (kind, size, modified time), folders first, each
+//   GET /api/session/<id>/files?dir=<rel>        `server.py` `workspace_list`: one folder's entries (kind, size, modified time), folders first, each
 //                                                group by name without case; a link is listed as a link and not followed; a write's temporary file is left out.
-//   GET /api/session/<id>/files/list             `_workspace_files`: every file of the workspace in path order, the search's walk (below).
-//   GET /api/session/<id>/files/find?q=&fuzzy=1  `_workspace_find_names`: the files (at most 512) and folders whose name holds the query, case ignored.
+//   GET /api/session/<id>/files/list             `workspace_files`: every file of the workspace in path order, the search's walk (below).
+//   GET /api/session/<id>/files/find?q=&fuzzy=1  `workspace_find_names`: the files (at most 512) and folders whose name holds the query, case ignored.
 //
 // The search's walk is the daemon's: each folder's `.gitignore` and `.ignore` apply whether or not the workspace is a git repository, read as
 // `server.py` reads them (`_Glob`, `_ignore_rules`: the last pattern that matches decides, `!` re-includes; not git's full rule); VS Code's skipped
@@ -187,11 +187,11 @@ export function searchGlobs(spec: string): Glob[] {
   return out;
 }
 
-/** The search's own filters on the walk (`_workspace_files`' `include` and `exclude`). */
+/** The search's own filters on the walk (`workspace_files`' `include` and `exclude`). */
 export interface WalkFilters { include: readonly Glob[]; exclude: readonly Glob[] }
 const NO_FILTERS: WalkFilters = { include: [], exclude: [] };
 
-/** `included` in `_workspace_files`: with an include glob, a file is kept when it or one of its folders matches. */
+/** `included` in `workspace_files`: with an include glob, a file is kept when it or one of its folders matches. */
 function included(globs: readonly Glob[], rel: string): boolean {
   if (globs.length === 0) return true;
   const parts = rel.split("/");
@@ -200,7 +200,7 @@ function included(globs: readonly Glob[], rel: string): boolean {
 
 // ── the walk ──────────────────────────────────────────────────────────────────────────────────────
 
-/** What `_workspace_files` returns, and the count of folders it could not read. */
+/** What `workspace_files` returns, and the count of folders it could not read. */
 export interface Walked { paths: string[]; truncated: boolean; unreadable: number }
 
 /** One walk of a workspace, folders in name order and each folder's files and folders as they come, so the 50,000-file cut falls where the daemon's falls. */
@@ -211,7 +211,7 @@ class Walker {
 
   constructor(private readonly max: number, private readonly filters: WalkFilters = NO_FILTERS) {}
 
-  /** `walk` in `_workspace_files`. */
+  /** `walk` in `workspace_files`. */
   async visit(folder: string, relDir: string, inherited: readonly Glob[]): Promise<void> {
     const rules = [...inherited, ...(await ignoreRules(folder, relDir))];
     const entries = await readdir(folder, { withFileTypes: true }).catch(() => null);
@@ -243,7 +243,7 @@ class Walker {
 /** A folder the walk does not enter or a file it does not keep: a skipped folder, or a name the ignore rules take. */
 const leftOut = (rules: readonly Glob[], name: string, rel: string, isDir: boolean): boolean => (isDir && SKIP_DIRS.has(name)) || ignored(rules, rel, isDir);
 
-/** `_workspace_files` for a resolved folder: every searchable file, relative and `/`-separated, in path order. The search passes its include and
+/** `workspace_files` for a resolved folder: every searchable file, relative and `/`-separated, in path order. The search passes its include and
  *  exclude globs (sprint 716). */
 export async function walkFiles(base: string, filters: WalkFilters = NO_FILTERS): Promise<Walked> {
   const walker = new Walker(WALK_MAX_FILES, filters);
@@ -256,7 +256,7 @@ export async function walkFiles(base: string, filters: WalkFilters = NO_FILTERS)
 /** One entry of a folder, and the key it sorts by. */
 interface Entry { name: string; kind: "dir" | "file" | "link"; size: number; modified: PyFloat; lower: string }
 
-/** `_workspace_list`'s entry for one name: its kind, size and modified time from `lstat`. */
+/** `workspace_list`'s entry for one name: its kind, size and modified time from `lstat`. */
 async function entryOf(dir: string, name: string): Promise<Entry> {
   const info = await lstat(path.join(dir, name), { bigint: true });
   const modified = modifiedSeconds(info.mtimeNs);
@@ -278,7 +278,7 @@ async function folderIn(base: string, rel: string): Promise<string | null> {
   return (await realpath(target).catch(() => null)) === target ? target : null;
 }
 
-/** `_workspace_list`: one folder's entries. Null for whatever the daemon is to answer (a path outside the workspace or not a folder, a folder it cannot read). */
+/** `workspace_list`: one folder's entries. Null for whatever the daemon is to answer (a path outside the workspace or not a folder, a folder it cannot read). */
 export async function listFolder(base: string, rel: string, session: string): Promise<ListingSuccess | null> {
   try {
     const target = await folderIn(base, rel);
@@ -312,7 +312,7 @@ function nameTest(query: string, fuzzy: boolean): (name: string) => boolean {
   return (name) => rx.test(name);
 }
 
-/** `_workspace_find_names` over the walked paths: the matching files (at most 512, in path order), the matching folders, and whether more matched. */
+/** `workspace_find_names` over the walked paths: the matching files (at most 512, in path order), the matching folders, and whether more matched. */
 function matchNames(paths: readonly string[], test: (name: string) => boolean): { files: string[]; folders: string[]; cut: boolean } {
   const lowers = new Map<string, string>();
   const matched = (part: string): boolean => {
@@ -332,10 +332,10 @@ function matchNames(paths: readonly string[], test: (name: string) => boolean): 
   return { files, folders: [...folders].sort(byCodePoint), cut };
 }
 
-/** What `_workspace_find_names` answers. */
+/** What `workspace_find_names` answers. */
 interface Found { files: string[]; folders: string[]; truncated: boolean; unreadable: number }
 
-/** `_workspace_find_names`: an empty query finds nothing and walks nothing. */
+/** `workspace_find_names`: an empty query finds nothing and walks nothing. */
 async function findIn(base: string, query: string, fuzzy: boolean): Promise<Found> {
   if (query === "") return { files: [], folders: [], truncated: false, unreadable: 0 };
   const walked = await walkFiles(base);

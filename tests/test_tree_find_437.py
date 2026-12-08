@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from daemon.workspace import listing
-from daemon.workspace.listing import _workspace_find_names
+from daemon.workspace.listing import workspace_find_names
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def ws(tmp_path: Path) -> Path:
 
 
 def test_continuous_names_files_and_folders(ws: Path) -> None:
-    out = _workspace_find_names(ws, "cart", fuzzy=False)
+    out = workspace_find_names(ws, "cart", fuzzy=False)
     assert out == {
         "files": ["src/cart/Cart.ts"],
         "folders": ["src/cart"],
@@ -42,18 +42,18 @@ def test_continuous_names_files_and_folders(ws: Path) -> None:
 
 
 def test_fuzzy_names(ws: Path) -> None:
-    assert _workspace_find_names(ws, "ckt", fuzzy=True)["files"] == ["src/lib/checkout.ts"]
-    assert _workspace_find_names(ws, "ckt", fuzzy=False)["files"] == []
+    assert workspace_find_names(ws, "ckt", fuzzy=True)["files"] == ["src/lib/checkout.ts"]
+    assert workspace_find_names(ws, "ckt", fuzzy=False)["files"] == []
 
 
 def test_the_cap_marks_the_result_cut(ws: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(listing, "WORKSPACE_FIND_MAX_FILES", 1)
-    out = _workspace_find_names(ws, "t", fuzzy=False)
+    out = workspace_find_names(ws, "t", fuzzy=False)
     assert len(out["files"]) == 1 and out["truncated"] is True  # type: ignore[arg-type]
 
 
 def test_an_empty_name_finds_nothing(ws: Path) -> None:
-    assert _workspace_find_names(ws, "", fuzzy=True) == {
+    assert workspace_find_names(ws, "", fuzzy=True) == {
         "files": [],
         "folders": [],
         "truncated": False,
@@ -67,7 +67,7 @@ def test_an_unreadable_folder_is_counted(ws: Path) -> None:
     (locked / "cart.ts").write_text("x\n")
     locked.chmod(0)
     try:
-        out = _workspace_find_names(ws, "cart", fuzzy=False)
+        out = workspace_find_names(ws, "cart", fuzzy=False)
         assert out["unreadable"] == 1 and out["files"] == ["src/cart/Cart.ts"]
     finally:
         locked.chmod(0o755)

@@ -17,7 +17,7 @@ import pytest
 
 import server
 from daemon.workspace.read import _workspace_read
-from daemon.workspace.listing import _workspace_list
+from daemon.workspace.listing import workspace_list
 from daemon.workspace.target import WorkspaceEscapeError
 from _serving import call, serving
 
@@ -37,7 +37,7 @@ def ws(tmp_path: Path) -> Path:
 
 
 def test_listing_orders_directories_first_and_does_not_follow_links(ws: Path) -> None:
-    out = _workspace_list(ws, "")
+    out = workspace_list(ws, "")
     assert out["dir"] == ""
     assert [(e["name"], e["kind"]) for e in out["entries"]] == [
         ("src", "dir"),
@@ -46,7 +46,7 @@ def test_listing_orders_directories_first_and_does_not_follow_links(ws: Path) ->
         ("notes.md", "file"),
         ("out-link", "link"),
     ]
-    assert [e["name"] for e in _workspace_list(ws, "src")["entries"]] == ["a.py"]
+    assert [e["name"] for e in workspace_list(ws, "src")["entries"]] == ["a.py"]
 
 
 def test_reading_text_binary_and_over_the_cap(ws: Path) -> None:

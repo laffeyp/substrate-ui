@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from daemon.workspace.search import _workspace_replace, _workspace_search
-from daemon.workspace.listing import SearchQueryError, _Glob, _workspace_files
+from daemon.workspace.listing import SearchQueryError, _Glob, workspace_files
 from daemon.workspace.target import WorkspaceEscapeError
 
 
@@ -55,7 +55,7 @@ def test_the_walk_needs_no_git_and_applies_ignore_files(
         raise AssertionError(f"git was run: {a}")
 
     monkeypatch.setattr(subprocess, "run", no_git)
-    files, cut = _workspace_files(ws)
+    files, cut = workspace_files(ws)
     assert files == [
         ".env",
         ".gitignore",

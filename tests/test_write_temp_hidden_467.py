@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import server
-from daemon.workspace.listing import _workspace_files, _workspace_list
+from daemon.workspace.listing import workspace_files, workspace_list
 from daemon.workspace.target import WRITE_TEMP_PREFIX
 
 TEMP = WRITE_TEMP_PREFIX + "x1"
@@ -22,13 +22,13 @@ def test_the_listings_skip_a_write_temp_file(tmp_path: Path) -> None:
     for folder in (root, root / "sub"):
         (folder / TEMP).write_bytes(b"in flight")
         (folder / ".keep").write_text("kept\n")
-    names = [e["name"] for e in _workspace_list(root, "")["entries"]]  # type: ignore[index]
+    names = [e["name"] for e in workspace_list(root, "")["entries"]]  # type: ignore[index]
     assert names == ["sub", ".keep"]
-    sub = [e["name"] for e in _workspace_list(root, "sub")["entries"]]  # type: ignore[index]
+    sub = [e["name"] for e in workspace_list(root, "sub")["entries"]]  # type: ignore[index]
     assert sub == [".keep"]
     snapshot, cut = server._workspace_snapshot(root)
     assert (sorted(snapshot), cut) == ([".keep", "sub/.keep"], False)
-    files, cut = _workspace_files(root)
+    files, cut = workspace_files(root)
     assert (files, cut) == ([".keep", "sub/.keep"], False)
 
 

@@ -34,7 +34,7 @@ const REPO_ROOT = join(__dirname, "..", "..");
 interface Want { rel: string; kind: string; depth: number }
 
 /** The rows the tree should draw for these open folders, from the disk, sorted as server.py
- *  _workspace_list sorts: folders first, then by name without case, then by name. */
+ *  workspace_list sorts: folders first, then by name without case, then by name. */
 function truth(root: string, open: Set<string>): Want[] {
   const out: Want[] = [];
   const walk = (rel: string, depth: number) => {
