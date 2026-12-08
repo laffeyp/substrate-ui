@@ -256,7 +256,7 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     import server
 
     _sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "_sessions_base", lambda: _sb)
+    monkeypatch.setattr(paths, "sessions_base", lambda: _sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     for cmd in (

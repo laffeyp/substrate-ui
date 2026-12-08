@@ -102,7 +102,7 @@ from substrate_boundary import (
     run_hold,
 )
 from daemon import paths, waits
-from daemon.paths import WEB, _bench_results, _sessions_dir_root
+from daemon.paths import WEB, bench_results, sessions_dir_root
 from daemon.record_io import _RECORD_IO_ERRORS, _builtins, _tail_seq
 from daemon.text_forms import (
     ATTACH_BINARY_SNIFF,
@@ -402,7 +402,7 @@ def _owned_workspace(workspace: str | None) -> bool:
     if not workspace:
         return False
     try:
-        return Path(workspace).resolve().is_relative_to(paths._sessions_base().resolve())
+        return Path(workspace).resolve().is_relative_to(paths.sessions_base().resolve())
     except OSError:
         return False
 
@@ -854,7 +854,7 @@ def _build_session_topology_from_manifest(
         "run_topology": make_run_topology(_substrate_daemon),
         "run_topology_poll": make_run_topology_poll(_substrate_daemon),
         "inspect_record": make_inspect_record(),
-        "list_records": make_list_records(paths._sessions_base()),
+        "list_records": make_list_records(paths.sessions_base()),
         "list_topologies": make_list_topologies(),
         "list_applications": make_list_applications(app.applications),
         "list_sessions": make_list_sessions(cast(SessionRegistry, app.registry)),
@@ -975,7 +975,7 @@ def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[s
     bundle and model class. Records go under `<sessions>/runs/`, worktrees under
     `<sessions>/wt/`."""
     driver_for, tokens = _run_driver(app, manifest)
-    base = paths._sessions_base()
+    base = paths.sessions_base()
     return build.start_build(
         app.runs,
         owner=manifest.session_id,
@@ -1001,7 +1001,7 @@ def _start_review(
     run in its own worktree. Records go under `<sessions>/runs/`, worktrees under
     `<sessions>/wt/`."""
     driver_for, tokens = _run_driver(app, manifest)
-    base = paths._sessions_base()
+    base = paths.sessions_base()
     return review.start_review(
         app.runs,
         owner=manifest.session_id,
@@ -2342,7 +2342,7 @@ def _recent_workspaces(app: App) -> list[dict[str, str]]:
             _add(canonical, shape or "path")
     # One synthesized row for all per-session sandboxes.
     if per_session_seen:
-        _add(_sessions_dir_root(), "per-session-sandboxes", must_exist=False)
+        _add(sessions_dir_root(), "per-session-sandboxes", must_exist=False)
     # The sandbox row, so a fresh box has one bindable target.
     sandbox = str(api.substrate_home() / "sandbox")
     _add(sandbox, "sandbox", must_exist=False)
@@ -2476,7 +2476,7 @@ def _claude_code_continuation(path: Path) -> dict[str, Any]:
 # `PermissionError: [Errno 1] Operation not permitted`, and the HTTP layer answers
 # `"status":"incomplete"`. Sessions already live in `~/.substrate/`, so every writable record
 # path sits in one tree, in source and packaged mode.
-# Session dirs (`_sessions_base()`) are per-conversation agent workspaces: a dedicated dir, never
+# Session dirs (`sessions_base()`) are per-conversation agent workspaces: a dedicated dir, never
 # the server cwd. A bare `?workspace=<name>` resolves under there; an absolute path is a project
 # the user picked.
 
@@ -2490,7 +2490,7 @@ def _worktree_diff(wt: Path) -> dict[str, object]:
     from substrate_boundary import workspace
 
     wt = Path(wt).expanduser().resolve()
-    root = (paths._sessions_base() / "wt").resolve()
+    root = (paths.sessions_base() / "wt").resolve()
     if not wt.is_relative_to(root) or wt == root:
         raise ValueError(f"{wt} is not a session worktree")
     return workspace.worktree_diff(wt)
@@ -2519,7 +2519,7 @@ _SESSION_ID_RE = re.compile(r"^s_[0-9a-f]{8,32}$")
 
 def _record_path(name: str) -> Path | None:
     """Resolve a record name to a path: a generated or live record under runs/ first, else a
-    bundled demo record, else a session record under `_sessions_base()/<session_id>/record`.
+    bundled demo record, else a session record under `sessions_base()/<session_id>/record`.
 
     A record name is a flat identifier: a path separator or `..` is rejected, so a request cannot
     read outside its resolved root (a traversal like `../../etc/x`). `/api/agent` and
@@ -2530,14 +2530,14 @@ def _record_path(name: str) -> Path | None:
     """
     if not _SAFE_RECORD_NAME.match(name) or ".." in name:
         return None
-    local = paths._runs_dir() / f"{name}.record"
+    local = paths.runs_dir() / f"{name}.record"
     if local.exists():
         return local
     path = bundled.record_path(name)
     if path.exists():
         return path
     if _SESSION_ID_RE.match(name):
-        session_record = paths._sessions_base() / name / "record"
+        session_record = paths.sessions_base() / name / "record"
         if session_record.exists():
             return session_record
     return None
@@ -2547,8 +2547,8 @@ def _record_names() -> list[str]:
     """The served records: the generated non-clean runs (runs/*.record — failed/paused/broken)
     first, then the bundled clean demos."""
     local = (
-        sorted(p.stem for p in paths._runs_dir().glob("*.record"))
-        if paths._runs_dir().exists()
+        sorted(p.stem for p in paths.runs_dir().glob("*.record"))
+        if paths.runs_dir().exists()
         else []
     )
     return local + bundled.names()
@@ -2759,7 +2759,7 @@ def _assays_index() -> list[dict[str, object]]:
     from substrate_boundary import read_meta, read_rows
 
     out: list[dict[str, object]] = []
-    br = _bench_results()
+    br = bench_results()
     if not br.exists():
         return out
     for cells in sorted(br.glob("*.jsonl")):
@@ -2792,7 +2792,7 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     verdict)."""
     from substrate_boundary import report_from_cells
 
-    cells = _bench_results() / f"{name}.jsonl"
+    cells = bench_results() / f"{name}.jsonl"
     if not _SAFE_RECORD_NAME.match(name) or not cells.exists():
         return {"error": f"no assay {name!r}"}
     mtime = cells.stat().st_mtime
@@ -3053,8 +3053,8 @@ class Handler(BaseHTTPRequestHandler):
 
         live = {name for name in self.app.topology_runs if _is_live(self.app, name)}
         removed, kept = 0, 0
-        if paths._runs_dir().exists():
-            for rec in sorted(paths._runs_dir().glob("*.record")):
+        if paths.runs_dir().exists():
+            for rec in sorted(paths.runs_dir().glob("*.record")):
                 if not rec.stem.startswith(_SESSION_PREFIXES) or rec.stem in live:
                     kept += 1
                     continue
@@ -3215,7 +3215,7 @@ class Handler(BaseHTTPRequestHandler):
         _forced_session_id: str | None = None
         if isolate:
             workspace_shape = "isolate"
-            workspace = str(paths._sessions_base() / _minted_sid / "workspace")
+            workspace = str(paths.sessions_base() / _minted_sid / "workspace")
             _forced_session_id = _minted_sid
         elif _workspace_arg:
             # A path the caller named: a git repository gets a worktree (the registry's create()
@@ -3227,7 +3227,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
         else:
             # No workspace named: a flat sandbox at ~/.substrate/sessions/<id>/workspace/.
-            workspace = str(paths._sessions_base() / _minted_sid / "workspace")
+            workspace = str(paths.sessions_base() / _minted_sid / "workspace")
             _forced_session_id = _minted_sid
         try:
             Path(workspace).mkdir(parents=True, exist_ok=True)
@@ -3326,7 +3326,7 @@ class Handler(BaseHTTPRequestHandler):
         session_id = _forced_session_id or f"s_{uuid.uuid4().hex[:24]}"
         continued_path: str | None = None
         if continued is not None:
-            target = paths._sessions_base() / session_id / "continued_session.json"
+            target = paths.sessions_base() / session_id / "continued_session.json"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(json.dumps(continued, ensure_ascii=False), encoding="utf-8")
             continued_path = str(target)
@@ -4441,7 +4441,7 @@ class Handler(BaseHTTPRequestHandler):
 
         A delegate writes its child record at `<delegation_root>/delegate-runs/d<depth>-c<n>/record`
         and the parent's ToolResult carries that path as `payload.child_root`. The path must
-        resolve to a directory under `_runs_dir()` or `<substrate home>/sessions`: 400 if it does
+        resolve to a directory under `runs_dir()` or `<substrate home>/sessions`: 400 if it does
         not resolve, 404 if it is not a directory, 403 if it lies elsewhere.
         """
         from pathlib import Path as _Path
@@ -4455,7 +4455,7 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, f"no record directory at {raw_path!r}")
             return
         allowed_roots = [
-            paths._runs_dir().resolve(),
+            paths.runs_dir().resolve(),
             (api.substrate_home() / "sessions").resolve(),
         ]
         ok = False
@@ -4715,7 +4715,7 @@ class Handler(BaseHTTPRequestHandler):
         run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
         # `<run_id>.record`, like every run under runs/: /api/records lists it, it is served by
         # name, and /api/runs/clear prunes it.
-        record_root = paths._runs_dir() / f"{run_id}.record"
+        record_root = paths.runs_dir() / f"{run_id}.record"
         record_root.mkdir(parents=True, exist_ok=True)
         _forget_finished_topology_runs(self.app)
         await_completion = body.get("await_completion", True)
@@ -4960,7 +4960,7 @@ class Handler(BaseHTTPRequestHandler):
             workspace = (
                 str(Path(ws_arg).expanduser().resolve())
                 if ws_arg and Path(ws_arg).expanduser().is_absolute()
-                else str(paths._sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}"))
+                else str(paths.sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}"))
             )
             Path(workspace).mkdir(parents=True, exist_ok=True)
             try:
@@ -5389,7 +5389,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/records/by-path/events":
                 # SSE stream of an arbitrary record path, so the shell can descend into a delegate
                 # child record (its root is a ToolResult(tool='delegate').payload.child_root).
-                # `_record_events_by_path` resolves the path and refuses any outside `_runs_dir()`
+                # `_record_events_by_path` resolves the path and refuses any outside `runs_dir()`
                 # and `<substrate home>/sessions`.
                 q = parse_qs(urlparse(self.path).query)
                 raw_path = q.get("path", [""])[0]
@@ -5445,7 +5445,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._error(400, "offset and limit must be integers")
                     return
                 target_c = _canonical_workspace(target)
-                sessions_root_c = _canonical_workspace(_sessions_dir_root())
+                sessions_root_c = _canonical_workspace(sessions_dir_root())
                 snap = _list_sessions_snapshot(self.app)
                 merged: list[dict[str, Any]] = []
                 for bucket_name in ("live", "parked", "interrupted", "ended"):

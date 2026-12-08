@@ -31,7 +31,7 @@ REPO = Path(__file__).resolve().parent.parent
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     app.install_registry(tmp_path / "sessions")
-    monkeypatch.setattr(paths, "_sessions_base", lambda: tmp_path / "sessions")
+    monkeypatch.setattr(paths, "sessions_base", lambda: tmp_path / "sessions")
     with serving(app) as url:
         yield url
 
@@ -149,7 +149,7 @@ def test_the_records_index_rereads_only_a_changed_record(
     runs = tmp_path / "runs"
     for name in ("one", "two"):
         asyncio.run(api.Runtime(runs / f"{name}.record").run(topo))
-    monkeypatch.setattr(paths, "_runs_dir", lambda: runs)
+    monkeypatch.setattr(paths, "runs_dir", lambda: runs)
     monkeypatch.setattr(server.bundled, "names", lambda: [])
     setattr(app, "record_summary_cache", {})
 

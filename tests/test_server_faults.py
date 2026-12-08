@@ -38,7 +38,7 @@ def test_a_background_run_that_raises_writes_run_faulted(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sessions = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "_sessions_base", lambda: sessions)
+    monkeypatch.setattr(paths, "sessions_base", lambda: sessions)
     sessions.mkdir(parents=True)
     app.install_registry(base=sessions)
     app.applications = load_manifests()

@@ -10,7 +10,7 @@ from pathlib import Path
 from substrate_boundary import api
 
 
-def _sessions_dir_root() -> str:
+def sessions_dir_root() -> str:
     return str(api.substrate_home() / "sessions")
 
 
@@ -22,7 +22,7 @@ _WEB_DIST = _WEB_SRC / "dist"
 WEB = _WEB_DIST if _WEB_DIST.is_dir() else _WEB_SRC
 
 
-def _runs_dir() -> Path:
+def runs_dir() -> Path:
     """Generated and live run records: `<state root>/runs`.
 
     Resolved at each use, never at import: an import-time constant freezes the state root before
@@ -32,7 +32,7 @@ def _runs_dir() -> Path:
     return api.substrate_home() / "runs"
 
 
-def _sessions_base() -> Path:
+def sessions_base() -> Path:
     """Per-conversation session dirs: `<state root>/sessions`, resolved at each use, never at
     import."""
     return api.substrate_home() / "sessions"
@@ -40,7 +40,7 @@ def _sessions_base() -> Path:
 
 # The assay seam: a results file (arms x cases x trials) read as one arm comparison.
 # Read-only projections like the record ones, but across runs: many records compared.
-def _bench_results() -> Path:
+def bench_results() -> Path:
     raw = os.environ.get("BENCH_RESULTS")
     if raw:
         return Path(raw)

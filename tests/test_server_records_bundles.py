@@ -82,8 +82,8 @@ def test_records_exclude_sessions_hides_launch_prefixed(base: str) -> None:
 
     # A real record under a session-run name, so the filter has something to drop (lens audit
     # F455: the assertion ran only if an earlier test file had happened to launch one).
-    planted = paths._runs_dir() / "launch_records_bundles_test.record"
-    shutil.copytree(paths._runs_dir() / "demo_solo_chat.record", planted)
+    planted = paths.runs_dir() / "launch_records_bundles_test.record"
+    shutil.copytree(paths.runs_dir() / "demo_solo_chat.record", planted)
     try:
         _st, records_all = _get(base + "/api/records")
         _st, records_filtered = _get(base + "/api/records?exclude_sessions=true")

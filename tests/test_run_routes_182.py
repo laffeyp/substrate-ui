@@ -31,7 +31,7 @@ def test_the_caller_lists_and_stops_a_running_build(
 
     sb = tmp_path / "sessions"
     sb.mkdir()
-    monkeypatch.setattr(paths, "_sessions_base", lambda: sb)
+    monkeypatch.setattr(paths, "sessions_base", lambda: sb)
     monkeypatch.setattr(server, "_cli_command", lambda app, name, version=None: list(_SLEEPS))
     app.install_registry(base=sb)
     repo = tmp_path / "repo"

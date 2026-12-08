@@ -30,7 +30,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     await win.waitForFunction(() => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason, undefined, { timeout: 30_000 });
     const sid = await win.evaluate(() => (window as any).__vm.get(1).snapshot().sessionId as string);
-    // The session's record, under the launch's SUBSTRATE_HOME (server.py _sessions_base).
+    // The session's record, under the launch's SUBSTRATE_HOME (server.py sessions_base).
     const dir = join(launch.state, "sessions", sid);
     const root = join(dir, "record");
     if (!existsSync(root)) throw new Error(`no record at ${root}; ${dir} holds ${existsSync(dir) ? readdirSync(dir).join(", ") : "nothing"}`);

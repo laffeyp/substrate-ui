@@ -26,9 +26,9 @@ from daemon import paths  # noqa: E402
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     _sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "_sessions_base", lambda: _sb)
-    paths._sessions_base().mkdir(parents=True)
-    app.install_registry(base=paths._sessions_base())
+    monkeypatch.setattr(paths, "sessions_base", lambda: _sb)
+    paths.sessions_base().mkdir(parents=True)
+    app.install_registry(base=paths.sessions_base())
     # Load the four shipped manifests from the installed package.
     app.applications = load_manifests()
     with serving(app) as base:

@@ -91,7 +91,7 @@ PROJECTIONS = {
 @pytest.fixture
 def records() -> Iterator[dict[str, Path]]:
     """Two records in the runs folder, written by running their topologies; removed after."""
-    runs = paths._runs_dir()
+    runs = paths.runs_dir()
     out: dict[str, Path] = {}
     for name, topo, persistent in (
         ("proj649_finished", _BLOB_FINISHED, False),

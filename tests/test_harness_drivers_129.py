@@ -69,7 +69,7 @@ def test_cursor_gets_mcp_only_in_a_per_session_sandbox(
     alone works: a per-session sandbox. A folder the operator picked gets the stream only."""
     app.mcp_base = "http://127.0.0.1:9999"
     sessions = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "_sessions_base", lambda: sessions)
+    monkeypatch.setattr(paths, "sessions_base", lambda: sessions)
     sandbox = sessions / "s_1" / "workspace"
     sandbox.mkdir(parents=True)
     picked = tmp_path / "my-repo"

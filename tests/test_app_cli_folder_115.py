@@ -58,7 +58,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
     from substrate_boundary import workspace
 
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "_sessions_base", lambda: sb)
+    monkeypatch.setattr(paths, "sessions_base", lambda: sb)
     app.install_registry(base=sb)  # the App owns the run table the run and the drain share
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -100,7 +100,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     from substrate_boundary import build, workspace
 
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "_sessions_base", lambda: sb)
+    monkeypatch.setattr(paths, "sessions_base", lambda: sb)
     app.install_registry(base=sb)  # the App owns the run table the run and the drain share
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -138,7 +138,7 @@ def test_best_of_n_roles_run_in_a_run_folder_removed_after(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "_sessions_base", lambda: sb)
+    monkeypatch.setattr(paths, "sessions_base", lambda: sb)
     sb.mkdir()
     app.install_registry(base=sb)
     app.applications = load_manifests()
