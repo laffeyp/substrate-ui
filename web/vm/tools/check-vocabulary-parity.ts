@@ -8,9 +8,9 @@
  * (web/vm/signals.gen.ts, electron/signals.gen.ts, signals_gen.py; sprint 363). Walks the window's
  * code, Electron main (electron/) and the server (server.py). Checks:
  *   - no emit call passes a tag as a raw string;
- *   - every declared live tag is named somewhere as Signal.<TAG>, or is listed in
+ *   - every declared live tag is the first argument of an emit call as Signal.<TAG>, or is listed in
  *     web/vm/signals/unemitted.json (the tags whose emit sites a later plan item writes); a listed tag
- *     that is named fails too, so the list only shrinks;
+ *     that is emitted fails too, so the list only shrinks;
  *   - every declared field has a field_types entry the generator reads, and no field carries a name
  *     evidence rule E1 bans.
  * Fails with a typed report.
@@ -69,8 +69,10 @@ const SELF = "web/vm/tools/check-vocabulary-parity.ts";
 // __tests__: tests plant broken emits on purpose (sprint 355).
 const SKIP_DIRS = new Set(["node_modules", "dist", "_deprecated", "signals", "tools", "__tests__"]);
 
-const NAMED_RE = /\bSignal\.([A-Z][A-Z0-9_]*)\b/g;
-const RAW_RE = /\b(?:emit|emitSignal|sddEmit|traceEmit|mainRecord)\s*\(\s*["']([A-Z][A-Z0-9_]*)["']/g;
+const EMIT_FUNCTIONS = ["emit", "emitSignal", "sddEmit", "traceEmit", "mainRecord"];
+const EMIT_CALL = `\\b(?:${EMIT_FUNCTIONS.join("|")})\\s*\\(\\s*`;
+const NAMED_RE = new RegExp(`${EMIT_CALL}Signal\\.([A-Z][A-Z0-9_]*)\\b`, "g");
+const RAW_RE = new RegExp(`${EMIT_CALL}["']([A-Z][A-Z0-9_]*)["']`, "g");
 const GENERATED = new Set(["web/vm/signals.gen.ts", "electron/signals.gen.ts", "signals_gen.py"]);
 const raw: string[] = [];
 
