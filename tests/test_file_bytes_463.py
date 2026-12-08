@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.workspace.read import _workspace_read
 from _serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -35,15 +36,15 @@ def ws(tmp_path: Path) -> Path:
 def test_a_large_file_that_is_not_text_is_named_binary_and_a_large_text_file_is_not(
     ws: Path,
 ) -> None:
-    big = server._workspace_read(ws, "big.bin")
+    big = _workspace_read(ws, "big.bin")
     assert (big["encoding"], big["read_only"], big["text"]) == ("binary", True, None)
     # Sprint 471: at any size a text file reads as text, and a file that is not text as Latin-1 when asked.
-    txt = server._workspace_read(ws, "big.txt")
+    txt = _workspace_read(ws, "big.txt")
     assert (txt["encoding"], txt["text"]) == (
         "utf-8",
         b"a line of text\n".decode() * (BIG // 15 + 1),
     )
-    assert server._workspace_read(ws, "big.bin", as_latin1=True)["text"] == (
+    assert _workspace_read(ws, "big.bin", as_latin1=True)["text"] == (
         ws / "big.bin"
     ).read_bytes().decode("latin-1")
 

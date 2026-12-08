@@ -12,6 +12,11 @@
       "complexity": 11
     },
     {
+      "path": "daemon/workspace/read.py",
+      "function": "_scan_lines",
+      "complexity": 17
+    },
+    {
       "path": "gen_demo_records.py",
       "function": "main",
       "complexity": 12
@@ -125,11 +130,6 @@
       "path": "server.py",
       "function": "_resolve_attachments",
       "complexity": 16
-    },
-    {
-      "path": "server.py",
-      "function": "_scan_lines",
-      "complexity": 17
     },
     {
       "path": "server.py",

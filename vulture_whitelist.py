@@ -38,7 +38,7 @@ _.daemon_threads  # read by socketserver
 _.server_name  # read through self.server by http.server
 _.server_port  # read through self.server by http.server
 
-# server.line_index_scans is the counter that tests/test_file_lines_469.py reads to prove a second read of
+# daemon.workspace.read.line_index_scans is the counter that tests/test_file_lines_469.py reads to prove a second read of
 # the same file version makes no scan. Only the tests read it.
 _.line_index_scans  # read by tests/test_file_lines_469.py
 
