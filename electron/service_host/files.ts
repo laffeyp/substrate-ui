@@ -243,7 +243,7 @@ function encodingOf(decoded: { name: DecodedName } | null, data: Buffer): Encodi
   return hasUtf8Mark(data) ? ENCODINGS["utf-8-bom"] : ENCODINGS["utf-8"];
 }
 
-/** `_line_endings`: `lf`, `crlf`, `mixed`, or null for a text with no line break. */
+/** `line_endings`: `lf`, `crlf`, `mixed`, or null for a text with no line break. */
 function lineEndings(text: string): string | null {
   const crlf = text.split("\r\n").length - 1;
   const lf = text.split("\n").length - 1 - crlf;

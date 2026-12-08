@@ -108,10 +108,10 @@ from daemon.text_forms import (
     ATTACH_BINARY_SNIFF,
     FILE_READ_ENCODING,
     WRITE_CODECS,
-    _decode_any,
-    _decode_as,
-    _encode_as,
-    _written_encoding,
+    decode_any,
+    decode_as,
+    encode_as,
+    written_encoding,
 )
 from daemon.trace import TRACE, api_area, fault_where, install_fault_hooks, call_site
 from daemon.workspace.git import _workspace_diff, _workspace_hunks
@@ -1971,7 +1971,7 @@ def _attachment_text(
             0,
             True,
         )
-    decoded = _decode_any(target.read_bytes())
+    decoded = decode_any(target.read_bytes())
     if decoded is None:
         return binary, 0, True
     text, encoding = decoded
@@ -4078,11 +4078,11 @@ class Handler(BaseHTTPRequestHandler):
                     raise WorkspaceConflictError(f"{rel!r} changed since it was read")
                 old_data = target.read_bytes()
                 try:
-                    old_text = _decode_as(old_data, encoding)
+                    old_text = decode_as(old_data, encoding)
                 except UnicodeDecodeError:
                     raise WorkspaceConflictError(f"{rel!r} is not {encoding} text") from None
             try:
-                new_bytes = _encode_as(text, encoding, old_data)
+                new_bytes = encode_as(text, encoding, old_data)
             except UnicodeEncodeError as exc:
                 raise ValueError(
                     f"the text has a character {encoding} cannot hold: {exc.reason}"
@@ -4121,7 +4121,7 @@ class Handler(BaseHTTPRequestHandler):
                 "created": old_text is None,
                 "written": FileWrittenWritten(written["written"]),
                 "seq": written["seq"],
-                "encoding": _written_encoding(encoding, old_data or new_bytes),
+                "encoding": written_encoding(encoding, old_data or new_bytes),
             },
         )
         self._json(

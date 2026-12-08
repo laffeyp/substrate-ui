@@ -8,7 +8,7 @@
 // group; `listing.ts`: list and find; `git.ts`: diff; later cards: search, write) takes these forms from here and none writes its own copy. The
 // module imports nothing from the others, so each can import it.
 //
-// Sprint 715 (the diff group) added what git.ts and files.ts both need: the file API's text decoding (`_decode_any`, moved from files.ts, which
+// Sprint 715 (the diff group) added what git.ts and files.ts both need: the file API's text decoding (`decode_any`, moved from files.ts, which
 // imports git.ts and so could not be imported by it), Python's `splitlines` and `strip`, and the refusal a group raises for a form it does not read
 // as Python does (`Unsupported`, which listing.ts had as its own).
 //
@@ -96,7 +96,7 @@ export async function resolveInside(base: string, rel: string): Promise<string |
   return target !== base ? target : null;
 }
 
-// ── the file API's text (`_decode_any`) ───────────────────────────────────────────────────────────
+// ── the file API's text (`decode_any`) ───────────────────────────────────────────────────────────
 
 /** `server.py` ATTACH_BINARY_SNIFF: a NUL byte in a file's first 8 KiB makes it binary. */
 export const BINARY_SNIFF = 8 * 1024;
@@ -132,13 +132,13 @@ function decodeUtf16Strict(data: Buffer): string | null {
   return read.clean ? read.text : null;
 }
 
-/** What `_decode_any` names a text file's encoding. */
+/** What `decode_any` names a text file's encoding. */
 export type DecodedName = "UTF-8" | "UTF-16" | "Latin-1";
 
 export const hasUtf8Mark = (data: Buffer): boolean => data.length >= 3 && data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf;
 const hasUtf16Mark = (data: Buffer): boolean => data.length >= 2 && ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff));
 
-/** `_decode_any` (round 3 rule 3): a byte-order mark names the encoding; without one a NUL in the first 8 KiB is binary (null); otherwise UTF-8, and
+/** `decode_any` (round 3 rule 3): a byte-order mark names the encoding; without one a NUL in the first 8 KiB is binary (null); otherwise UTF-8, and
  *  bytes that are not UTF-8 read one for one as Latin-1. */
 export function decodeAny(data: Buffer): { text: string; name: DecodedName } | null {
   if (hasUtf8Mark(data)) return { text: data.subarray(3).toString("utf8"), name: "UTF-8" };

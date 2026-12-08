@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """A text file in any encoding opens as text (UI sprint 462; roadmap r13 E14). The file API decodes by the
-attachments' rule (`_decode_any`, sprint 446) and names the encoding; anything but plain UTF-8 is read-only, since
+attachments' rule (`decode_any`, sprint 446) and names the encoding; anything but plain UTF-8 is read-only, since
 the write refuses it; a file with a NUL byte stays binary with no text. FILE_READ names the encoding. The files
 are written here by hand."""
 

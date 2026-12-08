@@ -17,7 +17,7 @@ import pytest
 import server
 from daemon.workspace import read
 from daemon.workspace.read import LINES_MAX, LINE_PIECE, _whole_characters, _workspace_lines
-from daemon.text_forms import _decode_any
+from daemon.text_forms import decode_any
 from _serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -41,7 +41,7 @@ def ws(tmp_path: Path) -> Path:
 
 def expected(ws: Path, name: str) -> list[str]:
     data = (ws / name).read_bytes()
-    text = _decode_any(data)
+    text = decode_any(data)
     assert text is not None
     return [line.removesuffix("\r") for line in text[0].split("\n")]
 

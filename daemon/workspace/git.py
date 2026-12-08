@@ -14,7 +14,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import cast
 
-from daemon.text_forms import _decode_any
+from daemon.text_forms import decode_any
 from daemon.workspace.target import _workspace_target
 from signals_gen import DiffReadBase
 
@@ -241,14 +241,14 @@ def _parse_hunks(lines: Iterable[str]) -> list[dict[str, object]]:
 def _plain_utf8(data: bytes) -> bool:
     """True when `data` is UTF-8 with no byte-order mark and no NUL byte in its first 8 KB, so git
     diffs it as the editor shows it."""
-    decoded = _decode_any(data)
+    decoded = decode_any(data)
     return decoded is not None and decoded[1] == "UTF-8" and not data.startswith(b"\xef\xbb\xbf")
 
 
 def _shown_text(data: bytes) -> str:
-    """`data` as the editor shows it: text by the file API's rule (`_decode_any`) with line ends as
+    """`data` as the editor shows it: text by the file API's rule (`decode_any`) with line ends as
     `\\n`; a file that is not text is Latin-1, every byte one character, its `\\r` bytes kept."""
-    decoded = _decode_any(data)
+    decoded = decode_any(data)
     if decoded is None:
         return data.decode("latin-1")
     return re.sub(r"\r\n?", "\n", decoded[0])

@@ -146,7 +146,7 @@ const DECODERS: Record<Codec, (data: Buffer) => string | null> = {
   "utf-16": strictUtf16,
 };
 
-/** `_decode_as`: the file's bytes read in the encoding named, strictly, or null where Python raises (`UnicodeDecodeError`). A UTF-8 mark and a UTF-16 mark are not
+/** `decode_as`: the file's bytes read in the encoding named, strictly, or null where Python raises (`UnicodeDecodeError`). A UTF-8 mark and a UTF-16 mark are not
  *  part of the text; a UTF-16 file with no mark is read little-endian, as Python's `utf-16` reads it on this machine. */
 export const decodeAs = (data: Buffer, encoding: Codec): string | null => DECODERS[encoding](data);
 
@@ -170,11 +170,11 @@ const ENCODERS: Record<Codec, (text: string, old: Buffer) => Buffer | null> = {
   "latin-1": latin1Bytes,
 };
 
-/** `_encode_as`: the text in the encoding named: UTF-8 with its mark; UTF-16 with its mark in the old file's byte order (little-endian for a new file); Latin-1 one
+/** `encode_as`: the text in the encoding named: UTF-8 with its mark; UTF-16 with its mark in the old file's byte order (little-endian for a new file); Latin-1 one
  *  byte a character, so a file that is not text saves byte for byte. Null where Python raises (`UnicodeEncodeError`: a character Latin-1 cannot hold). */
 export const encodeAs = (text: string, encoding: Codec, old: Buffer): Buffer | null => ENCODERS[encoding](text, old);
 
-/** `_written_encoding`: FILE_WRITTEN's name for a save; a Latin-1 save of a file that is not text (a NUL byte in its first 8 KiB, before the save or, for a new
+/** `written_encoding`: FILE_WRITTEN's name for a save; a Latin-1 save of a file that is not text (a NUL byte in its first 8 KiB, before the save or, for a new
  *  file, after it) is `bytes`. `data` is the old file's bytes, or the new bytes for a new file. */
 function writtenEncoding(encoding: Codec, data: Buffer): FileWrittenEncoding {
   if (encoding === "latin-1") return data.subarray(0, BINARY_SNIFF).includes(0) ? FileWrittenEncoding.BYTES : FileWrittenEncoding.LATIN1;

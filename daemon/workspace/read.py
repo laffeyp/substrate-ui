@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from daemon.text_forms import FILE_ENCODINGS, _decode_any, _line_endings
+from daemon.text_forms import FILE_ENCODINGS, decode_any, line_endings
 from daemon.workspace.target import _workspace_target
 
 
@@ -32,7 +32,7 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
     """A file's facts and its text, at any size: size, modified time, the sha256 of its bytes (a
     write sends it back as `base_sha256`), encoding, line endings, and `read_only`.
 
-    A file decodes by the attachments' rule (`_decode_any`) and its encoding is named: `utf-8`,
+    A file decodes by the attachments' rule (`decode_any`) and its encoding is named: `utf-8`,
     `utf-8-bom`, `utf-16`, `latin-1`, or `binary` with no text for a file with a NUL byte in its
     first 8 KB. Every text file is editable, and the write saves it in its own encoding; a binary
     file comes as Latin-1 text when `as_latin1` asks (the editor's text form)."""
@@ -52,7 +52,7 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
         "read_only": False,
     }
     data = target.read_bytes()
-    decoded = _decode_any(data)
+    decoded = decode_any(data)
     if decoded is None:
         # Asked for, a file that is not text comes as Latin-1, every byte one character, to edit.
         if as_latin1:
@@ -64,7 +64,7 @@ def _workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, 
     encoding = FILE_ENCODINGS[name, data.startswith(b"\xef\xbb\xbf")]
     out.update(
         encoding=encoding,
-        line_endings=_line_endings(text),
+        line_endings=line_endings(text),
         text=text,
         read_only=False,
     )
@@ -139,7 +139,7 @@ def _aligned_find(data: bytes, nl: bytes, at: int = 0) -> int:
 
 def _scan_lines(target: Path) -> _LineIndex:
     """One pass over `target`: its line breaks counted, every LINES_STEP-th line's offset kept, and, with no
-    byte-order mark, its bytes checked as UTF-8 (a file that fails is Latin-1, by `_decode_any`'s rule)."""
+    byte-order mark, its bytes checked as UTF-8 (a file that fails is Latin-1, by `decode_any`'s rule)."""
     global line_index_scans
     line_index_scans += 1
     with target.open("rb") as fh:
