@@ -1,0 +1,1334 @@
+=== gates (local, py3.12) ===
+--- ruff check
+Installed 75 packages in 192ms
+All checks passed!
+--- ruff format --check
+Installed 75 packages in 139ms
+548 files already formatted
+--- mypy
+Installed 75 packages in 133ms
+Success: no issues found in 188 source files
+--- python -m pytest
+Installed 75 packages in 125ms
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.0.3, pluggy-1.6.0
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/substrate
+configfile: pyproject.toml
+testpaths: tests
+plugins: benchmark-5.2.3, hypothesis-6.155.2, timeout-2.4.0, asyncio-1.4.0, anyio-4.13.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 2507 items
+
+tests/assay/test_assay_cells.py ...............                          [  0%]
+tests/assay/test_assay_coding.py .........                               [  0%]
+tests/assay/test_assay_control_plane.py .....                            [  1%]
+tests/assay/test_assay_grader_error_and_qualifiers.py .....              [  1%]
+tests/assay/test_assay_oracle.py .....                                   [  1%]
+tests/assay/test_assay_preregistration.py ...........................    [  2%]
+tests/assay/test_assay_realmodel.py ..                                   [  2%]
+tests/assay/test_assay_report.py .......................                 [  3%]
+tests/assay/test_assay_stats.py .................                        [  4%]
+tests/assay/test_assay_swebench.py .......................               [  5%]
+tests/assay/test_assay_swebench_agent.py ....                            [  5%]
+tests/assay/test_assay_swebench_harness_binding.py sss                   [  5%]
+tests/assay/test_assay_swebench_host.py .                                [  5%]
+tests/assay/test_assay_swebench_matrix.py ........                       [  5%]
+tests/assay/test_assay_swebench_suite.py ....                            [  6%]
+tests/assay/test_assay_swebench_workspace.py .............               [  6%]
+tests/assay/test_coding_problems.py .................................... [  7%]
+.....................................                                    [  9%]
+tests/assay/test_confirmatory_runner_exception_scope.py ..ss             [  9%]
+tests/assay/test_container_events.py ....                                [  9%]
+tests/assay/test_container_solve_and_grade_arm.py ....                   [  9%]
+tests/assay/test_container_solve_and_grade_arm_e2e.py s                  [  9%]
+tests/assay/test_grade_producer.py ...                                   [ 10%]
+tests/assay/test_harness_events.py ..                                    [ 10%]
+tests/assay/test_image_pull_events.py ..                                 [ 10%]
+tests/assay/test_log_projection_oracle_producer_failed.py ......s        [ 10%]
+tests/assay/test_per_cell_timeout.py ....                                [ 10%]
+tests/assay/test_repo_clone_events.py ..                                 [ 10%]
+tests/assay/test_run_suite_with_salvage.py .........                     [ 11%]
+tests/assay/test_solve_and_grade_arm_and_suite.py ....                   [ 11%]
+tests/assay/test_solve_and_grade_topology.py ....                        [ 11%]
+tests/cli/test_all_wizard_templates_232b.py .................            [ 12%]
+tests/cli/test_cli.py .....................                              [ 12%]
+tests/cli/test_cli_bundle_subverbs_222.py .....                          [ 13%]
+tests/cli/test_cli_chat_218.py .....                                     [ 13%]
+tests/cli/test_cli_failure_surfacing.py ........                         [ 13%]
+tests/cli/test_cli_repl_219.py ...                                       [ 13%]
+tests/cli/test_cli_session_subverbs_222.py ......                        [ 14%]
+tests/cli/test_cli_signals_220.py ...                                    [ 14%]
+tests/cli/test_cli_slash_221.py .............                            [ 14%]
+tests/cli/test_mad_lib_wizard_232.py ..........                          [ 15%]
+tests/cli/test_main_module.py ..                                         [ 15%]
+tests/cli/test_score_command.py ...                                      [ 15%]
+tests/conformance/test_conformance.py ......                             [ 15%]
+tests/conformance/test_perf.py s.                                        [ 15%]
+tests/kernel/test_append_at_rest_k340.py .......                         [ 15%]
+tests/kernel/test_attach.py ......                                       [ 16%]
+tests/kernel/test_cancel_before_start_354.py ...                         [ 16%]
+tests/kernel/test_cancel_others.py ..                                    [ 16%]
+tests/kernel/test_cancel_producer.py .........                           [ 16%]
+tests/kernel/test_composition.py ................                        [ 17%]
+tests/kernel/test_declaration_state_shared_388.py ..                     [ 17%]
+tests/kernel/test_errors_name_the_value_297.py ........                  [ 17%]
+tests/kernel/test_inject_event.py ....                                   [ 17%]
+tests/kernel/test_input_check_267.py ..................                  [ 18%]
+tests/kernel/test_input_isolation_267.py ....                            [ 18%]
+tests/kernel/test_join_rest_of_fanin_450.py ....                         [ 18%]
+tests/kernel/test_joins_449.py .....                                     [ 19%]
+tests/kernel/test_kernel_budget.py ............                          [ 19%]
+tests/kernel/test_kernel_budget_wall_seconds.py .......                  [ 19%]
+tests/kernel/test_kernel_failure_frames_367.py ....                      [ 20%]
+tests/kernel/test_lifecycle_structs_366.py ...........................   [ 21%]
+tests/kernel/test_liveness.py ...                                        [ 21%]
+tests/kernel/test_locking.py ..                                          [ 21%]
+tests/kernel/test_on_failure_455.py .....                                [ 21%]
+tests/kernel/test_producer_runs_from_declaration.py ....                 [ 21%]
+tests/kernel/test_producer_timeout_error.py ..                           [ 21%]
+tests/kernel/test_resume.py ......                                       [ 21%]
+tests/kernel/test_robustness.py ......................                   [ 22%]
+tests/kernel/test_routes.py ..                                           [ 22%]
+tests/kernel/test_runtime.py ....                                        [ 23%]
+tests/kernel/test_runtime_liveness_251.py ......                         [ 23%]
+tests/kernel/test_subscription_index_370.py ....                         [ 23%]
+tests/kernel/test_to_registration_464.py ...                             [ 23%]
+tests/kernel/test_typed_topology_365.py .......                          [ 23%]
+tests/kernel/test_types.py ......                                        [ 24%]
+tests/kernel/test_vocabulary_parity_394.py ..                            [ 24%]
+tests/language/test_guidance_generic_287.py ............................ [ 25%]
+.............................                                            [ 26%]
+tests/language/test_language_catalog_312.py .....                        [ 26%]
+tests/language/test_language_drift_305.py .......                        [ 26%]
+tests/language/test_language_lines_308.py ........                       [ 27%]
+tests/language/test_language_measures_304.py ........................... [ 28%]
+.........................................................s               [ 30%]
+tests/language/test_language_producer_310.py .......                     [ 30%]
+tests/language/test_language_view_313.py ....                            [ 31%]
+tests/language/test_language_vocabulary_309.py .....                     [ 31%]
+tests/language/test_language_windows_306.py .....                        [ 31%]
+tests/language/test_lexicons_303.py .......................              [ 32%]
+tests/models/test_adapters_ensemble.py .......                           [ 32%]
+tests/models/test_capability_protocols_400.py ......                     [ 32%]
+tests/models/test_cli_prompt_on_stdin.py ....                            [ 33%]
+tests/models/test_cli_responder_cancel_102.py .                          [ 33%]
+tests/models/test_cli_responder_cwd_114.py ..                            [ 33%]
+tests/models/test_harness_stream_283.py ........sss                      [ 33%]
+tests/models/test_metadata_probes_402.py ....                            [ 33%]
+tests/models/test_metering.py ......                                     [ 34%]
+tests/models/test_model_request_395.py ...                               [ 34%]
+tests/models/test_ollama_astream.py ...                                  [ 34%]
+tests/models/test_rate_limit.py ........                                 [ 34%]
+tests/models/test_realmodel_ollama_num_ctx_truncation.py ..              [ 34%]
+tests/models/test_respond_to_adapters_396.py .....                       [ 34%]
+tests/record/test_blob_claim_check_095.py ...                            [ 35%]
+tests/record/test_encoding.py .........                                  [ 35%]
+tests/record/test_framing.py ..........                                  [ 35%]
+tests/record/test_golden_master_18_360.py ...................            [ 36%]
+tests/record/test_graph.py .................                             [ 37%]
+tests/record/test_graph_replay_inspect_on_record_459.py ................ [ 37%]
+.....................                                                    [ 38%]
+tests/record/test_inspect.py ................                            [ 39%]
+tests/record/test_narrate.py .......................                     [ 40%]
+tests/record/test_read_last_envelope_310.py ....                         [ 40%]
+tests/record/test_read_range_268.py ....                                 [ 40%]
+tests/record/test_record.py ......                                       [ 40%]
+tests/record/test_record_comparator_359.py ....                          [ 40%]
+tests/record/test_record_integrity_250.py .......                        [ 41%]
+tests/record/test_record_read_model_457.py ......                        [ 41%]
+tests/record/test_replay.py .........                                    [ 41%]
+tests/record/test_security_blob_traversal.py ...                         [ 41%]
+tests/record/test_sidecar.py ....                                        [ 42%]
+tests/record/test_topology_manifest_461.py ............................. [ 43%]
+...............................                                          [ 44%]
+tests/record/test_unsupported_frame_version_460.py ......                [ 44%]
+tests/session/test_active_runtimes.py ....                               [ 44%]
+tests/session/test_application_registry_223.py .........                 [ 45%]
+tests/session/test_attachments_k344.py ...                               [ 45%]
+tests/session/test_build_332.py ...                                      [ 45%]
+tests/session/test_bundles_229.py ..........                             [ 45%]
+tests/session/test_bundles_list.py .....                                 [ 46%]
+tests/session/test_bundles_stack_271.py ..                               [ 46%]
+tests/session/test_callers_hold_330.py ....                              [ 46%]
+tests/session/test_changes_reach_next_prompt_300.py .......              [ 46%]
+tests/session/test_ci_session_declaration_465.py ...                     [ 46%]
+tests/session/test_compaction_clearing_292.py .........                  [ 47%]
+tests/session/test_compaction_live_293.py ssss                           [ 47%]
+tests/session/test_compaction_vocabulary_291.py ..                       [ 47%]
+tests/session/test_context_window_chain_294.py ........                  [ 47%]
+tests/session/test_continued_as_history_351.py ....                      [ 47%]
+tests/session/test_continued_session_source.py ...                       [ 47%]
+tests/session/test_count_claude_tokens_352.py ....                       [ 48%]
+tests/session/test_delegate_per_call_child_session_name.py .             [ 48%]
+tests/session/test_delegate_per_call_context.py ........                 [ 48%]
+tests/session/test_delegate_reaches_an_ended_or_vanished_session.py .... [ 48%]
+                                                                         [ 48%]
+tests/session/test_delegate_schema_six_fields.py .......                 [ 48%]
+tests/session/test_delegate_session_child_333.py ............            [ 49%]
+tests/session/test_delegate_via_standing_session.py ....                 [ 49%]
+tests/session/test_dellm_277.py .....                                    [ 49%]
+tests/session/test_environment_baseline_273.py .....                     [ 49%]
+tests/session/test_fewer_producers_263.py ......                         [ 50%]
+tests/session/test_fragment_source_failure_handling.py .....             [ 50%]
+tests/session/test_guidance_mid_session_298.py ...                       [ 50%]
+tests/session/test_handoff_control_334.py .....                          [ 50%]
+tests/session/test_harness_prompt_measured_350.py ....                   [ 50%]
+tests/session/test_harness_tool_calls_282.py ...                         [ 50%]
+tests/session/test_history_by_reference_268.py .                         [ 51%]
+tests/session/test_hold_table_registry_447.py .......                    [ 51%]
+tests/session/test_interrupt_e2e.py ......                               [ 51%]
+tests/session/test_interrupt_pending_355.py ...                          [ 51%]
+tests/session/test_kind_constants_match_structs_107.py ...               [ 51%]
+tests/session/test_language_lines_pairs_by_record_order.py .             [ 51%]
+tests/session/test_length_tone_controls_296.py ......                    [ 52%]
+tests/session/test_length_tone_live_296.py s                             [ 52%]
+tests/session/test_mcp_channel_284.py ...........                        [ 52%]
+tests/session/test_memory_276.py ......                                  [ 52%]
+tests/session/test_model_classes_278.py ........                         [ 53%]
+tests/session/test_model_thinking.py ....                                [ 53%]
+tests/session/test_old_continuation_as_history_353.py ...                [ 53%]
+tests/session/test_parked_session_resumes_under_converted_session.py .   [ 53%]
+tests/session/test_plain_folder_349.py ...                               [ 53%]
+tests/session/test_prompt_built_once_261.py ....                         [ 53%]
+tests/session/test_prompt_fragment_bundle.py .......                     [ 53%]
+tests/session/test_prompt_fragment_interrupt.py ..                       [ 54%]
+tests/session/test_prompt_fragment_parent_context.py .....               [ 54%]
+tests/session/test_prompt_fragment_role.py .......                       [ 54%]
+tests/session/test_prompt_fragment_tools_suite.py ..                     [ 54%]
+tests/session/test_prompt_window_261.py ....                             [ 54%]
+tests/session/test_realmodel_delegate_standing.py .                      [ 54%]
+tests/session/test_realmodel_prompt_composition.py ..                    [ 54%]
+tests/session/test_realmodel_reply_usage_262.py .                        [ 54%]
+tests/session/test_realmodel_session_compaction.py .                     [ 54%]
+tests/session/test_reminder_line_and_session_changed_274.py .....        [ 55%]
+tests/session/test_render_cli_config_context.py ......                   [ 55%]
+tests/session/test_render_ollama_context_lookup.py .........             [ 55%]
+tests/session/test_render_ollama_context_lookup_realmodel.py ...         [ 55%]
+tests/session/test_render_seed_alone_exceeds.py ....                     [ 56%]
+tests/session/test_reply_and_return_262.py .....                         [ 56%]
+tests/session/test_review_331.py .......                                 [ 56%]
+tests/session/test_role_prompt_resolver.py ......                        [ 56%]
+tests/session/test_run_session_329.py ...                                [ 56%]
+tests/session/test_run_vocabulary_327.py ..                              [ 56%]
+tests/session/test_session_continued_347.py ...                          [ 57%]
+tests/session/test_session_declared_389.py .....                         [ 57%]
+tests/session/test_session_open_fragments_265.py .                       [ 57%]
+tests/session/test_session_prompt_vocabulary_v02.py .........            [ 57%]
+tests/session/test_session_record_turns.py .............                 [ 58%]
+tests/session/test_session_registry_boot_scan_concurrent_319.py ..       [ 58%]
+tests/session/test_session_registry_boot_scan_restart.py .......         [ 58%]
+tests/session/test_session_registry_by_name.py ....                      [ 58%]
+tests/session/test_session_registry_consolidated_099.py ......           [ 58%]
+tests/session/test_session_registry_core.py .........                    [ 59%]
+tests/session/test_session_registry_lazy_turn_index.py ..                [ 59%]
+tests/session/test_session_registry_name_collision.py ....               [ 59%]
+tests/session/test_session_shapes_both_read_260.py .....                 [ 59%]
+tests/session/test_session_started_instrument.py ...                     [ 59%]
+tests/session/test_session_topology_bundled.py ....                      [ 60%]
+tests/session/test_session_topology_e2e.py ......                        [ 60%]
+tests/session/test_session_topology_end_to_end.py ...                    [ 60%]
+tests/session/test_session_topology_failure_modes.py ....                [ 60%]
+tests/session/test_session_topology_refuses_all_completed.py ........    [ 60%]
+tests/session/test_session_turn_numbering.py ..                          [ 60%]
+tests/session/test_session_vocabulary_constants.py .........             [ 61%]
+tests/session/test_settings_change_characterization_361.py ...           [ 61%]
+tests/session/test_shipped_bundles_231.py .........                      [ 61%]
+tests/session/test_standard_bundle_275.py ...........                    [ 62%]
+tests/session/test_system_channel_272.py .......                         [ 62%]
+tests/session/test_termination_set_once_453.py ...                       [ 62%]
+tests/session/test_tools_on_the_pattern_339.py ....                      [ 62%]
+tests/session/test_transcript_final_once_116.py ..                       [ 62%]
+tests/session/test_trigger_names_264.py ....                             [ 63%]
+tests/session/test_turn_counted_once_357.py ..                           [ 63%]
+tests/session/test_turn_failure_state_101.py ..                          [ 63%]
+tests/session/test_turn_lock_timeout_356.py ..                           [ 63%]
+tests/session/test_turn_state_advance.py .........                       [ 63%]
+tests/session/test_workspace_315.py ......                               [ 63%]
+tests/test_substrate_ui_boundary_contract.py ........................... [ 64%]
+........................................................................ [ 67%]
+...................                                                      [ 68%]
+tests/topologies/best_of_n/test_best_of_n.py ....                        [ 68%]
+tests/topologies/best_of_n/test_best_of_n_verified.py ........           [ 69%]
+tests/topologies/best_of_n/test_best_of_n_verified_declared_380.py ...   [ 69%]
+tests/topologies/best_of_n/test_best_of_n_verified_failure_455.py ...... [ 69%]
+                                                                         [ 69%]
+tests/topologies/swebench_solver/test_bundled_swebench_repair.py ...     [ 69%]
+tests/topologies/swebench_solver/test_swebench_applier.py .............. [ 70%]
+...                                                                      [ 70%]
+tests/topologies/swebench_solver/test_swebench_firewall_parser.py ...... [ 70%]
+.......                                                                  [ 70%]
+tests/topologies/swebench_solver/test_swebench_localize.py ....          [ 70%]
+tests/topologies/swebench_solver/test_swebench_localize_elements.py .... [ 71%]
+.........                                                                [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair.py ..              [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair_declared_384.py .. [ 71%]
+.                                                                        [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair_topology_dual_mode.py . [ 71%]
+.                                                                        [ 71%]
+tests/topologies/swebench_solver/test_swebench_repro_base_validate.py .. [ 71%]
+......                                                                   [ 71%]
+tests/topologies/swebench_solver/test_swebench_reproduction.py ......... [ 72%]
+...                                                                      [ 72%]
+tests/topologies/swebench_solver/test_swebench_select.py .......         [ 72%]
+tests/topologies/swebench_solver/test_swebench_select_docker.py ........ [ 73%]
+.                                                                        [ 73%]
+tests/topologies/swebench_solver/test_swebench_select_exec.py .......    [ 73%]
+tests/topologies/swebench_solver/test_swebench_select_regression.py .... [ 73%]
+.........                                                                [ 73%]
+tests/topologies/swebench_solver/test_swebench_solver.py .....           [ 74%]
+tests/topologies/test_adversarial_pair_topology.py ..                    [ 74%]
+tests/topologies/test_applications_integration.py .                      [ 74%]
+tests/topologies/test_bundled_app_factories_224b.py ..........           [ 74%]
+tests/topologies/test_bundled_topologies.py ............................ [ 75%]
+...........s.                                                            [ 76%]
+tests/topologies/test_code_evolution.py .......                          [ 76%]
+tests/topologies/test_code_evolution_declared_383.py ..                  [ 76%]
+tests/topologies/test_code_review_declared_379.py ..                     [ 76%]
+tests/topologies/test_code_review_topology.py ......                     [ 76%]
+tests/topologies/test_coding_flow.py ..........                          [ 77%]
+tests/topologies/test_coding_flow_declared_382.py .                      [ 77%]
+tests/topologies/test_coding_gate_kills_its_group.py ..                  [ 77%]
+tests/topologies/test_conversation_declared_374.py .                     [ 77%]
+tests/topologies/test_conversation_demos.py .....                        [ 77%]
+tests/topologies/test_conversation_topology.py ....                      [ 77%]
+tests/topologies/test_fanout_review.py ........                          [ 78%]
+tests/topologies/test_game_of_life_declared_377.py .                     [ 78%]
+tests/topologies/test_game_of_life_topology.py ..                        [ 78%]
+tests/topologies/test_instruments_grader.py ..                           [ 78%]
+tests/topologies/test_instruments_scoring.py .............               [ 78%]
+tests/topologies/test_natural_conversation_ablation.py ..                [ 78%]
+tests/topologies/test_on_failure_rest_456.py ..........                  [ 79%]
+tests/topologies/test_pair_coding_topology.py ...                        [ 79%]
+tests/topologies/test_realmodel_demos.py ...........                     [ 79%]
+tests/topologies/test_recursive_decomposition_declared_378.py .          [ 79%]
+tests/topologies/test_recursive_decomposition_topology.py ....           [ 80%]
+tests/topologies/test_reference.py ......                                [ 80%]
+tests/topologies/test_research_sweep.py ...........                      [ 80%]
+tests/topologies/test_research_sweep_declared_381.py ..                  [ 80%]
+tests/topologies/test_shipped_manifests_224.py ......                    [ 81%]
+tests/topologies/test_topology_pressure.py ..................            [ 81%]
+tests/topologies/test_topology_replay.py ...                             [ 81%]
+tests/topologies/tool_loop/test_agency.py ........                       [ 82%]
+tests/topologies/tool_loop/test_background_commands_103.py ........      [ 82%]
+tests/topologies/tool_loop/test_background_notice_104.py ...             [ 82%]
+tests/topologies/tool_loop/test_background_table_registry_446.py ......  [ 82%]
+tests/topologies/tool_loop/test_bash_cut_marker_295.py ...               [ 83%]
+tests/topologies/tool_loop/test_bash_deadline_101.py .....               [ 83%]
+tests/topologies/tool_loop/test_bash_env_strip_513.py ..                 [ 83%]
+tests/topologies/tool_loop/test_interpreter_home_177.py ....             [ 83%]
+tests/topologies/tool_loop/test_realmodel_background_bash_103.py .       [ 83%]
+tests/topologies/tool_loop/test_realmodel_background_notice_104.py .     [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_comprehension.py .....    [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_exec.py ..                [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_network.py .              [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_read.py ....              [ 84%]
+tests/topologies/tool_loop/test_realmodel_tool_spawn.py ...              [ 84%]
+tests/topologies/tool_loop/test_realmodel_tool_write.py ...              [ 84%]
+tests/topologies/tool_loop/test_substrate_tools_inspect_record_227.py .. [ 84%]
+.................                                                        [ 85%]
+tests/topologies/tool_loop/test_substrate_tools_list_228.py ........     [ 85%]
+tests/topologies/tool_loop/test_substrate_tools_run_topology_226.py .... [ 85%]
+.....                                                                    [ 85%]
+tests/topologies/tool_loop/test_tool_args_contract_437.py ......         [ 85%]
+tests/topologies/tool_loop/test_tool_args_delegate_434.py .............. [ 86%]
+...................                                                      [ 87%]
+tests/topologies/tool_loop/test_tool_args_read_family_432.py .........   [ 87%]
+tests/topologies/tool_loop/test_tool_args_rest_of_suite_433.py ......... [ 88%]
+...                                                                      [ 88%]
+tests/topologies/tool_loop/test_tool_args_seam_431.py ........           [ 88%]
+tests/topologies/tool_loop/test_tool_args_skill_and_runs_435.py ........ [ 88%]
+........................................................................ [ 91%]
+....................                                                     [ 92%]
+tests/topologies/tool_loop/test_tool_args_substrate_tools_436.py ....... [ 92%]
+........................................................................ [ 95%]
+...................................................................      [ 98%]
+tests/topologies/tool_loop/test_tool_count_args_097.py .......           [ 98%]
+tests/topologies/tool_loop/test_tool_loop_declared_387.py .....          [ 98%]
+tests/topologies/tool_loop/test_tool_loop_topology.py .................. [ 99%]
+...                                                                      [ 99%]
+tests/topologies/tool_loop/test_tool_outputs_sent_once_290.py .          [ 99%]
+tests/topologies/tool_loop/test_tool_progress.py ....                    [ 99%]
+tests/topologies/tool_loop/test_toolcontext_expand_438.py ..             [ 99%]
+tests/topologies/tool_loop/test_walking_tools_bounded_107.py ...         [100%]
+
+=============================== warnings summary ===============================
+tests/language/test_language_measures_304.py::test_zipf_agrees_with_powerlaw
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmpmJCiqb/lib/python3.12/site-packages/powerlaw/distributions.py:1882: UserWarning: estimate_discrete=True but xmin is quite small (1.0). This may give inaccurate results.
+    warnings.warn(f'estimate_discrete=True but xmin is quite small ({self.xmin}). This may give inaccurate results.')
+
+tests/language/test_language_measures_304.py::test_dfa_agrees_with_nolds
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmpmJCiqb/lib/python3.12/site-packages/nolds/measures.py:419: SyntaxWarning: invalid escape sequence '\|'
+    \|X(t, X_0) - X(t, X_0 + eps)| = e^(lambda * t) * \|eps|
+
+tests/language/test_language_measures_304.py::test_dfa_agrees_with_nolds
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmpmJCiqb/lib/python3.12/site-packages/nolds/measures.py:1455: SyntaxWarning: invalid escape sequence '\|'
+    [\|y_0 - y_d\|, \|y_1 - y_(d+1)\|, ... , \|y_(N-d-1) - y_(N-1)\|] raising them to
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:77: swebench not importable — the constants check needs the package installed
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:87: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:122: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_confirmatory_runner_exception_scope.py:88: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/assay/test_confirmatory_runner_exception_scope.py:107: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/assay/test_container_solve_and_grade_arm_e2e.py:63: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_log_projection_oracle_producer_failed.py:162: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/conformance/test_perf.py:37: throughput is hardware/contention-sensitive; the floor is gated at release via `substrate conformance` check 15. Opt in deliberately on a controlled box with SUBSTRATE_PERF_GATE=1.
+SKIPPED [1] tests/language/test_language_measures_304.py:249: wall-clock bound; opt in with SUBSTRATE_PERF_GATE=1 on a quiet box, as tests/test_perf.py
+SKIPPED [3] tests/models/test_harness_stream_283.py:175: real harness runs; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [4] tests/session/test_compaction_live_293.py:95: real harness runs; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/session/test_length_tone_live_296.py:61: a real model call; run with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/topologies/test_bundled_topologies.py:78: swebench_repair: non-deterministic producers ['localizer', 'seeder', 'drafter', 'validator', 'judge'] — not byte-reproducible, currency gate N/A
+=========== 2489 passed, 18 skipped, 3 warnings in 555.06s (0:09:15) ===========
+--- lint-imports
+Installed 75 packages in 144ms
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 188 files, 772 dependencies.
+-------------------------------------
+
+layers: each unit imports only units below it KEPT
+topologies: applications > tool_loop KEPT
+
+Contracts: 2 kept, 0 broken.
+--- substrate conformance --no-perf
+Installed 75 packages in 118ms
+Running 17 conformance checks (product §7)...
+  [01/17] Retry enrichment                 ... PASS
+  [02/17] Single legal cascade             ... PASS
+  [03/17] Backpressure liveness            ... PASS
+  [04/17] Invalid-emission cascade         ... PASS
+  [05/17] Quiescence                       ... PASS
+  [06/17] Replay round-trip                ... DEFERRED (spec-amended A1.1)
+         Level 2 PASSED (1 decisions verified); Level 3(b) byte-identity 
+deferred (spec amendment A1.1)
+  [07/17] Export boundary                  ... PASS
+  [08/17] Quarantine visibility            ... PASS
+  [09/17] Determinism                      ... PASS
+  [10/17] Persistent-bus locking           ... PASS
+  [11/17] Provenance closure               ... PASS
+  [12/17] View-at fidelity                 ... PASS
+  [13/17] Divergence localization          ... PASS
+  [14/17] Diagnostic invariance            ... PASS
+  [15/17] Performance floor (N-PERF-1)     ... SKIPPED (--no-perf; not spec-amended)
+         skipped on this invocation (--no-perf); the dedicated benchmark + the 
+default `substrate conformance` measure it for real
+  [16/17] Torn-tail recovery               ... PASS
+  [17/17] InputBuildFailed visibility      ... PASS
+
+15 passed, 0 failed, 1 deferred, 1 skipped. No check FAILED.
+NOTE: 1 check(s) DEFERRED (spec-amended, A1.1) — distinct from pass; v1.0 ships 
+with these deferred. NOT a green pass.
+NOTE: 1 check(s) SKIPPED on this invocation (e.g. --no-perf) — run the default 
+`substrate conformance` (no flags) to exercise them.
+=== gates (local, py3.13) ===
+--- ruff check
+Installed 75 packages in 126ms
+All checks passed!
+--- ruff format --check
+Installed 75 packages in 120ms
+548 files already formatted
+--- mypy
+Installed 75 packages in 123ms
+Success: no issues found in 188 source files
+--- python -m pytest
+Installed 75 packages in 131ms
+============================= test session starts ==============================
+platform darwin -- Python 3.13.13, pytest-9.0.3, pluggy-1.6.0
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/substrate
+configfile: pyproject.toml
+testpaths: tests
+plugins: benchmark-5.2.3, hypothesis-6.155.2, timeout-2.4.0, asyncio-1.4.0, anyio-4.13.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 2507 items
+
+tests/assay/test_assay_cells.py ...............                          [  0%]
+tests/assay/test_assay_coding.py .........                               [  0%]
+tests/assay/test_assay_control_plane.py .....                            [  1%]
+tests/assay/test_assay_grader_error_and_qualifiers.py .....              [  1%]
+tests/assay/test_assay_oracle.py .....                                   [  1%]
+tests/assay/test_assay_preregistration.py ...........................    [  2%]
+tests/assay/test_assay_realmodel.py ..                                   [  2%]
+tests/assay/test_assay_report.py .......................                 [  3%]
+tests/assay/test_assay_stats.py .................                        [  4%]
+tests/assay/test_assay_swebench.py .......................               [  5%]
+tests/assay/test_assay_swebench_agent.py ....                            [  5%]
+tests/assay/test_assay_swebench_harness_binding.py sss                   [  5%]
+tests/assay/test_assay_swebench_host.py .                                [  5%]
+tests/assay/test_assay_swebench_matrix.py ........                       [  5%]
+tests/assay/test_assay_swebench_suite.py ....                            [  6%]
+tests/assay/test_assay_swebench_workspace.py .............               [  6%]
+tests/assay/test_coding_problems.py .................................... [  7%]
+.....................................                                    [  9%]
+tests/assay/test_confirmatory_runner_exception_scope.py ..ss             [  9%]
+tests/assay/test_container_events.py ....                                [  9%]
+tests/assay/test_container_solve_and_grade_arm.py ....                   [  9%]
+tests/assay/test_container_solve_and_grade_arm_e2e.py s                  [  9%]
+tests/assay/test_grade_producer.py ...                                   [ 10%]
+tests/assay/test_harness_events.py ..                                    [ 10%]
+tests/assay/test_image_pull_events.py ..                                 [ 10%]
+tests/assay/test_log_projection_oracle_producer_failed.py ......s        [ 10%]
+tests/assay/test_per_cell_timeout.py ....                                [ 10%]
+tests/assay/test_repo_clone_events.py ..                                 [ 10%]
+tests/assay/test_run_suite_with_salvage.py .........                     [ 11%]
+tests/assay/test_solve_and_grade_arm_and_suite.py ....                   [ 11%]
+tests/assay/test_solve_and_grade_topology.py ....                        [ 11%]
+tests/cli/test_all_wizard_templates_232b.py .................            [ 12%]
+tests/cli/test_cli.py .....................                              [ 12%]
+tests/cli/test_cli_bundle_subverbs_222.py .....                          [ 13%]
+tests/cli/test_cli_chat_218.py .....                                     [ 13%]
+tests/cli/test_cli_failure_surfacing.py ........                         [ 13%]
+tests/cli/test_cli_repl_219.py ...                                       [ 13%]
+tests/cli/test_cli_session_subverbs_222.py ......                        [ 14%]
+tests/cli/test_cli_signals_220.py ...                                    [ 14%]
+tests/cli/test_cli_slash_221.py .............                            [ 14%]
+tests/cli/test_mad_lib_wizard_232.py ..........                          [ 15%]
+tests/cli/test_main_module.py ..                                         [ 15%]
+tests/cli/test_score_command.py ...                                      [ 15%]
+tests/conformance/test_conformance.py ......                             [ 15%]
+tests/conformance/test_perf.py s.                                        [ 15%]
+tests/kernel/test_append_at_rest_k340.py .......                         [ 15%]
+tests/kernel/test_attach.py ......                                       [ 16%]
+tests/kernel/test_cancel_before_start_354.py ...                         [ 16%]
+tests/kernel/test_cancel_others.py ..                                    [ 16%]
+tests/kernel/test_cancel_producer.py .........                           [ 16%]
+tests/kernel/test_composition.py ................                        [ 17%]
+tests/kernel/test_declaration_state_shared_388.py ..                     [ 17%]
+tests/kernel/test_errors_name_the_value_297.py ........                  [ 17%]
+tests/kernel/test_inject_event.py ....                                   [ 17%]
+tests/kernel/test_input_check_267.py ..................                  [ 18%]
+tests/kernel/test_input_isolation_267.py ....                            [ 18%]
+tests/kernel/test_join_rest_of_fanin_450.py ....                         [ 18%]
+tests/kernel/test_joins_449.py .....                                     [ 19%]
+tests/kernel/test_kernel_budget.py ............                          [ 19%]
+tests/kernel/test_kernel_budget_wall_seconds.py .......                  [ 19%]
+tests/kernel/test_kernel_failure_frames_367.py ....                      [ 20%]
+tests/kernel/test_lifecycle_structs_366.py ...........................   [ 21%]
+tests/kernel/test_liveness.py ...                                        [ 21%]
+tests/kernel/test_locking.py ..                                          [ 21%]
+tests/kernel/test_on_failure_455.py .....                                [ 21%]
+tests/kernel/test_producer_runs_from_declaration.py ....                 [ 21%]
+tests/kernel/test_producer_timeout_error.py ..                           [ 21%]
+tests/kernel/test_resume.py ......                                       [ 21%]
+tests/kernel/test_robustness.py ......................                   [ 22%]
+tests/kernel/test_routes.py ..                                           [ 22%]
+tests/kernel/test_runtime.py ....                                        [ 23%]
+tests/kernel/test_runtime_liveness_251.py ......                         [ 23%]
+tests/kernel/test_subscription_index_370.py ....                         [ 23%]
+tests/kernel/test_to_registration_464.py ...                             [ 23%]
+tests/kernel/test_typed_topology_365.py .......                          [ 23%]
+tests/kernel/test_types.py ......                                        [ 24%]
+tests/kernel/test_vocabulary_parity_394.py ..                            [ 24%]
+tests/language/test_guidance_generic_287.py ............................ [ 25%]
+.............................                                            [ 26%]
+tests/language/test_language_catalog_312.py .....                        [ 26%]
+tests/language/test_language_drift_305.py .......                        [ 26%]
+tests/language/test_language_lines_308.py ........                       [ 27%]
+tests/language/test_language_measures_304.py ........................... [ 28%]
+.........................................................s               [ 30%]
+tests/language/test_language_producer_310.py .......                     [ 30%]
+tests/language/test_language_view_313.py ....                            [ 31%]
+tests/language/test_language_vocabulary_309.py .....                     [ 31%]
+tests/language/test_language_windows_306.py .....                        [ 31%]
+tests/language/test_lexicons_303.py .......................              [ 32%]
+tests/models/test_adapters_ensemble.py .......                           [ 32%]
+tests/models/test_capability_protocols_400.py ......                     [ 32%]
+tests/models/test_cli_prompt_on_stdin.py ....                            [ 33%]
+tests/models/test_cli_responder_cancel_102.py .                          [ 33%]
+tests/models/test_cli_responder_cwd_114.py ..                            [ 33%]
+tests/models/test_harness_stream_283.py ........sss                      [ 33%]
+tests/models/test_metadata_probes_402.py ....                            [ 33%]
+tests/models/test_metering.py ......                                     [ 34%]
+tests/models/test_model_request_395.py ...                               [ 34%]
+tests/models/test_ollama_astream.py ...                                  [ 34%]
+tests/models/test_rate_limit.py ........                                 [ 34%]
+tests/models/test_realmodel_ollama_num_ctx_truncation.py ..              [ 34%]
+tests/models/test_respond_to_adapters_396.py .....                       [ 34%]
+tests/record/test_blob_claim_check_095.py ...                            [ 35%]
+tests/record/test_encoding.py .........                                  [ 35%]
+tests/record/test_framing.py ..........                                  [ 35%]
+tests/record/test_golden_master_18_360.py ...................            [ 36%]
+tests/record/test_graph.py .................                             [ 37%]
+tests/record/test_graph_replay_inspect_on_record_459.py ................ [ 37%]
+.....................                                                    [ 38%]
+tests/record/test_inspect.py ................                            [ 39%]
+tests/record/test_narrate.py .......................                     [ 40%]
+tests/record/test_read_last_envelope_310.py ....                         [ 40%]
+tests/record/test_read_range_268.py ....                                 [ 40%]
+tests/record/test_record.py ......                                       [ 40%]
+tests/record/test_record_comparator_359.py ....                          [ 40%]
+tests/record/test_record_integrity_250.py .......                        [ 41%]
+tests/record/test_record_read_model_457.py ......                        [ 41%]
+tests/record/test_replay.py .........                                    [ 41%]
+tests/record/test_security_blob_traversal.py ...                         [ 41%]
+tests/record/test_sidecar.py ....                                        [ 42%]
+tests/record/test_topology_manifest_461.py ............................. [ 43%]
+...............................                                          [ 44%]
+tests/record/test_unsupported_frame_version_460.py ......                [ 44%]
+tests/session/test_active_runtimes.py ....                               [ 44%]
+tests/session/test_application_registry_223.py .........                 [ 45%]
+tests/session/test_attachments_k344.py ...                               [ 45%]
+tests/session/test_build_332.py ...                                      [ 45%]
+tests/session/test_bundles_229.py ..........                             [ 45%]
+tests/session/test_bundles_list.py .....                                 [ 46%]
+tests/session/test_bundles_stack_271.py ..                               [ 46%]
+tests/session/test_callers_hold_330.py ....                              [ 46%]
+tests/session/test_changes_reach_next_prompt_300.py .......              [ 46%]
+tests/session/test_ci_session_declaration_465.py ...                     [ 46%]
+tests/session/test_compaction_clearing_292.py .........                  [ 47%]
+tests/session/test_compaction_live_293.py ssss                           [ 47%]
+tests/session/test_compaction_vocabulary_291.py ..                       [ 47%]
+tests/session/test_context_window_chain_294.py ........                  [ 47%]
+tests/session/test_continued_as_history_351.py ....                      [ 47%]
+tests/session/test_continued_session_source.py ...                       [ 47%]
+tests/session/test_count_claude_tokens_352.py ....                       [ 48%]
+tests/session/test_delegate_per_call_child_session_name.py .             [ 48%]
+tests/session/test_delegate_per_call_context.py ........                 [ 48%]
+tests/session/test_delegate_reaches_an_ended_or_vanished_session.py .... [ 48%]
+                                                                         [ 48%]
+tests/session/test_delegate_schema_six_fields.py .......                 [ 48%]
+tests/session/test_delegate_session_child_333.py ............            [ 49%]
+tests/session/test_delegate_via_standing_session.py ....                 [ 49%]
+tests/session/test_dellm_277.py .....                                    [ 49%]
+tests/session/test_environment_baseline_273.py .....                     [ 49%]
+tests/session/test_fewer_producers_263.py ......                         [ 50%]
+tests/session/test_fragment_source_failure_handling.py .....             [ 50%]
+tests/session/test_guidance_mid_session_298.py ...                       [ 50%]
+tests/session/test_handoff_control_334.py .....                          [ 50%]
+tests/session/test_harness_prompt_measured_350.py ....                   [ 50%]
+tests/session/test_harness_tool_calls_282.py ...                         [ 50%]
+tests/session/test_history_by_reference_268.py .                         [ 51%]
+tests/session/test_hold_table_registry_447.py .......                    [ 51%]
+tests/session/test_interrupt_e2e.py ......                               [ 51%]
+tests/session/test_interrupt_pending_355.py ...                          [ 51%]
+tests/session/test_kind_constants_match_structs_107.py ...               [ 51%]
+tests/session/test_language_lines_pairs_by_record_order.py .             [ 51%]
+tests/session/test_length_tone_controls_296.py ......                    [ 52%]
+tests/session/test_length_tone_live_296.py s                             [ 52%]
+tests/session/test_mcp_channel_284.py ...........                        [ 52%]
+tests/session/test_memory_276.py ......                                  [ 52%]
+tests/session/test_model_classes_278.py ........                         [ 53%]
+tests/session/test_model_thinking.py ....                                [ 53%]
+tests/session/test_old_continuation_as_history_353.py ...                [ 53%]
+tests/session/test_parked_session_resumes_under_converted_session.py .   [ 53%]
+tests/session/test_plain_folder_349.py ...                               [ 53%]
+tests/session/test_prompt_built_once_261.py ....                         [ 53%]
+tests/session/test_prompt_fragment_bundle.py .......                     [ 53%]
+tests/session/test_prompt_fragment_interrupt.py ..                       [ 54%]
+tests/session/test_prompt_fragment_parent_context.py .....               [ 54%]
+tests/session/test_prompt_fragment_role.py .......                       [ 54%]
+tests/session/test_prompt_fragment_tools_suite.py ..                     [ 54%]
+tests/session/test_prompt_window_261.py ....                             [ 54%]
+tests/session/test_realmodel_delegate_standing.py .                      [ 54%]
+tests/session/test_realmodel_prompt_composition.py ..                    [ 54%]
+tests/session/test_realmodel_reply_usage_262.py .                        [ 54%]
+tests/session/test_realmodel_session_compaction.py .                     [ 54%]
+tests/session/test_reminder_line_and_session_changed_274.py .....        [ 55%]
+tests/session/test_render_cli_config_context.py ......                   [ 55%]
+tests/session/test_render_ollama_context_lookup.py .........             [ 55%]
+tests/session/test_render_ollama_context_lookup_realmodel.py ...         [ 55%]
+tests/session/test_render_seed_alone_exceeds.py ....                     [ 56%]
+tests/session/test_reply_and_return_262.py .....                         [ 56%]
+tests/session/test_review_331.py .......                                 [ 56%]
+tests/session/test_role_prompt_resolver.py ......                        [ 56%]
+tests/session/test_run_session_329.py ...                                [ 56%]
+tests/session/test_run_vocabulary_327.py ..                              [ 56%]
+tests/session/test_session_continued_347.py ...                          [ 57%]
+tests/session/test_session_declared_389.py .....                         [ 57%]
+tests/session/test_session_open_fragments_265.py .                       [ 57%]
+tests/session/test_session_prompt_vocabulary_v02.py .........            [ 57%]
+tests/session/test_session_record_turns.py .............                 [ 58%]
+tests/session/test_session_registry_boot_scan_concurrent_319.py ..       [ 58%]
+tests/session/test_session_registry_boot_scan_restart.py .......         [ 58%]
+tests/session/test_session_registry_by_name.py ....                      [ 58%]
+tests/session/test_session_registry_consolidated_099.py ......           [ 58%]
+tests/session/test_session_registry_core.py .........                    [ 59%]
+tests/session/test_session_registry_lazy_turn_index.py ..                [ 59%]
+tests/session/test_session_registry_name_collision.py ....               [ 59%]
+tests/session/test_session_shapes_both_read_260.py .....                 [ 59%]
+tests/session/test_session_started_instrument.py ...                     [ 59%]
+tests/session/test_session_topology_bundled.py ....                      [ 60%]
+tests/session/test_session_topology_e2e.py ......                        [ 60%]
+tests/session/test_session_topology_end_to_end.py ...                    [ 60%]
+tests/session/test_session_topology_failure_modes.py ....                [ 60%]
+tests/session/test_session_topology_refuses_all_completed.py ........    [ 60%]
+tests/session/test_session_turn_numbering.py ..                          [ 60%]
+tests/session/test_session_vocabulary_constants.py .........             [ 61%]
+tests/session/test_settings_change_characterization_361.py ...           [ 61%]
+tests/session/test_shipped_bundles_231.py .........                      [ 61%]
+tests/session/test_standard_bundle_275.py ...........                    [ 62%]
+tests/session/test_system_channel_272.py .......                         [ 62%]
+tests/session/test_termination_set_once_453.py ...                       [ 62%]
+tests/session/test_tools_on_the_pattern_339.py ....                      [ 62%]
+tests/session/test_transcript_final_once_116.py ..                       [ 62%]
+tests/session/test_trigger_names_264.py ....                             [ 63%]
+tests/session/test_turn_counted_once_357.py ..                           [ 63%]
+tests/session/test_turn_failure_state_101.py ..                          [ 63%]
+tests/session/test_turn_lock_timeout_356.py ..                           [ 63%]
+tests/session/test_turn_state_advance.py .........                       [ 63%]
+tests/session/test_workspace_315.py ......                               [ 63%]
+tests/test_substrate_ui_boundary_contract.py ........................... [ 64%]
+........................................................................ [ 67%]
+...................                                                      [ 68%]
+tests/topologies/best_of_n/test_best_of_n.py ....                        [ 68%]
+tests/topologies/best_of_n/test_best_of_n_verified.py ........           [ 69%]
+tests/topologies/best_of_n/test_best_of_n_verified_declared_380.py ...   [ 69%]
+tests/topologies/best_of_n/test_best_of_n_verified_failure_455.py ...... [ 69%]
+                                                                         [ 69%]
+tests/topologies/swebench_solver/test_bundled_swebench_repair.py ...     [ 69%]
+tests/topologies/swebench_solver/test_swebench_applier.py .............. [ 70%]
+...                                                                      [ 70%]
+tests/topologies/swebench_solver/test_swebench_firewall_parser.py ...... [ 70%]
+.......                                                                  [ 70%]
+tests/topologies/swebench_solver/test_swebench_localize.py ....          [ 70%]
+tests/topologies/swebench_solver/test_swebench_localize_elements.py .... [ 71%]
+.........                                                                [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair.py ..              [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair_declared_384.py .. [ 71%]
+.                                                                        [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair_topology_dual_mode.py . [ 71%]
+.                                                                        [ 71%]
+tests/topologies/swebench_solver/test_swebench_repro_base_validate.py .. [ 71%]
+......                                                                   [ 71%]
+tests/topologies/swebench_solver/test_swebench_reproduction.py ......... [ 72%]
+...                                                                      [ 72%]
+tests/topologies/swebench_solver/test_swebench_select.py .......         [ 72%]
+tests/topologies/swebench_solver/test_swebench_select_docker.py ........ [ 73%]
+.                                                                        [ 73%]
+tests/topologies/swebench_solver/test_swebench_select_exec.py .......    [ 73%]
+tests/topologies/swebench_solver/test_swebench_select_regression.py .... [ 73%]
+.........                                                                [ 73%]
+tests/topologies/swebench_solver/test_swebench_solver.py .....           [ 74%]
+tests/topologies/test_adversarial_pair_topology.py ..                    [ 74%]
+tests/topologies/test_applications_integration.py .                      [ 74%]
+tests/topologies/test_bundled_app_factories_224b.py ..........           [ 74%]
+tests/topologies/test_bundled_topologies.py ............................ [ 75%]
+...........s.                                                            [ 76%]
+tests/topologies/test_code_evolution.py .......                          [ 76%]
+tests/topologies/test_code_evolution_declared_383.py ..                  [ 76%]
+tests/topologies/test_code_review_declared_379.py ..                     [ 76%]
+tests/topologies/test_code_review_topology.py ......                     [ 76%]
+tests/topologies/test_coding_flow.py ..........                          [ 77%]
+tests/topologies/test_coding_flow_declared_382.py .                      [ 77%]
+tests/topologies/test_coding_gate_kills_its_group.py ..                  [ 77%]
+tests/topologies/test_conversation_declared_374.py .                     [ 77%]
+tests/topologies/test_conversation_demos.py .....                        [ 77%]
+tests/topologies/test_conversation_topology.py ....                      [ 77%]
+tests/topologies/test_fanout_review.py ........                          [ 78%]
+tests/topologies/test_game_of_life_declared_377.py .                     [ 78%]
+tests/topologies/test_game_of_life_topology.py ..                        [ 78%]
+tests/topologies/test_instruments_grader.py ..                           [ 78%]
+tests/topologies/test_instruments_scoring.py .............               [ 78%]
+tests/topologies/test_natural_conversation_ablation.py ..                [ 78%]
+tests/topologies/test_on_failure_rest_456.py ..........                  [ 79%]
+tests/topologies/test_pair_coding_topology.py ...                        [ 79%]
+tests/topologies/test_realmodel_demos.py ...........                     [ 79%]
+tests/topologies/test_recursive_decomposition_declared_378.py .          [ 79%]
+tests/topologies/test_recursive_decomposition_topology.py ....           [ 80%]
+tests/topologies/test_reference.py ......                                [ 80%]
+tests/topologies/test_research_sweep.py ...........                      [ 80%]
+tests/topologies/test_research_sweep_declared_381.py ..                  [ 80%]
+tests/topologies/test_shipped_manifests_224.py ......                    [ 81%]
+tests/topologies/test_topology_pressure.py ..................            [ 81%]
+tests/topologies/test_topology_replay.py ...                             [ 81%]
+tests/topologies/tool_loop/test_agency.py ........                       [ 82%]
+tests/topologies/tool_loop/test_background_commands_103.py ........      [ 82%]
+tests/topologies/tool_loop/test_background_notice_104.py ...             [ 82%]
+tests/topologies/tool_loop/test_background_table_registry_446.py ......  [ 82%]
+tests/topologies/tool_loop/test_bash_cut_marker_295.py ...               [ 83%]
+tests/topologies/tool_loop/test_bash_deadline_101.py .....               [ 83%]
+tests/topologies/tool_loop/test_bash_env_strip_513.py ..                 [ 83%]
+tests/topologies/tool_loop/test_interpreter_home_177.py ....             [ 83%]
+tests/topologies/tool_loop/test_realmodel_background_bash_103.py .       [ 83%]
+tests/topologies/tool_loop/test_realmodel_background_notice_104.py .     [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_comprehension.py ....[test_inspect_record_summary_read_back_by_model]    4.2s session/record #37 substrate.TriggerFired return-on-reply -> return
+[test_inspect_record_summary_read_back_by_model]    4.2s session/record #38 substrate.ProducerCompleted model
+[test_inspect_record_summary_read_back_by_model]    4.2s session/record #39 substrate.ProducerStarted return
+[test_inspect_record_summary_read_back_by_model]    4.2s session/record #40 Returned replied
+[test_inspect_record_summary_read_back_by_model]    4.2s session/record #41 substrate.TerminationMatched 
+.    [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_exec.py ..                [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_network.py .              [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_read.py ....              [ 84%]
+tests/topologies/tool_loop/test_realmodel_tool_spawn.py ...              [ 84%]
+tests/topologies/tool_loop/test_realmodel_tool_write.py ...              [ 84%]
+tests/topologies/tool_loop/test_substrate_tools_inspect_record_227.py .. [ 84%]
+.................                                                        [ 85%]
+tests/topologies/tool_loop/test_substrate_tools_list_228.py ........     [ 85%]
+tests/topologies/tool_loop/test_substrate_tools_run_topology_226.py .... [ 85%]
+.....                                                                    [ 85%]
+tests/topologies/tool_loop/test_tool_args_contract_437.py ......         [ 85%]
+tests/topologies/tool_loop/test_tool_args_delegate_434.py .............. [ 86%]
+...................                                                      [ 87%]
+tests/topologies/tool_loop/test_tool_args_read_family_432.py .........   [ 87%]
+tests/topologies/tool_loop/test_tool_args_rest_of_suite_433.py ......... [ 88%]
+...                                                                      [ 88%]
+tests/topologies/tool_loop/test_tool_args_seam_431.py ........           [ 88%]
+tests/topologies/tool_loop/test_tool_args_skill_and_runs_435.py ........ [ 88%]
+........................................................................ [ 91%]
+....................                                                     [ 92%]
+tests/topologies/tool_loop/test_tool_args_substrate_tools_436.py ....... [ 92%]
+........................................................................ [ 95%]
+...................................................................      [ 98%]
+tests/topologies/tool_loop/test_tool_count_args_097.py .......           [ 98%]
+tests/topologies/tool_loop/test_tool_loop_declared_387.py .....          [ 98%]
+tests/topologies/tool_loop/test_tool_loop_topology.py .................. [ 99%]
+...                                                                      [ 99%]
+tests/topologies/tool_loop/test_tool_outputs_sent_once_290.py .          [ 99%]
+tests/topologies/tool_loop/test_tool_progress.py ....                    [ 99%]
+tests/topologies/tool_loop/test_toolcontext_expand_438.py ..             [ 99%]
+tests/topologies/tool_loop/test_walking_tools_bounded_107.py ...         [100%]
+
+=============================== warnings summary ===============================
+tests/language/test_language_measures_304.py::test_zipf_agrees_with_powerlaw
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmp8dH4NA/lib/python3.13/site-packages/powerlaw/distributions.py:1882: UserWarning: estimate_discrete=True but xmin is quite small (1.0). This may give inaccurate results.
+    warnings.warn(f'estimate_discrete=True but xmin is quite small ({self.xmin}). This may give inaccurate results.')
+
+tests/language/test_language_measures_304.py::test_dfa_agrees_with_nolds
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmp8dH4NA/lib/python3.13/site-packages/nolds/measures.py:419: SyntaxWarning: invalid escape sequence '\|'
+    \|X(t, X_0) - X(t, X_0 + eps)| = e^(lambda * t) * \|eps|
+
+tests/language/test_language_measures_304.py::test_dfa_agrees_with_nolds
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmp8dH4NA/lib/python3.13/site-packages/nolds/measures.py:1455: SyntaxWarning: invalid escape sequence '\|'
+    [\|y_0 - y_d\|, \|y_1 - y_(d+1)\|, ... , \|y_(N-d-1) - y_(N-1)\|] raising them to
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:77: swebench not importable — the constants check needs the package installed
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:87: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:122: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_confirmatory_runner_exception_scope.py:88: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/assay/test_confirmatory_runner_exception_scope.py:107: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/assay/test_container_solve_and_grade_arm_e2e.py:63: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_log_projection_oracle_producer_failed.py:162: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/conformance/test_perf.py:37: throughput is hardware/contention-sensitive; the floor is gated at release via `substrate conformance` check 15. Opt in deliberately on a controlled box with SUBSTRATE_PERF_GATE=1.
+SKIPPED [1] tests/language/test_language_measures_304.py:249: wall-clock bound; opt in with SUBSTRATE_PERF_GATE=1 on a quiet box, as tests/test_perf.py
+SKIPPED [3] tests/models/test_harness_stream_283.py:175: real harness runs; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [4] tests/session/test_compaction_live_293.py:95: real harness runs; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/session/test_length_tone_live_296.py:61: a real model call; run with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/topologies/test_bundled_topologies.py:78: swebench_repair: non-deterministic producers ['localizer', 'seeder', 'drafter', 'validator', 'judge'] — not byte-reproducible, currency gate N/A
+=========== 2489 passed, 18 skipped, 3 warnings in 541.20s (0:09:01) ===========
+--- lint-imports
+Installed 75 packages in 128ms
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 188 files, 772 dependencies.
+-------------------------------------
+
+layers: each unit imports only units below it KEPT
+topologies: applications > tool_loop KEPT
+
+Contracts: 2 kept, 0 broken.
+--- substrate conformance --no-perf
+Installed 75 packages in 123ms
+Running 17 conformance checks (product §7)...
+  [01/17] Retry enrichment                 ... PASS
+  [02/17] Single legal cascade             ... PASS
+  [03/17] Backpressure liveness            ... PASS
+  [04/17] Invalid-emission cascade         ... PASS
+  [05/17] Quiescence                       ... PASS
+  [06/17] Replay round-trip                ... DEFERRED (spec-amended A1.1)
+         Level 2 PASSED (1 decisions verified); Level 3(b) byte-identity 
+deferred (spec amendment A1.1)
+  [07/17] Export boundary                  ... PASS
+  [08/17] Quarantine visibility            ... PASS
+  [09/17] Determinism                      ... PASS
+  [10/17] Persistent-bus locking           ... PASS
+  [11/17] Provenance closure               ... PASS
+  [12/17] View-at fidelity                 ... PASS
+  [13/17] Divergence localization          ... PASS
+  [14/17] Diagnostic invariance            ... PASS
+  [15/17] Performance floor (N-PERF-1)     ... SKIPPED (--no-perf; not spec-amended)
+         skipped on this invocation (--no-perf); the dedicated benchmark + the 
+default `substrate conformance` measure it for real
+  [16/17] Torn-tail recovery               ... PASS
+  [17/17] InputBuildFailed visibility      ... PASS
+
+15 passed, 0 failed, 1 deferred, 1 skipped. No check FAILED.
+NOTE: 1 check(s) DEFERRED (spec-amended, A1.1) — distinct from pass; v1.0 ships 
+with these deferred. NOT a green pass.
+NOTE: 1 check(s) SKIPPED on this invocation (e.g. --no-perf) — run the default 
+`substrate conformance` (no flags) to exercise them.
+=== gates (local, py3.14) ===
+--- ruff check
+Installed 75 packages in 153ms
+All checks passed!
+--- ruff format --check
+Installed 75 packages in 127ms
+548 files already formatted
+--- mypy
+Installed 75 packages in 129ms
+Success: no issues found in 188 source files
+--- python -m pytest
+Installed 75 packages in 134ms
+============================= test session starts ==============================
+platform darwin -- Python 3.14.4, pytest-9.0.3, pluggy-1.6.0
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/substrate
+configfile: pyproject.toml
+testpaths: tests
+plugins: benchmark-5.2.3, hypothesis-6.155.2, timeout-2.4.0, asyncio-1.4.0, anyio-4.13.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 2507 items
+
+tests/assay/test_assay_cells.py ...............                          [  0%]
+tests/assay/test_assay_coding.py .........                               [  0%]
+tests/assay/test_assay_control_plane.py .....                            [  1%]
+tests/assay/test_assay_grader_error_and_qualifiers.py .....              [  1%]
+tests/assay/test_assay_oracle.py .....                                   [  1%]
+tests/assay/test_assay_preregistration.py ...........................    [  2%]
+tests/assay/test_assay_realmodel.py ..                                   [  2%]
+tests/assay/test_assay_report.py .......................                 [  3%]
+tests/assay/test_assay_stats.py .................                        [  4%]
+tests/assay/test_assay_swebench.py .......................               [  5%]
+tests/assay/test_assay_swebench_agent.py ....                            [  5%]
+tests/assay/test_assay_swebench_harness_binding.py sss                   [  5%]
+tests/assay/test_assay_swebench_host.py .                                [  5%]
+tests/assay/test_assay_swebench_matrix.py ........                       [  5%]
+tests/assay/test_assay_swebench_suite.py ....                            [  6%]
+tests/assay/test_assay_swebench_workspace.py .............               [  6%]
+tests/assay/test_coding_problems.py .................................... [  7%]
+.....................................                                    [  9%]
+tests/assay/test_confirmatory_runner_exception_scope.py ..ss             [  9%]
+tests/assay/test_container_events.py ....                                [  9%]
+tests/assay/test_container_solve_and_grade_arm.py ....                   [  9%]
+tests/assay/test_container_solve_and_grade_arm_e2e.py s                  [  9%]
+tests/assay/test_grade_producer.py ...                                   [ 10%]
+tests/assay/test_harness_events.py ..                                    [ 10%]
+tests/assay/test_image_pull_events.py ..                                 [ 10%]
+tests/assay/test_log_projection_oracle_producer_failed.py ......s        [ 10%]
+tests/assay/test_per_cell_timeout.py ....                                [ 10%]
+tests/assay/test_repo_clone_events.py ..                                 [ 10%]
+tests/assay/test_run_suite_with_salvage.py .........                     [ 11%]
+tests/assay/test_solve_and_grade_arm_and_suite.py ....                   [ 11%]
+tests/assay/test_solve_and_grade_topology.py ....                        [ 11%]
+tests/cli/test_all_wizard_templates_232b.py .................            [ 12%]
+tests/cli/test_cli.py .....................                              [ 12%]
+tests/cli/test_cli_bundle_subverbs_222.py .....                          [ 13%]
+tests/cli/test_cli_chat_218.py .....                                     [ 13%]
+tests/cli/test_cli_failure_surfacing.py ........                         [ 13%]
+tests/cli/test_cli_repl_219.py ...                                       [ 13%]
+tests/cli/test_cli_session_subverbs_222.py ......                        [ 14%]
+tests/cli/test_cli_signals_220.py ...                                    [ 14%]
+tests/cli/test_cli_slash_221.py .............                            [ 14%]
+tests/cli/test_mad_lib_wizard_232.py ..........                          [ 15%]
+tests/cli/test_main_module.py ..                                         [ 15%]
+tests/cli/test_score_command.py ...                                      [ 15%]
+tests/conformance/test_conformance.py ......                             [ 15%]
+tests/conformance/test_perf.py s.                                        [ 15%]
+tests/kernel/test_append_at_rest_k340.py .......                         [ 15%]
+tests/kernel/test_attach.py ......                                       [ 16%]
+tests/kernel/test_cancel_before_start_354.py ...                         [ 16%]
+tests/kernel/test_cancel_others.py ..                                    [ 16%]
+tests/kernel/test_cancel_producer.py .........                           [ 16%]
+tests/kernel/test_composition.py ................                        [ 17%]
+tests/kernel/test_declaration_state_shared_388.py ..                     [ 17%]
+tests/kernel/test_errors_name_the_value_297.py ........                  [ 17%]
+tests/kernel/test_inject_event.py ....                                   [ 17%]
+tests/kernel/test_input_check_267.py ..................                  [ 18%]
+tests/kernel/test_input_isolation_267.py ....                            [ 18%]
+tests/kernel/test_join_rest_of_fanin_450.py ....                         [ 18%]
+tests/kernel/test_joins_449.py .....                                     [ 19%]
+tests/kernel/test_kernel_budget.py ............                          [ 19%]
+tests/kernel/test_kernel_budget_wall_seconds.py .......                  [ 19%]
+tests/kernel/test_kernel_failure_frames_367.py ....                      [ 20%]
+tests/kernel/test_lifecycle_structs_366.py ...........................   [ 21%]
+tests/kernel/test_liveness.py ...                                        [ 21%]
+tests/kernel/test_locking.py ..                                          [ 21%]
+tests/kernel/test_on_failure_455.py .....                                [ 21%]
+tests/kernel/test_producer_runs_from_declaration.py ....                 [ 21%]
+tests/kernel/test_producer_timeout_error.py ..                           [ 21%]
+tests/kernel/test_resume.py ......                                       [ 21%]
+tests/kernel/test_robustness.py ......................                   [ 22%]
+tests/kernel/test_routes.py ..                                           [ 22%]
+tests/kernel/test_runtime.py ....                                        [ 23%]
+tests/kernel/test_runtime_liveness_251.py ......                         [ 23%]
+tests/kernel/test_subscription_index_370.py ....                         [ 23%]
+tests/kernel/test_to_registration_464.py ...                             [ 23%]
+tests/kernel/test_typed_topology_365.py .......                          [ 23%]
+tests/kernel/test_types.py ......                                        [ 24%]
+tests/kernel/test_vocabulary_parity_394.py ..                            [ 24%]
+tests/language/test_guidance_generic_287.py ............................ [ 25%]
+.............................                                            [ 26%]
+tests/language/test_language_catalog_312.py .....                        [ 26%]
+tests/language/test_language_drift_305.py .......                        [ 26%]
+tests/language/test_language_lines_308.py ........                       [ 27%]
+tests/language/test_language_measures_304.py ........................... [ 28%]
+.........................................................s               [ 30%]
+tests/language/test_language_producer_310.py .......                     [ 30%]
+tests/language/test_language_view_313.py ....                            [ 31%]
+tests/language/test_language_vocabulary_309.py .....                     [ 31%]
+tests/language/test_language_windows_306.py .....                        [ 31%]
+tests/language/test_lexicons_303.py .......................              [ 32%]
+tests/models/test_adapters_ensemble.py .......                           [ 32%]
+tests/models/test_capability_protocols_400.py ......                     [ 32%]
+tests/models/test_cli_prompt_on_stdin.py ....                            [ 33%]
+tests/models/test_cli_responder_cancel_102.py .                          [ 33%]
+tests/models/test_cli_responder_cwd_114.py ..                            [ 33%]
+tests/models/test_harness_stream_283.py ........sss                      [ 33%]
+tests/models/test_metadata_probes_402.py ....                            [ 33%]
+tests/models/test_metering.py ......                                     [ 34%]
+tests/models/test_model_request_395.py ...                               [ 34%]
+tests/models/test_ollama_astream.py ...                                  [ 34%]
+tests/models/test_rate_limit.py ........                                 [ 34%]
+tests/models/test_realmodel_ollama_num_ctx_truncation.py ..              [ 34%]
+tests/models/test_respond_to_adapters_396.py .....                       [ 34%]
+tests/record/test_blob_claim_check_095.py ...                            [ 35%]
+tests/record/test_encoding.py .........                                  [ 35%]
+tests/record/test_framing.py ..........                                  [ 35%]
+tests/record/test_golden_master_18_360.py ...................            [ 36%]
+tests/record/test_graph.py .................                             [ 37%]
+tests/record/test_graph_replay_inspect_on_record_459.py ................ [ 37%]
+.....................                                                    [ 38%]
+tests/record/test_inspect.py ................                            [ 39%]
+tests/record/test_narrate.py .......................                     [ 40%]
+tests/record/test_read_last_envelope_310.py ....                         [ 40%]
+tests/record/test_read_range_268.py ....                                 [ 40%]
+tests/record/test_record.py ......                                       [ 40%]
+tests/record/test_record_comparator_359.py ....                          [ 40%]
+tests/record/test_record_integrity_250.py .......                        [ 41%]
+tests/record/test_record_read_model_457.py ......                        [ 41%]
+tests/record/test_replay.py .........                                    [ 41%]
+tests/record/test_security_blob_traversal.py ...                         [ 41%]
+tests/record/test_sidecar.py ....                                        [ 42%]
+tests/record/test_topology_manifest_461.py ............................. [ 43%]
+...............................                                          [ 44%]
+tests/record/test_unsupported_frame_version_460.py ......                [ 44%]
+tests/session/test_active_runtimes.py ....                               [ 44%]
+tests/session/test_application_registry_223.py .........                 [ 45%]
+tests/session/test_attachments_k344.py ...                               [ 45%]
+tests/session/test_build_332.py ...                                      [ 45%]
+tests/session/test_bundles_229.py ..........                             [ 45%]
+tests/session/test_bundles_list.py .....                                 [ 46%]
+tests/session/test_bundles_stack_271.py ..                               [ 46%]
+tests/session/test_callers_hold_330.py ....                              [ 46%]
+tests/session/test_changes_reach_next_prompt_300.py .......              [ 46%]
+tests/session/test_ci_session_declaration_465.py ...                     [ 46%]
+tests/session/test_compaction_clearing_292.py .........                  [ 47%]
+tests/session/test_compaction_live_293.py ssss                           [ 47%]
+tests/session/test_compaction_vocabulary_291.py ..                       [ 47%]
+tests/session/test_context_window_chain_294.py ........                  [ 47%]
+tests/session/test_continued_as_history_351.py ....                      [ 47%]
+tests/session/test_continued_session_source.py ...                       [ 47%]
+tests/session/test_count_claude_tokens_352.py ....                       [ 48%]
+tests/session/test_delegate_per_call_child_session_name.py .             [ 48%]
+tests/session/test_delegate_per_call_context.py ........                 [ 48%]
+tests/session/test_delegate_reaches_an_ended_or_vanished_session.py .... [ 48%]
+                                                                         [ 48%]
+tests/session/test_delegate_schema_six_fields.py .......                 [ 48%]
+tests/session/test_delegate_session_child_333.py ............            [ 49%]
+tests/session/test_delegate_via_standing_session.py ....                 [ 49%]
+tests/session/test_dellm_277.py .....                                    [ 49%]
+tests/session/test_environment_baseline_273.py .....                     [ 49%]
+tests/session/test_fewer_producers_263.py ......                         [ 50%]
+tests/session/test_fragment_source_failure_handling.py .....             [ 50%]
+tests/session/test_guidance_mid_session_298.py ...                       [ 50%]
+tests/session/test_handoff_control_334.py .....                          [ 50%]
+tests/session/test_harness_prompt_measured_350.py ....                   [ 50%]
+tests/session/test_harness_tool_calls_282.py ...                         [ 50%]
+tests/session/test_history_by_reference_268.py .                         [ 51%]
+tests/session/test_hold_table_registry_447.py .......                    [ 51%]
+tests/session/test_interrupt_e2e.py ......                               [ 51%]
+tests/session/test_interrupt_pending_355.py ...                          [ 51%]
+tests/session/test_kind_constants_match_structs_107.py ...               [ 51%]
+tests/session/test_language_lines_pairs_by_record_order.py .             [ 51%]
+tests/session/test_length_tone_controls_296.py ......                    [ 52%]
+tests/session/test_length_tone_live_296.py s                             [ 52%]
+tests/session/test_mcp_channel_284.py ...........                        [ 52%]
+tests/session/test_memory_276.py ......                                  [ 52%]
+tests/session/test_model_classes_278.py ........                         [ 53%]
+tests/session/test_model_thinking.py ....                                [ 53%]
+tests/session/test_old_continuation_as_history_353.py ...                [ 53%]
+tests/session/test_parked_session_resumes_under_converted_session.py .   [ 53%]
+tests/session/test_plain_folder_349.py ...                               [ 53%]
+tests/session/test_prompt_built_once_261.py ....                         [ 53%]
+tests/session/test_prompt_fragment_bundle.py .......                     [ 53%]
+tests/session/test_prompt_fragment_interrupt.py ..                       [ 54%]
+tests/session/test_prompt_fragment_parent_context.py .....               [ 54%]
+tests/session/test_prompt_fragment_role.py .......                       [ 54%]
+tests/session/test_prompt_fragment_tools_suite.py ..                     [ 54%]
+tests/session/test_prompt_window_261.py ....                             [ 54%]
+tests/session/test_realmodel_delegate_standing.py .                      [ 54%]
+tests/session/test_realmodel_prompt_composition.py ..                    [ 54%]
+tests/session/test_realmodel_reply_usage_262.py .                        [ 54%]
+tests/session/test_realmodel_session_compaction.py .                     [ 54%]
+tests/session/test_reminder_line_and_session_changed_274.py .....        [ 55%]
+tests/session/test_render_cli_config_context.py ......                   [ 55%]
+tests/session/test_render_ollama_context_lookup.py .........             [ 55%]
+tests/session/test_render_ollama_context_lookup_realmodel.py ...         [ 55%]
+tests/session/test_render_seed_alone_exceeds.py ....                     [ 56%]
+tests/session/test_reply_and_return_262.py .....                         [ 56%]
+tests/session/test_review_331.py .......                                 [ 56%]
+tests/session/test_role_prompt_resolver.py ......                        [ 56%]
+tests/session/test_run_session_329.py ...                                [ 56%]
+tests/session/test_run_vocabulary_327.py ..                              [ 56%]
+tests/session/test_session_continued_347.py ...                          [ 57%]
+tests/session/test_session_declared_389.py .....                         [ 57%]
+tests/session/test_session_open_fragments_265.py .                       [ 57%]
+tests/session/test_session_prompt_vocabulary_v02.py .........            [ 57%]
+tests/session/test_session_record_turns.py .............                 [ 58%]
+tests/session/test_session_registry_boot_scan_concurrent_319.py ..       [ 58%]
+tests/session/test_session_registry_boot_scan_restart.py .......         [ 58%]
+tests/session/test_session_registry_by_name.py ....                      [ 58%]
+tests/session/test_session_registry_consolidated_099.py ......           [ 58%]
+tests/session/test_session_registry_core.py .........                    [ 59%]
+tests/session/test_session_registry_lazy_turn_index.py ..                [ 59%]
+tests/session/test_session_registry_name_collision.py ....               [ 59%]
+tests/session/test_session_shapes_both_read_260.py .....                 [ 59%]
+tests/session/test_session_started_instrument.py ...                     [ 59%]
+tests/session/test_session_topology_bundled.py ....                      [ 60%]
+tests/session/test_session_topology_e2e.py ......                        [ 60%]
+tests/session/test_session_topology_end_to_end.py ...                    [ 60%]
+tests/session/test_session_topology_failure_modes.py ....                [ 60%]
+tests/session/test_session_topology_refuses_all_completed.py ........    [ 60%]
+tests/session/test_session_turn_numbering.py ..                          [ 60%]
+tests/session/test_session_vocabulary_constants.py .........             [ 61%]
+tests/session/test_settings_change_characterization_361.py ...           [ 61%]
+tests/session/test_shipped_bundles_231.py .........                      [ 61%]
+tests/session/test_standard_bundle_275.py ...........                    [ 62%]
+tests/session/test_system_channel_272.py .......                         [ 62%]
+tests/session/test_termination_set_once_453.py ...                       [ 62%]
+tests/session/test_tools_on_the_pattern_339.py ....                      [ 62%]
+tests/session/test_transcript_final_once_116.py ..                       [ 62%]
+tests/session/test_trigger_names_264.py ....                             [ 63%]
+tests/session/test_turn_counted_once_357.py ..                           [ 63%]
+tests/session/test_turn_failure_state_101.py ..                          [ 63%]
+tests/session/test_turn_lock_timeout_356.py ..                           [ 63%]
+tests/session/test_turn_state_advance.py .........                       [ 63%]
+tests/session/test_workspace_315.py ......                               [ 63%]
+tests/test_substrate_ui_boundary_contract.py ........................... [ 64%]
+........................................................................ [ 67%]
+...................                                                      [ 68%]
+tests/topologies/best_of_n/test_best_of_n.py ....                        [ 68%]
+tests/topologies/best_of_n/test_best_of_n_verified.py ........           [ 69%]
+tests/topologies/best_of_n/test_best_of_n_verified_declared_380.py ...   [ 69%]
+tests/topologies/best_of_n/test_best_of_n_verified_failure_455.py ...... [ 69%]
+                                                                         [ 69%]
+tests/topologies/swebench_solver/test_bundled_swebench_repair.py ...     [ 69%]
+tests/topologies/swebench_solver/test_swebench_applier.py .............. [ 70%]
+...                                                                      [ 70%]
+tests/topologies/swebench_solver/test_swebench_firewall_parser.py ...... [ 70%]
+.......                                                                  [ 70%]
+tests/topologies/swebench_solver/test_swebench_localize.py ....          [ 70%]
+tests/topologies/swebench_solver/test_swebench_localize_elements.py .... [ 71%]
+.........                                                                [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair.py ..              [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair_declared_384.py .. [ 71%]
+.                                                                        [ 71%]
+tests/topologies/swebench_solver/test_swebench_repair_topology_dual_mode.py . [ 71%]
+.                                                                        [ 71%]
+tests/topologies/swebench_solver/test_swebench_repro_base_validate.py .. [ 71%]
+......                                                                   [ 71%]
+tests/topologies/swebench_solver/test_swebench_reproduction.py ......... [ 72%]
+...                                                                      [ 72%]
+tests/topologies/swebench_solver/test_swebench_select.py .......         [ 72%]
+tests/topologies/swebench_solver/test_swebench_select_docker.py ........ [ 73%]
+.                                                                        [ 73%]
+tests/topologies/swebench_solver/test_swebench_select_exec.py .......    [ 73%]
+tests/topologies/swebench_solver/test_swebench_select_regression.py .... [ 73%]
+.........                                                                [ 73%]
+tests/topologies/swebench_solver/test_swebench_solver.py .....           [ 74%]
+tests/topologies/test_adversarial_pair_topology.py ..                    [ 74%]
+tests/topologies/test_applications_integration.py .                      [ 74%]
+tests/topologies/test_bundled_app_factories_224b.py ..........           [ 74%]
+tests/topologies/test_bundled_topologies.py ............................ [ 75%]
+...........s.                                                            [ 76%]
+tests/topologies/test_code_evolution.py .......                          [ 76%]
+tests/topologies/test_code_evolution_declared_383.py ..                  [ 76%]
+tests/topologies/test_code_review_declared_379.py ..                     [ 76%]
+tests/topologies/test_code_review_topology.py ......                     [ 76%]
+tests/topologies/test_coding_flow.py ..........                          [ 77%]
+tests/topologies/test_coding_flow_declared_382.py .                      [ 77%]
+tests/topologies/test_coding_gate_kills_its_group.py ..                  [ 77%]
+tests/topologies/test_conversation_declared_374.py .                     [ 77%]
+tests/topologies/test_conversation_demos.py .....                        [ 77%]
+tests/topologies/test_conversation_topology.py ....                      [ 77%]
+tests/topologies/test_fanout_review.py ........                          [ 78%]
+tests/topologies/test_game_of_life_declared_377.py .                     [ 78%]
+tests/topologies/test_game_of_life_topology.py ..                        [ 78%]
+tests/topologies/test_instruments_grader.py ..                           [ 78%]
+tests/topologies/test_instruments_scoring.py .............               [ 78%]
+tests/topologies/test_natural_conversation_ablation.py ..                [ 78%]
+tests/topologies/test_on_failure_rest_456.py ..........                  [ 79%]
+tests/topologies/test_pair_coding_topology.py ...                        [ 79%]
+tests/topologies/test_realmodel_demos.py ...........                     [ 79%]
+tests/topologies/test_recursive_decomposition_declared_378.py .          [ 79%]
+tests/topologies/test_recursive_decomposition_topology.py ....           [ 80%]
+tests/topologies/test_reference.py ......                                [ 80%]
+tests/topologies/test_research_sweep.py ...........                      [ 80%]
+tests/topologies/test_research_sweep_declared_381.py ..                  [ 80%]
+tests/topologies/test_shipped_manifests_224.py ......                    [ 81%]
+tests/topologies/test_topology_pressure.py ..................            [ 81%]
+tests/topologies/test_topology_replay.py ...                             [ 81%]
+tests/topologies/tool_loop/test_agency.py ........                       [ 82%]
+tests/topologies/tool_loop/test_background_commands_103.py ........      [ 82%]
+tests/topologies/tool_loop/test_background_notice_104.py ...             [ 82%]
+tests/topologies/tool_loop/test_background_table_registry_446.py ......  [ 82%]
+tests/topologies/tool_loop/test_bash_cut_marker_295.py ...               [ 83%]
+tests/topologies/tool_loop/test_bash_deadline_101.py .....               [ 83%]
+tests/topologies/tool_loop/test_bash_env_strip_513.py ..                 [ 83%]
+tests/topologies/tool_loop/test_interpreter_home_177.py ....             [ 83%]
+tests/topologies/tool_loop/test_realmodel_background_bash_103.py .       [ 83%]
+tests/topologies/tool_loop/test_realmodel_background_notice_104.py .     [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_comprehension.py .....    [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_exec.py ..                [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_network.py .              [ 83%]
+tests/topologies/tool_loop/test_realmodel_tool_read.py ....              [ 84%]
+tests/topologies/tool_loop/test_realmodel_tool_spawn.py ...              [ 84%]
+tests/topologies/tool_loop/test_realmodel_tool_write.py ...              [ 84%]
+tests/topologies/tool_loop/test_substrate_tools_inspect_record_227.py .. [ 84%]
+.................                                                        [ 85%]
+tests/topologies/tool_loop/test_substrate_tools_list_228.py ........     [ 85%]
+tests/topologies/tool_loop/test_substrate_tools_run_topology_226.py .... [ 85%]
+.....                                                                    [ 85%]
+tests/topologies/tool_loop/test_tool_args_contract_437.py ......         [ 85%]
+tests/topologies/tool_loop/test_tool_args_delegate_434.py .............. [ 86%]
+...................                                                      [ 87%]
+tests/topologies/tool_loop/test_tool_args_read_family_432.py .........   [ 87%]
+tests/topologies/tool_loop/test_tool_args_rest_of_suite_433.py ......... [ 88%]
+...                                                                      [ 88%]
+tests/topologies/tool_loop/test_tool_args_seam_431.py ........           [ 88%]
+tests/topologies/tool_loop/test_tool_args_skill_and_runs_435.py ........ [ 88%]
+........................................................................ [ 91%]
+....................                                                     [ 92%]
+tests/topologies/tool_loop/test_tool_args_substrate_tools_436.py ....... [ 92%]
+........................................................................ [ 95%]
+...................................................................      [ 98%]
+tests/topologies/tool_loop/test_tool_count_args_097.py .......           [ 98%]
+tests/topologies/tool_loop/test_tool_loop_declared_387.py .....          [ 98%]
+tests/topologies/tool_loop/test_tool_loop_topology.py .................. [ 99%]
+...                                                                      [ 99%]
+tests/topologies/tool_loop/test_tool_outputs_sent_once_290.py .          [ 99%]
+tests/topologies/tool_loop/test_tool_progress.py ....                    [ 99%]
+tests/topologies/tool_loop/test_toolcontext_expand_438.py ..             [ 99%]
+tests/topologies/tool_loop/test_walking_tools_bounded_107.py ...         [100%]
+
+=============================== warnings summary ===============================
+tests/language/test_language_measures_304.py::test_zipf_agrees_with_powerlaw
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmp5SV33X/lib/python3.14/site-packages/powerlaw/distributions.py:1882: UserWarning: estimate_discrete=True but xmin is quite small (1.0). This may give inaccurate results.
+    warnings.warn(f'estimate_discrete=True but xmin is quite small ({self.xmin}). This may give inaccurate results.')
+
+tests/language/test_language_measures_304.py::test_dfa_agrees_with_nolds
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmp5SV33X/lib/python3.14/site-packages/nolds/measures.py:419: SyntaxWarning: "\|" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\|"? A raw string is also an option.
+    \|X(t, X_0) - X(t, X_0 + eps)| = e^(lambda * t) * \|eps|
+
+tests/language/test_language_measures_304.py::test_dfa_agrees_with_nolds
+  /Users/peterlaffey/.cache/uv/builds-v0/.tmp5SV33X/lib/python3.14/site-packages/nolds/measures.py:1455: SyntaxWarning: "\|" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\|"? A raw string is also an option.
+    [\|y_0 - y_d\|, \|y_1 - y_(d+1)\|, ... , \|y_(N-d-1) - y_(N-1)\|] raising them to
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:77: swebench not importable — the constants check needs the package installed
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:87: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_assay_swebench_harness_binding.py:122: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_confirmatory_runner_exception_scope.py:88: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/assay/test_confirmatory_runner_exception_scope.py:107: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/assay/test_container_solve_and_grade_arm_e2e.py:63: SWEBENCH_HARNESS_ENABLE=1 not set — the Docker tier is opt-in (a swebench Docker run can take 10+ minutes under emulation)
+SKIPPED [1] tests/assay/test_log_projection_oracle_producer_failed.py:162: could not import 'datasets': No module named 'datasets'
+SKIPPED [1] tests/conformance/test_perf.py:37: throughput is hardware/contention-sensitive; the floor is gated at release via `substrate conformance` check 15. Opt in deliberately on a controlled box with SUBSTRATE_PERF_GATE=1.
+SKIPPED [1] tests/language/test_language_measures_304.py:249: wall-clock bound; opt in with SUBSTRATE_PERF_GATE=1 on a quiet box, as tests/test_perf.py
+SKIPPED [3] tests/models/test_harness_stream_283.py:175: real harness runs; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [4] tests/session/test_compaction_live_293.py:95: real harness runs; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/session/test_length_tone_live_296.py:61: a real model call; run with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/topologies/test_bundled_topologies.py:78: swebench_repair: non-deterministic producers ['localizer', 'seeder', 'drafter', 'validator', 'judge'] — not byte-reproducible, currency gate N/A
+=========== 2489 passed, 18 skipped, 3 warnings in 501.58s (0:08:21) ===========
+--- lint-imports
+Installed 75 packages in 130ms
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 188 files, 772 dependencies.
+-------------------------------------
+
+layers: each unit imports only units below it KEPT
+topologies: applications > tool_loop KEPT
+
+Contracts: 2 kept, 0 broken.
+--- substrate conformance --no-perf
+Installed 75 packages in 130ms
+Running 17 conformance checks (product §7)...
+  [01/17] Retry enrichment                 ... PASS
+  [02/17] Single legal cascade             ... PASS
+  [03/17] Backpressure liveness            ... PASS
+  [04/17] Invalid-emission cascade         ... PASS
+  [05/17] Quiescence                       ... PASS
+  [06/17] Replay round-trip                ... DEFERRED (spec-amended A1.1)
+         Level 2 PASSED (1 decisions verified); Level 3(b) byte-identity 
+deferred (spec amendment A1.1)
+  [07/17] Export boundary                  ... PASS
+  [08/17] Quarantine visibility            ... PASS
+  [09/17] Determinism                      ... PASS
+  [10/17] Persistent-bus locking           ... PASS
+  [11/17] Provenance closure               ... PASS
+  [12/17] View-at fidelity                 ... PASS
+  [13/17] Divergence localization          ... PASS
+  [14/17] Diagnostic invariance            ... PASS
+  [15/17] Performance floor (N-PERF-1)     ... SKIPPED (--no-perf; not spec-amended)
+         skipped on this invocation (--no-perf); the dedicated benchmark + the 
+default `substrate conformance` measure it for real
+  [16/17] Torn-tail recovery               ... PASS
+  [17/17] InputBuildFailed visibility      ... PASS
+
+15 passed, 0 failed, 1 deferred, 1 skipped. No check FAILED.
+NOTE: 1 check(s) DEFERRED (spec-amended, A1.1) — distinct from pass; v1.0 ships 
+with these deferred. NOT a green pass.
+NOTE: 1 check(s) SKIPPED on this invocation (e.g. --no-perf) — run the default 
+`substrate conformance` (no flags) to exercise them.
+
+=== _deprecated/ preservation guard (Sprint 175, hard rule 12) ===
+check_deprecated_preserved: PASS — no _deprecated/ file deletions between origin/main and HEAD.
+
+=== local CI matrix summary (Darwin arm64) ===
+py3.12: PASS
+py3.13: PASS
+py3.14: PASS
+deprecated-guard: PASS
