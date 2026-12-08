@@ -716,9 +716,9 @@ _DAEMON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "daemon")
 
 
 def _fault_where(exc: BaseException) -> str:
-    """The deepest function in server.py or under daemon/ an exception passed through; "unknown" if none.
+    """The deepest function in server.py or under daemon/ that an exception passed through.
 
-    Used for SERVER_FAULTED.where, RUN_FAULTED and SERVER_UNCAUGHT."""
+    "unknown" if none. Used for SERVER_FAULTED.where, RUN_FAULTED and SERVER_UNCAUGHT."""
     where = "unknown"
     tb = exc.__traceback__
     while tb is not None:
