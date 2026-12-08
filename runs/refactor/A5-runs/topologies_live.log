@@ -1,0 +1,23 @@
+topologies_live: runs [{"run_id":"r_f1dfcd1f9134-defects","topology":"review","sessions":[{"session_id":"s_r_f1dfcd1f9134-defects","role":"reviewer","record_root":"/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-Ay5yCp/sessions/runs/r_f1dfcd1f9134-defects"}],"running":false,"outcome":"done"},{"run_id":"r_447d79956686","topology":"build","sessions":[{"session_id":"s_r_447d79956686","role":"worker","record_root":"/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-Ay5yCp/sessions/runs/r_447d79956686"}],"running":false,"outcome":"done"}]
+topologies_live: ends ["run r_f1dfcd1f9134-defects · review ended done · [confirmed] [major] `mean` does not guard against an empty input, so `sum([]) / len([])` raises `ZeroDivisionError` instead of a meaningful error.","run r_447d79956686 · build ended done · Added `slugify(text)` to `text.py`, added a `Slugify` test case to `test_text.py`, and committed the changes to branch `build/r_447d79956686`."]
+topologies_live: the model's reply: The review found one confirmed major defect, and the build’s checks passed.
+
+The defects review on `feature` flagged `stats.py` line 2: `mean` does not guard against an empty input, so `mean([])` raises `ZeroDivisionError` instead of a domain error. The reviewer’s fix is to add an explicit empty-sequence check that raises `ValueError`.
+
+The build on `build/r_447d79956686` added `slugify(text)` to `text.py` and a test to `test_text.py`, committed as `ce0d41e`. Both required checks passed: `python3 -m unittest -q test_text` ran 2 tests with OK, and the inline assertion `slugify('Hello Big World'
+topologies_live: the review: [confirmed] [major] `mean` does not guard against an empty input, so `sum([]) / len([])` raises `ZeroDivisionError` instead of a meaningful error.
+
+Where: `stats.py`, line 2: `return sum(xs) / len(xs)`.
+
+Failure scenario: a caller passes an empty list or other empty sequence, e.g. `mean([])`, and gets an unhandled `ZeroDivisionError` rather than a domain-appropriate exception.
+
+Fix: add an explicit empty-input check and raise `ValueError`, e.g.:
+
+```python
+def mean(xs):
+    if not xs:
+        raise ValueError("mean() arg is an empty sequence")
+    return sum(xs) / len(xs)
+```
+
+topologies_live: ok — kimi-k2.7-code:cloud started r_f1dfcd1f9134-defects (review) and r_447d79956686 (build); 2 run panes opened; both ended done; build/r_447d79956686 has 1 commit(s) and passes the card's 2 commands (s_8c898094bee3423faf27f6ee, /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/topologies-live-FUx6GY/textlib)

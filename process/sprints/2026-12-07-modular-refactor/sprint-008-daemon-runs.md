@@ -1,6 +1,6 @@
 ---
 id: 8
-status: pending
+status: closed
 phase: 1
 pass_kind: architecture
 ---
@@ -149,5 +149,5 @@ The two modules hold their names, `server.py` imports back what it uses, every c
 - [x] `context_files` covers what the builder needs; no UI file is touched, no SDK bridge.
 - [x] Signal contract's `Emits` names no tag; the vocabulary is unchanged.
 - [x] Artifact contract is gradable: a grep on `server.py`, a `git grep` per old name, runnable commands.
-- [x] Observation contract present: twelve gates that drive the moved code, run by the Supervisor.
+- [x] Observation contract present: eleven gates that drive the moved code, run by the Supervisor.
 - [ ] Sprint sweet spot: each commit touches `server.py`, one new module and its tests, more than two files. Logged as a hard rule 6 bypass in the hand-author log when the sprint closes, as for sprints 3 to 7.

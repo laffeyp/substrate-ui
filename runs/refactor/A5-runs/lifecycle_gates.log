@@ -1,0 +1,26 @@
+ok   F6 all windows closed (0 left)
+ok   F6 backend still serving after the last window closed
+ok   F6 activate reopened a window on the same backend (port 50116)
+ok   F6 one backend, unchanged (before 86824, after 86824)
+ok   F5 deep link attached the record and streamed its events (s_topo_6394bb5bd9cd4ac9aa63.record)
+ok   F5 a session link attached the session (s_d6fb91728e6e41d6b18cb16b)
+ok   F5 the pane's workspace chip names the session's folder (⌥ /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/lifecycle-f5-ws-oSjZgT)
+ok   F6 no backend left after quit
+ok   F7 error dialog shown (Substrate could not start)
+ok   F7 dialog names the log file in packaged mode
+ok   F7 no backend left behind
+ok   F8 one backend before the kill (87984)
+ok   F8 dialog shown when the backend died (Substrate's backend stopped)
+ok   F8 dialog says how it stopped (The backend server exited with code 137. Sessions and records are on disk; relaunching reopens them.)
+ok   F8 no backend left after Quit
+ok   F8 trace: SERVER_EXITED expected false ([{"code":137,"signal":null,"expected":false}])
+ok   F8 trace: APP_QUIT_REQUESTED backend_died
+ok   F8 trace: closed by APP_QUIT_COMPLETED, nothing lost (last APP_QUIT_COMPLETED)
+ok   F8 trace: a WINDOW_CLOSED for each window, before the close (APP_BOOTED TRACE_OPENED SERVER_SPAWNED SERVICE_HOST_STARTED SERVER_BOUND WINDOW_OPENED WINDOW_HOST_STARTED PORT_OPENED PORT_OPENED PORT_OPENED PORT_OPENED SERVER_EXITED APP_QUIT_REQUESTED WINDOW_CLOSED PORT_CLOSED PORT_CLOSED PORT_CLOSED PORT_CLOSED WINDOW_HOST_STOPPED SERVICE_HOST_STOPPED APP_QUIT_COMPLETED)
+ok   F9 error dialog shown when the backend's import fails
+ok   F9 trace: SERVER_SPAWNED
+ok   F9 trace: no SERVER_BOUND
+ok   F9 trace: SERVER_EXITED expected false ([{"code":1,"signal":null,"expected":false,"error_type":"ImportError"}])
+ok   F9 trace: APP_QUIT_REQUESTED startup_failed (startup_failed)
+ok   F9 trace: closed by APP_QUIT_COMPLETED (last APP_QUIT_COMPLETED)
+lifecycle_gates: all passed
