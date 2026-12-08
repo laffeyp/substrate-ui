@@ -634,7 +634,7 @@ async function caseFloor(): Promise<void> {
 
 // ── the read group (sprint 713): /file, /lines, /bytes ────────────────────────────────────────────
 
-/** What an answerer gave a read: the status line's number and phrase, the three headers the daemon's `_send` writes, and the body's bytes. */
+/** What an answerer gave a read: the status line's number and phrase, the three headers the daemon's `send` writes, and the body's bytes. */
 interface Raw { status: number; statusText: string; type: string; cache: string; length: string; body: Buffer }
 
 /** The same request line the window host sends: the WHATWG parse of the path, as `requestTarget` makes it. */

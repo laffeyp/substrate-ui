@@ -47,12 +47,12 @@ class Exchange(BaseHTTPRequestHandler):
 
     # HTTP/1.1 keeps a connection open for the client's next request (the window host's
     # `http.Agent` reuses it), so every answer needs a Content-Length or `Connection: close`.
-    # Non-stream answers go through `_send` (a Content-Length) or send `Content-Length: 0`;
-    # streams send `Connection: close` (`_begin_stream`) and hold their connection to the end.
+    # Non-stream answers go through `send` (a Content-Length) or send `Content-Length: 0`;
+    # streams send `Connection: close` (`begin_stream`) and hold their connection to the end.
     protocol_version = "HTTP/1.1"
     # Reset per request in `handle_one_request`: a response was started; the body was read.
     _answered = False
-    _body_read = False
+    body_read = False
 
     @property
     def app(self) -> App:
@@ -66,7 +66,7 @@ class Exchange(BaseHTTPRequestHandler):
         """Serve one request on a connection that may carry many. A handler that returned without
         starting a response closes the connection, so the client does not wait on it."""
         self._answered = False
-        self._body_read = False
+        self.body_read = False
         super().handle_one_request()
         if not self._answered:
             self.close_connection = True
@@ -85,9 +85,9 @@ class Exchange(BaseHTTPRequestHandler):
             declared = int(self.headers.get("Content-Length", "0") or "0")
         except ValueError:
             return True
-        return declared > 0 and not self._body_read
+        return declared > 0 and not self.body_read
 
-    def _begin_stream(self) -> None:
+    def begin_stream(self) -> None:
         """Send the head of a Server-Sent Events answer. `Connection: close` makes the daemon close
         the connection after the stream, so it never serves a second request."""
         self.send_response(200)
@@ -97,8 +97,8 @@ class Exchange(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
 
-    def _send(self, code: int, body: bytes, ctype: str) -> None:
-        # Every /api/ refusal, from _error or a direct _json(..., 4xx/5xx), emits API_REFUSED with
+    def send(self, code: int, body: bytes, ctype: str) -> None:
+        # Every /api/ refusal, from error or a direct json(..., 4xx/5xx), emits API_REFUSED with
         # the refusing handler line as its cause. The response text stays out of the trace (E1).
         path = urlparse(self.path).path
         if code >= 400 and path.startswith("/api/"):
@@ -107,7 +107,7 @@ class Exchange(BaseHTTPRequestHandler):
                 {
                     "area": api_area(unquote(path)),
                     "status": code,
-                    "cause": call_site(("_send", "_json", "_error", "_fault")),
+                    "cause": call_site(("send", "json", "error", "fault")),
                 },
             )
         self.send_response(code)
@@ -121,13 +121,13 @@ class Exchange(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _json(self, obj: object, code: int = 200) -> None:
-        self._send(code, msgspec.json.encode(obj), "application/json")
+    def json(self, obj: object, code: int = 200) -> None:
+        self.send(code, msgspec.json.encode(obj), "application/json")
 
-    def _error(self, code: int, message: str) -> None:
-        self._json({"error": message}, code)
+    def error(self, code: int, message: str) -> None:
+        self.json({"error": message}, code)
 
-    def _fault(self, exc: BaseException) -> None:
+    def fault(self, exc: BaseException) -> None:
         """Emit SERVER_FAULTED with the exception's type and the deepest function in server.py or
         under daemon/ it passed through, then answer 500."""
         TRACE.emit(
@@ -138,7 +138,7 @@ class Exchange(BaseHTTPRequestHandler):
                 "where": fault_where(exc),
             },
         )
-        self._error(500, api.describe_error(exc))
+        self.error(500, api.describe_error(exc))
 
     def _host_ok(self) -> bool:
         """DNS-rebinding defence (Jackson et al., *Protecting Browsers from DNS Rebinding Attacks*:
@@ -166,10 +166,10 @@ class Exchange(BaseHTTPRequestHandler):
         cross-origin read, e.g. a page subscribing to the login-pty stream), or a body over
         _MAX_BODY_BYTES (413, before any of it is read)."""
         if not self._host_ok():
-            self._error(403, "unexpected Host header")
+            self.error(403, "unexpected Host header")
             return True
         if not self._origin_ok():
-            self._error(403, "cross-origin request refused")
+            self.error(403, "cross-origin request refused")
             return True
         # A file save carries the file, of any size, and its route reads it uncapped. So does the
         # route that records the service host's save, whose body holds the file's old and new text.
@@ -179,11 +179,11 @@ class Exchange(BaseHTTPRequestHandler):
         )
         if not saving and int(self.headers.get("Content-Length", "0") or "0") > _MAX_BODY_BYTES:
             self.close_connection = True
-            self._error(413, f"request body over {_MAX_BODY_BYTES} bytes")
+            self.error(413, f"request body over {_MAX_BODY_BYTES} bytes")
             return True
         return False
 
-    def _read_json_body(self, capped: bool = True) -> dict[str, Any]:
+    def read_json_body(self, capped: bool = True) -> dict[str, Any]:
         """Read the request's JSON body as a dict ({} when empty or not an object); raise ValueError
         when it is not JSON. A body over _MAX_BODY_BYTES raises BodyTooLarge (sent as 413) before
         any of it is read; `capped=False` lifts the cap, for a save (the body is the file)."""
@@ -193,14 +193,14 @@ class Exchange(BaseHTTPRequestHandler):
         if capped and length > _MAX_BODY_BYTES:
             raise BodyTooLarge(length)
         raw = self.rfile.read(length)
-        self._body_read = True
+        self.body_read = True
         try:
             data = msgspec.json.decode(raw)
         except msgspec.DecodeError as exc:
             raise ValueError(f"POST body is not JSON: {exc}") from exc
         return data if isinstance(data, dict) else {}
 
-    def _client_hung_up(self) -> bool:
+    def client_hung_up(self) -> bool:
         """Whether this request's client closed its end: a hung-up socket is readable with nothing
         to read, and a reset one raises."""
         try:
@@ -225,9 +225,9 @@ class Exchange(BaseHTTPRequestHandler):
         try:
             target.relative_to(root.resolve())
         except ValueError:
-            self._error(404, f"not found: {path}")
+            self.error(404, f"not found: {path}")
             return
         if not target.is_file():
-            self._error(404, f"not found: {path}")
+            self.error(404, f"not found: {path}")
             return
-        self._send(200, target.read_bytes(), _CT.get(target.suffix, "application/octet-stream"))
+        self.send(200, target.read_bytes(), _CT.get(target.suffix, "application/octet-stream"))

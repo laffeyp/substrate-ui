@@ -546,9 +546,9 @@ class Handler(Exchange):
             m_search = re.fullmatch(r"/api/session/([^/]+)/search", path)
             if m_search:  # the search, with the editor's unsaved buffers in its body
                 try:
-                    body = self._read_json_body()
+                    body = self.read_json_body()
                 except (BodyTooLarge, ValueError) as exc:
-                    self._error(400, str(exc))
+                    self.error(400, str(exc))
                     return
                 args = {
                     k: ["1" if v is True else "0" if v is False else str(v)]
@@ -580,13 +580,13 @@ class Handler(Exchange):
             # A folder picked in the OS dialog is added to ~/.substrate/recent-workspaces.json,
             # which the Records surface offers.
             if path == "/api/workspaces":
-                body = self._read_json_body()
+                body = self.read_json_body()
                 ws_path = body.get("path")
                 if not isinstance(ws_path, str) or not ws_path:
-                    self._error(400, "workspace add: {path: string} required")
+                    self.error(400, "workspace add: {path: string} required")
                     return
                 remember_workspace(ws_path)
-                self._json({"ok": True, "workspaces": recent_workspaces(self.app)})
+                self.json({"ok": True, "workspaces": recent_workspaces(self.app)})
                 return
             # CLI auth-in-transcript control endpoints.
             if path.startswith("/api/cli/") and path.endswith("/pty/start"):
@@ -607,9 +607,9 @@ class Handler(Exchange):
                 cli_name = path[len("/api/cli/") : -len("/logout")]
                 self._cli_logout_endpoint(cli_name)
                 return
-            self._error(404, f"no control endpoint {path!r}")
+            self.error(404, f"no control endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
-            self._fault(exc)
+            self.fault(exc)
 
     def _clear_runs(self) -> None:
         """Delete the session runs under runs/ (the hash-suffixed launch_/build_/resume_ records).
@@ -629,19 +629,19 @@ class Handler(Exchange):
                     removed += 1
                 except OSError:
                     kept += 1
-        self._json({"removed": removed, "kept": kept})
+        self.json({"removed": removed, "kept": kept})
 
     # ── CLI auth-in-transcript endpoints ───────────────────────────────
     def _cli_pty_start_endpoint(self, cli_name: str) -> None:
         try:
             sid = cli_pty_start(self.app, cli_name)
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         except FileNotFoundError:
-            self._error(404, f"cli {cli_name!r} binary not found")
+            self.error(404, f"cli {cli_name!r} binary not found")
             return
-        self._json({"sid": sid, "cli": cli_name})
+        self.json({"sid": sid, "cli": cli_name})
 
     def _cli_pty_stream_endpoint(self, cli_name: str, sid: str) -> None:
         import base64 as _b64
@@ -649,9 +649,9 @@ class Handler(Exchange):
         with self.app.cli_pty_lock:
             session = self.app.cli_pty_sessions.get(sid)
         if session is None or session["cli"] != cli_name:
-            self._error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+            self.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
             return
-        self._begin_stream()
+        self.begin_stream()
         emitted = 0
         try:
             while True:
@@ -684,41 +684,41 @@ class Handler(Exchange):
         with self.app.cli_pty_lock:
             session = self.app.cli_pty_sessions.get(sid)
         if session is None or session["cli"] != cli_name:
-            self._error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+            self.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
             return
         length = int(self.headers.get("Content-Length", "0") or "0")
         data = self.rfile.read(length) if length > 0 else b""
-        self._body_read = True
+        self.body_read = True
         ok = cli_pty_write(self.app, sid, data)
-        self._json({"ok": ok, "wrote": len(data) if ok else 0})
+        self.json({"ok": ok, "wrote": len(data) if ok else 0})
 
     def _cli_pty_close_endpoint(self, cli_name: str, sid: str) -> None:
         with self.app.cli_pty_lock:
             session = self.app.cli_pty_sessions.get(sid)
         if session is None or session["cli"] != cli_name:
-            self._error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+            self.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
             return
         cli_pty_close(self.app, sid)
-        self._json({"ok": True})
+        self.json({"ok": True})
 
     def _cli_logout_endpoint(self, cli_name: str) -> None:
         entry = KNOWN_CLI_ADAPTERS.get(cli_name)
         if entry is None:
-            self._error(404, f"unknown cli {cli_name!r}")
+            self.error(404, f"unknown cli {cli_name!r}")
             return
         logout_cmd = entry.get("logout_command")
         if not logout_cmd:
-            self._error(400, f"cli {cli_name!r} has no logout_command")
+            self.error(400, f"cli {cli_name!r} has no logout_command")
             return
         if not isinstance(logout_cmd, list):
-            self._error(500, f"cli {cli_name!r}: logout_command must be an argv list")
+            self.error(500, f"cli {cli_name!r}: logout_command must be an argv list")
             return
         try:
             proc = subprocess.run(logout_cmd, capture_output=True, text=True, timeout=15)  # noqa: S603
         except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
-            self._error(500, f"logout failed: {exc}")
+            self.error(500, f"logout failed: {exc}")
             return
-        self._json(
+        self.json(
             {
                 "ok": proc.returncode == 0,
                 "exit_code": proc.returncode,
@@ -736,12 +736,12 @@ class Handler(Exchange):
         driver_params. 409 on a colliding name.
         """
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         try:
-            body = self._read_json_body()
+            body = self.read_json_body()
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         driver = str(body.get("driver") or "deterministic")
         name = body.get("name")
@@ -751,7 +751,7 @@ class Handler(Exchange):
         # precedence that hides the operator's intent.
         isolate = bool(body.get("isolate"))
         if isolate and workspace_shape == "worktree":
-            self._error(
+            self.error(
                 400,
                 "isolate=true and workspace_shape='worktree' are mutually exclusive; pick one",
             )
@@ -772,7 +772,7 @@ class Handler(Exchange):
             try:
                 workspace = resolve_workspace_arg(str(_workspace_arg))
             except ValueError as exc:
-                self._error(400, str(exc))
+                self.error(400, str(exc))
                 return
         else:
             # No workspace named: a flat sandbox at ~/.substrate/sessions/<id>/workspace/.
@@ -781,7 +781,7 @@ class Handler(Exchange):
         try:
             Path(workspace).mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            self._error(400, f"workspace {workspace!r} is not creatable: {exc}")
+            self.error(400, f"workspace {workspace!r} is not creatable: {exc}")
             return
         # The field is `seed_text`; `seed` is accepted too, and `seed_text` wins.
         seed = str(body.get("seed_text") or body.get("seed") or "")
@@ -802,7 +802,7 @@ class Handler(Exchange):
 
             resolve_role_prompt(role, repo_root=Path(workspace))
         except Exception as exc:  # noqa: BLE001 — RegistrationError forwarded as 400
-            self._error(400, f"role {role!r}: {exc}")
+            self.error(400, f"role {role!r}: {exc}")
             return
         # `tools`: a list of non-empty strings, as in PATCH. A missing field or an empty list means
         # unrestricted (None); any other type is a 400.
@@ -810,11 +810,11 @@ class Handler(Exchange):
         tools: tuple[str, ...] | None = None
         if tools_raw is not None:
             if not isinstance(tools_raw, list):
-                self._error(400, f"tools must be a list of strings; got {type(tools_raw).__name__}")
+                self.error(400, f"tools must be a list of strings; got {type(tools_raw).__name__}")
                 return
             for t in tools_raw:
                 if not isinstance(t, str) or not t:
-                    self._error(400, f"tools must be non-empty strings; offending element: {t!r}")
+                    self.error(400, f"tools must be non-empty strings; offending element: {t!r}")
                     return
             tools = tuple(tools_raw) if tools_raw else None
         # `driver_params`: an object, as in PATCH; missing is None (the responder's defaults), any
@@ -824,7 +824,7 @@ class Handler(Exchange):
         driver_params: dict[str, Any] | None = None
         if driver_params_raw is not None:
             if not isinstance(driver_params_raw, dict):
-                self._error(
+                self.error(
                     400,
                     f"driver_params must be an object or absent; got {type(driver_params_raw).__name__}",
                 )
@@ -833,7 +833,7 @@ class Handler(Exchange):
             driver_params = dict(driver_params_raw)
             refusal = cache_layout_refusal(str(driver), driver_params)
             if refusal:
-                self._error(400, refusal)
+                self.error(400, refusal)
                 return
         # The Control positions (Length, Tone, Handoff); absent or null is the default. The
         # registry refuses an unknown position.
@@ -841,7 +841,7 @@ class Handler(Exchange):
         for control in Control:
             raw = body.get(control)
             if raw is not None and not isinstance(raw, str):
-                self._error(400, f"{control} must be a string or null; got {type(raw).__name__}")
+                self.error(400, f"{control} must be a string or null; got {type(raw).__name__}")
                 return
             controls[control] = raw or None
         # `continue_from`: a Claude Code session this one continues. Read here, as a turn's
@@ -854,7 +854,7 @@ class Handler(Exchange):
                 or continue_from.get("tool") != SessionCreatedContinuedFrom.CLAUDE_CODE
                 or not isinstance(continue_from.get("path"), str)
             ):
-                self._error(
+                self.error(
                     400,
                     'continue_from must be {"tool": "claude_code", "path": <a Claude Code session file>}',
                 )
@@ -862,15 +862,13 @@ class Handler(Exchange):
             try:
                 continued = claude_code_continuation(Path(continue_from["path"]).expanduser())
             except (OSError, ValueError, UnicodeDecodeError) as exc:
-                self._error(400, f"continue_from: {exc}")
+                self.error(400, f"continue_from: {exc}")
                 return
         # `make_repository: false` keeps a workspace outside any repository a plain folder; absent
         # or true makes it a repository.
         make_repository = body.get("make_repository", True)
         if not isinstance(make_repository, bool):
-            self._error(
-                400, f"make_repository must be a bool; got {type(make_repository).__name__}"
-            )
+            self.error(400, f"make_repository must be a bool; got {type(make_repository).__name__}")
             return
         session_id = _forced_session_id or f"s_{uuid.uuid4().hex[:24]}"
         continued_path: str | None = None
@@ -904,19 +902,19 @@ class Handler(Exchange):
                     self.app.registry.set_driver_params(session_id, driver_params)
                 except ValueError as exc:
                     self.app.registry.delete(session_id)
-                    self._error(400, f"driver_params: {exc}")
+                    self.error(400, f"driver_params: {exc}")
                     return
         except NameCollision as exc:  # carries existing_session_id
-            self._json(
+            self.json(
                 {"error": "name already taken", "existing_session_id": exc.existing_session_id},
                 409,
             )
             return
         except ValueError as exc:  # an unknown Length or Tone position
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
-            self._fault(exc)
+            self.fault(exc)
             return
         # Remember the workspace so the Records surface can offer it as a bindable row;
         # `remember_workspace` skips session-sandbox and temp paths.
@@ -935,7 +933,7 @@ class Handler(Exchange):
         # Re-read the manifest: set_driver_params rolls it forward with the validated dict. The
         # response carries driver_params so the UI can echo it in the header without a GET.
         current = self.app.registry.get(session_id) or manifest
-        self._json(
+        self.json(
             {
                 "session_id": manifest.session_id,
                 "name": manifest.name,
@@ -958,9 +956,9 @@ class Handler(Exchange):
         session ended mid-turn (410). The routes call `turn_sync` themselves, so a fault inside it
         names their frame (`fault_where`, SERVER_FAULTED.where)."""
         if isinstance(exc, DaemonStopping):
-            self._error(503, str(exc))
+            self.error(503, str(exc))
             return
-        self._json(
+        self.json(
             {"ok": False, "status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN},
             410,
         )
@@ -973,7 +971,7 @@ class Handler(Exchange):
         serializes concurrent callers. Returns {seq, status, final_seq, record}.
         """
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         # A session that was live and is now gone is 410: its record directory stays but its
         # manifest is popped, so a caller that hits /turn after the DELETE gets 410, not 404. A
@@ -981,7 +979,7 @@ class Handler(Exchange):
         manifest = self.app.registry.get(session_id)
         if manifest is None:
             if self.app.registry.has_session_dir(session_id):
-                self._json(
+                self.json(
                     {
                         "ok": False,
                         "status": SessionStatus.ENDED,
@@ -990,18 +988,18 @@ class Handler(Exchange):
                     410,
                 )
                 return
-            self._error(404, f"unknown session_id {session_id!r}")
+            self.error(404, f"unknown session_id {session_id!r}")
             return
         # Ended sessions are resumable: turn_sync flips SessionStatus.ENDED to PARKED under the
         # lock and continues the record, so the server does not pre-reject them.
         try:
-            body = self._read_json_body()
+            body = self.read_json_body()
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         text = str(body.get("text") or "")
         if not text:
-            self._error(400, "POST /api/session/<id>/turn requires body {'text': '...'}")
+            self.error(400, "POST /api/session/<id>/turn requires body {'text': '...'}")
             return
         # Optional `context`: {"parent_seq_range": [int, int], "kinds": [str, ...]}. The daemon
         # reads that seq range of this session's own record, filtered by kinds and capped at
@@ -1011,7 +1009,7 @@ class Handler(Exchange):
         context_slice: dict[str, Any] | None = None
         if context_raw is not None:
             if not isinstance(context_raw, dict):
-                self._error(400, "context must be an object or absent")
+                self.error(400, "context must be an object or absent")
                 return
             seq_range = context_raw.get("parent_seq_range")
             if not (
@@ -1019,14 +1017,14 @@ class Handler(Exchange):
                 and len(seq_range) == 2
                 and all(isinstance(x, int) for x in seq_range)
             ):
-                self._error(
+                self.error(
                     400,
                     "context.parent_seq_range must be [lo, hi] with two integers",
                 )
                 return
             kinds = context_raw.get("kinds", [])
             if not (isinstance(kinds, list) and all(isinstance(k, str) for k in kinds)):
-                self._error(400, "context.kinds must be a list of strings")
+                self.error(400, "context.kinds must be a list of strings")
                 return
             context_slice = {
                 "parent_seq_range": tuple(seq_range),
@@ -1038,10 +1036,10 @@ class Handler(Exchange):
         slash_source = "daemon"
         if skill_raw is not None:
             if not isinstance(skill_raw, str) or not skill_raw:
-                self._error(400, "skill must be a non-empty string or absent")
+                self.error(400, "skill must be a non-empty string or absent")
                 return
             if not _SKILL_NAME.fullmatch(skill_raw):
-                self._error(400, f"skill name {skill_raw!r} must be letters, digits, '-' or '_'")
+                self.error(400, f"skill name {skill_raw!r} must be letters, digits, '-' or '_'")
                 return
             slash_source = f"skill:{skill_raw}"
         # `//<command>` sends {"text": "/<command>", "driver_command": true}. Only a driver whose
@@ -1051,10 +1049,10 @@ class Handler(Exchange):
                 SessionManifest, cast(SessionRegistry, self.app.registry).get(session_id)
             ).driver
             if not (KNOWN_CLI_ADAPTERS.get(driver_name) or {}).get("slash_commands"):
-                self._error(400, f"This driver has no slash commands ({driver_name}).")
+                self.error(400, f"This driver has no slash commands ({driver_name}).")
                 return
             if not text.startswith("/"):
-                self._error(400, "a driver command starts with /")
+                self.error(400, "a driver command starts with /")
                 return
             slash_source = "driver"
         # Resolve attachments now, so a bad one is a 400 before the turn queues. Only a malformed
@@ -1064,7 +1062,7 @@ class Handler(Exchange):
                 body.get("attachments"), Path(manifest.workspace), Path(manifest.record_root)
             )
         except (ValueError, OSError) as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         # Per-session queue cap: the counter is incremented under the registry's fast lock, and
         # the (cap+1)th caller gets 429 at once, without blocking. Every admission must pair with
@@ -1072,7 +1070,7 @@ class Handler(Exchange):
         admitted, position = self.app.registry.try_enqueue_turn(session_id)
         if not admitted:
             cap = self.app.registry.turn_queue_cap()
-            self._json(
+            self.json(
                 {
                     "ok": False,
                     "error": "session queue full",
@@ -1132,7 +1130,7 @@ class Handler(Exchange):
                 self._answer_turn_refusal(refusal)
                 return
             except TornRecordOnResume as exc:
-                self._json(
+                self.json(
                     {
                         "ok": False,
                         "status": SessionStatus.INTERRUPTED,
@@ -1143,11 +1141,11 @@ class Handler(Exchange):
                 )
                 return
             except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
-                self._fault(exc)
+                self.fault(exc)
                 return
             # Return the record's tail seq so the caller can page /events from there.
             final_seq = tail_seq(root_after)
-            self._json(
+            self.json(
                 {
                     "seq": seq_at_start,
                     "status": updated_manifest.status,
@@ -1164,14 +1162,14 @@ class Handler(Exchange):
         `tools/call` waits while the session's running model step runs the tool and records it. A
         notification gets 202 and no body."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self._error(404, f"unknown session_id {session_id!r}")
+            self.error(404, f"unknown session_id {session_id!r}")
             return
-        message = self._read_json_body()
+        message = self.read_json_body()
         reply = self.app.registry.channels.handle_jsonrpc(session_id, message)
         if reply is None:
-            self._send(202, b"", "application/json")
+            self.send(202, b"", "application/json")
             return
-        self._json(reply)
+        self.json(reply)
 
     def _session_end(self, session_id: str) -> None:
         """POST /api/session/<id>/end, optional body {"source": "user_end"?}. Ends the session's
@@ -1182,21 +1180,21 @@ class Handler(Exchange):
         410 for one that ended mid-request.
         """
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         manifest = self.app.registry.get(session_id)
         if manifest is None:
-            self._error(404, f"unknown session_id {session_id!r}")
+            self.error(404, f"unknown session_id {session_id!r}")
             return
         # The body is optional; {"source": "..."} names the source, which lands on the
         # SessionEndRequested payload.
         source = "user_end"
         try:
-            body = self._read_json_body()
+            body = self.read_json_body()
             if isinstance(body.get("source"), str) and body["source"]:
                 source = str(body["source"])
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
 
         # End the descendants first (delegate children nest; deepest first). A failure on one
@@ -1218,14 +1216,14 @@ class Handler(Exchange):
         try:
             updated_manifest, root_after = interrupt_then_end(self.app, session_id, source, 60.0)
         except SessionEndedMidTurn:
-            self._json({"status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN}, 410)
+            self.json({"status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN}, 410)
             return
         except FreshSessionRequiresUserMessage:
             # A fresh session that never opened its record cannot take a SessionEndRequested (not
             # a UserMessage), so the manifest goes to "ended" here without opening it, as
             # shutdown_all_sessions does.
             self.app.registry.update_status(session_id, SessionStatus.ENDED)
-            self._json(
+            self.json(
                 {
                     "seq": seq_at_start,
                     "status": SessionStatus.ENDED,
@@ -1236,15 +1234,15 @@ class Handler(Exchange):
             )
             return
         except TornRecordOnResume as exc:
-            self._json(
+            self.json(
                 {"status": SessionStatus.INTERRUPTED, "error": RECORD_TORN, "detail": str(exc)}, 410
             )
             return
         except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
-            self._fault(exc)
+            self.fault(exc)
             return
         final_seq = tail_seq(root_after)
-        self._json(
+        self.json(
             {
                 "seq": seq_at_start,
                 "status": updated_manifest.status,
@@ -1257,15 +1255,15 @@ class Handler(Exchange):
         """The session's workspace as a directory, or None after sending the 404 that says why."""
         manifest = self.app.registry.get(session_id) if self.app.registry is not None else None
         if manifest is None:
-            self._error(404, f"unknown session {session_id!r}")
+            self.error(404, f"unknown session {session_id!r}")
             return None
         raw = str(manifest.workspace or "")
         if not raw:
-            self._error(404, f"session {session_id!r} has no workspace")
+            self.error(404, f"session {session_id!r} has no workspace")
             return None
         root = Path(resolve_workspace_arg(raw) if raw.startswith("~") else raw)
         if not root.is_dir():
-            self._error(404, f"the workspace {raw!r} does not exist")
+            self.error(404, f"the workspace {raw!r} does not exist")
             return None
         return root
 
@@ -1278,7 +1276,7 @@ class Handler(Exchange):
         root = self._session_workspace_root(session_id)
         if root is None:
             return
-        self._begin_stream()
+        self.begin_stream()
         try:
             before, cut = _workspace_snapshot(root)
             sent = 0
@@ -1327,19 +1325,19 @@ class Handler(Exchange):
             length = int(q.get("length", [str(WORKSPACE_BYTES_MAX)])[0])
             out = workspace_bytes(root, q.get("path", [""])[0], offset, length)
         except WorkspaceEscapeError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         except (FileNotFoundError, NotADirectoryError) as exc:
-            self._error(404, str(exc))
+            self.error(404, str(exc))
             return
         TRACE.emit(
             Signal.FILE_BYTES_READ,
             {"session_id": session_id, "offset": offset, "length": out["length"]},
         )
-        self._json(out)
+        self.json(out)
 
     def _session_lines(self, session_id: str, q: dict[str, list[str]]) -> None:
         """GET /api/session/<id>/lines?path=<rel>&from=<n>&count=<n>, a range of a text file's
@@ -1352,13 +1350,13 @@ class Handler(Exchange):
             count = int(q.get("count", [str(LINES_MAX)])[0])
             out = workspace_lines(root, q.get("path", [""])[0], first, count)
         except WorkspaceEscapeError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         except (FileNotFoundError, NotADirectoryError) as exc:
-            self._error(404, str(exc))
+            self.error(404, str(exc))
             return
         TRACE.emit(
             Signal.FILE_LINES_READ,
@@ -1368,7 +1366,7 @@ class Handler(Exchange):
                 "count": len(cast(list[Any], out["lines"])),
             },
         )
-        self._json(out)
+        self.json(out)
 
     def _session_files(self, session_id: str, what: str, q: dict[str, list[str]]) -> None:
         """GET /api/session/<id>/files?dir=<rel> lists a directory of the session's workspace;
@@ -1384,7 +1382,7 @@ class Handler(Exchange):
                     Signal.FILES_LISTED,
                     {"session_id": session_id, "entries": len(cast(list[Any], listing["entries"]))},
                 )
-                self._json(listing)
+                self.json(listing)
             else:
                 facts = workspace_read(
                     root, q.get("path", [""])[0], as_latin1=q.get("as", [""])[0] == "latin-1"
@@ -1394,11 +1392,11 @@ class Handler(Exchange):
                     Signal.FILE_READ,
                     {"session_id": session_id, "bytes": facts["size"], "encoding": encoding},
                 )
-                self._json(facts)
+                self.json(facts)
         except WorkspaceEscapeError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
         except (FileNotFoundError, NotADirectoryError) as exc:
-            self._error(404, str(exc))
+            self.error(404, str(exc))
 
     def _session_diff(self, session_id: str, q: dict[str, list[str]]) -> None:
         """GET /api/session/<id>/diff, the workspace's changes against main (`workspace_diff`),
@@ -1412,7 +1410,7 @@ class Handler(Exchange):
             try:
                 one = workspace_hunks(root, rel)
             except WorkspaceEscapeError as exc:
-                self._error(400, str(exc))
+                self.error(400, str(exc))
                 return
             TRACE.emit(
                 Signal.DIFF_READ,
@@ -1423,7 +1421,7 @@ class Handler(Exchange):
                     "hunks": len(cast(list[Any], one["hunks"])),
                 },
             )
-            self._json(one)
+            self.json(one)
             return
         diff = workspace_diff(root)
         TRACE.emit(
@@ -1440,7 +1438,7 @@ class Handler(Exchange):
                 ),
             },
         )
-        self._json(diff)
+        self.json(diff)
 
     def _session_search(
         self, session_id: str, q: dict[str, list[str]], buffers: dict[str, str] | None = None
@@ -1468,7 +1466,7 @@ class Handler(Exchange):
                 buffers=buffers,
             )
         except SearchQueryError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         TRACE.emit(
             Signal.FILES_SEARCHED,
@@ -1485,7 +1483,7 @@ class Handler(Exchange):
                 "names": len(cast(list[Any], out["names"])),
             },
         )
-        self._json(out)
+        self.json(out)
 
     def _session_files_list(self, session_id: str) -> None:
         """GET /api/session/<id>/files/list, every file of the workspace the search's walk reaches
@@ -1506,7 +1504,7 @@ class Handler(Exchange):
                 "unreadable": len(unreadable),
             },
         )
-        self._json({"files": files, "truncated": truncated, "unreadable": len(unreadable)})
+        self.json({"files": files, "truncated": truncated, "unreadable": len(unreadable)})
 
     def _session_find_names(self, session_id: str, q: dict[str, list[str]]) -> None:
         """GET /api/session/<id>/files/find?q=<name>&fuzzy=1, the files and folders whose name
@@ -1529,7 +1527,7 @@ class Handler(Exchange):
                 "unreadable": out["unreadable"],
             },
         )
-        self._json(out)
+        self.json(out)
 
     def _session_search_replace(self, session_id: str) -> None:
         """POST /api/session/<id>/search/replace, body `{q, regex, case, word, include, exclude,
@@ -1541,7 +1539,7 @@ class Handler(Exchange):
         if root is None:
             return
         try:
-            body = self._read_json_body()
+            body = self.read_json_body()
             line, index = body.get("line"), body.get("index")
             out = workspace_replace(
                 root,
@@ -1558,13 +1556,13 @@ class Handler(Exchange):
                 buffers=body_buffers(body),
             )
         except BodyTooLarge as exc:
-            self._error(413, str(exc))
+            self.error(413, str(exc))
             return
         except (SearchQueryError, WorkspaceEscapeError) as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         scope = (
             FilesReplacePreparedScope.ONE
@@ -1582,7 +1580,7 @@ class Handler(Exchange):
                 "replaced": out["replaced"],
             },
         )
-        self._json(out)
+        self.json(out)
 
     def _session_file_write(self, session_id: str, q: dict[str, list[str]]) -> None:
         """PUT /api/session/<id>/file?path=<rel>, body `{"text": str, "base_sha256": str?,
@@ -1596,7 +1594,7 @@ class Handler(Exchange):
         not exist, 404."""
         registry = self.app.registry
         if registry is None:
-            self._error(503, "no session registry: the daemon has not started")
+            self.error(503, "no session registry: the daemon has not started")
             return
         root = self._session_workspace_root(session_id)
         if root is None:
@@ -1604,7 +1602,7 @@ class Handler(Exchange):
         rel = q.get("path", [""])[0]
         try:
             # A save's body is the file, of any size.
-            body = self._read_json_body(capped=False)
+            body = self.read_json_body(capped=False)
             text = body.get("text")
             if not isinstance(text, str):
                 raise ValueError("body needs `text`, a string")
@@ -1648,19 +1646,19 @@ class Handler(Exchange):
                     os.unlink(tmp)
                 raise
         except BodyTooLarge as exc:
-            self._error(413, str(exc))
+            self.error(413, str(exc))
             return
         except WorkspaceEscapeError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         except ValueError as exc:
-            self._error(409 if isinstance(exc, WorkspaceConflictError) else 400, str(exc))
+            self.error(409 if isinstance(exc, WorkspaceConflictError) else 400, str(exc))
             return
         except FileNotFoundError as exc:
-            self._error(404, str(exc))
+            self.error(404, str(exc))
             return
         except TimeoutError as exc:
-            self._error(503, f"the record was busy, so the file is unchanged: {exc}")
+            self.error(503, f"the record was busy, so the file is unchanged: {exc}")
             return
         TRACE.emit(
             Signal.FILE_WRITTEN,
@@ -1673,7 +1671,7 @@ class Handler(Exchange):
                 "encoding": written_encoding(encoding, old_data or new_bytes),
             },
         )
-        self._json(
+        self.json(
             {
                 "path": rel_path,
                 "size": len(new_bytes),
@@ -1714,61 +1712,61 @@ class Handler(Exchange):
         body, the file's old and new text, has no cap, as a save has none."""
         registry = self.app.registry
         if registry is None:
-            self._error(503, "no session registry: the daemon has not started")
+            self.error(503, "no session registry: the daemon has not started")
             return
         if registry.get(session_id) is None:
-            self._error(404, f"unknown session {session_id!r}")
+            self.error(404, f"unknown session {session_id!r}")
             return
         try:
-            body = self._read_json_body(capped=False)
+            body = self.read_json_body(capped=False)
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         path, old_text, new_text, view = (
             body.get(k) for k in ("path", "old_text", "new_text", "view")
         )
         if not (isinstance(path, str) and isinstance(new_text, str) and isinstance(view, str)):
-            self._error(400, "body needs `path`, `new_text` and `view`, strings")
+            self.error(400, "body needs `path`, `new_text` and `view`, strings")
             return
         if not (old_text is None or isinstance(old_text, str)):
-            self._error(400, "`old_text` is a string or null")
+            self.error(400, "`old_text` is a string or null")
             return
         try:
             written = self._append_file_written(session_id, path, old_text, new_text, view)
         except TimeoutError as exc:
-            self._error(503, f"the record was busy, so the file is unchanged: {exc}")
+            self.error(503, f"the record was busy, so the file is unchanged: {exc}")
             return
-        self._json({"written": written["written"], "seq": written["seq"]})
+        self.json({"written": written["written"], "seq": written["seq"]})
 
     def _session_tasks(self, session_id: str) -> None:
         """GET /api/session/<id>/tasks: the session's bash background tasks."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self._error(404, f"unknown session {session_id!r}")
+            self.error(404, f"unknown session {session_id!r}")
             return
-        self._json({"tasks": [t.describe() for t in self.app.tasks.tasks_of(session_id)]})
+        self.json({"tasks": [t.describe() for t in self.app.tasks.tasks_of(session_id)]})
 
     def _session_task_stop(self, session_id: str, task_id: str) -> None:
         """POST /api/session/<id>/tasks/<task_id>/stop: stop the task. The model hears of it at its
         next step."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self._error(404, f"unknown session {session_id!r}")
+            self.error(404, f"unknown session {session_id!r}")
             return
         try:
             task = self.app.tasks.get(session_id, task_id)
         except KeyError:
-            self._error(404, f"unknown task {task_id!r} in session {session_id!r}")
+            self.error(404, f"unknown task {task_id!r} in session {session_id!r}")
             return
         self.app.tasks.stop(task, "stopped from the app")
-        self._json(task.describe())
+        self.json(task.describe())
 
     def _session_children(self, session_id: str) -> None:
         """GET /api/session/<id>/children: the sessions whose parent it is (a delegate's
         children), oldest first."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self._error(404, f"unknown session {session_id!r}")
+            self.error(404, f"unknown session {session_id!r}")
             return
         children = sorted(self.app.registry.list_children(session_id), key=lambda m: m.created_at)
-        self._json(
+        self.json(
             {
                 "children": [
                     {
@@ -1785,22 +1783,22 @@ class Handler(Exchange):
     def _session_runs(self, session_id: str) -> None:
         """GET /api/session/<id>/runs: the runs the session started."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self._error(404, f"unknown session {session_id!r}")
+            self.error(404, f"unknown session {session_id!r}")
             return
-        self._json({"runs": self.app.runs.listing(session_id)})
+        self.json({"runs": self.app.runs.listing(session_id)})
 
     def _session_run_stop(self, session_id: str, run_id: str) -> None:
         """POST /api/session/<id>/runs/<run_id>/stop: stop the run. Its session ends `caller_stop`
         and the caller's model is told at its next step."""
         if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self._error(404, f"unknown session {session_id!r}")
+            self.error(404, f"unknown session {session_id!r}")
             return
         try:
             self.app.runs.stop(session_id, run_id)
         except KeyError:
-            self._error(404, f"unknown run {run_id!r} in session {session_id!r}")
+            self.error(404, f"unknown run {run_id!r} in session {session_id!r}")
             return
-        self._json({"runs": self.app.runs.listing(session_id)})
+        self.json({"runs": self.app.runs.listing(session_id)})
 
     def _session_interrupt(self, session_id: str) -> None:
         """POST /api/session/<id>/interrupt: cancel the running turn's model producer.
@@ -1819,24 +1817,24 @@ class Handler(Exchange):
         404 on an unknown session_id.
         """
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         manifest = self.app.registry.get(session_id)
         if manifest is None:
-            self._error(404, f"unknown session_id {session_id!r}")
+            self.error(404, f"unknown session_id {session_id!r}")
             return
         # A non-integer max_wait_ms is a 400.
         try:
             raw = parse_qs(urlparse(self.path).query).get("max_wait_ms", ["3000"])[0]
             max_wait_ms = max(0, min(30000, int(raw)))
         except ValueError:
-            self._error(400, f"max_wait_ms must be an integer, got {raw!r}")
+            self.error(400, f"max_wait_ms must be an integer, got {raw!r}")
             return
         # `?tier=soft|hard`; an absent tier is "hard".
         qs = parse_qs(urlparse(self.path).query)
         tier_raw = qs.get("tier", ["hard"])[0]
         if tier_raw not in ("soft", "hard"):
-            self._error(400, f"tier must be 'soft' or 'hard', got {tier_raw!r}")
+            self.error(400, f"tier must be 'soft' or 'hard', got {tier_raw!r}")
             return
         # `?record_root=<path>` routes the interrupt to a delegate child's runtime; the client
         # sends it when the pane is descended into a delegate. Empty or absent means the
@@ -1858,7 +1856,7 @@ class Handler(Exchange):
         cancels_before = len(_cancels())
         ref = self.app.registry.interrupt(session_id, tier=tier_raw, record_root=record_root_arg)
         if ref is None:
-            self._json({"interrupted": False, "landed": False, "session_id": session_id})
+            self.json({"interrupted": False, "landed": False, "session_id": session_id})
             return
         # The turn is in flight but its loop cannot take the cancel yet (a bootstrap is reading the
         # record). The cancel runs once the loop frees; it names no instance, so the poll below
@@ -1887,7 +1885,7 @@ class Handler(Exchange):
         # A soft tier (ref kind "signal") is received while a tool runs; the model reads the
         # InterruptRequested envelope on its next turn. It counts as landed.
         is_signal = isinstance(ref, dict) and ref.get("kind") == "signal"
-        self._json(
+        self.json(
             {
                 "interrupted": True,
                 "landed": landed or is_signal,
@@ -1906,21 +1904,21 @@ class Handler(Exchange):
         "ended": [...], "interrupted": [...]}`, read from the in-memory catalog the boot scan built.
         """
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
-        self._json(list_sessions_snapshot(self.app))
+        self.json(list_sessions_snapshot(self.app))
 
     def _session_get(self, session_id: str) -> None:
         """GET /api/session/<id>: the manifest fields the UI needs to render a session header.
         404 for an unknown id."""
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         manifest = self.app.registry.get(session_id)
         if manifest is None:
-            self._error(404, f"not found: /api/session/{session_id}")
+            self.error(404, f"not found: /api/session/{session_id}")
             return
-        self._json(
+        self.json(
             {
                 "session_id": manifest.session_id,
                 "name": manifest.name,
@@ -1949,13 +1947,13 @@ class Handler(Exchange):
     def _session_by_name(self, name: str) -> None:
         """GET /api/session/by-name/<name>: the session_id for a case-sensitive name, or 404."""
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         session_id = self.app.registry.by_name(name)
         if session_id is None:
-            self._error(404, f"unknown session name: {name!r}")
+            self.error(404, f"unknown session name: {name!r}")
             return
-        self._json({"session_id": session_id, "name": name})
+        self.json({"session_id": session_id, "name": name})
 
     def _session_delete(self, session_id: str) -> None:
         """DELETE /api/session/<id>: remove the manifest, the by-name entry and the session lock.
@@ -1964,7 +1962,7 @@ class Handler(Exchange):
         204, or 404 for an unknown id; a later POST /turn on the id is 404.
         """
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         # Delete the child sub-agents first, deepest first; their record directories stay. A
         # KeyError means the child was dropped between listing and delete, and is ignored.
@@ -1977,7 +1975,7 @@ class Handler(Exchange):
         try:
             self.app.registry.delete(session_id)
         except KeyError:
-            self._error(404, f"unknown session_id {session_id!r}")
+            self.error(404, f"unknown session_id {session_id!r}")
             return
         # A 204 carries no body; an explicit Content-Length of 0 keeps a keep-alive HTTP/1.1 client
         # from reading until close.
@@ -1998,10 +1996,10 @@ class Handler(Exchange):
         try:
             resolved = _Path(raw_path).resolve()
         except (OSError, RuntimeError) as exc:
-            self._error(400, f"path could not be resolved: {exc}")
+            self.error(400, f"path could not be resolved: {exc}")
             return
         if not resolved.exists() or not resolved.is_dir():
-            self._error(404, f"no record directory at {raw_path!r}")
+            self.error(404, f"no record directory at {raw_path!r}")
             return
         allowed_roots = [
             paths.runs_dir().resolve(),
@@ -2016,9 +2014,9 @@ class Handler(Exchange):
             except ValueError:
                 continue
         if not ok:
-            self._error(403, f"path {raw_path!r} outside allowed record roots")
+            self.error(403, f"path {raw_path!r} outside allowed record roots")
             return
-        self._begin_stream()
+        self.begin_stream()
         try:
             # resolve_blobs=True makes the kernel redeem blob Claim Checks.
             follower = api.attach(resolved, resolve_blobs=True)
@@ -2044,7 +2042,7 @@ class Handler(Exchange):
         """Wait for the flight another request computes; False when this client hung up first
         (nothing is answered)."""
         while not flight.done.wait(LANGUAGE_WAIT_S):
-            if self._client_hung_up():
+            if self.client_hung_up():
                 flights.leave(flight)
                 return False
         return True
@@ -2055,16 +2053,16 @@ class Handler(Exchange):
         with no record yet answers an empty view. A child process (`language_child`) computes it,
         so this interpreter holds no lock while it runs."""
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         manifest = self.app.registry.get(session_id)
         if manifest is None:
-            self._error(404, f"unknown session_id {session_id!r}")
+            self.error(404, f"unknown session_id {session_id!r}")
             return
         if not manifest.language:
             # The language module is off: answer the empty view without reading or profiling the
             # record.
-            self._json(_empty_language_view())
+            self.json(_empty_language_view())
             return
         record_root = Path(manifest.record_root)
         size = _record_bytes(record_root)
@@ -2082,9 +2080,7 @@ class Handler(Exchange):
                     if size < 0
                     else self.app.language_children.compute(
                         record_root,
-                        lambda: (
-                            self._client_hung_up() and flights.abandon(session_id, size, flight)
-                        ),
+                        lambda: self.client_hung_up() and flights.abandon(session_id, size, flight),
                     )
                 )
             except ChildAbandoned:
@@ -2100,7 +2096,7 @@ class Handler(Exchange):
             if flight.error is not None:
                 raise flight.error
             view = cast(dict[str, Any], flight.view)
-        self._json(view)
+        self.json(view)
 
     def _session_events(self, session_id: str, since_seq: int) -> None:
         """GET /api/session/<id>/events?since_seq=N: SSE stream of the session's record.
@@ -2114,11 +2110,11 @@ class Handler(Exchange):
         `api.attach(record_root).read_new()`.
         """
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         manifest = self.app.registry.get(session_id)
         if manifest is None:
-            self._error(404, f"unknown session_id {session_id!r}")
+            self.error(404, f"unknown session_id {session_id!r}")
             return
         record_root = Path(manifest.record_root)
         # Resume by SSE event id: each frame below is stamped `id: <seq>`. A browser EventSource's
@@ -2134,7 +2130,7 @@ class Handler(Exchange):
             except ValueError:
                 pass
         # SSE headers: text/event-stream, no cache, `Connection: close`.
-        self._begin_stream()
+        self.begin_stream()
         try:
             follower = api.attach(record_root, resolve_blobs=True)
             # Emit the backlog past since_seq, then poll for growth. The follower keeps its own
@@ -2200,10 +2196,10 @@ class Handler(Exchange):
         """
         spec = self.app.applications.get(application_name)
         if spec is None:
-            self._error(404, f"unknown application {application_name!r}")
+            self.error(404, f"unknown application {application_name!r}")
             return
         if spec.runs == "session":
-            self._error(
+            self.error(
                 400,
                 f"application {application_name!r} has runs='session'; open it via "
                 "POST /api/session (session-shape apps do not dispatch through /run)",
@@ -2213,17 +2209,17 @@ class Handler(Exchange):
             self._topology_run_composite(application_name, spec)
             return
         try:
-            body = self._read_json_body()
+            body = self.read_json_body()
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         inputs = body.get("inputs", {})
         if not isinstance(inputs, dict):
-            self._error(400, "`inputs` must be an object")
+            self.error(400, "`inputs` must be an object")
             return
         missing = validate_topology_inputs(spec, inputs)
         if missing:
-            self._error(400, missing)
+            self.error(400, missing)
             return
         # Fill defaults from the manifest schema, so builders find every field present.
         resolved: dict[str, Any] = {}
@@ -2235,7 +2231,7 @@ class Handler(Exchange):
 
         builder = APP_BUILDERS.get(application_name)
         if builder is None:
-            self._error(
+            self.error(
                 501,
                 f"application {application_name!r} has no dispatch builder in "
                 "APP_BUILDERS; the manifest parses but no runner is wired",
@@ -2248,7 +2244,7 @@ class Handler(Exchange):
             topology_factory = builder(self.app, resolved, folder)
         except Exception as exc:  # noqa: BLE001 — any builder error answers 400
             shutil.rmtree(folder, ignore_errors=True)
-            self._error(400, api.describe_error(exc))
+            self.error(400, api.describe_error(exc))
             return
 
         run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
@@ -2266,12 +2262,12 @@ class Handler(Exchange):
                     api.Runtime(record_root).run(topology_factory, name=application_name)
                 )
             except Exception as exc:  # noqa: BLE001 — any run failure answers 500 naming the class
-                self._fault(exc)
+                self.fault(exc)
                 return
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
             final_seq = tail_seq(record_root)
-            self._json(
+            self.json(
                 {
                     "run_id": run_id,
                     "record_root": str(record_root),
@@ -2319,7 +2315,7 @@ class Handler(Exchange):
         )
         self.app.topology_runs[run_id] = run_handle
         thread.start()
-        self._json(
+        self.json(
             {
                 "run_id": run_id,
                 "record_root": str(record_root),
@@ -2340,7 +2336,7 @@ class Handler(Exchange):
         """
         handle = self.app.topology_runs.get(run_id)
         if handle is None:
-            self._error(
+            self.error(
                 404,
                 f"unknown run_id {run_id!r} (started via await_completion=false?)",
             )
@@ -2385,7 +2381,7 @@ class Handler(Exchange):
                 output = {
                     "error": handle.get("error", "the run ended without finalising its record")
                 }
-        self._json(
+        self.json(
             {
                 "run_id": run_id,
                 "status": status,
@@ -2405,17 +2401,17 @@ class Handler(Exchange):
         session.
         """
         try:
-            body = self._read_json_body()
+            body = self.read_json_body()
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         inputs = body.get("inputs", {})
         if not isinstance(inputs, dict):
-            self._error(400, "`inputs` must be an object")
+            self.error(400, "`inputs` must be an object")
             return
         missing = validate_topology_inputs(spec, inputs)
         if missing:
-            self._error(400, missing)
+            self.error(400, missing)
             return
         resolved: dict[str, Any] = {}
         for field_name, field_spec in spec.inputs_schema.items():
@@ -2426,7 +2422,7 @@ class Handler(Exchange):
 
         builder = COMPOSITE_APP_BUILDERS.get(application_name)
         if builder is None:
-            self._error(
+            self.error(
                 501,
                 f"composite application {application_name!r} has no builder in "
                 "COMPOSITE_APP_BUILDERS",
@@ -2435,9 +2431,9 @@ class Handler(Exchange):
         try:
             builder_manifest, reviewer_manifest = builder(self.app.registry, resolved)
         except Exception as exc:  # noqa: BLE001 — any builder error answers 400
-            self._error(400, api.describe_error(exc))
+            self.error(400, api.describe_error(exc))
             return
-        self._json(
+        self.json(
             {
                 "application": application_name,
                 "builder_session_id": builder_manifest.session_id,
@@ -2465,7 +2461,7 @@ class Handler(Exchange):
         if self.app.registry is None:
             # A caller reaching here without a registry is a real 503: main() installs the
             # registry before any request is served.
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
 
         session_name = q.get("session", [""])[0] or ""
@@ -2478,7 +2474,7 @@ class Handler(Exchange):
             if not driver:
                 # No default tag: it would be a third model default beside `agent_models`'
                 # preference list and the manifests'.
-                self._error(400, "model=ollama needs name=<ollama tag>")
+                self.error(400, "model=ollama needs name=<ollama tag>")
                 return
         elif model == "deterministic" or model in KNOWN_CLI_ADAPTERS:
             driver = model
@@ -2486,7 +2482,7 @@ class Handler(Exchange):
             # Any other value is a 400: a real adapter missing from the known list (codex,
             # cursor-agent) would otherwise get the deterministic stub's canned replies.
             choices = ", ".join(["deterministic", "ollama", *sorted(KNOWN_CLI_ADAPTERS)])
-            self._error(400, f"unknown model {model!r}; one of: {choices}")
+            self.error(400, f"unknown model {model!r}; one of: {choices}")
             return
 
         # Find or create by name: a free name creates, a hit resumes.
@@ -2552,10 +2548,10 @@ class Handler(Exchange):
             self._answer_turn_refusal(refusal)
             return
         except Exception as exc:  # noqa: BLE001 — bridge surfaces the class + text
-            self._fault(exc)
+            self.fault(exc)
             return
 
-        self._json(
+        self.json(
             {
                 "ok": True,
                 "session_id": updated_manifest.session_id,
@@ -2573,16 +2569,16 @@ class Handler(Exchange):
         400 naming it. Any other key gets 400 as unknown.
         """
         if self.app.registry is None:
-            self._error(503, "session registry not initialized (boot ordering)")
+            self.error(503, "session registry not initialized (boot ordering)")
             return
         manifest = self.app.registry.get(session_id)
         if manifest is None:
-            self._error(404, f"unknown session_id {session_id!r}")
+            self.error(404, f"unknown session_id {session_id!r}")
             return
         try:
-            body = self._read_json_body()
+            body = self.read_json_body()
         except ValueError as exc:
-            self._error(400, str(exc))
+            self.error(400, str(exc))
             return
         _PATCHABLE = {
             "driver",
@@ -2599,7 +2595,7 @@ class Handler(Exchange):
         keys = set(body.keys())
         deferred = keys & _NOT_YET
         if deferred:
-            self._error(
+            self.error(
                 400,
                 f"fields {sorted(deferred)} are not PATCH-able yet; "
                 "SessionManifest schema growth needed (piece-B follow-up)",
@@ -2607,28 +2603,28 @@ class Handler(Exchange):
             return
         unknown = keys - _PATCHABLE - _NOT_YET
         if unknown:
-            self._error(400, f"unknown PATCH fields: {sorted(unknown)}")
+            self.error(400, f"unknown PATCH fields: {sorted(unknown)}")
             return
         if not (keys & _PATCHABLE):
-            self._error(400, "PATCH body has no mutable fields")
+            self.error(400, "PATCH body has no mutable fields")
             return
         updated = manifest
         if "driver" in body:
             driver = body["driver"]
             if not isinstance(driver, str) or not driver:
-                self._error(400, "driver must be a non-empty string")
+                self.error(400, "driver must be a non-empty string")
                 return
             updated = self.app.registry.set_driver(session_id, driver)
         if "name" in body:
             new_name = body["name"]
             if not isinstance(new_name, str) or not new_name:
-                self._error(400, "name must be a non-empty string")
+                self.error(400, "name must be a non-empty string")
                 return
             try:
                 updated = self.app.registry.set_name(session_id, new_name)
             except Exception as exc:
                 if isinstance(exc, NameCollision):
-                    self._json(
+                    self.json(
                         {
                             "error": "name already taken",
                             "existing_session_id": getattr(exc, "existing_session_id", None),
@@ -2642,7 +2638,7 @@ class Handler(Exchange):
             if not isinstance(tools_raw, list) or not all(
                 isinstance(t, str) and t for t in tools_raw
             ):
-                self._error(400, "tools must be a list of non-empty strings")
+                self.error(400, "tools must be a list of non-empty strings")
                 return
             # An empty list means no restriction (None).
             tools_value: tuple[str, ...] | None = tuple(tools_raw) if tools_raw else None
@@ -2654,7 +2650,7 @@ class Handler(Exchange):
             elif isinstance(per_turn_raw, str):
                 per_turn_value = per_turn_raw
             else:
-                self._error(
+                self.error(
                     400, f"per_turn must be a string or null; got {type(per_turn_raw).__name__}"
                 )
                 return
@@ -2665,18 +2661,16 @@ class Handler(Exchange):
             # turn's UserMessage.assembled_prompt.
             bundle_raw = body["bundle"]
             if bundle_raw is not None and not isinstance(bundle_raw, str):
-                self._error(
-                    400, f"bundle must be a string or null; got {type(bundle_raw).__name__}"
-                )
+                self.error(400, f"bundle must be a string or null; got {type(bundle_raw).__name__}")
                 return
             bundle_value = str(bundle_raw) if bundle_raw else None
             try:
                 updated = self.app.registry.set_bundle(session_id, bundle_value)
             except api.BundleNotFoundError as exc:
-                self._error(400, f"unknown bundle {bundle_value!r}: {exc}")
+                self.error(400, f"unknown bundle {bundle_value!r}: {exc}")
                 return
             except ValueError as exc:  # a name that is not one path component (substrate.naming)
-                self._error(400, str(exc))
+                self.error(400, str(exc))
                 return
         if "guidance" in body:
             # A guidance level is its bundle. `auto` is the model's default level, resolved as at
@@ -2684,7 +2678,7 @@ class Handler(Exchange):
             # the next turn.
             level_raw = body["guidance"]
             if not isinstance(level_raw, str) or not level_raw:
-                self._error(400, f"guidance must be a level name; got {level_raw!r}")
+                self.error(400, f"guidance must be a level name; got {level_raw!r}")
                 return
             try:
                 level = (
@@ -2695,7 +2689,7 @@ class Handler(Exchange):
                 updated = self.app.registry.set_bundle(session_id, guidance_bundle(level))
             except ValueError:
                 levels = ", ".join(["auto", *(str(lv) for lv in GuidanceLevel)])
-                self._error(400, f"unknown guidance level {level_raw!r}; one of {levels}")
+                self.error(400, f"unknown guidance level {level_raw!r}; one of {levels}")
                 return
         if "language" in body:
             # Switches the language module on or off. False stops the per-turn LanguageProfile
@@ -2703,7 +2697,7 @@ class Handler(Exchange):
             # Frames already on the record stay.
             lang = body["language"]
             if not isinstance(lang, bool):
-                self._error(400, "language must be a boolean")
+                self.error(400, "language must be a boolean")
                 return
             updated = self.app.registry.set_language(session_id, lang)
         if any(control in body for control in Control):
@@ -2718,7 +2712,7 @@ class Handler(Exchange):
                 if control in body:
                     raw = body[control]
                     if raw is not None and not isinstance(raw, str):
-                        self._error(
+                        self.error(
                             400, f"{control} must be a string or null; got {type(raw).__name__}"
                         )
                         return
@@ -2731,7 +2725,7 @@ class Handler(Exchange):
                     handoff=values[Control.HANDOFF],
                 )
             except ValueError as exc:
-                self._error(400, str(exc))
+                self.error(400, str(exc))
                 return
         if "driver_params" in body:
             # Per-session driver params (think, max_tokens, timeout, num_ctx); null clears every
@@ -2739,7 +2733,7 @@ class Handler(Exchange):
             # wrong type raises ValueError, answered 400.
             params_raw = body["driver_params"]
             if params_raw is not None and not isinstance(params_raw, dict):
-                self._error(
+                self.error(
                     400,
                     f"driver_params must be an object or null; got {type(params_raw).__name__}",
                 )
@@ -2747,14 +2741,14 @@ class Handler(Exchange):
             params_value: dict[str, Any] | None = dict(params_raw) if params_raw else None
             refusal = cache_layout_refusal(updated.driver, params_value)
             if refusal:
-                self._error(400, refusal)
+                self.error(400, refusal)
                 return
             try:
                 updated = self.app.registry.set_driver_params(session_id, params_value)
             except ValueError as exc:
-                self._error(400, f"driver_params: {exc}")
+                self.error(400, f"driver_params: {exc}")
                 return
-        self._json(
+        self.json(
             {
                 "session_id": updated.session_id,
                 "name": updated.name,
@@ -2781,13 +2775,13 @@ class Handler(Exchange):
             if path.startswith("/api/session/"):
                 session_id = path[len("/api/session/") :]
                 if not session_id or "/" in session_id:
-                    self._error(404, f"no patch endpoint {path!r}")
+                    self.error(404, f"no patch endpoint {path!r}")
                     return
                 self._session_patch(session_id)
                 return
-            self._error(404, f"no patch endpoint {path!r}")
+            self.error(404, f"no patch endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — top-level boundary: keep the daemon thread alive
-            self._fault(exc)
+            self.fault(exc)
 
     def do_PUT(self) -> None:  # noqa: N802 — PUT /api/session/<id>/file
         if self._refuse_foreign_host():
@@ -2799,9 +2793,9 @@ class Handler(Exchange):
             if m:
                 self._session_file_write(m.group(1), parse_qs(parsed.query))
                 return
-            self._error(404, f"no put endpoint {path!r}")
+            self.error(404, f"no put endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — top-level boundary, as in do_PATCH
-            self._fault(exc)
+            self.fault(exc)
 
     def do_DELETE(self) -> None:  # noqa: N802 — DELETE /api/session/<id>
         if self._refuse_foreign_host():
@@ -2813,13 +2807,13 @@ class Handler(Exchange):
                 # The `<id>` slot is flat: a sub-resource path like `/api/session/<id>/turn` is a
                 # 404, not a delete of an id named "<id>/turn".
                 if not session_id or "/" in session_id:
-                    self._error(404, f"no delete endpoint {path!r}")
+                    self.error(404, f"no delete endpoint {path!r}")
                     return
                 self._session_delete(session_id)
                 return
-            self._error(404, f"no delete endpoint {path!r}")
+            self.error(404, f"no delete endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — top-level boundary, as in do_PATCH
-            self._fault(exc)
+            self.fault(exc)
 
     def do_GET(self) -> None:  # noqa: N802
         if self._refuse_foreign_host():
@@ -2834,7 +2828,7 @@ class Handler(Exchange):
             if path == "/api/applications":
                 # The flat catalog of parsed manifests `{name, description, inputs_schema,
                 # output_kind, runs}`, read from `app.applications`, which main() fills at boot.
-                self._json(
+                self.json(
                     [application_spec_to_wire(spec) for spec in self.app.applications.values()]
                 )
                 return
@@ -2844,7 +2838,7 @@ class Handler(Exchange):
                 topology_name = path[len("/api/topology/") : -len("/status")]
                 run_id = parse_qs(urlparse(self.path).query).get("run_id", [""])[0]
                 if not run_id:
-                    self._error(400, "missing required query param `run_id`")
+                    self.error(400, "missing required query param `run_id`")
                     return
                 self._topology_status(topology_name, run_id)
                 return
@@ -2911,7 +2905,7 @@ class Handler(Exchange):
                 try:
                     since_seq = int(raw_since)
                 except ValueError:
-                    self._error(400, f"since_seq must be an integer, got {raw_since!r}")
+                    self.error(400, f"since_seq must be an integer, got {raw_since!r}")
                     return
                 self._session_events(session_id, since_seq)
                 return
@@ -2923,7 +2917,7 @@ class Handler(Exchange):
                     "true",
                     "yes",
                 )
-                self._json(records_index(self.app, exclude_sessions=exclude))
+                self.json(records_index(self.app, exclude_sessions=exclude))
                 return
             if path == "/api/records/by-path/events":
                 # SSE stream of an arbitrary record path, so the shell can descend into a delegate
@@ -2933,28 +2927,28 @@ class Handler(Exchange):
                 q = parse_qs(urlparse(self.path).query)
                 raw_path = q.get("path", [""])[0]
                 if not raw_path:
-                    self._error(400, "path query param required")
+                    self.error(400, "path query param required")
                     return
                 raw_since = q.get("since_seq", ["-1"])[0]
                 try:
                     since_seq = int(raw_since)
                 except ValueError:
-                    self._error(400, f"since_seq must be an integer, got {raw_since!r}")
+                    self.error(400, f"since_seq must be an integer, got {raw_since!r}")
                     return
                 self._record_events_by_path(raw_path, since_seq)
                 return
             if path == "/api/bundles":
                 # The bundle catalog, for the rail's four-bucket read and the terminal view's
                 # create-time picker.
-                self._json(bundles_index())
+                self.json(bundles_index())
                 return
             if path == "/api/models":
-                self._json(agent_models(self.app))
+                self.json(agent_models(self.app))
                 return
             # CLI auth read endpoints.
             if path.startswith("/api/cli/") and path.endswith("/status"):
                 cli_name = path[len("/api/cli/") : -len("/status")]
-                self._json(cli_status(cli_name))
+                self.json(cli_status(cli_name))
                 return
             if path.startswith("/api/cli/") and "/pty/stream/" in path:
                 head, _, sid = path.rpartition("/pty/stream/")
@@ -2965,7 +2959,7 @@ class Handler(Exchange):
                 # Read-only list of workspace paths a UI can offer as a picker default. Falls back
                 # to the distinct workspace fields across live sessions when
                 # ~/.substrate/recent-workspaces.json is absent.
-                self._json(recent_workspaces(self.app))
+                self.json(recent_workspaces(self.app))
                 return
             # Paginated session listing for one workspace: `?path=<workspace>&offset=<n>&limit=<m>`
             # returns the newest `limit` sessions (default 50, at most 500) whose workspace
@@ -2975,13 +2969,13 @@ class Handler(Exchange):
                 q = parse_qs(urlparse(self.path).query)
                 target = (q.get("path", [""])[0] or "").strip()
                 if not target:
-                    self._error(400, "path=<workspace> required")
+                    self.error(400, "path=<workspace> required")
                     return
                 try:
                     offset = max(0, int(q.get("offset", ["0"])[0]))
                     limit = max(1, min(500, int(q.get("limit", ["50"])[0])))
                 except ValueError:
-                    self._error(400, "offset and limit must be integers")
+                    self.error(400, "offset and limit must be integers")
                     return
                 target_c = canonical_workspace(target)
                 sessions_root_c = canonical_workspace(sessions_dir_root())
@@ -3005,28 +2999,28 @@ class Handler(Exchange):
                 merged.sort(key=lambda r: r.get("created_at") or 0, reverse=True)
                 total = len(merged)
                 page = merged[offset : offset + limit]
-                self._json({"rows": page, "total": total, "offset": offset, "limit": limit})
+                self.json({"rows": page, "total": total, "offset": offset, "limit": limit})
                 return
             if path == "/api/worktree_diff":  # what the agent changed in a session worktree
                 wt = parse_qs(urlparse(self.path).query).get("path", [""])[0]
                 try:
-                    self._json(session_worktree_diff(Path(wt)))
+                    self.json(session_worktree_diff(Path(wt)))
                 except Exception as exc:  # noqa: BLE001 — not a worktree / git issue -> typed error
-                    self._json({"error": api.describe_error(exc), "diff": "", "files": []})
+                    self.json({"error": api.describe_error(exc), "diff": "", "files": []})
                 return
             if path == "/api/assays":
-                self._json(_assays_index())
+                self.json(_assays_index())
                 return
             if path.startswith("/api/assay/"):
                 res = _assay_report(self.app, unquote(path[len("/api/assay/") :]))
-                self._json(res, 404 if "error" in res else 200)
+                self.json(res, 404 if "error" in res else 200)
                 return
             if path == "/api/diff":
                 self._diff(parse_qs(urlparse(self.path).query))
                 return
             if path == "/api/resolve_child":  # a delegate ToolResult's child_root -> served name
                 cp = parse_qs(urlparse(self.path).query).get("path", [""])[0]
-                self._json({"name": resolve_child_name(cp)})
+                self.json({"name": resolve_child_name(cp)})
                 return
             if path.startswith("/api/records/"):
                 self._api_record(path[len("/api/records/") :])
@@ -3036,14 +3030,14 @@ class Handler(Exchange):
             # Answer the typed name and message, not the traceback (absolute paths, internals);
             # print the traceback server-side.
             traceback.print_exc()
-            self._fault(exc)
+            self.fault(exc)
 
     def _api_record(self, rest: str) -> None:
         parts = rest.split("/")
         name = parts[0]
         record = record_path(name)
         if record is None:
-            self._error(404, f"no record {name!r}")
+            self.error(404, f"no record {name!r}")
             return
         # The inspector shows payloads, so a projection that reads payload contents gets blobs
         # resolved. `RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only (a
@@ -3061,7 +3055,7 @@ class Handler(Exchange):
                 None,
             )
             g = api.run_graph(events)
-            self._json(
+            self.json(
                 {
                     "name": name,
                     "status": g.status,
@@ -3076,36 +3070,36 @@ class Handler(Exchange):
             return
         proj = PROJECTIONS.get(sub)
         if proj is None:
-            self._error(404, f"unknown projection {sub!r}")
+            self.error(404, f"unknown projection {sub!r}")
             return
         out = proj(events)
         if sub == "run_graph" and isinstance(out, dict):
             out["live"] = run_is_live(
                 self.app, name
             )  # server-authoritative liveness: is the launch still writing?
-        self._json(out)
+        self.json(out)
 
     def _diff(self, q: dict[str, list[str]]) -> None:
         """GET /api/diff?a=&b=: the first seq at which records a and b diverge, or equivalent."""
         a, b = q.get("a", [""])[0], q.get("b", [""])[0]
         pa, pb = record_path(a), record_path(b)
         if pa is None or pb is None:
-            self._error(404, f"unknown record(s): {a!r} / {b!r}")
+            self.error(404, f"unknown record(s): {a!r} / {b!r}")
             return
         div = api.first_divergence(pa, pb)
         if div is None:
-            self._json({"a": a, "b": b, "equivalent": True})
+            self.json({"a": a, "b": b, "equivalent": True})
         else:
-            self._json({"a": a, "b": b, "equivalent": False, "divergence": to_builtins(div)})
+            self.json({"a": a, "b": b, "equivalent": False, "divergence": to_builtins(div)})
 
     def _explain(self, name: str, events: list[dict[str, object]], producer: str) -> None:
         try:
             exp = api.explain_producer(events, producer)
             chain = api.trace_ancestry(events, producer)
         except (api.ProducerNotFound, api.SequenceOutOfRange) as exc:
-            self._error(404, str(exc))
+            self.error(404, str(exc))
             return
-        self._json({"explanation": to_builtins(exp), "ancestry": [to_builtins(e) for e in chain]})
+        self.json({"explanation": to_builtins(exp), "ancestry": [to_builtins(e) for e in chain]})
 
 
 # The soft open-file limit the daemon asks for at start. A process launchd starts has a soft

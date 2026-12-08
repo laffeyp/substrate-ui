@@ -12,7 +12,7 @@
 // imports git.ts and so could not be imported by it), Python's `splitlines` and `strip`, and the refusal a group raises for a form it does not read
 // as Python does (`Unsupported`, which listing.ts had as its own).
 //
-// Sprint 717 (the write group) added the daemon's JSON body reader (`readJsonBody`, `_read_json_body`), moved from search.ts, which reads a search's body
+// Sprint 717 (the write group) added the daemon's JSON body reader (`readJsonBody`, `read_json_body`), moved from search.ts, which reads a search's body
 // and a replace's, and which the save's body is read by as well.
 
 import { isUtf8 } from "node:buffer";
@@ -173,7 +173,7 @@ const PY_STRIP = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, "gu");
 /** `str.strip()` with no argument. */
 export const pyStrip = (text: string): string => text.replace(PY_STRIP, "");
 
-// ── the JSON body of a request (`_read_json_body`) ────────────────────────────────────────────────
+// ── the JSON body of a request (`read_json_body`) ────────────────────────────────────────────────
 
 /** A number as the JSON reader of the body saw it written. */
 export interface Lexeme { holder: unknown; key: string; source: string }
@@ -181,7 +181,7 @@ export interface Lexeme { holder: unknown; key: string; source: string }
 const ESCAPED_SURROGATE = /\\u[dD][89a-fA-F]/;
 const NUMBER_LEXEME = /^-?\d{1,15}(?:\.\d{1,15})?(?:[eE][+-]?\d{1,2})?$/;
 
-/** The daemon's `_read_json_body` for a body the host reads: nothing is `{}`, a JSON object is itself, any other JSON is `{}`, and what msgspec or
+/** The daemon's `read_json_body` for a body the host reads: nothing is `{}`, a JSON object is itself, any other JSON is `{}`, and what msgspec or
  *  the host may read differently is `Unsupported`. The numbers are returned with the text each was written as (`line` and `index` are read as
  *  Python's `isinstance(x, int)` reads them: a whole number written with no fraction or exponent). */
 export function readJsonBody(text: string): { body: Record<string, unknown>; lexemes: Lexeme[] } {

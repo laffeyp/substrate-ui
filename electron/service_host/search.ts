@@ -20,7 +20,7 @@
 // that does not compile, a path outside the workspace, a body that is not JSON) keeps the daemon's text and its `API_REFUSED`, and so does a
 // request the host cannot show it reads as Python does (`Unsupported`: a pattern form, a body form, a character on which the two Unicode versions
 // differ, a replacement that reads a group Python and JavaScript hold differently). What the host reads of a JSON body is the daemon's
-// `_read_json_body` and `body_buffers`, and `msgspec`: a body with a `\\ud800`-form escape, a number the host does not read as msgspec does, a
+// `read_json_body` and `body_buffers`, and `msgspec`: a body with a `\\ud800`-form escape, a number the host does not read as msgspec does, a
 // non-string `q`, an unknown type for a flag are the daemon's.
 //
 // The trace: FILES_SEARCHED and FILES_REPLACE_PREPARED with the daemon's payloads. The host reports each to main, which writes them (files.ts).

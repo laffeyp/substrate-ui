@@ -16,7 +16,7 @@ SOURCE = (Path(__file__).resolve().parents[1] / "server.py").read_text()
 
 def _patch_section() -> str:
     start = SOURCE.index("_PATCHABLE = {")
-    end = SOURCE.index("self._json(", SOURCE.index('if "driver_params" in body:', start))
+    end = SOURCE.index("self.json(", SOURCE.index('if "driver_params" in body:', start))
     return SOURCE[start:end]
 
 
