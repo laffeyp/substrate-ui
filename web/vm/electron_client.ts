@@ -77,7 +77,7 @@ function unanswered(m: FromHost): FetchResult<never> {
   return { ok: false, status: 0, failureClass, detail: typeof m.detail === "string" ? m.detail : FAILED_TO_FETCH_DETAIL };
 }
 
-/** A status outside 200 to 299. The server's refusals are `{"error": "<message>"}` (server.py `_error`); a body that
+/** A status outside 200 to 299. The server's refusals are `{"error": "<message>"}` (daemon/exchange.py `Exchange._error`); a body that
  *  names `failure_class` or `detail` is read as the client always read it, and any other body is the detail as it is. */
 function refusal(status: number, bodyText: string): FetchResult<never> {
   let failureClass = "http_error";

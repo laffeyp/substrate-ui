@@ -127,8 +127,8 @@ class Exchange(BaseHTTPRequestHandler):
         self._json({"error": message}, code)
 
     def _fault(self, exc: BaseException) -> None:
-        """Emit SERVER_FAULTED with the exception's type and the deepest server.py function it
-        passed through, then answer 500."""
+        """Emit SERVER_FAULTED with the exception's type and the deepest function in server.py or under daemon/
+        it passed through, then answer 500."""
         TRACE.emit(
             Signal.SERVER_FAULTED,
             {

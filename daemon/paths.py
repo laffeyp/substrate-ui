@@ -15,8 +15,7 @@ def sessions_dir_root() -> str:
 
 
 # Static frontend: Vite builds web/*.ts and web/*.html to web/dist/. The server serves dist/ when
-# it exists, else web/; the source-level index.html does not load its
-# <script type="module" src="./app.ts"> without the Vite runtime.
+# it exists, else web/; `/` answers with reveal.html from that directory.
 _WEB_SRC = Path(__file__).resolve().parent.parent / "web"
 _WEB_DIST = _WEB_SRC / "dist"
 WEB = _WEB_DIST if _WEB_DIST.is_dir() else _WEB_SRC

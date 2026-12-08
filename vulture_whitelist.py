@@ -26,7 +26,7 @@ _.do_DELETE  # DELETE requests
 _.log_message  # called by http.server
 
 # BaseHTTPRequestHandler.handle() loops while `self.close_connection` is false; Handler sets it after an
-# oversized request body so the connection closes (server.py, Handler._refuse_foreign_host).
+# oversized request body so the connection closes (daemon/exchange.py, Exchange._refuse_foreign_host).
 _.close_connection  # read by http.server
 
 # socketserver.ThreadingMixIn.process_request reads `self.daemon_threads` (socketserver.py) when it starts

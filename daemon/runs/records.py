@@ -53,10 +53,9 @@ def record_path(name: str) -> Path | None:
 
     A record name is a flat identifier: a path separator or `..` is rejected, so a request cannot
     read outside its resolved root (a traversal like `../../etc/x`). `/api/agent` and
-    `/api/session` write records under `~/.substrate/sessions/<session_id>/record`, and the
-    dock's `followLive` polling loop reaches them by name through `/api/records/<name>`. Only
-    names matching `_SESSION_ID_RE` (`s_[0-9a-f]{8,32}`) resolve to the sessions tree, so runs/
-    and bundled records win first.
+    `/api/session` write records under `~/.substrate/sessions/<session_id>/record`, and they
+    are reached by name through `/api/records/<name>`. Only names matching `_SESSION_ID_RE`
+    (`s_[0-9a-f]{8,32}`) resolve to the sessions tree, so runs/ and bundled records win first.
     """
     if not SAFE_RECORD_NAME.match(name) or ".." in name:
         return None

@@ -91,7 +91,7 @@ export type TraceReport =
   | { window: number; name: Signal.FILES_WATCH_CLOSED; payload: SignalPayloads[Signal.FILES_WATCH_CLOSED] }
   | ({ window: number } & ReadReport);
 
-/** The head of the answer a window host reconstructs: `server.py` `_begin_stream` less `Connection`, which is the socket's. */
+/** The head of the answer a window host reconstructs: `daemon/exchange.py` `Exchange._begin_stream` less `Connection`, which is the socket's. */
 export const WATCH_HEAD: ReadonlyArray<readonly [string, string]> = [
   ["content-type", "text/event-stream"],
   ["cache-control", "no-cache"],
@@ -717,7 +717,7 @@ function readMessage(m: Record<string, unknown>): ReadMessage | null {
   return READ_ROUTES.has(route) ? { op, id, route: route as ReadRoute, session, root, query, ...(body === undefined ? {} : { body }) } : null;
 }
 
-/** The head of a read's answer: what `server.py` `_send` writes for a JSON body, less `Server` and `Date`. */
+/** The head of a read's answer: what `daemon/exchange.py` `Exchange._send` writes for a JSON body, less `Server` and `Date`. */
 export const readHead = (bodyBytes: number): Array<[string, string]> => [
   ["content-type", "application/json"],
   ["content-length", String(bodyBytes)],

@@ -75,7 +75,7 @@ export class BrowserSubstrateClient implements SubstrateClient {
     if (!response.ok) {
       let failureClass = "http_error";
       let detail = bodyText;
-      // The server's refusals are `{"error": "<message>"}` (server.py `_error`); sprint 336 (plan row
+      // The server's refusals are `{"error": "<message>"}` (daemon/exchange.py `Exchange._error`); sprint 336 (plan row
       // F1, F331) reads that message. Before, the client looked only for `failure_class` and `detail`,
       // which the server never sends, so every refusal's detail was the raw JSON text.
       try {
