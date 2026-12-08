@@ -20,6 +20,7 @@ import pytest
 from _serving import call, call_raw, serving, wait_model_started  # noqa: E402
 
 import server  # noqa: E402
+from daemon.drivers import resolver  # noqa: E402
 from session_errors import SESSION_DELETED  # noqa: E402
 
 
@@ -152,7 +153,7 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
     model call has started before the DELETE (lens audit F432: a 0.15 s sleep let a fast turn
     finish first, so the race the test names never happened)."""
     monkeypatch.setattr(
-        server,
+        resolver,
         "_daemon_driver_resolver",
         lambda app, name, params=None, workspace=None, session_id=None: _SlowResponder(5.0),
     )

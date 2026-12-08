@@ -20,6 +20,7 @@ from substrate_boundary import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 from daemon import paths  # noqa: E402
+from daemon.drivers import resolver  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
 
 # Prints its working directory as a Claude Code stream would end (UI sprint 129: the claude
@@ -35,7 +36,7 @@ _PWD = [
 def built(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
     """Every (driver name, responder) the launcher builds, through the real resolver."""
     monkeypatch.setattr(cli_versions, "_cli_command", lambda app, name, version=None: list(_PWD))
-    real = server._daemon_driver_resolver
+    real = resolver._daemon_driver_resolver
     seen: list[tuple[str, Any]] = []
 
     def spy(app: server.App, name: str, params: Any = None, **kw: Any) -> Any:
@@ -43,7 +44,7 @@ def built(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
         seen.append((name, responder))
         return responder
 
-    monkeypatch.setattr(server, "_daemon_driver_resolver", spy)
+    monkeypatch.setattr(resolver, "_daemon_driver_resolver", spy)
     return seen
 
 

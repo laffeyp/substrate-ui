@@ -14,6 +14,7 @@ from substrate_boundary import api
 from substrate_boundary import DeterministicResponder
 
 import server
+from daemon.drivers import resolver
 
 
 @pytest.fixture
@@ -44,9 +45,9 @@ def test_a_model_change_mid_session_is_told(
 ) -> None:
     """`/model` is a PATCH of the driver. The next turn's first step records SessionChanged and
     puts the update line after the message (kernel K274)."""
-    real = server._daemon_driver_resolver
+    real = resolver._daemon_driver_resolver
     monkeypatch.setattr(
-        server,
+        resolver,
         "_daemon_driver_resolver",
         lambda app, name, params=None, workspace=None, session_id=None: (
             DeterministicResponder(seed=0)

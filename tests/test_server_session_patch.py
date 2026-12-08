@@ -33,6 +33,7 @@ from _serving import call, serving  # noqa: E402
 from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
+from daemon.drivers import resolver  # noqa: E402
 
 
 @pytest.fixture
@@ -159,7 +160,7 @@ def test_patch_driver_composes_with_next_turn_topology_build(
     assert status == 200
     resolved: list[str] = []
 
-    def resolver(
+    def stand_in_resolver(
         app: server.App,
         name: str,
         params: object = None,
@@ -170,6 +171,6 @@ def test_patch_driver_composes_with_next_turn_topology_build(
         resolved.append(name)
         return DeterministicResponder(seed=0)
 
-    monkeypatch.setattr(server, "_daemon_driver_resolver", resolver)
+    monkeypatch.setattr(resolver, "_daemon_driver_resolver", stand_in_resolver)
     server._build_session_topology_from_manifest(app, app.registry.get(sid))
     assert resolved[0] == "kimi-k2.6:cloud", resolved

@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.drivers import resolver
 from _serving import call, serving
 from substrate_boundary import ModelRequest, ModelResponse, ModelUsage
 
@@ -49,9 +50,9 @@ def test_a_reply_shift_reaches_the_route(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     scripted = Scripted()
-    real = server._daemon_driver_resolver
+    real = resolver._daemon_driver_resolver
     monkeypatch.setattr(
-        server,
+        resolver,
         "_daemon_driver_resolver",
         lambda app, name, params=None, workspace=None, session_id=None: (
             scripted if name == "scripted" else real(app, name, params, workspace=workspace)

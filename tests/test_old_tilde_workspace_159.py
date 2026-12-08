@@ -16,6 +16,7 @@ from substrate_boundary import api
 from substrate_boundary import ModelRequest, SessionManifest, SessionStatus
 
 import server
+from daemon.drivers import resolver
 from daemon.drivers import cli_versions
 
 # Prints its working directory as a Claude Code stream would end.
@@ -31,14 +32,14 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
 ) -> None:
     monkeypatch.setattr(cli_versions, "_cli_command", lambda app, name, version=None: list(_PWD))
     built: list[Any] = []
-    real = server._daemon_driver_resolver
+    real = resolver._daemon_driver_resolver
 
     def spy(app: server.App, name: str, params: Any = None, **kw: Any) -> Any:
         responder = real(app, name, params, **kw)
         built.append(responder)
         return responder
 
-    monkeypatch.setattr(server, "_daemon_driver_resolver", spy)
+    monkeypatch.setattr(resolver, "_daemon_driver_resolver", spy)
     sandbox = api.substrate_home() / "sandbox"
     sandbox.mkdir(parents=True, exist_ok=True)
     manifest = SessionManifest(

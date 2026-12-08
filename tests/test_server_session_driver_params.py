@@ -21,6 +21,7 @@ import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 
 import server  # noqa: E402
+from daemon.drivers import resolver  # noqa: E402
 
 
 @pytest.fixture
@@ -162,10 +163,10 @@ def test_resolver_returns_distinct_responders_per_params(
     """The cache key includes params — think=True yields a different Responder
     instance than think=False (or the default). The model's thinking support is fixed here:
     the real probe asks the developer's Ollama (lens audit F442)."""
-    monkeypatch.setattr(server, "_model_supports_thinking", lambda app, model: False)
-    responder_default = server._daemon_driver_resolver(app, "kimi-k2.6:cloud")
-    responder_thinking = server._daemon_driver_resolver(app, "kimi-k2.6:cloud", {"think": True})
-    responder_thinking_again = server._daemon_driver_resolver(
+    monkeypatch.setattr(resolver, "_model_supports_thinking", lambda app, model: False)
+    responder_default = resolver._daemon_driver_resolver(app, "kimi-k2.6:cloud")
+    responder_thinking = resolver._daemon_driver_resolver(app, "kimi-k2.6:cloud", {"think": True})
+    responder_thinking_again = resolver._daemon_driver_resolver(
         app, "kimi-k2.6:cloud", {"think": True}
     )
     assert responder_default is not responder_thinking, (

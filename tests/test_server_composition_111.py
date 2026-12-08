@@ -25,6 +25,7 @@ from substrate_boundary import daemon_client
 import server  # noqa: E402
 from daemon import paths  # noqa: E402
 from daemon.drivers import cli_adapters  # noqa: E402
+from daemon.drivers import resolver  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -92,7 +93,7 @@ def test_a_failed_thinking_probe_is_not_cached(
 
     monkeypatch.setattr(urllib.request, "urlopen", unreachable)
     app.model_thinking_cache.pop("probe-test:1b", None)
-    assert server._model_supports_thinking(app, "probe-test:1b") is True
+    assert resolver._model_supports_thinking(app, "probe-test:1b") is True
     assert "probe-test:1b" not in app.model_thinking_cache
 
 
