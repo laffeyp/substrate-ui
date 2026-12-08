@@ -3182,10 +3182,9 @@ FILE_ENCODINGS = {
 }
 
 
-# UI sprint 388, editor shared work 0(e): a turn's attachments (kernel K344, session vocabulary
-# § AC). The kinds the chips carry. File, lines, folder and image resolve by round 3's rules (sprint 446,
-# `_attachment_text`): content or a reference line; event to the record entry's kind and payload; the
-# others are recorded with empty text until their views come.
+# A turn's attachments: the kinds the chips carry. File, lines, folder and image resolve through
+# `_attachment_text` to content or a reference line; event resolves to the record entry's kind and
+# payload; the others are recorded with empty text.
 ATTACHMENT_KINDS = (
     "file",
     "folder",
@@ -3198,27 +3197,28 @@ ATTACHMENT_KINDS = (
 )
 
 
-# UI sprint 446 (roadmap r13 E10.1; ADD-TO-MESSAGE-2026-11-10-r3 rules 1-8): a message is never refused for
-# what it carries. Content goes inline when it is text and small; anything else goes as its reference, one
-# line saying why, which the model can follow with its own file tools. The two caps keep inlined content,
-# which every later turn sends again, small: 64 KB a file (about 16,000 tokens, under Claude Code's 25,000 a
-# read) and 256 KB a message (a quarter of the 1 MB argument cap the coding harnesses run under).
+# A message is never refused for what it carries. Content goes inline when it is text and small;
+# anything else goes as its reference, one line saying why, which the model can follow with its
+# own file tools. Two caps keep inlined content, which every later turn sends again, small: 64 KB
+# a file (about 16,000 tokens, under Claude Code's 25,000 a read) and 256 KB a message (a quarter
+# of the 1 MB argument cap the coding harnesses run under).
 ATTACH_FILE_INLINE_MAX = 64 * 1024
 ATTACH_MESSAGE_INLINE_MAX = 256 * 1024
 ATTACH_FOLDER_LIST_MAX = 200
 ATTACH_BINARY_SNIFF = 8 * 1024
-# A message's file past this is not read whole to decide what it holds (its lines are counted by their LF bytes).
+# A file past this is not read whole to decide what it holds; its lines are counted by LF bytes.
 ATTACH_READ_MAX = 2 * 1024 * 1024
 ATTACH_FOLLOW = "read it with your file tools"
-# The reference line's opening words (sprint 452): the page marks a chip whose text opens with one of them as sent
-# by reference (web/reveal/transcript/attachments.ts holds the same two; tests/test_attachment_marks_452.py keeps them equal).
+# The reference line's opening words: the page marks a chip whose text opens with one of them as
+# sent by reference. web/reveal/transcript/attachments.ts holds the same two;
+# tests/test_attachment_marks_452.py keeps them equal.
 ATTACH_NOT_INLINED = "(not inlined: "
 ATTACH_NOT_FOUND = "(not found when the message was sent: "
 
 
 def _image_format(head: bytes) -> str | None:
-    """The image format a file's first bytes name, for the four Claude reads (Claude API, "Vision": JPEG,
-    PNG, GIF, WebP), by each format's signature; None for anything else (sprint 460)."""
+    """The image format a file's first bytes name, by signature: JPEG, PNG, GIF or WebP, the four
+    formats Claude reads; None for anything else."""
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
         return "PNG"
     if head.startswith(b"\xff\xd8\xff"):
@@ -3239,9 +3239,11 @@ def _human_size(n: int) -> str:
 
 
 def _decode_any(data: bytes) -> tuple[str, str] | None:
-    """`data` as text with its encoding's name, or None for binary (round 3 rule 3, after ripgrep's guide):
-    a byte-order mark names the encoding; without one, a NUL byte in the first 8 KB is binary; otherwise
-    UTF-8, and bytes that are not UTF-8 decode one for one as Latin-1, which reads every byte."""
+    """`data` as text with its encoding's name, or None for binary, by ripgrep's rule.
+
+    A byte-order mark names the encoding; without one, a NUL byte in the first 8 KB means binary;
+    otherwise UTF-8, and bytes that are not UTF-8 decode one for one as Latin-1, which reads every
+    byte."""
     if data.startswith(b"\xef\xbb\xbf"):
         return data[3:].decode("utf-8", errors="replace"), "UTF-8"
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
@@ -3262,8 +3264,8 @@ def _line_count(text: str) -> int:
 
 
 def _span_note(span: tuple[float, ...]) -> str:
-    """A line range's words on its path line (sprint 453): `lines 85–89` for whole lines, `85:4–89:12` inside lines;
-    one whole line `line 85` (sprint 457), as its chip reads "cart.ts 85"."""
+    """A line range's words on its path line: `lines 85–89` for whole lines, `85:4–89:12` inside
+    lines, `line 85` for one whole line (its chip reads "cart.ts 85")."""
     if len(span) == 4:
         return f"{int(span[0])}:{int(span[1])}–{int(span[2])}:{int(span[3])}"
     if int(span[0]) == int(span[1]):
@@ -3272,8 +3274,8 @@ def _span_note(span: tuple[float, ...]) -> str:
 
 
 def _slice_span(text: str, span: tuple[float, ...]) -> str:
-    """The text a span names: whole lines for [first, last]; for [line, column, line, column] the characters from
-    the first position to the last, both included, columns counting from 1."""
+    """The text a span names: whole lines for [first, last]; for [line, column, line, column] the
+    characters from the first position to the last, both included, columns counting from 1."""
     lines = text.splitlines(keepends=True)
     if len(span) == 2:
         return "".join(lines[int(span[0]) - 1 : int(span[1])])
@@ -3294,10 +3296,12 @@ def _attachment_text(
     room: int,
     given: str | None = None,
 ) -> tuple[str, int, bool]:
-    """A file, line-range, folder or image attachment's text: (the text, the bytes it inlines, whether it
-    went as its reference). `room` is what is left of the message's 256 KB. `given` (sprint 453) is a line
-    range's text from the page, the buffer as shown (round 3 rule 9), used in place of the file's. A path
-    outside the workspace raises WorkspaceEscapeError, the one refusal left besides a malformed request."""
+    """A file, line-range, folder or image attachment's text: (the text, the bytes it inlines,
+    whether it went as its reference).
+
+    `room` is what is left of the message's 256 KB. `given` is a line range's text from the page,
+    the buffer as shown, used in place of the file's. A path outside the workspace raises
+    WorkspaceEscapeError, the one refusal besides a malformed request."""
     target = _workspace_target(workspace, ref or ".")
     lines_note = f", {_span_note(span)}" if kind == "lines" else ""
     if kind == "lines" and given is not None:
@@ -3350,8 +3354,8 @@ def _attachment_text(
     size = target.stat().st_size
     with target.open("rb") as fh:
         sniff = fh.read(ATTACH_BINARY_SNIFF)
-    # Sprint 460 (round 3 rule 7): an image goes as its reference, named as an image, whether the chip
-    # said image or file (the editor's tree sends a file); the bytes decide, not the name.
+    # An image goes as its reference, named as an image, whether the chip said image or file (the
+    # editor's tree sends a file); the bytes decide, not the name.
     fmt = _image_format(sniff) if kind in ("file", "image") else None
     if kind == "image" or fmt:
         what = f"an image, {fmt}, " if fmt else "an image, "
@@ -3362,8 +3366,8 @@ def _attachment_text(
         return binary, 0, True
     follow = "read them with your file tools" if kind == "lines" else ATTACH_FOLLOW
     if size > ATTACH_READ_MAX:
-        # Past ATTACH_READ_MAX: too big to inline whatever it holds; its lines counted by their LF bytes where
-        # the encoding has one-byte LFs (not UTF-16).
+        # Past ATTACH_READ_MAX: too big to inline whatever it holds; its lines are counted by LF
+        # bytes where the encoding has one-byte LFs (not UTF-16).
         count = ""
         if not utf16:
             with target.open("rb") as fh:
@@ -3401,9 +3405,10 @@ def _attachment_text(
 def _resolve_attachments(
     raw: object, workspace: Path, record_root: Path
 ) -> tuple[tuple[Any, ...], int]:
-    """The body's `attachments`, each {kind, label, ref, span?, text?}, as kernel `Attachment`s with their text
-    read now (UI sprint 446: by round 3's rules, through `_attachment_text`), and how many went as their
-    reference. ValueError names a malformed one, and WorkspaceEscapeError a path outside the workspace;
+    """The body's `attachments`, each {kind, label, ref, span?, text?}, as kernel `Attachment`s with
+    their text read now through `_attachment_text`, and how many went as their reference.
+
+    ValueError names a malformed one, and WorkspaceEscapeError a path outside the workspace;
     nothing else refuses a message."""
     from substrate_boundary import Attachment
 
@@ -3455,7 +3460,8 @@ def _resolve_attachments(
             try:
                 text, used, referred = _attachment_text(kind, ref, span, workspace, room, given)
             except OSError as exc:
-                # A file the server cannot open (permission, a vanished folder) still goes, as its reference.
+                # A file the server cannot open (permission, a vanished folder) still goes, as its
+                # reference.
                 text, used, referred = (
                     f"{ATTACH_NOT_INLINED}it could not be read, {exc.strerror or type(exc).__name__}; {ref}; {ATTACH_FOLLOW})",
                     0,
@@ -3478,10 +3484,9 @@ def _resolve_attachments(
     return tuple(out), by_reference
 
 
-# UI sprint 349, editor shared work 0(c): watching a workspace. A snapshot maps each file's path
-# (relative, "/"-separated) to its modified time and size; two snapshots give the changes. Links are
-# not followed, and `.git` folders are left out. A tree past WATCH_MAX_FILES is cut there, and the
-# snapshot says so.
+# Watching a workspace. A snapshot maps each file's path (relative, "/"-separated) to its
+# modified time and size; two snapshots give the changes. Links are not followed, and `.git`
+# folders are left out. A tree past WATCH_MAX_FILES is cut there, and the snapshot says so.
 WATCH_MAX_FILES = 20_000
 WATCH_POLL_S = 0.5
 
@@ -3496,7 +3501,7 @@ def _workspace_snapshot(
         # `.git` folders are git's own bookkeeping, rewritten on every commit; the session's
         # workspace is a git repository (VS Code's watcher leaves `**/.git/objects/**` out too).
         dirnames[:] = sorted(d for d in dirnames if d != ".git")
-        # A link to a folder is listed among the folders and not followed; it counts as a file here.
+        # A link to a folder is listed among the folders and not followed; here it counts as a file.
         links = [d for d in dirnames if (Path(dirpath) / d).is_symlink()]
         dirnames[:] = [d for d in dirnames if d not in links]
         for name in sorted([*filenames, *links]):
@@ -3528,12 +3533,11 @@ def _workspace_changes(
 
 
 def _canonical_workspace(path: str) -> str:
-    """Sprint 086b — one string per real directory. Expands `~` and
-    strips a trailing slash (it does not resolve symlinks). Two Records rows
-    that pointed at the same directory (`~/.substrate/sandbox` vs
-    `/Users/peterlaffey/.substrate/sandbox`) now dedupe. Sessions and
-    workspaces both store this form so exact-string filters do not
-    miss matches."""
+    """One string per real directory: expands `~` and strips a trailing slash; symlinks are not
+    resolved.
+
+    Two Records rows for one directory (`~/.substrate/sandbox` and its absolute form) dedupe.
+    Sessions and workspaces both store this form, so exact-string filters match."""
     from pathlib import Path as _Path
 
     if not isinstance(path, str) or not path:
@@ -3545,12 +3549,10 @@ def _canonical_workspace(path: str) -> str:
         return path
 
 
-# Session per-workspace bucket: sessions whose workspace looks like a
-# per-session sandbox (`<home>/.substrate/sessions/<id>/workspace`)
-# get collapsed under a single Records row rooted at the parent dir.
-# Test-fixture debris (walkthrough, harness, /tmp, /var/folders) is
-# hidden entirely — it is dev artifact, not user work.
-_PER_SESSION_SANDBOX_RE = None  # lazy-compiled below
+# Sessions whose workspace is a per-session sandbox (`<home>/.substrate/sessions/<id>/workspace`)
+# collapse under one Records row rooted at the parent dir. Test-fixture directories (walkthrough,
+# harness, /tmp, /var/folders) are hidden entirely: they are dev artifacts, not user work.
+_PER_SESSION_SANDBOX_RE = None  # compiled on first use
 
 
 def _sessions_dir_root() -> str:
@@ -3558,11 +3560,9 @@ def _sessions_dir_root() -> str:
 
 
 def _is_per_session_sandbox(path: str) -> bool:
-    """Anywhere under ~/.substrate/sessions/. Covers every shape
-    substrate has ever produced: top-level `<id>/workspace`, nested
-    `<id>/workspace/delegate-runs/fan-<id>/workspace`, legacy
-    `default`/`adhoc-<x>` bare paths. Everything under that root
-    collapses under one Records row."""
+    """True for a path anywhere under ~/.substrate/sessions/, whatever its depth: `<id>/workspace`,
+    nested `<id>/workspace/delegate-runs/fan-<id>/workspace`, or bare `default` and `adhoc-<x>`
+    directories. All of them collapse under one Records row."""
     import re as _re
 
     global _PER_SESSION_SANDBOX_RE
@@ -3582,9 +3582,8 @@ def _is_test_fixture_workspace(path: str) -> bool:
 
 
 def _classify_workspace_shape(path: str) -> str:
-    """Best-effort shape classification for a user-picked workspace path.
-    `worktree` = a directory that looks like a git working tree; `sandbox`
-    = a directory under a known sandbox root; `path` = anything else."""
+    """The shape of a user-picked workspace path: `worktree` for a directory holding `.git`,
+    `sandbox` for the home sandbox directory itself, `path` for anything else."""
     from pathlib import Path as _Path
 
     p = _Path(path)
@@ -3600,13 +3599,12 @@ def _classify_workspace_shape(path: str) -> str:
 
 
 def _is_temp_workspace(path: str) -> bool:
-    """Sprint 093c — True for a path that lives in a temp directory: the
-    system temp root, /tmp, /var/folders (both with and without the
-    /private prefix), or any `pytest-of-<user>` component. Test runs and
-    harnesses mint these and delete them; they are never a workspace the
-    user picked, so they are refused by class, not by name. Paths under
-    the current state root are exempt: a test points SUBSTRATE_HOME at a
-    temp dir, and its sandbox rows are real for that run."""
+    """True for a path in a temp directory: the system temp root, /tmp, /var/folders (with or
+    without the /private prefix), or any `pytest-of-<user>` component.
+
+    Test runs and harnesses create and delete these; they are never a workspace the user picked,
+    so they are refused by class, not by name. Paths under the current state root are exempt: a
+    test points SUBSTRATE_HOME at a temp dir, and its sandbox rows are real for that run."""
     import tempfile
     from pathlib import Path as _Path
 
@@ -3632,21 +3630,19 @@ def _is_temp_workspace(path: str) -> bool:
 
 
 def _remember_workspace(path: str) -> None:
-    """Append the canonical form of `path` to
-    `~/.substrate/recent-workspaces.json`. LRU trimmed to
-    _RECENT_WORKSPACES_MAX. Idempotent — the same directory landed via
-    a tilde form and an absolute form both resolve to one canonical
-    row. Called from POST /api/session after a successful open and
-    from POST /api/workspaces when the user picks a folder through
-    the OS dialog. Per-session sandboxes are skipped — those collapse
-    under one synthesized row rooted at `_sessions_dir_root()`; the
-    recent-workspaces file is for USER-picked directories only."""
+    """Put the canonical form of `path` first in `~/.substrate/recent-workspaces.json`, trimmed to
+    _RECENT_WORKSPACES_MAX.
+
+    A tilde form and an absolute form of one directory resolve to one row. POST /api/session
+    calls it after a successful open, and POST /api/workspaces when the user picks a folder
+    through the OS dialog. Per-session sandboxes and temp paths are skipped: the file holds
+    directories the user picked."""
     if not isinstance(path, str) or not path:
         return
     canonical = _canonical_workspace(path)
     if not os.path.isabs(canonical):
-        # A relative path ("." was stored) means the server's cwd, which differs between source
-        # and packaged builds. Refused (UI sprint 097).
+        # A relative path means the server's cwd, which differs between source and packaged
+        # builds, so it is refused.
         return
     if _is_per_session_sandbox(canonical) or _is_temp_workspace(canonical):
         return
@@ -3667,8 +3663,8 @@ def _remember_workspace(path: str) -> None:
                 ]
         except Exception:  # noqa: BLE001 — malformed file → rewrite
             existing = []
-    # Canonicalize existing entries too so an old tilde form on disk
-    # collapses with the newly-added absolute form.
+    # Canonicalize existing entries too, so a tilde form on disk collapses with the new
+    # absolute form.
     canonicalized = []
     canonical_seen: set[str] = set()
     for row in existing:
@@ -3689,17 +3685,14 @@ def _remember_workspace(path: str) -> None:
 
 
 def _recent_workspaces(app: App) -> list[dict[str, str]]:
-    """One row per distinct canonical directory a session ever ran in,
-    plus every entry the user has recorded via the folder picker in
-    `~/.substrate/recent-workspaces.json`. Per-session sandboxes
-    (`~/.substrate/sessions/<id>/workspace`) collapse under one
-    synthesized row at `<home>/.substrate/sessions/` — that row is
-    the scroll bucket for sessions where the user never picked a
-    workspace. Temp-directory paths (/tmp, /var/folders, pytest-of-*)
-    are refused by `_is_temp_workspace` (Sprint 093c); every other
-    path appears as its own row.
-    A stable `~/.substrate/sandbox` row always exists so a fresh
-    box has one bindable target."""
+    """One row per distinct canonical directory a session ran in, plus every entry in
+    `~/.substrate/recent-workspaces.json`.
+
+    Per-session sandboxes (`~/.substrate/sessions/<id>/workspace`) collapse under one synthesized
+    row at `<home>/.substrate/sessions/`, the bucket for sessions with no picked workspace. Temp
+    paths (/tmp, /var/folders, pytest-of-*) are refused by `_is_temp_workspace`; every other path
+    is its own row, dropped when its directory is gone. A `~/.substrate/sandbox` row always
+    exists, so a fresh box has one bindable target."""
     from pathlib import Path as _Path
 
     seen: dict[str, dict[str, str]] = {}
@@ -3758,10 +3751,10 @@ def _recent_workspaces(app: App) -> list[dict[str, str]]:
                 else _classify_workspace_shape(canonical)
             )
             _add(canonical, shape or "path")
-    # Synthesized per-session sandbox row — one for the collective set.
+    # One synthesized row for all per-session sandboxes.
     if per_session_seen:
         _add(_sessions_dir_root(), "per-session-sandboxes", must_exist=False)
-    # Stable sandbox row so a fresh user has one bindable target.
+    # The sandbox row, so a fresh box has one bindable target.
     sandbox = str(api.substrate_home() / "sandbox")
     _add(sandbox, "sandbox", must_exist=False)
     return [seen[canonical] for canonical in order]
@@ -3769,30 +3762,30 @@ def _recent_workspaces(app: App) -> list[dict[str, str]]:
 
 # The default address is the one the CLI's TCP fallback dials (SUBSTRATE_DAEMON_HOST /
 # SUBSTRATE_DAEMON_PORT, 127.0.0.1:8765), read from the kernel's daemon client so the two cannot
-# drift (lens audit F063). main() reads --host / --port and overrides these before binding;
-# --port 0 asks the OS for an ephemeral port that the readback line prints for Electron.
+# drift. main() reads --host / --port and overrides these before binding; --port 0 asks the OS
+# for an ephemeral port that the readback line prints for Electron.
 HOST, PORT = _substrate_daemon_client.tcp_host_port()
-# Static frontend: Vite builds web/*.ts + web/*.html to web/dist/. If dist/ exists, serve from
-# there (production shape); otherwise fall back to web/ (transitional — the source-level index.html
-# won't load its <script type="module" src="./app.ts"> without the Vite runtime).
+# Static frontend: Vite builds web/*.ts and web/*.html to web/dist/. The server serves dist/ when
+# it exists, else web/; the source-level index.html does not load its
+# <script type="module" src="./app.ts"> without the Vite runtime.
 _WEB_SRC = Path(__file__).resolve().parent / "web"
 _WEB_DIST = _WEB_SRC / "dist"
 WEB = _WEB_DIST if _WEB_DIST.is_dir() else _WEB_SRC
 
 
 def _runs_dir() -> Path:
-    """Generated/live run records: `<state root>/runs`. Resolved at each use,
-    never at import — Sprint 093 (Twelve-Factor III; Composition Root). An
-    import-time constant froze the state root before tests or the launcher
-    set SUBSTRATE_HOME, so a test run wrote into the real ~/.substrate.
-    Nothing is created here; `api.Runtime(root)` creates the record dir
-    (and its parents) when it writes."""
+    """Generated and live run records: `<state root>/runs`.
+
+    Resolved at each use, never at import: an import-time constant freezes the state root before
+    tests or the launcher set SUBSTRATE_HOME, and a test run then writes into the real
+    ~/.substrate. Nothing is created here; `api.Runtime(root)` creates the record dir (and its
+    parents) when it writes."""
     return api.substrate_home() / "runs"
 
 
 def _sessions_base() -> Path:
-    """Per-conversation session dirs: `<state root>/sessions`. Resolved at
-    each use, never at import (Sprint 093)."""
+    """Per-conversation session dirs: `<state root>/sessions`, resolved at each use, never at
+    import."""
     return api.substrate_home() / "sessions"
 
 
@@ -3811,14 +3804,14 @@ def _tool_result_text(content: Any) -> str:
 
 
 def _claude_code_continuation(path: Path) -> dict[str, Any]:
-    """App sprint 494 (kernel session vocabulary § AD): a Claude Code session file as the turns of
-    a session that continues it. The file is JSONL. It is read from its last `compact_boundary`
-    entry, so the turns open with that compaction's summary (the `isCompactSummary` user entry
+    """A Claude Code session file as the turns of a session that continues it.
+
+    The file is JSONL, read from its last `compact_boundary` entry (from its start when it has no
+    compaction). The turns open with that compaction's summary (the `isCompactSummary` user entry
     after it), then every user and assistant entry after, as the kinds Substrate's history
     renders: typed text a `UserMessage`, a reply's text a `ModelReply`, a `tool_use` a
     `HarnessToolCall`, a `tool_result` a `HarnessToolResult`. `thinking` blocks, `attachment`
-    entries and side chains are left out. A file with no compaction is read from its start.
-    ValueError when it holds no message."""
+    entries and side chains are left out. ValueError when it holds no message."""
     entries: list[tuple[int, dict[str, Any]]] = []
     with path.open(encoding="utf-8") as fh:
         for lineno, line in enumerate(fh, start=1):
@@ -3910,26 +3903,23 @@ def _claude_code_continuation(path: Path) -> dict[str, Any]:
     }
 
 
-# History of the runs root: was `Path(__file__).resolve().parent / "runs"`. In the packaged .app, that
-# resolves inside `Contents/Resources/app.asar.unpacked/`, which macOS refuses
-# to write to on a notarized bundle installed under /Applications — every
-# launch/build/resume/delegate wrote `PermissionError: [Errno 1] Operation not
-# permitted`, the HTTP layer answered `"status":"incomplete"`, and every view
-# that reads a record (Structure among them) found nothing. `~/.substrate/`
-# is where sessions already live; keeping `runs/` alongside them puts every
-# writable-record path in the same tree, in both source and packaged mode.
-# Review 2026-09-28 § F1. (Full `app.getPath('userData')` isolation is a
-# follow-on for F8; that would also move `~/.substrate/sessions/` and the
-# daemon socket, a larger cross-project change.)
-# Session dirs (`_sessions_base()`) are per-conversation agent workspaces — a DEDICATED session
-# dir, never the server cwd (a scribble-in-the-repo footgun the cockpit hit live). A bare
-# `?workspace=<name>` resolves under there; an absolute path is a project the user picked.
+# The runs root is under the state root (`~/.substrate/`), not beside server.py. In the packaged
+# .app the server's directory is `Contents/Resources/app.asar.unpacked/`, which macOS refuses
+# writes to on a notarized bundle installed under /Applications: a record write there fails with
+# `PermissionError: [Errno 1] Operation not permitted`, and the HTTP layer answers
+# `"status":"incomplete"`. Sessions already live in `~/.substrate/`, so every writable record
+# path sits in one tree, in source and packaged mode.
+# Session dirs (`_sessions_base()`) are per-conversation agent workspaces: a dedicated dir, never
+# the server cwd. A bare `?workspace=<name>` resolves under there; an absolute path is a project
+# the user picked.
 
 
 def _worktree_diff(wt: Path) -> dict[str, object]:
     """What the agent changed in a session worktree (`substrate.app.workspace.worktree_diff`,
-    read-only). Only worktrees under the sessions' `wt/` folder, where the registry makes them
-    (kernel K315), are served; any other path is refused (lens audit F301)."""
+    read-only).
+
+    Only worktrees under the sessions' `wt/` folder, where the registry makes them, are served;
+    any other path raises ValueError."""
     from substrate_boundary import workspace
 
     wt = Path(wt).expanduser().resolve()
@@ -3944,8 +3934,8 @@ _SESSION_PREFIXES = (
     "build_",
     "resume_",
     "s_topo_",
-)  # generated runs (prunable; vs the stable demo_* fixtures). launch_/build_/resume_ records
-# predate 2026-10-08, when those endpoints were deleted; s_topo_ are /api/topology/<name>/run.
+)  # generated runs (prunable; the stable demo_* fixtures are not). launch_, build_ and resume_
+# match records already on disk; s_topo_ records come from /api/topology/<name>/run.
 _CT = {
     ".html": "text/html",
     ".js": "text/javascript",
@@ -3961,17 +3951,15 @@ _SESSION_ID_RE = re.compile(r"^s_[0-9a-f]{8,32}$")
 
 
 def _record_path(name: str) -> Path | None:
-    """Resolve a record name to a path: a generated/live record under runs/ first, else a bundled
-    demo record, else a session record under `_sessions_base()/<session_id>/record`. The production
-    seam points runs/ at a live records directory. A record name is a flat identifier — reject
-    anything with a path separator or `..` so a request cannot read outside its resolved root
-    (a traversal like `../../etc/x`).
+    """Resolve a record name to a path: a generated or live record under runs/ first, else a
+    bundled demo record, else a session record under `_sessions_base()/<session_id>/record`.
 
-    Piece-G sprint 035 adds the session-records branch: `/api/agent` and `/api/session` land
-    records under `~/.substrate/sessions/<session_id>/record`, and legacy readers (the dock's
-    `followLive` polling loop) expect to reach them by name through `/api/records/<name>`. The
-    session-id shape (`s_[0-9a-f]{8,32}`) is checked against `_SESSION_ID_RE`; only names matching
-    that shape can resolve to the sessions tree, so runs/ and bundled records still win first.
+    A record name is a flat identifier: a path separator or `..` is rejected, so a request cannot
+    read outside its resolved root (a traversal like `../../etc/x`). `/api/agent` and
+    `/api/session` write records under `~/.substrate/sessions/<session_id>/record`, and the
+    dock's `followLive` polling loop reaches them by name through `/api/records/<name>`. Only
+    names matching `_SESSION_ID_RE` (`s_[0-9a-f]{8,32}`) resolve to the sessions tree, so runs/
+    and bundled records win first.
     """
     if not _SAFE_RECORD_NAME.match(name) or ".." in name:
         return None
@@ -3996,11 +3984,12 @@ def _record_names() -> list[str]:
 
 
 def _resolve_child_name(path_str: str) -> str | None:
-    """Given a delegate ToolResult's `child_root` (an absolute path to a `.record` dir), return the
-    SERVED record name if that path is one of the records this server serves, else None. It MATCHES the
-    path against the served set — it never READS the arbitrary path — so the record-navigation stays
-    `runs/`-only and the traversal-safety posture holds. A real cockpit child in a session workspace is
-    not served, so it resolves to None (the UI shows it display-only rather than as a dead link)."""
+    """The served record name for a delegate ToolResult's `child_root` (an absolute `.record`
+    path), or None when the server does not serve that path.
+
+    The path is matched against the served set and never read, so record navigation stays
+    `runs/`-only and traversal-safe. A cockpit child in a session workspace is not served, so it
+    resolves to None (the UI shows it display-only, not as a dead link)."""
     if not path_str:
         return None
     try:
@@ -4020,17 +4009,15 @@ def _builtins(obj: object) -> object:
 
 
 def _bundles_index() -> list[dict[str, object]]:
-    """Sprint 034a: the bundle catalog for the rail's four-bucket read
-    (sprint 034b) and the daily-driver terminal's create-time picker
-    (sprint 035w). Consumes `substrate.bundles.list_bundles()` (substrate
-    sprint 238). Response shape per bundle:
+    """The bundle catalog for the rail's four-bucket read and the daily-driver terminal's
+    create-time picker, from `substrate.bundles.list_bundles()`. Response shape per bundle:
 
         {name, description, tools_enabled, slot_count}
 
-    `slot_count` counts the three prose slots present per §7b (methodology,
-    style, per_turn). A bundle with only methodology has slot_count=1.
+    `slot_count` counts the three prose slots present (methodology, style, per_turn). A bundle
+    with only methodology has slot_count=1.
     """
-    list_bundles = api.list_bundles  # F-API-6: public surface only (Sprint 097)
+    list_bundles = api.list_bundles  # the public API surface only
 
     out: list[dict[str, object]] = []
     for b in list_bundles():
@@ -4060,8 +4047,8 @@ def _segment_fingerprint(path: Path) -> tuple[tuple[str, int, int], ...]:
 
 
 def _record_summary(app: App, name: str, path: Path) -> dict[str, object]:
-    """One rail row, recomputed only when the record's segments changed (lens audit F311: every
-    request re-read every record and ran run_graph + narration_summary on each)."""
+    """One rail row, cached by the record's segment fingerprint: run_graph and narration_summary
+    run only when a segment changed."""
     key = path.resolve()
     fingerprint = _segment_fingerprint(path)
     with app.record_summary_lock:
@@ -4101,8 +4088,8 @@ def _record_summary(app: App, name: str, path: Path) -> dict[str, object]:
 
 
 def _records_index(app: App, exclude_sessions: bool = False) -> list[dict[str, object]]:
-    """The record list for the rail: each record's real run-level status + a one-glance summary
-    (so a broken/paused run is flagged in the list itself — §7.2).
+    """The record list for the rail: each record's run-level status and a one-glance summary, so
+    a broken or paused run is flagged in the list itself.
 
     `exclude_sessions=True` drops records whose name starts with one of `_SESSION_PREFIXES` or
     matches `_SESSION_ID_RE` (`s_[0-9a-f]{8,32}`): the rail renders live sessions in their own
@@ -4120,7 +4107,7 @@ def _records_index(app: App, exclude_sessions: bool = False) -> list[dict[str, o
 
 
 def _io(events: list[dict[str, Any]]) -> dict[str, object]:
-    """The I/O surface, derived from the record (nothing invented, §7.1): INPUT = the seed the run
+    """The I/O surface, derived from the record: INPUT = the seed the run
     ran on (the initial firing's resolved_input — often null for a build-parameterized topology);
     OUTPUTS = the application events as artifacts (each citing its seq); finalisation = the
     RunFinalised payload if any."""
@@ -4134,9 +4121,9 @@ def _io(events: list[dict[str, Any]]) -> dict[str, object]:
         None,
     )
     seed = (init.get("payload") or {}).get("resolved_input") if init else None
-    # the substrate's OTHER designated input channel: b.baseline() -> RunStarted.payload.baseline
+    # The substrate's other designated input channel: b.baseline() -> RunStarted.payload.baseline
     # ("fixtures, seeds, environment identifiers, so every record is interpretable from a known
-    # baseline"). io must surface it, else a baseline-seeded run shows null input (review #34).
+    # baseline"). io surfaces it, else a baseline-seeded run shows null input.
     started = next((e for e in events if e.get("kind") == api.RUN_STARTED), None)
     baseline = (started.get("payload") or {}).get("baseline") if started else None
     outputs = [
@@ -4155,7 +4142,7 @@ def _io(events: list[dict[str, Any]]) -> dict[str, object]:
 
 def _topology_graph(events: list[dict[str, Any]]) -> dict[str, Any]:
     """The record's structure (`api.topology_graph`), plus what the structure lens needs and the
-    manifest projection leaves out (UI sprint 138): the kinds written from outside the topology,
+    manifest projection leaves out: the kinds written from outside the topology,
     and the RunStarted manifest's exports, baseline and config.
 
     `outside` is read from the record, for any topology: a kind some trigger subscribes to that no
@@ -4201,8 +4188,8 @@ _PROJECTIONS = {
 }
 
 
-# ── the assay seam: a results file (arms x cases x trials) read as ONE arm comparison ──────────
-# Read-only projections, like the record ones, but at the ABOVE-a-run altitude: many records compared.
+# The assay seam: a results file (arms x cases x trials) read as one arm comparison.
+# Read-only projections like the record ones, but across runs: many records compared.
 def _bench_results() -> Path:
     raw = os.environ.get("BENCH_RESULTS")
     if raw:
@@ -4244,7 +4231,8 @@ def _assays_index() -> list[dict[str, object]]:
 
 
 def _assay_report(app: App, name: str) -> dict[str, object]:
-    """The arm matrix: report_from_cells -> the per-arm read (both currencies, deltas, margin-verdict)."""
+    """The arm matrix: report_from_cells -> the per-arm read (both currencies, deltas, margin
+    verdict)."""
     from substrate_boundary import report_from_cells
 
     cells = _bench_results() / f"{name}.jsonl"
