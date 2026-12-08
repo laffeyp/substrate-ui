@@ -3,9 +3,9 @@
 // electron/service_host/git.ts
 // Sprint 715 (connection refactor, stage 5): the file service's diff group, the one route that runs git.
 //
-//   GET /api/session/<id>/diff              `server.py` `_workspace_diff`: what changed in the workspace since its branch's last commit, `{base, files, repos}`;
+//   GET /api/session/<id>/diff              `server.py` `workspace_diff`: what changed in the workspace since its branch's last commit, `{base, files, repos}`;
 //                                           each file `{path, status}`, status `A`, `M` or `D`; the tree's dots, quick open's changed list and the editor's marks.
-//   GET /api/session/<id>/diff?path=<rel>   `_workspace_hunks`: one file's hunks against the same base, `{base, path, hunks}`.
+//   GET /api/session/<id>/diff?path=<rel>   `workspace_hunks`: one file's hunks against the same base, `{base, path, hunks}`.
 //
 // How the daemon runs git, and what this file does the same (`server.py` `_git_out`, `_git_bytes`, `_diff_base`, `_scratch_index`):
 //   - arguments: `git -C <workspace> <args>`, git from PATH, the arguments of the functions below, in the same order;
@@ -155,7 +155,7 @@ async function repositoriesUnder(root: string): Promise<string[]> {
   return found;
 }
 
-/** `_workspace_diff`. A plain workspace is read through the repositories inside it, each against its own HEAD. */
+/** `workspace_diff`. A plain workspace is read through the repositories inside it, each against its own HEAD. */
 async function workspaceDiff(git: Git, root: string): Promise<WholeDiff> {
   const { kind, id } = await diffBase(git, root);
   if (kind === DiffReadBase.NONE) {
@@ -241,7 +241,7 @@ async function repositoryOf(root: string, rel: string): Promise<string | null> {
   return null;
 }
 
-/** `_workspace_hunks`: one file's changes against the base `workspaceDiff` uses. Throws `Unsupported` for a path outside the workspace, which the daemon
+/** `workspace_hunks`: one file's changes against the base `workspaceDiff` uses. Throws `Unsupported` for a path outside the workspace, which the daemon
  *  refuses with 400 and its text. */
 async function workspaceHunks(git: Git, root: string, rel: string): Promise<FileHunks> {
   const target = await resolveWithin(root, rel);

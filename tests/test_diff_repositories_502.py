@@ -8,7 +8,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from daemon.workspace.git import _workspace_diff, _workspace_hunks
+from daemon.workspace.git import workspace_diff, workspace_hunks
 
 
 def _repo(at: Path, files: dict[str, str]) -> None:
@@ -32,7 +32,7 @@ def test_a_plain_workspace_is_read_through_its_repositories(tmp_path: Path) -> N
     (tmp_path / "projects" / "alpha" / "src" / "deep" / "a.py").write_text("a = 2\n")
     (tmp_path / "projects" / "alpha" / "new.py").write_text("n = 1\n")
     (tmp_path / "loose.txt").write_text("changed, outside every repository\n")
-    got = _workspace_diff(tmp_path)
+    got = workspace_diff(tmp_path)
     assert got["base"] == "repositories"
     assert got["repos"] == ["projects/alpha", "projects/beta"]
     assert sorted((f["path"], f["status"]) for f in got["files"]) == [  # type: ignore[union-attr]
@@ -45,10 +45,10 @@ def test_a_file_reads_its_repositorys_hunks(tmp_path: Path) -> None:
     _repo(tmp_path / "alpha", {"x.py": "one\ntwo\n"})
     (tmp_path / "alpha" / "x.py").write_text("one\nTWO\n")
     (tmp_path / "loose.txt").write_text("loose\n")
-    got = _workspace_hunks(tmp_path, "alpha/x.py")
+    got = workspace_hunks(tmp_path, "alpha/x.py")
     assert got["base"] == "head" and got["path"] == "alpha/x.py"
     assert [h["lines"] for h in got["hunks"]] == [["-two", "+TWO"]]  # type: ignore[union-attr, index]
-    assert _workspace_hunks(tmp_path, "loose.txt") == {
+    assert workspace_hunks(tmp_path, "loose.txt") == {
         "base": "none",
         "path": "loose.txt",
         "hunks": [],
@@ -57,4 +57,4 @@ def test_a_file_reads_its_repositorys_hunks(tmp_path: Path) -> None:
 
 def test_a_plain_folder_with_no_repository_has_no_marks(tmp_path: Path) -> None:
     (tmp_path / "a.txt").write_text("a\n")
-    assert _workspace_diff(tmp_path) == {"base": "none", "files": [], "repos": []}
+    assert workspace_diff(tmp_path) == {"base": "none", "files": [], "repos": []}

@@ -100,7 +100,7 @@ def _repository_of(root: Path, rel: str) -> str | None:
     return None
 
 
-def _workspace_diff(root: Path) -> dict[str, object]:
+def workspace_diff(root: Path) -> dict[str, object]:
     """What changed in a session's workspace since the last commit of its branch (`_diff_base`).
 
     A repository with no commit has no base and no files (`no_commit`); a folder outside git is
@@ -118,7 +118,7 @@ def _workspace_diff(root: Path) -> dict[str, object]:
             return {"base": base_kind, "files": [], "repos": []}
         files: list[dict[str, str]] = []
         for repo in repos:
-            inner = cast(list[dict[str, str]], _workspace_diff(root / repo)["files"])
+            inner = cast(list[dict[str, str]], workspace_diff(root / repo)["files"])
             files += [{"path": f"{repo}/{f['path']}", "status": f["status"]} for f in inner]
         return {"base": DiffReadBase.REPOSITORIES, "files": files, "repos": repos}
     if base is None:
@@ -138,7 +138,7 @@ def _workspace_diff(root: Path) -> dict[str, object]:
 
 
 def _diff_base(root: Path) -> tuple[DiffReadBase, str | None]:
-    """The base `_workspace_diff` and `_workspace_hunks` compare against, and its kind.
+    """The base `workspace_diff` and `workspace_hunks` compare against, and its kind.
 
     The base is HEAD, the last commit of whichever branch the workspace is on (`git diff HEAD`),
     so a commit clears the changes. A repository with no commit has no base (NO_COMMIT: git's
@@ -172,8 +172,8 @@ def _scratch_index(root: Path) -> Iterator[dict[str, str]]:
 _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
-def _workspace_hunks(root: Path, rel: str) -> dict[str, object]:
-    """One file's changes against the base `_workspace_diff` uses: `git diff -U0 <base> -- <path>`.
+def workspace_hunks(root: Path, rel: str) -> dict[str, object]:
+    """One file's changes against the base `workspace_diff` uses: `git diff -U0 <base> -- <path>`.
 
     The diff runs against the workspace's own index, read-only, for that file alone. A scratch
     index (`_scratch_index`) is not used: adding every untracked file to it took about a second
@@ -191,7 +191,7 @@ def _workspace_hunks(root: Path, rel: str) -> dict[str, object]:
         repo = _repository_of(root, rel)
         if repo is None:
             return {"base": base_kind, "path": rel, "hunks": []}
-        inner = _workspace_hunks(root / repo, rel.strip("/")[len(repo) + 1 :])
+        inner = workspace_hunks(root / repo, rel.strip("/")[len(repo) + 1 :])
         return {**inner, "path": rel}
     if base is None:
         return {"base": base_kind, "path": rel, "hunks": []}
@@ -261,7 +261,7 @@ def _decoded_hunks(root: Path, base: str, rel: str, target: Path) -> list[dict[s
     diff does not decode as UTF-8. So each side is decoded (`_shown_text`) and git compares the
     two texts, written as UTF-8 to scratch files (`git diff --no-index -U0 --text`); the ranges
     are git's own, and lines split only at `\\n`, as the editor's do. Returns None for a plain
-    UTF-8 file and base, which `_workspace_hunks` diffs with git directly. A file not in the base
+    UTF-8 file and base, which `workspace_hunks` diffs with git directly. A file not in the base
     reads as all added, in any encoding, and an ignored one has no hunk."""
     data = target.read_bytes()
     show = _git_bytes(root, "show", f"{base}:./{rel}")

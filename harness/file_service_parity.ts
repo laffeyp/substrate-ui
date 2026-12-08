@@ -50,7 +50,7 @@
 // repositories at each depth the scan reaches and not past it, a repository inside a repository, a workspace inside a repository, one reached through a
 // link, a `.git` that is not a repository, a repository whose paths git does not quote, a file rewritten in the second its index was written, and a
 // repository of 2,000 files). A path the daemon refuses (400) or faults on (500: a deleted file whose base is not UTF-8) is the daemon's: the service host
-// does not answer it. Also: git missing, a git that outlasts its deadline (both against the daemon's own `_workspace_diff` run in Python with the same PATH or a
+// does not answer it. Also: git missing, a git that outlasts its deadline (both against the daemon's own `workspace_diff` run in Python with the same PATH or a
 // shortened timeout), and a cancelled read, which kills the git it started. FILE_PARITY_ONLY=diff runs this group alone.
 // The search group (sprint 716), from 652's /search and /search/replace cases and the shapes the port itself must read as Python does: the same three answerers
 // and the same checks, with the POST bodies the page sends (the editor's unsaved buffers among them). GET and POST /search and POST /search/replace over: case, whole word
@@ -1212,7 +1212,7 @@ const DIFF_COMMITTED: Record<string, string | Buffer> = {
   "dash.txt": "-- a\nkeep\n++ b\n", "mode.sh": "#!/bin/sh\n", "empty.txt": "", "nonl.txt": "a",
 };
 
-/** What changes after the commit: the shapes `_workspace_diff` and `_workspace_hunks` tell apart. */
+/** What changes after the commit: the shapes `workspace_diff` and `workspace_hunks` tell apart. */
 function diffChanges({ ws, outside }: Fixture): void {
   put(ws, {
     "src/app.py": "def main():\n    return 2\n", "latin.txt": Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x21, 0x0a]), "utf16.txt": utf16("hi\nthere\n", false),
@@ -1384,10 +1384,10 @@ const PYTHON_DIFF = [
   "timeout = float(sys.argv[3])",
   "if timeout > 0: git.subprocess.run = lambda *a, **k: real(*a, **{**k, 'timeout': timeout})",
   "root, rel = Path(sys.argv[1]), sys.argv[2]",
-  "print(json.dumps(git._workspace_hunks(root, rel) if rel else git._workspace_diff(root)))",
+  "print(json.dumps(git.workspace_hunks(root, rel) if rel else git.workspace_diff(root)))",
 ].join("\n");
 
-/** The daemon's own `_workspace_diff` or `_workspace_hunks`, run in Python under `env`, as JSON text. */
+/** The daemon's own `workspace_diff` or `workspace_hunks`, run in Python under `env`, as JSON text. */
 function daemonFunction(root: string, rel: string, env: NodeJS.ProcessEnv, timeout = 0): string {
   const done = spawnSync("uv", ["run", "--project", "../substrate", "python", "-c", PYTHON_DIFF, root, rel, String(timeout)], { cwd: join(__dirname, ".."), env, encoding: "utf8" });
   if (done.status !== 0) throw new Error(`the daemon's function failed: ${done.stderr.slice(-400)}`);

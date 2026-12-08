@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace.git import _workspace_hunks, _decoded_hunks
+from daemon.workspace.git import workspace_hunks, _decoded_hunks
 
 BLOB = bytes(range(256))
 
@@ -41,7 +41,7 @@ def ws(tmp_path: Path) -> Path:
 
 
 def _hunks(ws: Path, rel: str) -> list[tuple[int, int, int, int, list[str]]]:
-    out = _workspace_hunks(ws, rel)
+    out = workspace_hunks(ws, rel)
     assert out["base"] == "head"  # sprint 483: the branch's own last commit
     return [
         (h["old_start"], h["old_count"], h["new_start"], h["new_count"], h["lines"])

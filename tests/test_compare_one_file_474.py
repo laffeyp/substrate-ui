@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from daemon.workspace import git as workspace_git
-from daemon.workspace.git import _workspace_diff, _workspace_hunks
+from daemon.workspace.git import workspace_diff, workspace_hunks
 
 
 def git(root: Path, *args: str) -> str:
@@ -49,9 +49,9 @@ def test_a_same_second_same_size_edit_is_always_seen(tmp_path: Path) -> None:
         roots.append(root)
     time.sleep(1.1)
     for k, root in enumerate(roots):
-        hunks = _workspace_hunks(root, "a.ts")["hunks"]
+        hunks = workspace_hunks(root, "a.ts")["hunks"]
         assert [h["lines"] for h in hunks] == [["-export const a = 1;", "+export const a = 2;"]], k  # type: ignore[union-attr, index]
-        files = _workspace_diff(root)["files"]
+        files = workspace_diff(root)["files"]
         assert {"path": "a.ts", "status": "M"} in files, k  # type: ignore[operator]
 
 
@@ -69,7 +69,7 @@ def test_one_file_uses_no_scratch_index(tmp_path: Path, monkeypatch: pytest.Monk
     got = {
         name: [
             (h["old_start"], h["old_count"], h["new_start"], h["new_count"], h["lines"])
-            for h in _workspace_hunks(root, name)["hunks"]
+            for h in workspace_hunks(root, name)["hunks"]
         ]  # type: ignore[union-attr, index]
         for name in ("a.ts", "new.ts", "skip.txt")
     }

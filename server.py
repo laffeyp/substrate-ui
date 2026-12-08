@@ -114,7 +114,7 @@ from daemon.text_forms import (
     written_encoding,
 )
 from daemon.trace import TRACE, api_area, fault_where, install_fault_hooks, call_site
-from daemon.workspace.git import _workspace_diff, _workspace_hunks
+from daemon.workspace.git import workspace_diff, workspace_hunks
 from daemon.workspace.listing import (
     SearchQueryError,
     workspace_files,
@@ -3852,16 +3852,16 @@ class Handler(BaseHTTPRequestHandler):
             self._error(404, str(exc))
 
     def _session_diff(self, session_id: str, q: dict[str, list[str]]) -> None:
-        """GET /api/session/<id>/diff, the workspace's changes against main (`_workspace_diff`),
+        """GET /api/session/<id>/diff, the workspace's changes against main (`workspace_diff`),
         written as DIFF_READ with its base and file count. `?path=<rel>` reads that file's hunks
-        (`_workspace_hunks`), DIFF_READ carrying their count."""
+        (`workspace_hunks`), DIFF_READ carrying their count."""
         root = self._session_workspace_root(session_id)
         if root is None:
             return
         rel = q.get("path", [""])[0]
         if rel:
             try:
-                one = _workspace_hunks(root, rel)
+                one = workspace_hunks(root, rel)
             except WorkspaceEscapeError as exc:
                 self._error(400, str(exc))
                 return
@@ -3876,7 +3876,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             self._json(one)
             return
-        diff = _workspace_diff(root)
+        diff = workspace_diff(root)
         TRACE.emit(
             Signal.DIFF_READ,
             {

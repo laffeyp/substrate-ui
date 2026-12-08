@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace.git import _workspace_diff, _workspace_hunks
+from daemon.workspace.git import workspace_diff, workspace_hunks
 
 
 def git(root: Path, *args: str) -> str:
@@ -61,7 +61,7 @@ def test_a_branch_lists_its_uncommitted_edits_new_and_deleted_files_not_its_comm
 ) -> None:
     # Sprint 483: the base is the branch's own last commit; menu.ts, committed on the branch, is not a change.
     index_before = (feature / ".git" / "index").read_bytes()
-    out = _workspace_diff(feature)
+    out = workspace_diff(feature)
     assert out["base"] == "head"
     assert sorted((f["path"], f["status"]) for f in out["files"]) == [
         ("gone.txt", "D"),
@@ -76,18 +76,18 @@ def test_a_branch_lists_its_uncommitted_edits_new_and_deleted_files_not_its_comm
 def test_the_read_agrees_with_git_itself(feature: Path) -> None:
     want = set(git(feature, "diff", "--name-only", "HEAD").split())
     want |= set(git(feature, "ls-files", "--others", "--exclude-standard").split())
-    assert {f["path"] for f in _workspace_diff(feature)["files"]} == want
+    assert {f["path"] for f in workspace_diff(feature)["files"]} == want
 
 
 def test_a_subfolder_workspace_lists_its_own_paths(feature: Path) -> None:
-    out = _workspace_diff(feature / "src")
+    out = workspace_diff(feature / "src")
     assert sorted(f["path"] for f in out["files"]) == ["cart.ts", "new.ts"]
 
 
 def test_a_commit_clears_the_changes(feature: Path) -> None:
     # Sprint 483: commit on the branch, and nothing is left to mark.
     commit_all(feature, "the rest")
-    assert _workspace_diff(feature) == {"base": "head", "files": [], "repos": [""]}
+    assert workspace_diff(feature) == {"base": "head", "files": [], "repos": [""]}
 
 
 def test_no_main_compares_with_the_last_commit(tmp_path: Path) -> None:
@@ -97,12 +97,12 @@ def test_no_main_compares_with_the_last_commit(tmp_path: Path) -> None:
     commit_all(root, "one")
     (root / "b.txt").write_text("2\n")
     commit_all(root, "two")
-    assert _workspace_diff(root) == {"base": "head", "files": [], "repos": [""]}
+    assert workspace_diff(root) == {"base": "head", "files": [], "repos": [""]}
     (root / "b.txt").write_text("2\nmore\n")
-    out = _workspace_diff(root)
+    out = workspace_diff(root)
     assert out["base"] == "head"
     assert [(f["path"], f["status"]) for f in out["files"]] == [("b.txt", "M")]
-    hunks = _workspace_hunks(root, "b.txt")
+    hunks = workspace_hunks(root, "b.txt")
     assert hunks["base"] == "head" and [h["lines"] for h in hunks["hunks"]] == [["+more"]]
 
 
@@ -110,8 +110,8 @@ def test_a_repository_with_no_commit_has_no_base(tmp_path: Path) -> None:
     # Sprint 450: git's empty tree as the base marked every line added, and the editor drew the text teal.
     root = repo(tmp_path / "empty")
     (root / "x.txt").write_text("x\n")
-    assert _workspace_diff(root) == {"base": "no_commit", "files": [], "repos": [""]}
-    assert _workspace_hunks(root, "x.txt") == {
+    assert workspace_diff(root) == {"base": "no_commit", "files": [], "repos": [""]}
+    assert workspace_hunks(root, "x.txt") == {
         "base": "no_commit",
         "path": "x.txt",
         "hunks": [],
@@ -121,4 +121,4 @@ def test_a_repository_with_no_commit_has_no_base(tmp_path: Path) -> None:
 def test_a_plain_folder_has_no_base_and_no_files(tmp_path: Path) -> None:
     (tmp_path / "plain").mkdir()
     (tmp_path / "plain" / "f.txt").write_text("f\n")
-    assert _workspace_diff(tmp_path / "plain") == {"base": "none", "files": [], "repos": []}
+    assert workspace_diff(tmp_path / "plain") == {"base": "none", "files": [], "repos": []}
