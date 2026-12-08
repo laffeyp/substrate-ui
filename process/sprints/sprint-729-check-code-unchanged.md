@@ -1,6 +1,6 @@
 ---
 id: 729
-status: pending
+status: closed
 phase: 0
 pass_kind: functional
 ---
