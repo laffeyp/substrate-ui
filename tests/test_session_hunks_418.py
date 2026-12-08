@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.workspace.target import WorkspaceEscapeError
 
 
 def git(root: Path, *args: str) -> str:
@@ -92,7 +93,7 @@ def test_outside_git_there_is_no_base_and_no_hunk(tmp_path: Path) -> None:
 
 
 def test_a_path_outside_the_workspace_is_refused(ws: Path) -> None:
-    with pytest.raises(server.WorkspaceEscapeError):
+    with pytest.raises(WorkspaceEscapeError):
         server._workspace_hunks(ws, "../outside.txt")
 
 

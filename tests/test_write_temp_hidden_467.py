@@ -10,8 +10,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import server
+from daemon.workspace.target import WRITE_TEMP_PREFIX
 
-TEMP = server.WRITE_TEMP_PREFIX + "x1"
+TEMP = WRITE_TEMP_PREFIX + "x1"
 
 
 def test_the_listings_skip_a_write_temp_file(tmp_path: Path) -> None:
@@ -31,5 +32,5 @@ def test_the_listings_skip_a_write_temp_file(tmp_path: Path) -> None:
 
 
 def test_the_write_names_its_temp_file_with_the_prefix() -> None:
-    assert server.WRITE_TEMP_PREFIX == ".substrate-write-"
+    assert WRITE_TEMP_PREFIX == ".substrate-write-"
     assert "prefix=WRITE_TEMP_PREFIX" in Path(server.__file__).read_text()

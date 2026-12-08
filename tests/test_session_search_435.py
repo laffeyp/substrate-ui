@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.workspace.target import WorkspaceEscapeError
 
 
 @pytest.fixture
@@ -164,7 +165,7 @@ def test_replace_in_one_file_and_one_match(ws: Path) -> None:
         index=0,
     )
     assert one["files"][0]["text"] == "const total = 12;\nlet subtotal = 3;\n  sum += tax;\n"  # type: ignore[index]
-    with pytest.raises(server.WorkspaceEscapeError):
+    with pytest.raises(WorkspaceEscapeError):
         server._workspace_replace(ws, "total", "sum", regex=False, case=True, path="../outside.txt")
 
 

@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.workspace.target import WorkspaceEscapeError
 from _serving import call, serving
 
 
@@ -65,7 +66,7 @@ def test_reading_text_binary_and_over_the_cap(ws: Path) -> None:
     "rel", ["/etc/passwd", "../secret.txt", "src/../../secret.txt", "out-link"]
 )
 def test_paths_outside_the_workspace_are_refused(ws: Path, rel: str) -> None:
-    with pytest.raises(server.WorkspaceEscapeError):
+    with pytest.raises(WorkspaceEscapeError):
         server._workspace_read(ws, rel)
 
 
