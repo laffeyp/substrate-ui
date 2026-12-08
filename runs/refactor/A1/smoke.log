@@ -1,0 +1,2 @@
+timing {"target":"packaged","state":"/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/smoke-state-SWBkjB","driver":"deterministic","window_created":2481,"prompt_visible":3910,"turn_sent":5048,"turn_parked":5370,"structure_populated":5371,"quit_to_backend_gone_ms":546,"backends_before_quit":1,"backends_after_quit":0}
+packaged_app_smoke[packaged]: ok — typed reply with the single word ok and use no tools (smoke mxe6l578) reached the transcript, deterministic turn parked, Structure graph populated, cli roster ["claude","codex","cursor-agent"] (main pid 38818)
