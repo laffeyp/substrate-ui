@@ -545,6 +545,16 @@ def _cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
     )
 
 
+def _models_endpoint(h: Exchange) -> None:
+    """GET /api/models: the model roster the terminal picks from."""
+    h.json(agent_models(h.app))
+
+
+def _cli_status_endpoint(h: Exchange, cli_name: str) -> None:
+    """GET /api/cli/<name>/status: whether the CLI is signed in."""
+    h.json(cli_status(cli_name))
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -2382,12 +2392,12 @@ class Handler(Exchange):
                 self.json(bundles_index())
                 return
             if path == "/api/models":
-                self.json(agent_models(self.app))
+                _models_endpoint(self)
                 return
             # CLI auth read endpoints.
             if path.startswith("/api/cli/") and path.endswith("/status"):
                 cli_name = path[len("/api/cli/") : -len("/status")]
-                self.json(cli_status(cli_name))
+                _cli_status_endpoint(self, cli_name)
                 return
             if path.startswith("/api/cli/") and "/pty/stream/" in path:
                 head, _, sid = path.rpartition("/pty/stream/")
