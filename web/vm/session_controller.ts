@@ -2075,6 +2075,8 @@ export class SessionController {
           text: preview ? `${name} ${preview}` : `call ${name}`,
           toolName, callId, callKey, args, toolStep: step, toolRoute: route,
         });
+        this.replyRowSeq.clear();
+        this.thinkingRowSeq.clear();
         // UI sprint 183: a delegate call made now (not read back from an old record) opens its
         // children's panes as they start.
         if (toolName === "delegate" && callId && typeof env.t === "number" && Date.now() / 1000 - env.t < 60) {
@@ -2106,6 +2108,8 @@ export class SessionController {
           text: `${toolName} (${route})${preview ? ` ${preview}` : ""}`,
           toolName, callId, callKey, args, toolStep: step, toolRoute: route,
         });
+        this.replyRowSeq.clear();
+        this.thinkingRowSeq.clear();
         return;
       }
       case EnvelopeKind.HarnessToolResult: {
