@@ -1,11 +1,11 @@
 ---
-id: 22
+id: 23
 status: pending
 phase: 1
 pass_kind: architecture
 ---
 
-# Sprint 22 — the session-work routes in `daemon/sessions/routes_work.py`
+# Sprint 23 — the session-work routes in `daemon/sessions/routes_work.py`
 
 ## scope
 
@@ -13,7 +13,7 @@ The session-work family leaves `Handler`: a session's background tasks (`GET /ap
 
 ## prerequisites
 
-- 21 (the session end and interrupt routes)
+- 22 (the merge of `main`, `process/planning/2026-12-07-modular-refactor/MERGE-2026-12-09-main-into-modular-refactor.md`)
 
 ## context_files
 
