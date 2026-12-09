@@ -448,6 +448,103 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     return result
 
 
+# ── CLI auth-in-transcript endpoints ───────────────────────────────
+def _cli_pty_start_endpoint(h: Exchange, cli_name: str) -> None:
+    try:
+        sid = cli_pty_start(h.app, cli_name)
+    except ValueError as exc:
+        h.error(400, str(exc))
+        return
+    except FileNotFoundError:
+        h.error(404, f"cli {cli_name!r} binary not found")
+        return
+    h.json({"sid": sid, "cli": cli_name})
+
+
+def _cli_pty_stream_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+    import base64 as _b64
+
+    with h.app.cli_pty_lock:
+        session = h.app.cli_pty_sessions.get(sid)
+    if session is None or session["cli"] != cli_name:
+        h.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+        return
+    h.begin_stream()
+    emitted = 0
+    try:
+        while True:
+            with session["lock"]:
+                total = len(session["output_bytes"])
+                closed = session["closed"]
+                exit_code = session["exit_code"]
+                chunk = bytes(session["output_bytes"][emitted:total]) if total > emitted else b""
+            if chunk:
+                frame = b"data: " + _b64.b64encode(chunk) + b"\n\n"
+                h.wfile.write(frame)
+                h.wfile.flush()
+                emitted = total
+            if closed:
+                exit_frame = (
+                    b"event: exit\ndata: " + msgspec.json.encode({"exit_code": exit_code}) + b"\n\n"
+                )
+                h.wfile.write(exit_frame)
+                h.wfile.flush()
+                return
+            time.sleep(0.15)
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        return
+
+
+def _cli_pty_stdin_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+    with h.app.cli_pty_lock:
+        session = h.app.cli_pty_sessions.get(sid)
+    if session is None or session["cli"] != cli_name:
+        h.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+        return
+    length = int(h.headers.get("Content-Length", "0") or "0")
+    data = h.rfile.read(length) if length > 0 else b""
+    h.body_read = True
+    ok = cli_pty_write(h.app, sid, data)
+    h.json({"ok": ok, "wrote": len(data) if ok else 0})
+
+
+def _cli_pty_close_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+    with h.app.cli_pty_lock:
+        session = h.app.cli_pty_sessions.get(sid)
+    if session is None or session["cli"] != cli_name:
+        h.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+        return
+    cli_pty_close(h.app, sid)
+    h.json({"ok": True})
+
+
+def _cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
+    entry = KNOWN_CLI_ADAPTERS.get(cli_name)
+    if entry is None:
+        h.error(404, f"unknown cli {cli_name!r}")
+        return
+    logout_cmd = entry.get("logout_command")
+    if not logout_cmd:
+        h.error(400, f"cli {cli_name!r} has no logout_command")
+        return
+    if not isinstance(logout_cmd, list):
+        h.error(500, f"cli {cli_name!r}: logout_command must be an argv list")
+        return
+    try:
+        proc = subprocess.run(logout_cmd, capture_output=True, text=True, timeout=15)  # noqa: S603
+    except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
+        h.error(500, f"logout failed: {exc}")
+        return
+    h.json(
+        {
+            "ok": proc.returncode == 0,
+            "exit_code": proc.returncode,
+            "stdout": proc.stdout,
+            "stderr": proc.stderr,
+        }
+    )
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -516,21 +613,21 @@ class Handler(Exchange):
             # CLI auth-in-transcript control endpoints.
             if path.startswith("/api/cli/") and path.endswith("/pty/start"):
                 cli_name = path[len("/api/cli/") : -len("/pty/start")]
-                self._cli_pty_start_endpoint(cli_name)
+                _cli_pty_start_endpoint(self, cli_name)
                 return
             if path.startswith("/api/cli/") and "/pty/stdin/" in path:
                 head, _, sid = path.rpartition("/pty/stdin/")
                 cli_name = head[len("/api/cli/") :]
-                self._cli_pty_stdin_endpoint(cli_name, sid)
+                _cli_pty_stdin_endpoint(self, cli_name, sid)
                 return
             if path.startswith("/api/cli/") and "/pty/close/" in path:
                 head, _, sid = path.rpartition("/pty/close/")
                 cli_name = head[len("/api/cli/") :]
-                self._cli_pty_close_endpoint(cli_name, sid)
+                _cli_pty_close_endpoint(self, cli_name, sid)
                 return
             if path.startswith("/api/cli/") and path.endswith("/logout"):
                 cli_name = path[len("/api/cli/") : -len("/logout")]
-                self._cli_logout_endpoint(cli_name)
+                _cli_logout_endpoint(self, cli_name)
                 return
             self.error(404, f"no control endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
@@ -555,102 +652,6 @@ class Handler(Exchange):
                 except OSError:
                     kept += 1
         self.json({"removed": removed, "kept": kept})
-
-    # ── CLI auth-in-transcript endpoints ───────────────────────────────
-    def _cli_pty_start_endpoint(self, cli_name: str) -> None:
-        try:
-            sid = cli_pty_start(self.app, cli_name)
-        except ValueError as exc:
-            self.error(400, str(exc))
-            return
-        except FileNotFoundError:
-            self.error(404, f"cli {cli_name!r} binary not found")
-            return
-        self.json({"sid": sid, "cli": cli_name})
-
-    def _cli_pty_stream_endpoint(self, cli_name: str, sid: str) -> None:
-        import base64 as _b64
-
-        with self.app.cli_pty_lock:
-            session = self.app.cli_pty_sessions.get(sid)
-        if session is None or session["cli"] != cli_name:
-            self.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
-            return
-        self.begin_stream()
-        emitted = 0
-        try:
-            while True:
-                with session["lock"]:
-                    total = len(session["output_bytes"])
-                    closed = session["closed"]
-                    exit_code = session["exit_code"]
-                    chunk = (
-                        bytes(session["output_bytes"][emitted:total]) if total > emitted else b""
-                    )
-                if chunk:
-                    frame = b"data: " + _b64.b64encode(chunk) + b"\n\n"
-                    self.wfile.write(frame)
-                    self.wfile.flush()
-                    emitted = total
-                if closed:
-                    exit_frame = (
-                        b"event: exit\ndata: "
-                        + msgspec.json.encode({"exit_code": exit_code})
-                        + b"\n\n"
-                    )
-                    self.wfile.write(exit_frame)
-                    self.wfile.flush()
-                    return
-                time.sleep(0.15)
-        except (BrokenPipeError, ConnectionResetError, OSError):
-            return
-
-    def _cli_pty_stdin_endpoint(self, cli_name: str, sid: str) -> None:
-        with self.app.cli_pty_lock:
-            session = self.app.cli_pty_sessions.get(sid)
-        if session is None or session["cli"] != cli_name:
-            self.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
-            return
-        length = int(self.headers.get("Content-Length", "0") or "0")
-        data = self.rfile.read(length) if length > 0 else b""
-        self.body_read = True
-        ok = cli_pty_write(self.app, sid, data)
-        self.json({"ok": ok, "wrote": len(data) if ok else 0})
-
-    def _cli_pty_close_endpoint(self, cli_name: str, sid: str) -> None:
-        with self.app.cli_pty_lock:
-            session = self.app.cli_pty_sessions.get(sid)
-        if session is None or session["cli"] != cli_name:
-            self.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
-            return
-        cli_pty_close(self.app, sid)
-        self.json({"ok": True})
-
-    def _cli_logout_endpoint(self, cli_name: str) -> None:
-        entry = KNOWN_CLI_ADAPTERS.get(cli_name)
-        if entry is None:
-            self.error(404, f"unknown cli {cli_name!r}")
-            return
-        logout_cmd = entry.get("logout_command")
-        if not logout_cmd:
-            self.error(400, f"cli {cli_name!r} has no logout_command")
-            return
-        if not isinstance(logout_cmd, list):
-            self.error(500, f"cli {cli_name!r}: logout_command must be an argv list")
-            return
-        try:
-            proc = subprocess.run(logout_cmd, capture_output=True, text=True, timeout=15)  # noqa: S603
-        except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
-            self.error(500, f"logout failed: {exc}")
-            return
-        self.json(
-            {
-                "ok": proc.returncode == 0,
-                "exit_code": proc.returncode,
-                "stdout": proc.stdout,
-                "stderr": proc.stderr,
-            }
-        )
 
     def _session_create(self) -> None:
         """POST /api/session. Body:
@@ -2391,7 +2392,7 @@ class Handler(Exchange):
             if path.startswith("/api/cli/") and "/pty/stream/" in path:
                 head, _, sid = path.rpartition("/pty/stream/")
                 cli_name = head[len("/api/cli/") :]
-                self._cli_pty_stream_endpoint(cli_name, sid)
+                _cli_pty_stream_endpoint(self, cli_name, sid)
                 return
             if path == "/api/workspaces":
                 # Read-only list of workspace paths a UI can offer as a picker default. Falls back
