@@ -45,6 +45,7 @@ from signals_gen import (
     FileReadEncoding,
     FilesReplacePreparedScope,
     FileWrittenEncoding,
+    FileWrittenWritten,
 )
 from _serving import call, serving
 from fixtures.workspace_builder import (
@@ -396,7 +397,7 @@ def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
         "path": "README.md",
         "size": 10,
         "sha256": _sha(b"# Changed\n"),
-        "written": server.FileWrittenWritten.AT_REST,
+        "written": FileWrittenWritten.AT_REST,
         "seq": out["seq"],
     }
     status, made = daemon.put("file?path=src/new.py", {"text": "x = 1\n"})
@@ -404,7 +405,7 @@ def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
         200,
         "src/new.py",
         6,
-        server.FileWrittenWritten.AT_REST,
+        FileWrittenWritten.AT_REST,
     )
     assert (daemon.ws / "README.md").read_text() == "# Changed\n"
     assert (daemon.ws / "src" / "new.py").read_text() == "x = 1\n"
@@ -424,14 +425,14 @@ def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
         {
             "bytes": 10,
             "created": False,
-            "written": server.FileWrittenWritten.AT_REST,
+            "written": FileWrittenWritten.AT_REST,
             "seq": out["seq"],
             "encoding": FileWrittenEncoding.UTF8,
         },
         {
             "bytes": 6,
             "created": True,
-            "written": server.FileWrittenWritten.AT_REST,
+            "written": FileWrittenWritten.AT_REST,
             "seq": made["seq"],
             "encoding": FileWrittenEncoding.UTF8,
         },
@@ -448,7 +449,7 @@ def test_put_file_on_a_session_with_no_record_yet_writes_off_the_record(daemon: 
             "path": "README.md",
             "size": 4,
             "sha256": _sha(b"off\n"),
-            "written": server.FileWrittenWritten.OFF_RECORD,
+            "written": FileWrittenWritten.OFF_RECORD,
             "seq": None,
         },
     )
@@ -459,7 +460,7 @@ def test_put_file_on_a_session_with_no_record_yet_writes_off_the_record(daemon: 
             {
                 "bytes": 4,
                 "created": False,
-                "written": server.FileWrittenWritten.OFF_RECORD,
+                "written": FileWrittenWritten.OFF_RECORD,
                 "seq": None,
                 "encoding": FileWrittenEncoding.UTF8,
             },

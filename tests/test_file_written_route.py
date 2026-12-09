@@ -21,6 +21,7 @@ import pytest
 import server
 from _serving import call, serving
 from fixtures.workspace_builder import COMMITTED, build_repo_workspace
+from signals_gen import FileWrittenWritten
 from substrate_boundary import read_record
 
 TRACE = Path(__import__("os").environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -59,14 +60,14 @@ def test_the_edit_goes_on_the_record_as_the_daemons_own_write_puts_it(daemon: Da
     assert call("POST", daemon.url("turn"), {"text": "hello"})[0] == 200
     readme = COMMITTED["README.md"].decode()
     status, put = call("PUT", daemon.url("file?path=README.md"), {"text": "# Own\n"})
-    assert status == 200 and put["written"] == server.FileWrittenWritten.AT_REST
+    assert status == 200 and put["written"] == FileWrittenWritten.AT_REST
     status, out = call(
         "POST",
         daemon.url("file/written"),
         {"path": "README.md", "old_text": "# Own\n", "new_text": "# Asked\n", "view": "editor"},
     )
     assert status == 200
-    assert out["written"] == server.FileWrittenWritten.AT_REST and out["seq"] > put["seq"]
+    assert out["written"] == FileWrittenWritten.AT_REST and out["seq"] > put["seq"]
     own, asked = daemon.entries()
     assert (own["payload"]["old_text"], own["payload"]["new_text"]) == (readme, "# Own\n")
     assert asked["seq"] == out["seq"]
@@ -86,7 +87,7 @@ def test_a_new_file_has_no_old_text_and_a_session_with_no_record_is_off_the_reco
         daemon.url("file/written"),
         {"path": "fresh.txt", "old_text": None, "new_text": "x\n", "view": "editor"},
     )
-    assert (status, out) == (200, {"written": server.FileWrittenWritten.OFF_RECORD, "seq": None})
+    assert (status, out) == (200, {"written": FileWrittenWritten.OFF_RECORD, "seq": None})
     assert daemon.entries() == []
     assert call("POST", daemon.url("turn"), {"text": "hi"})[0] == 200
     status, out = call(
@@ -94,7 +95,7 @@ def test_a_new_file_has_no_old_text_and_a_session_with_no_record_is_off_the_reco
         daemon.url("file/written"),
         {"path": "fresh.txt", "old_text": None, "new_text": "x\n", "view": "send"},
     )
-    assert status == 200 and out["written"] == server.FileWrittenWritten.AT_REST
+    assert status == 200 and out["written"] == FileWrittenWritten.AT_REST
     [entry] = daemon.entries()
     assert entry["payload"]["old_text"] is None and entry["payload"]["view"] == "send"
 
@@ -133,6 +134,6 @@ def test_the_body_is_the_files_old_and_new_text_and_has_no_cap(daemon: Daemon) -
         daemon.url("file/written"),
         {"path": "big.txt", "old_text": text, "new_text": text + "y", "view": "editor"},
     )
-    assert status == 200 and out["written"] == server.FileWrittenWritten.AT_REST
+    assert status == 200 and out["written"] == FileWrittenWritten.AT_REST
     [entry] = daemon.entries()  # a text this large is held on the record as a blob, not inline
     assert entry["seq"] == out["seq"]

@@ -3,7 +3,7 @@
 // electron/service_host/write.ts
 // Sprint 717 (connection refactor, stage 5): the file service's write group, the one route that changes a file.
 //
-//   PUT /api/session/<id>/file?path=<rel>   `server.py` `_session_file_write`: body `{ text, encoding?, base_sha256?, view? }`. The text is written
+//   PUT /api/session/<id>/file?path=<rel>   `daemon/workspace/routes_write.py` `_session_file_write`: body `{ text, encoding?, base_sha256?, view? }`. The text is written
 //        to the workspace file in the file's own encoding, whole or not at all; the edit goes on the session's record as the kernel's FileWritten; the
 //        answer is `{ path, size, sha256, written, seq }`.
 //
@@ -18,7 +18,7 @@
 //      edit on the record, and only then renames the temporary file over the target. A record that cannot take the edit leaves the file as it was;
 //   6. answers 200, and traces FILE_WRITTEN.
 //
-// The record is the daemon's. A save's FileWritten reaches it through `POST /api/session/<id>/file/written` (`server.py` `_session_file_written`, which calls
+// The record is the daemon's. A save's FileWritten reaches it through `POST /api/session/<id>/file/written` (`daemon/workspace/routes_write.py` `_session_file_written`, which calls
 // the function the daemon's own write calls), asked from here with the file's old and new text, and the daemon answers `{ written, seq }`. The order of 5 is
 // kept: the daemon is asked after the temporary file is whole and before the target changes.
 //

@@ -97,7 +97,7 @@
       "complexity": 11
     },
     {
-      "path": "server.py",
+      "path": "daemon/workspace/routes_write.py",
       "function": "_session_file_write",
       "complexity": 18
     },
