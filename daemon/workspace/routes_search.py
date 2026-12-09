@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The workspace's search routes: the search, the quick-open list, the find by name, and the replace."""
+"""The workspace's search routes: the search, the quick-open list, the find by name, and the
+replace."""
 
 from __future__ import annotations
 
