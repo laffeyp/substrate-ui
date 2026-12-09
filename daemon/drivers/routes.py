@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The driver routes: CLI sign-in in a pty, sign-out, a CLI's sign-in status, and the model roster."""
+"""The driver routes: CLI sign-in in a pty, sign-out, a CLI's sign-in status, and the model
+roster."""
 
 from __future__ import annotations
 
@@ -15,7 +16,6 @@ from daemon.drivers.roster import agent_models
 from daemon.exchange import Exchange
 
 
-# ── CLI auth-in-transcript endpoints ───────────────────────────────
 def cli_pty_start_endpoint(h: Exchange, cli_name: str) -> None:
     try:
         sid = cli_pty_start(h.app, cli_name)
