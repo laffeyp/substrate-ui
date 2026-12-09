@@ -19,7 +19,7 @@ from daemon.sessions.workspaces import (
 )
 
 
-def _session_list(h: Exchange) -> None:
+def session_list(h: Exchange) -> None:
     """GET /api/session: every manifest bucketed by status as `{"live": [...], "parked": [...],
     "ended": [...], "interrupted": [...]}`, read from the in-memory catalog the boot scan built.
     """
@@ -29,7 +29,7 @@ def _session_list(h: Exchange) -> None:
     h.json(list_sessions_snapshot(h.app))
 
 
-def _session_get(h: Exchange, session_id: str) -> None:
+def session_get(h: Exchange, session_id: str) -> None:
     """GET /api/session/<id>: the manifest fields the UI needs to render a session header.
     404 for an unknown id."""
     if h.app.registry is None:
@@ -66,7 +66,7 @@ def _session_get(h: Exchange, session_id: str) -> None:
     )
 
 
-def _session_by_name(h: Exchange, name: str) -> None:
+def session_by_name(h: Exchange, name: str) -> None:
     """GET /api/session/by-name/<name>: the session_id for a case-sensitive name, or 404."""
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
@@ -78,7 +78,7 @@ def _session_by_name(h: Exchange, name: str) -> None:
     h.json({"session_id": session_id, "name": name})
 
 
-def _workspace_add(h: Exchange) -> None:
+def workspace_add(h: Exchange) -> None:
     """A folder picked in the OS dialog is added to ~/.substrate/recent-workspaces.json,
     which the Records surface offers.
     """
@@ -91,7 +91,7 @@ def _workspace_add(h: Exchange) -> None:
     h.json({"ok": True, "workspaces": recent_workspaces(h.app)})
 
 
-def _workspaces_list(h: Exchange) -> None:
+def workspaces_list(h: Exchange) -> None:
     """Read-only list of workspace paths a UI can offer as a picker default. Falls back
     to the distinct workspace fields across live sessions when
     ~/.substrate/recent-workspaces.json is absent.
@@ -99,7 +99,7 @@ def _workspaces_list(h: Exchange) -> None:
     h.json(recent_workspaces(h.app))
 
 
-def _sessions_by_workspace(h: Exchange) -> None:
+def sessions_by_workspace(h: Exchange) -> None:
     """Paginated session listing for one workspace: `?path=<workspace>&offset=<n>&limit=<m>`
     returns the newest `limit` sessions (default 50, at most 500) whose workspace
     matches exactly, from `offset`, sorted by created_at descending. Response:

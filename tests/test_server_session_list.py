@@ -114,4 +114,4 @@ def test_by_workspace_without_path_is_refused_by_its_function(base: str) -> None
     recs = [json.loads(x) for x in trace.read_text().splitlines()[mark:]]
     refused = [r["payload"] for r in recs if r["name"] == "API_REFUSED"]
     assert len(refused) == 1
-    assert re.fullmatch(r"_sessions_by_workspace:\d+", refused[0]["cause"])
+    assert re.fullmatch(r"sessions_by_workspace:\d+", refused[0]["cause"])

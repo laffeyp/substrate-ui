@@ -110,12 +110,12 @@ from daemon.sessions.build import (
 )
 from daemon.sessions.attachments import resolve_attachments
 from daemon.sessions.routes_catalog import (
-    _session_by_name,
-    _session_get,
-    _session_list,
-    _sessions_by_workspace,
-    _workspace_add,
-    _workspaces_list,
+    session_by_name,
+    session_get,
+    session_list,
+    sessions_by_workspace,
+    workspace_add,
+    workspaces_list,
 )
 from daemon.sessions.routes_edit import session_delete, session_patch
 from daemon.sessions.routes_open import session_create
@@ -497,7 +497,7 @@ class Handler(Exchange):
                 self._clear_runs()
                 return
             if path == "/api/workspaces":
-                _workspace_add(self)
+                workspace_add(self)
                 return
             # CLI auth-in-transcript control endpoints.
             if path.startswith("/api/cli/") and path.endswith("/pty/start"):
@@ -1636,7 +1636,7 @@ class Handler(Exchange):
             # The session list and by-name lookup route before the generic /api/records paths, so
             # `/api/session/by-name/<name>` does not fall through to `_static`.
             if path == "/api/session":
-                _session_list(self)
+                session_list(self)
                 return
             if path == "/api/applications":
                 # The flat catalog of parsed manifests `{name, description, inputs_schema,
@@ -1656,10 +1656,10 @@ class Handler(Exchange):
                 self._topology_status(topology_name, run_id)
                 return
             if path.startswith("/api/session/by-name/"):
-                _session_by_name(self, unquote(path[len("/api/session/by-name/") :]))
+                session_by_name(self, unquote(path[len("/api/session/by-name/") :]))
                 return
             if path.startswith("/api/session/") and "/" not in path[len("/api/session/") :]:
-                _session_get(self, path[len("/api/session/") :])
+                session_get(self, path[len("/api/session/") :])
                 return
             m_language = re.fullmatch(r"/api/session/([^/]+)/language", path)
             if m_language:
@@ -1769,10 +1769,10 @@ class Handler(Exchange):
                 cli_pty_stream_endpoint(self, cli_name, sid)
                 return
             if path == "/api/workspaces":
-                _workspaces_list(self)
+                workspaces_list(self)
                 return
             if path == "/api/sessions/by-workspace":
-                _sessions_by_workspace(self)
+                sessions_by_workspace(self)
                 return
             if path == "/api/worktree_diff":  # what the agent changed in a session worktree
                 wt = parse_qs(urlparse(self.path).query).get("path", [""])[0]
