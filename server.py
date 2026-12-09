@@ -87,13 +87,13 @@ from daemon.drivers import resolver
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.drivers.routes import (
-    _cli_logout_endpoint,
-    _cli_pty_close_endpoint,
-    _cli_pty_start_endpoint,
-    _cli_pty_stdin_endpoint,
-    _cli_pty_stream_endpoint,
-    _cli_status_endpoint,
-    _models_endpoint,
+    cli_logout_endpoint,
+    cli_pty_close_endpoint,
+    cli_pty_start_endpoint,
+    cli_pty_stdin_endpoint,
+    cli_pty_stream_endpoint,
+    cli_status_endpoint,
+    models_endpoint,
 )
 from daemon.paths import WEB, bench_results, sessions_dir_root
 from daemon.record_io import RECORD_IO_ERRORS, to_builtins, tail_seq
@@ -522,21 +522,21 @@ class Handler(Exchange):
             # CLI auth-in-transcript control endpoints.
             if path.startswith("/api/cli/") and path.endswith("/pty/start"):
                 cli_name = path[len("/api/cli/") : -len("/pty/start")]
-                _cli_pty_start_endpoint(self, cli_name)
+                cli_pty_start_endpoint(self, cli_name)
                 return
             if path.startswith("/api/cli/") and "/pty/stdin/" in path:
                 head, _, sid = path.rpartition("/pty/stdin/")
                 cli_name = head[len("/api/cli/") :]
-                _cli_pty_stdin_endpoint(self, cli_name, sid)
+                cli_pty_stdin_endpoint(self, cli_name, sid)
                 return
             if path.startswith("/api/cli/") and "/pty/close/" in path:
                 head, _, sid = path.rpartition("/pty/close/")
                 cli_name = head[len("/api/cli/") :]
-                _cli_pty_close_endpoint(self, cli_name, sid)
+                cli_pty_close_endpoint(self, cli_name, sid)
                 return
             if path.startswith("/api/cli/") and path.endswith("/logout"):
                 cli_name = path[len("/api/cli/") : -len("/logout")]
-                _cli_logout_endpoint(self, cli_name)
+                cli_logout_endpoint(self, cli_name)
                 return
             self.error(404, f"no control endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
@@ -2291,17 +2291,17 @@ class Handler(Exchange):
                 self.json(bundles_index())
                 return
             if path == "/api/models":
-                _models_endpoint(self)
+                models_endpoint(self)
                 return
             # CLI auth read endpoints.
             if path.startswith("/api/cli/") and path.endswith("/status"):
                 cli_name = path[len("/api/cli/") : -len("/status")]
-                _cli_status_endpoint(self, cli_name)
+                cli_status_endpoint(self, cli_name)
                 return
             if path.startswith("/api/cli/") and "/pty/stream/" in path:
                 head, _, sid = path.rpartition("/pty/stream/")
                 cli_name = head[len("/api/cli/") :]
-                _cli_pty_stream_endpoint(self, cli_name, sid)
+                cli_pty_stream_endpoint(self, cli_name, sid)
                 return
             if path == "/api/workspaces":
                 # Read-only list of workspace paths a UI can offer as a picker default. Falls back

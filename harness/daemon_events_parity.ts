@@ -199,7 +199,7 @@ const routes: Record<string, Route> = {
     c.write(": ping\n\n" + END);
   } },
   "/pty-shape": { run: async (c) => {
-    // daemon/drivers/routes.py `_cli_pty_stream_endpoint`: base64 frames, then `event: exit` and the connection closes.
+    // daemon/drivers/routes.py `cli_pty_stream_endpoint`: base64 frames, then `event: exit` and the connection closes.
     c.write(`data: ${Buffer.from("Enter code: ").toString("base64")}\n\n`); await sleep(30);
     c.write(`data: ${Buffer.from("héllo ✓\r\n").toString("base64")}\n\n`); await sleep(30);
     c.write('event: exit\ndata: {"exit_code":0}\n\n'); c.end();
@@ -374,7 +374,7 @@ const plain = { done: endSeen };
 async function eventShapes(c: Clients): Promise<void> {
   await same(c, "named events: ready, a comment, a message, exit, a JSON change", "/named", plain);
   await same(c, "the watch's own shape (daemon/workspace/routes_read.py session_files_watch)", "/watch-shape", plain);
-  const pty = await same(c, "the pty stream's own shape (daemon/drivers/routes.py _cli_pty_stream_endpoint): frames, then exit, and the connection closes", "/pty-shape", { done: (t) => t.lines.some((l) => l.startsWith("exit")) && errorSeen(t), limitMs: 4000, tailMs: 100 });
+  const pty = await same(c, "the pty stream's own shape (daemon/drivers/routes.py cli_pty_stream_endpoint): frames, then exit, and the connection closes", "/pty-shape", { done: (t) => t.lines.some((l) => l.startsWith("exit")) && errorSeen(t), limitMs: 4000, tailMs: 100 });
   check("pty: both saw the exit event before the close", bothRuns(pty, (r) => r.trace.lines.some((l) => l.startsWith("exit"))));
   await same(c, "multi-line data, an empty data line, a field with no colon, one space stripped, an event with no data, an unknown field", "/multiline", plain);
   await same(c, "line ends: CR, CRLF, a CRLF split between two writes, mixed", "/lineends", plain);

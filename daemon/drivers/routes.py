@@ -16,7 +16,7 @@ from daemon.exchange import Exchange
 
 
 # ── CLI auth-in-transcript endpoints ───────────────────────────────
-def _cli_pty_start_endpoint(h: Exchange, cli_name: str) -> None:
+def cli_pty_start_endpoint(h: Exchange, cli_name: str) -> None:
     try:
         sid = cli_pty_start(h.app, cli_name)
     except ValueError as exc:
@@ -28,7 +28,7 @@ def _cli_pty_start_endpoint(h: Exchange, cli_name: str) -> None:
     h.json({"sid": sid, "cli": cli_name})
 
 
-def _cli_pty_stream_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+def cli_pty_stream_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
     import base64 as _b64
 
     with h.app.cli_pty_lock:
@@ -62,7 +62,7 @@ def _cli_pty_stream_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
         return
 
 
-def _cli_pty_stdin_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+def cli_pty_stdin_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
     with h.app.cli_pty_lock:
         session = h.app.cli_pty_sessions.get(sid)
     if session is None or session["cli"] != cli_name:
@@ -75,7 +75,7 @@ def _cli_pty_stdin_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
     h.json({"ok": ok, "wrote": len(data) if ok else 0})
 
 
-def _cli_pty_close_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+def cli_pty_close_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
     with h.app.cli_pty_lock:
         session = h.app.cli_pty_sessions.get(sid)
     if session is None or session["cli"] != cli_name:
@@ -85,7 +85,7 @@ def _cli_pty_close_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
     h.json({"ok": True})
 
 
-def _cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
+def cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
     entry = KNOWN_CLI_ADAPTERS.get(cli_name)
     if entry is None:
         h.error(404, f"unknown cli {cli_name!r}")
@@ -112,11 +112,11 @@ def _cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
     )
 
 
-def _models_endpoint(h: Exchange) -> None:
+def models_endpoint(h: Exchange) -> None:
     """GET /api/models: the model roster the terminal picks from."""
     h.json(agent_models(h.app))
 
 
-def _cli_status_endpoint(h: Exchange, cli_name: str) -> None:
+def cli_status_endpoint(h: Exchange, cli_name: str) -> None:
     """GET /api/cli/<name>/status: whether the CLI is signed in."""
     h.json(cli_status(cli_name))
