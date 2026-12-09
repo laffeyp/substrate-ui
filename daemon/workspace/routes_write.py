@@ -21,7 +21,7 @@ from daemon.workspace.routes_read import session_workspace_root
 from daemon.workspace.target import WRITE_TEMP_PREFIX, WorkspaceEscapeError, workspace_target
 
 
-def _session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
+def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
     """PUT /api/session/<id>/file?path=<rel>, body `{"text": str, "base_sha256": str?,
     "view": str?, "encoding": str?}`. The new text goes to a temporary file beside the target;
     the edit goes on the session's record as FileWritten (SessionRegistry.append_event); then
@@ -144,10 +144,10 @@ def _append_file_written(
     return written
 
 
-def _session_file_written(h: Exchange, session_id: str) -> None:
+def session_file_written(h: Exchange, session_id: str) -> None:
     """POST /api/session/<id>/file/written, body `{"path": str, "old_text": str | null,
     "new_text": str, "view": str}`. The service host's save (the file service writes the file;
-    this daemon owns the record) puts its edit on the record here, as `_session_file_write`
+    this daemon owns the record) puts its edit on the record here, as `session_file_write`
     does for its own, and gets `{"written", "seq"}` back. This route writes no file and no
     FILE_WRITTEN: the service host writes the file after the answer and reports the tag. The
     body, the file's old and new text, has no cap, as a save has none."""

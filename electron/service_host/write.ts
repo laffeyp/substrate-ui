@@ -3,7 +3,7 @@
 // electron/service_host/write.ts
 // Sprint 717 (connection refactor, stage 5): the file service's write group, the one route that changes a file.
 //
-//   PUT /api/session/<id>/file?path=<rel>   `daemon/workspace/routes_write.py` `_session_file_write`: body `{ text, encoding?, base_sha256?, view? }`. The text is written
+//   PUT /api/session/<id>/file?path=<rel>   `daemon/workspace/routes_write.py` `session_file_write`: body `{ text, encoding?, base_sha256?, view? }`. The text is written
 //        to the workspace file in the file's own encoding, whole or not at all; the edit goes on the session's record as the kernel's FileWritten; the
 //        answer is `{ path, size, sha256, written, seq }`.
 //
@@ -18,7 +18,7 @@
 //      edit on the record, and only then renames the temporary file over the target. A record that cannot take the edit leaves the file as it was;
 //   6. answers 200, and traces FILE_WRITTEN.
 //
-// The record is the daemon's. A save's FileWritten reaches it through `POST /api/session/<id>/file/written` (`daemon/workspace/routes_write.py` `_session_file_written`, which calls
+// The record is the daemon's. A save's FileWritten reaches it through `POST /api/session/<id>/file/written` (`daemon/workspace/routes_write.py` `session_file_written`, which calls
 // the function the daemon's own write calls), asked from here with the file's old and new text, and the daemon answers `{ written, seq }`. The order of 5 is
 // kept: the daemon is asked after the temporary file is whole and before the target changes.
 //
@@ -117,7 +117,7 @@ function textField(value: unknown, fallback: string): string {
   return value === "" ? fallback : value;
 }
 
-/** The body as `_session_file_write` reads it, or null for one the daemon refuses with a 400. */
+/** The body as `session_file_write` reads it, or null for one the daemon refuses with a 400. */
 function readSave(bodyText: string): Save | null {
   const { body } = readJsonBody(bodyText);
   const { text } = body;
@@ -265,7 +265,7 @@ function writeResult(made: Prepared, relPath: string, session: string, put: { wr
   return { body, report: { name: Signal.FILE_WRITTEN, payload } };
 }
 
-/** `_session_file_write` for a resolved workspace folder: the save in `bodyText` at `rel`, or null for whatever the daemon is to answer (every refusal, and a
+/** `session_file_write` for a resolved workspace folder: the save in `bodyText` at `rel`, or null for whatever the daemon is to answer (every refusal, and a
  *  record that did not answer). `signal` is the caller's cancel: it stops a write that has not asked for the record yet, and no later one. */
 export async function writeInWorkspace(base: string, rel: string, bodyText: string, session: string, append: RecordAppender, signal: AbortSignal): Promise<WriteAnswer | null> {
   const made = await prepare(base, rel, bodyText);

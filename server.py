@@ -145,7 +145,7 @@ from daemon.workspace.routes_search import (
     session_search_posted,
     session_search_replace,
 )
-from daemon.workspace.routes_write import _session_file_write, _session_file_written
+from daemon.workspace.routes_write import session_file_write, session_file_written
 from daemon.workspace.target import (
     resolve_workspace_arg,
 )
@@ -476,7 +476,7 @@ class Handler(Exchange):
                     return
             m_written = re.fullmatch(r"/api/session/([^/]+)/file/written", path)
             if m_written:  # the service host's save puts its edit on the record
-                _session_file_written(self, m_written.group(1))
+                session_file_written(self, m_written.group(1))
                 return
             m_search = re.fullmatch(r"/api/session/([^/]+)/search", path)
             if m_search:
@@ -2229,7 +2229,7 @@ class Handler(Exchange):
         try:
             m = re.fullmatch(r"/api/session/([^/]+)/file", path)
             if m:
-                _session_file_write(self, m.group(1), parse_qs(parsed.query))
+                session_file_write(self, m.group(1), parse_qs(parsed.query))
                 return
             self.error(404, f"no put endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — top-level boundary, as in do_PATCH

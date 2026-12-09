@@ -4,7 +4,7 @@
 
 The service host writes a save's file itself and asks the daemon, which owns the record, to put the edit on
 it. This route is that ask: it answers what the daemon's own `PUT /file` puts on the record, from the same
-function (`Handler._append_file_written`), and writes nothing else (no file, no FILE_WRITTEN).
+function (`_append_file_written`), and writes nothing else (no file, no FILE_WRITTEN).
 """
 
 from __future__ import annotations
