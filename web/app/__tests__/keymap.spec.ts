@@ -35,11 +35,34 @@ test("the ⌘ keys", () => {
   assert.deepStrictEqual(windowKey(key("m", { metaKey: true }), CTX), { kind: "toggle-meta" });
   assert.strictEqual(windowKey(key("m", { metaKey: true, shiftKey: true }), CTX), null);
   assert.deepStrictEqual(windowKey(key("E", { metaKey: true }), CTX), { kind: "toggle-tools" });
+  assert.deepStrictEqual(windowKey(key("t", { metaKey: true }), CTX), { kind: "toggle-thinking" });
+  assert.deepStrictEqual(windowKey(key("T", { metaKey: true }), CTX), { kind: "toggle-thinking" });
+  assert.strictEqual(windowKey(key("T", { metaKey: true, shiftKey: true }), CTX), null);
+  assert.strictEqual(windowKey({ ...key("†", { metaKey: true, altKey: true }), code: "KeyT" }, CTX), null);
+  assert.strictEqual(windowKey(key("t"), CTX), null);
   assert.deepStrictEqual(windowKey(key("d", { metaKey: true }), CTX), { kind: "split", dir: "right" });
   assert.deepStrictEqual(windowKey(key("D", { metaKey: true, shiftKey: true }), CTX), { kind: "split", dir: "down" });
   assert.deepStrictEqual(windowKey(key("f", { metaKey: true }), CTX), { kind: "toggle-find" });
   assert.deepStrictEqual(windowKey(key(",", { metaKey: true }), CTX), { kind: "settings" });
   assert.deepStrictEqual(windowKey(key("3", { metaKey: true }), CTX), { kind: "toggle-assays" });
+  const bracket = (code: string, mods: Partial<KeyLike> = {}): KeyLike => ({ ...key(code === "BracketRight" ? "]" : "[", { metaKey: true, ...mods }), code });
+  assert.deepStrictEqual(windowKey(bracket("BracketRight"), CTX), { kind: "reveal-rate", dir: "up", channel: "reply" });
+  assert.deepStrictEqual(windowKey(bracket("BracketLeft"), CTX), { kind: "reveal-rate", dir: "down", channel: "reply" });
+  assert.deepStrictEqual(windowKey({ ...bracket("BracketRight", { shiftKey: true }), key: "}" }, CTX), { kind: "reveal-rate", dir: "up", channel: "thinking" });
+  assert.deepStrictEqual(windowKey({ ...bracket("BracketLeft", { shiftKey: true }), key: "{" }, CTX), { kind: "reveal-rate", dir: "down", channel: "thinking" });
+  for (const shiftKey of [false, true]) {
+    assert.strictEqual(windowKey(bracket("BracketRight", { shiftKey }), { ...CTX, editor: true }), null);
+    assert.strictEqual(windowKey(bracket("BracketLeft", { shiftKey }), { ...CTX, editor: true }), null);
+  }
+  assert.strictEqual(windowKey({ ...key("]"), code: "BracketRight" }, CTX), null);
+  assert.strictEqual(windowKey(bracket("BracketRight", { ctrlKey: true }), CTX), null);
+  const period = (mods: Partial<KeyLike> = {}): KeyLike => ({ ...key(".", { metaKey: true, ...mods }), code: "Period" });
+  assert.deepStrictEqual(windowKey(period(), CTX), { kind: "reveal-flow", op: "hold" });
+  assert.deepStrictEqual(windowKey({ ...period({ shiftKey: true }), key: ">" }, CTX), { kind: "reveal-flow", op: "head" });
+  assert.strictEqual(windowKey(period(), { ...CTX, editor: true }), null);
+  assert.strictEqual(windowKey(period({ shiftKey: true }), { ...CTX, editor: true }), null);
+  assert.strictEqual(windowKey(period({ ctrlKey: true }), CTX), null);
+  assert.strictEqual(windowKey({ ...key("."), code: "Period" }, CTX), null);
 });
 
 test("the arrows go to the records list, the picker, or the language lens, by what has them", () => {

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 import msgspec
 from substrate_boundary import ollama_base_url
 
-from daemon.drivers import cli_versions
+from daemon.drivers import cli_versions, resolver
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
@@ -83,9 +83,13 @@ def agent_models(app: App) -> dict[str, object]:
         tree = cli_versions.probe_cli_versions(app, name)
         if tree.get("families"):
             version_trees[name] = tree
+    reasoning_levels = {
+        name: resolver.model_reasoning(app, name) for name in [*ollama, *cli, "deterministic"]
+    }
     return {
         "models": [*ollama, *cli, "deterministic"],  # flat list — legacy consumers
         "cli": cli,
+        "reasoning_levels": reasoning_levels,
         "cli_login_supported": cli_login_supported,
         "cli_versions": version_trees,
         "ollama_cloud": ollama_cloud,

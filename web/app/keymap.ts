@@ -61,12 +61,14 @@ export interface KeyContext {
 
 export type KeyAction =
   | { kind: "records" } | { kind: "picker" } | { kind: "language" }
-  | { kind: "toggle-meta" } | { kind: "toggle-tools" } | { kind: "split"; dir: "right" | "down" }
+  | { kind: "toggle-meta" } | { kind: "toggle-tools" } | { kind: "toggle-thinking" } | { kind: "split"; dir: "right" | "down" }
   | { kind: "toggle-find" } | { kind: "settings" } | { kind: "toggle-assays" }
   | { kind: "toggle-editor" } | { kind: "add-selection" }
   | { kind: "editor-find"; field: "query" | "replace" } | { kind: "editor-search" } | { kind: "tree-find" } | { kind: "quick-open" }
   | { kind: "fold-editor"; column: "left" | "right" | "bottom" }
   | { kind: "editor-split"; dir: "right" | "down" }
+  | { kind: "reveal-rate"; dir: "up" | "down"; channel: "reply" | "thinking" }
+  | { kind: "reveal-flow"; op: "hold" | "head" }
   | { kind: "menu" } | { kind: "close-menu" }
   | { kind: "close-find" } | { kind: "close-dialog" } | { kind: "close-cards" } | { kind: "close-surface" }
   | { kind: "interrupt"; tier: TurnInterruptedTier };
@@ -89,9 +91,13 @@ export function windowKey(ev: KeyLike, ctx: KeyContext): KeyAction | null {
   const cmd = ev.metaKey && !ev.ctrlKey;
   const plainCmd = cmd && !ev.shiftKey && !ev.altKey;
   const key = ev.key.toLowerCase();
+  const bracket = ev.code === "BracketRight" ? "up" : ev.code === "BracketLeft" ? "down" : null;
+  if (!ctx.editor && cmd && !ev.altKey && bracket) return { kind: "reveal-rate", dir: bracket, channel: ev.shiftKey ? "thinking" : "reply" };
+  if (!ctx.editor && cmd && !ev.altKey && ev.code === "Period") return { kind: "reveal-flow", op: ev.shiftKey ? "head" : "hold" };
   // ⌘M: the menu's Minimize gives up the key (electron/menu.ts).
   if (plainCmd && key === "m") return { kind: "toggle-meta" };
   if (plainCmd && key === "e") return { kind: "toggle-tools" };
+  if (plainCmd && key === "t") return { kind: "toggle-thinking" };
   // ⌘⇧E: the editor view, from anywhere; the same key returns to the pane (D86).
   if (cmd && ev.shiftKey && !ev.altKey && key === "e") return { kind: "toggle-editor" };
   // Sprint 415 (R6; spec r6 §5.1 (1)): in the editor, one key each folds or unfolds a column: ⌥⌘L the

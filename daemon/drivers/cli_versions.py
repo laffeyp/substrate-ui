@@ -187,3 +187,23 @@ def cli_command(app: App, name: str, version: str | None = None) -> list[str] | 
         return cmd
     flag = pin.get("flag") or []
     return cmd + list(flag)
+
+
+def effort_argv(name: str, level: str, cmd: list[str]) -> list[str]:
+    if level == "off":
+        return cmd
+    if name == "claude":
+        return cmd + ["--effort", level]
+    if name == "codex":
+        return cmd + ["-c", f"model_reasoning_effort={level}"]
+    if name == "cursor-agent":
+        try:
+            at = cmd.index("--model")
+        except ValueError:
+            return cmd
+        if at + 1 >= len(cmd):
+            return cmd
+        rewritten = list(cmd)
+        rewritten[at + 1] = f"{rewritten[at + 1]}[effort={level}]"
+        return rewritten
+    return cmd

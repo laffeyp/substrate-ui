@@ -314,6 +314,7 @@ class App:
         field(default_factory=dict)
     )
     model_thinking_cache: dict[str, bool] = field(default_factory=dict)
+    model_reasoning_cache: dict[str, dict[str, Any]] = field(default_factory=dict)
     version_cache: dict[str, dict[str, Any]] = field(default_factory=dict)
     version_cache_at: dict[str, float] = field(default_factory=dict)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)

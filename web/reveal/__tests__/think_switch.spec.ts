@@ -31,7 +31,14 @@ function controller(replies: FetchResult<unknown>[]): { ctl: SessionController; 
 const bind = (ctl: SessionController) =>
   (ctl as unknown as { patch(d: { sessionId: string }): void }).patch({ sessionId: "s_test" });
 
-test("/think off merges over the session's current driver_params", async () => {
+const roster = (
+  ctl: SessionController, driver: string,
+  entry: { levels: string[]; default: string | null; can_disable: boolean },
+) =>
+  (ctl as unknown as { patch(d: { driver: string; reasoningLevels: Record<string, typeof entry> }): void })
+    .patch({ driver, reasoningLevels: { [driver]: entry } });
+
+void test("/think off merges over the session's current driver_params", async () => {
   const { ctl, calls } = controller([
     { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768 } } },
     { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768, think: false } } },
@@ -47,7 +54,7 @@ test("/think off merges over the session's current driver_params", async () => {
   assert.strictEqual(ctl.snapshot().think, false);
 });
 
-test("/think auto deletes think and leaves the other keys alone", async () => {
+void test("/think auto deletes think and leaves the other keys alone", async () => {
   const { ctl, calls } = controller([
     { ok: true, data: { driver_params: { driver_version: "gpt-5", think: true } } },
     { ok: true, data: { driver_params: { driver_version: "gpt-5" } } },
@@ -58,7 +65,7 @@ test("/think auto deletes think and leaves the other keys alone", async () => {
   assert.strictEqual(ctl.snapshot().think, null);
 });
 
-test("/think auto with no other params clears the dict, which the server reads as clear", async () => {
+void test("/think auto with no other params clears the dict, which the server reads as clear", async () => {
   const { ctl, calls } = controller([
     { ok: true, data: { driver_params: { think: true } } },
     { ok: true, data: { driver_params: null } },
@@ -69,30 +76,160 @@ test("/think auto with no other params clears the dict, which the server reads a
   assert.strictEqual(ctl.snapshot().think, null);
 });
 
-test("/think is in the slash catalog with its three choices, auto current until a pick", () => {
+void test("/think offers the model's advertised levels, auto current until a pick", () => {
   const { ctl } = controller([]);
+  roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
   const entry = ctl.slashCatalog().find((c) => c.name === "think");
   assert.ok(entry, "/think is listed");
-  assert.deepStrictEqual(entry.choices, ["on", "off", "auto"]);
+  assert.deepStrictEqual(entry.choices, ["off", "auto", "low", "high", "max"]);
   assert.strictEqual(entry.current, "auto");
-  assert.strictEqual(entry.usage, "/think <on|off|auto>");
-  bind(ctl);
-  const { ctl: bound } = controller([]);
-  bind(bound);
-  assert.strictEqual(bound.slashCatalog().find((c) => c.name === "think")?.current, "auto");
+  assert.strictEqual(entry.usage, "/think <off|auto|low|high|max>");
 });
 
-test("/think with no argument prints the current value and sends no request", async () => {
+void test("a boolean-only model offers off/auto/on; a non-thinking model offers only auto", () => {
+  const { ctl } = controller([]);
+  roster(ctl, "b", { levels: ["on"], default: "on", can_disable: true });
+  assert.deepStrictEqual(ctl.slashCatalog().find((c) => c.name === "think")?.choices, ["off", "auto", "on"]);
+  roster(ctl, "n", { levels: [], default: null, can_disable: false });
+  const nonThinking = ctl.slashCatalog().find((c) => c.name === "think");
+  assert.deepStrictEqual(nonThinking?.choices, ["auto"]);
+  assert.strictEqual(nonThinking?.usage, "/think <auto>");
+});
+
+void test("/think with no argument prints the current value and sends no request", async () => {
   const { ctl, calls } = controller([]);
+  roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
   bind(ctl);
   await ctl.submitLine("/think");
   assert.strictEqual(calls.length, 0);
   const last = ctl.snapshot().transcript[ctl.snapshot().transcript.length - 1];
-  assert.strictEqual(last.text, "think: auto. use /think <on|off|auto>.");
+  assert.strictEqual(last.text, "think: auto. use /think <off|auto|low|high|max>.");
   assert.strictEqual(last.kind, "ControlSet");
 });
 
-test("before a session opens, /think is the pick the open carries and no request goes out", async () => {
+void test("/think with no argument on a non-thinking model says it has no thinking control", async () => {
+  const { ctl, calls } = controller([]);
+  roster(ctl, "n", { levels: [], default: null, can_disable: false });
+  bind(ctl);
+  await ctl.submitLine("/think");
+  assert.strictEqual(calls.length, 0);
+  const last = ctl.snapshot().transcript[ctl.snapshot().transcript.length - 1];
+  assert.strictEqual(last.text, "think: this model has no thinking control.");
+  assert.strictEqual(last.kind, "ControlSet");
+});
+
+void test("a model's level routes through /think to reasoning_effort", async () => {
+  const { ctl, calls } = controller([
+    { ok: true, data: { driver_params: { driver_version: "x" } } },
+    { ok: true, data: { driver_params: { driver_version: "x", reasoning_effort: "high" } } },
+  ]);
+  roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
+  bind(ctl);
+  await ctl.submitLine("/think high");
+  const last = calls[calls.length - 1];
+  assert.strictEqual(last.opts?.method, "PATCH");
+  assert.deepStrictEqual((last.opts?.body as { driver_params: unknown }).driver_params, {
+    driver_version: "x", reasoning_effort: "high",
+  });
+  assert.strictEqual(ctl.snapshot().reasoningEffort, "high");
+});
+
+void test("a boolean-only model routes /think on to think true", async () => {
+  const { ctl, calls } = controller([
+    { ok: true, data: { driver_params: {} } },
+    { ok: true, data: { driver_params: { think: true } } },
+  ]);
+  roster(ctl, "b", { levels: ["on"], default: "on", can_disable: true });
+  bind(ctl);
+  await ctl.submitLine("/think on");
+  const patched = (calls[calls.length - 1].opts?.body as { driver_params: Record<string, unknown> }).driver_params;
+  assert.deepStrictEqual(patched, { think: true });
+  assert.strictEqual(ctl.snapshot().think, true);
+});
+
+void test("/think high sets reasoning_effort and clears think, snapshot shows the level", async () => {
+  const { ctl, calls } = controller([
+    { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768, think: true } } },
+    { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768, reasoning_effort: "high" } } },
+  ]);
+  bind(ctl);
+  await ctl.setReasoningEffort("high");
+  assert.strictEqual(calls.length, 2);
+  assert.strictEqual(calls[0].opts?.method ?? "GET", "GET");
+  assert.strictEqual(calls[1].opts?.method, "PATCH");
+  assert.deepStrictEqual((calls[1].opts?.body as { driver_params: unknown }).driver_params, {
+    driver_version: "opus-4-8", num_ctx: 32768, reasoning_effort: "high",
+  });
+  assert.strictEqual(ctl.snapshot().reasoningEffort, "high");
+  assert.strictEqual(ctl.snapshot().think, null);
+});
+
+void test("/think off clears a level: PATCH has think false and no reasoning_effort", async () => {
+  const { ctl, calls } = controller([
+    { ok: true, data: { driver_params: { driver_version: "opus-4-8", reasoning_effort: "high" } } },
+    { ok: true, data: { driver_params: { driver_version: "opus-4-8", think: false } } },
+  ]);
+  bind(ctl);
+  await ctl.setThink("off");
+  assert.deepStrictEqual((calls[1].opts?.body as { driver_params: unknown }).driver_params, {
+    driver_version: "opus-4-8", think: false,
+  });
+  assert.strictEqual(ctl.snapshot().think, false);
+  assert.strictEqual(ctl.snapshot().reasoningEffort, null);
+});
+
+void test("/think auto clears both think and reasoning_effort", async () => {
+  const { ctl, calls } = controller([
+    { ok: true, data: { driver_params: { driver_version: "gpt-5", reasoning_effort: "medium" } } },
+    { ok: true, data: { driver_params: { driver_version: "gpt-5" } } },
+  ]);
+  bind(ctl);
+  await ctl.setThink("auto");
+  const patched = (calls[1].opts?.body as { driver_params: Record<string, unknown> }).driver_params;
+  assert.deepStrictEqual(patched, { driver_version: "gpt-5" });
+  assert.strictEqual("think" in patched, false);
+  assert.strictEqual("reasoning_effort" in patched, false);
+  assert.strictEqual(ctl.snapshot().think, null);
+  assert.strictEqual(ctl.snapshot().reasoningEffort, null);
+});
+
+void test("/think on sets think true and carries no reasoning_effort", async () => {
+  const { ctl, calls } = controller([
+    { ok: true, data: { driver_params: { reasoning_effort: "low" } } },
+    { ok: true, data: { driver_params: { think: true } } },
+  ]);
+  bind(ctl);
+  await ctl.setThink("on");
+  const patched = (calls[1].opts?.body as { driver_params: Record<string, unknown> }).driver_params;
+  assert.deepStrictEqual(patched, { think: true });
+  assert.strictEqual("reasoning_effort" in patched, false);
+  assert.strictEqual(ctl.snapshot().think, true);
+  assert.strictEqual(ctl.snapshot().reasoningEffort, null);
+});
+
+void test("a level the model does not advertise is refused with the offered list and sends no PATCH", async () => {
+  const { ctl, calls } = controller([]);
+  roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
+  bind(ctl);
+  await ctl.submitLine("/think minimal");
+  assert.strictEqual(calls.length, 0);
+  const last = ctl.snapshot().transcript[ctl.snapshot().transcript.length - 1];
+  assert.strictEqual(last.text, 'think: unknown option "minimal". use /think <off|auto|low|high|max>.');
+  assert.strictEqual(last.kind, "ControlRefused");
+});
+
+void test("before a session opens, /think high is the pick the open carries", async () => {
+  const { ctl, calls } = controller([]);
+  await ctl.setReasoningEffort("high");
+  assert.strictEqual(ctl.snapshot().reasoningEffort, "high");
+  assert.strictEqual(ctl.snapshot().think, null);
+  assert.strictEqual(calls.length, 0);
+  await ctl.setThink("off");
+  assert.strictEqual(ctl.snapshot().think, false);
+  assert.strictEqual(ctl.snapshot().reasoningEffort, null);
+});
+
+void test("before a session opens, /think is the pick the open carries and no request goes out", async () => {
   const { ctl, calls } = controller([]);
   await ctl.setThink("off");
   assert.strictEqual(ctl.snapshot().think, false);

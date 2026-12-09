@@ -109,6 +109,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
             },
         ],
         "default_family": "opus",
+        "reasoning_levels": ["low", "medium", "high", "xhigh", "max"],
     },
     "codex": {
         # `exec` refuses to run outside a git repo it trusts, and by default runs read-only. A
@@ -162,6 +163,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
             },
         ],
         "default_family": "gpt-6",
+        "reasoning_levels": ["minimal", "low", "medium", "high", "xhigh"],
     },
     "cursor-agent": {
         # Headless, cursor-agent stops at "Workspace Trust Required" without `--trust`, and only
@@ -217,6 +219,7 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
             },
         ],
         "default_family": "sonnet",
+        "reasoning_levels": ["low", "medium", "high"],
     },
     # Not in the catalog: opencode (unsupported); aider (no login command, it takes an API key per
     # invocation); gemini (the CLI is deprecated upstream).

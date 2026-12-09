@@ -8,7 +8,9 @@
 // separate summary line to duplicate the first line and no gap between a summary and its body.
 
 import * as React from "react";
+import { settings } from "../../app/state/settings";
 import { ReplyBlocks } from "./ModelReply";
+import { liveOverride, rowOpen, type RowOverride } from "./thinking_open";
 
 interface Props {
   text: string;
@@ -18,18 +20,25 @@ interface Props {
 // Open state per seq, outliving a remount, as ToolCard's `openByCallId` does: the panes view and
 // meta's transcript column each draw their own <Transcript>, so a per-instance useState would lose
 // the flag on a view switch.
-const openBySeq: Map<number, boolean> = new Map();
+const openBySeq: Map<number, RowOverride> = new Map();
+
+const subscribeSettings = (listener: () => void): (() => void) => settings.subscribe(listener);
 
 const ThinkingCardInner: React.FC<Props> = ({ text, seq }) => {
   const key = typeof seq === "number" ? seq : -1;
-  const [isOpen, setIsOpen] = React.useState<boolean>(openBySeq.get(key) ?? false);
+  const globalOpen = React.useSyncExternalStore(subscribeSettings, () => settings.getSnapshot().thinkingOpen);
+  const gen = React.useSyncExternalStore(subscribeSettings, () => settings.getSnapshot().thinkingGen);
+  const [entry, setEntry] = React.useState<RowOverride | undefined>(openBySeq.get(key));
+  const isOpen = rowOpen(liveOverride(entry, gen), globalOpen);
   const onToggle = React.useCallback(
     (event: React.SyntheticEvent<HTMLDetailsElement>) => {
       const next = event.currentTarget.open;
-      setIsOpen(next);
-      openBySeq.set(key, next);
+      if (next === isOpen) return;
+      const made = { gen, open: next };
+      setEntry(made);
+      openBySeq.set(key, made);
     },
-    [key],
+    [key, gen, isOpen],
   );
   return (
     <details

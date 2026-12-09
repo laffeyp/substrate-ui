@@ -120,6 +120,10 @@ def daemon_driver_resolver(
         cli_cmd = cli_versions.cli_command(app, name, version=version)
         if cli_cmd is None:
             raise ValueError(f"no command for CLI driver {name!r}")
+        if isinstance(params, dict):
+            effort = params.get(DriverParamKey.REASONING_EFFORT)
+            if isinstance(effort, str):
+                cli_cmd = cli_versions.effort_argv(name, effort, cli_cmd)
         # The name carries the version so errors name the exact model.
         display_name = f"{name}:{version}" if version else name
         profile = KNOWN_CLI_ADAPTERS[name]
@@ -153,6 +157,7 @@ def daemon_driver_resolver(
             max_tokens=int(p.get("max_tokens", 0)),
             num_ctx=int(p.get("num_ctx", num_ctx_default)),
             timeout=float(p["timeout"]) if p.get("timeout") is not None else None,
+            reasoning_effort=p.get(DriverParamKey.REASONING_EFFORT),
         )
     app.responder_cache[key] = responder
     return responder
@@ -211,4 +216,55 @@ def _model_supports_thinking(app: App, name: str) -> bool:
     except Exception:  # noqa: BLE001 — Ollama unreachable: answer the default, cache nothing
         return True
     app.model_thinking_cache[name] = result
+    return result
+
+
+def _ollama_show(name: str) -> dict[str, Any] | None:
+    import urllib.request as _u
+
+    try:
+        req = _u.Request(  # noqa: S310 - localhost
+            f"{ollama_base_url()}/api/show",
+            data=msgspec.json.encode({"name": name}),
+            headers={"Content-Type": "application/json"},
+        )
+        with _u.urlopen(req, timeout=3) as r:  # noqa: S310
+            return msgspec.json.decode(r.read())
+    except Exception:  # noqa: BLE001 — Ollama unreachable: caller degrades to no levels
+        return None
+
+
+def _thinking_to_levels(thinking: Any) -> dict[str, Any]:
+    values = thinking.get("values") if isinstance(thinking, dict) else None
+    if not isinstance(values, list):
+        return {"levels": [], "default": None, "can_disable": False}
+    levels: list[str] = []
+    can_disable = False
+    for v in values:
+        if v is False:
+            can_disable = True
+        elif v is True:
+            levels.append("on")
+        elif isinstance(v, str):
+            levels.append(v)
+    raw_default = thinking.get("default")
+    default = (
+        "on" if raw_default is True else (raw_default if isinstance(raw_default, str) else None)
+    )
+    return {"levels": levels, "default": default, "can_disable": can_disable}
+
+
+def model_reasoning(app: App, name: str) -> dict[str, Any]:
+    if name in KNOWN_CLI_ADAPTERS:
+        levels = KNOWN_CLI_ADAPTERS[name].get("reasoning_levels") or []
+        return {"levels": list(levels), "default": None, "can_disable": False}
+    if name == "deterministic":
+        return {"levels": [], "default": None, "can_disable": False}
+    if name in app.model_reasoning_cache:
+        return app.model_reasoning_cache[name]
+    info = _ollama_show(name)
+    if info is None:
+        return {"levels": [], "default": None, "can_disable": False}
+    result = _thinking_to_levels(info.get("thinking"))
+    app.model_reasoning_cache[name] = result
     return result

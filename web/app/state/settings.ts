@@ -18,6 +18,12 @@ export const THEMES: readonly Theme[] = ["dark", "light", "system"];
  *  and nano are options (the Architect, 2026-11-09; sprint 427). */
 export type Binding = "standard" | "vim" | "nano";
 export const BINDINGS: readonly Binding[] = ["standard", "vim", "nano"];
+export type RevealUnit = "char" | "word";
+export const REVEAL_UNITS: readonly RevealUnit[] = ["char", "word"];
+export type RevealPolicy = "realtime" | "offset" | "strict";
+export const REVEAL_POLICIES: readonly RevealPolicy[] = ["realtime", "offset", "strict"];
+export const REVEAL_RATE_MAX = 200;
+export const REVEAL_OFFSET_CAP_MAX = 400;
 export const FONT_MIN = 9;
 export const FONT_MAX = 19;
 const KEY = "substrate-ui.settings";
@@ -44,13 +50,20 @@ export interface SettingsState {
    *  the nine parameters is null until the viewer moves its control; `transcriptVars` writes the
    *  `--term-*` variables the transcript reads, falling back to today's values when null. */
   terminalType: TerminalType;
+  revealRate: number;
+  revealUnit: RevealUnit;
+  revealRateThinking: number;
+  revealPolicy: RevealPolicy;
+  revealOffsetCap: number;
+  thinkingOpen: boolean;
+  thinkingGen: number;
 }
 
 // One instance per window, kept on globalThis as in shell.ts. The page once loaded two copies of this
 // module (sprint 213); Vite now bundles one, and the shared key costs nothing.
 const KEY_SHARED = "__substrateSettings";
 const scope = globalThis as unknown as Record<string, ReturnType<typeof createStore<SettingsState>> | undefined>;
-export const settings = scope[KEY_SHARED] ?? (scope[KEY_SHARED] = createStore<SettingsState>({ theme: "dark", fontOverride: null, settingsNote: "", binding: "standard", look: "new", selectionMatches: true, scheme: "colour", toolView: "raw", terminalType: { ...DEFAULT_TERMINAL_TYPE } }));
+export const settings = scope[KEY_SHARED] ?? (scope[KEY_SHARED] = createStore<SettingsState>({ theme: "dark", fontOverride: null, settingsNote: "", binding: "standard", look: "new", selectionMatches: true, scheme: "colour", toolView: "raw", terminalType: { ...DEFAULT_TERMINAL_TYPE }, revealRate: 40, revealUnit: "word", revealRateThinking: 40, revealPolicy: "strict", revealOffsetCap: 80, thinkingOpen: false, thinkingGen: 0 }));
 
 /** The saved fields that pass their checks; anything else is left at its default. */
 export function readSaved(raw: string | null): Partial<SettingsState> {
@@ -68,6 +81,12 @@ export function readSaved(raw: string | null): Partial<SettingsState> {
   if (SCHEMES.includes(saved.scheme as Scheme)) patch.scheme = saved.scheme as Scheme;
   if (TOOL_VIEWS.includes(saved.toolView as ToolView)) patch.toolView = saved.toolView as ToolView;
   if (saved.terminalType && typeof saved.terminalType === "object") patch.terminalType = sanitizeTerminalType(saved.terminalType);
+  if (typeof saved.revealRate === "number" && Number.isFinite(saved.revealRate) && saved.revealRate >= 0) patch.revealRate = saved.revealRate;
+  if (REVEAL_UNITS.includes(saved.revealUnit as RevealUnit)) patch.revealUnit = saved.revealUnit as RevealUnit;
+  if (typeof saved.revealRateThinking === "number" && Number.isFinite(saved.revealRateThinking) && saved.revealRateThinking >= 0) patch.revealRateThinking = saved.revealRateThinking;
+  if (REVEAL_POLICIES.includes(saved.revealPolicy as RevealPolicy)) patch.revealPolicy = saved.revealPolicy as RevealPolicy;
+  if (typeof saved.revealOffsetCap === "number" && Number.isFinite(saved.revealOffsetCap) && saved.revealOffsetCap > 0) patch.revealOffsetCap = saved.revealOffsetCap;
+  if (typeof saved.thinkingOpen === "boolean") patch.thinkingOpen = saved.thinkingOpen;
   return patch;
 }
 
@@ -79,8 +98,8 @@ export function loadSettings(): void {
 
 function save(): void {
   try {
-    const { theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType } = settings.getSnapshot();
-    window.localStorage.setItem(KEY, JSON.stringify({ theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType }));
+    const { theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking, revealPolicy, revealOffsetCap, thinkingOpen } = settings.getSnapshot();
+    window.localStorage.setItem(KEY, JSON.stringify({ theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking, revealPolicy, revealOffsetCap, thinkingOpen }));
   } catch { /* not saved */ }
 }
 
@@ -146,6 +165,41 @@ export function resetTerminalType(): void {
  *  "tight," "dense"). Leaves the other parameters as they are. */
 export function denseTerminalType(): void {
   setTerminalType(DENSE_PRESET);
+}
+
+function clampRate(rate: number): number {
+  return Number.isFinite(rate) ? Math.min(REVEAL_RATE_MAX, Math.max(0, rate)) : 0;
+}
+
+export function setRevealRate(rate: number): void {
+  settings.set({ revealRate: clampRate(rate) });
+  save();
+}
+
+export function setRevealRateThinking(rate: number): void {
+  settings.set({ revealRateThinking: clampRate(rate) });
+  save();
+}
+
+export function pickRevealUnit(revealUnit: RevealUnit): void {
+  settings.set({ revealUnit });
+  save();
+}
+
+export function pickRevealPolicy(revealPolicy: RevealPolicy): void {
+  settings.set({ revealPolicy });
+  save();
+}
+
+export function setRevealOffsetCap(cap: number): void {
+  if (!Number.isFinite(cap)) return;
+  settings.set({ revealOffsetCap: Math.min(REVEAL_OFFSET_CAP_MAX, Math.max(1, Math.round(cap))) });
+  save();
+}
+
+export function toggleThinkingOpen(): void {
+  settings.set((state) => ({ thinkingOpen: !state.thinkingOpen, thinkingGen: state.thinkingGen + 1 }));
+  save();
 }
 
 export function clearNote(): void {

@@ -21,10 +21,11 @@ import { toggleToolOutputMode } from "../vm/tool_output_mode";
 import { GUIDANCE_LEVEL_BUNDLES, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "../vm/controls.gen";
 import { buildLanguageLens, type Lens } from "../reveal/language_lens";
 import { Transcript } from "../reveal/transcript";
+import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
 import { LOOK, transcriptVars } from "./derive/look";
 import { transcriptTypeStyle } from "./derive/terminal_type";
 import { liveActivity } from "../reveal/activity";
-import { fontSize, loadSettings, settings } from "./state/settings";
+import { fontSize, loadSettings, setRevealRate, setRevealRateThinking, settings, toggleThinkingOpen } from "./state/settings";
 import { closeDialog, dialogOpen, openSettings } from "./state/dialogs";
 import { chrome } from "./state/chrome";
 import { editor as editorStore, editorFor, showEditorFor, dropEditor, groupLayout } from "./state/editor";
@@ -207,7 +208,11 @@ const KEY_TARGET: Partial<Record<KeyAction["kind"], KeyRoutedTarget>> = {
   "tree-find": KeyRoutedTarget.EDITOR,
   "quick-open": KeyRoutedTarget.EDITOR,
   "add-selection": KeyRoutedTarget.EDITOR,
+  "reveal-rate": KeyRoutedTarget.WINDOW,
+  "reveal-flow": KeyRoutedTarget.WINDOW,
+  "toggle-thinking": KeyRoutedTarget.WINDOW,
 };
+const REVEAL_RATE_STEP = 10;
 /** The picker line PICKER_LINE_ENTERED names, as the pane's open line. */
 const HALF_OF_LINE: Record<PickerLineEnteredLine, PaneDrawnPickerLine> = {
   [PickerLineEnteredLine.MODEL]: PaneDrawnPickerLine.MODEL,
@@ -888,10 +893,21 @@ export class App extends React.Component<AppProps, AppState> {
       editorFor(s.focused).set({ leftTab: "files", treeFindFocus: editorFor(s.focused).getSnapshot().treeFindFocus + 1 });
     }
     else if (action.kind === "toggle-tools") toggleToolOutputMode(ToolOutputModeSetCause.KEY);
+    else if (action.kind === "toggle-thinking") toggleThinkingOpen();
     else if (action.kind === "split") this.split(action.dir);
     else if (action.kind === "toggle-find") toggleFind();
     else if (action.kind === "settings") openSettings();
     else if (action.kind === "toggle-assays") this.toggleSurface(Surface.Assay, ViewChangedCause.KEY);
+    else if (action.kind === "reveal-rate") {
+      const rates = settings.getSnapshot();
+      const delta = action.dir === "up" ? REVEAL_RATE_STEP : -REVEAL_RATE_STEP;
+      if (action.channel === "thinking") setRevealRateThinking(rates.revealRateThinking + delta);
+      else setRevealRate(rates.revealRate + delta);
+    }
+    else if (action.kind === "reveal-flow") {
+      if (action.op === "hold") pauseReveal(String(this.state.focused));
+      else jumpToLive(String(this.state.focused));
+    }
     // Escape is hard by default, the terminal habit: stop now. ⇧Esc is softer: stop after this tool.
     else if (action.kind === "interrupt") ctlOf(s.focused)?.interruptTurn(action.tier).catch(() => undefined);
   }
