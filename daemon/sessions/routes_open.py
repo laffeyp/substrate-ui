@@ -21,7 +21,7 @@ from daemon.trace import TRACE
 from daemon.workspace.target import resolve_workspace_arg
 
 
-def _session_create(h: Exchange) -> None:
+def session_create(h: Exchange) -> None:
     """POST /api/session. Body:
         {"driver": "deterministic", "name": "reviewer"?, "workspace": "/path"?,
          "workspace_shape": "flat"?, "seed": "…"?, "bundle": null?}

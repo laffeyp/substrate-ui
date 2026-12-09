@@ -83,7 +83,7 @@
     },
     {
       "path": "daemon/sessions/routes_open.py",
-      "function": "_session_create",
+      "function": "session_create",
       "complexity": 29
     },
     {

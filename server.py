@@ -120,7 +120,7 @@ from daemon.sessions.build import (
 )
 from daemon.sessions.attachments import resolve_attachments
 from daemon.sessions.catalog import list_sessions_snapshot
-from daemon.sessions.routes_open import _session_create
+from daemon.sessions.routes_open import session_create
 from daemon.sessions.workspaces import (
     canonical_workspace,
     is_per_session_sandbox,
@@ -457,7 +457,7 @@ class Handler(Exchange):
         path = unquote(urlparse(self.path).path)
         try:
             if path == "/api/session":
-                _session_create(self)
+                session_create(self)
                 return
             m_run_stop = re.fullmatch(r"/api/session/([^/]+)/runs/([^/]+)/stop", path)
             if m_run_stop:
