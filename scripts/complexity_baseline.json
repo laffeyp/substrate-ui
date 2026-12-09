@@ -88,7 +88,7 @@
     },
     {
       "path": "server.py",
-      "function": "Handler._session_end",
+      "function": "_session_end",
       "complexity": 12
     },
     {
@@ -103,7 +103,7 @@
     },
     {
       "path": "server.py",
-      "function": "Handler._session_interrupt",
+      "function": "_session_interrupt",
       "complexity": 12
     },
     {
