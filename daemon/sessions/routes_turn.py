@@ -29,7 +29,7 @@ from daemon.trace import TRACE
 _SKILL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
 
-def _answer_turn_refusal(h: Exchange, exc: Exception) -> None:
+def answer_turn_refusal(h: Exchange, exc: Exception) -> None:
     """Answer the two refusals every turn route shares: the daemon is stopping (503) or the
     session ended mid-turn (410). The routes call `turn_sync` themselves, so a fault inside it
     names their frame (`fault_where`, SERVER_FAULTED.where)."""
@@ -42,7 +42,7 @@ def _answer_turn_refusal(h: Exchange, exc: Exception) -> None:
     )
 
 
-def _session_turn(h: Exchange, session_id: str) -> None:
+def session_turn(h: Exchange, session_id: str) -> None:
     """POST /api/session/<id>/turn. Body {"text": "hello"}, plus optional `context`, `skill`,
     `driver_command` and `attachments`, each {kind, label, ref, span?}, which go on the
     UserMessage with the text (`resolve_attachments`). Runs one turn through
@@ -206,7 +206,7 @@ def _session_turn(h: Exchange, session_id: str) -> None:
                 session_id, resume_event_builder=_build
             )
         except (DaemonStopping, SessionEndedMidTurn) as refusal:
-            _answer_turn_refusal(h, refusal)
+            answer_turn_refusal(h, refusal)
             return
         except TornRecordOnResume as exc:
             h.json(
@@ -236,7 +236,7 @@ def _session_turn(h: Exchange, session_id: str) -> None:
         h.app.registry.dequeue_turn(session_id)
 
 
-def _session_mcp(h: Exchange, session_id: str) -> None:
+def session_mcp(h: Exchange, session_id: str) -> None:
     """POST /api/session/<id>/mcp, the MCP endpoint a harness driver calls (streamable HTTP,
     JSON responses). Each JSON-RPC message goes to the registry's `channels.handle_jsonrpc`; a
     `tools/call` waits while the session's running model step runs the tool and records it. A

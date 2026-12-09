@@ -113,7 +113,7 @@
     },
     {
       "path": "daemon/sessions/routes_turn.py",
-      "function": "_session_turn",
+      "function": "session_turn",
       "complexity": 23
     },
     {

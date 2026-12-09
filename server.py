@@ -116,7 +116,7 @@ from daemon.sessions.routes_catalog import (
 )
 from daemon.sessions.routes_edit import session_delete, session_patch
 from daemon.sessions.routes_open import session_create
-from daemon.sessions.routes_turn import _answer_turn_refusal, _session_mcp, _session_turn
+from daemon.sessions.routes_turn import answer_turn_refusal, session_mcp, session_turn
 from daemon.sessions.lifecycle import (
     SHUTDOWN_HARD_DEADLINE_S,
     DaemonStopping,
@@ -455,7 +455,7 @@ class Handler(Exchange):
                 return
             # /api/session/<id>/turn, /end and /interrupt: the id lies between prefix and suffix.
             for suffix, act in (
-                ("/turn", functools.partial(_session_turn, self)),
+                ("/turn", functools.partial(session_turn, self)),
                 ("/end", self._session_end),
                 ("/interrupt", self._session_interrupt),
             ):
@@ -476,7 +476,7 @@ class Handler(Exchange):
                 return
             m_mcp = re.fullmatch(r"/api/session/([^/]+)/mcp", path)
             if m_mcp:
-                _session_mcp(self, m_mcp.group(1))
+                session_mcp(self, m_mcp.group(1))
                 return
             if path.startswith("/api/topology/") and path.endswith("/run"):
                 # One-shot only; session-shape apps go through POST /api/session or
@@ -1339,7 +1339,7 @@ class Handler(Exchange):
                 session_id, resume_event_builder=_build
             )
         except (DaemonStopping, SessionEndedMidTurn) as refusal:
-            _answer_turn_refusal(self, refusal)
+            answer_turn_refusal(self, refusal)
             return
         except Exception as exc:  # noqa: BLE001 — bridge surfaces the class + text
             self.fault(exc)

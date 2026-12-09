@@ -116,10 +116,10 @@ def test_create_turn_refusal_and_fault(
         ("turn", 500),
     ]
     assert re.fullmatch(r"do_POST:\d+", refused[0]["cause"])
-    assert re.fullmatch(r"_session_turn:\d+", refused[1]["cause"])
-    assert re.fullmatch(r"_session_turn:\d+", refused[2]["cause"])
+    assert re.fullmatch(r"session_turn:\d+", refused[1]["cause"])
+    assert re.fullmatch(r"session_turn:\d+", refused[2]["cause"])
     faulted = [p for n, p in recs if n == "SERVER_FAULTED"]
-    assert faulted == [{"area": "turn", "error_type": "RuntimeError", "where": "_session_turn"}]
+    assert faulted == [{"area": "turn", "error_type": "RuntimeError", "where": "session_turn"}]
     # The fault precedes its 500's refusal; nothing the client sent reaches the trace (E1).
     names = [n for n, _ in recs]
     assert names.index("SERVER_FAULTED") < len(names) - 1 and names[-1] == "API_REFUSED"
