@@ -28,7 +28,7 @@ import pytest
 
 import language_child
 import server
-from daemon.sessions import lifecycle
+from daemon.sessions import language, lifecycle
 from daemon import trace
 from _language_stand_in import alive, busy_work, stand_in, wait_until
 from _serving import call, call_raw, serving
@@ -195,7 +195,7 @@ def test_a_record_over_the_threshold_launches_the_child_and_answers_the_same_byt
     call("POST", base + f"/api/session/{sid}/turn", {"text": text}, timeout=120)
     root = _record_root(app, sid)
     assert _total_bytes(root) > SHIPPED_MAX_BYTES
-    assert server._record_bytes(root) < SHIPPED_MAX_BYTES
+    assert language._record_bytes(root) < SHIPPED_MAX_BYTES
     launches = stand_in(tmp_path)
     monkeypatch.setattr(language_child, "child_command", launches.command)
     monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", SHIPPED_MAX_BYTES)
