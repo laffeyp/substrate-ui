@@ -98,7 +98,7 @@
     },
     {
       "path": "server.py",
-      "function": "Handler._session_file_write",
+      "function": "_session_file_write",
       "complexity": 18
     },
     {
