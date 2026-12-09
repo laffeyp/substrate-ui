@@ -83,7 +83,7 @@
     },
     {
       "path": "server.py",
-      "function": "Handler._session_create",
+      "function": "_session_create",
       "complexity": 29
     },
     {
