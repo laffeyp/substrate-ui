@@ -216,7 +216,7 @@ async function script(win: Page, workspace: string, session: string, recordRoot:
   await until("the SessionEnded envelope folded", ATTACH_BOUND, () => foldedPast(win, endedAt, folded + 1), (done) => done);
   const ending = lastFoldedSeq(await buffered(win));
   // detach: the pane leaves the session's stream for its record, opened by its path as a run's record is. The record
-  // has ended, and that route sends no `end` event (daemon/sessions/routes_events.py _record_events_by_path), so the stream ends in an
+  // has ended, and that route sends no `end` event (daemon/sessions/routes_events.py record_events_by_path), so the stream ends in an
   // error and the pane draws STREAM_RECONNECTING with the record's root
   const detachedAt = (await buffered(win)).slice(-1)[0].proc_seq;
   await win.evaluate(`window.__vm.get(1).attachRecordRoot(${JSON.stringify(recordRoot)}, "run")`);

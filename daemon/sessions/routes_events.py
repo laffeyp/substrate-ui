@@ -14,7 +14,7 @@ from daemon import paths
 from daemon.exchange import Exchange
 
 
-def _record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
+def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
     """SSE stream of the record at a filesystem path, for descent into a delegate child.
 
     A delegate writes its child record at `<delegation_root>/delegate-runs/d<depth>-c<n>/record`
@@ -70,7 +70,7 @@ def _record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
         return
 
 
-def _session_events(h: Exchange, session_id: str, since_seq: int) -> None:
+def session_events(h: Exchange, session_id: str, since_seq: int) -> None:
     """GET /api/session/<id>/events?since_seq=N: SSE stream of the session's record.
 
     Each envelope arrives as `data: <json>\\n\\n`. The stream stays open across turn pauses

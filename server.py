@@ -108,7 +108,7 @@ from daemon.sessions.routes_catalog import (
 )
 from daemon.sessions.routes_end import session_end, session_interrupt
 from daemon.sessions.routes_edit import session_delete, session_patch
-from daemon.sessions.routes_events import _record_events_by_path, _session_events
+from daemon.sessions.routes_events import record_events_by_path, session_events
 from daemon.sessions.routes_open import session_create
 from daemon.sessions.routes_turn import answer_turn_refusal, session_mcp, session_turn
 from daemon.sessions.routes_work import (
@@ -1116,7 +1116,7 @@ class Handler(Exchange):
                 except ValueError:
                     self.error(400, f"since_seq must be an integer, got {raw_since!r}")
                     return
-                _session_events(self, session_id, since_seq)
+                session_events(self, session_id, since_seq)
                 return
             if path == "/api/records":
                 # Optional ?exclude_sessions=true filter.
@@ -1131,7 +1131,7 @@ class Handler(Exchange):
             if path == "/api/records/by-path/events":
                 # SSE stream of an arbitrary record path, so the shell can descend into a delegate
                 # child record (its root is a ToolResult(tool='delegate').payload.child_root).
-                # `_record_events_by_path` resolves the path and refuses any outside `runs_dir()`
+                # `record_events_by_path` resolves the path and refuses any outside `runs_dir()`
                 # and `<substrate home>/sessions`.
                 q = parse_qs(urlparse(self.path).query)
                 raw_path = q.get("path", [""])[0]
@@ -1144,7 +1144,7 @@ class Handler(Exchange):
                 except ValueError:
                     self.error(400, f"since_seq must be an integer, got {raw_since!r}")
                     return
-                _record_events_by_path(self, raw_path, since_seq)
+                record_events_by_path(self, raw_path, since_seq)
                 return
             if path == "/api/bundles":
                 # The bundle catalog, for the rail's four-bucket read and the terminal view's

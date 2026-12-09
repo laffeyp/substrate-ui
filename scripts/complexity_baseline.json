@@ -78,7 +78,7 @@
     },
     {
       "path": "daemon/sessions/routes_events.py",
-      "function": "_record_events_by_path",
+      "function": "record_events_by_path",
       "complexity": 12
     },
     {
@@ -93,7 +93,7 @@
     },
     {
       "path": "daemon/sessions/routes_events.py",
-      "function": "_session_events",
+      "function": "session_events",
       "complexity": 11
     },
     {
