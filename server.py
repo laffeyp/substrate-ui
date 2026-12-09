@@ -112,11 +112,11 @@ from daemon.sessions.routes_edit import session_delete, session_patch
 from daemon.sessions.routes_open import session_create
 from daemon.sessions.routes_turn import answer_turn_refusal, session_mcp, session_turn
 from daemon.sessions.routes_work import (
-    _session_children,
-    _session_run_stop,
-    _session_runs,
-    _session_task_stop,
-    _session_tasks,
+    session_children,
+    session_run_stop,
+    session_runs,
+    session_task_stop,
+    session_tasks,
 )
 from daemon.sessions.lifecycle import (
     SHUTDOWN_HARD_DEADLINE_S,
@@ -448,11 +448,11 @@ class Handler(Exchange):
                 return
             m_run_stop = re.fullmatch(r"/api/session/([^/]+)/runs/([^/]+)/stop", path)
             if m_run_stop:
-                _session_run_stop(self, m_run_stop.group(1), m_run_stop.group(2))
+                session_run_stop(self, m_run_stop.group(1), m_run_stop.group(2))
                 return
             m_stop = re.fullmatch(r"/api/session/([^/]+)/tasks/([^/]+)/stop", path)
             if m_stop:
-                _session_task_stop(self, m_stop.group(1), m_stop.group(2))
+                session_task_stop(self, m_stop.group(1), m_stop.group(2))
                 return
             # /api/session/<id>/turn, /end and /interrupt: the id lies between prefix and suffix.
             for suffix, act in (
@@ -1201,11 +1201,11 @@ class Handler(Exchange):
                 return
             m_children = re.fullmatch(r"/api/session/([^/]+)/children", path)
             if m_children:
-                _session_children(self, m_children.group(1))
+                session_children(self, m_children.group(1))
                 return
             m_runs = re.fullmatch(r"/api/session/([^/]+)/runs", path)
             if m_runs:
-                _session_runs(self, m_runs.group(1))
+                session_runs(self, m_runs.group(1))
                 return
             m_watch = re.fullmatch(r"/api/session/([^/]+)/files/watch", path)
             if m_watch:
@@ -1243,7 +1243,7 @@ class Handler(Exchange):
                 return
             m_tasks = re.fullmatch(r"/api/session/([^/]+)/tasks", path)
             if m_tasks:
-                _session_tasks(self, m_tasks.group(1))
+                session_tasks(self, m_tasks.group(1))
                 return
             if path.startswith("/api/session/") and path.endswith("/events"):
                 session_id = path[len("/api/session/") : -len("/events")]

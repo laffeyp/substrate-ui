@@ -7,7 +7,7 @@ from __future__ import annotations
 from daemon.exchange import Exchange
 
 
-def _session_tasks(h: Exchange, session_id: str) -> None:
+def session_tasks(h: Exchange, session_id: str) -> None:
     """GET /api/session/<id>/tasks: the session's bash background tasks."""
     if h.app.registry is None or h.app.registry.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
@@ -15,7 +15,7 @@ def _session_tasks(h: Exchange, session_id: str) -> None:
     h.json({"tasks": [t.describe() for t in h.app.tasks.tasks_of(session_id)]})
 
 
-def _session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
+def session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
     """POST /api/session/<id>/tasks/<task_id>/stop: stop the task. The model hears of it at its
     next step."""
     if h.app.registry is None or h.app.registry.get(session_id) is None:
@@ -30,7 +30,7 @@ def _session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
     h.json(task.describe())
 
 
-def _session_children(h: Exchange, session_id: str) -> None:
+def session_children(h: Exchange, session_id: str) -> None:
     """GET /api/session/<id>/children: the sessions whose parent it is (a delegate's
     children), oldest first."""
     if h.app.registry is None or h.app.registry.get(session_id) is None:
@@ -52,7 +52,7 @@ def _session_children(h: Exchange, session_id: str) -> None:
     )
 
 
-def _session_runs(h: Exchange, session_id: str) -> None:
+def session_runs(h: Exchange, session_id: str) -> None:
     """GET /api/session/<id>/runs: the runs the session started."""
     if h.app.registry is None or h.app.registry.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
@@ -60,7 +60,7 @@ def _session_runs(h: Exchange, session_id: str) -> None:
     h.json({"runs": h.app.runs.listing(session_id)})
 
 
-def _session_run_stop(h: Exchange, session_id: str, run_id: str) -> None:
+def session_run_stop(h: Exchange, session_id: str, run_id: str) -> None:
     """POST /api/session/<id>/runs/<run_id>/stop: stop the run. Its session ends `caller_stop`
     and the caller's model is told at its next step."""
     if h.app.registry is None or h.app.registry.get(session_id) is None:
