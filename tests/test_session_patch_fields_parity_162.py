@@ -11,7 +11,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-SOURCE = (Path(__file__).resolve().parents[1] / "server.py").read_text()
+SOURCE = (
+    Path(__file__).resolve().parents[1] / "daemon" / "sessions" / "routes_edit.py"
+).read_text()
 
 
 def _patch_section() -> str:

@@ -107,7 +107,7 @@
       "complexity": 12
     },
     {
-      "path": "server.py",
+      "path": "daemon/sessions/routes_edit.py",
       "function": "_session_patch",
       "complexity": 36
     },
