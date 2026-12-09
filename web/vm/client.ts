@@ -108,7 +108,7 @@ export class BrowserSubstrateClient implements SubstrateClient {
   }
 
   private _openSse(url: string, handlers: StreamHandlers): Unsubscribe {
-    // Sprint 533: the server (`server.py` _session_events) stamps each frame `id: <seq>`. On this
+    // Sprint 533: the server (`daemon/sessions/routes_events.py` _session_events) stamps each frame `id: <seq>`. On this
     // EventSource's own built-in auto-retry (a transient drop the browser recovers without a new
     // instance), the browser replays the last id it saw as the `Last-Event-ID` request header, and
     // the server resumes past it — no client code sets the header, and the constructor cannot set an

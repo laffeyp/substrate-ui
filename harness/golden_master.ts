@@ -252,7 +252,7 @@ async function observeRecord(win: Page, name: string, manifest: SessionManifest)
   await win.evaluate(`window.__vm.get(1).attachRecordRoot(${JSON.stringify(manifest.record_root)}, "run")`);
   const byPath = await oneStream(win, `${name} by-path stream`);
   // The by-path route sends no `end` event, so the stream's socket closes and EventSource reports an
-  // error: the pane draws STREAM_RECONNECTING, not STREAM_CLOSED (server.py _record_events_by_path).
+  // error: the pane draws STREAM_RECONNECTING, not STREAM_CLOSED (daemon/sessions/routes_events.py _record_events_by_path).
   const terminal = byPath.events[byPath.events.length - 1].event === "close" ? Signal.STREAM_CLOSED : Signal.STREAM_RECONNECTING;
   await checkBounds(win, `${name} by-path stream`, byPath, "record_root", terminal);
   return { session: session.events, by_path: byPath.events };

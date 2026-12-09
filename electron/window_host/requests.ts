@@ -85,11 +85,11 @@ export function daemonSocketPath(env: NodeJS.ProcessEnv = process.env): string {
   return path.join(env.SUBSTRATE_HOME || path.join(os.homedir(), ".substrate"), "daemon.sock");
 }
 
-/** `GET` path of a session's record stream (`server.py` `_session_events`). */
+/** `GET` path of a session's record stream (`daemon/sessions/routes_events.py` `_session_events`). */
 export const sessionEventsPath = (sessionId: string, sinceSeq: number): string =>
   `/api/session/${encodeURIComponent(sessionId)}/events?since_seq=${sinceSeq}`;
 
-/** `GET` path of a record stream by its directory (`server.py` `_record_events_by_path`). */
+/** `GET` path of a record stream by its directory (`daemon/sessions/routes_events.py` `_record_events_by_path`). */
 export const recordEventsPath = (recordRoot: string, sinceSeq: number): string =>
   `/api/records/by-path/events?path=${encodeURIComponent(recordRoot)}&since_seq=${sinceSeq}`;
 
