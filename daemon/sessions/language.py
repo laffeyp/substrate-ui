@@ -21,11 +21,11 @@ class _LanguageFlight:
         self.done = threading.Event()
         self.view: dict[str, Any] | None = None
         self.error: BaseException | None = None
-        # Requests waiting besides the computing one; guarded by `_LanguageFlights._lock`.
+        # Requests waiting besides the computing one; guarded by `LanguageFlights._lock`.
         self.joiners = 0
 
 
-class _LanguageFlights:
+class LanguageFlights:
     """Single-flight for `GET /api/session/<id>/language`: one computation per (session id, size).
 
     The lock covers table reads and writes, never the computation. A failed computation leaves no
@@ -107,7 +107,7 @@ def _record_bytes(record_root: Path) -> int:
     return sum(f.stat().st_size for f in record_root.glob("*") if f.is_file())
 
 
-def _wait_for_flight(h: Exchange, flights: _LanguageFlights, flight: _LanguageFlight) -> bool:
+def _wait_for_flight(h: Exchange, flights: LanguageFlights, flight: _LanguageFlight) -> bool:
     """Wait for the flight another request computes; False when this client hung up first
     (nothing is answered)."""
     while not flight.done.wait(LANGUAGE_WAIT_S):
@@ -117,7 +117,7 @@ def _wait_for_flight(h: Exchange, flights: _LanguageFlights, flight: _LanguageFl
     return True
 
 
-def _session_language(h: Exchange, session_id: str) -> None:
+def session_language(h: Exchange, session_id: str) -> None:
     """GET /api/session/<id>/language: the kernel's language view of the session's record
     (`language_view`: lines, lanes, shifts, changes), cached until the record grows. A session
     with no record yet answers an empty view. A child process (`language_child`) computes it,

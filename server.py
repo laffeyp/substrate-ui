@@ -118,7 +118,7 @@ from daemon.sessions.routes_work import (
     session_task_stop,
     session_tasks,
 )
-from daemon.sessions.language import _LanguageFlights, _session_language
+from daemon.sessions.language import LanguageFlights, session_language
 from daemon.sessions.lifecycle import (
     SHUTDOWN_HARD_DEADLINE_S,
     DaemonStopping,
@@ -216,7 +216,7 @@ class App:
     # when the record has grown.
     language_cache: dict[str, tuple[int, dict[str, Any]]] = field(default_factory=dict)
     # The language views in flight, by (session id, size).
-    language_flights: _LanguageFlights = field(default_factory=_LanguageFlights)
+    language_flights: LanguageFlights = field(default_factory=LanguageFlights)
     # The child processes that compute those views; the shutdown sweep kills them.
     language_children: LanguageChildren = field(default_factory=LanguageChildren)
     # Responders are shared across sessions: an OllamaResponder's connection pool is costly to
@@ -905,7 +905,7 @@ class Handler(Exchange):
                 return
             m_language = re.fullmatch(r"/api/session/([^/]+)/language", path)
             if m_language:
-                _session_language(self, m_language.group(1))
+                session_language(self, m_language.group(1))
                 return
             m_children = re.fullmatch(r"/api/session/([^/]+)/children", path)
             if m_children:
