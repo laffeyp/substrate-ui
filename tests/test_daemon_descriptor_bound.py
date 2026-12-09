@@ -295,6 +295,12 @@ class _Daemon:
         self._reader = threading.Thread(target=self._read, daemon=True)
         self._reader.start()
         _wait_for(lambda: self.port() != 0, "the daemon's port line", 60)
+        # The boot scan lists the store's directories on its own thread after the port line, and
+        # each listing opens and closes a descriptor; a close during a burst lets one accept through
+        # and starts a second run of refusals. The daemon touches no descriptor once it has printed.
+        _wait_for(
+            lambda: any(ln.startswith("boot_scan:") for ln in self.lines), "the boot scan's end", 60
+        )
 
     def _read(self) -> None:
         assert self.proc.stdout is not None
