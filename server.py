@@ -444,6 +444,65 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     return result
 
 
+def _session_list(h: Exchange) -> None:
+    """GET /api/session: every manifest bucketed by status as `{"live": [...], "parked": [...],
+    "ended": [...], "interrupted": [...]}`, read from the in-memory catalog the boot scan built.
+    """
+    if h.app.registry is None:
+        h.error(503, "session registry not initialized (boot ordering)")
+        return
+    h.json(list_sessions_snapshot(h.app))
+
+
+def _session_get(h: Exchange, session_id: str) -> None:
+    """GET /api/session/<id>: the manifest fields the UI needs to render a session header.
+    404 for an unknown id."""
+    if h.app.registry is None:
+        h.error(503, "session registry not initialized (boot ordering)")
+        return
+    manifest = h.app.registry.get(session_id)
+    if manifest is None:
+        h.error(404, f"not found: /api/session/{session_id}")
+        return
+    h.json(
+        {
+            "session_id": manifest.session_id,
+            "name": manifest.name,
+            "driver": manifest.driver,
+            "workspace": manifest.workspace,
+            "workspace_shape": manifest.workspace_shape,
+            "bundle": manifest.bundle,
+            Control.LENGTH: manifest.length,
+            Control.TONE: manifest.tone,
+            Control.HANDOFF: manifest.handoff,
+            "language": manifest.language,  # off switch of the language module
+            "record": manifest.record_root,
+            "created_at": manifest.created_at,
+            "status": manifest.status,
+            "role": manifest.role,
+            "driver_params": dict(manifest.driver_params)
+            if manifest.driver_params is not None
+            else None,
+            "tools": list(manifest.tools) if manifest.tools is not None else None,
+            # The index the next turn takes, so an attaching window counts from the record,
+            # not from 0.
+            "next_turn_index": h.app.registry.next_turn_index(session_id),
+        }
+    )
+
+
+def _session_by_name(h: Exchange, name: str) -> None:
+    """GET /api/session/by-name/<name>: the session_id for a case-sensitive name, or 404."""
+    if h.app.registry is None:
+        h.error(503, "session registry not initialized (boot ordering)")
+        return
+    session_id = h.app.registry.by_name(name)
+    if session_id is None:
+        h.error(404, f"unknown session name: {name!r}")
+        return
+    h.json({"session_id": session_id, "name": name})
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -1012,62 +1071,6 @@ class Handler(Exchange):
                 "record_root": record_root_arg or "",
             }
         )
-
-    def _session_list(self) -> None:
-        """GET /api/session: every manifest bucketed by status as `{"live": [...], "parked": [...],
-        "ended": [...], "interrupted": [...]}`, read from the in-memory catalog the boot scan built.
-        """
-        if self.app.registry is None:
-            self.error(503, "session registry not initialized (boot ordering)")
-            return
-        self.json(list_sessions_snapshot(self.app))
-
-    def _session_get(self, session_id: str) -> None:
-        """GET /api/session/<id>: the manifest fields the UI needs to render a session header.
-        404 for an unknown id."""
-        if self.app.registry is None:
-            self.error(503, "session registry not initialized (boot ordering)")
-            return
-        manifest = self.app.registry.get(session_id)
-        if manifest is None:
-            self.error(404, f"not found: /api/session/{session_id}")
-            return
-        self.json(
-            {
-                "session_id": manifest.session_id,
-                "name": manifest.name,
-                "driver": manifest.driver,
-                "workspace": manifest.workspace,
-                "workspace_shape": manifest.workspace_shape,
-                "bundle": manifest.bundle,
-                Control.LENGTH: manifest.length,
-                Control.TONE: manifest.tone,
-                Control.HANDOFF: manifest.handoff,
-                "language": manifest.language,  # off switch of the language module
-                "record": manifest.record_root,
-                "created_at": manifest.created_at,
-                "status": manifest.status,
-                "role": manifest.role,
-                "driver_params": dict(manifest.driver_params)
-                if manifest.driver_params is not None
-                else None,
-                "tools": list(manifest.tools) if manifest.tools is not None else None,
-                # The index the next turn takes, so an attaching window counts from the record,
-                # not from 0.
-                "next_turn_index": self.app.registry.next_turn_index(session_id),
-            }
-        )
-
-    def _session_by_name(self, name: str) -> None:
-        """GET /api/session/by-name/<name>: the session_id for a case-sensitive name, or 404."""
-        if self.app.registry is None:
-            self.error(503, "session registry not initialized (boot ordering)")
-            return
-        session_id = self.app.registry.by_name(name)
-        if session_id is None:
-            self.error(404, f"unknown session name: {name!r}")
-            return
-        self.json({"session_id": session_id, "name": name})
 
     def _record_events_by_path(self, raw_path: str, since_seq: int) -> None:
         """SSE stream of the record at a filesystem path, for descent into a delegate child.
@@ -1702,7 +1705,7 @@ class Handler(Exchange):
             # The session list and by-name lookup route before the generic /api/records paths, so
             # `/api/session/by-name/<name>` does not fall through to `_static`.
             if path == "/api/session":
-                self._session_list()
+                _session_list(self)
                 return
             if path == "/api/applications":
                 # The flat catalog of parsed manifests `{name, description, inputs_schema,
@@ -1722,10 +1725,10 @@ class Handler(Exchange):
                 self._topology_status(topology_name, run_id)
                 return
             if path.startswith("/api/session/by-name/"):
-                self._session_by_name(unquote(path[len("/api/session/by-name/") :]))
+                _session_by_name(self, unquote(path[len("/api/session/by-name/") :]))
                 return
             if path.startswith("/api/session/") and "/" not in path[len("/api/session/") :]:
-                self._session_get(path[len("/api/session/") :])
+                _session_get(self, path[len("/api/session/") :])
                 return
             m_language = re.fullmatch(r"/api/session/([^/]+)/language", path)
             if m_language:
