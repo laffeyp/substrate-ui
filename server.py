@@ -437,6 +437,68 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     return result
 
 
+def _wait_for_flight(h: Exchange, flights: _LanguageFlights, flight: _LanguageFlight) -> bool:
+    """Wait for the flight another request computes; False when this client hung up first
+    (nothing is answered)."""
+    while not flight.done.wait(LANGUAGE_WAIT_S):
+        if h.client_hung_up():
+            flights.leave(flight)
+            return False
+    return True
+
+
+def _session_language(h: Exchange, session_id: str) -> None:
+    """GET /api/session/<id>/language: the kernel's language view of the session's record
+    (`language_view`: lines, lanes, shifts, changes), cached until the record grows. A session
+    with no record yet answers an empty view. A child process (`language_child`) computes it,
+    so this interpreter holds no lock while it runs."""
+    if h.app.registry is None:
+        h.error(503, "session registry not initialized (boot ordering)")
+        return
+    manifest = h.app.registry.get(session_id)
+    if manifest is None:
+        h.error(404, f"unknown session_id {session_id!r}")
+        return
+    if not manifest.language:
+        # The language module is off: answer the empty view without reading or profiling the
+        # record.
+        h.json(_empty_language_view())
+        return
+    record_root = Path(manifest.record_root)
+    size = _record_bytes(record_root)
+    cache = h.app.language_cache
+    flights = h.app.language_flights
+    flight, computes = flights.claim(cache, session_id, size)
+    if computes:
+        # This request computes for its (session, size); requests arriving meanwhile wait
+        # below. The call sits in this method so a failure's SERVER_FAULTED.where names it. If
+        # this client hangs up and no other request waits on the flight, the child is killed
+        # and nothing is answered.
+        try:
+            view = (
+                _empty_language_view()
+                if size < 0
+                else h.app.language_children.compute(
+                    record_root,
+                    lambda: h.client_hung_up() and flights.abandon(session_id, size, flight),
+                )
+            )
+        except ChildAbandoned:
+            flights.settle(cache, session_id, size, flight, None, None)
+            return
+        except BaseException as exc:
+            flights.settle(cache, session_id, size, flight, None, exc)
+            raise
+        flights.settle(cache, session_id, size, flight, view, None)
+    else:
+        if not _wait_for_flight(h, flights, flight):
+            return
+        if flight.error is not None:
+            raise flight.error
+        view = cast(dict[str, Any], flight.view)
+    h.json(view)
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -536,66 +598,6 @@ class Handler(Exchange):
                 except OSError:
                     kept += 1
         self.json({"removed": removed, "kept": kept})
-
-    def _wait_for_flight(self, flights: _LanguageFlights, flight: _LanguageFlight) -> bool:
-        """Wait for the flight another request computes; False when this client hung up first
-        (nothing is answered)."""
-        while not flight.done.wait(LANGUAGE_WAIT_S):
-            if self.client_hung_up():
-                flights.leave(flight)
-                return False
-        return True
-
-    def _session_language(self, session_id: str) -> None:
-        """GET /api/session/<id>/language: the kernel's language view of the session's record
-        (`language_view`: lines, lanes, shifts, changes), cached until the record grows. A session
-        with no record yet answers an empty view. A child process (`language_child`) computes it,
-        so this interpreter holds no lock while it runs."""
-        if self.app.registry is None:
-            self.error(503, "session registry not initialized (boot ordering)")
-            return
-        manifest = self.app.registry.get(session_id)
-        if manifest is None:
-            self.error(404, f"unknown session_id {session_id!r}")
-            return
-        if not manifest.language:
-            # The language module is off: answer the empty view without reading or profiling the
-            # record.
-            self.json(_empty_language_view())
-            return
-        record_root = Path(manifest.record_root)
-        size = _record_bytes(record_root)
-        cache = self.app.language_cache
-        flights = self.app.language_flights
-        flight, computes = flights.claim(cache, session_id, size)
-        if computes:
-            # This request computes for its (session, size); requests arriving meanwhile wait
-            # below. The call sits in this method so a failure's SERVER_FAULTED.where names it. If
-            # this client hangs up and no other request waits on the flight, the child is killed
-            # and nothing is answered.
-            try:
-                view = (
-                    _empty_language_view()
-                    if size < 0
-                    else self.app.language_children.compute(
-                        record_root,
-                        lambda: self.client_hung_up() and flights.abandon(session_id, size, flight),
-                    )
-                )
-            except ChildAbandoned:
-                flights.settle(cache, session_id, size, flight, None, None)
-                return
-            except BaseException as exc:
-                flights.settle(cache, session_id, size, flight, None, exc)
-                raise
-            flights.settle(cache, session_id, size, flight, view, None)
-        else:
-            if not self._wait_for_flight(flights, flight):
-                return
-            if flight.error is not None:
-                raise flight.error
-            view = cast(dict[str, Any], flight.view)
-        self.json(view)
 
     def _topology_run(self, application_name: str) -> None:
         """POST /api/topology/<name>/run, body `{inputs: {...}, await_completion?: bool}`.
@@ -1059,7 +1061,7 @@ class Handler(Exchange):
                 return
             m_language = re.fullmatch(r"/api/session/([^/]+)/language", path)
             if m_language:
-                self._session_language(m_language.group(1))
+                _session_language(self, m_language.group(1))
                 return
             m_children = re.fullmatch(r"/api/session/([^/]+)/children", path)
             if m_children:
