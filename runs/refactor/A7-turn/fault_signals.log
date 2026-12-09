@@ -1,0 +1,17 @@
+ok   WINDOW_RESPONSIVE unresponsive_ms 603, timed from the first report
+ok   a GPU process to kill (pid 7142)
+ok   window faults from the timer and the rejection (error:TypeError, rejection:RangeError, error:TypeError)
+ok   the render error reaches WINDOW_FAULTED (error:TypeError, rejection:RangeError, error:TypeError)
+ok   RENDERER_GONE in window 1 ({"reason":"killed","exit_code":2})
+ok   WINDOW_FAULTED preload ({"error_type":"SyntaxError","source":"preload","where":"preload.js"})
+ok   MAIN_FAULTED (rejection:RangeError, exception:TypeError)
+ok   one WINDOW_UNRESPONSIVE for the one hang
+ok   launch 1 killed before its closing record (last: MAIN_FAULTED)
+ok   launch 2 reports S2 for launch 1 ({"boot_id":"20261209-185121-fb5639","last":{"name":"MAIN_FAULTED","proc_seq":23,"wall":"2026-12-09T18:51:23.612Z"},"expected":"APP_QUIT_COMPLETED"})
+ok   launch 2 closes
+ok   launch 2 breaks no other rule (S2)
+ok   server.jsonl: [["SERVER_UNCAUGHT",{"thread":"MainThread","error_type":"FileExistsError","where":"install_registry"}]]
+ok   SERVER_EXITED ({"code":1,"signal":null,"expected":false,"error_type":"FileExistsError"})
+ok   launch 3 breaks no rule ()
+ok   no planted message text in any trace file (E1)
+fault_signals: ok — every planted fault is in the trace, and the next boot reports the unclosed one (S2)
