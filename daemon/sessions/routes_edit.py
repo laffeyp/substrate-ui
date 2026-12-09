@@ -19,7 +19,7 @@ from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.exchange import Exchange
 
 
-def _session_delete(h: Exchange, session_id: str) -> None:
+def session_delete(h: Exchange, session_id: str) -> None:
     """DELETE /api/session/<id>: remove the manifest, the by-name entry and the session lock.
 
     The record directory stays: it is the durable evidence of what the session did. Answers
@@ -48,7 +48,7 @@ def _session_delete(h: Exchange, session_id: str) -> None:
     h.end_headers()
 
 
-def _session_patch(h: Exchange, session_id: str) -> None:
+def session_patch(h: Exchange, session_id: str) -> None:
     """PATCH /api/session/<id>. The body may carry any of `driver`, `name`, `tools`,
     `per_turn`, `bundle` and `driver_params`; an absent key leaves that field alone. Returns
     the updated manifest shape.

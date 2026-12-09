@@ -113,7 +113,7 @@ from daemon.sessions.build import (
 )
 from daemon.sessions.attachments import resolve_attachments
 from daemon.sessions.catalog import list_sessions_snapshot
-from daemon.sessions.routes_edit import _session_delete, _session_patch
+from daemon.sessions.routes_edit import session_delete, session_patch
 from daemon.sessions.routes_open import session_create
 from daemon.sessions.workspaces import (
     canonical_workspace,
@@ -1656,7 +1656,7 @@ class Handler(Exchange):
                 if not session_id or "/" in session_id:
                     self.error(404, f"no patch endpoint {path!r}")
                     return
-                _session_patch(self, session_id)
+                session_patch(self, session_id)
                 return
             self.error(404, f"no patch endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — top-level boundary: keep the daemon thread alive
@@ -1688,7 +1688,7 @@ class Handler(Exchange):
                 if not session_id or "/" in session_id:
                     self.error(404, f"no delete endpoint {path!r}")
                     return
-                _session_delete(self, session_id)
+                session_delete(self, session_id)
                 return
             self.error(404, f"no delete endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — top-level boundary, as in do_PATCH
