@@ -430,6 +430,73 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     return result
 
 
+def _session_tasks(h: Exchange, session_id: str) -> None:
+    """GET /api/session/<id>/tasks: the session's bash background tasks."""
+    if h.app.registry is None or h.app.registry.get(session_id) is None:
+        h.error(404, f"unknown session {session_id!r}")
+        return
+    h.json({"tasks": [t.describe() for t in h.app.tasks.tasks_of(session_id)]})
+
+
+def _session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
+    """POST /api/session/<id>/tasks/<task_id>/stop: stop the task. The model hears of it at its
+    next step."""
+    if h.app.registry is None or h.app.registry.get(session_id) is None:
+        h.error(404, f"unknown session {session_id!r}")
+        return
+    try:
+        task = h.app.tasks.get(session_id, task_id)
+    except KeyError:
+        h.error(404, f"unknown task {task_id!r} in session {session_id!r}")
+        return
+    h.app.tasks.stop(task, "stopped from the app")
+    h.json(task.describe())
+
+
+def _session_children(h: Exchange, session_id: str) -> None:
+    """GET /api/session/<id>/children: the sessions whose parent it is (a delegate's
+    children), oldest first."""
+    if h.app.registry is None or h.app.registry.get(session_id) is None:
+        h.error(404, f"unknown session {session_id!r}")
+        return
+    children = sorted(h.app.registry.list_children(session_id), key=lambda m: m.created_at)
+    h.json(
+        {
+            "children": [
+                {
+                    "session_id": m.session_id,
+                    "name": m.name,
+                    "driver": m.driver,
+                    "created_at": m.created_at,
+                }
+                for m in children
+            ]
+        }
+    )
+
+
+def _session_runs(h: Exchange, session_id: str) -> None:
+    """GET /api/session/<id>/runs: the runs the session started."""
+    if h.app.registry is None or h.app.registry.get(session_id) is None:
+        h.error(404, f"unknown session {session_id!r}")
+        return
+    h.json({"runs": h.app.runs.listing(session_id)})
+
+
+def _session_run_stop(h: Exchange, session_id: str, run_id: str) -> None:
+    """POST /api/session/<id>/runs/<run_id>/stop: stop the run. Its session ends `caller_stop`
+    and the caller's model is told at its next step."""
+    if h.app.registry is None or h.app.registry.get(session_id) is None:
+        h.error(404, f"unknown session {session_id!r}")
+        return
+    try:
+        h.app.runs.stop(session_id, run_id)
+    except KeyError:
+        h.error(404, f"unknown run {run_id!r} in session {session_id!r}")
+        return
+    h.json({"runs": h.app.runs.listing(session_id)})
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -441,11 +508,11 @@ class Handler(Exchange):
                 return
             m_run_stop = re.fullmatch(r"/api/session/([^/]+)/runs/([^/]+)/stop", path)
             if m_run_stop:
-                self._session_run_stop(m_run_stop.group(1), m_run_stop.group(2))
+                _session_run_stop(self, m_run_stop.group(1), m_run_stop.group(2))
                 return
             m_stop = re.fullmatch(r"/api/session/([^/]+)/tasks/([^/]+)/stop", path)
             if m_stop:
-                self._session_task_stop(m_stop.group(1), m_stop.group(2))
+                _session_task_stop(self, m_stop.group(1), m_stop.group(2))
                 return
             # /api/session/<id>/turn, /end and /interrupt: the id lies between prefix and suffix.
             for suffix, act in (
@@ -529,68 +596,6 @@ class Handler(Exchange):
                 except OSError:
                     kept += 1
         self.json({"removed": removed, "kept": kept})
-
-    def _session_tasks(self, session_id: str) -> None:
-        """GET /api/session/<id>/tasks: the session's bash background tasks."""
-        if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self.error(404, f"unknown session {session_id!r}")
-            return
-        self.json({"tasks": [t.describe() for t in self.app.tasks.tasks_of(session_id)]})
-
-    def _session_task_stop(self, session_id: str, task_id: str) -> None:
-        """POST /api/session/<id>/tasks/<task_id>/stop: stop the task. The model hears of it at its
-        next step."""
-        if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self.error(404, f"unknown session {session_id!r}")
-            return
-        try:
-            task = self.app.tasks.get(session_id, task_id)
-        except KeyError:
-            self.error(404, f"unknown task {task_id!r} in session {session_id!r}")
-            return
-        self.app.tasks.stop(task, "stopped from the app")
-        self.json(task.describe())
-
-    def _session_children(self, session_id: str) -> None:
-        """GET /api/session/<id>/children: the sessions whose parent it is (a delegate's
-        children), oldest first."""
-        if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self.error(404, f"unknown session {session_id!r}")
-            return
-        children = sorted(self.app.registry.list_children(session_id), key=lambda m: m.created_at)
-        self.json(
-            {
-                "children": [
-                    {
-                        "session_id": m.session_id,
-                        "name": m.name,
-                        "driver": m.driver,
-                        "created_at": m.created_at,
-                    }
-                    for m in children
-                ]
-            }
-        )
-
-    def _session_runs(self, session_id: str) -> None:
-        """GET /api/session/<id>/runs: the runs the session started."""
-        if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self.error(404, f"unknown session {session_id!r}")
-            return
-        self.json({"runs": self.app.runs.listing(session_id)})
-
-    def _session_run_stop(self, session_id: str, run_id: str) -> None:
-        """POST /api/session/<id>/runs/<run_id>/stop: stop the run. Its session ends `caller_stop`
-        and the caller's model is told at its next step."""
-        if self.app.registry is None or self.app.registry.get(session_id) is None:
-            self.error(404, f"unknown session {session_id!r}")
-            return
-        try:
-            self.app.runs.stop(session_id, run_id)
-        except KeyError:
-            self.error(404, f"unknown run {run_id!r} in session {session_id!r}")
-            return
-        self.json({"runs": self.app.runs.listing(session_id)})
 
     def _record_events_by_path(self, raw_path: str, since_seq: int) -> None:
         """SSE stream of the record at a filesystem path, for descent into a delegate child.
@@ -1256,11 +1261,11 @@ class Handler(Exchange):
                 return
             m_children = re.fullmatch(r"/api/session/([^/]+)/children", path)
             if m_children:
-                self._session_children(m_children.group(1))
+                _session_children(self, m_children.group(1))
                 return
             m_runs = re.fullmatch(r"/api/session/([^/]+)/runs", path)
             if m_runs:
-                self._session_runs(m_runs.group(1))
+                _session_runs(self, m_runs.group(1))
                 return
             m_watch = re.fullmatch(r"/api/session/([^/]+)/files/watch", path)
             if m_watch:
@@ -1298,7 +1303,7 @@ class Handler(Exchange):
                 return
             m_tasks = re.fullmatch(r"/api/session/([^/]+)/tasks", path)
             if m_tasks:
-                self._session_tasks(m_tasks.group(1))
+                _session_tasks(self, m_tasks.group(1))
                 return
             if path.startswith("/api/session/") and path.endswith("/events"):
                 session_id = path[len("/api/session/") : -len("/events")]
