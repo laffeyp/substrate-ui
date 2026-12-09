@@ -12,6 +12,9 @@ record's tail.
 
 from __future__ import annotations
 
+import json
+import os
+import re
 from pathlib import Path
 
 import pytest
@@ -100,3 +103,15 @@ def test_response_carries_created_at_timestamp(app: server.App, base: str) -> No
     body = _get(base + "/api/session")
     assert isinstance(body["live"][0]["created_at"], (int, float))
     assert body["live"][0]["created_at"] > 0
+
+
+def test_by_workspace_without_path_is_refused_by_its_function(base: str) -> None:
+    trace = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
+    mark = len(trace.read_text().splitlines()) if trace.exists() else 0
+    status, body = call("GET", base + "/api/sessions/by-workspace", timeout=15)
+    assert status == 400
+    assert "path=<workspace> required" in json.dumps(body)
+    recs = [json.loads(x) for x in trace.read_text().splitlines()[mark:]]
+    refused = [r["payload"] for r in recs if r["name"] == "API_REFUSED"]
+    assert len(refused) == 1
+    assert re.fullmatch(r"_sessions_by_workspace:\d+", refused[0]["cause"])

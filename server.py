@@ -503,6 +503,69 @@ def _session_by_name(h: Exchange, name: str) -> None:
     h.json({"session_id": session_id, "name": name})
 
 
+def _workspace_add(h: Exchange) -> None:
+    """A folder picked in the OS dialog is added to ~/.substrate/recent-workspaces.json,
+    which the Records surface offers.
+    """
+    body = h.read_json_body()
+    ws_path = body.get("path")
+    if not isinstance(ws_path, str) or not ws_path:
+        h.error(400, "workspace add: {path: string} required")
+        return
+    remember_workspace(ws_path)
+    h.json({"ok": True, "workspaces": recent_workspaces(h.app)})
+
+
+def _workspaces_list(h: Exchange) -> None:
+    """Read-only list of workspace paths a UI can offer as a picker default. Falls back
+    to the distinct workspace fields across live sessions when
+    ~/.substrate/recent-workspaces.json is absent.
+    """
+    h.json(recent_workspaces(h.app))
+
+
+def _sessions_by_workspace(h: Exchange) -> None:
+    """Paginated session listing for one workspace: `?path=<workspace>&offset=<n>&limit=<m>`
+    returns the newest `limit` sessions (default 50, at most 500) whose workspace
+    matches exactly, from `offset`, sorted by created_at descending. Response:
+    {rows: [...], total: <n>, offset, limit}.
+    """
+    q = parse_qs(urlparse(h.path).query)
+    target = (q.get("path", [""])[0] or "").strip()
+    if not target:
+        h.error(400, "path=<workspace> required")
+        return
+    try:
+        offset = max(0, int(q.get("offset", ["0"])[0]))
+        limit = max(1, min(500, int(q.get("limit", ["50"])[0])))
+    except ValueError:
+        h.error(400, "offset and limit must be integers")
+        return
+    target_c = canonical_workspace(target)
+    sessions_root_c = canonical_workspace(sessions_dir_root())
+    snap = list_sessions_snapshot(h.app)
+    merged: list[dict[str, Any]] = []
+    for bucket_name in ("live", "parked", "interrupted", "ended"):
+        for row in snap.get(bucket_name, []):
+            if not isinstance(row, dict):
+                continue
+            ws = row.get("workspace")
+            if not isinstance(ws, str):
+                continue
+            ws_c = canonical_workspace(ws)
+            # A per-session sandbox root collapses every <root>/<id>/workspace into one
+            # query target.
+            matches = ws_c == target_c or (
+                target_c == sessions_root_c and is_per_session_sandbox(ws_c)
+            )
+            if matches:
+                merged.append({**row, "workspace": ws_c, "status": bucket_name})
+    merged.sort(key=lambda r: r.get("created_at") or 0, reverse=True)
+    total = len(merged)
+    page = merged[offset : offset + limit]
+    h.json({"rows": page, "total": total, "offset": offset, "limit": limit})
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -557,16 +620,8 @@ class Handler(Exchange):
             if path == "/api/runs/clear":
                 self._clear_runs()
                 return
-            # A folder picked in the OS dialog is added to ~/.substrate/recent-workspaces.json,
-            # which the Records surface offers.
             if path == "/api/workspaces":
-                body = self.read_json_body()
-                ws_path = body.get("path")
-                if not isinstance(ws_path, str) or not ws_path:
-                    self.error(400, "workspace add: {path: string} required")
-                    return
-                remember_workspace(ws_path)
-                self.json({"ok": True, "workspaces": recent_workspaces(self.app)})
+                _workspace_add(self)
                 return
             # CLI auth-in-transcript control endpoints.
             if path.startswith("/api/cli/") and path.endswith("/pty/start"):
@@ -1838,50 +1893,10 @@ class Handler(Exchange):
                 cli_pty_stream_endpoint(self, cli_name, sid)
                 return
             if path == "/api/workspaces":
-                # Read-only list of workspace paths a UI can offer as a picker default. Falls back
-                # to the distinct workspace fields across live sessions when
-                # ~/.substrate/recent-workspaces.json is absent.
-                self.json(recent_workspaces(self.app))
+                _workspaces_list(self)
                 return
-            # Paginated session listing for one workspace: `?path=<workspace>&offset=<n>&limit=<m>`
-            # returns the newest `limit` sessions (default 50, at most 500) whose workspace
-            # matches exactly, from `offset`, sorted by created_at descending. Response:
-            # {rows: [...], total: <n>, offset, limit}.
             if path == "/api/sessions/by-workspace":
-                q = parse_qs(urlparse(self.path).query)
-                target = (q.get("path", [""])[0] or "").strip()
-                if not target:
-                    self.error(400, "path=<workspace> required")
-                    return
-                try:
-                    offset = max(0, int(q.get("offset", ["0"])[0]))
-                    limit = max(1, min(500, int(q.get("limit", ["50"])[0])))
-                except ValueError:
-                    self.error(400, "offset and limit must be integers")
-                    return
-                target_c = canonical_workspace(target)
-                sessions_root_c = canonical_workspace(sessions_dir_root())
-                snap = list_sessions_snapshot(self.app)
-                merged: list[dict[str, Any]] = []
-                for bucket_name in ("live", "parked", "interrupted", "ended"):
-                    for row in snap.get(bucket_name, []):
-                        if not isinstance(row, dict):
-                            continue
-                        ws = row.get("workspace")
-                        if not isinstance(ws, str):
-                            continue
-                        ws_c = canonical_workspace(ws)
-                        # A per-session sandbox root collapses every <root>/<id>/workspace into one
-                        # query target.
-                        matches = ws_c == target_c or (
-                            target_c == sessions_root_c and is_per_session_sandbox(ws_c)
-                        )
-                        if matches:
-                            merged.append({**row, "workspace": ws_c, "status": bucket_name})
-                merged.sort(key=lambda r: r.get("created_at") or 0, reverse=True)
-                total = len(merged)
-                page = merged[offset : offset + limit]
-                self.json({"rows": page, "total": total, "offset": offset, "limit": limit})
+                _sessions_by_workspace(self)
                 return
             if path == "/api/worktree_diff":  # what the agent changed in a session worktree
                 wt = parse_qs(urlparse(self.path).query).get("path", [""])[0]
