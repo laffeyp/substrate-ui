@@ -78,7 +78,7 @@
     },
     {
       "path": "server.py",
-      "function": "Handler._record_events_by_path",
+      "function": "_record_events_by_path",
       "complexity": 12
     },
     {
@@ -93,7 +93,7 @@
     },
     {
       "path": "server.py",
-      "function": "Handler._session_events",
+      "function": "_session_events",
       "complexity": 11
     },
     {
