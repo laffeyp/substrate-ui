@@ -23,7 +23,7 @@ from daemon.record_io import RECORD_IO_ERRORS, tail_seq
 from daemon.sessions.lifecycle import interrupt_then_end
 
 
-def _session_end(h: Exchange, session_id: str) -> None:
+def session_end(h: Exchange, session_id: str) -> None:
     """POST /api/session/<id>/end, optional body {"source": "user_end"?}. Ends the session's
     descendants, then the session: SessionEndRequested(session_id, source) goes in as the
     resume event, the session topology's `end-on-user-end` trigger routes it to the
@@ -100,7 +100,7 @@ def _session_end(h: Exchange, session_id: str) -> None:
     )
 
 
-def _session_interrupt(h: Exchange, session_id: str) -> None:
+def session_interrupt(h: Exchange, session_id: str) -> None:
     """POST /api/session/<id>/interrupt: cancel the running turn's model producer.
 
     Dispatches `Runtime.cancel_producer`, then polls the record for the `ProducerCancelled`

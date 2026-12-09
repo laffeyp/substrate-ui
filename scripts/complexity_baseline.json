@@ -88,7 +88,7 @@
     },
     {
       "path": "daemon/sessions/routes_end.py",
-      "function": "_session_end",
+      "function": "session_end",
       "complexity": 12
     },
     {
@@ -103,7 +103,7 @@
     },
     {
       "path": "daemon/sessions/routes_end.py",
-      "function": "_session_interrupt",
+      "function": "session_interrupt",
       "complexity": 12
     },
     {

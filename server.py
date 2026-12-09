@@ -107,7 +107,7 @@ from daemon.sessions.routes_catalog import (
     workspace_add,
     workspaces_list,
 )
-from daemon.sessions.routes_end import _session_end, _session_interrupt
+from daemon.sessions.routes_end import session_end, session_interrupt
 from daemon.sessions.routes_edit import session_delete, session_patch
 from daemon.sessions.routes_open import session_create
 from daemon.sessions.routes_turn import answer_turn_refusal, session_mcp, session_turn
@@ -449,8 +449,8 @@ class Handler(Exchange):
             # /api/session/<id>/turn, /end and /interrupt: the id lies between prefix and suffix.
             for suffix, act in (
                 ("/turn", functools.partial(session_turn, self)),
-                ("/end", functools.partial(_session_end, self)),
-                ("/interrupt", functools.partial(_session_interrupt, self)),
+                ("/end", functools.partial(session_end, self)),
+                ("/interrupt", functools.partial(session_interrupt, self)),
             ):
                 if path.startswith("/api/session/") and path.endswith(suffix):
                     act(path[len("/api/session/") : -len(suffix)])
