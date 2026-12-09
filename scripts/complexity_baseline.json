@@ -108,7 +108,7 @@
     },
     {
       "path": "server.py",
-      "function": "Handler._session_patch",
+      "function": "_session_patch",
       "complexity": 36
     },
     {
