@@ -137,7 +137,7 @@ def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
 @pytest.fixture(scope="module")
 def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
     import server
-    from _reread import SCRIPT, Busy, _frames, _of_kind, _wait_for
+    from _reread import SCRIPT, Busy, record_frames, frames_of_kind, wait_for
     from _serving import call, serving
 
     root = tmp_path_factory.mktemp("reread")
@@ -157,14 +157,14 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
         status, body = call("POST", f"{base}/api/session/{sid}/turn", {"text": "go"}, timeout=120)
         assert status == 200, body
         # The build runs on its own thread; the next model step reports it only once it has ended.
-        _wait_for(
+        wait_for(
             lambda: not any(app.runs.running(sid, r["run_id"]) for r in app.runs.listing(sid)),
             "the build ended",
         )
         record_root = Path(app.registry.get(sid).record_root)  # type: ignore[union-attr]
         started = [
             f["payload"]["output"]
-            for f in _of_kind(_frames(record_root), "ToolResult")
+            for f in frames_of_kind(record_frames(record_root), "ToolResult")
             if f["payload"]["tool"] == "bash" and "task_id" in f["payload"]["output"]
         ]
         # The app stops the third command from its tasks list; the session hears of it on turn 1.
@@ -182,7 +182,7 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
         )
         assert status == 200, body
         try:
-            yield Busy(app, base, sid, record_root, _frames(record_root), started)
+            yield Busy(app, base, sid, record_root, record_frames(record_root), started)
         finally:
             app.tasks.stop_owner(sid, "test teardown")
 

@@ -46,7 +46,7 @@ from substrate_boundary import api
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
 
-def _wait_for(condition: Callable[[], bool], what: str, seconds: float = 30.0) -> None:
+def wait_for(condition: Callable[[], bool], what: str, seconds: float = 30.0) -> None:
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if condition():
@@ -55,11 +55,11 @@ def _wait_for(condition: Callable[[], bool], what: str, seconds: float = 30.0) -
     raise AssertionError(f"never happened: {what}")
 
 
-def _mark() -> int:
+def trace_mark() -> int:
     return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
 
 
-def _refusals(mark: int) -> list[tuple[str, int]]:
+def traced_refusals(mark: int) -> list[tuple[str, int]]:
     """Each API_REFUSED since `mark` as (area, status). Its `cause` (handler and line) is not pinned."""
     if not TRACE.exists():
         return []
@@ -71,11 +71,11 @@ def _refusals(mark: int) -> list[tuple[str, int]]:
     ]
 
 
-def _frames(record_root: str | Path) -> list[dict[str, Any]]:
+def record_frames(record_root: str | Path) -> list[dict[str, Any]]:
     return list(api.read_record(Path(record_root), resolve_blobs=True))
 
 
-def _of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
+def frames_of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
     return [f for f in frames if f["kind"] == kind]
 
 

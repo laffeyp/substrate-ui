@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from _reread import Busy, _frames, _mark, _of_kind, _refusals
+from _reread import Busy, record_frames, trace_mark, frames_of_kind, traced_refusals
 from _serving import call, serving
 
 import server
@@ -43,7 +43,7 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
     assert view["last_seq"] == max(f["seq"] for f in frames) == frames[-1]["seq"]
     assert view["warmup"] == 20
     assert view["shifts"] == []
-    (changed,) = _of_kind(frames, "SessionChanged")
+    (changed,) = frames_of_kind(frames, "SessionChanged")
     assert view["changes"] == [
         {"seq": changed["seq"], "turn": 1, "field": "length", "new": "terse", "old": "normal"}
     ]
@@ -70,12 +70,12 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
         stream: [x["seq"] for x in lines if x["stream"] == stream]
         for stream in ("user", "composed", "model", "relation")
     }
-    assert seqs["user"] == [f["seq"] for f in _of_kind(frames, "UserMessage")]
-    assert seqs["composed"] == [f["seq"] for f in _of_kind(frames, "PromptComposed")]
-    assert seqs["model"] == [f["seq"] for f in _of_kind(frames, "ModelReply")]
+    assert seqs["user"] == [f["seq"] for f in frames_of_kind(frames, "UserMessage")]
+    assert seqs["composed"] == [f["seq"] for f in frames_of_kind(frames, "PromptComposed")]
+    assert seqs["model"] == [f["seq"] for f in frames_of_kind(frames, "ModelReply")]
     relations = [
         f["payload"]
-        for f in _of_kind(frames, "LanguageProfile")
+        for f in frames_of_kind(frames, "LanguageProfile")
         if f["payload"]["stream"] == "relation"
     ]
     assert seqs["relation"] == [p["source_seq"] for p in relations]
@@ -205,11 +205,11 @@ def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_
             status, _b = call("POST", f"{base}/api/session/{sid}/turn", {"text": text}, timeout=120)
             assert status == 200
         status, view = call("GET", f"{base}/api/session/{sid}/language")
-        frames = _frames(app.registry.get(sid).record_root)  # type: ignore[union-attr]
+        frames = record_frames(app.registry.get(sid).record_root)  # type: ignore[union-attr]
     assert status == 200
-    drifts = _of_kind(frames, "LanguageDrift")
+    drifts = frames_of_kind(frames, "LanguageDrift")
     assert len(drifts) == 2
-    user_seqs = [f["seq"] for f in _of_kind(frames, "UserMessage")]
+    user_seqs = [f["seq"] for f in frames_of_kind(frames, "UserMessage")]
     common = {
         "turn": 22,
         "delta": 0.25,
@@ -259,7 +259,7 @@ def test_language_of_an_unknown_session_and_of_a_daemon_with_no_registry(
     app: server.App, tmp_path: Path
 ) -> None:
     app.install_registry(base=tmp_path / "sessions")
-    mark = _mark()
+    mark = trace_mark()
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/session/s_nope/language")
         assert (status, body) == (404, {"error": "unknown session_id 's_nope'"})
@@ -269,7 +269,7 @@ def test_language_of_an_unknown_session_and_of_a_daemon_with_no_registry(
             503,
             {"error": "session registry not initialized (boot ordering)"},
         )
-    assert _refusals(mark) == [
+    assert traced_refusals(mark) == [
         (ApiRefusedArea.LANGUAGE, 404),
         (ApiRefusedArea.LANGUAGE, 503),
     ]

@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 import pytest
-from _reread import Busy, _mark, _of_kind, _refusals, _wait_for
+from _reread import Busy, trace_mark, frames_of_kind, traced_refusals, wait_for
 from _serving import call, serving
 
 import server
@@ -78,7 +78,8 @@ def test_tasks_answer_one_row_per_background_command_in_start_order(busy: Busy) 
     )
     # A task that ended reports what its BackgroundTaskEnded frame holds; the one still running has none.
     ended = {
-        f["payload"]["task_id"]: f["payload"] for f in _of_kind(busy.frames, "BackgroundTaskEnded")
+        f["payload"]["task_id"]: f["payload"]
+        for f in frames_of_kind(busy.frames, "BackgroundTaskEnded")
     }
     assert set(ended) == {exited["task_id"], stopped["task_id"]}
     for row in (exited, stopped):
@@ -105,14 +106,14 @@ def test_tasks_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
     app: server.App, tmp_path: Path
 ) -> None:
     app.install_registry(base=tmp_path / "sessions")
-    mark = _mark()
+    mark = trace_mark()
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})
         status, body = call("GET", f"{base}/api/session/{made['session_id']}/tasks")
         assert (status, body) == (200, {"tasks": []})
         status, body = call("GET", f"{base}/api/session/s_nope/tasks")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
-    assert _refusals(mark) == [(ApiRefusedArea.TASKS, 404)]
+    assert traced_refusals(mark) == [(ApiRefusedArea.TASKS, 404)]
     # No registry yet: every session is unknown.
     with serving(server.App()) as base:
         status, body = call("GET", f"{base}/api/session/s_nope/tasks")
@@ -126,8 +127,8 @@ def test_runs_answer_the_build_the_session_started(busy: Busy) -> None:
     status, body = call("GET", busy.url("runs"))
     assert status == 200
     assert list(body) == ["runs"]
-    (started,) = _of_kind(busy.frames, "TopologyRunStarted")
-    (ended,) = _of_kind(busy.frames, "TopologyRunEnded")
+    (started,) = frames_of_kind(busy.frames, "TopologyRunStarted")
+    (ended,) = frames_of_kind(busy.frames, "TopologyRunEnded")
     run_id = started["payload"]["run_id"]
     assert run_id.startswith("r_") and ended["payload"]["run_id"] == run_id
     home = Path(os.environ["SUBSTRATE_HOME"])
@@ -156,7 +157,7 @@ def test_runs_answer_the_build_the_session_started(busy: Busy) -> None:
     )
     # The tool call's result names the same run, and the end frame is written by a later model step.
     (build_result,) = [
-        f for f in _of_kind(busy.frames, "ToolResult") if f["payload"]["tool"] == "build"
+        f for f in frames_of_kind(busy.frames, "ToolResult") if f["payload"]["tool"] == "build"
     ]
     assert build_result["payload"]["output"]["run_id"] == run_id
     assert ended["seq"] > started["seq"]
@@ -200,7 +201,7 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
         assert (status, body) == (200, {"runs": [{**row, "running": True, "outcome": None}]})
         status, stopped = call("POST", f"{base}/api/session/s_caller_654/runs/{run_id}/stop", {})
         assert status == 200
-        _wait_for(lambda: not app.runs.running("s_caller_654", run_id), "the stop ended the build")
+        wait_for(lambda: not app.runs.running("s_caller_654", run_id), "the stop ended the build")
         status, body = call("GET", f"{base}/api/session/s_caller_654/runs")
         assert (status, body) == (200, {"runs": [{**row, "running": False, "outcome": "stopped"}]})
         assert list(stopped) == ["runs"] and stopped["runs"][0]["run_id"] == run_id
@@ -211,14 +212,14 @@ def test_runs_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
     app: server.App, tmp_path: Path
 ) -> None:
     app.install_registry(base=tmp_path / "sessions")
-    mark = _mark()
+    mark = trace_mark()
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})
         status, body = call("GET", f"{base}/api/session/{made['session_id']}/runs")
         assert (status, body) == (200, {"runs": []})
         status, body = call("GET", f"{base}/api/session/s_nope/runs")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
-    assert _refusals(mark) == [(ApiRefusedArea.RUNS, 404)]
+    assert traced_refusals(mark) == [(ApiRefusedArea.RUNS, 404)]
 
 
 # ---------------------------------------------------------------- children
@@ -230,7 +231,7 @@ def test_children_answer_the_delegate_children_oldest_first(busy: Busy) -> None:
     assert list(body) == ["children"]
     delegated = [
         f["payload"]["output"]
-        for f in _of_kind(busy.frames, "ToolResult")
+        for f in frames_of_kind(busy.frames, "ToolResult")
         if f["payload"]["tool"] == "delegate"
     ]
     assert len(delegated) == 2
@@ -254,11 +255,11 @@ def test_children_of_an_unknown_session_and_of_one_with_none(
     app: server.App, tmp_path: Path
 ) -> None:
     app.install_registry(base=tmp_path / "sessions")
-    mark = _mark()
+    mark = trace_mark()
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})
         status, body = call("GET", f"{base}/api/session/{made['session_id']}/children")
         assert (status, body) == (200, {"children": []})
         status, body = call("GET", f"{base}/api/session/s_nope/children")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
-    assert _refusals(mark) == [(ApiRefusedArea.CHILDREN, 404)]
+    assert traced_refusals(mark) == [(ApiRefusedArea.CHILDREN, 404)]
