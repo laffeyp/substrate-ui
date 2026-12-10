@@ -15,12 +15,13 @@ import { MarkdownView } from "./MarkdownView";
 import { followLink } from "./links";
 import { linkAt } from "../derive/md_links";
 import * as React from "react";
-import { EditorState, RangeSetBuilder, StateEffect, StateField, Transaction, type Extension } from "@codemirror/state";
-import { Decoration, EditorView, lineNumbers, type DecorationSet } from "@codemirror/view";
+import { EditorState, StateEffect, Transaction, type Extension } from "@codemirror/state";
+import { EditorView, lineNumbers } from "@codemirror/view";
 import { getSearchQuery, replaceAll, replaceNext, search, setSearchQuery } from "@codemirror/search";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { LOOK, type Look, type Scheme } from "../derive/look";
 import { caseReplacement, findCount, findMarks, findMatches, queryOf, scopeField, setFindScope, type FindChange, type FindSpec } from "./cm/find";
+import { firstChange, followField, followRanges, setFollowMarks } from "./cm/follow_marks";
 import { hunkExtension, setHunks, type Hunk } from "./cm/change_marks";
 import { ACCENT, BYTE_TEXT, CONF, READ_ONLY, THEME, languageOf, lookTheme, matchesFor } from "./cm/look";
 import { closeEditorGroup, editor as shownEditor, editorFor, groupEditor, groupLayout } from "../state/editor";
@@ -57,41 +58,6 @@ export const find = {
   replace: (all: boolean) => activeFind?.replace(all),
   focusCode: () => activeFind?.focusCode(),
 };
-
-/** Following the session: the lines an edit in flight will replace, edged in the accent; a write_file call marks
- *  the whole file. Set from the editor store's marks for the file shown. */
-const setFollowMarks = StateEffect.define<{ from: number; to: number }[]>();
-const FOLLOW_LINE = Decoration.line({ class: "cm-follow", attributes: { "data-follow-line": "1" } });
-const followField = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
-  update(v, tr) {
-    for (const e of tr.effects) if (e.is(setFollowMarks)) {
-      const b = new RangeSetBuilder<Decoration>();
-      for (const r of e.value) for (let n = tr.state.doc.lineAt(r.from).number; n <= tr.state.doc.lineAt(r.to).number; n++) b.add(tr.state.doc.line(n).from, tr.state.doc.line(n).from, FOLLOW_LINE);
-      return b.finish();
-    }
-    return v.map(tr.changes);
-  },
-  provide: (f) => EditorView.decorations.from(f),
-});
-/** The ranges a file's marks cover in a buffer: edit_file's search text where it stands, write_file all. */
-function followRanges(doc: { toString(): string; length: number }, marks: readonly { search: string | null }[]): { from: number; to: number }[] {
-  const text = doc.toString(), out: { from: number; to: number }[] = [];
-  for (const m of marks) {
-    if (m.search === null) { out.push({ from: 0, to: doc.length }); continue; }
-    const at = m.search ? text.indexOf(m.search) : -1;
-    if (at >= 0) out.push({ from: at, to: at + m.search.length });
-  }
-  return out;
-}
-/** The first line two texts differ at, 1-based; null when they are the same. */
-function firstChange(a: string, b: string): number | null {
-  if (a === b) return null;
-  const x = a.split("\n"), y = b.split("\n");
-  let i = 0;
-  while (i < x.length && i < y.length && x[i] === y[i]) i++;
-  return i + 1;
-}
 
 /** CodeMirror keeps "\n" in its buffer; the file's own line ends come back on save. */
 const normal = (text: string) => text.replace(/\r\n?/g, "\n");
