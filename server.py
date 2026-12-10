@@ -41,7 +41,7 @@ from substrate_boundary import (
 from daemon.app_state import App
 from daemon.listeners import AppHTTPServer, UnixHTTPServer
 from daemon.paths import WEB
-from daemon.process import _raise_open_file_limit, install_sigterm_quit, start_parent_watchdog
+from daemon.process import raise_open_file_limit, install_sigterm_quit, start_parent_watchdog
 from daemon.sessions.lifecycle import (
     load_daemon_config,
 )
@@ -58,7 +58,7 @@ HOST, PORT = _substrate_daemon_client.tcp_host_port()
 
 def main() -> None:
     global HOST, PORT
-    open_file_limit = _raise_open_file_limit()
+    open_file_limit = raise_open_file_limit()
     # This interpreter found its home at startup; the processes the server starts (a session's
     # bash, a run's checks, a CLI driver) get the user's environment, not the bundle's.
     release_python_home()

@@ -47,7 +47,7 @@ def _kern_maxfilesperproc() -> int | None:
     return value.value if found == 0 else None
 
 
-def _raise_open_file_limit() -> str:
+def raise_open_file_limit() -> str:
     """Raise the soft `RLIMIT_NOFILE` toward `OPEN_FILE_LIMIT_CAP`, never above the hard limit or
     `kern.maxfilesperproc` and never lowering it. Returns the line main logs: both limits, before
     and after. `setrlimit` raises `ValueError` for a soft limit above the hard limit; a hard limit

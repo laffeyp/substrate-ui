@@ -258,7 +258,7 @@ _LAUNCHER = """\
 import sys
 sys.path.insert(0, {repo!r})
 import server
-server._raise_open_file_limit = lambda: "open-file limit: raise removed (planted)"
+server.raise_open_file_limit = lambda: "open-file limit: raise removed (planted)"
 sys.argv = ["server.py", "--port", "0"]
 server.main()
 """

@@ -5,7 +5,7 @@
 A process launchd starts has a soft limit of 256 (`launchctl limit maxfiles`). Every connection a window
 host holds is a descriptor in the daemon, so 300 held at once need more than 256. The test starts the real
 daemon as `ulimit -S -n 256` leaves it, holds 300 connections open against it and sends a request on
-each. Planted: the same launch with `server._raise_open_file_limit` replaced by a no-op (the raise removed),
+each. Planted: the same launch with `server.raise_open_file_limit` replaced by a no-op (the raise removed),
 which must leave connections unanswered, so the test can fail.
 
 The test process needs 300 descriptors of its own, so it raises its own soft limit for the run.
@@ -43,7 +43,7 @@ sys.path.insert(0, {repo!r})
 import server
 print("launcher soft limit:", resource.getrlimit(resource.RLIMIT_NOFILE)[0], flush=True)
 if {plant!r}:
-    server._raise_open_file_limit = lambda: "open-file limit: raise removed (planted)"
+    server.raise_open_file_limit = lambda: "open-file limit: raise removed (planted)"
 # `socketserver` drops an `OSError` from `accept()` without a word (`_handle_request_noblock`: `except
 # OSError: return`), so the plant's one observer names the first one, once: a line per failure would
 # fill the pipe and block the daemon.
@@ -214,7 +214,7 @@ def test_the_raise_is_a_function_of_the_limits_it_finds() -> None:
     cap, the hard limit or kern.maxfilesperproc, and its line names both limits."""
     before, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     try:
-        line = server._raise_open_file_limit()
+        line = server.raise_open_file_limit()
         after, _ = resource.getrlimit(resource.RLIMIT_NOFILE)
     finally:
         resource.setrlimit(resource.RLIMIT_NOFILE, (before, hard))
