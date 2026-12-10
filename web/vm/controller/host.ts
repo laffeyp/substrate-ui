@@ -31,6 +31,26 @@ export interface LanguageHost extends SnapshotHost {
   controlRow(text: string, refused: boolean): void;
 }
 
+export interface TurnAttachment { kind: string; label: string; ref: string; span?: number[]; text?: string }
+
+export interface SendTurnOptions {
+  skill?: string;
+  driverCommand?: boolean;
+  attachments?: TurnAttachment[];
+  onRefused?: () => void;
+}
+
+export interface TurnsHost extends SnapshotHost {
+  /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
+  controlRow(text: string, refused: boolean): void;
+  /** Open the session the pane has picked a model for. */
+  openSession(): Promise<void>;
+  /** Open the record stream of a session, resuming after the last seq drawn. */
+  attachStream(sessionId: string): void;
+  /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
+  appendTranscript(row: TranscriptRow): void;
+}
+
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
   snapshot(): Snapshot;

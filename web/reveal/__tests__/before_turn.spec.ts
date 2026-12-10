@@ -8,7 +8,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { SessionController, setBeforeTurn } from "../../vm/session_controller";
+import { SessionController } from "../../vm/session_controller";
+import { setBeforeTurn } from "../../vm/controller/turns";
 import type { FetchResult, SubstrateClient } from "../../vm/client";
 import type { RecordEnvelope } from "../../vm/types";
 import { clearBuffer, snapshot } from "../../vm/instrumentation/sdd";

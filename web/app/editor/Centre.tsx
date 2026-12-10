@@ -35,7 +35,7 @@ import { settings, type Binding } from "../state/settings";
 import { bindingExtension, type BindingHooks } from "./bindings";
 import { baseText, vsBase } from "../derive/status_line";
 import { HISTORY_VIEW, SEND_VIEW, lineHunks } from "../derive/inspector";
-import { setBeforeTurn, type BeforeTurnResult } from "../../vm/session_controller";
+import { setBeforeTurn, type BeforeTurnResult } from "../../vm/controller/turns";
 import type { Chip } from "../state/input_bar";
 import { addFrom, addItem, carriesChip, dragChip, fileChip } from "./chips";
 import { openMenu, type MenuItem } from "../state/context_menu";

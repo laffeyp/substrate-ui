@@ -3098,6 +3098,11 @@
       "count": 1
     }
   },
+  "web/vm/controller/turns.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
   "web/vm/controller/wire.ts": {
     "complexity": {
       "count": 3
@@ -3125,7 +3130,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 5
+      "count": 3
     }
   },
   "web/vm/tools/check-vocabulary-parity.ts": {

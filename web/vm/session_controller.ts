@@ -19,18 +19,18 @@ import type {
 } from "./types";
 import type { SubstrateClient, Unsubscribe } from "./client";
 import { emit as sddEmit } from "./instrumentation/sdd";
-import { EnvelopeKind } from "./kinds";
 import { setToolOutputMode, toggleToolOutputMode } from "./tool_output_mode";
 import { SessionStatus } from "./statuses.gen";
 import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "./controls.gen";
 import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenamedOutcome, Signal, TurnInterruptedTier, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
 import { RowState } from "./controller/host";
-import type { RowHost, SnapshotHost } from "./controller/host";
+import type { RowHost, SendTurnOptions, SnapshotHost } from "./controller/host";
 import { StreamFold } from "./controller/stream_fold";
 import { CatalogReads } from "./controller/catalog_reads";
 import { SessionWork } from "./controller/session_work";
 import { Language } from "./controller/language";
+import { Turns } from "./controller/turns";
 import type { OpenSessionAck } from "./controller/wire";
 
 /** One slash command. */
@@ -79,32 +79,10 @@ export interface OpenSessionRequest {
   tone?: string;
 }
 
-/** What the step before a turn did. Every unsaved buffer is saved when a message is sent, before the model starts.
- *  `saved` counts the files written; `refused` holds each file the server would not write, with the server's own
- *  reason (a file changed since it was read, a file that is not UTF-8). */
-export interface BeforeTurnResult { saved: number; refused: { path: string; why: string }[] }
-const NOTHING_SAVED: BeforeTurnResult = { saved: 0, refused: [] };
-/** The step every turn awaits after its echo and before it is posted (`sendTurn`, the one place a turn is
- *  posted). The editor registers its save of the session's unsaved buffers (`web/app/editor/Centre.tsx`), so this
- *  module imports nothing from the editor. */
-type BeforeTurn = (sessionId: string, paneId: number | null) => Promise<BeforeTurnResult>;
-let beforeTurn: BeforeTurn | null = null;
-export function setBeforeTurn(fn: BeforeTurn | null): void { beforeTurn = fn; }
-
 export class SessionController {
   /** Each controller owns its collections. They grow in place (see `flushBatch`), so two controllers
    *  must never share the empty snapshot's arrays and maps. */
   private snap: Snapshot = { ...EMPTY_SNAPSHOT, transcript: [], rawEnvelopes: [], progressByCallId: {}, resultByCallId: {} };
-  /** An echo's seq → the seq of its save warning, so the warning moves with the echo when the record's
-   *  UserMessage replaces it. */
-  private readonly saveWarnings = new Map<number, number>();
-  /** The seqs of the echoes still waiting for their message on the record, in send
-   *  order. A refused turn takes its echo out, so a later message with the same words never takes it. */
-  private readonly waitingEchoes: number[] = [];
-  /** The turn submitted and not yet acknowledged. TURN_ACK is written when the turn's UserMessage reaches the
-   *  stream (the kernel has the turn), or when the POST returns if that comes first, once. The POST returns only at the
-   *  turn's end (the server's `turn_sync`), so TURN_ACK cannot wait for it: T6 allows 10 s. */
-  private ackPending: { sessionId: string; turnIndex: number } | null = null;
   private readonly listeners = new Set<Listener>();
   private readonly eventListeners = new Set<EventListener>();
   /** What the row folds keep between envelopes. */
@@ -116,6 +94,7 @@ export class SessionController {
   private readonly catalog: CatalogReads;
   private readonly work: SessionWork;
   private readonly language: Language;
+  private readonly turns: Turns;
   private endedEmittedFor: string | null = null;
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
@@ -137,6 +116,13 @@ export class SessionController {
       controlRow: (text, refused) => this.controlRow(text, refused),
     });
     this.language = new Language({ ...base, controlRow: (text, refused) => this.controlRow(text, refused) });
+    this.turns = new Turns({
+      ...base,
+      controlRow: (text, refused) => this.controlRow(text, refused),
+      openSession: () => this.openSession(),
+      attachStream: (sessionId) => this.fold.attachStream(sessionId),
+      appendTranscript: (row) => this.fold.appendTranscript(row),
+    });
     this.fold = new StreamFold({
       snapshot: () => this.snap,
       replaceSnapshot: (next) => { this.snap = next; },
@@ -147,8 +133,8 @@ export class SessionController {
       paneId: () => this.paneId,
       rowHost: () => this.rowHost,
       rowState: this.rowState,
-      pendingAck: () => this.ackPending,
-      clearPendingAck: () => { this.ackPending = null; },
+      pendingAck: () => this.turns.ackPending,
+      clearPendingAck: () => { this.turns.ackPending = null; },
     });
     this.rowHost = {
       snapshot: () => this.snap,
@@ -163,8 +149,8 @@ export class SessionController {
       refreshLanguage: () => this.refreshLanguage(),
       loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
       ended: (sessionId) => { this.endedEmittedFor = sessionId; },
-      waitingEchoes: this.waitingEchoes,
-      saveWarnings: this.saveWarnings,
+      waitingEchoes: this.turns.waitingEchoes,
+      saveWarnings: this.turns.saveWarnings,
       rowSeqs: this.fold.rowSeqs,
     };
   }
@@ -272,7 +258,7 @@ export class SessionController {
     }
     const ack = result.data;
     this.fold.reset();
-    this.waitingEchoes.length = 0;
+    this.turns.waitingEchoes.length = 0;
     this.rowState.clearCalls();
     this.rowState.thinkingRowSeq.clear();
     this.rowState.replyRowSeq.clear();
@@ -349,85 +335,7 @@ export class SessionController {
 
   stopTask(taskId: string): Promise<void> { return this.work.stopTask(taskId); }
 
-  async sendTurn(text: string, opts: { skill?: string; driverCommand?: boolean; attachments?: { kind: string; label: string; ref: string; span?: number[]; text?: string }[]; onRefused?: () => void } = {}): Promise<void> {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    if (this.snap.viewOnly) {
-      this.controlRow(this.snap.viewOnly, true);
-      this.emit(Signal.TURN_REFUSED_VIEW_ONLY, {});
-      return;
-    }
-    if (!this.snap.sessionId) await this.openSession();
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    // Resuming an ended session: reopen the stream after the last seq we
-    // hold (past the old RunFinalised, so the server keeps it open) before
-    // the turn posts, so the resumed turn streams in live.
-    if (this.snap.endedReason != null) {
-      this.patch({ endedReason: null });
-      this.fold.attachStream(sessionId);
-    }
-    // Local echo first so the shell never looks hung during a slow round-trip.
-    // The echo's seq is its identity, so it is unique among the transcript's rows, with the two seqs below
-    // it free for its refusal and save warnings (two messages sent in one millisecond must not share one).
-    let echoSeq = -Math.round(Date.now());
-    while (this.snap.transcript.some((row) => row.seq === echoSeq || row.seq === echoSeq - 1 || row.seq === echoSeq - 2)) echoSeq -= 3;
-    this.fold.appendTranscript({
-      seq: echoSeq,
-      kind: EnvelopeKind.UserMessage,
-      role: "user",
-      text: trimmed,
-      ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
-    });
-    this.waitingEchoes.push(echoSeq);
-    const turnIndex = this.snap.turnIndex;
-    this.patch({ turnIndex: turnIndex + 1, parkReason: null, turnFailure: null });
-    const attachments = opts.attachments ?? [];
-    // The session's unsaved buffers are saved before the turn is posted, so the model
-    // reads what the person sees. A save refused as stale leaves its file unwritten, is named under the message, and
-    // the message still goes.
-    const before = beforeTurn
-      ? await beforeTurn(sessionId, this.paneId).catch((e: unknown): BeforeTurnResult => ({ saved: 0, refused: [{ path: "", why: `the save before sending failed: ${String(e)}` }] }))
-      : NOTHING_SAVED;
-    if (before.refused.length) {
-      const warningSeq = echoSeq - 2;
-      this.saveWarnings.set(echoSeq, warningSeq);
-      this.fold.appendTranscript({ seq: warningSeq, kind: "SaveRefused", role: "warning", text: `not saved before sending: ${before.refused.map((r) => r.why).join("; ")}` });
-    }
-    this.emit(Signal.TURN_SUBMITTED, { session_id: sessionId, turn_index: turnIndex, text_length: trimmed.length, attachments: attachments.length, saved: before.saved });
-    this.ackPending = { sessionId, turnIndex };
-    const result = await this.client.fetchJson<unknown>(
-      `/api/session/${encodeURIComponent(sessionId)}/turn`,
-      {
-        method: "POST",
-        body: opts.skill
-          ? { text: trimmed, skill: opts.skill }
-          : opts.driverCommand
-            ? { text: trimmed, driver_command: true }
-            : attachments.length ? { text: trimmed, attachments } : { text: trimmed },
-      },
-    );
-    if (!result.ok) {
-      // The refused echo waits for nothing; it stays where it is, with its warning under it. The kernel
-      // took no turn, so the turn count goes back (the next TURN_SUBMITTED.turn_index is the record's next).
-      const waiting = this.waitingEchoes.indexOf(echoSeq);
-      if (waiting >= 0) this.waitingEchoes.splice(waiting, 1);
-      if (this.snap.turnIndex === turnIndex + 1) this.patch({ turnIndex });
-      this.fold.appendTranscript({
-        seq: echoSeq - 1,
-        kind: "TurnError",
-        role: "warning",
-        text: `turn refused: ${result.detail}`,
-      });
-      this.patch({ turnFailure: { detail: String(result.detail), atT: Date.now() / 1000 } });
-      if (this.ackPending?.turnIndex === turnIndex) this.ackPending = null;
-      this.emit(Signal.TURN_REFUSED, { failure_class: result.failureClass, detail: result.detail });
-      opts.onRefused?.();
-    } else if (this.ackPending?.turnIndex === turnIndex) {
-      this.ackPending = null;
-      this.emit(Signal.TURN_ACK, { session_id: sessionId });
-    }
-  }
+  sendTurn(text: string, opts?: SendTurnOptions): Promise<void> { return this.turns.sendTurn(text, opts); }
 
   /** Attach a record read-only by its filesystem path (a run's record, or a delegate child's `child_root`
    *  from ToolResult.payload), replaying its envelopes into the snapshot the way `attachExisting` does for a
@@ -436,7 +344,7 @@ export class SessionController {
   async attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
     this.fold.closeStream();
     this.fold.reset();
-    this.waitingEchoes.length = 0;
+    this.turns.waitingEchoes.length = 0;
     this.rowState.clearCalls();
     this.rowState.thinkingRowSeq.clear();
     this.rowState.replyRowSeq.clear();
@@ -526,7 +434,7 @@ export class SessionController {
     }
     const manifest = result.data;
     this.fold.reset();
-    this.waitingEchoes.length = 0;
+    this.turns.waitingEchoes.length = 0;
     this.rowState.clearCalls();
     this.rowState.thinkingRowSeq.clear();
     this.rowState.replyRowSeq.clear();
@@ -1075,63 +983,7 @@ export class SessionController {
     });
   }
 
-  /** Interrupt the in-flight turn. Server refuses if no turn is
-   * running (returns {interrupted: false}). Records the outcome as a
-   * transcript row so the UI shows what happened. */
-  async interruptTurn(tier: TurnInterruptedTier = TurnInterruptedTier.HARD, recordRoot?: string): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    // Descent scope: when `recordRoot` is set, the client
-    // is descended into a delegate; the server routes the interrupt to
-    // the CHILD runtime's producers, not the session's.
-    const params = new URLSearchParams({ tier });
-    if (recordRoot) params.set("record_root", recordRoot);
-    const result = await this.client.fetchJson<{
-      interrupted?: boolean;
-      landed?: boolean;
-      signal?: boolean;
-      pending?: boolean;
-      tier?: string;
-      scope?: "session" | "descent";
-      record_root?: string;
-    }>(
-      `/api/session/${encodeURIComponent(sessionId)}/interrupt?${params.toString()}`,
-      { method: "POST", body: {} },
-    );
-    if (!result.ok) {
-      this.fold.appendTranscript({
-        seq: -Math.round(Date.now()) - 5,
-        kind: "InterruptFailed", role: "warning",
-        text: `interrupt failed: ${result.detail}`,
-      });
-      return;
-    }
-    const wasInterrupted = result.data?.interrupted === true;
-    const landed = result.data?.landed === true;
-    const isSignal = result.data?.signal === true;
-    // The turn was still loading its record; the cancel runs as it finishes.
-    const isPending = result.data?.pending === true;
-    const scope = result.data?.scope === "descent" ? "descent" : "session";
-    const scopeSuffix = scope === "descent" ? " · scoped to child" : "";
-    let text: string;
-    if (isSignal) {
-      text = `^C — soft interrupt requested; the model will stop after this tool${scopeSuffix}`;
-    } else if (isPending && !landed) {
-      text = "^C — interrupt taken; the turn stops when it finishes loading";
-    } else if (wasInterrupted && tier === TurnInterruptedTier.HARD) {
-      text = scope === "descent"
-        ? "^C — hard interrupt; tool cancelled · cancel_producer on the child's runtime"
-        : "^C — hard interrupt; producer cancelled";
-    } else if (wasInterrupted) {
-      text = `^C interrupt (${landed ? "landed" : "dispatched — envelope arriving on /events"})${scopeSuffix}`;
-    } else {
-      text = scope === "descent"
-        ? "^C — no turn in flight on the child (already parked or ended)"
-        : "^C — no turn in flight";
-    }
-    this.fold.appendTranscript({ seq: -Math.round(Date.now()) - 6, kind: "Interrupted", role: "system", text });
-    this.emit(Signal.TURN_INTERRUPTED, { was_interrupted: wasInterrupted, landed, tier, signal: isSignal, scope });
-  }
+  interruptTurn(tier?: TurnInterruptedTier, recordRoot?: string): Promise<void> { return this.turns.interruptTurn(tier, recordRoot); }
 
   disconnect(): void {
     this.fold.disconnect();
