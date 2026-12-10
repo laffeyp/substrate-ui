@@ -47,7 +47,7 @@ import server
 from daemon import paths
 from daemon.drivers import cli_versions
 from daemon.sessions import build as sessions_build
-from signals_gen import ApiRefusedArea
+from signals_gen import ApiRefusedArea, Signal
 from substrate_boundary import api, build, language_view, workspace
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -81,7 +81,7 @@ def _refusals(mark: int) -> list[tuple[str, int]]:
     return [
         (r["payload"]["area"], r["payload"]["status"])
         for r in records
-        if r["name"] == server.Signal.API_REFUSED
+        if r["name"] == Signal.API_REFUSED
     ]
 
 
