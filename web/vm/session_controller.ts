@@ -21,7 +21,7 @@ import type { SubstrateClient, Unsubscribe } from "./client";
 import { emit as sddEmit } from "./instrumentation/sdd";
 import { setToolOutputMode, toggleToolOutputMode } from "./tool_output_mode";
 import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "./controls.gen";
-import { RecordOpenedHow, SessionRenamedOutcome, Signal, TurnInterruptedTier, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
+import { RecordOpenedHow, Signal, TurnInterruptedTier, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
 import { RowState } from "./controller/host";
 import type { RowHost, SendTurnOptions, SnapshotHost } from "./controller/host";
@@ -32,6 +32,7 @@ import { Language } from "./controller/language";
 import { Turns } from "./controller/turns";
 import { Attach } from "./controller/attach";
 import { Picks } from "./controller/picks";
+import { Settings } from "./controller/settings";
 import type { OpenSessionRequest } from "./controller/attach";
 
 /** One slash command. */
@@ -85,6 +86,7 @@ export class SessionController {
   private readonly turns: Turns;
   private readonly attach: Attach;
   private readonly picks: Picks;
+  private readonly settings: Settings;
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
    *  (vocabulary v0.7 record context). Null for a controller no registry spawned (tests, vm_smoke). */
@@ -102,16 +104,17 @@ export class SessionController {
     this.work = new SessionWork({
       ...base,
       delegateCalls: () => this.rowState.delegateCalls,
-      controlRow: (text, refused) => this.controlRow(text, refused),
+      controlRow: (text, refused) => this.settings.controlRow(text, refused),
     });
-    this.language = new Language({ ...base, controlRow: (text, refused) => this.controlRow(text, refused) });
+    this.language = new Language({ ...base, controlRow: (text, refused) => this.settings.controlRow(text, refused) });
     this.turns = new Turns({
       ...base,
-      controlRow: (text, refused) => this.controlRow(text, refused),
+      controlRow: (text, refused) => this.settings.controlRow(text, refused),
       openSession: () => this.openSession(),
       attachStream: (sessionId) => this.fold.attachStream(sessionId),
       appendTranscript: (row) => this.fold.appendTranscript(row),
     });
+    this.settings = new Settings({ ...base, appendTranscript: (row) => this.fold.appendTranscript(row) });
     this.picks = new Picks({
       ...base,
       cliLoginSupported: () => this.catalog.cliLoginSupported,
@@ -214,8 +217,7 @@ export class SessionController {
 
   stopRun(runId: string): Promise<void> { return this.work.stopRun(runId); }
 
-  /** A line in this pane's transcript from the shell (a run pane that could not open). */
-  noteLine(text: string): void { this.controlRow(text, true); }
+  noteLine(text: string): void { this.settings.noteLine(text); }
 
   attachRun(recordRoot: string, topology: string, runId: string): Promise<void> { return this.attach.attachRun(recordRoot, topology, runId); }
 
@@ -334,7 +336,7 @@ export class SessionController {
       names: [field], usage: `/${field} <${choices.join("|")}>`, about, choices, current,
       run: (rest: string) => rest
         ? this.setControl(field, rest.trim())
-        : this.controlRow(`${field}: ${current()}. use /${field} <${choices.join("|")}>.`, false),
+        : this.settings.controlRow(`${field}: ${current()}. use /${field} <${choices.join("|")}>.`, false),
     });
     const thinkEntry = this.snap.driver ? this.snap.reasoningLevels[this.snap.driver] : undefined;
     const thinkLevels = thinkEntry?.levels ?? [];
@@ -380,13 +382,13 @@ export class SessionController {
         run: (rest: string) => {
           const arg = rest.trim();
           if (!arg) {
-            if (thinkOffered.length === 1) { this.controlRow("think: this model has no thinking control.", false); return; }
+            if (thinkOffered.length === 1) { this.settings.controlRow("think: this model has no thinking control.", false); return; }
             const state = this.snap.reasoningEffort !== null ? this.snap.reasoningEffort : this.snap.think === null ? "auto" : this.snap.think ? "on" : "off";
-            this.controlRow(`think: ${state}. use ${thinkUsage}.`, false);
+            this.settings.controlRow(`think: ${state}. use ${thinkUsage}.`, false);
             return;
           }
           if (!thinkOffered.includes(arg)) {
-            this.controlRow(`think: unknown option ${JSON.stringify(arg)}. use ${thinkUsage}.`, true);
+            this.settings.controlRow(`think: unknown option ${JSON.stringify(arg)}. use ${thinkUsage}.`, true);
             return;
           }
           if (arg === "on" || arg === "off" || arg === "auto") return this.setThink(arg);
@@ -429,7 +431,7 @@ export class SessionController {
             this.refreshLanguage();
             this.patch({ languageOpenTick: this.snap.languageOpenTick + 1 });
           }
-          else this.controlRow(`language: unknown option ${JSON.stringify(arg)}. use /language [open|clear|off|on].`, false);
+          else this.settings.controlRow(`language: unknown option ${JSON.stringify(arg)}. use /language [open|clear|off|on].`, false);
         },
       },
       {
@@ -442,17 +444,17 @@ export class SessionController {
           const [action, id] = rest.trim().split(/\s+/);
           const runs = this.snap.runs;
           if (!action) {
-            this.controlRow(runs.length
+            this.settings.controlRow(runs.length
               ? runs.map((r) => `${r.run_id} · ${r.topology} · ${r.running ? "running" : `ended ${r.outcome ?? ""}`}`).join("\n")
               : "this session has started no runs", false);
             return;
           }
           const pool = action === "stop" ? runs.filter((r) => r.running) : runs;
           const run = id ? runs.find((r) => r.run_id === id) : pool[pool.length - 1];
-          if (!run) { this.controlRow(id ? `no run ${id} in this session` : "no run to " + action, true); return; }
+          if (!run) { this.settings.controlRow(id ? `no run ${id} in this session` : "no run to " + action, true); return; }
           if (action === "stop") await this.stopRun(run.run_id);
           else if (action === "focus") this.emit(Signal.RUN_FOCUS_REQUESTED, { run_id: run.run_id, topology: run.topology, sessions: run.sessions });
-          else this.controlRow(`run: unknown action ${JSON.stringify(action)}. use /run [stop|focus] [run id].`, true);
+          else this.settings.controlRow(`run: unknown action ${JSON.stringify(action)}. use /run [stop|focus] [run id].`, true);
         },
       },
       // Fold or unfold every tool card, as ⌘E does. /fold flips; /unfold unfolds.
@@ -483,141 +485,19 @@ export class SessionController {
     }));
   }
 
-  /** Name this pane's session from the top bar. With a session open this is
-   * renameSession (PATCH); before it opens, the name is held and sent when it opens. */
-  async nameSession(newName: string): Promise<void> {
-    const name = newName.trim();
-    if (!name) return;
-    if (this.snap.sessionId) { await this.renameSession(name); return; }
-    this.patch({ sessionName: name });
-  }
+  nameSession(newName: string): Promise<void> { return this.settings.nameSession(newName); }
 
-  /** Change guidance, length or tone (vocabulary § U). Before a
-   * session opens it is the pick the open carries; after, a PATCH the next turn records as
-   * SessionChanged and draws in the history. The snapshot follows the server's reply. */
-  async setControl(field: "guidance" | "length" | "tone" | "handoff", value: string): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) {
-      if (field === "guidance") {
-        const bundle = value === "auto" ? null : (GUIDANCE_LEVEL_BUNDLES as Record<string, string>)[value];
-        if (bundle === undefined) { this.controlRow(`unknown guidance level ${value}`, true); return; }
-        this.patch({ bundleSlug: bundle });
-      } else {
-        this.patch({ [field]: value } as Partial<Snapshot>);
-      }
-      this.controlRow(`${field} ${value} for the session this pane opens`, false);
-      return;
-    }
-    const result = await this.client.fetchJson<{ bundle?: string | null; length?: string | null; tone?: string | null; handoff?: string | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { [field]: value } },
-    );
-    if (!result.ok) { this.controlRow(`${field} not changed: ${result.detail}`, true); return; }
-    this.patch({
-      bundleSlug: result.data.bundle ?? null,
-      length: result.data.length ?? null,
-      tone: result.data.tone ?? null,
-      handoff: result.data.handoff ?? null,
-    });
-    this.controlRow(`${field} set to ${value}; it applies from the next message`, false);
-  }
+  setControl(field: "guidance" | "length" | "tone" | "handoff", value: string): Promise<void> { return this.settings.setControl(field, value); }
 
   setLanguage(on: boolean): Promise<void> { return this.language.setLanguage(on); }
 
-  /** The model's thinking switch. PATCH /api/session/<id> replaces
-   *  the whole `driver_params` dict, so this reads the session's current params first and changes
-   *  the one key: a picked `driver_version` or `num_ctx` survives. `auto` deletes `think`, which
-   *  hands the decision back to the per-model probe. Before a session opens it is the pick the
-   *  open carries (`openSession` folds `snap.think` into `params`). */
-  async setThink(value: "on" | "off" | "auto"): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) {
-      this.patch({ think: value === "auto" ? null : value === "on", reasoningEffort: null });
-      this.controlRow(`think ${value} for the session this pane opens`, false);
-      return;
-    }
-    const current = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-    );
-    if (!current.ok) { this.controlRow(`think not changed: ${current.detail}`, true); return; }
-    const params: Record<string, unknown> = { ...(current.data.driver_params ?? {}) };
-    delete params.reasoning_effort;
-    if (value === "auto") delete params.think;
-    else params.think = value === "on";
-    const result = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { driver_params: Object.keys(params).length ? params : null } },
-    );
-    if (!result.ok) { this.controlRow(`think not changed: ${result.detail}`, true); return; }
-    const saved = result.data.driver_params?.think;
-    this.patch({ think: typeof saved === "boolean" ? saved : null, reasoningEffort: null });
-    this.controlRow(`think ${value}; it applies from the next message`, false);
-  }
+  setThink(value: "on" | "off" | "auto"): Promise<void> { return this.settings.setThink(value); }
 
-  async setReasoningEffort(level: string): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) {
-      this.patch({ reasoningEffort: level, think: null });
-      this.controlRow(`think ${level} for the session this pane opens`, false);
-      return;
-    }
-    const current = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-    );
-    if (!current.ok) { this.controlRow(`think not changed: ${current.detail}`, true); return; }
-    const params: Record<string, unknown> = { ...(current.data.driver_params ?? {}) };
-    delete params.think;
-    params.reasoning_effort = level;
-    const result = await this.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { driver_params: Object.keys(params).length ? params : null } },
-    );
-    if (!result.ok) { this.controlRow(`think not changed: ${result.detail}`, true); return; }
-    const saved = result.data.driver_params?.reasoning_effort;
-    this.patch({ reasoningEffort: typeof saved === "string" ? saved : null, think: null });
-    this.controlRow(`think ${level}; it applies from the next message`, false);
-  }
+  setReasoningEffort(level: string): Promise<void> { return this.settings.setReasoningEffort(level); }
 
-  private controlRow(text: string, refused: boolean): void {
-    this.fold.appendTranscript({
-      seq: -Math.round(Date.now()) - 11,
-      kind: refused ? "ControlRefused" : "ControlSet", role: refused ? "warning" : "system",
-      text,
-    });
-  }
+  guidanceLevel(): string | null { return this.settings.guidanceLevel(); }
 
-  /** The session's guidance level, read from its bundle (§ U); null when the bundle is no level's. */
-  guidanceLevel(): string | null {
-    const bundle = this.snap.bundleSlug;
-    const hit = Object.entries(GUIDANCE_LEVEL_BUNDLES).find(([, b]) => b === bundle);
-    return hit ? hit[0] : null;
-  }
-
-  /** Rename the current session. PATCH /api/session/<id> body
-   * `{name: <new>}`. Refreshes the snapshot's sessionName on ACK. */
-  async renameSession(newName: string): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    const result = await this.client.fetchJson<{ name?: string | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { name: newName } },
-    );
-    if (this.paneId !== null) this.emit(Signal.SESSION_RENAMED, { pane_id: this.paneId, session_id: sessionId, outcome: result.ok ? SessionRenamedOutcome.RENAMED : SessionRenamedOutcome.REFUSED });
-    if (!result.ok) {
-      this.fold.appendTranscript({
-        seq: -Math.round(Date.now()) - 7,
-        kind: "RenameFailed", role: "warning",
-        text: `rename failed: ${result.detail}`,
-      });
-      return;
-    }
-    this.patch({ sessionName: result.data.name ?? newName });
-    this.fold.appendTranscript({
-      seq: -Math.round(Date.now()) - 8,
-      kind: "Renamed", role: "system",
-      text: `session renamed to ${result.data.name ?? newName}`,
-    });
-  }
+  renameSession(newName: string): Promise<void> { return this.settings.renameSession(newName); }
 
   interruptTurn(tier?: TurnInterruptedTier, recordRoot?: string): Promise<void> { return this.turns.interruptTurn(tier, recordRoot); }
 

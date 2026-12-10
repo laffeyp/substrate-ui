@@ -85,6 +85,11 @@ export interface PicksHost extends SnapshotHost {
   appendTranscript(row: TranscriptRow): void;
 }
 
+export interface SettingsHost extends SnapshotHost {
+  /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
+  appendTranscript(row: TranscriptRow): void;
+}
+
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
   snapshot(): Snapshot;
