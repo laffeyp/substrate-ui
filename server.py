@@ -331,6 +331,98 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     return result
 
 
+def _clear_runs(h: Exchange) -> None:
+    """Delete the session runs under runs/ (the hash-suffixed launch_/build_/resume_ records).
+    Bundled demos live in the topology packages and the named demo_* fixtures are kept. A
+    record a live launch thread is still writing is skipped."""
+
+    live = {name for name in h.app.topology_runs if run_is_live(h.app, name)}
+    removed, kept = 0, 0
+    if paths.runs_dir().exists():
+        for rec in sorted(paths.runs_dir().glob("*.record")):
+            if not rec.stem.startswith(SESSION_PREFIXES) or rec.stem in live:
+                kept += 1
+                continue
+            try:
+                shutil.rmtree(rec)
+                removed += 1
+            except OSError:
+                kept += 1
+    h.json({"removed": removed, "kept": kept})
+
+
+def _api_record(h: Exchange, rest: str) -> None:
+    parts = rest.split("/")
+    name = parts[0]
+    record = record_path(name)
+    if record is None:
+        h.error(404, f"no record {name!r}")
+        return
+    # The inspector shows payloads, so a projection that reads payload contents gets blobs
+    # resolved. `RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only (a
+    # lifecycle frame's payload is never a whole-payload blob stub), so they read the record
+    # as written and never open the blob store.
+    route = parts[1] if len(parts) > 1 else ""
+    events = list(api.read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
+    if len(parts) == 1:  # the whole run: events + the manifest + the run-level status
+        manifest = next(
+            (
+                (e.get("payload") or {}).get("topology")
+                for e in events
+                if e.get("kind") == api.RUN_STARTED
+            ),
+            None,
+        )
+        g = api.run_graph(events)
+        h.json(
+            {
+                "name": name,
+                "status": g.status,
+                "events": events,
+                "manifest": manifest,
+            }
+        )
+        return
+    sub = route
+    if sub == "explain" and len(parts) >= 3:
+        _explain(h, name, events, parts[2])
+        return
+    proj = PROJECTIONS.get(sub)
+    if proj is None:
+        h.error(404, f"unknown projection {sub!r}")
+        return
+    out = proj(events)
+    if sub == "run_graph" and isinstance(out, dict):
+        out["live"] = run_is_live(
+            h.app, name
+        )  # server-authoritative liveness: is the launch still writing?
+    h.json(out)
+
+
+def _diff(h: Exchange, q: dict[str, list[str]]) -> None:
+    """GET /api/diff?a=&b=: the first seq at which records a and b diverge, or equivalent."""
+    a, b = q.get("a", [""])[0], q.get("b", [""])[0]
+    pa, pb = record_path(a), record_path(b)
+    if pa is None or pb is None:
+        h.error(404, f"unknown record(s): {a!r} / {b!r}")
+        return
+    div = api.first_divergence(pa, pb)
+    if div is None:
+        h.json({"a": a, "b": b, "equivalent": True})
+    else:
+        h.json({"a": a, "b": b, "equivalent": False, "divergence": to_builtins(div)})
+
+
+def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: str) -> None:
+    try:
+        exp = api.explain_producer(events, producer)
+        chain = api.trace_ancestry(events, producer)
+    except (api.ProducerNotFound, api.SequenceOutOfRange) as exc:
+        h.error(404, str(exc))
+        return
+    h.json({"explanation": to_builtins(exp), "ancestry": [to_builtins(e) for e in chain]})
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -383,7 +475,7 @@ class Handler(Exchange):
                 agent_turn(self, parse_qs(urlparse(self.path).query))
                 return
             if path == "/api/runs/clear":
-                self._clear_runs()
+                _clear_runs(self)
                 return
             if path == "/api/workspaces":
                 workspace_add(self)
@@ -410,25 +502,6 @@ class Handler(Exchange):
             self.error(404, f"no control endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
             self.fault(exc)
-
-    def _clear_runs(self) -> None:
-        """Delete the session runs under runs/ (the hash-suffixed launch_/build_/resume_ records).
-        Bundled demos live in the topology packages and the named demo_* fixtures are kept. A
-        record a live launch thread is still writing is skipped."""
-
-        live = {name for name in self.app.topology_runs if run_is_live(self.app, name)}
-        removed, kept = 0, 0
-        if paths.runs_dir().exists():
-            for rec in sorted(paths.runs_dir().glob("*.record")):
-                if not rec.stem.startswith(SESSION_PREFIXES) or rec.stem in live:
-                    kept += 1
-                    continue
-                try:
-                    shutil.rmtree(rec)
-                    removed += 1
-                except OSError:
-                    kept += 1
-        self.json({"removed": removed, "kept": kept})
 
     def do_PATCH(self) -> None:  # noqa: N802 — PATCH /api/session/<id>
         if self._refuse_foreign_host():
@@ -639,14 +712,14 @@ class Handler(Exchange):
                 self.json(res, 404 if "error" in res else 200)
                 return
             if path == "/api/diff":
-                self._diff(parse_qs(urlparse(self.path).query))
+                _diff(self, parse_qs(urlparse(self.path).query))
                 return
             if path == "/api/resolve_child":  # a delegate ToolResult's child_root -> served name
                 cp = parse_qs(urlparse(self.path).query).get("path", [""])[0]
                 self.json({"name": resolve_child_name(cp)})
                 return
             if path.startswith("/api/records/"):
-                self._api_record(path[len("/api/records/") :])
+                _api_record(self, path[len("/api/records/") :])
                 return
             self._static(path)
         except Exception as exc:  # noqa: BLE001 - surface any read error as JSON, never a crash
@@ -654,75 +727,6 @@ class Handler(Exchange):
             # print the traceback server-side.
             traceback.print_exc()
             self.fault(exc)
-
-    def _api_record(self, rest: str) -> None:
-        parts = rest.split("/")
-        name = parts[0]
-        record = record_path(name)
-        if record is None:
-            self.error(404, f"no record {name!r}")
-            return
-        # The inspector shows payloads, so a projection that reads payload contents gets blobs
-        # resolved. `RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only (a
-        # lifecycle frame's payload is never a whole-payload blob stub), so they read the record
-        # as written and never open the blob store.
-        route = parts[1] if len(parts) > 1 else ""
-        events = list(api.read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
-        if len(parts) == 1:  # the whole run: events + the manifest + the run-level status
-            manifest = next(
-                (
-                    (e.get("payload") or {}).get("topology")
-                    for e in events
-                    if e.get("kind") == api.RUN_STARTED
-                ),
-                None,
-            )
-            g = api.run_graph(events)
-            self.json(
-                {
-                    "name": name,
-                    "status": g.status,
-                    "events": events,
-                    "manifest": manifest,
-                }
-            )
-            return
-        sub = route
-        if sub == "explain" and len(parts) >= 3:
-            self._explain(name, events, parts[2])
-            return
-        proj = PROJECTIONS.get(sub)
-        if proj is None:
-            self.error(404, f"unknown projection {sub!r}")
-            return
-        out = proj(events)
-        if sub == "run_graph" and isinstance(out, dict):
-            out["live"] = run_is_live(
-                self.app, name
-            )  # server-authoritative liveness: is the launch still writing?
-        self.json(out)
-
-    def _diff(self, q: dict[str, list[str]]) -> None:
-        """GET /api/diff?a=&b=: the first seq at which records a and b diverge, or equivalent."""
-        a, b = q.get("a", [""])[0], q.get("b", [""])[0]
-        pa, pb = record_path(a), record_path(b)
-        if pa is None or pb is None:
-            self.error(404, f"unknown record(s): {a!r} / {b!r}")
-            return
-        div = api.first_divergence(pa, pb)
-        if div is None:
-            self.json({"a": a, "b": b, "equivalent": True})
-        else:
-            self.json({"a": a, "b": b, "equivalent": False, "divergence": to_builtins(div)})
-
-    def _explain(self, name: str, events: list[dict[str, object]], producer: str) -> None:
-        try:
-            exp = api.explain_producer(events, producer)
-            chain = api.trace_ancestry(events, producer)
-        except (api.ProducerNotFound, api.SequenceOutOfRange) as exc:
-            self.error(404, str(exc))
-            return
-        self.json({"explanation": to_builtins(exp), "ancestry": [to_builtins(e) for e in chain]})
 
 
 # The soft open-file limit the daemon asks for at start. A process launchd starts has a soft
