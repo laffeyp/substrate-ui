@@ -2612,9 +2612,6 @@
     "@typescript-eslint/no-unsafe-enum-comparison": {
       "count": 4
     },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
@@ -2732,6 +2729,11 @@
   },
   "web/app/editor/chips.ts": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/editor/cm/change_marks.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
       "count": 1
     }
   },
