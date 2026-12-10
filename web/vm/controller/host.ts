@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What a row fold may do to the controller (read and change the snapshot, emit a tag, refresh a view, write a tool call's progress), and the state the folds keep.
+// What a row fold may do to the controller (read and change the snapshot, emit a tag, refresh a view, write a
+// tool call's progress), and the state the folds keep.
 
 import type { Snapshot, TranscriptRow } from "../types";
 import type { Signal, SignalPayloads } from "../signals.gen";
