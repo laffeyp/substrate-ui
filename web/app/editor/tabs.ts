@@ -82,3 +82,5 @@ export function closeFocusedGroup(paneId: number, how: EditorGroupClosedHow): bo
   emitSignal(Signal.EDITOR_GROUP_CLOSED, { groups: lay.cells.length - 1, how }, { pane_id: paneId });
   return true;
 }
+
+export const MARKDOWN = /\.(md|markdown|mdx)$/i;
