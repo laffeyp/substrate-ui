@@ -1752,6 +1752,16 @@
       "rationale": "The window host's save (PUT /api/session/<id>/file) is answered by the service host, which writes the file whole or not at all (a temporary file beside it, then a rename) and asks the daemon, which owns the record, to put the edit on it (POST /api/session/<id>/file/written, the daemon's own function for a save). The service host cannot write the trace (main does, until stage 8): it reports the tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, bytes, created, written, seq, encoding). The daemon's own route still writes it for a save the service host does not answer (a stale base_sha256, a file that is not in the encoding named, a path outside the workspace, a body the host does not read as Python does), until stage 9 removes the route. The new daemon route writes no tag.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-05, sprint 717; grounds: project — card 717 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.84-SEARCH-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+    },
+    {
+      "id": "P-0.86-DAEMON-SITES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "emit_site of SESSION_CREATED, TURN_ACCEPTED, API_REFUSED, SERVER_FAULTED, SERVER_STOPPED, RUN_FAULTED, SERVER_UNCAUGHT, FILES_LISTED, FILE_READ, FILE_BYTES_READ, FILE_LINES_READ, FILES_WATCH_OPENED, FILES_WATCH_CLOSED, DIFF_READ, FILE_WRITTEN, FILES_LISTED_ALL, FILES_FOUND, FILES_SEARCHED, FILES_REPLACE_PREPARED names the file and function under daemon/ that emits it; field_types notes API_REFUSED.cause, RUN_FAULTED.where and SERVER_UNCAUGHT.where name daemon/ beside server.py; no field, enum value or rule changes",
+      "source": "modular refactor sprint 37; plan r4 section 3.1 (server.py split into daemon/)",
+      "rationale": "Chain A moved the daemon's emitting code out of server.py into daemon/. The vocabulary's emit_site notes still named server.py for 19 tags, and three field notes named server.py as the only place a refusal or fault is located; fault_where counts frames in server.py and every file under daemon/, and API_REFUSED.cause names a function in daemon/. The notes now name each tag's file and function. SERVER_STARTED and STORE_SCANNED stay at server.py main. No record changes: every record written under 0.85 validates under 0.86.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-09, sprint 37; grounds: project — the 2026-12-08 deferred entry; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
     }
   ]
 }
