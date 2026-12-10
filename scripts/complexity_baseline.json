@@ -118,7 +118,7 @@
     },
     {
       "path": "server.py",
-      "function": "Handler._topology_run",
+      "function": "_topology_run",
       "complexity": 16
     },
     {
