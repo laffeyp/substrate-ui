@@ -7,7 +7,7 @@ no per-origin cap (a Node `http.Agent`, `maxSockets` Infinity) that opens more c
 backlog holds before the accept loop drains it has the surplus refused. The prototype of card 661
 saw about 30 of 50 simultaneous connects to `daemon.sock` refused with ECONNREFUSED.
 
-Each test builds one of the two listeners the way `main()` builds it (`_UnixHTTPServer(path, app)`,
+Each test builds one of the two listeners the way `main()` builds it (`UnixHTTPServer(path, app)`,
 `AppHTTPServer((host, 0), app)`), with its serve loop not yet running. One asyncio loop starts 100
 connects with no await between the starts, so all 100 are in flight before the first is accepted.
 The loop then waits until each has connected, been refused, or run out its deadline. The serve loop
@@ -94,7 +94,7 @@ async def _burst(
 
 @contextmanager
 def _listening_unix(
-    app: server.App, cls: type[server._UnixHTTPServer]
+    app: server.App, cls: type[server.UnixHTTPServer]
 ) -> Iterator[tuple[str, threading.Thread]]:
     # A short /tmp path: macOS caps an AF_UNIX path near 104 bytes and `tmp_path` is longer.
     path = Path(f"/tmp/substrate-test-{uuid.uuid4().hex[:8]}.sock")
@@ -123,7 +123,7 @@ def _listening_tcp(
         srv.server_close()
 
 
-def _unix_burst(app: server.App, cls: type[server._UnixHTTPServer]) -> Counter[str]:
+def _unix_burst(app: server.App, cls: type[server.UnixHTTPServer]) -> Counter[str]:
     with _listening_unix(app, cls) as (path, serve):
         outcomes = asyncio.run(_burst("unix", path, "localhost", serve))
     print(f"unix, queue {cls.request_queue_size}: {dict(outcomes)}")
@@ -137,7 +137,7 @@ def _tcp_burst(app: server.App, cls: type[server.AppHTTPServer]) -> Counter[str]
     return outcomes
 
 
-class _UnixQueueOf5(server._UnixHTTPServer):
+class _UnixQueueOf5(server.UnixHTTPServer):
     request_queue_size = 5  # socketserver's default, which the class had before sprint 674
 
 
@@ -146,7 +146,7 @@ class _TcpQueueOf5(server.AppHTTPServer):
 
 
 def test_listeners_ask_for_the_system_maximum_queue() -> None:
-    assert server._UnixHTTPServer.request_queue_size == socket.SOMAXCONN
+    assert server.UnixHTTPServer.request_queue_size == socket.SOMAXCONN
     assert server.AppHTTPServer.request_queue_size == socket.SOMAXCONN
     assert CONNECTS < socket.SOMAXCONN
 
@@ -163,7 +163,7 @@ def test_tcp_listener_queue_of_5_drops_a_burst(app: server.App) -> None:
 
 
 def test_unix_listener_answers_every_simultaneous_connect(app: server.App) -> None:
-    outcomes = _unix_burst(app, server._UnixHTTPServer)
+    outcomes = _unix_burst(app, server.UnixHTTPServer)
     assert outcomes == Counter({THROUGH: CONNECTS})
 
 

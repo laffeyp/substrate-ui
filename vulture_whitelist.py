@@ -30,11 +30,11 @@ _.log_message  # called by http.server
 _.close_connection  # read by http.server
 
 # socketserver.ThreadingMixIn.process_request reads `self.daemon_threads` (socketserver.py) when it starts
-# a request thread; _UnixHTTPServer sets it True so a graceful shutdown does not wait on them.
+# a request thread; UnixHTTPServer sets it True so a graceful shutdown does not wait on them.
 _.daemon_threads  # read by socketserver
 
 # BaseHTTPRequestHandler reads `self.server.server_name` and `server_port`; ThreadingUnixStreamServer has
-# neither (no host or port on a Unix socket), so _UnixHTTPServer sets them (its docstring, daemon/listeners.py).
+# neither (no host or port on a Unix socket), so UnixHTTPServer sets them (its docstring, daemon/listeners.py).
 _.server_name  # read through self.server by http.server
 _.server_port  # read through self.server by http.server
 
@@ -48,7 +48,7 @@ _.line_index_scans  # read by tests/test_file_lines_469.py
 _.deterministic  # View protocol member, set by BoomView in gen_demo_records.py
 
 # `request_queue_size` is the listen() backlog socketserver.BaseServer reads in server_activate (Python
-# `socketserver` documentation, `BaseServer.request_queue_size`); `_UnixHTTPServer` and `AppHTTPServer` set it
+# `socketserver` documentation, `BaseServer.request_queue_size`); `UnixHTTPServer` and `AppHTTPServer` set it
 # to socket.SOMAXCONN (sprint 674) and nothing in this repository reads it by name.
 _.request_queue_size  # read by socketserver.BaseServer.server_activate
 

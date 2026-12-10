@@ -44,7 +44,7 @@ class _NamesRefusedAccepts(socketserver.TCPServer):
         return request
 
 
-class _UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServer):
+class UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServer):
     """ThreadingHTTPServer over a Unix socket.
 
     `BaseHTTPRequestHandler` reads `server_name` and `server_port`, which a Unix socket lacks;
@@ -66,7 +66,7 @@ class _UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServ
 class AppHTTPServer(_NamesRefusedAccepts, ThreadingHTTPServer):
     """The TCP listener; carries the App its handlers read."""
 
-    request_queue_size = socket.SOMAXCONN  # as `_UnixHTTPServer`: the default of 5 refuses bursts
+    request_queue_size = socket.SOMAXCONN  # as `UnixHTTPServer`: the default of 5 refuses bursts
 
     def __init__(self, address: tuple[str, int], app: App) -> None:
         super().__init__(address, Handler)

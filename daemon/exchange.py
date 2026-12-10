@@ -56,7 +56,7 @@ class Exchange(BaseHTTPRequestHandler):
 
     @property
     def app(self) -> App:
-        """The App of the server this request arrived on (`AppHTTPServer`, `_UnixHTTPServer`)."""
+        """The App of the server this request arrived on (`AppHTTPServer`, `UnixHTTPServer`)."""
         return self.server.app  # type: ignore[attr-defined, no-any-return]
 
     def log_message(self, *args: object) -> None:

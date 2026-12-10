@@ -43,7 +43,7 @@ from substrate_boundary import (
     release_python_home,
 )
 from daemon.app_state import App
-from daemon.listeners import AppHTTPServer, _UnixHTTPServer
+from daemon.listeners import AppHTTPServer, UnixHTTPServer
 from daemon.paths import WEB
 from daemon.sessions.lifecycle import (
     SHUTDOWN_HARD_DEADLINE_S,
@@ -216,9 +216,9 @@ def main() -> None:
     # A Unix socket path is limited to sizeof(sun_path) bytes (104 on macOS, 108 on Linux;
     # unix(4)/unix(7)); a longer one makes bind raise `OSError: AF_UNIX path too long`. The socket
     # is the CLI's preferred transport, not the only one: without it the daemon serves TCP.
-    uds_srv: _UnixHTTPServer | None
+    uds_srv: UnixHTTPServer | None
     try:
-        uds_srv = _UnixHTTPServer(str(uds_path), app)
+        uds_srv = UnixHTTPServer(str(uds_path), app)
         summary += f"; UDS at {uds_path}"
     except OSError as exc:
         uds_srv = None

@@ -55,7 +55,7 @@ def dual_transport(app: server.App, tmp_path: Path) -> tuple[str, str]:
         uds_path.unlink()
     except FileNotFoundError:
         pass
-    uds_srv = server._UnixHTTPServer(str(uds_path), app)
+    uds_srv = server.UnixHTTPServer(str(uds_path), app)
     threading.Thread(target=uds_srv.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{tcp_srv.server_address[1]}", str(uds_path)
     tcp_srv.shutdown()
