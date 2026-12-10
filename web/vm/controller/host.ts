@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Peter Laffey
 // What the controller's collaborators may do to it: the snapshot, a tag, the transport; and the state the row folds keep.
 
-import type { Snapshot, TranscriptRow } from "../types";
+import type { RecordEnvelope, Snapshot, TranscriptRow } from "../types";
 import type { Signal, SignalPayloads } from "../signals.gen";
-import type { SubstrateClient } from "../client";
+import type { SubstrateClient, Unsubscribe } from "../client";
 
 export interface SnapshotHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
@@ -49,6 +49,33 @@ export interface TurnsHost extends SnapshotHost {
   attachStream(sessionId: string): void;
   /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
   appendTranscript(row: TranscriptRow): void;
+}
+
+export interface AttachHost extends SnapshotHost {
+  /** Start the record stream's cursor, seen seqs and queue over. */
+  resetFold(): void;
+  /** Close the record stream; true when one was open. */
+  closeStream(): boolean;
+  /** Cancel the pending reconnect of the record stream. */
+  cancelReconnect(): void;
+  /** Open the record stream of a session, resuming after the last seq drawn. */
+  attachStream(sessionId: string): void;
+  /** Hold the unsubscribe of a record stream opened by path. */
+  bindStream(unsubscribe: Unsubscribe): void;
+  /** Queue one envelope of a record opened by path for the fold. */
+  handleEnvelope(sessionId: string, env: RecordEnvelope): void;
+  /** Reload the runs the session started. */
+  refreshRuns(): Promise<void>;
+  /** Fetch the record's topology graph into the snapshot. */
+  loadTopologyGraph(sessionId: string): Promise<void>;
+  /** Fetch the kernel's language view, collapsing calls within 200 ms. */
+  refreshLanguage(): void;
+  /** The seqs of the local echoes still waiting for their message on the record. */
+  readonly waitingEchoes: number[];
+  /** What the row folds keep between envelopes. */
+  readonly rowState: RowState;
+  /** The delegate children the pane has announced. */
+  readonly childrenSeen: Set<string>;
 }
 
 export interface RowHost {

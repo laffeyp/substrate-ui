@@ -3059,6 +3059,14 @@
       "count": 1
     }
   },
+  "web/vm/controller/attach.ts": {
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 2
+    }
+  },
   "web/vm/controller/model_error.ts": {
     "complexity": {
       "count": 1
@@ -3126,11 +3134,8 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
     "complexity": {
-      "count": 3
+      "count": 1
     }
   },
   "web/vm/tools/check-vocabulary-parity.ts": {

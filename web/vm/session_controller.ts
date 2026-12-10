@@ -20,9 +20,8 @@ import type {
 import type { SubstrateClient, Unsubscribe } from "./client";
 import { emit as sddEmit } from "./instrumentation/sdd";
 import { setToolOutputMode, toggleToolOutputMode } from "./tool_output_mode";
-import { SessionStatus } from "./statuses.gen";
 import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "./controls.gen";
-import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenamedOutcome, Signal, TurnInterruptedTier, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
+import { RecordOpenedHow, SessionRenamedOutcome, Signal, TurnInterruptedTier, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
 import { RowState } from "./controller/host";
 import type { RowHost, SendTurnOptions, SnapshotHost } from "./controller/host";
@@ -31,7 +30,8 @@ import { CatalogReads } from "./controller/catalog_reads";
 import { SessionWork } from "./controller/session_work";
 import { Language } from "./controller/language";
 import { Turns } from "./controller/turns";
-import type { OpenSessionAck } from "./controller/wire";
+import { Attach } from "./controller/attach";
+import type { OpenSessionRequest } from "./controller/attach";
 
 /** One slash command. */
 interface SlashCommand {
@@ -53,6 +53,8 @@ export interface SlashCatalogEntry {
   current: string | null;
 }
 
+export type { OpenSessionRequest };
+
 type Listener = (snap: Snapshot) => void;
 
 /** One typed signal the controller emits at a named call site. */
@@ -63,21 +65,6 @@ export interface ControllerEvent {
 }
 
 type EventListener = (ev: ControllerEvent) => void;
-
-/** Session-create body per POST /api/session (piece B). */
-export interface OpenSessionRequest {
-  driver?: string;
-  driverParams?: Record<string, unknown>;
-  workspace?: string;
-  workspaceShape?: string;
-  bundle?: string;
-  tools?: string[];
-  name?: string;
-  isolate?: boolean;
-  /** The Length and Tone positions; absent is the default. */
-  length?: string;
-  tone?: string;
-}
 
 export class SessionController {
   /** Each controller owns its collections. They grow in place (see `flushBatch`), so two controllers
@@ -95,7 +82,7 @@ export class SessionController {
   private readonly work: SessionWork;
   private readonly language: Language;
   private readonly turns: Turns;
-  private endedEmittedFor: string | null = null;
+  private readonly attach: Attach;
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
    *  (vocabulary v0.7 record context). Null for a controller no registry spawned (tests, vm_smoke). */
@@ -123,6 +110,21 @@ export class SessionController {
       attachStream: (sessionId) => this.fold.attachStream(sessionId),
       appendTranscript: (row) => this.fold.appendTranscript(row),
     });
+    this.attach = new Attach({
+      ...base,
+      resetFold: () => this.fold.reset(),
+      closeStream: () => this.fold.closeStream(),
+      cancelReconnect: () => this.fold.cancelReconnect(),
+      attachStream: (sessionId) => this.fold.attachStream(sessionId),
+      bindStream: (unsubscribe) => this.fold.bindStream(unsubscribe),
+      handleEnvelope: (sessionId, env) => this.handleEnvelope(sessionId, env),
+      refreshRuns: () => this.refreshRuns(),
+      loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
+      refreshLanguage: () => this.refreshLanguage(),
+      waitingEchoes: this.turns.waitingEchoes,
+      rowState: this.rowState,
+      childrenSeen: this.work.childrenSeen,
+    });
     this.fold = new StreamFold({
       snapshot: () => this.snap,
       replaceSnapshot: (next) => { this.snap = next; },
@@ -148,7 +150,7 @@ export class SessionController {
       refreshRuns: () => this.refreshRuns(),
       refreshLanguage: () => this.refreshLanguage(),
       loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
-      ended: (sessionId) => { this.endedEmittedFor = sessionId; },
+      ended: (sessionId) => { this.attach.endedEmittedFor = sessionId; },
       waitingEchoes: this.turns.waitingEchoes,
       saveWarnings: this.turns.saveWarnings,
       rowSeqs: this.fold.rowSeqs,
@@ -207,105 +209,7 @@ export class SessionController {
   }
 
   // ── session lifecycle ───────────────────────────────────────────────
-  async openSession(request: OpenSessionRequest = {}): Promise<void> {
-    if (this.snap.sessionId) return;
-    // A session runs the model the user picked, never the roster's default or a stand-in: with
-    // no driver picked, nothing opens.
-    const driver = request.driver ?? this.snap.driver;
-    if (!driver) return;
-    const body: Record<string, unknown> = { driver };
-    // Fold the per-CLI version pick into driver_params
-    // before the request goes out. An explicit driver_params.driver_version
-    // from the caller wins; otherwise snap.driverVersion[driver] fills it
-    // in. The server's daemon_driver_resolver reads params.driver_version
-    // and appends the corresponding flag to the CLI argv.
-    const chosenVersion = this.snap.driverVersion[driver];
-    const params: Record<string, unknown> = { ...(request.driverParams ?? {}) };
-    if (chosenVersion && params.driver_version == null) {
-      params.driver_version = chosenVersion;
-    }
-    // A thinking pick made before the session opened rides the open. An explicit
-    // request.driverParams.think wins; the snapshot holds the tri-state pick.
-    if (this.snap.think !== null && params.think == null) params.think = this.snap.think;
-    if (this.snap.reasoningEffort !== null && params.reasoning_effort == null) params.reasoning_effort = this.snap.reasoningEffort;
-    if (Object.keys(params).length > 0) body.driver_params = params;
-    // The picker sets snap.workspacePath via pickWorkspace when the user picks a real
-    // folder. Fall back to that if the caller passed no explicit request.workspace, so a
-    // sendTurn() with no args opens the session in the picked folder instead of
-    // substrate's default per-session sandbox.
-    const workspace = request.workspace ?? this.snap.workspacePath ?? undefined;
-    if (workspace) body.workspace = workspace;
-    if (request.workspaceShape) body.workspace_shape = request.workspaceShape;
-    const bundle = request.bundle ?? this.snap.bundleSlug;
-    if (bundle) body.bundle = bundle;
-    const length = request.length ?? this.snap.length;
-    if (length) body.length = length;
-    const tone = request.tone ?? this.snap.tone;
-    if (tone) body.tone = tone;
-    if (this.snap.handoff) body.handoff = this.snap.handoff;
-    if (request.tools) body.tools = request.tools;
-    // A name given in the top bar before the session opened goes with the open.
-    const name = request.name ?? this.snap.sessionName;
-    if (name) body.name = name;
-    if (request.isolate) body.isolate = request.isolate;
-    this.patch({ connection: PaneDrawnConnection.CONNECTING, lastError: null, driver });
-    this.emit(Signal.SESSION_OPEN_REQUESTED, { driver, workspace: request.workspace ?? null, bundle: request.bundle ?? null });
-    const result = await this.client.fetchJson<OpenSessionAck>("/api/session", { method: "POST", body });
-    if (!result.ok) {
-      this.patch({ connection: PaneDrawnConnection.CLOSED, lastError: `session_open: ${result.detail}` });
-      this.emit(Signal.SESSION_OPEN_REFUSED, { failure_class: result.failureClass, detail: result.detail });
-      return;
-    }
-    const ack = result.data;
-    this.fold.reset();
-    this.turns.waitingEchoes.length = 0;
-    this.rowState.clearCalls();
-    this.rowState.thinkingRowSeq.clear();
-    this.rowState.replyRowSeq.clear();
-    this.endedEmittedFor = null;
-    this.rowState.lastCompactionCut = null;
-    // AuthPrompt rows persist across session boundaries as a receipt that the user
-    // authenticated a CLI. Every other row type is session-bound and clears with the session.
-    const carryOver = this.snap.transcript.filter((row) => row.kind === "AuthPrompt");
-    this.patch({
-      sessionId: ack.session_id,
-      sessionName: ack.name ?? null,
-      driver,
-      bundleSlug: ack.bundle ?? null,
-      workspacePath: ack.workspace ?? null,
-      workspaceShape: ack.workspace_shape ?? null,
-      turnIndex: 0,
-      transcript: carryOver,
-      rawEnvelopes: [],
-      progressByCallId: {},
-      envelopeCount: 0,
-      writeCount: 0,
-      resultByCallId: {},
-      lastUserMessage: null,
-      lastTurnEnd: null,
-      turnToolCount: 0,
-      turnLiveToolName: "",
-      parkReason: null,
-      turnFailure: null,
-      backgroundTasks: [],
-      runs: [],
-      viewOnly: null,
-      language: null,
-      languageOff: false,
-      languageEnabled: true,
-      languageClearedSeq: -1,
-      languageOpenTick: 0,
-      // The thinking switch as the open left it. A pre-session pick rode the POST and
-      // the server echoes it back in the ack's driver_params; a non-bool reads as "auto".
-      think: typeof ack.driver_params?.think === "boolean" ? ack.driver_params.think : null,
-      reasoningEffort: typeof ack.driver_params?.reasoning_effort === "string" ? ack.driver_params.reasoning_effort : null,
-      endedReason: null,
-    });
-    this.fold.attachStream(ack.session_id);
-    // No graph fetch here: a fresh session has no record until its first turn, so a request now
-    // would 404. The SessionStarted handler fetches it once it exists.
-    this.emit(Signal.SESSION_OPEN_ACKED, { session_id: ack.session_id, name: ack.name ?? null, driver });
-  }
+  openSession(request?: OpenSessionRequest): Promise<void> { return this.attach.openSession(request); }
 
   refreshTasks(): Promise<void> { return this.work.refreshTasks(); }
 
@@ -318,18 +222,7 @@ export class SessionController {
   /** A line in this pane's transcript from the shell (a run pane that could not open). */
   noteLine(text: string): void { this.controlRow(text, true); }
 
-  /** Show a run's session in this pane. Its topology writes its messages, so the
-   *  pane refuses typing and says why. */
-  async attachRun(recordRoot: string, topology: string, runId: string): Promise<void> {
-    await this.attachRecordRoot(recordRoot, RecordOpenedHow.RUN);
-    // The run's own SessionStarted names its worktree; until then the pane names no workspace.
-    this.patch({
-      viewOnly: `view only: the ${topology} writes this session's messages`,
-      sessionName: `${topology} ${runId}`,
-      workspacePath: null,
-      workspaceShape: null,
-    });
-  }
+  attachRun(recordRoot: string, topology: string, runId: string): Promise<void> { return this.attach.attachRun(recordRoot, topology, runId); }
 
   refreshLanguage(): void { this.language.refreshLanguage(); }
 
@@ -337,198 +230,13 @@ export class SessionController {
 
   sendTurn(text: string, opts?: SendTurnOptions): Promise<void> { return this.turns.sendTurn(text, opts); }
 
-  /** Attach a record read-only by its filesystem path (a run's record, or a delegate child's `child_root`
-   *  from ToolResult.payload), replaying its envelopes into the snapshot the way `attachExisting` does for a
-   *  session. `how` is the path that asked (RECORD_OPENED), which is written once: attached when the record's
-   *  stream opens, refused when it errors or closes first (a missing record's 404 closes the EventSource). */
-  async attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
-    this.fold.closeStream();
-    this.fold.reset();
-    this.turns.waitingEchoes.length = 0;
-    this.rowState.clearCalls();
-    this.rowState.thinkingRowSeq.clear();
-    this.rowState.replyRowSeq.clear();
-    this.endedEmittedFor = null;
-    this.rowState.lastCompactionCut = null;
-    this.patch({
-      sessionId: null,
-      sessionName: recordRoot,
-      turnIndex: 0,
-      transcript: [],
-      rawEnvelopes: [],
-      progressByCallId: {},
-      envelopeCount: 0,
-      writeCount: 0,
-      resultByCallId: {},
-      lastUserMessage: null,
-      lastTurnEnd: null,
-      turnToolCount: 0,
-      turnLiveToolName: "",
-      parkReason: null,
-      turnFailure: null,
-      backgroundTasks: [],
-      runs: [],
-      viewOnly: null,
-      language: null,
-      languageOff: false,
-      languageEnabled: true,
-      languageClearedSeq: -1,
-      languageOpenTick: 0,
-      think: null,
-      reasoningEffort: null,
-      endedReason: null,
-      connection: PaneDrawnConnection.CONNECTING,
-    });
-    this.emit(Signal.CHILD_RECORD_ATTACH_REQUESTED, { record_root: recordRoot });
-    let opened = false;
-    const decide = (outcome: RecordOpenedOutcome) => {
-      if (opened) return;
-      opened = true;
-      if (this.paneId !== null) this.emit(Signal.RECORD_OPENED, { pane_id: this.paneId, how, outcome });
-    };
-    this.fold.bindStream(this.client.streamRecordByPath(recordRoot, -1, {
-      onOpen: () => { this.patch({ connection: PaneDrawnConnection.CONNECTED }); this.emit(Signal.STREAM_ATTACHED, { record_root: recordRoot }); decide(RecordOpenedOutcome.ATTACHED); },
-      onEnvelope: (env) => this.handleEnvelope(recordRoot, env),
-      onClose: () => { this.patch({ connection: PaneDrawnConnection.CLOSED }); this.emit(Signal.STREAM_CLOSED, { record_root: recordRoot }); decide(RecordOpenedOutcome.REFUSED); },
-      onError: () => { this.patch({ connection: PaneDrawnConnection.RECONNECTING }); this.emit(Signal.STREAM_RECONNECTING, { record_root: recordRoot }); decide(RecordOpenedOutcome.REFUSED); },
-    }));
-  }
+  attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> { return this.attach.attachRecordRoot(recordRoot, how); }
 
-  /** Plan-named alias for `attachExisting`. Kept for the two-shell
-   * parity harness which reads action names off the plan doc. */
-  async openRecord(sessionId: string): Promise<void> { return this.attachExisting(sessionId); }
+  openRecord(sessionId: string): Promise<void> { return this.attach.openRecord(sessionId); }
 
-  /** Attach to an existing session (opened by another client or by an
-   * earlier boot). Replays every envelope from seq 0 so the visible
-   * transcript is the record's full history, then follows live. */
-  async attachExisting(sessionId: string): Promise<void> {
-    if (!sessionId) return;
-    this.emit(Signal.SESSION_ATTACH_STARTED, { session_id: sessionId });
-    // A pane switching to another session stops drawing the one it held now, not when the manifest
-    // arrives; otherwise the old session's rows stay under the new one's attach for the length of this
-    // fetch.
-    if (this.snap.sessionId && this.snap.sessionId !== sessionId) {
-      this.fold.closeStream();
-      this.patch({ transcript: [], rawEnvelopes: [], envelopeCount: 0, writeCount: 0, resultByCallId: {}, lastUserMessage: null, lastTurnEnd: null, turnToolCount: 0, turnLiveToolName: "" });
-    }
-    // Look up the manifest so the snapshot's name/driver/workspace
-    // fields carry through the same way openSession does.
-    const result = await this.client.fetchJson<{
-      session_id: string;
-      name?: string | null;
-      driver?: string | null;
-      workspace?: string | null;
-      workspace_shape?: string | null;
-      bundle?: string | null;
-      status?: string | null;
-      length?: string | null;
-      tone?: string | null;
-      handoff?: string | null;
-      language?: boolean;
-      driver_params?: Record<string, unknown> | null;
-      next_turn_index?: number;
-    }>(`/api/session/${encodeURIComponent(sessionId)}`);
-    if (!result.ok) {
-      this.patch({ lastError: `attach: ${result.detail}` });
-      return;
-    }
-    const manifest = result.data;
-    this.fold.reset();
-    this.turns.waitingEchoes.length = 0;
-    this.rowState.clearCalls();
-    this.rowState.thinkingRowSeq.clear();
-    this.rowState.replyRowSeq.clear();
-    this.endedEmittedFor = null;
-    this.rowState.lastCompactionCut = null;
-    this.patch({
-      sessionId: manifest.session_id,
-      sessionName: manifest.name ?? null,
-      driver: manifest.driver ?? this.snap.driver,
-      bundleSlug: manifest.bundle ?? null,
-      length: manifest.length ?? null,
-      tone: manifest.tone ?? null,
-      handoff: manifest.handoff ?? null,
-      // The thinking switch read from the manifest's driver_params. A non-bool (unset,
-      // or a record that predates the key) reads as null, the tri-state's "auto".
-      think: typeof manifest.driver_params?.think === "boolean" ? manifest.driver_params.think : null,
-      reasoningEffort: typeof manifest.driver_params?.reasoning_effort === "string" ? manifest.driver_params.reasoning_effort : null,
-      languageEnabled: manifest.language ?? true,
-      workspacePath: manifest.workspace ?? null,
-      workspaceShape: manifest.workspace_shape ?? null,
-      // The record's next turn, not 0, so a turn sent before the replay lands is keyed right.
-      turnIndex: typeof manifest.next_turn_index === "number" ? manifest.next_turn_index : 0,
-      transcript: [],
-      rawEnvelopes: [],
-      progressByCallId: {},
-      envelopeCount: 0,
-      writeCount: 0,
-      resultByCallId: {},
-      lastUserMessage: null,
-      lastTurnEnd: null,
-      turnToolCount: 0,
-      turnLiveToolName: "",
-      parkReason: null,
-      // The server's status at attach. A session that is not running has no
-      // turn in flight, so a last turn on the record without a Park ended some other way.
-      // An `interrupted` session is one the app stopped mid-turn (killed, crashed); the
-      // turn ended with no reply, and the next message resumes the session.
-      turnFailure:
-        manifest.status && manifest.status !== SessionStatus.RUNNING
-          ? {
-              detail: manifest.status === SessionStatus.INTERRUPTED
-                ? "the app stopped during this turn; a message continues the session"
-                : `the turn ended without parking (session ${manifest.status})`,
-              atT: Date.now() / 1000,
-            }
-          : null,
-      language: null,
-      languageOff: false,
-      languageClearedSeq: -1,
-      languageOpenTick: 0,
-      endedReason: null,
-      runs: [],
-      viewOnly: null,
-    });
-    this.work.childrenSeen.clear();
-    this.rowState.delegateCalls.clear();
-    this.fold.attachStream(manifest.session_id);
-    void this.refreshRuns();
-    this.loadTopologyGraph(manifest.session_id).catch(() => undefined);
-    this.refreshLanguage();
-  }
+  attachExisting(sessionId: string): Promise<void> { return this.attach.attachExisting(sessionId); }
 
-  async endSession(reason: string = "user_exit"): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    this.emit(Signal.SESSION_END_REQUESTED, { session_id: sessionId, reason });
-    const result = await this.client.fetchJson<unknown>(
-      `/api/session/${encodeURIComponent(sessionId)}/end`,
-      // The server reads `source` (server.py, the /end route) onto the record's SessionEndRequested;
-      // a body key `reason` would record every end as "user_end".
-      { method: "POST", body: { source: reason } },
-    );
-    if (!result.ok) {
-      this.patch({ lastError: `session_end: ${result.detail}` });
-      this.forceClose(reason);
-      return;
-    }
-    // The controller owns the session's lifecycle: endSession must not
-    // return until the close-emits have fired. The SessionEnded envelope's
-    // handler patches endedReason and emits SESSION_ENDED_LOCAL; forceClose
-    // below closes the stream and unbinds, whether or not the envelope came.
-    // Poll the snapshot's endedReason for up to 2s, then forceClose.
-    // STREAM_CLOSED fires once: closeStreamOnEnd emits it only from the call
-    // that actually closed an open stream. SESSION_ENDED_LOCAL only fires from
-    // the envelope path, so callers of endSession see it only if the server
-    // acknowledged with an envelope in time.
-    const deadline = Date.now() + 2000;
-    while (Date.now() < deadline) {
-      if (this.snap.endedReason != null) break;
-      await new Promise((r) => setTimeout(r, 25));
-    }
-    // An explicit end unbinds; a session reached by attach stays resumable.
-    this.forceClose(reason);
-  }
+  endSession(reason?: string): Promise<void> { return this.attach.endSession(reason); }
 
   pickDriver(name: string): void {
     // The picker freeze gates the UI dropdown (toggleDd), not this
@@ -995,29 +703,6 @@ export class SessionController {
 
   /** Drain the envelope queue in one pass, then fire listeners once (see `StreamFold.drainBatch`). */
   drainBatch(): void | Promise<void> { return this.fold.drainBatch(); }
-
-  /** Close the stream on a SessionEnded and keep the session bound. An
-   * ended session stays resumable (server-side, in session_registry.turn_sync):
-   * the next sendTurn reopens the stream and the server resumes the same record.
-   * Attaching an ended session replays its SessionEnded; clearing sessionId here
-   * would make the next typed line open a brand-new session and wipe the replayed
-   * transcript. */
-  private closeStreamOnEnd(reason: string): void {
-    const sessionId = this.snap.sessionId;
-    const hadStream = this.fold.closeStream();
-    this.fold.cancelReconnect();
-    this.patch({ connection: PaneDrawnConnection.CLOSED, endedReason: reason });
-    // Emit STREAM_CLOSED once, when this call is the one that closed it;
-    // the client-side onClose callback races the patched snapshot.
-    if (hadStream && sessionId) this.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
-  }
-
-  /** Close the stream and unbind the session — an explicit endSession.
-   * The next typed line opens a new session. */
-  private forceClose(reason: string): void {
-    this.closeStreamOnEnd(reason);
-    this.patch({ sessionId: null, sessionName: null, turnIndex: 0 });
-  }
 
   private patch(delta: Partial<Snapshot>): void {
     const next = { ...this.snap, ...delta };
