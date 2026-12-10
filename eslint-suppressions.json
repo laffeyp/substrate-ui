@@ -2621,13 +2621,10 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 18
+      "count": 15
     },
     "complexity": {
       "count": 3
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 2
     }
   },
   "web/app/editor/FileTree.tsx": {
@@ -2648,6 +2645,14 @@
     },
     "react-hooks/exhaustive-deps": {
       "count": 4
+    }
+  },
+  "web/app/editor/Follow.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
     }
   },
   "web/app/editor/Inspector.tsx": {
