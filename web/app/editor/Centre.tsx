@@ -41,6 +41,7 @@ import { selectionChip } from "./selection_chip";
 import { bindActiveGroup, HOOKS, SAVE_KEY, activeBuffer, historyStep, releaseActiveGroup } from "./active_group";
 import { MARKDOWN, moveTab, TAB_TYPE } from "./tabs";
 import { Tab } from "./Tab";
+import type { CentreContext } from "./centre/context";
 import { daemonFetch } from "../../vm/daemon";
 import { BASES, BUFFERS, CODECS, DIFFS, DISK, ENDS, MOUNTED, NO_DIFF, SHAS, SHOWN, WRITES, WRITE_CODEC, changeTo, codecOf, lineEnd, noteBufferEdit, normal, onBufferEdit, setStoreSession, wrote, type BufferHandle, type FileFacts } from "./buffers";
 
@@ -110,6 +111,7 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
   ];
   /** The buffer against the file's base, or null outside git. */
   const against = (rel: string, text: string) => { const b = BASES.get(key(rel)); return b ? { base: b.name, ...vsBase(b.text, text) } : null; };
+  const ctx: CentreContext = { paneId, sessionId, editor, view, shown, host, key, unsaved, markUnsaved, against, takeJump, now };
   const listener = EditorView.updateListener.of((up) => {
     // The caret's line, for OUTLINE's current symbol.
     if (up.selectionSet) { const head = up.state.selection.main.head, line = up.state.doc.lineAt(head); editor.set({ caretLine: line.number, caretCol: head - line.from + 1 }); }
