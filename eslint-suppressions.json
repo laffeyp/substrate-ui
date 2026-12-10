@@ -2619,7 +2619,7 @@
       "count": 10
     },
     "complexity": {
-      "count": 12
+      "count": 11
     },
     "react-hooks/exhaustive-deps": {
       "count": 5
@@ -2734,6 +2734,11 @@
   },
   "web/app/editor/cm/change_marks.ts": {
     "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    }
+  },
+  "web/app/editor/cm/outline.ts": {
+    "complexity": {
       "count": 1
     }
   },
