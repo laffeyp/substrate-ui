@@ -105,7 +105,7 @@ export interface WorkspaceRow {
 }
 
 /** One assay on the machine: a cells file in the bench results folder and its provenance
- *  (`/api/assays`, server.py `_assays_index`). Null fields were absent from the file's meta. */
+ *  (`/api/assays`, daemon/runs/routes_records.py `_assays_index`). Null fields were absent from the file's meta. */
 export interface AssayRow {
   name: string;
   fingerprint: string | null;

@@ -2492,7 +2492,7 @@ function rowFrom(s: RawSession, status: SessionRow["status"]): SessionRow {
   };
 }
 
-// The assay endpoints send substrate's field names (server.py `_assays_index`, `_assay_report`).
+// The assay endpoints send substrate's field names (daemon/runs/routes_records.py `_assays_index`, `_assay_report`).
 function isRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }
