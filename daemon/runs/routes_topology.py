@@ -28,7 +28,7 @@ from daemon.runs.applications import (
 from daemon.trace import TRACE, fault_where
 
 
-def _topology_run(h: Exchange, application_name: str) -> None:
+def topology_run(h: Exchange, application_name: str) -> None:
     """POST /api/topology/<name>/run, body `{inputs: {...}, await_completion?: bool}`.
 
     Reads the manifest from `app.applications`, resolves `<role>_model` strings through
@@ -172,7 +172,7 @@ def _topology_run(h: Exchange, application_name: str) -> None:
     )
 
 
-def _topology_status(h: Exchange, application_name: str, run_id: str) -> None:
+def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
     """GET /api/topology/<name>/status?run_id=<id>:
     `{run_id, status, record_root, elapsed_seconds, output?, application}`.
 
@@ -240,7 +240,7 @@ def _topology_status(h: Exchange, application_name: str, run_id: str) -> None:
 def _topology_run_composite(h: Exchange, application_name: str, spec: Any) -> None:
     """Dispatch a `runs = "session_composite"` app.
 
-    Reads the manifest inputs as `_topology_run` does and hands them to the factory in
+    Reads the manifest inputs as `topology_run` does and hands them to the factory in
     `COMPOSITE_APP_BUILDERS` keyed on the app name. Returns the two registered session_ids
     and record roots; the caller drives turns through POST /api/session/<id>/turn on either
     session.

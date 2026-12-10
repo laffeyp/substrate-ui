@@ -118,7 +118,7 @@
     },
     {
       "path": "daemon/runs/routes_topology.py",
-      "function": "_topology_run",
+      "function": "topology_run",
       "complexity": 16
     },
     {

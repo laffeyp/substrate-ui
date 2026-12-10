@@ -72,7 +72,7 @@ from daemon.runs.applications import (
     application_spec_to_wire,
     run_is_live,
 )
-from daemon.runs.routes_topology import _topology_run, _topology_status
+from daemon.runs.routes_topology import topology_run, topology_status
 from daemon.runs.records import (
     PROJECTIONS,
     RAW_PROJECTIONS,
@@ -377,7 +377,7 @@ class Handler(Exchange):
                 # One-shot only; session-shape apps go through POST /api/session or
                 # POST /api/session/composite.
                 topology_name = path[len("/api/topology/") : -len("/run")]
-                _topology_run(self, topology_name)
+                topology_run(self, topology_name)
                 return
             if path == "/api/agent":
                 agent_turn(self, parse_qs(urlparse(self.path).query))
@@ -503,7 +503,7 @@ class Handler(Exchange):
                 if not run_id:
                     self.error(400, "missing required query param `run_id`")
                     return
-                _topology_status(self, topology_name, run_id)
+                topology_status(self, topology_name, run_id)
                 return
             if path.startswith("/api/session/by-name/"):
                 session_by_name(self, unquote(path[len("/api/session/by-name/") :]))
