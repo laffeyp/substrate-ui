@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What `/tasks`, `/runs` and `/children` answer from the daemon's tables; see `tests/_reread.py`."""
+"""What `/tasks`, `/runs` and `/children` answer from the daemon's tables; see tests/_reread.py."""
 
 from __future__ import annotations
 
