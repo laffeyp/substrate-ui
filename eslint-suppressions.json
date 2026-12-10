@@ -2606,20 +2606,14 @@
     }
   },
   "web/app/editor/Centre.tsx": {
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 10
     },
     "complexity": {
-      "count": 4
+      "count": 1
     },
     "react-hooks/exhaustive-deps": {
-      "count": 5
+      "count": 4
     }
   },
   "web/app/editor/EditorView.tsx": {
@@ -2740,6 +2734,20 @@
   "web/app/editor/centre/use_save.ts": {
     "complexity": {
       "count": 2
+    }
+  },
+  "web/app/editor/centre/use_shown_file.ts": {
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 3
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
     }
   },
   "web/app/editor/chips.ts": {
