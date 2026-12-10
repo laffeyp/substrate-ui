@@ -3116,6 +3116,14 @@
       "count": 1
     }
   },
+  "web/vm/controller/studio.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 1
+    }
+  },
   "web/vm/controller/turns.ts": {
     "complexity": {
       "count": 2
@@ -3129,14 +3137,6 @@
   "web/vm/instrumentation/sdd.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
-    },
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/vm/session_controller.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
     },
     "complexity": {
       "count": 1

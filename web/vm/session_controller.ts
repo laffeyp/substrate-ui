@@ -32,6 +32,7 @@ import { Attach } from "./controller/attach";
 import { Picks } from "./controller/picks";
 import { Settings } from "./controller/settings";
 import { Slash } from "./controller/slash";
+import { Studio } from "./controller/studio";
 import type { SlashCatalogEntry } from "./controller/slash";
 import type { OpenSessionRequest } from "./controller/attach";
 
@@ -68,6 +69,7 @@ export class SessionController {
   private readonly picks: Picks;
   private readonly settings: Settings;
   private readonly slash: Slash;
+  private readonly studio: Studio;
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
    *  (vocabulary v0.7 record context). Null for a controller no registry spawned (tests, vm_smoke). */
@@ -95,6 +97,7 @@ export class SessionController {
       attachStream: (sessionId) => this.fold.attachStream(sessionId),
       appendTranscript: (row) => this.fold.appendTranscript(row),
     });
+    this.studio = new Studio(base);
     this.slash = new Slash({
       ...base,
       appendTranscript: (row) => this.fold.appendTranscript(row),
@@ -190,7 +193,6 @@ export class SessionController {
     for (const listener of this.eventListeners) listener(event);
   }
 
-  // ── boot loaders ────────────────────────────────────────────────────
   loadDriverRoster(): Promise<void> { return this.catalog.loadDriverRoster(); }
   loadLiveSessions(): Promise<void> { return this.catalog.loadLiveSessions(); }
   loadTopologyGraph(recordName: string): Promise<void> { return this.catalog.loadTopologyGraph(recordName); }
@@ -202,113 +204,37 @@ export class SessionController {
     return this.catalog.loadSessionsByWorkspace(workspacePath, offset, limit);
   }
   loadBundleRoster(): Promise<void> { return this.catalog.loadBundleRoster(); }
-
   pickDriverVersion(driver: string, versionId: string | null): void { this.picks.pickDriverVersion(driver, versionId); }
-
-  // ── session lifecycle ───────────────────────────────────────────────
   openSession(request?: OpenSessionRequest): Promise<void> { return this.attach.openSession(request); }
-
   refreshTasks(): Promise<void> { return this.work.refreshTasks(); }
-
   refreshRuns(): Promise<void> { return this.work.refreshRuns(); }
-
   refreshChildren(since?: number): Promise<void> { return this.work.refreshChildren(since); }
-
   stopRun(runId: string): Promise<void> { return this.work.stopRun(runId); }
-
   noteLine(text: string): void { this.settings.noteLine(text); }
-
   attachRun(recordRoot: string, topology: string, runId: string): Promise<void> { return this.attach.attachRun(recordRoot, topology, runId); }
-
   refreshLanguage(): void { this.language.refreshLanguage(); }
-
   stopTask(taskId: string): Promise<void> { return this.work.stopTask(taskId); }
-
   sendTurn(text: string, opts?: SendTurnOptions): Promise<void> { return this.turns.sendTurn(text, opts); }
-
   attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> { return this.attach.attachRecordRoot(recordRoot, how); }
-
   openRecord(sessionId: string): Promise<void> { return this.attach.openRecord(sessionId); }
-
   attachExisting(sessionId: string): Promise<void> { return this.attach.attachExisting(sessionId); }
-
   endSession(reason?: string): Promise<void> { return this.attach.endSession(reason); }
-
   pickDriver(name: string): void { this.picks.pickDriver(name); }
-
   openAuthPrompt(cli: string): void { this.picks.openAuthPrompt(cli); }
-
   pickControls(length: string | null, tone: string | null): void { this.picks.pickControls(length, tone); }
-
   pickBundle(slug: string | null): void { this.picks.pickBundle(slug); }
-
   pickWorkspace(path: string | null): void { this.picks.pickWorkspace(path); }
-
-  /** Post an authored topology spec to /api/validate. Returns
-   * {valid, error?} the server produced. Emits the SPEC_VALIDATE
-   * pair so parity harnesses can see the round trip. */
-  async validateSpec(spec: Record<string, unknown>): Promise<{ valid: boolean; error?: string }> {
-    const name = typeof spec.name === "string" ? spec.name : "";
-    this.emit(Signal.SPEC_VALIDATE_REQUESTED, name ? { topology_name: name } : {});
-    const result = await this.client.fetchJson<{ valid: boolean; error?: string }>("/api/validate", { method: "POST", body: spec });
-    if (!result.ok) {
-      const err = `validate: ${result.detail}`;
-      this.emit(Signal.SPEC_VALIDATED, { valid: false, error: err });
-      return { valid: false, error: err };
-    }
-    const r = result.data;
-    if (r.valid) this.emit(Signal.SPEC_VALIDATED, { valid: true });
-    else this.emit(Signal.SPEC_VALIDATED, { valid: false, error: String(r.error ?? "") });
-    return { valid: !!r.valid, error: r.error };
-  }
-
-  /** Post an authored topology spec to /api/build. Validates first
-   * so a bad spec never reaches the runtime. Returns whatever the
-   * server produced on success or an error string. Emits the SPEC_BUILD
-   * pair or SPEC_BUILD_REJECTED. */
-  async buildSpec(spec: Record<string, unknown>): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> {
-    const name = typeof spec.name === "string" ? spec.name : "";
-    this.emit(Signal.SPEC_BUILD_REQUESTED, name ? { topology_name: name } : {});
-    const v = await this.client.fetchJson<{ valid: boolean; error?: string }>("/api/validate", { method: "POST", body: spec });
-    if (!v.ok || !v.data.valid) {
-      const err = !v.ok ? `validate: ${v.detail}` : String(v.data.error ?? "invalid spec");
-      this.emit(Signal.SPEC_BUILD_REJECTED, { reason: err });
-      return { ok: false, error: err };
-    }
-    const r = await this.client.fetchJson<Record<string, unknown>>("/api/build", { method: "POST", body: spec });
-    if (!r.ok) {
-      const err = `build: ${r.detail}`;
-      this.emit(Signal.SPEC_BUILD_REJECTED, { reason: err });
-      return { ok: false, error: err };
-    }
-    const run = r.data;
-    const unfired = Array.isArray(run.unfired_triggers) ? run.unfired_triggers : [];
-    this.emit(Signal.SPEC_BUILT, {
-      run_name: String(run.name ?? ""),
-      status: String(run.status ?? "unknown"),
-      ...(unfired.length ? { unfired_triggers_count: unfired.length } : {}),
-    });
-    return { ok: true, run };
-  }
-
+  validateSpec(spec: Record<string, unknown>): Promise<{ valid: boolean; error?: string }> { return this.studio.validateSpec(spec); }
+  buildSpec(spec: Record<string, unknown>): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> { return this.studio.buildSpec(spec); }
   submitLine(line: string, attachments?: TurnAttachment[], onRefused?: () => void): Promise<boolean> { return this.slash.submitLine(line, attachments, onRefused); }
-
   slashCatalog(): SlashCatalogEntry[] { return this.slash.slashCatalog(); }
-
   nameSession(newName: string): Promise<void> { return this.settings.nameSession(newName); }
-
   setControl(field: "guidance" | "length" | "tone" | "handoff", value: string): Promise<void> { return this.settings.setControl(field, value); }
-
   setLanguage(on: boolean): Promise<void> { return this.language.setLanguage(on); }
-
   setThink(value: "on" | "off" | "auto"): Promise<void> { return this.settings.setThink(value); }
-
   setReasoningEffort(level: string): Promise<void> { return this.settings.setReasoningEffort(level); }
-
   guidanceLevel(): string | null { return this.settings.guidanceLevel(); }
-
   renameSession(newName: string): Promise<void> { return this.settings.renameSession(newName); }
-
   interruptTurn(tier?: TurnInterruptedTier, recordRoot?: string): Promise<void> { return this.turns.interruptTurn(tier, recordRoot); }
 
   disconnect(): void {
