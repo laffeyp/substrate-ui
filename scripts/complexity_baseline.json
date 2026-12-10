@@ -122,16 +122,6 @@
       "complexity": 16
     },
     {
-      "path": "daemon/handler.py",
-      "function": "Handler.do_GET",
-      "complexity": 39
-    },
-    {
-      "path": "daemon/handler.py",
-      "function": "Handler.do_POST",
-      "complexity": 20
-    },
-    {
       "path": "server.py",
       "function": "main",
       "complexity": 31

@@ -135,3 +135,14 @@ def test_assay_refusal_names_its_route_function(app: server.App) -> None:
     refused = [p for n, p in recs if n == "API_REFUSED"]
     assert [(p["area"], p["status"]) for p in refused] == [("assays", 404)]
     assert re.fullmatch(r"assay_get:\d+", refused[0]["cause"])
+
+
+def test_session_events_refusal_names_its_answer_function(app: server.App) -> None:
+    with serving(app) as base:
+        mark = _mark()
+        status, _ = call("GET", f"{base}/api/session/s_1/events?since_seq=x")
+        assert status == 400
+        recs = [(r["name"], r["payload"]) for r in _since(mark)]
+    refused = [p for n, p in recs if n == "API_REFUSED"]
+    assert [(p["area"], p["status"]) for p in refused] == [("session", 400)]
+    assert re.fullmatch(r"_session_events_query:\d+", refused[0]["cause"])
