@@ -29,8 +29,15 @@ import os
 import shutil
 import sys
 import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    import server
+    from _file_routes import Daemon
 
 # The repo root (server.py, builder.py, scripts/) and this folder (_serving) on the import path,
 # once, for every test module (lens audit F413: 50 files each inserted it).
@@ -112,6 +119,18 @@ def app() -> object:
     import server
 
     return server.App()
+
+
+@pytest.fixture
+def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
+    from _file_routes import Daemon, _session
+    from _serving import serving
+    from fixtures.workspace_builder import build_repo_workspace
+
+    ws = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
+    app.install_registry(tmp_path / "sessions")
+    with serving(app) as base:
+        yield Daemon(app, base, _session(base, ws), ws)
 
 
 @pytest.fixture(autouse=True, scope="session")

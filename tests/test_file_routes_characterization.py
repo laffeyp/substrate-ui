@@ -1,36 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What each file route and the watch answer today (sprint 652; connection refactor stage 1).
-
-Stage 5 moves these routes to the service host and proves their answers unchanged. This file is that
-proof's other half: it states each answer as `server.py` gives it now, errors included, so a moved route
-that answers differently fails here. Nothing is asserted that the code does not do today; where today's
-answer looks odd, the test says what it is and pins it all the same.
-
-The routes: GET `/files`, `/file`, `/files/list`, `/files/find`, `/lines`, `/bytes`, `/diff`, `/search`;
-PUT `/file`; POST `/search` and `/search/replace`; and the watch, GET `/files/watch`, a Server-Sent Events
-stream. Each is read over HTTP from a real `AppHTTPServer` against a workspace `tests/fixtures/
-workspace_builder.py` writes: text, a file that is not UTF-8, a file with a NUL byte, a nested folder,
-files an ignore file hides, a link out of the workspace, and a git repository with one change.
-
-Beside each answer the test pins the server's trace for the route (FILES_LISTED, FILE_READ, ... and
-API_REFUSED with its area and status), because the service host takes those over with the route. An
-API_REFUSED `cause` is `function:line` of the refusing handler; it is left out, since the line moves
-with any edit of `server.py` and the function is the one stage 5 deletes.
-"""
+"""Moved: tests/test_file_routes_*.py; the helpers and this docstring are in tests/_file_routes.py."""
 
 from __future__ import annotations
 
 import base64
-import hashlib
 import http.client
 import json
 import os
 import re
 import shutil
-import time
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -56,110 +36,25 @@ from fixtures.workspace_builder import (
     FIXED_MTIME,
     IGNORED,
     build_plain_workspace,
-    build_repo_workspace,
     build_uncommitted_workspace,
     build_workspace_of_repositories,
 )
 from substrate_boundary import read_record
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
-FILES = ApiRefusedArea.FILES
-SESSION = ApiRefusedArea.SESSION
-BAD_JSON = "POST body is not JSON: JSON is malformed: invalid character (byte 4)"
-
-
-def _sha(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-# ---------------------------------------------------------------- the trace
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def _records(mark: int) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
-
-
-def _events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str, Any]]]:
-    """The named trace tags since `mark`, each with its payload less `session_id`, which must be `sid`."""
-    out: list[tuple[str, dict[str, Any]]] = []
-    for rec in _records(mark):
-        if rec["name"] in names:
-            payload = dict(rec["payload"])
-            assert payload.pop("session_id") == sid
-            out.append((rec["name"], payload))
-    return out
-
-
-def _refusals(mark: int) -> list[tuple[str, int]]:
-    """Each API_REFUSED since `mark` as (area, status). The `cause` (handler and line) is not pinned."""
-    return [
-        (r["payload"]["area"], r["payload"]["status"])
-        for r in _records(mark)
-        if r["name"] == Signal.API_REFUSED
-    ]
-
-
-def _wait_for(condition: Callable[[], bool], what: str, seconds: float = 10.0) -> None:
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        if condition():
-            return
-        time.sleep(0.02)
-    raise AssertionError(f"never happened: {what}")
-
-
-# ------------------------------------------------------------- the daemon
-
-
-@dataclass
-class Daemon:
-    """One served console, one session on the fixture repository workspace."""
-
-    app: server.App
-    base: str
-    sid: str
-    ws: Path
-
-    def url(self, rest: str) -> str:
-        return f"{self.base}/api/session/{self.sid}/{rest}"
-
-    def get(self, rest: str, **kw: Any) -> tuple[int, Any]:
-        return call("GET", self.url(rest), **kw)
-
-    def put(self, rest: str, body: object, **kw: Any) -> tuple[int, Any]:
-        return call("PUT", self.url(rest), body, **kw)
-
-    def post(self, rest: str, body: object, **kw: Any) -> tuple[int, Any]:
-        return call("POST", self.url(rest), body, **kw)
-
-
-def _session(base: str, ws: Path, **extra: object) -> str:
-    status, body = call(
-        "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws), **extra}
-    )
-    assert status == 200, body
-    return str(body["session_id"])
-
-
-@pytest.fixture
-def daemon(app: server.App, tmp_path: Path) -> Iterator[Daemon]:
-    ws = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
-    app.install_registry(tmp_path / "sessions")
-    with serving(app) as base:
-        yield Daemon(app, base, _session(base, ws), ws)
-
-
-def _tree(ws: Path) -> dict[str, bytes]:
-    """Every file under `ws` outside `.git`, by path, as bytes: what a refused request must leave as it was."""
-    return {
-        p.relative_to(ws).as_posix(): p.read_bytes()
-        for p in sorted(ws.rglob("*"))
-        if p.is_file() and ".git" not in p.relative_to(ws).parts
-    }
+from _file_routes import (
+    BAD_JSON,
+    FILES,
+    SESSION,
+    Daemon,
+    _events,
+    _mark,
+    _records,
+    _refusals,
+    _session,
+    _sha,
+    _tree,
+    _wait_for,
+)
 
 
 # ------------------------------------------------------------------ /files
