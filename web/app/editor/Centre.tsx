@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The editor's centre (sprint 419; roadmap 2026-11-09-code-editor r8, E3): the open files' tab row and the
-// active file in CodeMirror 6, as sheet frame 24a draws them. The text comes from the server's file API
-// (GET /api/session/<id>/file, which writes FILE_READ); the lines changed against main come from the
-// per-file hunk read (GET /api/session/<id>/diff?path=, sprint 418) and are drawn inline: an added line in
-// teal with + in its gutter, a removed one as a red line with − above where it stood. CodeMirror is
-// mounted in a shadow root: its style loader (style-mod 4.1.4) writes <style> tags into a document, which
-// the page's `style-src 'self'` refuses, and uses constructable stylesheets in a shadow root, which the
-// policy does not cover. Sprint 423 (E4): the buffer edits under the binding chosen in settings (vim or
-// nano, editor/bindings.ts), read-only for an ended session or a view-only pane. A buffer with unsaved
-// changes is kept: a write landing on the record reads the file's facts and hunks again for the inspector
-// but leaves the buffer as typed, and a buffer whose tab is left or closed is kept until it is saved.
+// The editor's centre: the open files' tab row and the active file in CodeMirror 6. The text comes from the
+// server's file API (GET /api/session/<id>/file, which writes FILE_READ); the lines changed against main come
+// from the per-file hunk read (GET /api/session/<id>/diff?path=) and are drawn inline: an added line in teal
+// with + in its gutter, a removed one as a red line with − above where it stood. CodeMirror is mounted in a
+// shadow root: its style loader (style-mod 4.1.4) writes <style> tags into a document, which the page's
+// `style-src 'self'` refuses, and uses constructable stylesheets in a shadow root, which the policy does not
+// cover. The buffer edits under the binding chosen in settings (vim or nano, editor/bindings.ts), read-only for
+// an ended session or a view-only pane. A buffer with unsaved changes is kept: a write landing on the record
+// reads the file's facts and hunks again for the inspector but leaves the buffer as typed, and a buffer whose
+// tab is left or closed is kept until it is saved.
 
 import { MarkdownView } from "./MarkdownView";
 import { followLink } from "./links";
@@ -25,7 +24,7 @@ import { tags as t } from "@lezer/highlight";
 import { preserveCase } from "../derive/preserve_case";
 import { LOOK, SYNTAX_GHOST, type Look, type Scheme, type Syntax } from "../derive/look";
 import { closeEditorGroup, editor as shownEditor, editorFor, focusGroup, groupEditor, groupHolding, groupLayout, splitEditorGroup } from "../state/editor";
-/** The shown pane's editor, for code here that holds no pane (sprint 499). */
+/** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { ContextMenuOpenedSource, DiffReadBase, EditorChipAddedHow, EditorConflictResolvedChoice, EditorFileOpenedHow, EditorFileSavedCommand, EditorGroupClosedHow, EditorGroupOpenedDir, EditorGroupOpenedHow, EditorKeyRefusedReason, EditorLinkFollowedView, EditorMarkdownShownForm, EditorReplacedScope, Signal, UndoRoutedTo } from "../../vm/signals.gen";
@@ -50,23 +49,20 @@ const REMOVED = "#c26058";
 const CHOICE: React.CSSProperties = { background: "#2e3138", color: "#d7dade", border: "none", borderRadius: 4, padding: "2px 10px", fontSize: 11, cursor: "pointer", fontFamily: "inherit" };
 
 interface Hunk { old_start: number; old_count: number; new_start: number; new_count: number; lines: string[] }
-/** `read_only`: sprint 462, a text file not in plain UTF-8 (the server's write refuses it). */
+/** `read_only`: a text file not in plain UTF-8 (the server's write refuses it). */
 interface FileFacts { text: string | null; encoding: string | null; too_large: boolean; size: number; modified: number; line_endings: string | null; sha256?: string; read_only?: boolean }
 
-/** The first languages (BLACKBOARD 2026-11-09, the first grammars), by file extension. */
-/** Sprint 472 (roadmap r13 E15; the Architect, 2026-11-11: highlighting for "everything from JSON to Rust"): a file's
- *  language, picked by its name, by extension or whole name (`Dockerfile`), from `@codemirror/language-data`'s 143
- *  descriptions; null when none matches, and the file is plain text. Its parser loads the first time a file of it
- *  opens (`load()`, a chunk of its own). */
+/** A file's language, picked by its name, by extension or whole name (`Dockerfile`), from
+ *  `@codemirror/language-data`'s descriptions; null when none matches, and the file is plain text. Its parser loads
+ *  the first time a file of it opens (`load()`, a chunk of its own). */
 function languageOf(path: string): LanguageDescription | null {
   return LanguageDescription.matchFilename(languages, path.slice(path.lastIndexOf("/") + 1));
 }
 
-/** 24a's code: near-monochrome, comments dim (D7: no yellow, no green; colour carries data only). */
-/** Sprint 475 (BLACKBOARD 2026-11-11: "it's like it's all white text still"): hues a person tells apart, within D7 (no
- *  green, no yellow, red for failed only), each readable on the look's ground (sprint 516: `#1a1c20` under `new`). A style on a parent tag applies to its
- *  children (@lezer/highlight), so `t.keyword` covers control, definition, module and operator keywords. */
-/** The code's highlighting for a look's palette (sprint 481: the colours come from `derive/look.ts`). */
+/** The code's highlighting for a look's palette (the colours come from `derive/look.ts`): hues a person tells apart,
+ *  with no green, no yellow and red for failure only, each readable on the look's ground (`#1a1c20` under `new`). A
+ *  style on a parent tag applies to its children (@lezer/highlight), so `t.keyword` covers control, definition,
+ *  module and operator keywords. */
 const highlightFor = (c: Syntax) => HighlightStyle.define([
   { tag: t.comment, color: c.comment, fontStyle: "italic" },
   { tag: [t.keyword, t.modifier, t.self], color: c.keyword },
@@ -89,25 +85,21 @@ const THEME = EditorView.theme({
   ".cm-gutters": { border: "none", color: "#62676f" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 20px", minWidth: "28px" },
   ".cm-content": { caretColor: ACCENT },
-  // An added line keeps its syntax colours; the change gutter's teal + marks it (the Architect, 2026-11-11: frame 24a's
-  // whole line in teal hid the highlighting, "Syntax highlighting is way more important"). `.cm-added` stays as the
-  // line's mark for the gates and the follow.
+  // An added line keeps its syntax colours; the change gutter's teal + marks it. `.cm-added` is the line's mark for
+  // the gutter and the gates.
   ".cm-change-gutter .cm-gutterElement": { width: "14px", textAlign: "center" },
-  // Sprint 454: a removed line is not the buffer's text, so the browser's own selection never takes it (it drew a
-  // removed line as selected inside a selection of the lines around it).
+  // A removed line is not the buffer's text, so the browser's own selection never takes it.
   ".cm-removed": { color: REMOVED, paddingLeft: "6px", whiteSpace: "pre", userSelect: "none" },
   "&.cm-focused": { outline: "none" },
-  // Sprint 428: find matches in the accent, the current one stronger (D7: the one UI accent).
+  // Find matches in the accent, the current one stronger.
   ".cm-find-match": { backgroundColor: "rgba(130,165,200,.22)", borderRadius: "2px" },
-  // Sprint 484: the selection's other occurrences, softer than find's matches (the Architect: "maybe it should be
-  // highlighted a little less").
+  // The selection's other occurrences, softer than find's matches.
   ".cm-selectionMatch": { backgroundColor: "rgba(130,165,200,.14)", borderRadius: "2px" },
   ".cm-find-scope": { backgroundColor: "rgba(130,165,200,.07)" },
   ".cm-find-current": { backgroundColor: "rgba(130,165,200,.5)" },
-  // Sprint 431: a session edit in flight, its lines edged in the accent.
+  // A session edit in flight, its lines edged in the accent.
   ".cm-follow": { boxShadow: `inset 2px 0 0 ${ACCENT}`, backgroundColor: "rgba(130,165,200,.08)" },
-  // vim's block cursor in the one UI accent (D7); the package draws it pink, which here reads as a removal.
-  // vim's block cursor in the one UI accent (D7); the package draws it pink, which here reads as a removal. Its text
+  // vim's block cursor in the one UI accent; the package draws it pink, which here reads as a removal. Its text
   // takes the look's ground in `lookTheme`.
   ".cm-fat-cursor": { background: `${ACCENT} !important` },
   "&:not(.cm-focused) .cm-fat-cursor": { background: "none !important", outline: `solid 1px ${ACCENT} !important`, color: "transparent !important" },
@@ -140,7 +132,7 @@ function marks(state: EditorState, hunks: readonly Hunk[]): DecorationSet {
   for (const m of found) b.add(m.from, m.from, m.deco);
   return b.finish();
 }
-/** The buffer's hunks against the base, recounted when typing pauses (sprint 424). */
+/** The buffer's hunks against the base, set again after a run of edits. */
 const setHunks = StateEffect.define<readonly Hunk[]>();
 
 /** The marks of the file as read; between recounts they move with the buffer's edits; the + gutter reads
@@ -163,9 +155,9 @@ function hunkExtension(hunks: Hunk[]): Extension {
   return [field, gutter({ class: "cm-change-gutter", lineMarker: (view, line) => (lit(view, line.from) ? plus : null) })];
 }
 
-/** FIND / REPLACE (sprint 428; roadmap r10 E6; 24a): the query is @codemirror/search's, in each buffer's
- *  state; its panel is not used (the inspector draws the fields). Every match is marked, the one the
- *  selection is on more strongly; at most FIND_CAP are marked and counted. */
+/** FIND / REPLACE: the query is @codemirror/search's, in each buffer's state; its panel is not used (the
+ *  inspector draws the fields). Every match is marked, the one the selection is on more strongly; at most
+ *  FIND_CAP are marked and counted. */
 const FIND_CAP = 5000;
 function findMatches(state: EditorState): { from: number; to: number }[] {
   const query = getSearchQuery(state);
@@ -197,10 +189,9 @@ function findCount(state: EditorState): { total: number; current: number } {
 }
 export interface FindSpec { search: string; caseSensitive: boolean; regexp: boolean; replace: string; wholeWord: boolean; preserveCase: boolean; inSelection: boolean }
 
-/** Sprint 438 (research RESEARCH-2026-11-10-editor-search-r2; VS Code's Find in Selection): the range the find
- *  is held to, taken from the selection when `sel` is switched on (the caret's line when nothing is
- *  selected), moved with each edit, and drawn faintly. The query's `test` reads it, so CodeMirror's counts,
- *  steps and replaces all keep to it. */
+/** The range the find is held to (as VS Code's Find in Selection does), taken from the selection when `sel` is
+ *  switched on (the caret's line when nothing is selected), moved with each edit, and drawn faintly. The query's
+ *  `test` reads it, so CodeMirror's counts, steps and replaces all keep to it. */
 const setFindScope = StateEffect.define<{ from: number; to: number } | null>();
 const SCOPE = Decoration.mark({ class: "cm-find-scope", attributes: { "data-find-scope": "1" } });
 const scopeField = StateField.define<{ from: number; to: number } | null>({
@@ -225,9 +216,9 @@ function caseReplacement(spec: FindSpec, matched: string, match: RegExpExecArray
   if (spec.regexp && match) text = text.replace(/\$([$&]|\d+)/g, (all, i: string) => (i === "$" ? "$" : i === "&" ? match[0] : match[Number(i)] ?? all));
   return preserveCase(matched, text);
 }
-/** The mounted centre's find, for the inspector's section. */
 /** How the spec changed: the query typed, Aa or .* switched, or the replacement typed (not a new find). */
 export type FindChange = "typed" | "toggle" | "replace";
+/** The mounted centre's find, for the inspector's section. */
 let activeFind: { set(spec: FindSpec, how: FindChange): void; step(back: boolean): void; replace(all: boolean): void; focusCode(): void } | null = null;
 export const find = {
   set: (spec: FindSpec, how: FindChange) => { editor.set({ find: spec }); activeFind?.set(spec, how); },
@@ -236,8 +227,8 @@ export const find = {
   focusCode: () => activeFind?.focusCode(),
 };
 
-/** Following the session (sprint 431; D93): the lines an edit in flight will replace, edged in the accent;
- *  a write_file call marks the whole file. Set from the editor store's marks for the file shown. */
+/** Following the session: the lines an edit in flight will replace, edged in the accent; a write_file call marks
+ *  the whole file. Set from the editor store's marks for the file shown. */
 const setFollowMarks = StateEffect.define<{ from: number; to: number }[]>();
 const FOLLOW_LINE = Decoration.line({ class: "cm-follow", attributes: { "data-follow-line": "1" } });
 const followField = StateField.define<DecorationSet>({
@@ -274,7 +265,7 @@ function firstChange(a: string, b: string): number | null {
 /** CodeMirror keeps "\n" in its buffer; the file's own line ends come back on save. */
 const normal = (text: string) => text.replace(/\r\n?/g, "\n");
 
-/** The outline 24a's inspector draws: classes and functions (TypeScript, JavaScript, Python), top-level
+/** The outline the inspector draws: classes and functions (TypeScript, JavaScript, Python), top-level
  *  keys (JSON), headings (Markdown), selectors (CSS), each with its 1-based line; nested ones one deeper. */
 const OUTLINE_NODES: Record<string, string> = {
   ClassDeclaration: "class", FunctionDeclaration: "fn", MethodDeclaration: "fn", ClassDefinition: "class", FunctionDefinition: "fn",
@@ -309,11 +300,11 @@ export function outlineOf(state: EditorState): { kind: string; name: string; lin
   return out;
 }
 
-/** Open a file in a tab, or show its tab (sprint 419); with `line` (sprint 434, a search result), the caret
- *  goes to that line once the file is shown. Sprint 441: `show` false adds the tab and keeps the shown one
- *  (quick open's ⌘↵); every open goes to the front of the recent list. */
+/** Open a file in a tab, or show its tab; with `line` (a search result), the caret goes to that line once the file
+ *  is shown. `show` false adds the tab and keeps the shown one (quick open's ⌘↵); every open goes to the front of
+ *  the recent list. */
 export function openFile(rel: string, paneId: number, how: EditorFileOpenedHow = EditorFileOpenedHow.TREE, line?: number, show = true): void {
-  // Sprint 504: a file is open in one group; opened again, its group takes the focus and shows it.
+  // A file is open in one group; opened again, its group takes the focus and shows it.
   const holder = groupHolding(paneId, rel);
   if (holder !== null && show) focusGroup(paneId, holder);
   const editor = editorFor(paneId);
@@ -330,23 +321,22 @@ export function closeFile(rel: string, paneId: number): void {
   const at = st.tabs.indexOf(rel);
   if (at < 0) return;
   const tabs = st.tabs.filter((x) => x !== rel);
-  // Sprint 473: a closed tab's kept state goes with it.
+  // A closed tab's kept state goes with it.
   if (storeSession) SHOWN.delete(bufferKey(storeSession, rel));
   editor.set({ tabs, rendered: st.rendered.filter((x) => x !== rel), active: st.active === rel ? tabs[Math.min(at, tabs.length - 1)] ?? null : st.active });
   emitSignal(Signal.EDITOR_FILE_CLOSED, { tab_count: tabs.length }, { pane_id: paneId });
-  // Sprint 504: a group's last tab closed closes the group, unless it is the only one.
+  // A group's last tab closed closes the group, unless it is the only one.
   if (!tabs.length) closeFocusedGroup(paneId, EditorGroupClosedHow.LAST_TAB);
 }
 
-/** Sprint 504: splits the focused group; the new group opens empty and takes the focus. Past three across or down,
- *  refused. */
+/** Splits the focused group; the new group opens empty and takes the focus. Past three across or down, refused. */
 export function splitGroup(paneId: number, dir: "right" | "down", how: EditorGroupOpenedHow, key = dir === "right" ? "Meta+d" : "Meta+Shift+D"): void {
   const made = splitEditorGroup(paneId, dir);
   if (!made) { emitSignal(Signal.EDITOR_KEY_REFUSED, { key, reason: EditorKeyRefusedReason.SPLIT_LIMIT }, { pane_id: paneId }); return; }
   emitSignal(Signal.EDITOR_GROUP_OPENED, { groups: made.groups, dir: dir === "right" ? EditorGroupOpenedDir.RIGHT : EditorGroupOpenedDir.DOWN, how }, { pane_id: paneId });
 }
 
-/** Sprint 504: closes the focused group (its tabs go with it); false for the only group. */
+/** Closes the focused group (its tabs go with it); false for the only group. */
 export function closeFocusedGroup(paneId: number, how: EditorGroupClosedHow): boolean {
   const lay = groupLayout(paneId).getSnapshot();
   if (lay.cells.length < 2) return false;
@@ -356,7 +346,7 @@ export function closeFocusedGroup(paneId: number, how: EditorGroupClosedHow): bo
   return true;
 }
 
-/** Sprint 504: moves tab `rel` from group `from` into group `to`, where it shows; `from` closes if emptied. */
+/** Moves tab `rel` from group `from` into group `to`, where it shows; `from` closes if emptied. */
 export function moveTab(paneId: number, from: number, to: number, rel: string): void {
   if (from === to) return;
   focusGroup(paneId, from);
@@ -377,16 +367,15 @@ export function moveTab(paneId: number, from: number, to: number, rel: string): 
 /** The drag type a tab carries besides its chip, naming its pane and group. */
 export const TAB_TYPE = "application/x-substrate-tab";
 
-/** Sprint 462: a buffer the person reads but cannot change (a file the server reads as `read_only`). */
+/** A buffer the person reads but cannot change (a file the server reads as `read_only`). */
 const READ_ONLY: Extension[] = [EditorState.readOnly.of(true)];
-/** Sprint 465 (roadmap r13 E14; the Architect, 2026-11-11: every file editable by hand): a file that is not text, in
- *  its text form, is every byte one character (Latin-1). Lines split only at `\n`, so a `\r` byte stays in the doc
- *  (`EditorState.lineSeparator`); control bytes draw as markers (`highlightSpecialChars`). */
+/** A file that is not text, in its text form, is every byte one character (Latin-1). Lines split only at `\n`, so a
+ *  `\r` byte stays in the doc (`EditorState.lineSeparator`); control bytes draw as markers (`highlightSpecialChars`). */
 const BYTE_TEXT: Extension[] = [EditorState.lineSeparator.of("\n"), highlightSpecialChars()];
 
 const MARKDOWN = /\.(md|markdown|mdx)$/i;
 
-/** Sprint 503: shows a Markdown tab rendered or as its source. */
+/** Shows a Markdown tab rendered or as its source. */
 export function showMarkdown(rel: string, paneId: number, rendered: boolean): void {
   const editor = editorFor(paneId);
   const was = editor.getSnapshot().rendered;
@@ -395,8 +384,8 @@ export function showMarkdown(rel: string, paneId: number, rendered: boolean): vo
   emitSignal(Signal.EDITOR_MARKDOWN_SHOWN, { form: rendered ? EditorMarkdownShownForm.RENDERED : EditorMarkdownShownForm.SOURCE }, { pane_id: paneId });
 }
 
-/** Sprint 503 (the Architect, 2026-11-14: "right click on the top of the tab … Put it in a menu there"): a tab's menu.
- *  Add to message (sprint 457), close, close the others, and for a Markdown file its rendered form or its source. */
+/** A tab's menu: add to message, close, close the others, split right or down, and for a Markdown file its
+ *  rendered form or its source. */
 function tabMenu(rel: string, paneId: number): MenuItem[] {
   const editor = editorFor(paneId);
   const st = editor.getSnapshot();
@@ -412,8 +401,7 @@ function tabMenu(rel: string, paneId: number): MenuItem[] {
   return items;
 }
 
-/** A tab (sprint 419). Sprint 445 (BLACKBOARD 2026-11-09, the tab row: "the tab's dot means unsaved changes"; × on
- *  hover): an unsaved file's tab draws a dot in the ×'s place, as VS Code and Xcode do, and hovering shows the ×. */
+/** A tab. An unsaved file's tab draws a dot in the ×'s place, as VS Code and Xcode do, and hovering shows the ×. */
 function Tab({ rel, active, unsaved, paneId, group, lit, ground }: { rel: string; active: boolean; unsaved: boolean; paneId: number; group: number; lit: boolean; ground: string }): React.ReactElement {
   const editor = groupEditor(paneId, group);
   const [hover, setHover] = React.useState(false);
@@ -441,16 +429,16 @@ const BUFFERS = new Map<string, EditorState>();
 const DISK = new Map<string, string>();
 /** The binding part of every buffer: module-wide, so a kept buffer reconfigures in a new centre. */
 const CONF = { binding: new Compartment(), language: new Compartment(), look: new Compartment(), matches: new Compartment() };
-/** Sprint 484: in code, a selection highlights its other occurrences in view (`@codemirror/search`'s
- *  highlightSelectionMatches: the visible lines, at most 100); not in Markdown or plain text, nor with the setting off. */
+/** In code, a selection highlights its other occurrences in view (`@codemirror/search`'s highlightSelectionMatches:
+ *  the visible lines, at most 100); not in Markdown or plain text, nor with the setting off. */
 const PROSE = new Set(["Markdown"]);
 const matchesFor = (on: boolean, lang: string | null) => (on && lang && !PROSE.has(lang) ? highlightSelectionMatches() : []);
-/** The code's line height for a look (sprint 479, E18; `derive/look.ts`). */
+/** The code's highlighting for each look. */
 const HIGHLIGHTS: Record<Look, ReturnType<typeof highlightFor>> = { new: highlightFor(LOOK.new.syntax), original: highlightFor(LOOK.original.syntax) };
-/** Sprint 485: ghost, the same notes in greys, whatever the look. */
+/** Ghost: the same notes in greys, whatever the look. */
 const GHOST = highlightFor(SYNTAX_GHOST);
-// Sprint 516: the ground is the look's (`derive/look.ts`); the static THEME above sets no background, so this
-// theme's `&` and `.cm-gutters` are the code area's ground, and the fat cursor's text keeps its contrast on it.
+// The ground is the look's (`derive/look.ts`); the static THEME above sets no background, so this theme's `&` and
+// `.cm-gutters` are the code area's ground, and the fat cursor's text keeps its contrast on it.
 const lookTheme = (look: Look, scheme: Scheme): Extension[] => [
   EditorView.theme({
     "&": { backgroundColor: LOOK[look].ground },
@@ -460,24 +448,22 @@ const lookTheme = (look: Look, scheme: Scheme): Extension[] => [
   }),
   syntaxHighlighting(scheme === "ghost" ? GHOST : HIGHLIGHTS[look]),
 ];
-/** Each file's base text (sprint 424, the status line's `vs main`), by session and path; absent outside git and in a
- *  repository with no commit (sprint 450). */
+/** Each file's base text (the status line's `vs main`), by session and path; absent outside git and in a repository
+ *  with no commit. */
 const BASES = new Map<string, { name: string; text: string }>();
-/** Sprint 473: each file's last base comparison, by session and path, so a file shown again takes its marks at once
- *  while its comparison is read again; a file not yet compared shows none until its comparison lands. */
+/** Each file's last base comparison, by session and path, so a file shown again takes its marks at once while its
+ *  comparison is read again; a file not yet compared shows none until its comparison lands. */
 const DIFFS = new Map<string, { hunks: Hunk[]; base: string }>();
 const NO_DIFF: { hunks: Hunk[]; base: string } = { hunks: [], base: "none" };
-/** Sprint 473 (the Architect, 2026-11-11: "the text shows immediately whenever you click on a tab … There should be no
- *  lag"): each open tab's editor state and the facts it was read with, by session and path. A click on its tab places
- *  the state before the next paint; the read from disk runs after, to take in a change made outside the editor. */
+/** Each open tab's editor state and the facts it was read with, by session and path. A click on its tab places the
+ *  state before the next paint; the read from disk runs after, to take in a change made outside the editor. */
 const SHOWN = new Map<string, { state: EditorState; file: FileFacts; scroll?: StateEffect<unknown> }>();
-/** The SHA-256 each file had when its buffer read it (sprint 425): a save sends it, and a file changed on
- *  disk since is refused as stale (409). */
+/** The SHA-256 each file had when its buffer read it: a save sends it, and a file changed on disk since is refused
+ *  as stale (409). */
 const SHAS = new Map<string, string>();
-/** Each file's writes from this window, started or finished (sprint 438): a read of the file applies only if
- *  none began or ended while it was out. A read answered before a save and landing after it would put back
- *  the text and hash the save replaced, and the next save would be refused as stale (BLACKBOARD 2026-11-10,
- *  the full gate run: save C refused against save A's hash). The write's own FileWritten brings a new read. */
+/** Each file's writes from this window, started or finished: a read of the file applies only if none began or ended
+ *  while it was out. A read answered before a save and landing after it would put back the text and hash the save
+ *  replaced, and the next save would be refused as stale. The write's own FileWritten brings a new read. */
 const WRITES = new Map<string, number>();
 const wrote = (k: string) => WRITES.set(k, (WRITES.get(k) ?? 0) + 1);
 /** The mounted centre's save, for the menu's ⌘S and the bindings' `:w` and ⌃O. */
@@ -491,19 +477,19 @@ const HOOKS: BindingHooks = {
 /** The key a refusal names, by the command that asked (EDITOR_KEY_REFUSED.key). */
 const SAVE_KEY: Record<EditorFileSavedCommand, string> = { [EditorFileSavedCommand.MENU_S]: "Meta+s", [EditorFileSavedCommand.VIM_W]: ":w", [EditorFileSavedCommand.NANO_SAVE]: "Control+o" };
 
-/** File ▸ Save in the editor (sprint 425): the shown buffer, or refused when no file is open. */
+/** File ▸ Save in the editor: the shown buffer, or refused when no file is open. */
 export function requestSave(paneId: number): void {
   if (activeSave) activeSave(EditorFileSavedCommand.MENU_S);
   else emitSignal(Signal.EDITOR_KEY_REFUSED, { key: SAVE_KEY[EditorFileSavedCommand.MENU_S], reason: EditorKeyRefusedReason.NO_FILE }, { pane_id: paneId });
 }
 
-/** HISTORY's step text (sprint 429): the inspector, which holds the rows, answers what a step back or
- *  forward writes, or null when there is no step that way. */
+/** HISTORY's step text: the inspector, which holds the rows, answers what a step back or forward writes, or null
+ *  when there is no step that way. */
 let historyStep: ((back: boolean) => string | null) | null = null;
 export function setHistoryStep(fn: ((back: boolean) => string | null) | null): void { historyStep = fn; }
-/** The mounted centre's undo and redo (sprint 426). */
+/** The mounted centre's undo and redo. */
 let activeUndo: ((direction: "undo" | "redo") => UndoRoutedTo) | null = null;
-/** Edit ▸ Undo or Redo in the editor: where it went (BLACKBOARD 2026-11-09, the undo boundary). */
+/** Edit ▸ Undo or Redo in the editor: where it went (the buffer, a HISTORY step, or nowhere). */
 export function routeUndo(direction: "undo" | "redo"): UndoRoutedTo {
   return activeUndo ? activeUndo(direction) : UndoRoutedTo.NONE;
 }
@@ -515,15 +501,15 @@ function lineEnd(text: string): "\n" | "\r\n" {
   return crlf > lf ? "\r\n" : "\n";
 }
 const ENDS = new Map<string, "\n" | "\r\n">();
-/** The encoding a save writes, by session and path (sprint 465): the file's own, as read; a file that is not text
- *  saves as Latin-1, byte for byte. The server's write takes these names (`WRITE_CODECS`). */
+/** The encoding a save writes, by session and path: the file's own, as read; a file that is not text saves as
+ *  Latin-1, byte for byte. The server's write takes these names (`WRITE_CODECS`). */
 const CODECS = new Map<string, string>();
 const WRITE_CODEC: Record<string, string> = { "utf-8": "utf-8", "utf-8-bom": "utf-8-bom", "utf-16": "utf-16", "latin-1": "latin-1", binary: "latin-1" };
 const codecOf = (k: string) => CODECS.get(k) ?? "utf-8";
 
-/** Told, once the update is done, that the shown buffer changed (sprint 436): the workspace search runs again
- *  over the new text. Not the editor store: a store change renders App at once (flushSync), and a render inside
- *  CodeMirror's update broke HISTORY's steps. */
+/** Told, once the update is done, that the shown buffer changed: the workspace search runs again over the new text.
+ *  Not the editor store: a store change renders App at once (flushSync), and a render inside CodeMirror's update
+ *  breaks HISTORY's steps. */
 const EDIT_LISTENERS = new Set<() => void>();
 let editNoted = false;
 export function onBufferEdit(fn: () => void): () => void {
@@ -531,16 +517,15 @@ export function onBufferEdit(fn: () => void): () => void {
   return () => { EDIT_LISTENERS.delete(fn); };
 }
 
-/** The mounted centre's shown buffer (sprint 436), for the workspace search: its path, its text, and a change
- *  of its whole text as one edit, so its own undo can take a replace back. */
+/** The mounted centre's shown buffer, for the workspace search: its path, its text, and a change of its whole text
+ *  as one edit, so its own undo can take a replace back. */
 type BufferHandle = { session(): string; path(): string | null; text(): string | null; state(): EditorState | null; put(text: string): void };
 /** The focused group's buffer: its selection, its rendered Markdown. */
 let activeBuffer: BufferHandle | null = null;
-/** Sprint 504: every mounted group's buffer, for the reads by path (save before send, search, a write). */
+/** Every mounted group's buffer, for the reads by path (save before send, search, a write). */
 const MOUNTED = new Set<BufferHandle>();
 const mountedBuffer = (sessionId: string, rel: string): BufferHandle | null => [...MOUNTED].find((b) => b.session() === sessionId && b.path() === rel) ?? null;
-/** The session whose files the editor store's `unsaved` and `conflict` describe: the one the centre last showed
- *  (sprint 444). */
+/** The session whose files the editor store's `unsaved` and `conflict` describe: the one the centre last showed. */
 let storeSession: string | null = null;
 const bufferKey = (sessionId: string, rel: string) => `${sessionId}\n${rel}`;
 /** The one change that turns `from` into `to`: the span between their shared head and tail, so the caret and
@@ -552,15 +537,15 @@ function changeTo(from: string, to: string): { from: number; to: number; insert:
   while (tail < from.length - head && tail < to.length - head && from[from.length - 1 - tail] === to[to.length - 1 - tail]) tail++;
   return { from: head, to: from.length - tail, insert: to.slice(head, to.length - tail) };
 }
-/** Marks `rel` unsaved or saved in `store`, the shown pane's editor unless a pane is named (sprint 500: a
- *  save-before-send from pane 1 cleared the mark in the shown pane's editor and left pane 1's). */
+/** Marks `rel` unsaved or saved in `store`, the shown pane's editor unless a pane is named: a save-before-send
+ *  from pane 1 clears the mark in pane 1's editor, not the shown pane's. */
 const setUnsaved = (rel: string, on: boolean, store: typeof editor = editor) => {
   const list = store.getSnapshot().unsaved;
   if (on !== list.includes(rel)) store.set({ unsaved: on ? [...list, rel] : list.filter((x) => x !== rel) });
 };
 
-/** The editor's unsaved text by workspace path (sprint 436): the buffer shown and the buffers kept. The
- *  workspace search reads these in place of the files on disk, as VS Code searches an open editor's text. */
+/** The editor's unsaved text by workspace path: the buffer shown and the buffers kept. The workspace search reads
+ *  these in place of the files on disk, as VS Code searches an open editor's text. */
 export function unsavedBuffers(sessionId: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const rel of editor.getSnapshot().unsaved) {
@@ -571,8 +556,8 @@ export function unsavedBuffers(sessionId: string): Record<string, string> {
   return out;
 }
 
-/** A new text into the buffer of `rel`, left unsaved (sprint 436): the buffer shown takes it as one edit; a
- *  kept buffer likewise. False when the file has no buffer. */
+/** A new text into the buffer of `rel`, left unsaved: the buffer shown takes it as one edit; a kept buffer
+ *  likewise. False when the file has no buffer. */
 export function putBuffer(sessionId: string, rel: string, text: string): boolean {
   const k = bufferKey(sessionId, rel);
   const m = mountedBuffer(sessionId, rel);
@@ -584,9 +569,9 @@ export function putBuffer(sessionId: string, rel: string, text: string): boolean
   return true;
 }
 
-/** A replace's new text into the buffer of `rel`, then saved from it (sprint 436; VS Code's replaceService.ts
- *  edits the open text and saves it): PUT …/file with the file's own line ends and the hash the buffer read.
- *  The HTTP status, 0 when the request failed. */
+/** A replace's new text into the buffer of `rel`, then saved from it (as VS Code's replaceService.ts edits the open
+ *  text and saves it): PUT …/file with the file's own line ends and the hash the buffer read. The HTTP status, 0
+ *  when the request failed. */
 export async function writeBuffer(sessionId: string, rel: string, text: string): Promise<number> {
   const k = bufferKey(sessionId, rel);
   putBuffer(sessionId, rel, text);
@@ -607,26 +592,25 @@ export async function writeBuffer(sessionId: string, rel: string, text: string):
   return r?.status ?? 0;
 }
 
-/** Sprint 444 (roadmap r13 E10.0; SAVE-BEFORE-SEND-2026-11-10; the Architect, 2026-11-10: what is on screen is
- *  what the model sees): before a turn of `sessionId` is posted, every buffer of that session whose text differs
- *  from the file as read is saved through PUT …/file with view `send`, the file's own line ends and the hash the
- *  buffer read. Only that session's buffers: the kept ones, and the shown one when the centre shows that session
- *  (BLACKBOARD 2026-11-10, which buffers). One at a time, so the record's order is the buffers' order. A file the
- *  server will not write keeps its buffer and its reason goes back to the turn; when it is the file shown, the
- *  centre draws its offer to reload or overwrite. */
+/** Before a turn of `sessionId` is posted, every buffer of that session whose text differs from the file as read is
+ *  saved through PUT …/file with view `send`, the file's own line ends and the hash the buffer read, so the model
+ *  reads the text on screen. Only that session's buffers: the kept ones, and the shown one when the centre shows
+ *  that session. One at a time, so the record's order is the buffers' order. A file the server will not write keeps
+ *  its buffer and its reason goes back to the turn; when it is the file shown, the centre draws its offer to reload
+ *  or overwrite. */
 export async function saveForSend(sessionId: string, paneId: number | null): Promise<BeforeTurnResult> {
   const editor = paneId === null ? shownEditor : editorFor(paneId);
   const prefix = bufferKey(sessionId, "");
   const texts = new Map<string, string>();
   for (const [k, state] of BUFFERS) if (k.startsWith(prefix)) texts.set(k.slice(prefix.length), state.doc.toString());
   const shown = activeBuffer && activeBuffer.session() === sessionId ? activeBuffer.path() : null;
-  // Sprint 504: every group's shown buffer of this session, not the focused group's alone.
+  // Every group's shown buffer of this session, not the focused group's alone.
   for (const b of MOUNTED) { const path = b.path(), t = b.text(); if (b.session() === sessionId && path && t !== null) texts.set(path, t); }
   const pending = [...texts].filter(([rel, text]) => DISK.has(bufferKey(sessionId, rel)) && text !== DISK.get(bufferKey(sessionId, rel)));
   const out: BeforeTurnResult = { saved: 0, refused: [] };
   if (!pending.length) return out;
-  // The sending pane's editor holds this session's marks (sprint 500); with no pane named, the shown one
-  // does only when it shows this session.
+  // The sending pane's editor holds this session's marks; with no pane named, the shown one does only when it
+  // shows this session.
   const ours = paneId !== null || storeSession === sessionId;
   for (const [rel, text] of pending) {
     const k = bufferKey(sessionId, rel), end = ENDS.get(k) ?? "\n";
@@ -661,11 +645,11 @@ export async function saveForSend(sessionId: string, paneId: number | null): Pro
 }
 setBeforeTurn(saveForSend);
 
-/** Sprint 454 (roadmap r13 E10.3; ADD-TO-MESSAGE-2026-11-10-r3, selections; ⌥A since sprint 456, the Architect's key): the
- *  code's selection as a chip in the pane's input bar. Whole lines make "cart.ts 85–89" (one line "cart.ts 85"); a
- *  range inside lines "cart.ts 85:4–20" or "cart.ts 85:4–89:12" (columns from 1, both ends included); no selection
+/** The code's selection as a chip in the pane's input bar. Whole lines make "cart.ts 85–89" (one line "cart.ts 85");
+ *  a range inside lines "cart.ts 85:4–20" or "cart.ts 85:4–89:12" (columns from 1, both ends included); no selection
  *  adds the file, as Claude Code's ⌥K adds "the current file and selection". A selection ending at the start of a
- *  line covers the lines above it. The chip carries the text the buffer shows (rule 9). Null with no file shown. */
+ *  line covers the lines above it. The chip carries the text the buffer shows, not the file on disk. Null with no
+ *  file shown. */
 export function selectionChip(): Chip | null {
   const rel = activeBuffer?.path() ?? null, state = activeBuffer?.state() ?? null;
   if (!rel || !state) return null;
@@ -682,7 +666,7 @@ export function selectionChip(): Chip | null {
   return { kind: "lines", label: a.number === b.number ? `${name} ${a.number}:${c1}–${c2}` : `${name} ${a.number}:${c1}–${b.number}:${c2}`, ref: rel, span: [a.number, c1, b.number, c2], text: doc.sliceString(sel.from, to) };
 }
 
-/** ⌥A (how key) or right-click › Add to message in the code (how menu, sprint 457): the selection's chip added. */
+/** ⌥A (how key) or right-click › Add to message in the code (how menu): the selection's chip added. */
 export function addSelection(paneId: number, how: EditorChipAddedHow = EditorChipAddedHow.KEY): void {
   const chip = selectionChip();
   if (!chip) { emitSignal(Signal.EDITOR_KEY_REFUSED, { key: "Alt+A", reason: EditorKeyRefusedReason.NO_FILE }, { pane_id: paneId }); return; }
@@ -690,7 +674,7 @@ export function addSelection(paneId: number, how: EditorChipAddedHow = EditorChi
 }
 
 export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: number; sessionId: string; tabRow: number; group?: number }): React.ReactElement {
-  // Sprint 504: this group's editor; the pane's own store while the group has the focus.
+  // This group's editor; the pane's own store while the group has the focus.
   const editor = groupEditor(paneId, group);
   const layout = groupLayout(paneId);
   const focused = React.useSyncExternalStore(layout.subscribe, () => layout.getSnapshot().focused === group, () => layout.getSnapshot().focused === group);
@@ -705,12 +689,12 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
   now.current = { binding, look, matches: selectionMatches, scheme };
   const outlineTimer = React.useRef<number | null>(null);
   const recount = React.useRef(false);
-  /** The followed edit whose landing the view last brought into view (sprint 431). */
+  /** The followed edit whose landing the view last brought into view. */
   const shownLanded = React.useRef<number | null>(null);
   /** The command whose save met the stale file, for an overwrite; a reload reads the file again. */
   const conflictCommand = React.useRef<EditorFileSavedCommand>(EditorFileSavedCommand.MENU_S);
   const [reloads, setReloads] = React.useState(0);
-  /** The last jump the view took (sprint 434), so a read again of the file does not take it twice. */
+  /** The last jump the view took, so a read again of the file does not take it twice. */
   const jumped = React.useRef(0);
   const takeJump = () => {
     const j = editor.getSnapshot().jump, v = view.current;
@@ -720,8 +704,8 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     v.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
   };
   const [facts, setFacts] = React.useState<{ path: string; file: FileFacts } | null>(null);
-  // The record's tool results and hand writes: when one lands, the open file is read again (sprint 422),
-  // so the centre and the inspector never describe a file the session has since changed.
+  // The record's tool results and hand writes: when one lands, the open file is read again, so the centre and the
+  // inspector never describe a file the session has since changed.
   const writes = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[paneId]?.writeCount ?? 0;
 
   const unsaved = (rel: string | null) => !!rel && editor.getSnapshot().unsaved.includes(rel);
@@ -731,8 +715,8 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     editor.set({ unsaved: on ? [...list, rel] : list.filter((x) => x !== rel) });
   };
   const configured = (): Extension[] => [
-    // Sprint 503: ⌘-click on a link follows it (VS Code's editor does the same); on anything else, ⌘-click is the
-    // editor's own (another caret).
+    // ⌘-click on a link follows it (as VS Code's editor does); on anything else, ⌘-click is the editor's own
+    // (another caret).
     EditorView.domEventHandlers({
       mousedown: (e, v) => {
         if (!e.metaKey || e.button !== 0 || !shown.current) return false;
@@ -753,9 +737,9 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
   /** The buffer against the file's base, or null outside git. */
   const against = (rel: string, text: string) => { const b = BASES.get(key(rel)); return b ? { base: b.name, ...vsBase(b.text, text) } : null; };
   const listener = EditorView.updateListener.of((up) => {
-    // The caret's line, for OUTLINE's current symbol (sprint 422; 24a).
+    // The caret's line, for OUTLINE's current symbol.
     if (up.selectionSet) { const head = up.state.selection.main.head, line = up.state.doc.lineAt(head); editor.set({ caretLine: line.number, caretCol: head - line.from + 1 }); }
-    // Sprint 428: the find's counts follow the buffer, the selection and the query.
+    // The find's counts follow the buffer, the selection and the query.
     if (up.docChanged || up.selectionSet || up.transactions.some((tr) => tr.effects.some((e) => e.is(setSearchQuery)))) {
       const fc = findCount(up.state), was = editor.getSnapshot().findCount;
       if (fc.total !== was.total || fc.current !== was.current) editor.set({ findCount: fc });
@@ -766,9 +750,9 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     const rel = shown.current, base = DISK.get(key(rel)) ?? "";
     markUnsaved(rel, up.state.doc.length !== base.length || up.state.doc.toString() !== base);
     if (!editNoted) { editNoted = true; queueMicrotask(() => { editNoted = false; for (const fn of EDIT_LISTENERS) fn(); }); }
-    // The marks and the status line's count follow the buffer against the base before the next paint: once
-    // the update is done (a dispatch inside an update is refused), in one microtask per run of changes. The
-    // diff skips the shared head and tail, so it costs a pass over the text.
+    // The marks and the status line's count follow the buffer against the base before the next paint: once the
+    // update is done (a dispatch inside an update is refused), in one microtask per run of changes. The diff skips
+    // the shared head and tail, so it costs a pass over the text.
     if (!recount.current) {
       recount.current = true;
       queueMicrotask(() => {
@@ -778,7 +762,7 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
         const text = v.state.doc.toString(), b = BASES.get(key(rel));
         const bh = b ? lineHunks(b.text, text) : null;
         if (bh) v.dispatch({ effects: setHunks.of(bh) });
-        // Sprint 455: the inspector's CHANGES follows the buffer while it has unsaved edits.
+        // The inspector's CHANGES follows the buffer while it has unsaved edits.
         editor.set({ vsBase: against(rel, text), bufferHunks: bh && text !== (DISK.get(key(rel)) ?? "") ? bh : null });
       });
     }
@@ -790,8 +774,8 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     }, 150);
   });
 
-  /** Sprint 473: a file's state into the view, its language, binding, find and marks, and the store's caret, outline and
-   *  count; the state and the facts kept for its tab. `asked`: when its read was asked, for EDITOR_FILE_SHOWN. */
+  /** A file's state into the view, its language, binding, find and marks, and the store's caret, outline and count;
+   *  the state and the facts kept for its tab. `asked`: when its read was asked, for EDITOR_FILE_SHOWN. */
   const placeView = (rel: string, placed: EditorState, file: FileFacts, opts: { kept: boolean; landedLine: number | null; asked: number }) => {
     const lang = file.encoding === "binary" ? null : languageOf(rel);
     const switched = shown.current !== rel;
@@ -800,19 +784,19 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     const keptScroll = switched ? SHOWN.get(key(rel))?.scroll : undefined;
     if (!view.current) view.current = new EditorView({ state: placed, parent: root, root });
     else view.current.setState(placed);
-    // Sprint 503 (found by editor_markdown_links): a tab comes back where it was left, and a file shown for the first
-    // time from its top. Before, the code kept the last file's scroll, so a short tab after a long one opened far down.
+    // A tab comes back where it was left, and a file shown for the first time starts at its top; the view would
+    // otherwise keep the last file's scroll, and a short tab after a long one would open far down.
     if (switched) {
       if (keptScroll) view.current.dispatch({ effects: keptScroll });
       else view.current.scrollDOM.scrollTop = 0;
     }
-    // Sprint 473: the time to show a different file, from its read asked to its text placed.
-    // Sprint 479: written after the render's commit, not inside it. On a return to the editor with a tab already read,
-    // this layout effect places the text before App's componentDidUpdate writes EDITOR_OPENED; written at once, the
-    // editor record came before the editor run it belongs to (invariant S11). The time is taken here, at placement.
+    // The time to show a different file, from its read asked to its text placed (taken here, at placement). Written
+    // after the render's commit, not inside it: on a return to the editor with a tab already read, this layout
+    // effect places the text before App's componentDidUpdate writes EDITOR_OPENED, and written at once the editor
+    // record would come before the editor run it belongs to (invariant S11).
     if (switched) { const ms = Math.round(performance.now() - opts.asked); queueMicrotask(() => emitSignal(Signal.EDITOR_FILE_SHOWN, { ms }, { pane_id: paneId })); }
-    // Sprint 472: a language not loaded yet comes when it arrives, into the buffer still shown; a kept buffer takes the
-    // loaded one. A file that is not text has none.
+    // A language not loaded yet comes when it arrives, into the buffer still shown; a kept buffer takes the loaded
+    // one. A file that is not text has none.
     editor.set({ language: lang?.name ?? null });
     if (lang && lang.support) view.current.dispatch({ effects: CONF.language.reconfigure(lang.support) });
     else if (lang) {
@@ -823,18 +807,18 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
         editor.set({ outline: outlineOf(v.state) });
       }).catch(() => undefined);
     }
-    // A kept buffer takes the binding of now; every buffer takes the find's query (sprint 428).
+    // A kept buffer takes the binding of now; every buffer takes the find's query.
     view.current.dispatch({ effects: [CONF.binding.reconfigure(bindingExtension(now.current.binding, HOOKS)), CONF.look.reconfigure(lookTheme(now.current.look, now.current.scheme)), CONF.matches.reconfigure(matchesFor(now.current.matches, lang?.name ?? null)), setSearchQuery.of(queryOf(editor.getSnapshot().find))] });
     editor.set({ findCount: findCount(view.current.state) });
     if (opts.landedLine !== null) view.current.dispatch({ effects: EditorView.scrollIntoView(view.current.state.doc.line(Math.min(opts.landedLine, view.current.state.doc.lines)).from, { y: "center" }) });
     const head = placed.selection.main.head, line = placed.doc.lineAt(head);
-    // Sprint 455: a kept buffer with unsaved edits is marked, and listed, as the buffer it is.
+    // A kept buffer with unsaved edits is marked, and listed, as the buffer it is.
     const placedText = placed.doc.toString(), placedBase = BASES.get(key(rel));
     const placedHunks = opts.kept && placedBase && placedText !== (DISK.get(key(rel)) ?? "") ? lineHunks(placedBase.text, placedText) : null;
     if (placedHunks) view.current.dispatch({ effects: setHunks.of(placedHunks) });
     editor.set({ outline: outlineOf(placed), caretLine: line.number, caretCol: head - line.from + 1, vsBase: against(rel, placedText), bufferHunks: placedHunks });
     takeJump();
-    // Sprint 441: quick open's ↵ gives the code the focus once the file is placed.
+    // Quick open's ↵ gives the code the focus once the file is placed.
     if (editor.getSnapshot().focusOnOpen === rel) { editor.set({ focusOnOpen: null }); view.current.focus(); }
     SHOWN.set(key(rel), { state: view.current.state, file });
   };
@@ -846,17 +830,17 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     const kept = SHOWN.get(key(prev));
     if (kept) SHOWN.set(key(prev), { ...kept, state: v.state, scroll: v.scrollSnapshot() });
   };
-  // Sprint 473: a layout effect, so a kept tab's text is placed before the browser paints the click.
+  // A layout effect, so a kept tab's text is placed before the browser paints the click.
   React.useLayoutEffect(() => {
     const rel = st.active;
     if (!rel) { setFacts(null); return; }
     let live = true;
     const q = encodeURIComponent(rel), sid = encodeURIComponent(sessionId);
     const writesAtRead = WRITES.get(key(rel)) ?? 0;
-    // Sprint 465: a file that is not text reads as Latin-1 to edit; a text file ignores `as`. Sprint 468: in every form,
-    // so hex, binary and octal type into the same buffer. Sprint 473 (BLACKBOARD 2026-11-11, the editor broken in use):
-    // the text is placed when the file read lands, with the file's last known comparison; its comparison applies when
-    // it lands (`applyDiff` below), so a slow comparison delays only the marks, never the text.
+    // A file that is not text reads as Latin-1 to edit; a text file ignores `as`. The read is the same in every
+    // form, so hex, binary and octal type into the same buffer. The text is placed when the file read lands, with
+    // the file's last known comparison; the comparison applies when it lands (the `Promise.all` below), so a slow
+    // comparison delays only the marks, never the text.
     const asked = performance.now();
     const fileRead = daemonFetch(`/api/session/${sid}/file?path=${q}&as=latin-1`).then((r) => r.json() as Promise<FileFacts>);
     const diffRead = daemonFetch(`/api/session/${sid}/diff?path=${q}`).then((r) => (r.ok ? (r.json() as Promise<{ hunks: Hunk[]; base: string }>) : NO_DIFF));
@@ -881,9 +865,9 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
       const root = host.current.shadowRoot ?? host.current.attachShadow({ mode: "open" });
       // The buffer shown is the same file with unsaved changes: it stays as typed.
       if (shown.current === rel && view.current && unsaved(rel)) return;
-      // Another file: the one shown is kept for its tab (sprint 473: every file, its unsaved edits in BUFFERS).
+      // Another file: the one shown is kept for its tab (every file; its unsaved edits in BUFFERS).
       if (shown.current && shown.current !== rel) park();
-      // Sprint 465: a file that is not text keeps every byte: no line end is rewritten on the way in or out.
+      // A file that is not text keeps every byte: no line end is rewritten on the way in or out.
       const bytes = file.encoding === "binary";
       const lang = bytes ? null : languageOf(rel);
       const text = bytes ? file.text : normal(file.text);
@@ -892,7 +876,7 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
         if (file.sha256) SHAS.set(key(rel), file.sha256);
         ENDS.set(key(rel), bytes ? "\n" : lineEnd(file.text!));
         CODECS.set(key(rel), WRITE_CODEC[file.encoding ?? "utf-8"] ?? "utf-8");
-        // Sprint 450: no base outside git or in a repository with no commit; the status line then shows no `vs`.
+        // No base outside git or in a repository with no commit; the status line then shows no `vs`.
         if (diff.base && diff.base !== DiffReadBase.NONE && diff.base !== DiffReadBase.NO_COMMIT) BASES.set(key(rel), { name: diff.base, text: baseText(text, diff.hunks) });
         else BASES.delete(key(rel));
       };
@@ -918,14 +902,14 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
         // landing on the record does not move the reader's place. Another file opens at its first line.
         const prev = shown.current === rel && view.current ? view.current.state : null;
         const keep = prev ? Math.min(prev.doc.lineAt(prev.selection.main.head).number, file.text.split("\n").length) : 1;
-        // Sprint 431: a followed edit that just landed on this file brings its first changed line into view.
+        // A followed edit that just landed on this file brings its first changed line into view.
         const landed = editor.getSnapshot().followLanded;
         if (prev && landed && landed.path === rel && landed.seq !== shownLanded.current) {
           shownLanded.current = landed.seq;
           landedLine = firstChange(prev.doc.toString(), text);
         }
-        // Sprint 465: every file the server reads as text edits, in any encoding; `read_only` stays honoured. `readOnly`
-        // stops CodeMirror's commands, and its view ignores typed changes while it is set (@codemirror/view, "Ignore
+        // Every file the server reads as text edits, in any encoding; `read_only` stays honoured. `readOnly` stops
+        // CodeMirror's commands, and its view ignores typed changes while it is set (@codemirror/view, "Ignore
         // changes when the editor is read-only").
         const state = EditorState.create({ doc: file.text, extensions: [...configured(), lineNumbers(), hunkExtension(diff.hunks), CONF.language.of(lang?.support ?? []), THEME, search(), findMarks, scopeField, followField, listener, ...(bytes ? BYTE_TEXT : []), ...(file.read_only ? READ_ONLY : [])] });
         placed = keep > 1 ? state.update({ selection: { anchor: state.doc.line(keep).from } }).state : state;
@@ -933,29 +917,29 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
       }
       placeView(rel, placed, file, { kept: !!kept, landedLine, asked });
     }).catch(() => undefined);
-    // Sprint 473: the comparison, once both reads have landed: the base, the marks, the status line's count and
-    // CHANGES. The text, the caret and the undo history are not touched.
+    // The comparison, once both reads have landed: the base, the marks, the status line's count and CHANGES. The
+    // text, the caret and the undo history are not touched.
     Promise.all([fileRead, diffRead]).then(([file, diff]) => {
       if (stale()) return;
       DIFFS.set(key(rel), diff);
       editor.set({ hunks: diff.hunks });
       if (file.text === null) return;
       const text = file.encoding === "binary" ? file.text : normal(file.text);
-      // Sprint 450: no base outside git or in a repository with no commit; the status line then shows no `vs`.
+      // No base outside git or in a repository with no commit; the status line then shows no `vs`.
       if (diff.base && diff.base !== DiffReadBase.NONE && diff.base !== DiffReadBase.NO_COMMIT) BASES.set(key(rel), { name: diff.base, text: baseText(text, diff.hunks) });
       else BASES.delete(key(rel));
       const v = view.current;
       if (!v || shown.current !== rel) return;
       const now = v.state.doc.toString(), base = BASES.get(key(rel));
-      // The buffer with unsaved edits is marked against the base as typed (sprint 455); else the file's own hunks.
+      // The buffer with unsaved edits is marked against the base as typed; else the file's own hunks.
       const typed = base && now !== (DISK.get(key(rel)) ?? "") ? lineHunks(base.text, now) : null;
       v.dispatch({ effects: setHunks.of(typed ?? diff.hunks) });
       editor.set({ vsBase: against(rel, now), bufferHunks: typed });
     }).catch(() => undefined);
     return () => { live = false; };
   }, [st.active, sessionId, writes, reloads]);
-  // Sprint 431 (E7; D93): the session's edits in flight on the file shown, marked where they will land and
-  // brought into view; the marks go when the edit resolves.
+  // The session's edits in flight on the file shown, marked where they will land and brought into view; the marks
+  // go when the edit resolves.
   const followHere = st.follow.filter((f) => f.path === st.active);
   const followKey = JSON.stringify(followHere.map((f) => f.seq));
   React.useEffect(() => {
@@ -964,26 +948,25 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     const ranges = followRanges(v.state.doc, followHere);
     v.dispatch({ effects: [setFollowMarks.of(ranges), ...(ranges.length ? [EditorView.scrollIntoView(ranges[0].from, { y: "center" })] : [])] });
   }, [followKey, st.active]);
-  // Sprint 434: a search result on the file already shown moves the caret at once.
+  // A search result on the file already shown moves the caret at once.
   React.useEffect(takeJump, [st.jump?.n]);
   // The binding chosen in settings applies to the buffer shown at once.
   React.useEffect(() => {
     view.current?.dispatch({ effects: CONF.binding.reconfigure(bindingExtension(binding, HOOKS)) });
   }, [binding]);
-  // Match highlight (sprint 484), switched in settings, applies to the buffer shown at once.
+  // Match highlight, switched in settings, applies to the buffer shown at once.
   React.useEffect(() => {
     const rel = shown.current;
     const lang = rel ? languageOf(rel) : null;
     view.current?.dispatch({ effects: CONF.matches.reconfigure(matchesFor(selectionMatches, lang?.name ?? null)) });
   }, [selectionMatches]);
-  // The look chosen in settings (sprint 479) applies to the buffer shown at once.
+  // The look chosen in settings applies to the buffer shown at once.
   React.useEffect(() => {
     view.current?.dispatch({ effects: CONF.look.reconfigure(lookTheme(look, scheme)) });
   }, [look, scheme]);
-  // Saving (sprint 425; roadmap r8 E4; BLACKBOARD 2026-11-09, the save policy): on command only, one
-  // FileWritten per save, through PUT …/file with the SHA-256 the buffer read; a file changed on disk since
-  // is refused (409) and the offer to reload or overwrite is drawn.
-  // `step` (sprint 429): a HISTORY step, saved with view "history" and no EDITOR_FILE_SAVED (not a save command).
+  // Saving: on command only, one FileWritten per save, through PUT …/file with the SHA-256 the buffer read; a file
+  // changed on disk since is refused (409) and the offer to reload or overwrite is drawn.
+  // `step`: a HISTORY step, saved with view "history" and no EDITOR_FILE_SAVED (not a save command).
   const save = async (command: EditorFileSavedCommand, overwrite = false, step = false): Promise<void> => {
     const rel = shown.current, v = view.current;
     if (!rel || !v || editor.getSnapshot().active !== rel) { emitSignal(Signal.EDITOR_KEY_REFUSED, { key: SAVE_KEY[command], reason: EditorKeyRefusedReason.NO_FILE }, { pane_id: paneId }); return; }
@@ -1021,9 +1004,9 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     editor.set({ conflict: null });
     setReloads((n) => n + 1);
   };
-  // The undo boundary (BLACKBOARD 2026-11-09): the buffer's undo while it has unsaved changes, its redo while
-  // its redo stack has steps; after that, HISTORY's steps (sprint 429): the step's text goes into the
-  // buffer outside its own undo history and is saved with view "history".
+  // The undo boundary: the buffer's undo while it has unsaved changes, its redo while its redo stack has steps;
+  // after that, HISTORY's steps: the step's text goes into the buffer outside its own undo history and is saved
+  // with view "history".
   const undoRedo = (direction: "undo" | "redo"): UndoRoutedTo => {
     const v = view.current, rel = shown.current;
     if (!v || !rel || editor.getSnapshot().active !== rel) return UndoRoutedTo.NONE;
@@ -1032,15 +1015,15 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     if (unsaved(rel)) return UndoRoutedTo.NONE;
     const text = historyStep?.(direction === "undo") ?? null;
     if (text === null) return UndoRoutedTo.NONE;
-    // Sprint 465: a file that is not text takes the step's bytes as they are.
+    // A file that is not text takes the step's bytes as they are.
     const bytes = editor.getSnapshot().file?.encoding === "binary";
     v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: bytes ? text : normal(text) }, annotations: Transaction.addToHistory.of(false) });
     void save(EditorFileSavedCommand.MENU_S, false, true);
     return UndoRoutedTo.HISTORY;
   };
-  // FIND / REPLACE (sprint 428). A new query selects the first match at or after the caret, as editors find
-  // while typing. The record gets one EDITOR_FIND_QUERIED per find: when the person acts on it (↵, ⇧↵, a
-  // replace, Aa or .* switched) or when typing pauses, whichever comes first; the replacement is not a find.
+  // FIND / REPLACE. A new query selects the first match at or after the caret, as editors find while typing. The
+  // record gets one EDITOR_FIND_QUERIED per find: when the person acts on it (↵, ⇧↵, a replace, Aa or .*
+  // switched) or when typing pauses, whichever comes first; the replacement is not a find.
   const findTimer = React.useRef<number | null>(null);
   const pendingFind = React.useRef<FindSpec | null>(null);
   const flushFind = () => {
@@ -1089,7 +1072,7 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
       const onMatch = findMatches(v.state).some((m) => m.from === sel.from && m.to === sel.to);
       // replaceNext replaces the selected match, or selects the next one first.
       if (!all && !onMatch) { this.step(false); return; }
-      // Sprint 438, preserve case: the centre writes each replacement in its match's case.
+      // Preserve case: the centre writes each replacement in its match's case.
       const spec = editor.getSnapshot().find;
       if (spec.preserveCase) {
         const q = getSearchQuery(v.state), found: { from: number; to: number; match?: RegExpExecArray }[] = [];
@@ -1117,7 +1100,7 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     put: (text) => { const v = view.current; if (v && v.state.doc.toString() !== text) v.dispatch({ changes: changeTo(v.state.doc.toString(), text) }); },
   }).current;
   React.useEffect(() => { MOUNTED.add(handle); return () => { MOUNTED.delete(handle); }; }, [handle]);
-  // Sprint 504: the keys and the menu's save, undo and find act on the focused group.
+  // The keys and the menu's save, undo and find act on the focused group.
   React.useEffect(() => {
     storeSession = sessionId;
     if (!focused) return;
@@ -1129,12 +1112,12 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     return () => { if (activeSave === mine) { activeSave = null; activeUndo = null; activeFind = null; activeBuffer = null; } };
   });
   React.useEffect(() => () => {
-    // Leaving the editor: the buffer on screen is kept for its tab (sprint 473: every file; unsaved edits in BUFFERS).
+    // Leaving the editor: the buffer on screen is kept for its tab (every file; unsaved edits in BUFFERS).
     park();
     view.current?.destroy(); view.current = null;
   }, []); // the centre's own lifetime
 
-  // Sprint 468: the shown buffer as bytes, for hex, binary and octal: each byte one character (sprint 465).
+  // The shown buffer as bytes, for hex, binary and octal: each byte one character.
   const byteBuffer = React.useMemo<ByteBuffer>(() => ({
     length: () => view.current?.state.doc.length ?? 0,
     slice: (from, to) => view.current?.state.sliceDoc(from, to) ?? "",
@@ -1143,15 +1126,14 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     subscribe: onBufferEdit,
   }), [sessionId]);
   const showing = facts && facts.path === st.active ? facts.file : null;
-  // Sprint 463 (roadmap r13 E14): a file that is not text opens as its bytes, at any size. Sprint 468: up to the read
-  // limit it is the code's buffer, shown as the code in its text form and as the bytes view in the others; over it the
-  // bytes view reads the server. Sprint 470: a text file over the read limit shows in the lines view, read-only (a save
-  // that size waits on the Architect's answer, BLACKBOARD 2026-11-11 surfaced).
+  // A file that is not text opens as its bytes, at any size. Up to the read limit it is the code's buffer, shown as
+  // the code in its text form and as the bytes view in the others; over it the bytes view reads the server. A text
+  // file over the read limit shows in the lines view, read-only.
   const bytesFile = showing && showing.encoding === "binary" ? showing : null;
   const inBuffer = !!bytesFile && bytesFile.text !== null && shown.current === st.active;
   const asCode = inBuffer && st.active !== null && formOf(st.active) === "text";
   const largeText = !!showing && showing.text === null && !bytesFile;
-  // Sprint 503: the shown Markdown tab drawn rendered, from the buffer's text as it is now.
+  // The shown Markdown tab drawn rendered, from the buffer's text as it is now.
   const mdShown = !!st.active && st.rendered.includes(st.active) && !largeText && !bytesFile;
   const mdText = mdShown ? (activeBuffer?.path() === st.active ? activeBuffer.text() : null) ?? showing?.text ?? null : null;
   return (
@@ -1170,11 +1152,11 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
       <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
         <div ref={host} data-editor-code={st.active ?? ""} data-binding={binding}
           onContextMenu={(e) => { const chip = selectionChip(); if (chip) openMenu(e, ContextMenuOpenedSource.CODE, [addItem(paneId, chip)], paneId); }}
-          // Sprint 458: a chip's drag is not for the code; stopped here, before the editor's own drop puts its path in the file.
-          // Sprint 504: a dragged tab never reaches the code (CodeMirror would paste its path); it moves to this group.
+          // A chip's drag is not for the code; stopped here, before the editor's own drop puts its path in the file.
+          // A dragged tab never reaches the code (CodeMirror would paste its path); it moves to this group.
           onDragOverCapture={(e) => { if (Array.from(e.dataTransfer.types).includes(TAB_TYPE)) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "move"; } else if (carriesChip(e.dataTransfer)) { e.stopPropagation(); e.dataTransfer.dropEffect = "none"; } }}
           onDropCapture={(e) => { const raw = e.dataTransfer.getData(TAB_TYPE); if (raw) { e.preventDefault(); e.stopPropagation(); const tab = JSON.parse(raw) as { paneId: number; group: number; rel: string }; if (tab.paneId === paneId) moveTab(paneId, tab.group, group, tab.rel); } else if (carriesChip(e.dataTransfer)) { e.preventDefault(); e.stopPropagation(); } }} style={{ position: "absolute", inset: 0, display: st.active && !largeText && (!bytesFile || asCode) && !mdShown ? "block" : "none" }} />
-        {/* Sprint 503: a Markdown tab switched to its rendered form; the code stays mounted under it, holding the buffer. */}
+        {/* A Markdown tab switched to its rendered form; the code stays mounted under it, holding the buffer. */}
         {mdShown && st.active && <MarkdownView key={st.active} text={mdText ?? ""} paneId={paneId} sessionId={sessionId} file={st.active} />}
         {/* A file within the limit waits for its buffer to be placed, so the view mounts (and records its opening) once. */}
         {bytesFile && st.active && (bytesFile.text === null || inBuffer) && <BytesView sessionId={sessionId} path={st.active} size={bytesFile.size} paneId={paneId} buffer={inBuffer ? byteBuffer : undefined} hidden={asCode} store={editor} />}
