@@ -33,6 +33,13 @@ module.exports = {
       from: { path: "^web/app/editor/.*\\.ts$" },
       to: { path: "\\.tsx$" },
     },
+    {
+      name: "editor-cm-module-imports-outside",
+      comment: "A module under web/app/editor/cm/ holds CodeMirror extensions the centre builds its buffers with; it imports only its own folder, web/app/derive/ and packages, never the editor's state or components.",
+      severity: "error",
+      from: { path: "^web/app/editor/cm/" },
+      to: { path: "^web/", pathNot: "^web/app/(editor/cm|derive)/" },
+    },
   ],
   options: {
     // Edges into node_modules are kept in the graph but not followed: the cycle check is over this repository.
