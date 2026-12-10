@@ -1,0 +1,13 @@
+ok   find ([["FIND_OPENED",{"scope":"transcript"}],["FIND_QUERY_CHANGED",{"length":1}],["FIND_QUERY_CHANGED",{"length":2}],["FIND_CLOSED",{"cause":"escape"}],["FIND_OPENED",{"scope":"transcript"}],["FIND_CLOSED",{"cause":"toggle"}]])
+ok   cards ([["TOP_BAR_CARD_SET",{"card":"model","open":true,"cause":"click"}],["TOP_BAR_CARD_SET",{"card":"model","open":false,"cause":"other_card"}],["TOP_BAR_CARD_SET",{"card":"workspace","open":true,"cause":"click"}],["TOP_BAR_CARD_SET",{"card":"workspace","open":false,"cause":"escape"}],["TOP_BAR_CARD_SET",{"card":"model","open":true,"cause":"click"}],["TOP_BAR_CARD_SET",{"card":"model","open":false,"cause":"outside"}]])
+ok   meta ([["STREAM_DIRECTION_SET",{"direction":"side"}],["SEQ_SELECTED",{"seq":0,"how":"side_graph"}],["SEQ_SELECTED",{"seq":null,"how":"side_graph"}],["STREAM_DIRECTION_SET",{"direction":"down"}],["STREAM_LEVEL_SET",{"level":"app"}],["STREAM_LEVEL_SET",{"level":"all"}],["SEQ_SELECTED",{"seq":8,"how":"stream_row"}],["FIND_SCOPE_SET",{"scope":"stream"}]])
+ok   LANGUAGE_STREAM_SET for each tab changed to, back to model (["user","relation","model"])
+ok   LANGUAGE_VIEW_SET ([["LANGUAGE_STREAM_SET",{"stream":"user"}],["LANGUAGE_STREAM_SET",{"stream":"relation"}],["LANGUAGE_STREAM_SET",{"stream":"model"}],["LANGUAGE_VIEW_SET",{"view":"ribbons"}],["SEQ_SELECTED",{"seq":22,"how":"language_row"}],["SEQ_SELECTED",{"seq":40,"how":"language_key"}],["SEQ_SELECTED",{"seq":22,"how":"language_key"}],["LANGUAGE_LANE_SET",{"lane":1}],["LANGUAGE_LANE_SET",{"lane":0}]])
+ok   SEQ_SELECTED: a language row, then ↓ and ↑ ([{"seq":22,"how":"language_row"},{"seq":40,"how":"language_key"},{"seq":22,"how":"language_key"}])
+ok   LANGUAGE_LANE_SET → then ← ([1,0])
+ok   TOOL_CARD_TOGGLED for the two clicks only ([{"pane_id":1,"session_id":"s_1d8f63ba770c4f00b0ac5601","seq":6,"open":true},{"pane_id":1,"session_id":"s_1d8f63ba770c4f00b0ac5601","seq":6,"open":false}])
+ok   TOOL_OUTPUT_MODE_SET (expanded:key, collapsed:slash, expanded:slash)
+ok   a model picked closes the card ([["TOP_BAR_CARD_SET",{"card":"model","open":true,"cause":"click"}],["TOP_BAR_CARD_SET",{"card":"model","open":false,"cause":"picked"}]])
+ok   every pane tag in pane 1's context, on disk (all)
+ok   the find query's text is not written (E1)
+action_signals: ok — find, the top bar cards, meta's stream and language lenses, a tool card and the fold toggle are each written once per change

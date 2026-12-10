@@ -1,0 +1,199 @@
+001	0	13s	npm run build
+002	0	0s	uv run --project ../substrate ruff check .
+003	0	0s	uv run --project ../substrate ruff format --check .
+004	0	1s	uv run --project ../substrate python scripts/check_complexity.py
+005	0	0s	UV_OFFLINE=1 uv run --project ../substrate python scripts/check_dead_code.py
+006	0	1s	npm run cycles
+007	0	4s	npm run dup
+008	0	0s	uv run --project ../substrate lint-imports
+009	0	0s	uv run --project ../substrate python scripts/check_server_refs.py
+010	0	289s	npm run test:py
+011	0	4s	npm run test:unit
+012	0	3s	npx tsx harness/vm_smoke.ts
+013	1	33s	SHAKEOUT_RUNS=1 npm run shakeout
+014	0	80s	npm run test:file-parity
+015	0	6s	npm run test:fetch-parity
+016	0	3s	npm run test:daemon-fetch-parity
+017	0	30s	npm run test:daemon-events-parity
+018	0	4s	npm run test:window-host
+019	0	3s	npm run test:pool-lanes
+020	0	9s	npm run test:request-deadlines
+021	0	6s	npm run test:search-worker-stall
+022	0	10s	SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts
+023	0	14s	npx tsx harness/shakeout/lifecycle_gates.ts
+024	0	6s	npx tsx harness/shakeout/transcript_follow.ts
+025	0	6s	npx tsx harness/shakeout/resume_ended_session.ts
+026	0	3s	npx tsx harness/shakeout/driver_chip_on_resume.ts
+027	0	3s	npx tsx harness/shakeout/resume_after_two_ends.ts
+028	0	2s	npx tsx harness/shakeout/graph_model_lane_on_resume.ts
+029	0	2s	npx tsx harness/shakeout/one_top_bar.ts
+030	0	3s	npx tsx harness/shakeout/workspace_card.ts
+031	0	2s	npx tsx harness/shakeout/no_default_model.ts
+032	0	3s	npx tsx harness/shakeout/model_chip_indicator.ts
+033	0	2s	npx tsx harness/shakeout/tool_output_toggle.ts
+034	0	3s	npx tsx harness/shakeout/input_bar.ts
+035	0	3s	npx tsx harness/shakeout/length_tone_rows.ts
+036	0	2s	npx tsx harness/shakeout/session_start_line.ts
+037	0	3s	npx tsx harness/shakeout/activity_clock.ts
+038	0	3s	npx tsx harness/shakeout/naming_sessions.ts
+039	0	2s	npx tsx harness/shakeout/split_returns_to_panes.ts
+040	0	2s	npx tsx harness/shakeout/pane_grid.ts
+041	0	3s	npx tsx harness/shakeout/transcript_root_kept.ts
+042	0	4s	npx tsx harness/shakeout/new_window.ts
+043	0	1s	npx tsx harness/shakeout/ws_column_opens_down.ts
+044	0	3s	npx tsx harness/shakeout/ws_input_caret.ts
+045	0	3s	npx tsx harness/shakeout/model_down_drills.ts
+046	0	3s	npx tsx harness/shakeout/left_folds_parent.ts
+047	0	2s	npx tsx harness/shakeout/left_folds_workspace.ts
+048	0	2s	npx tsx harness/shakeout/records_workspace_box.ts
+049	0	2s	npx tsx harness/shakeout/git_workspace_label.ts
+050	0	2s	npx tsx harness/shakeout/model_half_starts_session.ts
+051	0	2s	npx tsx harness/shakeout/choose_folder_starts_session.ts
+052	0	3s	npx tsx harness/shakeout/trace_files.ts
+053	0	2s	TRACE_PLANT=cap npx tsx harness/shakeout/trace_files.ts
+054	0	2s	TRACE_PLANT=server-cap npx tsx harness/shakeout/trace_files.ts
+055	0	2s	npx tsx harness/shakeout/main_signals.ts
+056	0	3s	npx tsx harness/shakeout/pane_signals.ts
+057	0	2s	npx tsx harness/shakeout/view_signals.ts
+058	0	3s	npx tsx harness/shakeout/key_signals.ts
+059	0	3s	npx tsx harness/shakeout/lens_signals.ts
+060	0	2s	npx tsx harness/shakeout/session_action_signals.ts
+061	0	2s	npx tsx harness/shakeout/cli_login_signals.ts
+062	0	3s	npx tsx harness/shakeout/record_open_signals.ts
+063	0	2s	npx tsx harness/shakeout/page_signals.ts
+064	0	2s	npx tsx harness/shakeout/app_view_delegate_lane.ts
+065	0	2s	npx tsx harness/shakeout/records_keys.ts
+066	0	2s	npx tsx harness/shakeout/assay_page.ts
+067	0	2s	npx tsx harness/shakeout/studio_page.ts
+068	0	2s	npx tsx harness/shakeout/records_box_width.ts
+069	0	4s	npx tsx harness/shakeout/stream_follows_bottom.ts
+070	0	2s	npx tsx harness/shakeout/side_graph_scroll.ts
+071	0	2s	npx tsx harness/shakeout/missing_workspace_named.ts
+072	0	3s	npx tsx harness/shakeout/controls_mid_session.ts
+073	0	3s	npx tsx harness/shakeout/slash_menu.ts
+074	0	2s	npx tsx harness/shakeout/slash_inline_hint.ts
+075	0	2s	npx tsx harness/shakeout/slash_choice_keys.ts
+076	0	3s	npx tsx harness/shakeout/slash_tab_complete.ts
+077	0	2s	npx tsx harness/shakeout/both_session_shapes.ts
+078	0	2s	npx tsx harness/shakeout/structure_lists_producers.ts
+079	0	5s	npx tsx harness/shakeout/session_prompt_once_across_restart.ts
+080	0	3s	npx tsx harness/shakeout/language_lens_bars.ts
+081	0	7s	npx tsx harness/shakeout/language_lens_views.ts
+082	0	3s	npx tsx harness/shakeout/language_bar_line.ts
+083	0	3s	npx tsx harness/shakeout/language_lens_turns.ts
+084	0	3s	npx tsx harness/shakeout/language_rule_ellipsis.ts
+085	0	3s	npx tsx harness/shakeout/run_panes.ts
+086	0	3s	npx tsx harness/shakeout/delegate_pane.ts
+087	0	2s	npx tsx harness/shakeout/find_counts_transcript.ts
+088	0	3s	npx tsx harness/shakeout/dialogs.ts
+089	0	2s	npx tsx harness/shakeout/first_run_footer.ts
+090	0	3s	npx tsx harness/shakeout/meta_inspector_io_scene.ts
+091	0	2s	npx tsx harness/shakeout/escape_order.ts
+092	0	3s	npx tsx harness/shakeout/copy_key.ts
+093	0	3s	npx tsx harness/shakeout/csp_holds.ts
+094	0	19s	npx tsx harness/shakeout/health_nav_characterization.ts
+095	0	2s	npx tsx harness/shakeout/electron_security.ts
+096	0	3s	npx tsx harness/shakeout/menu_commands.ts
+097	0	13s	npx tsx harness/shakeout/invariant_signals.ts
+098	0	3s	npx tsx harness/shakeout/trace_reader.ts
+099	0	9s	npx tsx harness/shakeout/fault_signals.ts
+100	0	3s	npx tsx harness/shakeout/action_signals.ts
+101	0	3s	npx tsx harness/shakeout/workspace_files_signals.ts
+102	0	2s	npx tsx harness/shakeout/turn_attachments_signals.ts
+103	0	11s	npx tsx harness/shakeout/escape_interrupts_queued.ts
+104	0	3s	npx tsx harness/shakeout/editor_dots_repositories.ts
+105	0	3s	npx tsx harness/shakeout/editor_markdown_links.ts
+106	0	3s	npx tsx harness/shakeout/editor_ground.ts
+107	0	6s	npx tsx harness/shakeout/editor_groups.ts
+108	0	6s	npx tsx harness/shakeout/tool_output_formatted.ts
+109	0	7s	npx tsx harness/shakeout/tool_output_text.ts
+110	0	4s	npx tsx harness/shakeout/tool_summary_lines.ts
+111	0	3s	npx tsx harness/shakeout/tool_output_raw.ts
+112	0	2s	npx tsx harness/shakeout/terminal_type.ts
+113	0	25s	npx tsx harness/shakeout/reply_code_blocks.ts
+114	0	4s	npx tsx harness/shakeout/turn_ack_after_attach.ts
+115	0	5s	npx tsx harness/shakeout/editor_any_size.ts
+116	0	5s	npx tsx harness/shakeout/editor_base_colours.ts
+117	0	3s	npx tsx harness/shakeout/editor_bytes.ts
+118	0	3s	npx tsx harness/shakeout/editor_centre.ts
+119	0	3s	npx tsx harness/shakeout/editor_changes_unsaved.ts
+120	0	2s	npx tsx harness/shakeout/editor_chips.ts
+121	0	3s	npx tsx harness/shakeout/reveal_keys.ts
+122	0	2s	npx tsx harness/shakeout/think_level.ts
+123	0	14s	npx tsx harness/shakeout/reveal_timing.ts
+124	0	2s	npx tsx harness/shakeout/reply_interleave.ts
+125	0	3s	npx tsx harness/shakeout/editor_context_menu.ts
+126	0	9s	npx tsx harness/shakeout/editor_context_menu_escape.ts
+127	0	5s	npx tsx harness/shakeout/editor_dots.ts
+128	0	3s	npx tsx harness/shakeout/editor_drag_chips.ts
+129	0	3s	npx tsx harness/shakeout/editor_edit_any_file.ts
+130	0	3s	npx tsx harness/shakeout/editor_editing.ts
+131	0	3s	npx tsx harness/shakeout/editor_encodings.ts
+132	0	5s	npx tsx harness/shakeout/editor_escape_interrupt.ts
+133	0	3s	npx tsx harness/shakeout/editor_find.ts
+134	0	6s	npx tsx harness/shakeout/editor_find_and_close.ts
+135	0	6s	npx tsx harness/shakeout/editor_focus_switches.ts
+136	0	4s	npx tsx harness/shakeout/editor_folds.ts
+137	0	17s	npx tsx harness/shakeout/editor_follow.ts
+138	0	3s	npx tsx harness/shakeout/editor_follow_per_pane.ts
+139	0	3s	npx tsx harness/shakeout/editor_highlight.ts
+140	0	3s	npx tsx harness/shakeout/editor_highlight_seen.ts
+141	0	3s	npx tsx harness/shakeout/editor_history.ts
+142	0	7s	npx tsx harness/shakeout/editor_inspector.ts
+143	0	3s	npx tsx harness/shakeout/editor_keys.ts
+144	0	4s	npx tsx harness/shakeout/editor_layout.ts
+145	0	7s	npx tsx harness/shakeout/editor_left_tabs.ts
+146	0	7s	npx tsx harness/shakeout/editor_meta_pane.ts
+147	0	5s	npx tsx harness/shakeout/editor_one_session_two_panes.ts
+148	0	8s	npx tsx harness/shakeout/editor_open_speed.ts
+149	0	3s	npx tsx harness/shakeout/editor_quick_open.ts
+150	0	3s	npx tsx harness/shakeout/editor_resize.ts
+151	0	3s	npx tsx harness/shakeout/editor_save.ts
+152	0	7s	npx tsx harness/shakeout/editor_save_on_send.ts
+153	0	6s	npx tsx harness/shakeout/editor_search.ts
+154	0	3s	npx tsx harness/shakeout/editor_selection_chips.ts
+155	0	5s	npx tsx harness/shakeout/editor_selection_matches.ts
+156	0	3s	npx tsx harness/shakeout/editor_status.ts
+157	0	6s	npx tsx harness/shakeout/editor_tree.ts
+158	0	3s	npx tsx harness/shakeout/editor_tree_find.ts
+159	0	3s	npx tsx harness/shakeout/editor_two_panes.ts
+160	0	3s	npx tsx harness/shakeout/editor_type_digits.ts
+161	0	3s	npx tsx harness/shakeout/editor_undo.ts
+162	0	5s	npx tsx harness/shakeout/editor_unsaved_per_pane.ts
+163	0	3s	npx tsx harness/shakeout/editor_view.ts
+164	0	5s	npx tsx harness/shakeout/stream_resume.ts
+165	0	3s	npx tsx harness/shakeout/window_trace_characterization.ts
+166	0	20s	npx tsx harness/shakeout/window_host_isolation.ts
+167	0	11s	npm run gate:budget
+168	0	11s	BUDGET_TURNS=window npm run gate:budget
+169	0	8s	npm run gate:windows
+170	0	10s	WINDOW_TURNS=window npm run gate:windows
+171	0	16s	npm run gate:write-rate
+172	0	15s	WRITE_TURNS=window npm run gate:write-rate
+173	0	15s	npm run gate:fanout
+174	0	14s	FANOUT_TURNS=window npm run gate:fanout
+175	0	5s	npm run gate:signin-load
+176	0	5s	SIGNIN_TURNS=window npm run gate:signin-load
+177	0	5s	npm run gate:controls-load
+178	0	6s	CONTROLS_TURNS=window npm run gate:controls-load
+179	0	60s	npm run gate:close-cancel
+180	0	60s	CLOSE_TURNS=window npm run gate:close-cancel
+181	0	4s	npm run gate:late-answer
+182	0	3s	npm run gate:daemon-fetch
+183	0	4s	npm run gate:daemon-events
+184	0	96s	npm run gate:main-free
+185	0	61s	npm run gate:drawing-free
+186	0	30s	LANGUAGE_LOAD_SWITCH=off npm run gate:language-load
+187	0	89s	LANGUAGE_LOAD_SWITCH=on npm run gate:language-load
+188	0	261s	LONG_TURNS=33700 npx tsx harness/shakeout/drawing_thread_free.ts
+189	0	24s	npx tsx harness/shakeout/handoff_live.ts
+190	0	88s	npx tsx harness/shakeout/topologies_live.ts
+191	0	47s	npm run pack:dev
+192	0	7s	SMOKE_UNSIGNED=1 SMOKE_DRIVER=deterministic SMOKE_APP="$PWD/dist-electron/mac-arm64/Substrate.app" npx tsx harness/shakeout/packaged_app_smoke.ts
+193	0	10s	SHAKEOUT_APP="$PWD/dist-electron/mac-arm64/Substrate.app" SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts
+194	1	29s	SHAKEOUT_APP="$PWD/dist-electron/mac-arm64/Substrate.app" SHAKEOUT_AXIS=A SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts
+195	0	15s	LIFECYCLE_APP="$PWD/dist-electron/mac-arm64/Substrate.app" npx tsx harness/shakeout/lifecycle_gates.ts
+196	0	6s	SCROLL_APP="$PWD/dist-electron/mac-arm64/Substrate.app" npx tsx harness/shakeout/transcript_follow.ts
+197	0	6s	TASKS_APP="$PWD/dist-electron/mac-arm64/Substrate.app" npx tsx harness/shakeout/tasks_gate.ts
+198	0	5s	SMOKE_APP="$PWD/dist-electron/mac-arm64/Substrate.app" npx tsx harness/shakeout/resume_ended_session.ts
+done
