@@ -26,6 +26,11 @@ export interface SessionWorkHost extends SnapshotHost {
   controlRow(text: string, refused: boolean): void;
 }
 
+export interface LanguageHost extends SnapshotHost {
+  /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
+  controlRow(text: string, refused: boolean): void;
+}
+
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
   snapshot(): Snapshot;

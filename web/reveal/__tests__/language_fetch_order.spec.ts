@@ -26,7 +26,8 @@ test("an earlier fetch that resolves last does not replace the later view", asyn
   } as unknown as SubstrateClient;
   const ctl = new SessionController(client);
   (ctl as unknown as { patch(d: { sessionId: string }): void }).patch({ sessionId: "s_test" });
-  const load = (ctl as unknown as { loadLanguage(): Promise<void> }).loadLanguage.bind(ctl);
+  const language = (ctl as unknown as { language: { loadLanguage(): Promise<void> } }).language;
+  const load = language.loadLanguage.bind(language);
   const first = load();
   const second = load();
   pending[1]({ ok: true, data: view(52) });

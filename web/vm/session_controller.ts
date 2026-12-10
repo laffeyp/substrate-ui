@@ -13,7 +13,6 @@
 import type {
   AssayReport,
   AssayRow,
-  LanguageView,
   RecordEnvelope,
   Snapshot,
   SessionRow,
@@ -31,6 +30,7 @@ import type { RowHost, SnapshotHost } from "./controller/host";
 import { StreamFold } from "./controller/stream_fold";
 import { CatalogReads } from "./controller/catalog_reads";
 import { SessionWork } from "./controller/session_work";
+import { Language } from "./controller/language";
 import type { OpenSessionAck } from "./controller/wire";
 
 /** One slash command. */
@@ -115,9 +115,7 @@ export class SessionController {
   private readonly fold: StreamFold;
   private readonly catalog: CatalogReads;
   private readonly work: SessionWork;
-  private languageTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Numbers each language fetch; only the latest one's view is applied. */
-  private languageRequest = 0;
+  private readonly language: Language;
   private endedEmittedFor: string | null = null;
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
@@ -138,6 +136,7 @@ export class SessionController {
       delegateCalls: () => this.rowState.delegateCalls,
       controlRow: (text, refused) => this.controlRow(text, refused),
     });
+    this.language = new Language({ ...base, controlRow: (text, refused) => this.controlRow(text, refused) });
     this.fold = new StreamFold({
       snapshot: () => this.snap,
       replaceSnapshot: (next) => { this.snap = next; },
@@ -346,28 +345,7 @@ export class SessionController {
     });
   }
 
-  /** Fetch the kernel's language view of this session's record. Calls within
-   *  200 ms collapse to one (a record's backlog replays many Returned events at attach). */
-  refreshLanguage(): void {
-    if (this.languageTimer) clearTimeout(this.languageTimer);
-    this.languageTimer = setTimeout(() => {
-      this.languageTimer = null;
-      void this.loadLanguage();
-    }, 200);
-  }
-
-  private async loadLanguage(): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    const request = ++this.languageRequest;
-    const result = await this.client.fetchJson<LanguageView>(
-      `/api/session/${encodeURIComponent(sessionId)}/language`,
-    );
-    // A slower, earlier fetch must not replace a later one's view.
-    if (request !== this.languageRequest) return;
-    if (!result.ok || this.snap.sessionId !== sessionId || !result.data) return;
-    this.patch({ language: result.data });
-  }
+  refreshLanguage(): void { this.language.refreshLanguage(); }
 
   stopTask(taskId: string): Promise<void> { return this.work.stopTask(taskId); }
 
@@ -1000,20 +978,7 @@ export class SessionController {
     this.controlRow(`${field} set to ${value}; it applies from the next message`, false);
   }
 
-  /** The language kill switch. PATCH /api/session/<id> {language}. The server's
-   *  flag stops the per-turn LanguageProfile write and makes /language answer empty; the next
-   *  turn's topology reads it. */
-  async setLanguage(on: boolean): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    const result = await this.client.fetchJson<{ language?: boolean }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { language: on } },
-    );
-    if (!result.ok) { this.controlRow(`language not changed: ${result.detail}`, true); return; }
-    this.patch({ languageEnabled: result.data.language ?? on });
-    this.controlRow(`language ${on ? "on" : "off"}; it applies from the next turn`, false);
-  }
+  setLanguage(on: boolean): Promise<void> { return this.language.setLanguage(on); }
 
   /** The model's thinking switch. PATCH /api/session/<id> replaces
    *  the whole `driver_params` dict, so this reads the session's current params first and changes
