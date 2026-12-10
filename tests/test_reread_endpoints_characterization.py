@@ -1,32 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What the four re-read endpoints answer today (sprint 654; connection refactor stage 1).
-
-The pane re-reads four things from the daemon after frames arrive: `GET /api/session/<id>/tasks`,
-`/runs`, `/children` and `/language` (`web/vm/session_controller.ts` `refreshTasks`, `refreshRuns`,
-`refreshChildren`, `loadLanguage`). Stage 7 replaces each re-read with a fold the window host keeps over
-the pane's frames, and proves the fold equal to the endpoint's answer. This file states each answer as
-`server.py` gives it now, so a fold that differs fails against a reference, not against a memory.
-
-The records are written here, by the server's own routes and the kernel's writer: a deterministic session
-whose script starts three background commands, two delegate children and a build, then a second turn that
-lets the session hear of the command and the build that ended. Nothing is copied from a machine. Where a
-value is the machine's (a pid, a wall-clock time, a path under the state root) the test pins its relation
-to the record instead of its digits: the pid is the one the `ToolResult` holds, the path is the state
-root's `bash/<sha1 of the session id>/<task id>.out`, a line's `t` is its frame's `t`.
-
-What the answers hold, and from what:
-- tasks: the daemon's `TaskTable`, in start order, one row per background command of the session. The
-  record holds the start (a `ToolResult` with the task id and pid) and the end (`BackgroundTaskEnded`);
-  a task that still runs has no end frame, and its runtime is read from the clock.
-- runs: the daemon's `RunTable`, in start order; the record holds `TopologyRunStarted` and, once the
-  session's next model step has run, `TopologyRunEnded`. A run's `running` and `outcome` are the table's.
-- children: the registry's manifests whose parent is the session, oldest first; the record holds each
-  child's `session_id` in the `ToolResult` of its `delegate` call.
-- language: the kernel's `language_view` over the record, whole.
-
-Each answer's refusals are pinned with the server's trace (API_REFUSED, its area and status).
-"""
+"""Moved: tests/test_reread_*_characterization.py; helpers and this docstring in tests/_reread.py."""
 
 from __future__ import annotations
 
@@ -35,22 +9,19 @@ import json
 import os
 import sys
 import time
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import pytest
+from _reread import Busy, _frames, _mark, _of_kind, _refusals, _wait_for
 from _serving import call, serving
 
 import server
 from daemon import paths
 from daemon.drivers import cli_versions
 from daemon.sessions import build as sessions_build
-from signals_gen import ApiRefusedArea, Signal
-from substrate_boundary import api, build, language_view, workspace
+from signals_gen import ApiRefusedArea
+from substrate_boundary import build, language_view, workspace
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
 # A CLI that sleeps before it answers, so a build is still running when the test reads its row.
 _SLEEPS = [
@@ -58,118 +29,6 @@ _SLEEPS = [
     "-c",
     "import json, time; time.sleep(30); print(json.dumps({'type': 'result', 'result': 'late', 'usage': {}}))",
 ]
-
-
-def _wait_for(condition: Callable[[], bool], what: str, seconds: float = 30.0) -> None:
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        if condition():
-            return
-        time.sleep(0.02)
-    raise AssertionError(f"never happened: {what}")
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def _refusals(mark: int) -> list[tuple[str, int]]:
-    """Each API_REFUSED since `mark` as (area, status). Its `cause` (handler and line) is not pinned."""
-    if not TRACE.exists():
-        return []
-    records = [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
-    return [
-        (r["payload"]["area"], r["payload"]["status"])
-        for r in records
-        if r["name"] == Signal.API_REFUSED
-    ]
-
-
-def _frames(record_root: str | Path) -> list[dict[str, Any]]:
-    return list(api.read_record(Path(record_root), resolve_blobs=True))
-
-
-def _of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [f for f in frames if f["kind"] == kind]
-
-
-# ---------------------------------------------------------------- the busy session
-
-# Turn 0 runs this script: a command that exits, two that keep running, two delegate children, a build.
-SCRIPT: list[list[Any]] = [
-    ["bash", ["echo hi", 120, True]],
-    ["bash", ["sleep 600", 120, True]],
-    ["bash", ["sleep 601", 120, True]],
-    ["delegate", ["first child"]],
-    ["delegate", ["second child"]],
-    ["build", ["change a.py"]],
-]
-
-
-@dataclass
-class Busy:
-    """One served console and one session after two turns."""
-
-    app: server.App
-    base: str
-    sid: str
-    record_root: Path
-    frames: list[dict[str, Any]]
-    tasks_started: list[
-        dict[str, Any]
-    ]  # the `output` of each background `bash` ToolResult, in order
-
-    def url(self, rest: str) -> str:
-        return f"{self.base}/api/session/{self.sid}/{rest}"
-
-
-@pytest.fixture(scope="module")
-def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Busy]:
-    root = tmp_path_factory.mktemp("reread")
-    ws = root / "ws"
-    ws.mkdir()
-    (ws / "a.py").write_text("x = 1\n")
-    app = server.App()
-    app.install_registry(base=root / "sessions")
-    with serving(app) as base:
-        status, made = call(
-            "POST",
-            base + "/api/session",
-            {"driver": "deterministic", "workspace": str(ws), "driver_params": {"script": SCRIPT}},
-        )
-        assert status == 200, made
-        sid = made["session_id"]
-        status, body = call("POST", f"{base}/api/session/{sid}/turn", {"text": "go"}, timeout=120)
-        assert status == 200, body
-        # The build runs on its own thread; the next model step reports it only once it has ended.
-        _wait_for(
-            lambda: not any(app.runs.running(sid, r["run_id"]) for r in app.runs.listing(sid)),
-            "the build ended",
-        )
-        record_root = Path(app.registry.get(sid).record_root)  # type: ignore[union-attr]
-        started = [
-            f["payload"]["output"]
-            for f in _of_kind(_frames(record_root), "ToolResult")
-            if f["payload"]["tool"] == "bash" and "task_id" in f["payload"]["output"]
-        ]
-        # The app stops the third command from its tasks list; the session hears of it on turn 1.
-        stop = f"{base}/api/session/{sid}/tasks/{started[2]['task_id']}/stop"
-        status, body = call("POST", stop, {})
-        assert status == 200, body
-        status, body = call(
-            "PATCH",
-            f"{base}/api/session/{sid}",
-            {"driver_params": {"script": [["bash", ["echo two"]]]}, "length": "terse"},
-        )
-        assert status == 200, body
-        status, body = call(
-            "POST", f"{base}/api/session/{sid}/turn", {"text": "again"}, timeout=120
-        )
-        assert status == 200, body
-        try:
-            yield Busy(app, base, sid, record_root, _frames(record_root), started)
-        finally:
-            app.tasks.stop_owner(sid, "test teardown")
 
 
 # ---------------------------------------------------------------- tasks

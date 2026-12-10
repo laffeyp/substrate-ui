@@ -38,6 +38,7 @@ import pytest
 if TYPE_CHECKING:
     import server
     from _file_routes import Daemon
+    from _reread import Busy
 
 # The repo root (server.py, builder.py, scripts/) and this folder (_serving) on the import path,
 # once, for every test module (lens audit F413: 50 files each inserted it).
@@ -131,6 +132,59 @@ def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         yield Daemon(app, base, open_session(base, ws), ws)
+
+
+@pytest.fixture(scope="module")
+def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
+    import server
+    from _reread import SCRIPT, Busy, _frames, _of_kind, _wait_for
+    from _serving import call, serving
+
+    root = tmp_path_factory.mktemp("reread")
+    ws = root / "ws"
+    ws.mkdir()
+    (ws / "a.py").write_text("x = 1\n")
+    app = server.App()
+    app.install_registry(base=root / "sessions")
+    with serving(app) as base:
+        status, made = call(
+            "POST",
+            base + "/api/session",
+            {"driver": "deterministic", "workspace": str(ws), "driver_params": {"script": SCRIPT}},
+        )
+        assert status == 200, made
+        sid = made["session_id"]
+        status, body = call("POST", f"{base}/api/session/{sid}/turn", {"text": "go"}, timeout=120)
+        assert status == 200, body
+        # The build runs on its own thread; the next model step reports it only once it has ended.
+        _wait_for(
+            lambda: not any(app.runs.running(sid, r["run_id"]) for r in app.runs.listing(sid)),
+            "the build ended",
+        )
+        record_root = Path(app.registry.get(sid).record_root)  # type: ignore[union-attr]
+        started = [
+            f["payload"]["output"]
+            for f in _of_kind(_frames(record_root), "ToolResult")
+            if f["payload"]["tool"] == "bash" and "task_id" in f["payload"]["output"]
+        ]
+        # The app stops the third command from its tasks list; the session hears of it on turn 1.
+        stop = f"{base}/api/session/{sid}/tasks/{started[2]['task_id']}/stop"
+        status, body = call("POST", stop, {})
+        assert status == 200, body
+        status, body = call(
+            "PATCH",
+            f"{base}/api/session/{sid}",
+            {"driver_params": {"script": [["bash", ["echo two"]]]}, "length": "terse"},
+        )
+        assert status == 200, body
+        status, body = call(
+            "POST", f"{base}/api/session/{sid}/turn", {"text": "again"}, timeout=120
+        )
+        assert status == 200, body
+        try:
+            yield Busy(app, base, sid, record_root, _frames(record_root), started)
+        finally:
+            app.tasks.stop_owner(sid, "test teardown")
 
 
 @pytest.fixture(autouse=True, scope="session")
