@@ -10,7 +10,7 @@ import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorFileOpenedHow, EditorLinkFollowedKind, EditorLinkFollowedView, Signal } from "../../vm/signals.gen";
 import { headingLine, linkKind, resolveLink } from "../derive/md_links";
 import { editorFor } from "../state/editor";
-import { openFile } from "./Centre";
+import { openFile } from "./tabs";
 import { daemonFetch } from "../../vm/daemon";
 
 export interface FollowFrom {

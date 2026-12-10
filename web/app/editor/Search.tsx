@@ -27,7 +27,8 @@ import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { ContextMenuOpenedSource, EditorColumnFoldedCause, EditorFileOpenedHow, EditorSearchReplacedScope, Signal } from "../../vm/signals.gen";
 import { addItem, dragChip, fileChip, folderChip, lineChip } from "./chips";
 import { openMenu } from "../state/context_menu";
-import { find, onBufferEdit, openFile, putBuffer, unsavedBuffers, writeBuffer } from "./Centre";
+import { find, onBufferEdit, putBuffer, unsavedBuffers, writeBuffer } from "./Centre";
+import { openFile } from "./tabs";
 import { foldColumn } from "./EditorView";
 import { daemonEvents, daemonFetch } from "../../vm/daemon";
 

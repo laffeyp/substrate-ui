@@ -14,7 +14,7 @@ import { shell } from "../state/shell";
 import { ActivityFold } from "../derive/activity_fold";
 import type { RecordEnvelope } from "../../vm/types";
 import { EditorFileOpenedHow } from "../../vm/signals.gen";
-import { openFile } from "./Centre";
+import { openFile } from "./tabs";
 
 const SELECT = "#2e3138";
 const FAINT = "#4a4e55";

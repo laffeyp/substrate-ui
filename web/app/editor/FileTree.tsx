@@ -26,7 +26,7 @@ import * as React from "react";
 import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
-import { openFile } from "./Centre";
+import { openFile } from "./tabs";
 import { filterRows, matchesBelow, nameHits } from "../derive/tree_find";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { ContextMenuOpenedSource, EditorChipAddedHow, EditorTreeFoundMode, Signal } from "../../vm/signals.gen";
