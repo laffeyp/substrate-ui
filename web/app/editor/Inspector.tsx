@@ -22,7 +22,7 @@ import type { RecordEnvelope } from "../../vm/types";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorHunkDrawnAuthor, Signal } from "../../vm/signals.gen";
 import { find, setHistoryStep, type FindChange } from "./Centre";
-import { openSeq } from "./EditorView";
+import { openSeq } from "./layout";
 
 // Frame 24a's values, from the sheet of record (Substrate Shell Directions v11).
 const CARD = "#212327";

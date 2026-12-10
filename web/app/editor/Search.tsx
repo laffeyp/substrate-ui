@@ -29,7 +29,7 @@ import { addItem, dragChip, fileChip, folderChip, lineChip } from "./chips";
 import { openMenu } from "../state/context_menu";
 import { find, onBufferEdit, putBuffer, unsavedBuffers, writeBuffer } from "./Centre";
 import { openFile } from "./tabs";
-import { foldColumn } from "./EditorView";
+import { foldColumn } from "./layout";
 import { daemonEvents, daemonFetch } from "../../vm/daemon";
 
 const CARD = "#212327";
