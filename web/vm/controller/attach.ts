@@ -272,6 +272,7 @@ export class Attach {
       languageClearedSeq: -1,
       languageOpenTick: 0,
       endedReason: null,
+      backgroundTasks: [],
       runs: [],
       viewOnly: null,
     });
