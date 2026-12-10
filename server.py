@@ -23,11 +23,9 @@ Then open http://127.0.0.1:8765/ .
 from __future__ import annotations
 
 import os
-import signal
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
 from signals_gen import (
     Signal,
@@ -43,11 +41,9 @@ from substrate_boundary import (
 from daemon.app_state import App
 from daemon.listeners import AppHTTPServer, UnixHTTPServer
 from daemon.paths import WEB
-from daemon.process import _raise_open_file_limit
+from daemon.process import _raise_open_file_limit, install_sigterm_quit, start_parent_watchdog
 from daemon.sessions.lifecycle import (
-    SHUTDOWN_HARD_DEADLINE_S,
     load_daemon_config,
-    shutdown_all_sessions,
 )
 from daemon.trace import TRACE, install_fault_hooks
 from substrate_boundary import daemon_client as _substrate_daemon_client
@@ -184,136 +180,8 @@ def main() -> None:
         threading.Thread(target=uds_srv.serve_forever, daemon=True).start()
     threading.Thread(target=_run_boot_scan, daemon=True, name="boot_scan").start()
 
-    def _say(msg: str) -> None:
-        # stdout is a pipe to Electron. Once Electron is gone, print()
-        # raises BrokenPipeError; shutdown must not die on its own log line.
-        try:
-            print(msg, flush=True)
-        except OSError:
-            pass
-
-    def _shutdown_sequence() -> None:
-        """End sessions, then stop both servers. Must run off the thread that runs
-        `srv.serve_forever()`: `shutdown()` "must be called while serve_forever() is running in a
-        different thread otherwise it will deadlock" (Python docs). The signal handler runs on the
-        main thread, which is the serving thread, so calling this inline from it deadlocked: the
-        server stayed alive 31 s after SIGTERM with zero sessions, and Electron's 45 s SIGKILL
-        ended every quit."""
-        _say("SIGTERM received; ending sessions cleanly...")
-        outcome = shutdown_all_sessions(app, per_session_timeout=10.0)
-        _say(
-            f"shutdown: ended={outcome['ended']} "
-            f"skipped_fresh={outcome['skipped_fresh']} "
-            f"skipped_ended={outcome['skipped_ended']} "
-            f"failed={outcome['failed']} busy={outcome['busy']} deferred={outcome['deferred']}"
-        )
-        TRACE.emit(
-            Signal.SERVER_STOPPED,
-            {
-                "ended": outcome["ended"],
-                "skipped": outcome["skipped_fresh"] + outcome["skipped_ended"],
-                # A session not ended cleanly, for whatever reason, counts here.
-                "failed": outcome["failed"] + outcome["busy"] + outcome["deferred"],
-            },
-        )
-        TRACE.flush_loss()
-        if uds_srv is not None:
-            uds_srv.shutdown()
-        srv.shutdown()  # returns once serve_forever() on the main thread exits
-
-    _SHUTDOWN_HARD_DEADLINE_S = SHUTDOWN_HARD_DEADLINE_S
-    _shutdown_claim_lock = threading.Lock()
-
-    def _claim_shutdown() -> bool:
-        """True for the first caller only; a second SIGTERM, or SIGTERM racing the watchdog, is a
-        no-op. Called from threads, never from the signal handler.
-
-        The first claim arms a hard-exit timer. A sweep that wedges (a session whose interrupt
-        hangs) would otherwise leave the backend alive and SIGTERM-deaf, because the
-        `shutdown_started` flag the watchdog reads is already set. The timer calls os._exit(0)
-        past the deadline whatever the sweep is stuck on, so the process cannot outlive its
-        parent."""
-        with _shutdown_claim_lock:
-            if app.shutdown_started.is_set():
-                return False
-            app.shutdown_started.set()
-            _hard_exit = threading.Timer(_SHUTDOWN_HARD_DEADLINE_S, os._exit, args=(0,))
-            _hard_exit.daemon = True  # never blocks the clean path's own exit
-            _hard_exit.start()
-            return True
-
-    # Self-pipe: the signal handler writes one byte and does nothing else. Python's signal docs
-    # ("Signals and threads"): "Synchronization primitives such as threading.Lock should not be
-    # used within signal handlers. Doing so can lead to unexpected deadlocks." A handler that
-    # called Event.set() and Thread.start() deadlocked: the main thread parked in the handler's
-    # lock wait, logged no "SIGTERM received" line, and Electron's 45 s SIGKILL ended the quit.
-    # os.write takes no Python lock.
-    _sig_r, _sig_w = os.pipe()
-    os.set_blocking(_sig_w, False)
-
-    def _sigterm_handler(_signum: int, _frame: Any) -> None:
-        try:
-            os.write(_sig_w, b"T")
-        except OSError:
-            pass  # pipe full: a byte is already waiting
-
-    def _shutdown_waiter() -> None:
-        os.read(_sig_r, 1)  # blocks until the handler writes
-        if _claim_shutdown():
-            _shutdown_sequence()
-
-    threading.Thread(target=_shutdown_waiter, name="shutdown-waiter", daemon=True).start()
-    signal.signal(signal.SIGTERM, _sigterm_handler)
-
-    # Parent-death watchdog. Electron's main process normally SIGTERMs this process through the
-    # process group. When Electron is hard-terminated (Playwright's _electron.launch plus
-    # app.close(), for example), no SIGTERM arrives and the process would orphan, holding its
-    # port. The watchdog thread polls getppid() and starts shutdown once the process re-parents
-    # to init (pid 1).
-    parent_pid_at_start = os.getppid()
-    # It also watches the app, not only the direct parent. In source mode the chain is
-    # Electron -> `uv run` -> python; when Electron dies, `uv` lives on and ppid never changes.
-    # electron/main.ts passes its own pid as SUBSTRATE_PARENT_PID.
-    try:
-        app_pid = int(os.environ.get("SUBSTRATE_PARENT_PID", "") or 0) or None
-    except ValueError:
-        app_pid = None
-
-    def _app_alive() -> bool:
-        if app_pid is None:
-            return True
-        try:
-            os.kill(app_pid, 0)
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return True  # exists, owned by someone else
-        return True
-
-    def _ppid_watchdog() -> None:
-        while not app.shutdown_started.is_set():
-            time.sleep(1)
-            ppid = os.getppid()
-            if not _app_alive() or (ppid != parent_pid_at_start and ppid == 1):
-                # _say swallows the BrokenPipeError a print raises when its reader, Electron, has
-                # died; unhandled, it would end this thread before shutdown and leave an orphaned
-                # backend holding the port and ~/.substrate. The shutdown sequence stops the
-                # servers, so this thread finishes with os._exit(0).
-                _say(
-                    f"parent process died (was {parent_pid_at_start}, now reparented to init); shutting down"
-                )
-                if not _claim_shutdown():
-                    return
-                try:
-                    _shutdown_sequence()  # this thread is not the serving thread
-                    try:
-                        uds_path.unlink()
-                    except FileNotFoundError:
-                        pass
-                finally:
-                    os._exit(0)
-
-    threading.Thread(target=_ppid_watchdog, daemon=True).start()
+    install_sigterm_quit(app, srv, uds_srv)
+    start_parent_watchdog(app, srv, uds_srv, uds_path)
 
     try:
         srv.serve_forever()

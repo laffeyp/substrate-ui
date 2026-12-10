@@ -124,7 +124,7 @@
     {
       "path": "server.py",
       "function": "main",
-      "complexity": 31
+      "complexity": 11
     }
   ]
 }
