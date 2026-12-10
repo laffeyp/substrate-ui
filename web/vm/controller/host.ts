@@ -5,6 +5,7 @@
 
 import type { Snapshot, TranscriptRow } from "../types";
 import type { Signal, SignalPayloads } from "../signals.gen";
+import type { SubstrateClient } from "../client";
 
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
@@ -39,6 +40,30 @@ export interface RowHost {
   readonly rowSeqs: Set<number>;
 }
 
+export interface FoldHost {
+  /** The controller's live snapshot object, which a drain writes in place. */
+  snapshot(): Snapshot;
+  /** Swap in the snapshot a flush built, with its versions raised; listeners are not told. */
+  replaceSnapshot(next: Snapshot): void;
+  /** Merge `delta` into the snapshot; listeners run unless a batch drain is in progress. */
+  patch(delta: Partial<Snapshot>): void;
+  /** Emit one typed signal at the calling fold's site. */
+  emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void;
+  /** Tell every snapshot listener. */
+  notifyListeners(): void;
+  /** The transport the stream opens through. */
+  readonly client: SubstrateClient;
+  /** The pane the controller serves, null for a controller no registry spawned. */
+  paneId(): number | null;
+  /** What a row fold may do to the controller. */
+  rowHost(): RowHost;
+  /** What the row folds keep between envelopes. */
+  readonly rowState: RowState;
+  /** The turn submitted and not yet acknowledged, or null. */
+  pendingAck(): { sessionId: string; turnIndex: number } | null;
+  /** Mark the pending turn acknowledged. */
+  clearPendingAck(): void;
+}
 
 export class RowState {
   /** callId → callKey of the ToolCall currently open under that id. */

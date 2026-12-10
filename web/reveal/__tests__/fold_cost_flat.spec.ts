@@ -25,8 +25,7 @@ const client = {
 interface Handle {
   handleEnvelope(sessionId: string, env: unknown): void;
   drainBatch(): void;
-  envelopeQueue: unknown[];
-  queueHead: number;
+  fold: { envelopeQueue: unknown[]; queueHead: number };
 }
 
 type Env = { seq: number; kind: string; payload: Record<string, unknown>; t: number };
@@ -132,7 +131,7 @@ void test("a replayed message is an append: the transcript is not copied for it"
 void test("the envelope queue is read by index: order kept, no shift, compaction copies at most one element per take", () => {
   const ctl = new SessionController(client);
   const handle = ctl as unknown as Handle;
-  const queue = handle.envelopeQueue;
+  const queue = handle.fold.envelopeQueue;
   let moved = 0;
   const original = queue.splice.bind(queue);
   (queue as unknown as { splice: unknown }).splice = (start: number, deleteCount: number) => { moved += queue.length - deleteCount; return original(start, deleteCount); };
@@ -147,6 +146,6 @@ void test("the envelope queue is read by index: order kept, no shift, compaction
   const seqs = ctl.snapshot().rawEnvelopes.map((e) => e.seq);
   assert.strictEqual(seqs.length, envs.length);
   for (let i = 0; i < seqs.length; i++) assert.strictEqual(seqs[i], envs[i].seq);
-  assert.strictEqual(handle.queueHead, 0);
-  assert.strictEqual(handle.envelopeQueue.length, 0);
+  assert.strictEqual(handle.fold.queueHead, 0);
+  assert.strictEqual(handle.fold.envelopeQueue.length, 0);
 });

@@ -20,7 +20,6 @@ import type {
   RecordEnvelope,
   Snapshot,
   SessionRow,
-  TranscriptRow,
   WorkspaceRow,
 } from "./types";
 import type { SubstrateClient, Unsubscribe } from "./client";
@@ -29,12 +28,11 @@ import { EnvelopeKind } from "./kinds";
 import { setToolOutputMode, toggleToolOutputMode } from "./tool_output_mode";
 import { SessionStatus, TaskStatus } from "./statuses.gen";
 import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "./controls.gen";
-import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenamedOutcome, Signal, TranscriptRowSkippedReason, TurnInterruptedTier, WorkspaceAddedOutcome, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
+import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenamedOutcome, Signal, TurnInterruptedTier, WorkspaceAddedOutcome, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
-import { KIND_DISPOSITION_BY_VALUE } from "./controller/kind_disposition";
 import { RowState } from "./controller/host";
 import type { RowHost } from "./controller/host";
-import { rowsFor } from "./controller/rows";
+import { StreamFold } from "./controller/stream_fold";
 import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom, topologyGraphFrom } from "./controller/wire";
 import type { ModelsRoster, OpenSessionAck, RawBundleRow, RawSession, RecentWorkspaceRow, SessionBuckets } from "./controller/wire";
 
@@ -96,24 +94,6 @@ type BeforeTurn = (sessionId: string, paneId: number | null) => Promise<BeforeTu
 let beforeTurn: BeforeTurn | null = null;
 export function setBeforeTurn(fn: BeforeTurn | null): void { beforeTurn = fn; }
 
-/** Milliseconds per frame the batch drain budgets before yielding to the next rAF. */
-const BATCH_FRAME_BUDGET_MS = 8;
-
-/** Each call's streaming output keeps at most this many lines in the page. */
-const STREAM_LINE_LIMIT = 1000;
-
-/** The fewest taken slots before the envelope queue compacts (see `takeEnvelope`). */
-const QUEUE_COMPACT_MIN = 1024;
-
-/** Trim `text` to its last STREAM_LINE_LIMIT lines. Returns the trimmed text and how many
- *  lines were dropped. A partial last line (no trailing newline) counts as one of the kept lines. */
-function trimStreamText(text: string): { text: string; droppedLines: number } {
-  const lines = text.split("\n");
-  if (lines.length <= STREAM_LINE_LIMIT + 1) return { text, droppedLines: 0 };
-  const kept = lines.slice(lines.length - (STREAM_LINE_LIMIT + 1));
-  return { text: kept.join("\n"), droppedLines: lines.length - (STREAM_LINE_LIMIT + 1) };
-}
-
 export class SessionController {
   /** Each controller owns its collections. They grow in place (see `flushBatch`), so two controllers
    *  must never share the empty snapshot's arrays and maps. */
@@ -130,46 +110,12 @@ export class SessionController {
   private ackPending: { sessionId: string; turnIndex: number } | null = null;
   private readonly listeners = new Set<Listener>();
   private readonly eventListeners = new Set<EventListener>();
-  private unsubscribeStream: Unsubscribe | null = null;
-  private lastSeq = -1;
-  /** The seqs in `rawEnvelopes`, so a replayed envelope is found without a scan; cleared wherever
-   *  `rawEnvelopes` is. */
-  private readonly seenSeqs = new Set<number>();
-  /** Seqs that produced a transcript row, maintained by `appendTranscript`;
-   *  read by `noteSkipped`, which needs no O(n) scan of the transcript. */
-  private readonly rowSeqs = new Set<number>();
-  /** Queued envelopes awaiting the next batch drain. A drain takes from `queueHead`, the
-   *  index of the oldest envelope still waiting, and never `shift()`s: `Array.prototype.shift` moves every element
-   *  behind the first, so draining a backlog of N envelopes one by one would cost N squared moves (a long session's
-   *  backlog is its whole record). Taken slots are set to undefined; `takeEnvelope` compacts. */
-  private envelopeQueue: ({ sessionId: string; env: RecordEnvelope } | undefined)[] = [];
-  private queueHead = 0;
-  /** Which in-place collections the batch in progress has changed (see `flushBatch`). */
-  private dirtyEnvelopes = false;
-  private dirtyTranscript = false;
-  private dirtyProgress = false;
-  private dirtyResults = false;
-  /** The rAF id of the pending drain callback, or null if none is scheduled. */
-  private batchRafId: number | null = null;
-  /** True while `drainBatch` is processing; `patch` suppresses listeners during a drain. */
-  private draining = false;
-  /** Chunk buffer for ToolProgress during a batch drain; keyed by callKey, joined at flush. */
-  private batchChunks: Map<string, string[]> | null = null;
-  /** Per-batch signal accumulators. One STREAM_BATCH_FOLDED and at most one
-   *  TRANSCRIPT_ROWS_SKIPPED are emitted per frame batch. `batchFirstSeq`/`batchLastSeq`/`batchSkipLastSeq`
-   *  are -1 until an envelope with a numeric seq is seen. */
-  private batchAppendCount = 0;
-  private batchFirstSeq = -1;
-  private batchLastSeq = -1;
-  private batchSkipCount = 0;
-  private batchSkipReasons: Record<string, number> = {};
-  private batchSkipLastSeq = -1;
-  /** Outstanding tool calls in the current turn, for `turnLiveToolName`. */
-  private activityOutstanding = new Map<string, string>();
   /** What the row folds keep between envelopes. */
   private rowState = new RowState();
   /** What a row fold may do to this controller. */
   private readonly rowHost: RowHost;
+  /** The record stream and its fold. */
+  private readonly fold: StreamFold;
   /** The refresh timer that runs while a background task is running. */
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -179,7 +125,6 @@ export class SessionController {
   private languageTimer: ReturnType<typeof setTimeout> | null = null;
   /** Numbers each language fetch; only the latest one's view is applied. */
   private languageRequest = 0;
-  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private endedEmittedFor: string | null = null;
   /** The subset of driverGroups.cli that the AuthPromptCard supports (the server sends
    *  cli_login_supported). pickDriver opens the card only for names in this list. */
@@ -190,13 +135,26 @@ export class SessionController {
   paneId: number | null = null;
 
   constructor(private readonly client: SubstrateClient) {
+    this.fold = new StreamFold({
+      snapshot: () => this.snap,
+      replaceSnapshot: (next) => { this.snap = next; },
+      patch: (delta) => this.patch(delta),
+      emit: <K extends Signal>(tag: K, payload: SignalPayloads[K]) => this.emit(tag, payload),
+      notifyListeners: () => this.notifyListeners(),
+      client: this.client,
+      paneId: () => this.paneId,
+      rowHost: () => this.rowHost,
+      rowState: this.rowState,
+      pendingAck: () => this.ackPending,
+      clearPendingAck: () => { this.ackPending = null; },
+    });
     this.rowHost = {
       snapshot: () => this.snap,
       patch: (delta) => this.patch(delta),
       emit: <K extends Signal>(tag: K, payload: SignalPayloads[K]) => this.emit(tag, payload),
-      appendTranscript: (row) => this.appendTranscript(row),
-      progress: (key, chunk, eof) => this.writeProgress(key, chunk, eof),
-      sealProgress: (key) => this.sealProgress(key),
+      appendTranscript: (row) => this.fold.appendTranscript(row),
+      progress: (key, chunk, eof) => this.fold.writeProgress(key, chunk, eof),
+      sealProgress: (key) => this.fold.sealProgress(key),
       refreshChildren: (since) => this.refreshChildren(since),
       refreshTasks: () => this.refreshTasks(),
       refreshRuns: () => this.refreshRuns(),
@@ -205,7 +163,7 @@ export class SessionController {
       ended: (sessionId) => { this.endedEmittedFor = sessionId; },
       waitingEchoes: this.waitingEchoes,
       saveWarnings: this.saveWarnings,
-      rowSeqs: this.rowSeqs,
+      rowSeqs: this.fold.rowSeqs,
     };
   }
 
@@ -427,13 +385,9 @@ export class SessionController {
       return;
     }
     const ack = result.data;
-    this.lastSeq = -1;
-    this.seenSeqs.clear();
-    this.rowSeqs.clear();
-    this.cancelPendingBatch();
+    this.fold.reset();
     this.waitingEchoes.length = 0;
     this.rowState.clearCalls();
-    this.activityOutstanding.clear();
     this.rowState.thinkingRowSeq.clear();
     this.rowState.replyRowSeq.clear();
     this.endedEmittedFor = null;
@@ -475,7 +429,7 @@ export class SessionController {
       reasoningEffort: typeof ack.driver_params?.reasoning_effort === "string" ? ack.driver_params.reasoning_effort : null,
       endedReason: null,
     });
-    this.attachStream(ack.session_id);
+    this.fold.attachStream(ack.session_id);
     // No graph fetch here: a fresh session has no record until its first turn, so a request now
     // would 404. The SessionStarted handler fetches it once it exists.
     this.emit(Signal.SESSION_OPEN_ACKED, { session_id: ack.session_id, name: ack.name ?? null, driver });
@@ -621,14 +575,14 @@ export class SessionController {
     // the turn posts, so the resumed turn streams in live.
     if (this.snap.endedReason != null) {
       this.patch({ endedReason: null });
-      this.attachStream(sessionId);
+      this.fold.attachStream(sessionId);
     }
     // Local echo first so the shell never looks hung during a slow round-trip.
     // The echo's seq is its identity, so it is unique among the transcript's rows, with the two seqs below
     // it free for its refusal and save warnings (two messages sent in one millisecond must not share one).
     let echoSeq = -Math.round(Date.now());
     while (this.snap.transcript.some((row) => row.seq === echoSeq || row.seq === echoSeq - 1 || row.seq === echoSeq - 2)) echoSeq -= 3;
-    this.appendTranscript({
+    this.fold.appendTranscript({
       seq: echoSeq,
       kind: EnvelopeKind.UserMessage,
       role: "user",
@@ -648,7 +602,7 @@ export class SessionController {
     if (before.refused.length) {
       const warningSeq = echoSeq - 2;
       this.saveWarnings.set(echoSeq, warningSeq);
-      this.appendTranscript({ seq: warningSeq, kind: "SaveRefused", role: "warning", text: `not saved before sending: ${before.refused.map((r) => r.why).join("; ")}` });
+      this.fold.appendTranscript({ seq: warningSeq, kind: "SaveRefused", role: "warning", text: `not saved before sending: ${before.refused.map((r) => r.why).join("; ")}` });
     }
     this.emit(Signal.TURN_SUBMITTED, { session_id: sessionId, turn_index: turnIndex, text_length: trimmed.length, attachments: attachments.length, saved: before.saved });
     this.ackPending = { sessionId, turnIndex };
@@ -669,7 +623,7 @@ export class SessionController {
       const waiting = this.waitingEchoes.indexOf(echoSeq);
       if (waiting >= 0) this.waitingEchoes.splice(waiting, 1);
       if (this.snap.turnIndex === turnIndex + 1) this.patch({ turnIndex });
-      this.appendTranscript({
+      this.fold.appendTranscript({
         seq: echoSeq - 1,
         kind: "TurnError",
         role: "warning",
@@ -690,14 +644,10 @@ export class SessionController {
    *  session. `how` is the path that asked (RECORD_OPENED), which is written once: attached when the record's
    *  stream opens, refused when it errors or closes first (a missing record's 404 closes the EventSource). */
   async attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
-    if (this.unsubscribeStream) { this.unsubscribeStream(); this.unsubscribeStream = null; }
-    this.lastSeq = -1;
-    this.seenSeqs.clear();
-    this.rowSeqs.clear();
-    this.cancelPendingBatch();
+    this.fold.closeStream();
+    this.fold.reset();
     this.waitingEchoes.length = 0;
     this.rowState.clearCalls();
-    this.activityOutstanding.clear();
     this.rowState.thinkingRowSeq.clear();
     this.rowState.replyRowSeq.clear();
     this.endedEmittedFor = null;
@@ -738,12 +688,12 @@ export class SessionController {
       opened = true;
       if (this.paneId !== null) this.emit(Signal.RECORD_OPENED, { pane_id: this.paneId, how, outcome });
     };
-    this.unsubscribeStream = this.client.streamRecordByPath(recordRoot, -1, {
+    this.fold.bindStream(this.client.streamRecordByPath(recordRoot, -1, {
       onOpen: () => { this.patch({ connection: PaneDrawnConnection.CONNECTED }); this.emit(Signal.STREAM_ATTACHED, { record_root: recordRoot }); decide(RecordOpenedOutcome.ATTACHED); },
       onEnvelope: (env) => this.handleEnvelope(recordRoot, env),
       onClose: () => { this.patch({ connection: PaneDrawnConnection.CLOSED }); this.emit(Signal.STREAM_CLOSED, { record_root: recordRoot }); decide(RecordOpenedOutcome.REFUSED); },
       onError: () => { this.patch({ connection: PaneDrawnConnection.RECONNECTING }); this.emit(Signal.STREAM_RECONNECTING, { record_root: recordRoot }); decide(RecordOpenedOutcome.REFUSED); },
-    });
+    }));
   }
 
   /** Plan-named alias for `attachExisting`. Kept for the two-shell
@@ -760,7 +710,7 @@ export class SessionController {
     // arrives; otherwise the old session's rows stay under the new one's attach for the length of this
     // fetch.
     if (this.snap.sessionId && this.snap.sessionId !== sessionId) {
-      if (this.unsubscribeStream) { this.unsubscribeStream(); this.unsubscribeStream = null; }
+      this.fold.closeStream();
       this.patch({ transcript: [], rawEnvelopes: [], envelopeCount: 0, writeCount: 0, resultByCallId: {}, lastUserMessage: null, lastTurnEnd: null, turnToolCount: 0, turnLiveToolName: "" });
     }
     // Look up the manifest so the snapshot's name/driver/workspace
@@ -785,13 +735,9 @@ export class SessionController {
       return;
     }
     const manifest = result.data;
-    this.lastSeq = -1;
-    this.seenSeqs.clear();
-    this.rowSeqs.clear();
-    this.cancelPendingBatch();
+    this.fold.reset();
     this.waitingEchoes.length = 0;
     this.rowState.clearCalls();
-    this.activityOutstanding.clear();
     this.rowState.thinkingRowSeq.clear();
     this.rowState.replyRowSeq.clear();
     this.endedEmittedFor = null;
@@ -847,7 +793,7 @@ export class SessionController {
     });
     this.childrenSeen.clear();
     this.rowState.delegateCalls.clear();
-    this.attachStream(manifest.session_id);
+    this.fold.attachStream(manifest.session_id);
     void this.refreshRuns();
     this.loadTopologyGraph(manifest.session_id).catch(() => undefined);
     this.refreshLanguage();
@@ -926,7 +872,7 @@ export class SessionController {
     // to render AuthPromptCard, which owns the pty lifecycle
     // (POST /api/cli/<cli>/pty/start, GET stream, POST stdin, POST close).
     // Negative seq keeps the row above any envelope-derived rows.
-    this.appendTranscript({
+    this.fold.appendTranscript({
       seq: -Math.round(Date.now()) - 7,
       kind: "AuthPrompt",
       role: "system",
@@ -1035,7 +981,7 @@ export class SessionController {
       await command.run(rest);
       return true;
     }
-    this.appendTranscript({
+    this.fold.appendTranscript({
       seq: -Math.round(Date.now()) - 4,
       kind: "SlashUnknown", role: "warning",
       text: `unknown slash: /${cmd}. /help for the list.`,
@@ -1066,7 +1012,7 @@ export class SessionController {
         names: ["model", "driver"], usage: "/model <name>", about: "switch the model this session runs on",
         run: (rest) => {
           if (rest) this.pickDriver(rest);
-          else this.appendTranscript({
+          else this.fold.appendTranscript({
             seq: -Math.round(Date.now()) - 2,
             kind: "SlashHelp", role: "system",
             text: this.snap.driver ? `current driver: ${this.snap.driver}. use /model <name> to switch.` : "no model picked yet. use /model <name> to pick one.",
@@ -1077,7 +1023,7 @@ export class SessionController {
         names: ["name", "rename"], usage: "/name <new>", about: "rename this session",
         run: async (rest) => {
           if (rest) { await this.renameSession(rest); return; }
-          this.appendTranscript({
+          this.fold.appendTranscript({
             seq: -Math.round(Date.now()) - 9,
             kind: "SlashHelp", role: "system",
             text: `current name: ${this.snap.sessionName ?? "(unnamed)"}. use /name <new> to rename.`,
@@ -1127,7 +1073,7 @@ export class SessionController {
           const text = rows.length
             ? `${rows.length} session${rows.length === 1 ? "" : "s"}: ${rows.map(r => `${r.name} (${r.status})`).join(", ")}`
             : "no sessions on the server";
-          this.appendTranscript({
+          this.fold.appendTranscript({
             seq: -Math.round(Date.now()) - 10,
             kind: "SlashListed", role: "system",
             text,
@@ -1182,7 +1128,7 @@ export class SessionController {
       {
         names: ["help", "?"], usage: "/help", about: "list these commands",
         run: () => {
-          this.appendTranscript({
+          this.fold.appendTranscript({
             seq: -Math.round(Date.now()) - 3,
             kind: "SlashHelp", role: "system",
             text: "slash commands",
@@ -1312,7 +1258,7 @@ export class SessionController {
   }
 
   private controlRow(text: string, refused: boolean): void {
-    this.appendTranscript({
+    this.fold.appendTranscript({
       seq: -Math.round(Date.now()) - 11,
       kind: refused ? "ControlRefused" : "ControlSet", role: refused ? "warning" : "system",
       text,
@@ -1337,7 +1283,7 @@ export class SessionController {
     );
     if (this.paneId !== null) this.emit(Signal.SESSION_RENAMED, { pane_id: this.paneId, session_id: sessionId, outcome: result.ok ? SessionRenamedOutcome.RENAMED : SessionRenamedOutcome.REFUSED });
     if (!result.ok) {
-      this.appendTranscript({
+      this.fold.appendTranscript({
         seq: -Math.round(Date.now()) - 7,
         kind: "RenameFailed", role: "warning",
         text: `rename failed: ${result.detail}`,
@@ -1345,7 +1291,7 @@ export class SessionController {
       return;
     }
     this.patch({ sessionName: result.data.name ?? newName });
-    this.appendTranscript({
+    this.fold.appendTranscript({
       seq: -Math.round(Date.now()) - 8,
       kind: "Renamed", role: "system",
       text: `session renamed to ${result.data.name ?? newName}`,
@@ -1376,7 +1322,7 @@ export class SessionController {
       { method: "POST", body: {} },
     );
     if (!result.ok) {
-      this.appendTranscript({
+      this.fold.appendTranscript({
         seq: -Math.round(Date.now()) - 5,
         kind: "InterruptFailed", role: "warning",
         text: `interrupt failed: ${result.detail}`,
@@ -1406,273 +1352,20 @@ export class SessionController {
         ? "^C — no turn in flight on the child (already parked or ended)"
         : "^C — no turn in flight";
     }
-    this.appendTranscript({ seq: -Math.round(Date.now()) - 6, kind: "Interrupted", role: "system", text });
+    this.fold.appendTranscript({ seq: -Math.round(Date.now()) - 6, kind: "Interrupted", role: "system", text });
     this.emit(Signal.TURN_INTERRUPTED, { was_interrupted: wasInterrupted, landed, tier, signal: isSignal, scope });
   }
 
   disconnect(): void {
-    if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
-    if (this.unsubscribeStream) { this.unsubscribeStream(); this.unsubscribeStream = null; }
-    this.cancelPendingBatch();
+    this.fold.disconnect();
     this.listeners.clear();
   }
 
-  private cancelPendingBatch(): void {
-    this.clearQueue();
-    if (this.batchRafId !== null) { cancelAnimationFrame(this.batchRafId); this.batchRafId = null; }
-  }
-
   // ── internal ────────────────────────────────────────────────────────
-  private attachStream(sessionId: string): void {
-    if (this.unsubscribeStream) { this.unsubscribeStream(); this.unsubscribeStream = null; }
-    this.patch({ connection: PaneDrawnConnection.CONNECTING });
-    // `this.lastSeq` is the resume cursor the controller's own reconnect carries. A
-    // reconnect through `handleStreamError` builds a fresh EventSource, which cannot set an initial
-    // Last-Event-ID; `streamRecord` passes `this.lastSeq` as the `since_seq` query parameter, which
-    // the server honours the same way as a Last-Event-ID header, so the reconnect resumes past the
-    // last seq it drew rather than replaying the record and leaning on `seenSeqs`.
-    this.unsubscribeStream = this.client.streamRecord(sessionId, this.lastSeq, {
-      onOpen: () => { this.patch({ connection: PaneDrawnConnection.CONNECTED }); this.emit(Signal.STREAM_ATTACHED, { session_id: sessionId }); },
-      onEnvelope: (env) => this.handleEnvelope(sessionId, env),
-      onClose: () => this.handleStreamClose(sessionId),
-      onError: () => this.handleStreamError(sessionId),
-    });
-  }
+  private handleEnvelope(sessionId: string, env: RecordEnvelope): void { this.fold.handleEnvelope(sessionId, env); }
 
-  private handleStreamClose(sessionId: string): void {
-    // Graceful close on RunFinalised; the SessionEnded envelope already
-    // updated state. Move connection to closed and stop.
-    if (this.snap.sessionId !== sessionId) return;
-    this.patch({ connection: PaneDrawnConnection.CLOSED });
-    this.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
-  }
-
-  private handleStreamError(sessionId: string): void {
-    if (this.snap.sessionId !== sessionId) return;
-    this.patch({ connection: PaneDrawnConnection.RECONNECTING });
-    this.emit(Signal.STREAM_RECONNECTING, { session_id: sessionId });
-    if (this.reconnectTimer) return;
-    this.reconnectTimer = setTimeout(() => {
-      this.reconnectTimer = null;
-      if (this.snap.sessionId === sessionId) this.attachStream(sessionId);
-    }, 1000);
-  }
-
-  private handleEnvelope(sessionId: string, env: RecordEnvelope): void {
-    // Queue the envelope and schedule a batch drain on the next animation frame.
-    // Duplicate-seq detection stays synchronous so a reconnect's replay never queues.
-    if (typeof env.seq === "number" && this.seenSeqs.has(env.seq)) {
-      // A replayed envelope is its own one-row batch skip: it is rejected before the queue,
-      // so it is not part of any frame's fold.
-      if (this.paneId !== null) this.emit(Signal.TRANSCRIPT_ROWS_SKIPPED, { count: 1, reasons: { [TranscriptRowSkippedReason.DUPLICATE_SEQ]: 1 }, last_seq: env.seq });
-      return;
-    }
-    this.envelopeQueue.push({ sessionId, env });
-    if (typeof requestAnimationFrame === "function") {
-      if (this.batchRafId === null) {
-        this.batchRafId = requestAnimationFrame(() => { this.batchRafId = null; void this.drainBatch(); });
-      }
-    } else {
-      // No requestAnimationFrame (node tests): each envelope is its own batch.
-      this.beginBatch();
-      this.processEnvelope(sessionId, env);
-      this.clearQueue();
-      this.emitBatchSummaries();
-      this.notifyListeners();
-    }
-  }
-
-  /** Reset the per-batch signal accumulators at the start of a frame's fold. */
-  private beginBatch(): void {
-    this.batchAppendCount = 0;
-    this.batchFirstSeq = -1;
-    this.batchLastSeq = -1;
-    this.batchSkipCount = 0;
-    this.batchSkipReasons = {};
-    this.batchSkipLastSeq = -1;
-  }
-
-  /** Emit the frame's batch summaries — one STREAM_BATCH_FOLDED for the envelopes folded,
-   *  one TRANSCRIPT_ROWS_SKIPPED for the rows skipped — in place of per-envelope tags. STREAM_BATCH_FOLDED
-   *  comes first (it raises T4's appended high-water); TRANSCRIPT_ROWS_SKIPPED's last_seq advances T4's
-   *  answered high-water for the skipped rows (electron/invariants.ts). */
-  private emitBatchSummaries(): void {
-    if (this.batchAppendCount > 0) {
-      this.emit(Signal.STREAM_BATCH_FOLDED, { count: this.batchAppendCount, first_seq: this.batchFirstSeq, last_seq: this.batchLastSeq });
-    }
-    if (this.batchSkipCount > 0 && this.paneId !== null) {
-      this.emit(Signal.TRANSCRIPT_ROWS_SKIPPED, { count: this.batchSkipCount, reasons: this.batchSkipReasons, last_seq: this.batchSkipLastSeq });
-    }
-  }
-
-  /** The oldest queued envelope. The slot is released at once; once the taken slots are at least half
-   *  the array (and at least QUEUE_COMPACT_MIN), the live tail moves to the front in one `splice`, which copies at
-   *  most as many elements as the takes since the last compaction: constant per take, amortized. */
-  private takeEnvelope(): { sessionId: string; env: RecordEnvelope } {
-    const item = this.envelopeQueue[this.queueHead]!;
-    this.envelopeQueue[this.queueHead] = undefined;
-    this.queueHead += 1;
-    if (this.queueHead === this.envelopeQueue.length) this.clearQueue();
-    else if (this.queueHead >= QUEUE_COMPACT_MIN && this.queueHead * 2 >= this.envelopeQueue.length) {
-      this.envelopeQueue.splice(0, this.queueHead);
-      this.queueHead = 0;
-    }
-    return item;
-  }
-
-  private clearQueue(): void {
-    this.envelopeQueue.length = 0;
-    this.queueHead = 0;
-  }
-
-  /** Drain the envelope queue in one pass, then fire listeners once.
-   *  For large backlogs (opening a long session), yields after BATCH_FRAME_BUDGET_MS
-   *  and resumes in the next frame. During the drain, rawEnvelopes, transcript, progressByCallId and
-   *  resultByCallId are mutated in place; flushBatch raises the versions of those that changed. */
-  drainBatch(): void | Promise<void> {
-    this.draining = true;
-    this.batchChunks = new Map();
-    this.beginBatch();
-    const start = performance.now();
-    while (this.queueHead < this.envelopeQueue.length) {
-      if (performance.now() - start > BATCH_FRAME_BUDGET_MS) {
-        this.draining = false;
-        this.flushBatch();
-        this.notifyListeners();
-        this.batchRafId = requestAnimationFrame(() => { this.batchRafId = null; void this.drainBatch(); });
-        return;
-      }
-      const { sessionId, env } = this.takeEnvelope();
-      this.processEnvelope(sessionId, env);
-    }
-    this.draining = false;
-    this.flushBatch();
-    this.notifyListeners();
-  }
-
-  /** Join chunk buffers and raise the version of each collection the batch changed. The arrays and
-   *  maps are not copied: a copy per frame would make a frame's cost grow with the record (193,605 envelopes took
-   *  4 whole-record copies a frame). The snapshot object is new, so a reader of the object redraws; a reader that
-   *  memoizes on a collection compares its version. */
-  private flushBatch(): void {
-    if (this.batchChunks) {
-      for (const [key, chunks] of this.batchChunks) {
-        const entry = this.snap.progressByCallId[key];
-        if (entry) {
-          const trimmed = trimStreamText(chunks.join(""));
-          entry.text = trimmed.text;
-          entry.droppedLines += trimmed.droppedLines;
-          this.dirtyProgress = true;
-        }
-      }
-      this.batchChunks = null;
-    }
-    const s = this.snap;
-    this.snap = {
-      ...s,
-      envelopesVersion: this.dirtyEnvelopes ? s.envelopesVersion + 1 : s.envelopesVersion,
-      transcriptVersion: this.dirtyTranscript ? s.transcriptVersion + 1 : s.transcriptVersion,
-      progressVersion: this.dirtyProgress ? s.progressVersion + 1 : s.progressVersion,
-      resultsVersion: this.dirtyResults ? s.resultsVersion + 1 : s.resultsVersion,
-    };
-    this.dirtyEnvelopes = false;
-    this.dirtyTranscript = false;
-    this.dirtyProgress = false;
-    this.dirtyResults = false;
-    // One STREAM_BATCH_FOLDED / TRANSCRIPT_ROWS_SKIPPED per frame, after the snapshot is
-    // fresh. A mid-drain yield flushes a partial batch; the next frame's drainBatch calls beginBatch.
-    this.emitBatchSummaries();
-  }
-
-  /** Process one envelope into the snapshot. */
-  private processEnvelope(sessionId: string, env: RecordEnvelope): void {
-    if (typeof env.seq === "number") this.seenSeqs.add(env.seq);
-    if (typeof env.seq === "number" && env.seq > this.lastSeq) this.lastSeq = env.seq;
-    // Accumulate into the frame's batch; emitBatchSummaries fires one STREAM_BATCH_FOLDED at flush.
-    this.batchAppendCount += 1;
-    if (typeof env.seq === "number") {
-      if (this.batchFirstSeq < 0) this.batchFirstSeq = env.seq;
-      this.batchLastSeq = env.seq;
-    }
-    const pending = this.ackPending;
-    if (pending && pending.sessionId === sessionId && env.kind === EnvelopeKind.UserMessage && env.payload?.turn_index === pending.turnIndex) {
-      this.ackPending = null;
-      this.emit(Signal.TURN_ACK, { session_id: sessionId });
-    }
-    const recorded = env.kind === EnvelopeKind.UserMessage ? env.payload?.turn_index : undefined;
-    if (typeof recorded === "number" && recorded + 1 > this.snap.turnIndex) this.patch({ turnIndex: recorded + 1 });
-    const isWrite = env.kind === EnvelopeKind.ToolResult || env.kind === EnvelopeKind.FileWritten;
-    const isCall = env.kind === EnvelopeKind.ToolCall || env.kind === EnvelopeKind.HarnessToolCall;
-    const isResult = env.kind === EnvelopeKind.ToolResult || env.kind === EnvelopeKind.HarnessToolResult;
-    const isTurnEnd = env.kind === EnvelopeKind.Returned || env.kind === EnvelopeKind.Park || env.kind === EnvelopeKind.SessionEnded;
-    if (this.draining) {
-      this.snap.rawEnvelopes.push(env);
-      this.dirtyEnvelopes = true;
-      this.snap.envelopeCount++;
-      if (isWrite) this.snap.writeCount++;
-      if (env.kind === EnvelopeKind.UserMessage) {
-        this.snap.lastUserMessage = env;
-        this.snap.turnToolCount = 0;
-        this.snap.turnLiveToolName = "";
-        this.activityOutstanding.clear();
-      }
-      if (isTurnEnd) this.snap.lastTurnEnd = env;
-      if (isCall) {
-        this.snap.turnToolCount++;
-        const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
-        const toolName = typeof env.payload?.tool === "string" ? env.payload.tool : "tool";
-        if (callId) this.activityOutstanding.set(callId, toolName);
-        this.snap.turnLiveToolName = toolName;
-      }
-      if (isResult) {
-        const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
-        if (callId) this.activityOutstanding.delete(callId);
-        const last = this.activityOutstanding.size ? Array.from(this.activityOutstanding.values()).pop()! : "";
-        this.snap.turnLiveToolName = last;
-      }
-    } else {
-      const activityPatch: Partial<Snapshot> = {};
-      if (env.kind === EnvelopeKind.UserMessage) {
-        activityPatch.lastUserMessage = env;
-        activityPatch.turnToolCount = 0;
-        activityPatch.turnLiveToolName = "";
-        this.activityOutstanding.clear();
-      }
-      if (isTurnEnd) activityPatch.lastTurnEnd = env;
-      if (isCall) {
-        activityPatch.turnToolCount = this.snap.turnToolCount + 1;
-        const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
-        const toolName = typeof env.payload?.tool === "string" ? env.payload.tool : "tool";
-        if (callId) this.activityOutstanding.set(callId, toolName);
-        activityPatch.turnLiveToolName = toolName;
-      }
-      if (isResult) {
-        const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
-        if (callId) this.activityOutstanding.delete(callId);
-        activityPatch.turnLiveToolName = this.activityOutstanding.size ? Array.from(this.activityOutstanding.values()).pop()! : "";
-      }
-      this.patch({ rawEnvelopes: [...this.snap.rawEnvelopes, env], envelopeCount: this.snap.envelopeCount + 1, ...(isWrite ? { writeCount: this.snap.writeCount + 1 } : {}), ...activityPatch });
-    }
-    rowsFor(this.rowHost, this.rowState, sessionId, env);
-    this.noteSkipped(env);
-  }
-
-  /** T4: an entry that made no transcript row of its own is TRANSCRIPT_ROW_SKIPPED, with the
-   *  reason the controller's own table gives; a row it made is drawn by Row.tsx, or folded into its
-   *  call's card by Transcript.tsx. Reads `rowSeqs`, not the transcript. */
-  private noteSkipped(env: RecordEnvelope): void {
-    if (typeof env.seq !== "number" || this.paneId === null) return;
-    if (this.rowSeqs.has(env.seq)) return;
-    const reason = env.kind === EnvelopeKind.ToolProgress
-      ? TranscriptRowSkippedReason.FOLDED
-      : KIND_DISPOSITION_BY_VALUE[env.kind] === "ignored" ? TranscriptRowSkippedReason.HIDDEN_KIND : TranscriptRowSkippedReason.OTHER;
-    // Accumulate into the frame's batch; emitBatchSummaries fires one TRANSCRIPT_ROWS_SKIPPED
-    // at flush. last_seq is the highest skipped seq in the batch, which T4 reads to advance the pane's
-    // answered high-water (electron/invariants.ts).
-    this.batchSkipCount += 1;
-    this.batchSkipReasons[reason] = (this.batchSkipReasons[reason] ?? 0) + 1;
-    if (env.seq > this.batchSkipLastSeq) this.batchSkipLastSeq = env.seq;
-  }
+  /** Drain the envelope queue in one pass, then fire listeners once (see `StreamFold.drainBatch`). */
+  drainBatch(): void | Promise<void> { return this.fold.drainBatch(); }
 
   /** Close the stream on a SessionEnded and keep the session bound. An
    * ended session stays resumable (server-side, in session_registry.turn_sync):
@@ -1682,9 +1375,8 @@ export class SessionController {
    * transcript. */
   private closeStreamOnEnd(reason: string): void {
     const sessionId = this.snap.sessionId;
-    const hadStream = this.unsubscribeStream != null;
-    if (this.unsubscribeStream) { this.unsubscribeStream(); this.unsubscribeStream = null; }
-    if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+    const hadStream = this.fold.closeStream();
+    this.fold.cancelReconnect();
     this.patch({ connection: PaneDrawnConnection.CLOSED, endedReason: reason });
     // Emit STREAM_CLOSED once, when this call is the one that closed it;
     // the client-side onClose callback races the patched snapshot.
@@ -1698,58 +1390,6 @@ export class SessionController {
     this.patch({ sessionId: null, sessionName: null, turnIndex: 0 });
   }
 
-  /** A tool call's streamed chunk, written under its card. Outside a batch drain a fresh progressByCallId
-   *  map is built so a re-render follows; in a drain the chunk is buffered and the entry updated in place. */
-  private writeProgress(key: string, chunk: string, eof: boolean): void {
-    const prior = this.snap.progressByCallId[key] ?? { text: "", eof: false, droppedLines: 0 };
-    if (this.draining && this.batchChunks) {
-      if (!this.batchChunks.has(key)) this.batchChunks.set(key, [prior.text]);
-      this.batchChunks.get(key)!.push(chunk);
-      this.snap.progressByCallId[key] = { text: prior.text, eof: prior.eof || eof, droppedLines: prior.droppedLines };
-      this.dirtyProgress = true;
-    } else {
-      const trimmed = trimStreamText(prior.text + chunk);
-      const nextEntry = { text: trimmed.text, eof: prior.eof || eof, droppedLines: prior.droppedLines + trimmed.droppedLines };
-      this.patch({
-        progressByCallId: { ...this.snap.progressByCallId, [key]: nextEntry },
-      });
-    }
-  }
-
-  /** Seal the ToolProgress stream of the call whose ToolResult arrived. */
-  private sealProgress(callKey: string): void {
-    if (callKey && this.snap.progressByCallId[callKey]) {
-      const entry = this.snap.progressByCallId[callKey];
-      if (!entry.eof) {
-        if (this.draining) {
-          entry.eof = true;
-          this.dirtyProgress = true;
-        } else {
-          this.patch({
-            progressByCallId: {
-              ...this.snap.progressByCallId,
-              [callKey]: { text: entry.text, eof: true, droppedLines: entry.droppedLines },
-            },
-          });
-        }
-      }
-    }
-  }
-
-  private appendTranscript(row: TranscriptRow): void {
-    if (typeof row.seq === "number") this.rowSeqs.add(row.seq);
-    const isResult = row.kind === EnvelopeKind.ToolResult || row.kind === EnvelopeKind.HarnessToolResult;
-    const rKey = isResult ? (row.callKey ?? row.callId) : undefined;
-    if (this.draining) {
-      this.snap.transcript.push(row);
-      this.dirtyTranscript = true;
-      if (rKey) { this.snap.resultByCallId[rKey] = row; this.dirtyResults = true; }
-    } else {
-      const resultPatch = rKey ? { resultByCallId: { ...this.snap.resultByCallId, [rKey]: row } } : {};
-      this.patch({ transcript: [...this.snap.transcript, row], ...resultPatch });
-    }
-  }
-
   private patch(delta: Partial<Snapshot>): void {
     const next = { ...this.snap, ...delta };
     // A patch that replaces a collection raises its version, as a batch's append does at its flush.
@@ -1758,7 +1398,7 @@ export class SessionController {
     if (delta.progressByCallId !== undefined) next.progressVersion = this.snap.progressVersion + 1;
     if (delta.resultByCallId !== undefined) next.resultsVersion = this.snap.resultsVersion + 1;
     this.snap = next;
-    if (!this.draining) {
+    if (!this.fold.draining) {
       for (const listener of this.listeners) listener(this.snap);
     }
   }
