@@ -1,0 +1,8 @@
+
+> substrate-ui-e2e@1.1.0 cycles
+> depcruise web electron harness --config .dependency-cruiser.cjs --ignore-known
+
+
+✔ no dependency violations found (521 modules, 2263 dependencies cruised)
+‼ 4 known violations ignored. Run with --no-ignore-known to see them.
+

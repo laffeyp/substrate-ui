@@ -1,0 +1,79 @@
+
+> substrate-ui-e2e@1.1.0 gate:controls-load
+> npx tsx harness/shakeout/controls_load.ts
+
+controls_load: pool — the streams open: 6 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six)
+controls_load: C07 | POST /api/workspaces | the picker's tone pick, with a typed folder | pool: 6 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +5 ms | answered 8 ms | shown 9 ms
+controls_load: C10 | POST /api/session | the first message in an unbound pane | pool: 6 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +7 ms | answered 26 ms | shown 63 ms
+controls_load: C24 /length | PATCH /api/session/<id> | /length terse typed in pane 3 | pool: 7 streams open, 0 waiting for a connection, 1 turn POST(s) held, 0 other request(s) pending; 1 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +8 ms | answered 11 ms | shown 12 ms
+controls_load: C24 /tone | PATCH /api/session/<id> | /tone blunt typed in pane 3 | pool: 7 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +8 ms | answered 17 ms | shown 63 ms
+controls_load: C24 /guidance | PATCH /api/session/<id> | /guidance low typed in pane 3 | pool: 7 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +8 ms | answered 14 ms | shown 61 ms
+controls_load: C24 /handoff | PATCH /api/session/<id> | /handoff eager typed in pane 3 | pool: 7 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +7 ms | answered 13 ms | shown 62 ms
+controls_load: C26 /think | GET /api/session/<id> | /think auto typed in pane 3 | pool: 7 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +7 ms | answered 10 ms | answer only
+controls_load: C27 /think | PATCH /api/session/<id> | /think auto typed in pane 3 (after the GET) | pool: 7 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +10 ms | answered 12 ms | shown 65 ms
+controls_load: C28 | PATCH /api/session/<id> | /name typed in pane 3 | pool: 7 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +8 ms | answered 14 ms | shown 63 ms
+controls_load: C02 /list | GET /api/session | /list typed in pane 3 | pool: 7 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +7 ms | answered 11 ms | shown 59 ms
+controls_load: D19 | GET /api/session/<id> | a substrate://session/ link | pool: 7 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +2 ms | answered 3 ms | shown 56 ms
+controls_load: C02 | GET /api/session | the Records page opening | pool: 8 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +2 ms | answered 4 ms | shown 7 ms | the page drew in 6 ms
+controls_load: C08 | GET /api/sessions/by-workspace | a workspace row expanded on the Records page | pool: 8 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +1 ms | answered 2 ms | shown 3 ms
+controls_load: the Assay page drew in 3 ms and sent 0 /api/assay request(s) (web/app/AssayPage.tsx draws a constant; loadAssays and loadAssayReport have no caller under web/)
+controls_load: C04 | GET /api/assays | window.__vm.loadAssays() (the Assay page sends nothing) | pool: 8 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +1 ms | answered 2 ms | shown 3 ms
+controls_load: C05 | GET /api/assay/<name> | window.__vm.loadAssayReport(name) (the Assay page sends nothing) | pool: 8 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +1 ms | answered 2 ms | shown 3 ms
+controls_load: C21 | POST /api/validate | the Studio's validate button | pool: 8 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +1 ms | answered 3 ms | shown 56 ms | the output line reads "invalid — validate: no control endpoint '/api/validate'"
+controls_load: C22 | POST /api/validate | the Studio's build button (the check before the build) | pool: 8 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +1 ms | answered 2 ms | answer only
+controls_load: C23 | POST /api/build | the Studio's build button | not exercised: the Studio's own check was refused first ("build rejected — validate: no control endpoint '/api/validate'"), so no build request leaves the window; the daemon has no route for it
+controls_load: C29 | POST /api/session/<id>/interrupt | Escape in pane 3 while its turn runs | pool: 8 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +1 ms | answered 8 ms | shown 57 ms
+controls_load: C19 | POST /api/session/<id>/end | /exit typed in pane 3 | pool: 8 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six) | sent +6 ms | answered 30 ms | shown 112 ms
+controls_load: tracker — w1: pane clients wrapped; window link queue hooked; window link first request +2503 ms; 191 records, 93 requests read at the boundary
+controls_load: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+controls_load: trace — SESSIONS_LOADED 4 (first +4 ms); WORKSPACE_ADDED 1 (first +8 ms); SESSION_OPEN_ACKED 1 (first +27 ms); ASSAYS_LOADED 1 (first +2 ms); SPEC_VALIDATED 1 (first +3 ms); TURN_INTERRUPTED 1 (first +9 ms); SESSION_RENAMED 1 (first +14 ms); SESSION_END_REQUESTED 1 (first +7 ms); DEEP_LINK_RECEIVED 1 (first +1 ms)
+controls_load: step | bound ms | took ms | verdict
+  pane 3 stream attached | 10000 | 54 | ok
+  pane 4 stream attached | 10000 | 53 | ok
+  pane 5 stream attached | 10000 | 54 | ok
+  pane 6 stream attached | 10000 | 54 | ok
+  pane 7 stream attached | 10000 | 55 | ok
+  pane 8 stream attached | 10000 | 53 | ok
+  pane 3 receives its streaming turn | 10000 | 317 | ok
+  pane 4 receives its streaming turn | 10000 | 54 | ok
+  pane 5 receives its streaming turn | 10000 | 0 | ok
+  pane 6 receives its streaming turn | 10000 | 1 | ok
+  pane 7 receives its streaming turn | 10000 | 1 | ok
+  pane 8 receives its streaming turn | 10000 | 0 | ok
+  C07: POST /api/workspaces from the picker's tone pick, with a typed folder | 5000 | 9 | ok
+  C10: POST /api/session from the first message in an unbound pane | 5000 | 63 | ok
+  C24 /length: PATCH /api/session/<id> from /length terse typed in pane 3 | 5000 | 12 | ok
+  C24 /tone: PATCH /api/session/<id> from /tone blunt typed in pane 3 | 5000 | 63 | ok
+  C24 /guidance: PATCH /api/session/<id> from /guidance low typed in pane 3 | 5000 | 61 | ok
+  C24 /handoff: PATCH /api/session/<id> from /handoff eager typed in pane 3 | 5000 | 62 | ok
+  C26 /think: GET /api/session/<id> from /think auto typed in pane 3 | 5000 | 10 | ok
+  C27 /think: PATCH /api/session/<id> from /think auto typed in pane 3 (after the GET) | 5000 | 65 | ok
+  C28: PATCH /api/session/<id> from /name typed in pane 3 | 5000 | 63 | ok
+  C02 /list: GET /api/session from /list typed in pane 3 | 5000 | 59 | ok
+  D19: GET /api/session/<id> from a substrate://session/ link | 5000 | 56 | ok
+  C02: GET /api/session from the Records page opening | 5000 | 7 | ok
+  C08: GET /api/sessions/by-workspace from a workspace row expanded on the Records page | 5000 | 3 | ok
+  C04: GET /api/assays from window.__vm.loadAssays() (the Assay page sends nothing) | 5000 | 3 | ok
+  C05: GET /api/assay/<name> from window.__vm.loadAssayReport(name) (the Assay page sends nothing) | 5000 | 3 | ok
+  C21: POST /api/validate from the Studio's validate button | 5000 | 56 | ok
+  C22: POST /api/validate from the Studio's build button (the check before the build) | 5000 | 2 | ok
+  C29: POST /api/session/<id>/interrupt from Escape in pane 3 while its turn runs | 5000 | 57 | ok
+  C19: POST /api/session/<id>/end from /exit typed in pane 3 | 5000 | 112 | ok
+  w1: the tracker reads the pane clients | 0 | 0 | ok
+  w1: the tracker reads the window link's queue | 0 | 0 | ok
+  no request is held | 5000 | 0 | ok
+  the trace holds SESSIONS_LOADED within C02's bound | 5000 | 4 | ok
+  the trace holds WORKSPACE_ADDED within C07's bound | 5000 | 8 | ok
+  the trace holds SESSION_OPEN_ACKED within C10's bound | 5000 | 27 | ok
+  the trace holds ASSAYS_LOADED within C04's bound | 5000 | 2 | ok
+  the trace holds SPEC_VALIDATED within C21's bound | 5000 | 3 | ok
+  the trace holds TURN_INTERRUPTED within C29's bound | 5000 | 9 | ok
+  the trace holds SESSION_RENAMED within C28's bound | 5000 | 14 | ok
+  the trace holds SESSION_END_REQUESTED within C19's bound | 5000 | 7 | ok
+  the trace holds DEEP_LINK_RECEIVED within D19's bound | 5000 | 1 | ok
+controls_load: the pool's occupancy:
+  the streams open: 6 streams open, 0 waiting for a connection, 0 turn POST(s) held, 0 other request(s) pending; 0 request(s) pending at the client boundary (running in the window host); Chromium holds 3 connection(s) to the daemon (the pool is six)
+controls_load: 16 of the 16 inventory rows have a line above; not exercised: C23 (the Studio's own check was refused first ("build rejected — validate: no control endpoint '/api/validate'"), so no build request leaves the window; the daemon has no route for it)
+controls_load: ok — passes with 6 streaming pane(s), turns from the node: every request of the 16 rows answered and showed within its bound (5000 ms; 10000 ms for the build), except C23, not exercised (see above); 6 streaming pane(s) hold 6 streams, against the pool of six (Chromium held at most 3).
+controls_load: INVARIANT_BROKEN in main.jsonl: 0 T4; 0 other
+controls_load: passes today at PANES=6; it also passes at every larger PANES up to 6, the most the window holds, so no PANES fails

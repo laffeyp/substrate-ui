@@ -1,0 +1,12 @@
+
+> substrate-ui-e2e@1.1.0 gate:daemon-fetch
+> npx tsx harness/shakeout/daemon_fetch_probe.ts
+
+PASS  the page started no daemonFetch request while the editor opened, listed, read, saved and searched — 3 requests seen in all
+PASS  the work was done: the file is saved on disk, the search listed it, the tree showed it
+PASS  control: a page image load of /api/bundles is recorded by the session, so the probe can see requests
+probe: 4 requests seen: GET /assets/dist-CfS21qiC.js; GET /assets/dist-DxkRMLCB.js; GET /assets/dist-3ybURW3L.js; GET /api/bundles
+daemon_fetch_probe: tracker — w1: pane clients wrapped; window link queue hooked; window link first request +468 ms; 50 records, 24 requests read at the boundary
+daemon_fetch_probe: tracker — 0 held request(s) (no answer 53 ms after the last step, or ended by their deadline)
+PASS  no request is held: none without an answer at the end, none ended by its deadline
+daemon_fetch_probe: ok

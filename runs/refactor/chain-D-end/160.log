@@ -1,0 +1,110 @@
+
+> substrate-ui-e2e@1.1.0 gate:budget
+> npx tsx harness/shakeout/connection_budget.ts
+
+connection_budget: 6 session panes, turns from the window; 6 streams open in the window before the editors (peak 6), 7 turn POSTs held
+  editor 1 grammar: language "TypeScript"; 3 chunk request(s) from /assets/
+  editor 1 bytes view: requests from the window: /file 1, /bytes 0, /lines 0; LinesView mounted 0
+  editor 2 grammar: language "TypeScript"; 0 chunk request(s) from /assets/
+  editor 2 bytes view: requests from the window: /file 1, /bytes 0, /lines 0; LinesView mounted 0
+connection_budget: tracker — w1: pane clients wrapped; window link queue hooked; window link first request +151 ms; 417 records, 207 requests read at the boundary
+connection_budget: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+connection_budget: step | bound ms | took ms | verdict
+  send focus the pane | 5000 | 18 | ok
+  send open the editor | 5000 | 10 | ok
+  send open note.txt | 5000 | 132 | ok
+  send an edit is on disk before the sent turn's first envelope | 10000 | 212 | ok
+  send leave the editor | 5000 | 5 | ok
+  pane 1 stream attached | 10000 | 53 | ok
+  pane 2 stream attached | 10000 | 54 | ok
+  pane 3 stream attached | 10000 | 53 | ok
+  pane 4 stream attached | 10000 | 52 | ok
+  pane 5 stream attached | 10000 | 54 | ok
+  pane 6 stream attached | 10000 | 53 | ok
+  pane 1 sends its message | 5000 | 8 | ok
+  pane 2 sends its message | 5000 | 7 | ok
+  pane 3 sends its message | 5000 | 7 | ok
+  pane 4 sends its message | 5000 | 7 | ok
+  pane 5 sends its message | 5000 | 6 | ok
+  pane 6 sends its message | 5000 | 7 | ok
+  pane 1 receives its streaming turn | 10000 | 52 | ok
+  pane 2 receives its streaming turn | 10000 | 53 | ok
+  pane 3 receives its streaming turn | 10000 | 51 | ok
+  pane 4 receives its streaming turn | 10000 | 106 | ok
+  pane 5 receives its streaming turn | 10000 | 54 | ok
+  pane 6 receives its streaming turn | 10000 | 0 | ok
+  a second message queues behind pane 1's running turn | 5000 | 7 | ok
+  editor 1 focus the pane | 5000 | 5 | ok
+  editor 1 open the editor | 5000 | 8 | ok
+  editor 1 tree lists the workspace | 5000 | 54 | ok
+  editor 1 open save_me.txt | 5000 | 76 | ok
+  editor 1 type and save lands on disk | 5000 | 105 | ok
+  editor 1 open big.txt (100000 lines) | 5000 | 83 | ok
+  editor 1 scroll big.txt to its end | 5000 | 25 | ok
+  editor 1 lines read of big.txt | 5000 | 10 | ok
+  editor 1 bytes read of big.bin | 5000 | 1 | ok
+  editor 1 the watch stream opens | 5000 | 800 | ok
+  editor 1 a file written on disk shows in the tree | 2000 | 108 | ok
+  editor 1 search settles | 5000 | 279 | ok
+  editor 1 replace on a file on disk, then undo | 10000 | 510 | ok
+  editor 1 replace on an unsaved buffer, then undo | 15000 | 200 | ok
+  editor 1 tree find (⌥⌘F) | 5000 | 268 | ok
+  editor 1 quick open (⌘P) | 5000 | 32 | ok
+  editor 1 a grammar chunk loads (app.ts) | 5000 | 595 | ok
+  editor 1 a link followed from code (⌘-click) | 5000 | 124 | ok
+  editor 1 a link followed from rendered Markdown | 5000 | 143 | ok
+  editor 1 big.bin shown by its bytes, scrolled to its end | 10000 | 162 | ok
+  editor 1 leave the editor | 5000 | 9 | ok
+  editor 2 focus the pane | 5000 | 5 | ok
+  editor 2 open the editor | 5000 | 6 | ok
+  editor 2 tree lists the workspace | 5000 | 54 | ok
+  editor 2 open save_me.txt | 5000 | 74 | ok
+  editor 2 type and save lands on disk | 5000 | 103 | ok
+  editor 2 open big.txt (100000 lines) | 5000 | 71 | ok
+  editor 2 scroll big.txt to its end | 5000 | 32 | ok
+  editor 2 lines read of big.txt | 5000 | 9 | ok
+  editor 2 bytes read of big.bin | 5000 | 1 | ok
+  editor 2 the watch stream opens | 5000 | 803 | ok
+  editor 2 a file written on disk shows in the tree | 2000 | 108 | ok
+  editor 2 search settles | 5000 | 279 | ok
+  editor 2 replace on a file on disk, then undo | 10000 | 651 | ok
+  editor 2 replace on an unsaved buffer, then undo | 15000 | 194 | ok
+  editor 2 tree find (⌥⌘F) | 5000 | 267 | ok
+  editor 2 quick open (⌘P) | 5000 | 30 | ok
+  editor 2 a grammar chunk loads (app.ts) | 5000 | 591 | ok
+  editor 2 a link followed from code (⌘-click) | 5000 | 147 | ok
+  editor 2 a link followed from rendered Markdown | 5000 | 135 | ok
+  editor 2 big.bin shown by its bytes, scrolled to its end | 10000 | 153 | ok
+  editor 2 leave the editor | 5000 | 9 | ok
+  the extra session's pane opens | 5000 | 59 | ok
+  the extra session's reply streams in | 10000 | 215 | ok
+  w1: the tracker reads the pane clients | 0 | 0 | ok
+  w1: the tracker reads the window link's queue | 0 | 0 | ok
+  no request is held | 5000 | 0 | ok
+connection_budget: streams open at the end 7, peak 8; turn POSTs held 7
+  stream open: /api/session/s_b7c642d485dc42e7ba65da1c/events?since_seq=-1
+  stream open: /api/session/s_791608ee7d694997b18274e4/events?since_seq=-1
+  stream open: /api/session/s_51f70c2c322a44dbbbd50e55/events?since_seq=-1
+  stream open: /api/session/s_a3f0c4e1813248f494a588a4/events?since_seq=-1
+  stream open: /api/session/s_61ae961ab6494e719b1f53c5/events?since_seq=-1
+  stream open: /api/session/s_bf0282bb26dc41b9a2472302/events?since_seq=-1
+  stream open: /api/session/s_a20620eb7d5a45719575c63f/events?since_seq=-1
+  held: HELD POST /api/session/s_b7c642d485dc42e7ba65da1c/turn (fetch), held 8145 ms [pane 1]
+  held: HELD POST /api/session/s_791608ee7d694997b18274e4/turn (fetch), held 8138 ms [pane 2]
+  held: HELD POST /api/session/s_51f70c2c322a44dbbbd50e55/turn (fetch), held 8131 ms [pane 3]
+  held: HELD POST /api/session/s_a3f0c4e1813248f494a588a4/turn (fetch), held 8124 ms [pane 4]
+  held: HELD POST /api/session/s_61ae961ab6494e719b1f53c5/turn (fetch), held 8118 ms [pane 5]
+  held: HELD POST /api/session/s_bf0282bb26dc41b9a2472302/turn (fetch), held 8111 ms [pane 6]
+  held: HELD POST /api/session/s_b7c642d485dc42e7ba65da1c/turn (fetch), held 7788 ms [pane 1]
+  turn POST /api/session/s_80e092b53ff64ac2855f8a02/turn: sent +352 ms, response +95 ms, ended +95 ms
+  turn POST /api/session/s_b7c642d485dc42e7ba65da1c/turn: sent +860 ms, response none, ended no
+  turn POST /api/session/s_791608ee7d694997b18274e4/turn: sent +867 ms, response none, ended no
+  turn POST /api/session/s_51f70c2c322a44dbbbd50e55/turn: sent +874 ms, response none, ended no
+  turn POST /api/session/s_a3f0c4e1813248f494a588a4/turn: sent +881 ms, response none, ended no
+  turn POST /api/session/s_61ae961ab6494e719b1f53c5/turn: sent +887 ms, response none, ended no
+  turn POST /api/session/s_bf0282bb26dc41b9a2472302/turn: sent +894 ms, response none, ended no
+  turn POST /api/session/s_b7c642d485dc42e7ba65da1c/turn: sent +1217 ms, response none, ended no
+  turn POST /api/session/s_a20620eb7d5a45719575c63f/turn: sent +8681 ms, response +40 ms, ended +40 ms
+connection_budget: quit took 638 ms (bound 3000 ms)
+connection_budget: trace — STREAM_ATTACHED 8; FILES_LISTED 12, FILE_READ 31, FILES_SEARCHED 20, FILE_WRITTEN 11, FILE_LINES_READ 2, FILE_BYTES_READ 2, FILES_WATCH_OPENED 6
+connection_budget: ok — 6 session panes streaming, turns started from the window (peak 8 streams open, 7 turn POSTs held), two editors read, searched, replaced, saved and watched, the extra session replied, quit in 638 ms

@@ -1,0 +1,8 @@
+001	0	98s	npm run gate:main-free
+002	0	60s	npm run gate:drawing-free
+003	0	31s	LANGUAGE_LOAD_SWITCH=off npm run gate:language-load
+004	0	111s	LANGUAGE_LOAD_SWITCH=on npm run gate:language-load
+005	0	341s	LONG_TURNS=33700 npx tsx harness/shakeout/drawing_thread_free.ts
+006	0	27s	npx tsx harness/shakeout/handoff_live.ts
+007	0	187s	npx tsx harness/shakeout/topologies_live.ts
+done

@@ -1,0 +1,28 @@
+[scratch] kept /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-EiT1K8 (read it: uv run --project ../substrate python scripts/read_trace.py --home /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-EiT1K8)
+drawing_thread_free: record built, 193605 envelopes
+drawing_thread_free: record 193605 envelopes (last seq 193604), 25004 ToolProgress chunks in the hot segment (65149 lines, 28.4 MiB); LONG_TURNS 33700
+drawing_thread_free: frame gaps between animation frames
+  baseline (pane 2 unbound, typing and scrolling): n=604 p50 8.3 p99 10.3 max 10.4 ms
+  open (attach to 17752.3 ms: folded at 17752.3 ms, sampled to at least 5000 ms): n=2125 p50 8.3 p99 10.3 max 16.9 ms; over 100 ms: 0
+  view switch (editor left, pane 2 drawn, plus 1000 ms; 1067.4 ms): n=126 p50 8.3 p99 10.4 max 23.9 ms
+drawing_thread_free: keypress to draw (keydown stamp to the macrotask after the frame that drew the character)
+  baseline: n=70 p50 7.7 p99 14.5 max 14.5 ms; undrawn 0; arrival delay (stamp to handler) n=70 p50 0.2 p99 1 max 1 ms
+  open: n=250 p50 7.6 p99 13 max 16.4 ms; undrawn 0; arrival delay n=250 p50 0.2 p99 2.4 max 4.7 ms
+drawing_thread_free: long tasks (50 ms or more, the page's own observer): open 0, max 0 ms; view switch 0, max 0 ms
+drawing_thread_free: long session open: folded at 17752.3 ms, last row drawn at 18306.3 ms
+drawing_thread_free: pool: the page needed at most 7 connections at once from the baseline to the fold and 8 through the view switch (every request sent and not ended, streams until closed; limit 6); the operating system showed at most 4 established connections to the daemon; 300 API requests answered during the open and view switch, slowest 12782 ms; 2 unanswered at the end: GET /api/session/s_c038cd2f24594cb48fc5ead3/language (sent 8927 ms after the baseline began); GET /api/session/s_c038cd2f24594cb48fc5ead3/language (sent 22977 ms after the baseline began)
+drawing_thread_free: pool: pane 2's stream was sent 8726 ms after the baseline began and answered 1 ms later
+drawing_thread_free: pool: in flight at the open phase's peak: GET /api/session/s_0644775cb8624a8987d59377/events?since_seq=-1 (eventsource); GET /api/session/s_0644775cb8624a8987d59377/files/watch (eventsource); GET /api/session/s_0644775cb8624a8987d59377/files/watch (eventsource); GET /api/session/s_c038cd2f24594cb48fc5ead3/events?since_seq=-1 (eventsource); GET /api/session/s_c038cd2f24594cb48fc5ead3/language (fetch); GET /api/session/s_c038cd2f24594cb48fc5ead3/tasks (fetch); GET /api/session/s_c038cd2f24594cb48fc5ead3/tasks (fetch)
+drawing_thread_free: editor text equals what was typed (320 characters); on disk after save equals
+drawing_thread_free: screenshot /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/packaged/sprint-667-20261210-224532-turns-33700/open.png
+drawing_thread_free: the views that read the pane's record, each open on pane 2 (193605 envelopes) with a frame of 53 envelopes every 100 ms and a key every 60 ms
+  meta-down: drawn 237 ms after it was asked for; keypress to draw n=65 p50 8.7 p99 17.2 max 17.2 ms; 0 undrawn; worst frame gap 10.4 ms
+  meta-side: drawn 60 ms after it was asked for; keypress to draw n=65 p50 8 p99 18.1 max 18.1 ms; 0 undrawn; worst frame gap 10.4 ms
+  editor: drawn 97 ms after it was asked for; keypress to draw n=66 p50 6.8 p99 10.9 max 10.9 ms; 0 undrawn; worst frame gap 10.4 ms
+  editor-activity: drawn 79 ms after it was asked for; keypress to draw n=66 p50 6.6 p99 12.2 max 12.2 ms; 0 undrawn; worst frame gap 10.3 ms
+  editor-inspector: drawn 112 ms after it was asked for; keypress to draw n=66 p50 7.1 p99 12.3 max 12.3 ms; 0 undrawn; worst frame gap 10.4 ms
+drawing_thread_free: PASS — worst frame 16.9 ms (bound 100); keypress p99 13 ms (bound 50), 0 undrawn; text exact; view switch longest task 0 ms (bound 50), last row drawn
+drawing_thread_free: PASS — views (bound 50): meta-down p99 17.2 ms, meta-side p99 18.1 ms, editor p99 10.9 ms, editor-activity p99 12.2 ms, editor-inspector p99 12.3 ms
+drawing_thread_free: tracker — w1: pane clients wrapped; window link queue hooked; window link first request +309 ms; 656 records, 323 requests read at the boundary
+drawing_thread_free: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+drawing_thread_free: INVARIANT_BROKEN in main.jsonl: 1 T4 for pane 2 (pane 2 folds under the editor and draws nothing, by construction); 0 other

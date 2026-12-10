@@ -1,0 +1,6 @@
+editor_unsaved_per_pane: step | pane | DOM tabs (active) | pixels tabs, folds | trace
+  S4 pane 1 edited | 1 | 2 [ci.yml, memchr.rs] (memchr.rs) | 2, --- | EDITOR_DRAWN pane 1 tabs 2
+  S4 pane 2 edited | 2 | 1 [adler32.c] (adler32.c) | 1, --- | EDITOR_DRAWN pane 2 tabs 1
+  S5 pane 2 after pane 1's send | 2 | 1 [adler32.c] (adler32.c) | 1, --- | EDITOR_DRAWN pane 2 tabs 1
+  S5 pane 1 after its send | 1 | 2 [ci.yml, memchr.rs] (memchr.rs) | 2, --- | EDITOR_DRAWN pane 1 tabs 2
+editor_unsaved_per_pane: ok — unsaved dots: pane 1 ["alpha/a/b/c/memchr.rs"], pane 2 ["beta/d/e/adler32.c"]; after pane 1's send: memchr.rs saved, adler32.c on disk unchanged; EDITOR_DRAWN unsaved: pane 1 [0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0], pane 2 [0,0,0,0,0,0,0,0,1,1,1,1,1]; EDITOR_FILE_SAVED: none; packaged=false; screenshots /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/packaged/sprint-500-unsaved-source-1796938620466

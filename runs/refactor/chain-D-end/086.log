@@ -1,0 +1,10 @@
+health_nav_characterization: ok
+  - a daemon that answers [503,404,301,"hang",500] then 200 on /: 6 polls, gaps 204/204/203/704/1 ms, the page asked for after the 200 at /?atom-transcript=1&electron=1
+  - a daemon that answers 503 to every poll: 75 polls, the box 15015 ms after the first, APP_QUIT_REQUESTED startup_failed, no window, and one INVARIANT_BROKEN T2 (no window within 15 s of SERVER_BOUND)
+  - the daemon answers 200 on /; the window is at http://127.0.0.1:54605/?atom-transcript=1&electron=1
+  - CSP {"default-src":"'self'","script-src":"'self'","style-src":"'self'","img-src":"'self' data:","connect-src":"'none'"}: fetch TypeError, EventSource error, <img> error refused (violations connect-src,connect-src,img-src,connect-src), the other origin saw 0 requests; own-origin fetch TypeError, data: image loaded
+  - four links to other origins (a _blank link, a link, the same host on port 54600, localhost) reached shell.openExternal and committed no navigation (did-start-navigation fires for the three that are not _blank, then will-navigate refuses them)
+  - window.open of a mailto: and of the daemon's own address opened nothing; window.open of a file: address never reached the handler (the renderer printed "Not allowed to load local resource")
+  - a link to the daemon's own origin committed a navigation (/?atom-transcript=1&electron=1&nav=own) and was not refused
+  - window.location to a file: address: refused by the renderer ("Not allowed to load local resource"); main's filter is not consulted and no navigation starts
+  - NAVIGATION_BLOCKED in main.jsonl: external, external, external, external, unknown, unknown

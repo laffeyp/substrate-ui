@@ -1,0 +1,1 @@
+view_signals: ok — 10 VIEW_CHANGED in order: key panes→meta pane=null; menu meta→panes pane=null; language panes→meta pane=null; button meta→panes pane=null; key panes→assay pane=null; close assay→panes pane=null; button panes→records pane=null; records_open records→panes pane=null; key panes→meta pane=null; split meta→panes pane=null
