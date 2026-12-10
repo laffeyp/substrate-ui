@@ -34,7 +34,7 @@ _.close_connection  # read by http.server
 _.daemon_threads  # read by socketserver
 
 # BaseHTTPRequestHandler reads `self.server.server_name` and `server_port`; ThreadingUnixStreamServer has
-# neither (no host or port on a Unix socket), so _UnixHTTPServer sets them (its docstring, server.py).
+# neither (no host or port on a Unix socket), so _UnixHTTPServer sets them (its docstring, daemon/listeners.py).
 _.server_name  # read through self.server by http.server
 _.server_port  # read through self.server by http.server
 

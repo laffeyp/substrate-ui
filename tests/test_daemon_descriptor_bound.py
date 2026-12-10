@@ -29,6 +29,7 @@ import re
 import resource
 import shlex
 import socket
+import socketserver
 import subprocess
 import sys
 import threading
@@ -219,7 +220,7 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
     try:
         soft = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
         with monkeypatch.context() as patch:
-            patch.setattr(server.socketserver.TCPServer, "get_request", refuse(errno.EMFILE))
+            patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.EMFILE))
             for _ in range(500):
                 with pytest.raises(OSError):
                     srv.get_request()
@@ -229,11 +230,11 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
         # An accept that succeeds ends the run; the next failure starts another, and ENFILE is named too.
         with monkeypatch.context() as patch:
             patch.setattr(
-                server.socketserver.TCPServer, "get_request", lambda self: (object(), ("peer", 0))
+                socketserver.TCPServer, "get_request", lambda self: (object(), ("peer", 0))
             )
             srv.get_request()
         with monkeypatch.context() as patch:
-            patch.setattr(server.socketserver.TCPServer, "get_request", refuse(errno.ENFILE))
+            patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.ENFILE))
             for _ in range(3):
                 with pytest.raises(OSError):
                     srv.get_request()
@@ -241,7 +242,7 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
         assert _line_count(second) == 1 and "ENFILE" in second, second
         # An accept that fails for another reason (the client left) is not named, and still raises.
         with monkeypatch.context() as patch:
-            patch.setattr(server.socketserver.TCPServer, "get_request", refuse(errno.ECONNABORTED))
+            patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.ECONNABORTED))
             with pytest.raises(OSError):
                 srv.get_request()
         assert capsys.readouterr().out == ""
