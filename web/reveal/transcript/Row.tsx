@@ -104,7 +104,7 @@ const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, 
     [registerRow, row.seq],
   );
   return (
-    <div ref={refCb} style={{
+    <div ref={refCb} data-revealing={revealed.length < text.length ? "1" : undefined} style={{
       marginTop: style.marginTop,
       color: style.textColor,
       whiteSpace: "normal",

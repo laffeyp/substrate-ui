@@ -130,6 +130,9 @@ async function turn(win: Page): Promise<void> {
   const parksBefore = Number(await win.evaluate(parks));
   await win.evaluate((n) => (window as any).__vm.get(1).sendTurn(`turn ${n}: say something short`), turns);
   await waitForExpression(win, `${parks} > ${parksBefore}`, { timeout: 30_000 });
+  // The reply reveals at a metered rate after its turn returns (the strict policy, the default): a word every 25 ms at 40 a
+  // second, so three still frames can fall between two words. The turn is drawn once no row is still revealing.
+  await waitForExpression(win, `document.querySelectorAll('[data-vm-transcript-mount="terminal"] [data-revealing]').length === 0`, { timeout: 30_000 });
   await settle(win); // rows render, layout settles
 }
 

@@ -87,6 +87,8 @@ async function session(win: Page, base: string, url: string): Promise<void> {
   if (!(await post(`/api/session/${sid}/turn`, { text: "show the code" })).ok) throw new Error("the turn was refused");
   await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 30_000 });
   await win.waitForFunction(() => document.querySelector("[data-reply-code]") !== null, undefined, { timeout: 15_000 }).catch(() => undefined);
+  // The reply reveals at a metered rate after the turn parks (the strict policy, the default); it is drawn whole once no row is still revealing.
+  await win.waitForFunction(() => document.querySelectorAll("[data-revealing]").length === 0, undefined, { timeout: 30_000 });
   await settled(win);
 }
 
