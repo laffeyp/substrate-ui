@@ -28,6 +28,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon import process as daemon_process
 
 REPO = Path(__file__).resolve().parent.parent
 LAUNCHD_SOFT_LIMIT = 256
@@ -218,8 +219,8 @@ def test_the_raise_is_a_function_of_the_limits_it_finds() -> None:
     finally:
         resource.setrlimit(resource.RLIMIT_NOFILE, (before, hard))
     assert after >= before
-    ceilings = [server.OPEN_FILE_LIMIT_CAP]
-    per_proc = server._kern_maxfilesperproc()
+    ceilings = [daemon_process.OPEN_FILE_LIMIT_CAP]
+    per_proc = daemon_process._kern_maxfilesperproc()
     if per_proc is not None:
         ceilings.append(per_proc)
     if hard != resource.RLIM_INFINITY:
@@ -243,7 +244,7 @@ def test_launched_at_256_the_daemon_raises_its_limit_and_answers_300_held_connec
     m = re.match(r"open-file limit: soft (\d+) -> (\d+) ", daemon.limit_line)
     assert m, daemon.limit_line
     assert int(m.group(1)) == LAUNCHD_SOFT_LIMIT
-    assert int(m.group(2)) == server.OPEN_FILE_LIMIT_CAP > CONNECTIONS
+    assert int(m.group(2)) == daemon_process.OPEN_FILE_LIMIT_CAP > CONNECTIONS
     assert (connected, answered) == (CONNECTIONS, CONNECTIONS), errors[:3]
     assert not _emfile_lines(daemon), daemon.rest[-600:]
 
