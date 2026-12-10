@@ -13,7 +13,7 @@
 // a command name; with a command's choices open, ↑ enters the menu at the row nearest the bar, ↑ ↓
 // move, ↓ off the bottom returns to the bar, ↵ picks, Escape returns.
 
-import type { SlashCatalogEntry } from "../../vm/session_controller";
+import type { SlashCatalogEntry } from "../../vm/controller/slash";
 import { createStore } from "../store";
 import { CHOICE_NOTES } from "../derive/control_notes";
 import { slashRows, tabComplete, type SlashRow } from "../derive/slash";

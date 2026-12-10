@@ -19,12 +19,10 @@ import type {
 } from "./types";
 import type { SubstrateClient, Unsubscribe } from "./client";
 import { emit as sddEmit } from "./instrumentation/sdd";
-import { setToolOutputMode, toggleToolOutputMode } from "./tool_output_mode";
-import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "./controls.gen";
-import { RecordOpenedHow, Signal, TurnInterruptedTier, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
+import { RecordOpenedHow, Signal, TurnInterruptedTier, type SignalPayloads } from "./signals.gen";
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
 import { RowState } from "./controller/host";
-import type { RowHost, SendTurnOptions, SnapshotHost } from "./controller/host";
+import type { RowHost, SendTurnOptions, SnapshotHost, TurnAttachment } from "./controller/host";
 import { StreamFold } from "./controller/stream_fold";
 import { CatalogReads } from "./controller/catalog_reads";
 import { SessionWork } from "./controller/session_work";
@@ -33,27 +31,9 @@ import { Turns } from "./controller/turns";
 import { Attach } from "./controller/attach";
 import { Picks } from "./controller/picks";
 import { Settings } from "./controller/settings";
+import { Slash } from "./controller/slash";
+import type { SlashCatalogEntry } from "./controller/slash";
 import type { OpenSessionRequest } from "./controller/attach";
-
-/** One slash command. */
-interface SlashCommand {
-  names: string[];
-  usage: string;
-  about: string;
-  choices?: readonly string[];
-  current?: () => string;
-  run: (rest: string) => Promise<void> | void;
-}
-
-/** A slash command as the menu reads it. */
-export interface SlashCatalogEntry {
-  name: string;
-  aliases: string[];
-  usage: string;
-  about: string;
-  choices: string[] | null;
-  current: string | null;
-}
 
 export type { OpenSessionRequest };
 
@@ -87,6 +67,7 @@ export class SessionController {
   private readonly attach: Attach;
   private readonly picks: Picks;
   private readonly settings: Settings;
+  private readonly slash: Slash;
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
    *  (vocabulary v0.7 record context). Null for a controller no registry spawned (tests, vm_smoke). */
@@ -113,6 +94,24 @@ export class SessionController {
       openSession: () => this.openSession(),
       attachStream: (sessionId) => this.fold.attachStream(sessionId),
       appendTranscript: (row) => this.fold.appendTranscript(row),
+    });
+    this.slash = new Slash({
+      ...base,
+      appendTranscript: (row) => this.fold.appendTranscript(row),
+      controlRow: (text, refused) => this.settings.controlRow(text, refused),
+      endSession: (reason) => this.attach.endSession(reason),
+      pickDriver: (name) => this.picks.pickDriver(name),
+      renameSession: (newName) => this.settings.renameSession(newName),
+      setControl: (field, value) => this.settings.setControl(field, value),
+      guidanceLevel: () => this.settings.guidanceLevel(),
+      setThink: (value) => this.settings.setThink(value),
+      setReasoningEffort: (level) => this.settings.setReasoningEffort(level),
+      sendTurn: (text, opts) => this.turns.sendTurn(text, opts),
+      loadLiveSessions: () => this.catalog.loadLiveSessions(),
+      interruptTurn: () => this.turns.interruptTurn(),
+      refreshLanguage: () => this.language.refreshLanguage(),
+      refreshRuns: () => this.work.refreshRuns(),
+      stopRun: (runId) => this.work.stopRun(runId),
     });
     this.settings = new Settings({ ...base, appendTranscript: (row) => this.fold.appendTranscript(row) });
     this.picks = new Picks({
@@ -292,198 +291,9 @@ export class SessionController {
     return { ok: true, run };
   }
 
-  /** Route a prompt line. `/foo` goes to a slash handler, plain text
-   * to `sendTurn`. Returns true when the line was consumed as a
-   * slash so the caller can hand a residual back if it wants. `onRefused` runs when the server
-   * refuses the message's turn, so the input bar can put the draft back. */
-  async submitLine(line: string, attachments: { kind: string; label: string; ref: string; span?: number[]; text?: string }[] = [], onRefused?: () => void): Promise<boolean> {
-    const text = line.trim();
-    if (!text) return true;
-    if (!text.startsWith("/")) {
-      await this.sendTurn(text, { attachments, onRefused });
-      return false;
-    }
-    // `//<command>` passes `/<command>` to the driver itself (e.g. Claude's /context).
-    if (text.startsWith("//")) {
-      await this.sendTurn(text.slice(1), { driverCommand: true, onRefused });
-      return true;
-    }
-    const parts = text.slice(1).split(/\s+/);
-    const cmd = parts[0].toLowerCase();
-    const rest = parts.slice(1).join(" ");
-    this.emit(Signal.SLASH_ROUTED, { cmd });
-    const command = this.slashCommands().find((c) => c.names.includes(cmd));
-    if (command) {
-      await command.run(rest);
-      return true;
-    }
-    this.fold.appendTranscript({
-      seq: -Math.round(Date.now()) - 4,
-      kind: "SlashUnknown", role: "warning",
-      text: `unknown slash: /${cmd}. /help for the list.`,
-    });
-    this.emit(Signal.SLASH_UNKNOWN, { cmd });
-    return true;
-  }
+  submitLine(line: string, attachments?: TurnAttachment[], onRefused?: () => void): Promise<boolean> { return this.slash.submitLine(line, attachments, onRefused); }
 
-  /** The slash commands: what the menu lists, what `/help` prints and what `submitLine` runs. One table
-   * serves the dispatch, `/help` and the menu (`slashCatalog`), with a description per command and, for a
-   * fixed set, its choices. */
-  private slashCommands(): SlashCommand[] {
-    const control = (
-      field: "guidance" | "length" | "tone" | "handoff", about: string, choices: readonly string[], current: () => string,
-    ): SlashCommand => ({
-      names: [field], usage: `/${field} <${choices.join("|")}>`, about, choices, current,
-      run: (rest: string) => rest
-        ? this.setControl(field, rest.trim())
-        : this.settings.controlRow(`${field}: ${current()}. use /${field} <${choices.join("|")}>.`, false),
-    });
-    const thinkEntry = this.snap.driver ? this.snap.reasoningLevels[this.snap.driver] : undefined;
-    const thinkLevels = thinkEntry?.levels ?? [];
-    const thinkOffered = [...(thinkEntry?.can_disable ? ["off"] : []), "auto", ...thinkLevels];
-    const thinkUsage = `/think <${thinkOffered.join("|")}>`;
-    return [
-      { names: ["exit", "quit", "end"], usage: "/exit", about: "end this session", run: () => this.endSession("user_end") },
-      {
-        names: ["model", "driver"], usage: "/model <name>", about: "switch the model this session runs on",
-        run: (rest) => {
-          if (rest) this.pickDriver(rest);
-          else this.fold.appendTranscript({
-            seq: -Math.round(Date.now()) - 2,
-            kind: "SlashHelp", role: "system",
-            text: this.snap.driver ? `current driver: ${this.snap.driver}. use /model <name> to switch.` : "no model picked yet. use /model <name> to pick one.",
-          });
-        },
-      },
-      {
-        names: ["name", "rename"], usage: "/name <new>", about: "rename this session",
-        run: async (rest) => {
-          if (rest) { await this.renameSession(rest); return; }
-          this.fold.appendTranscript({
-            seq: -Math.round(Date.now()) - 9,
-            kind: "SlashHelp", role: "system",
-            text: `current name: ${this.snap.sessionName ?? "(unnamed)"}. use /name <new> to rename.`,
-          });
-        },
-      },
-      // Guidance, length and tone, mid-session. No argument names the current value.
-      control("guidance", "how much of the working standard the model gets", ["auto", ...Object.keys(GUIDANCE_LEVEL_BUNDLES)], () => this.guidanceLevel() ?? "auto"),
-      control("length", "how long replies run", Object.values(LengthPosition), () => this.snap.length ?? LENGTH_DEFAULT),
-      control("tone", "the register of replies", Object.values(TonePosition), () => this.snap.tone ?? TONE_DEFAULT),
-      // How readily the model hands work to delegate, review or build.
-      control("handoff", "how readily the model hands work to delegate, review or build", Object.values(HandoffPosition), () => this.snap.handoff ?? HANDOFF_DEFAULT),
-      {
-        // The model's thinking switch. Tri-state: unset is "auto" (the
-        // per-model probe decides). The setter merges over the manifest's whole driver_params.
-        names: ["think"], usage: thinkUsage,
-        about: "the model's thinking output: on, off, auto (the per-model probe decides), or a reasoning level",
-        choices: thinkOffered,
-        current: () => (this.snap.reasoningEffort !== null ? this.snap.reasoningEffort : this.snap.think === null ? "auto" : this.snap.think ? "on" : "off"),
-        run: (rest: string) => {
-          const arg = rest.trim();
-          if (!arg) {
-            if (thinkOffered.length === 1) { this.settings.controlRow("think: this model has no thinking control.", false); return; }
-            const state = this.snap.reasoningEffort !== null ? this.snap.reasoningEffort : this.snap.think === null ? "auto" : this.snap.think ? "on" : "off";
-            this.settings.controlRow(`think: ${state}. use ${thinkUsage}.`, false);
-            return;
-          }
-          if (!thinkOffered.includes(arg)) {
-            this.settings.controlRow(`think: unknown option ${JSON.stringify(arg)}. use ${thinkUsage}.`, true);
-            return;
-          }
-          if (arg === "on" || arg === "off" || arg === "auto") return this.setThink(arg);
-          return this.setReasoningEffort(arg);
-        },
-      },
-      {
-        // Load the dellm skill for this session and send the text after it as the
-        // turn. The skill stays loaded for the rest of the session.
-        names: ["dellm"], usage: "/dellm <text>", about: "load the plain-prose editing skill and send the text",
-        run: (rest) => this.sendTurn(rest || "Apply the dellm skill to your next reply.", { skill: "dellm" }),
-      },
-      {
-        names: ["list", "ls"], usage: "/list", about: "list the sessions on the server",
-        run: async () => {
-          await this.loadLiveSessions();
-          const rows = this.snap.liveSessions;
-          const text = rows.length
-            ? `${rows.length} session${rows.length === 1 ? "" : "s"}: ${rows.map(r => `${r.name} (${r.status})`).join(", ")}`
-            : "no sessions on the server";
-          this.fold.appendTranscript({
-            seq: -Math.round(Date.now()) - 10,
-            kind: "SlashListed", role: "system",
-            text,
-          });
-        },
-      },
-      { names: ["interrupt", "int"], usage: "/interrupt", about: "stop the turn in flight (also ^C)", run: () => this.interruptTurn() },
-      {
-        // The language lens and the bar line's shifts.
-        names: ["language"], usage: "/language [open|clear|off|on]",
-        about: "open the language lens; clear, hide or show the shifts on the bar line",
-        choices: ["open", "clear", "off", "on"], current: () => (this.snap.languageOff ? "off" : "on"),
-        run: (rest) => {
-          const arg = rest.trim();
-          if (arg === "clear") this.patch({ languageClearedSeq: this.snap.language?.last_seq ?? -1 });
-          else if (arg === "off") this.patch({ languageOff: true });
-          else if (arg === "on") this.patch({ languageOff: false });
-          else if (arg === "" || arg === "open") {
-            this.refreshLanguage();
-            this.patch({ languageOpenTick: this.snap.languageOpenTick + 1 });
-          }
-          else this.settings.controlRow(`language: unknown option ${JSON.stringify(arg)}. use /language [open|clear|off|on].`, false);
-        },
-      },
-      {
-        // The runs this session started. No id picks the latest.
-        names: ["run", "runs"], usage: "/run [stop|focus] [run id]",
-        about: "list this session's runs; stop one, or show its pane",
-        choices: ["stop", "focus"],
-        run: async (rest) => {
-          await this.refreshRuns();
-          const [action, id] = rest.trim().split(/\s+/);
-          const runs = this.snap.runs;
-          if (!action) {
-            this.settings.controlRow(runs.length
-              ? runs.map((r) => `${r.run_id} · ${r.topology} · ${r.running ? "running" : `ended ${r.outcome ?? ""}`}`).join("\n")
-              : "this session has started no runs", false);
-            return;
-          }
-          const pool = action === "stop" ? runs.filter((r) => r.running) : runs;
-          const run = id ? runs.find((r) => r.run_id === id) : pool[pool.length - 1];
-          if (!run) { this.settings.controlRow(id ? `no run ${id} in this session` : "no run to " + action, true); return; }
-          if (action === "stop") await this.stopRun(run.run_id);
-          else if (action === "focus") this.emit(Signal.RUN_FOCUS_REQUESTED, { run_id: run.run_id, topology: run.topology, sessions: run.sessions });
-          else this.settings.controlRow(`run: unknown action ${JSON.stringify(action)}. use /run [stop|focus] [run id].`, true);
-        },
-      },
-      // Fold or unfold every tool card, as ⌘E does. /fold flips; /unfold unfolds.
-      { names: ["fold"], usage: "/fold", about: "fold or unfold all tool output (also ⌘E)", run: () => { toggleToolOutputMode(ToolOutputModeSetCause.SLASH); } },
-      { names: ["unfold"], usage: "/unfold", about: "unfold all tool output", run: () => { setToolOutputMode("expanded", ToolOutputModeSetCause.SLASH); } },
-      { names: ["clear"], usage: "/clear", about: "clear the transcript view", run: () => { this.patch({ transcript: [] }); } },
-      {
-        names: ["help", "?"], usage: "/help", about: "list these commands",
-        run: () => {
-          this.fold.appendTranscript({
-            seq: -Math.round(Date.now()) - 3,
-            kind: "SlashHelp", role: "system",
-            text: "slash commands",
-            helpRows: this.slashCommands().map((c) => ({ usage: c.usage, about: c.about })),
-          });
-        },
-      },
-    ];
-  }
-
-  /** The slash commands as the menu shows them: each command's name, usage and
-   * description, and for a fixed set its choices and the session's current value. */
-  slashCatalog(): SlashCatalogEntry[] {
-    return this.slashCommands().map((c) => ({
-      name: c.names[0], aliases: c.names.slice(1), usage: c.usage, about: c.about,
-      choices: c.choices ? [...c.choices] : null,
-      current: c.current ? c.current() : null,
-    }));
-  }
+  slashCatalog(): SlashCatalogEntry[] { return this.slash.slashCatalog(); }
 
   nameSession(newName: string): Promise<void> { return this.settings.nameSession(newName); }
 

@@ -90,6 +90,39 @@ export interface SettingsHost extends SnapshotHost {
   appendTranscript(row: TranscriptRow): void;
 }
 
+export interface SlashHost extends SnapshotHost {
+  /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
+  appendTranscript(row: TranscriptRow): void;
+  /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
+  controlRow(text: string, refused: boolean): void;
+  /** End the session by `/exit`. */
+  endSession(reason: string): Promise<void>;
+  /** Switch the model the session runs on. */
+  pickDriver(name: string): void;
+  /** Rename the current session. */
+  renameSession(newName: string): Promise<void>;
+  /** Change guidance, length, tone or handoff. */
+  setControl(field: "guidance" | "length" | "tone" | "handoff", value: string): Promise<void>;
+  /** The session's guidance level, null when its bundle is no level's. */
+  guidanceLevel(): string | null;
+  /** Set the thinking switch. */
+  setThink(value: "on" | "off" | "auto"): Promise<void>;
+  /** Set the reasoning level. */
+  setReasoningEffort(level: string): Promise<void>;
+  /** Send a turn, as `/dellm` does. */
+  sendTurn(text: string, opts?: SendTurnOptions): Promise<void>;
+  /** Reload the server's sessions, as `/list` shows them. */
+  loadLiveSessions(): Promise<void>;
+  /** Interrupt the turn in flight, as `/interrupt` does. */
+  interruptTurn(): Promise<void>;
+  /** Fetch the kernel's language view, collapsing calls within 200 ms. */
+  refreshLanguage(): void;
+  /** Reload the runs the session started. */
+  refreshRuns(): Promise<void>;
+  /** Stop a run the session started. */
+  stopRun(runId: string): Promise<void>;
+}
+
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
   snapshot(): Snapshot;
