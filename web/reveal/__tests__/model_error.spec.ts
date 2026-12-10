@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { summariseModelError } from "../../vm/session_controller";
+import { summariseModelError } from "../../vm/controller/model_error";
 
 test("a timeout names the attempts the responder made; with no count it reads as before", () => {
   assert.strictEqual(summariseModelError("RuntimeError('OllamaResponder(llama3.2) failed after 5 attempts: ReadTimeout: timed out')"), "provider timed out — no response after 5 attempts");
