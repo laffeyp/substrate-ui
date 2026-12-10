@@ -78,6 +78,13 @@ export interface AttachHost extends SnapshotHost {
   readonly childrenSeen: Set<string>;
 }
 
+export interface PicksHost extends SnapshotHost {
+  /** The CLIs whose login flow fits the AuthPromptCard, as the daemon's roster named them. */
+  cliLoginSupported(): string[];
+  /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
+  appendTranscript(row: TranscriptRow): void;
+}
+
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
   snapshot(): Snapshot;

@@ -3072,6 +3072,11 @@
       "count": 1
     }
   },
+  "web/vm/controller/picks.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
   "web/vm/controller/rows_notice.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 24
@@ -3127,9 +3132,6 @@
   "web/vm/session_controller.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
