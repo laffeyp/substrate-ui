@@ -1,24 +1,52 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The state the row folds keep between envelopes, one set per controller.
+// The table from envelope kind to the fold that makes its rows, and the call that runs it.
 
-export class RowState {
-  /** callId → callKey of the ToolCall currently open under that id. */
-  openCallKey = new Map<string, string>();
-  /** A harness call's tool name by call id, for its result row. */
-  harnessToolNames = new Map<string, string>();
-  /** A thinking step's transcript row seq, keyed `turn:step`, so its chunks fold
-   *  into one dimmed row (the kernel emits one frame under 64 KiB, several above it). */
-  thinkingRowSeq = new Map<string, number>();
-  replyRowSeq = new Map<string, number>();
-  // The open delegate calls with their record time (a child created at or after an open call's time is that call's).
-  delegateCalls = new Map<string, number>();
-  // The last compaction cut shown, so a repeated cut adds no row (session vocabulary § S.4).
-  lastCompactionCut: string | null = null;
+import { EnvelopeKind } from "../kinds";
+import type { RecordEnvelope } from "../types";
+import { KIND_DISPOSITION_BY_VALUE } from "./kind_disposition";
+import type { RowHost, RowState } from "./host";
+import { foldSessionStarted, foldUserMessage, foldModelReply, foldModelThinking, foldModelReplyFragment, foldFinalAnswer, foldPark, foldSessionEnded } from "./rows_turn";
+import { foldToolCall, foldHarnessToolCall, foldHarnessToolResult, foldToolProgress, foldToolResult } from "./rows_tool";
+import { foldBackgroundTaskEnded, foldTopologyRunStarted, foldTopologyRunEnded, foldReportWritten, foldSessionChanged, foldSessionWarning, foldTranscriptCompacted, foldInputBuildFailed, foldRunFinalised, foldPredicateQuarantined, foldProducerEmittedInvalidEvent } from "./rows_notice";
 
-  /** Forget the open calls (a session or record attach starts over). */
-  clearCalls(): void {
-    this.openCallKey.clear();
-    this.harnessToolNames.clear();
+type RowFold = (host: RowHost, state: RowState, sessionId: string, env: RecordEnvelope) => void;
+
+const ROW_FOLDS = new Map<string, RowFold>([
+  [EnvelopeKind.SessionStarted, foldSessionStarted],
+  [EnvelopeKind.UserMessage, foldUserMessage],
+  [EnvelopeKind.ModelReply, foldModelReply],
+  [EnvelopeKind.ModelThinking, foldModelThinking],
+  [EnvelopeKind.ModelReplyFragment, foldModelReplyFragment],
+  [EnvelopeKind.FinalAnswer, foldFinalAnswer],
+  [EnvelopeKind.ToolCall, foldToolCall],
+  [EnvelopeKind.HarnessToolCall, foldHarnessToolCall],
+  [EnvelopeKind.HarnessToolResult, foldHarnessToolResult],
+  [EnvelopeKind.ToolProgress, foldToolProgress],
+  [EnvelopeKind.ToolResult, foldToolResult],
+  [EnvelopeKind.Park, foldPark],
+  [EnvelopeKind.Returned, foldPark],
+  [EnvelopeKind.SessionEnded, foldSessionEnded],
+  [EnvelopeKind.BackgroundTaskEnded, foldBackgroundTaskEnded],
+  [EnvelopeKind.TopologyRunStarted, foldTopologyRunStarted],
+  [EnvelopeKind.TopologyRunEnded, foldTopologyRunEnded],
+  [EnvelopeKind.ReportWritten, foldReportWritten],
+  [EnvelopeKind.SessionChanged, foldSessionChanged],
+  [EnvelopeKind.SessionWarning, foldSessionWarning],
+  [EnvelopeKind.TranscriptCompacted, foldTranscriptCompacted],
+  [EnvelopeKind.InputBuildFailed, foldInputBuildFailed],
+  [EnvelopeKind.RunFinalised, foldRunFinalised],
+  [EnvelopeKind.PredicateQuarantined, foldPredicateQuarantined],
+  [EnvelopeKind.ProducerEmittedInvalidEvent, foldProducerEmittedInvalidEvent],
+]);
+
+/** The envelope's effect on the snapshot: a transcript row, a state change, or nothing. */
+export function rowsFor(host: RowHost, state: RowState, sessionId: string, env: RecordEnvelope): void {
+  const fold = ROW_FOLDS.get(env.kind);
+  if (fold) { fold(host, state, sessionId, env); return; }
+  if (!(env.kind in KIND_DISPOSITION_BY_VALUE)) {
+    // A kind the generated vocabulary does not know: the kernel emits something
+    // scripts/gen_kinds.py did not see. Loud in the console, not silent.
+    console.warn(`[session_controller] unknown envelope kind ${env.kind} at seq ${env.seq}`);
   }
 }

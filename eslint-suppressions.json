@@ -3064,6 +3064,30 @@
       "count": 1
     }
   },
+  "web/vm/controller/rows_notice.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 24
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    }
+  },
+  "web/vm/controller/rows_tool.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 9
+    },
+    "complexity": {
+      "count": 3
+    }
+  },
+  "web/vm/controller/rows_turn.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 11
+    },
+    "complexity": {
+      "count": 1
+    }
+  },
   "web/vm/controller/wire.ts": {
     "complexity": {
       "count": 3
@@ -3079,7 +3103,7 @@
   },
   "web/vm/session_controller.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 46
+      "count": 2
     },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -3087,17 +3111,11 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
     "@typescript-eslint/require-await": {
       "count": 1
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    },
     "complexity": {
-      "count": 8
+      "count": 7
     }
   },
   "web/vm/tools/check-vocabulary-parity.ts": {
