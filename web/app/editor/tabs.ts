@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The editor's tab actions: open, split, move and show a Markdown tab.
+// The editor's tab actions: open, close, split, move, close a group, and show a Markdown tab rendered.
 
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorFileOpenedHow, EditorGroupClosedHow, EditorGroupOpenedDir, EditorGroupOpenedHow, EditorKeyRefusedReason, EditorMarkdownShownForm, Signal } from "../../vm/signals.gen";
