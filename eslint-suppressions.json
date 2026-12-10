@@ -2606,9 +2606,6 @@
     }
   },
   "web/app/editor/Centre.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-enum-comparison": {
       "count": 4
     },
@@ -2619,7 +2616,7 @@
       "count": 10
     },
     "complexity": {
-      "count": 6
+      "count": 4
     },
     "react-hooks/exhaustive-deps": {
       "count": 5
@@ -2730,6 +2727,14 @@
   "web/app/editor/centre/extensions.ts": {
     "complexity": {
       "count": 1
+    }
+  },
+  "web/app/editor/centre/use_find.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 2
     }
   },
   "web/app/editor/centre/use_save.ts": {
