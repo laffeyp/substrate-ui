@@ -58,7 +58,7 @@ import { EditorView } from "./editor/EditorView";
 import { foldColumn, toggleDock, toggleFocus, toggleMetaPane, toggleSwap } from "./editor/layout";
 import { openSearch } from "./editor/Search";
 import { openQuick } from "./editor/QuickOpen";
-import { addSelection } from "./editor/Centre";
+import { addSelection } from "./editor/selection_chip";
 import { requestSave, routeUndo } from "./editor/active_group";
 import { closeFile, closeFocusedGroup, splitGroup } from "./editor/tabs";
 import { Dialogs } from "./Dialogs";
