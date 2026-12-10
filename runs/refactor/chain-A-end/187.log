@@ -1,0 +1,67 @@
+
+> substrate-ui-e2e@1.1.0 gate:language-load
+> npx tsx harness/shakeout/language_load.ts
+
+language_load: calibration — 4 turns, 1000000 characters sent (3887 ms to write), record 2309747 bytes; GET /language took 5307 ms (20 lines): 5.307 us per sent character
+language_load: sizing — 15 s wanted: 2826456 characters, so 4 turns of 1000000 (4000000 sent; at least 4 turns)
+language_load: the large session s_89295b132c9348fba80c8dea: 4 turns of 1000000 characters written in 15414 ms; record 8309807 bytes
+language_load: route, switch on — first answer 20918 ms, 20 lines, 252661 bytes (record 8309807 bytes)
+language_load: route, switch on — same record size again 2 ms
+language_load: route, switch on — record grown to 8374393 bytes; two requests sent together answered in 22174 ms and 22173 ms (22174 ms wall; one answer took 20918 ms)
+language_load: the record grown to 8439000 bytes; no cached view holds this size
+language_load: loaded — 3 streams open before the editor; /language requests so far 2
+language_load: route, after the lens toggle — answer 1: 1 ms, 0 lines, last_seq -1
+language_load: route, after the lens toggle — answer 2: 1 ms, 0 lines, last_seq -1
+language_load: tracker — w1: pane clients wrapped; window link queue hooked; window link first request +70837 ms; 105 records, 50 requests read at the boundary
+language_load: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+language_load: step | bound ms | took ms | verdict
+  switch on: the first /language answer takes at least 10 s | 600000 | 20919 | ok
+  switch on: a second request for the same record size is answered from the cache | 1000 | 3 | ok
+  switch on: requests sent together share one computation | 600000 | 22174 | ok
+  pane 1 (the large session) attached | 10000 | 168 | ok
+  pane 2 stream attached | 10000 | 170 | ok
+  pane 3 stream attached | 10000 | 52 | ok
+  pane 2 receives its streaming turn | 10000 | 155 | ok
+  pane 3 receives its streaming turn | 10000 | 51 | ok
+  a message sent in the large pane ends its turn at once | 5000 | 199 | ok
+  /language open in the large pane | 5000 | 239 | ok
+  the Language lens chip clicked again | 5000 | 358 | ok
+  the meta view closed, the panes drawn again | 5000 | 431 | ok
+  editor focus the pane | 5000 | 18 | ok
+  editor open the editor | 5000 | 19 | ok
+  editor tree lists the workspace | 5000 | 52 | ok
+  editor open save_me.txt | 5000 | 78 | ok
+  editor type and save lands on disk | 5000 | 130 | ok
+  editor open big.txt (100000 lines) | 5000 | 96 | ok
+  editor scroll big.txt to its end | 5000 | 71 | ok
+  editor lines read of big.txt | 5000 | 14 | ok
+  editor bytes read of big.bin | 5000 | 1 | ok
+  editor the watch stream opens | 5000 | 800 | ok
+  editor a file written on disk shows in the tree | 2000 | 104 | ok
+  editor search settles | 5000 | 275 | ok
+  editor leave the editor | 5000 | 479 | ok
+  the switch turned off from the lens header: the pane's switch reads off | 5000 | 911 | ok
+  the switch turned off from the lens header: the lens draws its off state | 5000 | 2 | ok
+  the switch turned off from the lens header: the route answers the empty view in under 100 ms | 100 | 2 | ok
+  w1: the tracker reads the pane clients | 0 | 0 | ok
+  w1: the tracker reads the window link's queue | 0 | 0 | ok
+  no request is held | 5000 | 0 | ok
+language_load: /language requests of the large pane — 6 sent, at most 5 outstanding at once
+  GET /api/session/s_89295b132c9348fba80c8dea/language sent +434 ms, answered +32412 ms, ended +32412 ms, held 32412 ms
+  GET /api/session/s_89295b132c9348fba80c8dea/language sent +641 ms, answered +32206 ms, ended +32206 ms, held 32206 ms
+  GET /api/session/s_89295b132c9348fba80c8dea/language sent +1271 ms, answered +33709 ms, ended +33709 ms, held 33709 ms
+  GET /api/session/s_89295b132c9348fba80c8dea/language sent +1711 ms, answered +33268 ms, ended +33268 ms, held 33268 ms
+  GET /api/session/s_89295b132c9348fba80c8dea/language sent +2906 ms, answered +32074 ms, ended +32074 ms, held 32074 ms
+  GET /api/session/s_89295b132c9348fba80c8dea/language sent +35207 ms, answered +4 ms, ended +4 ms, held 4 ms
+language_load: request 1 of 6 (in the order sent) finished first
+language_load: /language requests at the daemon's socket — 6 seen; daemon relay at /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-nCULTw/daemon.sock: 51 request(s) over 13 connection(s), peak 13 connections and 10 requests open at once, 3 open now
+  GET /api/session/s_89295b132c9348fba80c8dea/language seen +435 ms, first byte +32408 ms, status 200, whole
+  GET /api/session/s_89295b132c9348fba80c8dea/language seen +642 ms, first byte +32202 ms, status 200, whole
+  GET /api/session/s_89295b132c9348fba80c8dea/language seen +1271 ms, first byte +33705 ms, status 200, whole
+  GET /api/session/s_89295b132c9348fba80c8dea/language seen +1712 ms, first byte +33264 ms, status 200, whole
+  GET /api/session/s_89295b132c9348fba80c8dea/language seen +2907 ms, first byte +32070 ms, status 200, whole
+  GET /api/session/s_89295b132c9348fba80c8dea/language seen +35208 ms, first byte +1 ms, status 200, whole
+language_load: sizing — 5.307 us per sent character; 4000000 characters sent in 4 turns of 1000000 (2826456 wanted for 15 s)
+language_load: quit took 742 ms (bound 3000 ms)
+language_load: ok (switch on) — every step held; the large pane sent 6 /language request(s), the longest held 33709 ms
+language_load: daemon relay at /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-nCULTw/daemon.sock: 53 request(s) over 13 connection(s), peak 13 connections and 10 requests open at once, 0 open now

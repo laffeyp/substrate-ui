@@ -1,0 +1,3 @@
+electron_security: window 2 (substrate · reveal): contextIsolation=true sandbox=true nodeIntegration=false webSecurity=true
+electron_security: window 1 (substrate · reveal): contextIsolation=true sandbox=true nodeIntegration=false webSecurity=true
+electron_security: ok — 2 windows, each with contextIsolation=true sandbox=true nodeIntegration=false webSecurity=true

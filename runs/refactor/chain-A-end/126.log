@@ -1,0 +1,1 @@
+editor_context_menu_escape: ok — with the bash sleep running, Escape on the code's menu closed the menu only (the focus back in the code, the turn still running 2 s on); the second Escape interrupted it, Returned interrupted at seq 95 181 ms after the key; in order: opened:code, Escape:close-menu, closed:escape, Escape:interrupt, interrupted:hard; packaged=false

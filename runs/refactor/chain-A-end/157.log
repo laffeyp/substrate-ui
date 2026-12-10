@@ -1,0 +1,24 @@
+  small: the tree as the pixels and DOM agree:
+    ▸ alpha/
+    ▸ Zeta/
+    a.py
+    Alpha.md
+    beta.txt
+    README
+editor_tree: small ok — the top folder: 6 rows (pixels seq 55 = EDITOR_DRAWN; 6/6 bands inked); open alpha/: 9 rows (pixels seq 56 = EDITOR_DRAWN; 9/9 bands inked); open alpha/inner/: 11 rows (pixels seq 57 = EDITOR_DRAWN; 11/11 bands inked); open alpha/inner/deeper/: 12 rows (pixels seq 58 = EDITOR_DRAWN; 12/12 bands inked); open Zeta/: 13 rows (pixels seq 59 = EDITOR_DRAWN; 13/13 bands inked); FILES_LISTED [6,3,2,1,1] = disk; packaged=false vocabulary=0.86
+  large: the tree as the pixels and DOM agree:
+    ▸ big/
+    ▸ d00/
+    ▸ d01/
+    ▸ d02/
+    ▸ d03/
+    ▸ d04/
+    ▸ d05/
+    ▸ d06/
+    ▸ d07/
+    ▸ d08/
+    ▸ d09/
+    ▸ d10/
+    … 32 more
+editor_tree: large ok — the top folder: 44 rows (pixels seq 53 = EDITOR_DRAWN; 44/44 bands inked); open d00/: 69 rows (pixels seq 54 = EDITOR_DRAWN; 51/51 bands inked); open big/: 669 rows (pixels seq 55 = EDITOR_DRAWN; 51/51 bands inked); open d39/: 694 rows (pixels seq 56 = EDITOR_DRAWN; 51/51 bands inked); FILES_LISTED [44,25,600,25] = disk; packaged=false vocabulary=0.86
+editor_tree: ok — screenshots in /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/packaged/sprint-411-20261210-071354-source

@@ -1,0 +1,31 @@
+
+> substrate-ui-e2e@1.1.0 test:search-worker-stall
+> npx tsx harness/search_worker_stall.ts
+
+the pathological line is 28 a's and a b (one match about two seconds on this machine)
+PASS  A, a search of about two seconds: window 2's watch reports its change in under 500 ms — 65 ms
+PASS  A, a search of about two seconds: window 2's file read answers in under 500 ms, five times — slowest 1 ms of [1, 0, 0, 0, 0]
+PASS  A, a search of about two seconds: window 2's own search answers in under 500 ms and finds its three files — 47 ms, 3 file(s)
+PASS  A: window 1's search ran long enough to be a stall (the control) — 2308 ms
+PASS  A: window 1's search is answered, with the answer of a search that finds nothing — {"names":[],"files":[],"lines":0,"matches":0,"truncated":false,"buffers":0,"unreadable":0}
+  A: window 2, slowest file read 1 ms, watch 65 ms, search 47 ms, while window 1's search ran 2308 ms
+PASS  B: the pool holds one busy Worker, mid-match, 300 ms in — {"spawned":1,"exited":0,"busy":1,"idle":0,"killed":0,"killExitMs":[]}
+PASS  B, a search that never ends: window 2's watch reports its change in under 500 ms — 60 ms
+PASS  B, a search that never ends: window 2's file read answers in under 500 ms, five times — slowest 1 ms of [1, 0, 0, 0, 0]
+PASS  B, a search that never ends: window 2's own search answers in under 500 ms and finds its three files — 45 ms, 3 file(s)
+  B: window 2, slowest file read 1 ms, watch 60 ms, search 45 ms, while window 1 searches without end
+PASS  B: window 1's cancel ends the Worker's thread within 100 ms (the pool's terminate to exit) — 0.8 ms
+PASS  B: and this script saw it gone within 100 ms of posting the cancel — 3.8 ms
+PASS  B: the cancelled search answered nothing — []
+PASS  B: no Worker is busy and the cancelled one is counted — {"spawned":2,"exited":1,"busy":0,"idle":1,"killed":1,"killExitMs":[0.809624999999869]}
+PASS  B: window 1's next search is answered — 2 ms
+PASS  C: a search past its 800 ms deadline ends as a timeout at the deadline — timeout after 801 ms
+PASS  C: the deadline ends the Worker's thread within 100 ms — 0.8 ms
+PASS  C: the daemon was asked for no search — []
+PASS  D: a Worker that reaches its 64 MB limit answers null, ends alone and leaves the host standing — {"spawned":1,"exited":1,"busy":0,"idle":0,"killed":0,"killExitMs":[]} after 150 ms
+PASS  D: a pool with the real entry answers after that — {"names":[],"files":[],"lines":0,"matches":0,"truncated":false,"buffers":0,"unreadable":0}
+  D: a search of 200 files, median of 15: a Worker each job 55.4 ms (first 51.0), a Worker kept 11.0 ms (first 59.1); spawned 15 and 1
+PASS  D: a Worker kept for the next job is faster than a new one a job, and 15 jobs spawn one — 11.0 against 55.4 ms
+  D: a 7.6 MB body: 24 ms through a warm Worker, 17 ms on this thread
+PASS  D: the 7 MB body is answered through a Worker with the answer the same job gives on one thread — {"names":[],"files":[{"path":"big.txt","lines":[{"line":135001,"text":"zz_unique","ranges":[[0,9]]}]
+search_worker_stall: ok

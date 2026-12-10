@@ -1,0 +1,16 @@
+
+> substrate-ui-e2e@1.1.0 test:pool-lanes
+> npx tsx harness/pool_lanes.ts
+
+PASS  a burst of 100 short requests beside 40 held requests and 40 streams: all answer 200 — 100 answered, longest wait 8.32 ms
+PASS  ...and none waits over 50 ms for a socket — 100 answered, longest wait 8.32 ms
+PASS  the held requests are in flight, none waiting (no cap on the held lane) — 40 at the stub, held lane peak 40, queued 0
+PASS  the short lane's peak is within its 4 sockets and its sockets count is its cap — peak in flight 4, peak sockets 4
+PASS  the short lane queued the rest of the burst, and says how long each waited — peak queued 96, admitted 100, p99 8.25 ms
+PASS  streams are counted apart from both lanes — 40 open, peak 40
+PASS  no connect was refused and none retried — {"refused":0,"retries":0,"resets":0}
+PASS  SUBSTRATE_POOL_STATS_DIR: the host writes host-<pid>.json with the pool's measurements — pid 65264, held peak 40, streams peak 40, short admitted 100
+PASS  control: with the held requests on the short lane's 4 sockets, the short burst is starved — no short request answered in 1.5 s
+PASS  a request's lane: a deadline short of "none" is short, "none" is held, an explicit `held` wins — short 2, held 2
+PASS  HELD_FROM_DEADLINE_MS equals the host's NO_DEADLINE_MS — 2147483647 and 2147483647
+pool_lanes: ok

@@ -1,0 +1,16 @@
+topologies_live: runs [{"run_id":"r_e78d95a38c88-defects","topology":"review","sessions":[{"session_id":"s_r_e78d95a38c88-defects","role":"reviewer","record_root":"/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-scIpHn/sessions/runs/r_e78d95a38c88-defects"}],"running":false,"outcome":"done"},{"run_id":"r_05b0348d0255","topology":"build","sessions":[{"session_id":"s_r_05b0348d0255","role":"worker","record_root":"/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-scIpHn/sessions/runs/r_05b0348d0255"}],"running":false,"outcome":"done"}]
+topologies_live: ends ["run r_e78d95a38c88-defects · review ended done · [confirmed] [major] `mean` crashes on an empty input instead of raising a domain-appropriate error.  ","run r_05b0348d0255 · build ended done · The work is complete and committed."]
+topologies_live: the model's reply: The defects review on `feature` found two confirmed major issues in `stats.py`.
+
+`mean` crashes on empty input with `ZeroDivisionError` instead of a domain error. At `stats.py:2`, calling `mean([])` raises `ZeroDivisionError`. The fix is to add an empty-input guard, for example `if not xs: raise ValueError("mean requires at least one value")`, before the division.
+
+`mean` rejects non-sized iterables because it calls `len` after `sum` consumes the iterator. At `stats.py:2`, calling `mean(x for x in [1, 2, 3])` first consumes the generator in `sum(xs)` and then raises `TypeError: object of type 
+topologies_live: the review: [confirmed] [major] `mean` crashes on an empty input instead of raising a domain-appropriate error.  
+At `stats.py:2`, calling `mean([])` raises `ZeroDivisionError` rather than indicating that the mean of an empty sequence is undefined.  
+Add an empty-input guard, e.g. `if not xs: raise ValueError("mean requires at least one value")`, before the division.
+
+[confirmed] [major] `mean` accepts iterables in name only because it calls `len` on a possibly already-consumed iterator.  
+At `stats.py:2`, calling `mean(x for x in [1, 2, 3])` first consumes the generator in `sum(xs)` and then raises `TypeError: object of type 'generator' has no len()`.  
+Materialize the input once, e.g. `xs = list(xs)`, then compute `sum(xs) / len(xs)` (combined with the empty-input guard above).
+
+topologies_live: ok — kimi-k2.7-code:cloud started r_e78d95a38c88-defects (review) and r_05b0348d0255 (build); 2 run panes opened; both ended done; build/r_05b0348d0255 has 1 commit(s) and passes the card's 2 commands (s_bfc9429e1d954a4b8821123a, /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/topologies-live-1hArFJ/textlib)
