@@ -24,11 +24,11 @@ import { firstChange, followField, followRanges, setFollowMarks } from "./cm/fol
 import { outlineOf } from "./cm/outline";
 import { hunkExtension, setHunks, type Hunk } from "./cm/change_marks";
 import { ACCENT, BYTE_TEXT, CONF, READ_ONLY, THEME, languageOf, lookTheme, matchesFor } from "./cm/look";
-import { closeEditorGroup, editor as shownEditor, editorFor, groupEditor, groupLayout } from "../state/editor";
+import { editor as shownEditor, editorFor, groupEditor, groupLayout } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { ContextMenuOpenedSource, DiffReadBase, EditorChipAddedHow, EditorConflictResolvedChoice, EditorFileSavedCommand, EditorGroupClosedHow, EditorGroupOpenedHow, EditorKeyRefusedReason, EditorLinkFollowedView, EditorReplacedScope, Signal, UndoRoutedTo } from "../../vm/signals.gen";
+import { ContextMenuOpenedSource, DiffReadBase, EditorChipAddedHow, EditorConflictResolvedChoice, EditorFileSavedCommand, EditorGroupOpenedHow, EditorKeyRefusedReason, EditorLinkFollowedView, EditorReplacedScope, Signal, UndoRoutedTo } from "../../vm/signals.gen";
 import { isolateHistory, redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
 import { sendCommand, shell } from "../state/shell";
 import { settings, type Binding } from "../state/settings";
@@ -41,7 +41,7 @@ import { addFrom, addItem, carriesChip, dragChip, fileChip } from "./chips";
 import { openMenu, type MenuItem } from "../state/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";
-import { moveTab, showMarkdown, splitGroup, TAB_TYPE } from "./tabs";
+import { closeFile, moveTab, showMarkdown, splitGroup, TAB_TYPE } from "./tabs";
 import { daemonFetch } from "../../vm/daemon";
 import { BASES, BUFFERS, CODECS, DIFFS, DISK, ENDS, MOUNTED, NO_DIFF, SHAS, SHOWN, WRITES, WRITE_CODEC, bufferKey, changeTo, codecOf, lineEnd, mountedBuffer, noteBufferEdit, normal, onBufferEdit, setStoreSession, setUnsaved, storeSession, wrote, type BufferHandle, type FileFacts } from "./buffers";
 
@@ -56,30 +56,6 @@ export const find = {
   replace: (all: boolean) => activeFind?.replace(all),
   focusCode: () => activeFind?.focusCode(),
 };
-
-export function closeFile(rel: string, paneId: number): void {
-  const editor = editorFor(paneId);
-  const st = editor.getSnapshot();
-  const at = st.tabs.indexOf(rel);
-  if (at < 0) return;
-  const tabs = st.tabs.filter((x) => x !== rel);
-  // A closed tab's kept state goes with it.
-  if (storeSession) SHOWN.delete(bufferKey(storeSession, rel));
-  editor.set({ tabs, rendered: st.rendered.filter((x) => x !== rel), active: st.active === rel ? tabs[Math.min(at, tabs.length - 1)] ?? null : st.active });
-  emitSignal(Signal.EDITOR_FILE_CLOSED, { tab_count: tabs.length }, { pane_id: paneId });
-  // A group's last tab closed closes the group, unless it is the only one.
-  if (!tabs.length) closeFocusedGroup(paneId, EditorGroupClosedHow.LAST_TAB);
-}
-
-/** Closes the focused group (its tabs go with it); false for the only group. */
-export function closeFocusedGroup(paneId: number, how: EditorGroupClosedHow): boolean {
-  const lay = groupLayout(paneId).getSnapshot();
-  if (lay.cells.length < 2) return false;
-  for (const t of editorFor(paneId).getSnapshot().tabs) if (storeSession) SHOWN.delete(bufferKey(storeSession, t));
-  if (!closeEditorGroup(paneId, lay.focused)) return false;
-  emitSignal(Signal.EDITOR_GROUP_CLOSED, { groups: lay.cells.length - 1, how }, { pane_id: paneId });
-  return true;
-}
 
 const MARKDOWN = /\.(md|markdown|mdx)$/i;
 
