@@ -423,6 +423,49 @@ def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: 
     h.json({"explanation": to_builtins(exp), "ancestry": [to_builtins(e) for e in chain]})
 
 
+def _records_list(h: Exchange) -> None:
+    """Optional ?exclude_sessions=true filter."""
+    q = parse_qs(urlparse(h.path).query)
+    exclude = (q.get("exclude_sessions", ["false"])[0] or "false").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    h.json(records_index(h.app, exclude_sessions=exclude))
+
+
+def _bundles_list(h: Exchange) -> None:
+    """The bundle catalog, for the rail's four-bucket read and the terminal view's
+    create-time picker."""
+    h.json(bundles_index())
+
+
+def _worktree_diff_get(h: Exchange) -> None:
+    """what the agent changed in a session worktree"""
+    wt = parse_qs(urlparse(h.path).query).get("path", [""])[0]
+    try:
+        h.json(session_worktree_diff(Path(wt)))
+    except Exception as exc:  # noqa: BLE001 — not a worktree / git issue -> typed error
+        h.json({"error": api.describe_error(exc), "diff": "", "files": []})
+
+
+def _assays_list(h: Exchange) -> None:
+    """GET /api/assays: one row per assay."""
+    h.json(_assays_index())
+
+
+def _assay_get(h: Exchange, name: str) -> None:
+    """GET /api/assay/<name>: one assay's arm matrix, or 404 with its error."""
+    res = _assay_report(h.app, name)
+    h.json(res, 404 if "error" in res else 200)
+
+
+def _child_name_get(h: Exchange) -> None:
+    """a delegate ToolResult's child_root -> served name"""
+    cp = parse_qs(urlparse(h.path).query).get("path", [""])[0]
+    h.json({"name": resolve_child_name(cp)})
+
+
 class Handler(Exchange):
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
@@ -646,14 +689,7 @@ class Handler(Exchange):
                 session_events(self, session_id, since_seq)
                 return
             if path == "/api/records":
-                # Optional ?exclude_sessions=true filter.
-                q = parse_qs(urlparse(self.path).query)
-                exclude = (q.get("exclude_sessions", ["false"])[0] or "false").lower() in (
-                    "1",
-                    "true",
-                    "yes",
-                )
-                self.json(records_index(self.app, exclude_sessions=exclude))
+                _records_list(self)
                 return
             if path == "/api/records/by-path/events":
                 # SSE stream of an arbitrary record path, so the shell can descend into a delegate
@@ -674,9 +710,7 @@ class Handler(Exchange):
                 record_events_by_path(self, raw_path, since_seq)
                 return
             if path == "/api/bundles":
-                # The bundle catalog, for the rail's four-bucket read and the terminal view's
-                # create-time picker.
-                self.json(bundles_index())
+                _bundles_list(self)
                 return
             if path == "/api/models":
                 models_endpoint(self)
@@ -697,26 +731,20 @@ class Handler(Exchange):
             if path == "/api/sessions/by-workspace":
                 sessions_by_workspace(self)
                 return
-            if path == "/api/worktree_diff":  # what the agent changed in a session worktree
-                wt = parse_qs(urlparse(self.path).query).get("path", [""])[0]
-                try:
-                    self.json(session_worktree_diff(Path(wt)))
-                except Exception as exc:  # noqa: BLE001 — not a worktree / git issue -> typed error
-                    self.json({"error": api.describe_error(exc), "diff": "", "files": []})
+            if path == "/api/worktree_diff":
+                _worktree_diff_get(self)
                 return
             if path == "/api/assays":
-                self.json(_assays_index())
+                _assays_list(self)
                 return
             if path.startswith("/api/assay/"):
-                res = _assay_report(self.app, unquote(path[len("/api/assay/") :]))
-                self.json(res, 404 if "error" in res else 200)
+                _assay_get(self, unquote(path[len("/api/assay/") :]))
                 return
             if path == "/api/diff":
                 _diff(self, parse_qs(urlparse(self.path).query))
                 return
-            if path == "/api/resolve_child":  # a delegate ToolResult's child_root -> served name
-                cp = parse_qs(urlparse(self.path).query).get("path", [""])[0]
-                self.json({"name": resolve_child_name(cp)})
+            if path == "/api/resolve_child":
+                _child_name_get(self)
                 return
             if path.startswith("/api/records/"):
                 _api_record(self, path[len("/api/records/") :])

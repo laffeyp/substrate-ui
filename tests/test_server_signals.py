@@ -124,3 +124,14 @@ def test_create_turn_refusal_and_fault(
     names = [n for n, _ in recs]
     assert names.index("SERVER_FAULTED") < len(names) - 1 and names[-1] == "API_REFUSED"
     assert "hello" not in json.dumps(recs) and "again" not in json.dumps(recs)
+
+
+def test_assay_refusal_names_its_route_function(app: server.App) -> None:
+    with serving(app) as base:
+        mark = _mark()
+        status, _ = call("GET", f"{base}/api/assay/no_such_assay")
+        assert status == 404
+        recs = [(r["name"], r["payload"]) for r in _since(mark)]
+    refused = [p for n, p in recs if n == "API_REFUSED"]
+    assert [(p["area"], p["status"]) for p in refused] == [("assays", 404)]
+    assert re.fullmatch(r"_assay_get:\d+", refused[0]["cause"])
