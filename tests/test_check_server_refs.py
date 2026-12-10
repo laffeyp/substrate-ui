@@ -41,3 +41,12 @@ def test_a_moved_name_beside_server_py_fails(tmp_path: Path) -> None:
     result = run(tmp_path)
     assert result.returncode == 1
     assert result.stdout.strip() == "notes.md:2: _send"
+
+
+def test_a_class_field_named_in_prose_beside_server_py_passes(tmp_path: Path) -> None:
+    build_tree(tmp_path, f"A daemon, {SERVER}, runs sessions")
+    (tmp_path / "daemon" / "state.py").write_text("class State:\n    runs: int = 0\n")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    result = run(tmp_path)
+    assert result.returncode == 0
+    assert result.stdout == ""

@@ -45,7 +45,8 @@ def defined_names(source: str) -> set[str]:
         names |= target_names(node)
         if isinstance(node, ast.ClassDef):
             for member in node.body:
-                names |= target_names(member)
+                if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    names.add(member.name)
     return names
 
 
