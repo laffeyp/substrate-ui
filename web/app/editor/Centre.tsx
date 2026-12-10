@@ -12,10 +12,8 @@
 // tab is left or closed is kept until it is saved.
 
 import { MarkdownView } from "./MarkdownView";
-import { followLink } from "./links";
-import { linkAt } from "../derive/md_links";
 import * as React from "react";
-import { EditorState, Transaction, type Extension } from "@codemirror/state";
+import { EditorState, Transaction } from "@codemirror/state";
 import { EditorView, lineNumbers } from "@codemirror/view";
 import { getSearchQuery, replaceAll, replaceNext, search, setSearchQuery } from "@codemirror/search";
 import { LOOK, type Look, type Scheme } from "../derive/look";
@@ -26,7 +24,7 @@ import { hunkExtension, setHunks, type Hunk } from "./cm/change_marks";
 import { BYTE_TEXT, CONF, READ_ONLY, THEME, languageOf, lookTheme, matchesFor } from "./cm/look";
 import { groupEditor, groupLayout } from "../state/editor";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { ContextMenuOpenedSource, DiffReadBase, EditorConflictResolvedChoice, EditorFileSavedCommand, EditorKeyRefusedReason, EditorLinkFollowedView, EditorReplacedScope, Signal, UndoRoutedTo } from "../../vm/signals.gen";
+import { ContextMenuOpenedSource, DiffReadBase, EditorConflictResolvedChoice, EditorFileSavedCommand, EditorKeyRefusedReason, EditorReplacedScope, Signal, UndoRoutedTo } from "../../vm/signals.gen";
 import { isolateHistory, redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
 import { shell } from "../state/shell";
 import { settings, type Binding } from "../state/settings";
@@ -39,11 +37,12 @@ import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";
 import { selectionChip } from "./selection_chip";
 import { bindActiveGroup, HOOKS, SAVE_KEY, activeBuffer, historyStep, releaseActiveGroup } from "./active_group";
-import { MARKDOWN, moveTab, TAB_TYPE } from "./tabs";
+import { moveTab, TAB_TYPE } from "./tabs";
 import { Tab } from "./Tab";
 import type { CentreContext } from "./centre/context";
+import { centreExtensions } from "./centre/extensions";
 import { daemonFetch } from "../../vm/daemon";
-import { BASES, BUFFERS, CODECS, DIFFS, DISK, ENDS, MOUNTED, NO_DIFF, SHAS, SHOWN, WRITES, WRITE_CODEC, changeTo, codecOf, lineEnd, noteBufferEdit, normal, onBufferEdit, setStoreSession, wrote, type BufferHandle, type FileFacts } from "./buffers";
+import { BASES, BUFFERS, CODECS, DIFFS, DISK, ENDS, MOUNTED, NO_DIFF, SHAS, SHOWN, WRITES, WRITE_CODEC, changeTo, codecOf, lineEnd, normal, onBufferEdit, setStoreSession, wrote, type BufferHandle, type FileFacts } from "./buffers";
 
 const SUNK = "#1a1c20";
 const CHOICE: React.CSSProperties = { background: "#2e3138", color: "#d7dade", border: "none", borderRadius: 4, padding: "2px 10px", fontSize: 11, cursor: "pointer", fontFamily: "inherit" };
@@ -89,66 +88,10 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     if (on === list.includes(rel)) return;
     editor.set({ unsaved: on ? [...list, rel] : list.filter((x) => x !== rel) });
   };
-  const configured = (): Extension[] => [
-    // ⌘-click on a link follows it (as VS Code's editor does); on anything else, ⌘-click is the editor's own
-    // (another caret).
-    EditorView.domEventHandlers({
-      mousedown: (e, v) => {
-        if (!e.metaKey || e.button !== 0 || !shown.current) return false;
-        const pos = v.posAtCoords({ x: e.clientX, y: e.clientY });
-        if (pos === null) return false;
-        const line = v.state.doc.lineAt(pos);
-        const target = linkAt(line.text, pos - line.from, MARKDOWN.test(shown.current));
-        if (!target) return false;
-        e.preventDefault();
-        void followLink(target, { paneId, sessionId, file: shown.current, text: v.state.doc.toString(), view: EditorLinkFollowedView.SOURCE });
-        return true;
-      },
-    }),
-    CONF.binding.of(bindingExtension(now.current.binding, HOOKS)),
-    CONF.look.of(lookTheme(now.current.look, now.current.scheme)),
-    CONF.matches.of([]),
-  ];
   /** The buffer against the file's base, or null outside git. */
   const against = (rel: string, text: string) => { const b = BASES.get(key(rel)); return b ? { base: b.name, ...vsBase(b.text, text) } : null; };
   const ctx: CentreContext = { paneId, sessionId, editor, view, shown, host, key, unsaved, markUnsaved, against, takeJump, now };
-  const listener = EditorView.updateListener.of((up) => {
-    // The caret's line, for OUTLINE's current symbol.
-    if (up.selectionSet) { const head = up.state.selection.main.head, line = up.state.doc.lineAt(head); editor.set({ caretLine: line.number, caretCol: head - line.from + 1 }); }
-    // The find's counts follow the buffer, the selection and the query.
-    if (up.docChanged || up.selectionSet || up.transactions.some((tr) => tr.effects.some((e) => e.is(setSearchQuery)))) {
-      const fc = findCount(up.state), was = editor.getSnapshot().findCount;
-      if (fc.total !== was.total || fc.current !== was.current) editor.set({ findCount: fc });
-    }
-    // nano's key list closes on the next action.
-    if (up.transactions.length && editor.getSnapshot().nanoHelp && !up.transactions.some((tr) => tr.isUserEvent("help.nano"))) editor.set({ nanoHelp: false });
-    if (!up.docChanged || !shown.current) return;
-    const rel = shown.current, base = DISK.get(key(rel)) ?? "";
-    markUnsaved(rel, up.state.doc.length !== base.length || up.state.doc.toString() !== base);
-    noteBufferEdit();
-    // The marks and the status line's count follow the buffer against the base before the next paint: once the
-    // update is done (a dispatch inside an update is refused), in one microtask per run of changes. The diff skips
-    // the shared head and tail, so it costs a pass over the text.
-    if (!recount.current) {
-      recount.current = true;
-      queueMicrotask(() => {
-        recount.current = false;
-        const v = view.current;
-        if (!v || shown.current !== rel) return;
-        const text = v.state.doc.toString(), b = BASES.get(key(rel));
-        const bh = b ? lineHunks(b.text, text) : null;
-        if (bh) v.dispatch({ effects: setHunks.of(bh) });
-        // The inspector's CHANGES follows the buffer while it has unsaved edits.
-        editor.set({ vsBase: against(rel, text), bufferHunks: bh && text !== (DISK.get(key(rel)) ?? "") ? bh : null });
-      });
-    }
-    // The outline needs the syntax tree: it follows once typing pauses.
-    if (outlineTimer.current !== null) window.clearTimeout(outlineTimer.current);
-    outlineTimer.current = window.setTimeout(() => {
-      outlineTimer.current = null;
-      if (view.current && shown.current === rel) editor.set({ outline: outlineOf(view.current.state) });
-    }, 150);
-  });
+  const { configured, listener } = centreExtensions(ctx, recount, outlineTimer);
 
   /** A file's state into the view, its language, binding, find and marks, and the store's caret, outline and count;
    *  the state and the facts kept for its tab. `asked`: when its read was asked, for EDITOR_FILE_SHOWN. */

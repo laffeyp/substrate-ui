@@ -2613,13 +2613,13 @@
       "count": 4
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/unbound-method": {
       "count": 10
     },
     "complexity": {
-      "count": 9
+      "count": 8
     },
     "react-hooks/exhaustive-deps": {
       "count": 5
@@ -2723,6 +2723,11 @@
     "@typescript-eslint/unbound-method": {
       "count": 6
     },
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/editor/centre/extensions.ts": {
     "complexity": {
       "count": 1
     }
