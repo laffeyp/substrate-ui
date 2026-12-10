@@ -26,6 +26,13 @@ module.exports = {
       from: { path: "^web/vm/controller/" },
       to: { path: "^web/vm/session_controller\\.ts$" },
     },
+    {
+      name: "editor-module-imports-component",
+      comment: "A .ts module under web/app/editor/ holds actions and state that components call; it never imports a .tsx component, which would close a cycle with the component that imports it.",
+      severity: "error",
+      from: { path: "^web/app/editor/.*\\.ts$" },
+      to: { path: "\\.tsx$" },
+    },
   ],
   options: {
     // Edges into node_modules are kept in the graph but not followed: the cycle check is over this repository.
