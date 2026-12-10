@@ -36,6 +36,7 @@ import { SessionStatus, TaskStatus } from "./statuses.gen";
 import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "./controls.gen";
 import type { EnvelopeKindValue } from "./kinds";
 import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenamedOutcome, Signal, TranscriptRowSkippedReason, TurnInterruptedTier, WorkspaceAddedOutcome, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
+import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
 
 /** One slash command. */
 interface SlashCommand {
@@ -197,59 +198,6 @@ interface RawBundleRow {
   description?: string | null;
   slot_count?: number | null;
 }
-
-const EMPTY_SNAPSHOT: Snapshot = {
-  sessionId: null,
-  sessionName: null,
-  driver: null,
-  // No bundle picked means "auto": the daemon gives the session its model's default guidance level.
-  bundleSlug: null,
-  length: null,
-  tone: null,
-  handoff: null,
-  think: null,
-  reasoningEffort: null,
-  workspacePath: null,
-  workspaceShape: null,
-  turnIndex: 0,
-  transcript: [],
-  parkReason: null,
-      turnFailure: null,
-      backgroundTasks: [],
-      runs: [],
-      viewOnly: null,
-  language: null,
-  languageOff: false,
-  languageEnabled: true,
-  languageClearedSeq: -1,
-  languageOpenTick: 0,
-  endedReason: null,
-  driverRoster: [],
-  driverDefault: null,
-  driverGroups: [],
-  cliVersions: null,
-  reasoningLevels: {},
-  driverVersion: {},
-  liveSessions: [],
-  recentWorkspaces: [],
-  bundleRoster: [],
-  connection: PaneDrawnConnection.IDLE,
-  lastError: null,
-  topologyGraph: null,
-  rawEnvelopes: [],
-  progressByCallId: {},
-  envelopeCount: 0,
-  writeCount: 0,
-  resultByCallId: {},
-  envelopesVersion: 0,
-  transcriptVersion: 0,
-  progressVersion: 0,
-  resultsVersion: 0,
-  lastUserMessage: null,
-  lastTurnEnd: null,
-  turnToolCount: 0,
-  turnLiveToolName: "",
-};
 
 /** What the step before a turn did. Every unsaved buffer is saved when a message is sent, before the model starts.
  *  `saved` counts the files written; `refused` holds each file the server would not write, with the server's own
