@@ -15,6 +15,7 @@ import { ElectronSubstrateClient, releasePaneClient } from "./vm/electron_client
 import { mirrorSnapshot, sendCommand } from "./app/state/shell";
 import { openSession } from "./app/state/records";
 import { App } from "./app/App";
+import { installSaveBeforeSend } from "./app/editor/save_for_send";
 import { emit as emitSignal, VOCAB_VERSION } from "./vm/instrumentation/sdd";
 import { PaneOpenedCause, RecordOpenedHow, Signal, WindowFaultedSource } from "./vm/signals.gen";
 import { daemonFetch } from "./vm/daemon";
@@ -89,6 +90,7 @@ function boot(): void {
 
   const host = document.getElementById("root");
   if (!host) throw new Error("reveal.html has no #root");
+  installSaveBeforeSend();
   ReactDOMClient.createRoot(host).render(React.createElement(App));
 
   // Sprint 080 — native menu wire-up. Only present when running

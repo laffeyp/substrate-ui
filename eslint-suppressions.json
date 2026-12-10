@@ -2619,7 +2619,7 @@
       "count": 10
     },
     "complexity": {
-      "count": 11
+      "count": 10
     },
     "react-hooks/exhaustive-deps": {
       "count": 5
@@ -2743,6 +2743,11 @@
     }
   },
   "web/app/editor/links.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/app/editor/save_for_send.ts": {
     "complexity": {
       "count": 1
     }
