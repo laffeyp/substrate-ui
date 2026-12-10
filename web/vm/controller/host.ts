@@ -19,6 +19,13 @@ export interface SnapshotHost {
   paneId(): number | null;
 }
 
+export interface SessionWorkHost extends SnapshotHost {
+  /** The open delegate calls with their record time. */
+  delegateCalls(): ReadonlyMap<string, number>;
+  /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
+  controlRow(text: string, refused: boolean): void;
+}
+
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
   snapshot(): Snapshot;

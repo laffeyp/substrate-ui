@@ -3088,6 +3088,11 @@
       "count": 1
     }
   },
+  "web/vm/controller/session_work.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "web/vm/controller/stream_fold.ts": {
     "complexity": {
       "count": 1
@@ -3120,7 +3125,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 6
+      "count": 5
     }
   },
   "web/vm/tools/check-vocabulary-parity.ts": {

@@ -13,8 +13,6 @@
 import type {
   AssayReport,
   AssayRow,
-  BackgroundTaskRow,
-  RunRow,
   LanguageView,
   RecordEnvelope,
   Snapshot,
@@ -24,7 +22,7 @@ import type { SubstrateClient, Unsubscribe } from "./client";
 import { emit as sddEmit } from "./instrumentation/sdd";
 import { EnvelopeKind } from "./kinds";
 import { setToolOutputMode, toggleToolOutputMode } from "./tool_output_mode";
-import { SessionStatus, TaskStatus } from "./statuses.gen";
+import { SessionStatus } from "./statuses.gen";
 import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "./controls.gen";
 import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenamedOutcome, Signal, TurnInterruptedTier, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
@@ -32,6 +30,7 @@ import { RowState } from "./controller/host";
 import type { RowHost, SnapshotHost } from "./controller/host";
 import { StreamFold } from "./controller/stream_fold";
 import { CatalogReads } from "./controller/catalog_reads";
+import { SessionWork } from "./controller/session_work";
 import type { OpenSessionAck } from "./controller/wire";
 
 /** One slash command. */
@@ -115,12 +114,7 @@ export class SessionController {
   /** The record stream and its fold. */
   private readonly fold: StreamFold;
   private readonly catalog: CatalogReads;
-  /** The refresh timer that runs while a background task is running. */
-  private tasksTimer: ReturnType<typeof setTimeout> | null = null;
-  private runsTimer: ReturnType<typeof setTimeout> | null = null;
-  // The delegate children this pane has announced.
-  private childrenSeen = new Set<string>();
-  private childrenTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly work: SessionWork;
   private languageTimer: ReturnType<typeof setTimeout> | null = null;
   /** Numbers each language fetch; only the latest one's view is applied. */
   private languageRequest = 0;
@@ -139,6 +133,11 @@ export class SessionController {
       paneId: () => this.paneId,
     };
     this.catalog = new CatalogReads(base);
+    this.work = new SessionWork({
+      ...base,
+      delegateCalls: () => this.rowState.delegateCalls,
+      controlRow: (text, refused) => this.controlRow(text, refused),
+    });
     this.fold = new StreamFold({
       snapshot: () => this.snap,
       replaceSnapshot: (next) => { this.snap = next; },
@@ -323,78 +322,13 @@ export class SessionController {
     this.emit(Signal.SESSION_OPEN_ACKED, { session_id: ack.session_id, name: ack.name ?? null, driver });
   }
 
-  /** Reload this session's background tasks; keep polling every 3 s while any runs. */
-  async refreshTasks(): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    const result = await this.client.fetchJson<{ tasks: BackgroundTaskRow[] }>(
-      `/api/session/${encodeURIComponent(sessionId)}/tasks`,
-    );
-    if (!result.ok || this.snap.sessionId !== sessionId) return;
-    const tasks = result.data?.tasks ?? [];
-    this.patch({ backgroundTasks: tasks });
-    if (this.tasksTimer) { clearTimeout(this.tasksTimer); this.tasksTimer = null; }
-    if (tasks.some((t) => t.status === TaskStatus.RUNNING)) {
-      this.tasksTimer = setTimeout(() => { this.tasksTimer = null; void this.refreshTasks(); }, 3000);
-    }
-  }
+  refreshTasks(): Promise<void> { return this.work.refreshTasks(); }
 
-  /** The runs this session started, as the server's run table holds them. While one
-   *  runs, read again every 2 s, so the caller's rows show a run ending before the caller's model
-   *  is told (which waits for the caller's next step). */
-  async refreshRuns(): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    const result = await this.client.fetchJson<{ runs: RunRow[] }>(
-      `/api/session/${encodeURIComponent(sessionId)}/runs`,
-    );
-    if (!result.ok || this.snap.sessionId !== sessionId) return;
-    const runs = result.data?.runs ?? [];
-    this.patch({ runs });
-    if (this.runsTimer) { clearTimeout(this.runsTimer); this.runsTimer = null; }
-    if (runs.some((r) => r.running)) {
-      this.runsTimer = setTimeout(() => { this.runsTimer = null; void this.refreshRuns(); }, 2000);
-    }
-  }
+  refreshRuns(): Promise<void> { return this.work.refreshRuns(); }
 
-  /** The session's delegate children. A child created at or after
-   *  an open delegate call's record time is announced once, and the shell opens its pane. Read
-   *  every 500 ms while a delegate call is open, and once more after it returns. */
-  async refreshChildren(since?: number): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    const result = await this.client.fetchJson<{ children: { session_id: string; driver: string; created_at: number }[] }>(
-      `/api/session/${encodeURIComponent(sessionId)}/children`,
-    );
-    if (!result.ok || this.snap.sessionId !== sessionId) return;
-    const from = Math.min(since ?? Infinity, ...this.rowState.delegateCalls.values());
-    for (const c of result.data?.children ?? []) {
-      if (this.childrenSeen.has(c.session_id) || c.created_at < from) continue;
-      this.childrenSeen.add(c.session_id);
-      this.emit(Signal.DELEGATE_CHILD_STARTED, { session_id: c.session_id, driver: c.driver });
-    }
-    if (this.childrenTimer) { clearTimeout(this.childrenTimer); this.childrenTimer = null; }
-    if (this.rowState.delegateCalls.size) {
-      this.childrenTimer = setTimeout(() => { this.childrenTimer = null; void this.refreshChildren(); }, 500);
-    }
-  }
+  refreshChildren(since?: number): Promise<void> { return this.work.refreshChildren(since); }
 
-  /** Stop a run this session started. Its session ends `caller_stop`. */
-  async stopRun(runId: string): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    const result = await this.client.fetchJson<{ runs: RunRow[] }>(
-      `/api/session/${encodeURIComponent(sessionId)}/runs/${encodeURIComponent(runId)}/stop`,
-      { method: "POST", body: {} },
-    );
-    if (!result.ok) {
-      this.controlRow(`run ${runId}: ${String(result.detail)}`, false);
-      return;
-    }
-    this.patch({ runs: result.data?.runs ?? this.snap.runs });
-    this.emit(Signal.RUN_STOP_REQUESTED, { run_id: runId });
-    void this.refreshRuns();
-  }
+  stopRun(runId: string): Promise<void> { return this.work.stopRun(runId); }
 
   /** A line in this pane's transcript from the shell (a run pane that could not open). */
   noteLine(text: string): void { this.controlRow(text, true); }
@@ -435,17 +369,7 @@ export class SessionController {
     this.patch({ language: result.data });
   }
 
-  /** Stop one background task from the app; the model hears about it. */
-  async stopTask(taskId: string): Promise<void> {
-    const sessionId = this.snap.sessionId;
-    if (!sessionId) return;
-    this.emit(Signal.TASK_STOP_REQUESTED, { session_id: sessionId, task_id: taskId });
-    await this.client.fetchJson<unknown>(
-      `/api/session/${encodeURIComponent(sessionId)}/tasks/${encodeURIComponent(taskId)}/stop`,
-      { method: "POST" },
-    );
-    await this.refreshTasks();
-  }
+  stopTask(taskId: string): Promise<void> { return this.work.stopTask(taskId); }
 
   async sendTurn(text: string, opts: { skill?: string; driverCommand?: boolean; attachments?: { kind: string; label: string; ref: string; span?: number[]; text?: string }[]; onRefused?: () => void } = {}): Promise<void> {
     const trimmed = text.trim();
@@ -679,7 +603,7 @@ export class SessionController {
       runs: [],
       viewOnly: null,
     });
-    this.childrenSeen.clear();
+    this.work.childrenSeen.clear();
     this.rowState.delegateCalls.clear();
     this.fold.attachStream(manifest.session_id);
     void this.refreshRuns();
