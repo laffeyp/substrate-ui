@@ -35,6 +35,8 @@ import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenam
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
 import { KIND_DISPOSITION_BY_VALUE, LEGACY_PARK_REASONS, LEGACY_SESSION_END_REASONS } from "./controller/kind_disposition";
 import { summariseModelError } from "./controller/model_error";
+import type { RowHost } from "./controller/host";
+import { RowState } from "./controller/rows";
 import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom, topologyGraphFrom } from "./controller/wire";
 import type { ModelsRoster, OpenSessionAck, RawBundleRow, RawSession, RecentWorkspaceRow, SessionBuckets } from "./controller/wire";
 
@@ -166,29 +168,21 @@ export class SessionController {
   private batchSkipLastSeq = -1;
   /** Outstanding tool calls in the current turn, for `turnLiveToolName`. */
   private activityOutstanding = new Map<string, string>();
-  /** callId → callKey of the ToolCall currently open under that id. */
-  private openCallKey = new Map<string, string>();
-  /** A harness call's tool name by call id, for its result row. */
-  private harnessToolNames = new Map<string, string>();
-  /** A thinking step's transcript row seq, keyed `turn:step`, so its chunks fold
-   *  into one dimmed row (the kernel emits one frame under 64 KiB, several above it). */
-  private thinkingRowSeq = new Map<string, number>();
-  private replyRowSeq = new Map<string, number>();
+  /** What the row folds keep between envelopes. */
+  private rowState = new RowState();
+  /** What a row fold may do to this controller. */
+  private readonly rowHost: RowHost;
   /** The refresh timer that runs while a background task is running. */
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;
-  // The delegate children this pane has announced, and the open delegate calls with
-  // their record time (a child created at or after an open call's time is that call's).
+  // The delegate children this pane has announced.
   private childrenSeen = new Set<string>();
-  private delegateCalls = new Map<string, number>();
   private childrenTimer: ReturnType<typeof setTimeout> | null = null;
   private languageTimer: ReturnType<typeof setTimeout> | null = null;
   /** Numbers each language fetch; only the latest one's view is applied. */
   private languageRequest = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private endedEmittedFor: string | null = null;
-  // The last compaction cut shown, so a repeated cut adds no row (session vocabulary § S.4).
-  private lastCompactionCut: string | null = null;
   /** The subset of driverGroups.cli that the AuthPromptCard supports (the server sends
    *  cli_login_supported). pickDriver opens the card only for names in this list. */
   private cliLoginSupported: string[] = [];
@@ -197,7 +191,25 @@ export class SessionController {
    *  (vocabulary v0.7 record context). Null for a controller no registry spawned (tests, vm_smoke). */
   paneId: number | null = null;
 
-  constructor(private readonly client: SubstrateClient) {}
+  constructor(private readonly client: SubstrateClient) {
+    this.rowHost = {
+      snapshot: () => this.snap,
+      patch: (delta) => this.patch(delta),
+      emit: <K extends Signal>(tag: K, payload: SignalPayloads[K]) => this.emit(tag, payload),
+      appendTranscript: (row) => this.appendTranscript(row),
+      progress: (key, chunk, eof) => this.writeProgress(key, chunk, eof),
+      sealProgress: (key) => this.sealProgress(key),
+      refreshChildren: (since) => this.refreshChildren(since),
+      refreshTasks: () => this.refreshTasks(),
+      refreshRuns: () => this.refreshRuns(),
+      refreshLanguage: () => this.refreshLanguage(),
+      loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
+      ended: (sessionId) => { this.endedEmittedFor = sessionId; },
+      waitingEchoes: this.waitingEchoes,
+      saveWarnings: this.saveWarnings,
+      rowSeqs: this.rowSeqs,
+    };
+  }
 
   // ── read side ────────────────────────────────────────────────────────
   snapshot(): Snapshot { return this.snap; }
@@ -422,13 +434,12 @@ export class SessionController {
     this.rowSeqs.clear();
     this.cancelPendingBatch();
     this.waitingEchoes.length = 0;
-    this.openCallKey.clear();
+    this.rowState.clearCalls();
     this.activityOutstanding.clear();
-    this.harnessToolNames.clear();
-    this.thinkingRowSeq.clear();
-    this.replyRowSeq.clear();
+    this.rowState.thinkingRowSeq.clear();
+    this.rowState.replyRowSeq.clear();
     this.endedEmittedFor = null;
-    this.lastCompactionCut = null;
+    this.rowState.lastCompactionCut = null;
     // AuthPrompt rows persist across session boundaries as a receipt that the user
     // authenticated a CLI. Every other row type is session-bound and clears with the session.
     const carryOver = this.snap.transcript.filter((row) => row.kind === "AuthPrompt");
@@ -516,14 +527,14 @@ export class SessionController {
       `/api/session/${encodeURIComponent(sessionId)}/children`,
     );
     if (!result.ok || this.snap.sessionId !== sessionId) return;
-    const from = Math.min(since ?? Infinity, ...this.delegateCalls.values());
+    const from = Math.min(since ?? Infinity, ...this.rowState.delegateCalls.values());
     for (const c of result.data?.children ?? []) {
       if (this.childrenSeen.has(c.session_id) || c.created_at < from) continue;
       this.childrenSeen.add(c.session_id);
       this.emit(Signal.DELEGATE_CHILD_STARTED, { session_id: c.session_id, driver: c.driver });
     }
     if (this.childrenTimer) { clearTimeout(this.childrenTimer); this.childrenTimer = null; }
-    if (this.delegateCalls.size) {
+    if (this.rowState.delegateCalls.size) {
       this.childrenTimer = setTimeout(() => { this.childrenTimer = null; void this.refreshChildren(); }, 500);
     }
   }
@@ -687,13 +698,12 @@ export class SessionController {
     this.rowSeqs.clear();
     this.cancelPendingBatch();
     this.waitingEchoes.length = 0;
-    this.openCallKey.clear();
+    this.rowState.clearCalls();
     this.activityOutstanding.clear();
-    this.harnessToolNames.clear();
-    this.thinkingRowSeq.clear();
-    this.replyRowSeq.clear();
+    this.rowState.thinkingRowSeq.clear();
+    this.rowState.replyRowSeq.clear();
     this.endedEmittedFor = null;
-    this.lastCompactionCut = null;
+    this.rowState.lastCompactionCut = null;
     this.patch({
       sessionId: null,
       sessionName: recordRoot,
@@ -782,13 +792,12 @@ export class SessionController {
     this.rowSeqs.clear();
     this.cancelPendingBatch();
     this.waitingEchoes.length = 0;
-    this.openCallKey.clear();
+    this.rowState.clearCalls();
     this.activityOutstanding.clear();
-    this.harnessToolNames.clear();
-    this.thinkingRowSeq.clear();
-    this.replyRowSeq.clear();
+    this.rowState.thinkingRowSeq.clear();
+    this.rowState.replyRowSeq.clear();
     this.endedEmittedFor = null;
-    this.lastCompactionCut = null;
+    this.rowState.lastCompactionCut = null;
     this.patch({
       sessionId: manifest.session_id,
       sessionName: manifest.name ?? null,
@@ -839,7 +848,7 @@ export class SessionController {
       viewOnly: null,
     });
     this.childrenSeen.clear();
-    this.delegateCalls.clear();
+    this.rowState.delegateCalls.clear();
     this.attachStream(manifest.session_id);
     void this.refreshRuns();
     this.loadTopologyGraph(manifest.session_id).catch(() => undefined);
@@ -1672,37 +1681,37 @@ export class SessionController {
     const payload = env.payload ?? {};
     switch (env.kind) {
       case EnvelopeKind.SessionStarted: {
-        const driver = payload.driver_model != null ? String(payload.driver_model) : this.snap.driver;
-        const bundle = payload.bundle == null ? this.snap.bundleSlug : String(payload.bundle);
-        this.patch({ driver, bundleSlug: bundle });
+        const driver = payload.driver_model != null ? String(payload.driver_model) : this.rowHost.snapshot().driver;
+        const bundle = payload.bundle == null ? this.rowHost.snapshot().bundleSlug : String(payload.bundle);
+        this.rowHost.patch({ driver, bundleSlug: bundle });
         // A run's pane has no manifest; its record names the worktree it works in.
-        if (this.snap.viewOnly && payload.workspace_path) {
-          this.patch({ workspacePath: String(payload.workspace_path), workspaceShape: String(payload.workspace_shape ?? "") || null });
+        if (this.rowHost.snapshot().viewOnly && payload.workspace_path) {
+          this.rowHost.patch({ workspacePath: String(payload.workspace_path), workspaceShape: String(payload.workspace_shape ?? "") || null });
         }
         // A fresh session's record exists from its first turn, and this
         // envelope is read off it: fetch the graph here if nothing (an
         // attach) loaded it yet.
-        if (!this.snap.topologyGraph) {
-          this.loadTopologyGraph(sessionId).catch(() => undefined);
+        if (!this.rowHost.snapshot().topologyGraph) {
+          this.rowHost.loadTopologyGraph(sessionId).catch(() => undefined);
         }
         return;
       }
       case EnvelopeKind.UserMessage: {
         const text = String(payload.text ?? "");
         // A message after a SessionEnded means the session resumed on the same record.
-        if (this.snap.endedReason != null) this.patch({ endedReason: null });
+        if (this.rowHost.snapshot().endedReason != null) this.rowHost.patch({ endedReason: null });
         // A message on the record after a park is a turn running, whoever sent it: a message
         // queued while the last turn ran starts on the server with no sendTurn here. Clearing parkReason
         // lets Esc, which interrupts only a running turn, act.
-        if (this.snap.parkReason != null) this.patch({ parkReason: null });
+        if (this.rowHost.snapshot().parkReason != null) this.rowHost.patch({ parkReason: null });
         // Replace the local echo appended in sendTurn. The row moves to the end: envelopes arrive
         // in seq order, and record frames that were still arriving when the echo went up (a
         // reattach's backlog) belong above the message, not below it. The echo is the oldest one
         // still waiting with this text (identity, not the first row with the same words: a refused echo
         // waits for nothing); with none waiting, the message is someone else's or a replay, and is added.
-        const transcript = this.snap.transcript;
-        const waitingSeq = this.waitingEchoes.find((seq) => transcript.some((row) => row.seq === seq && row.text === text));
-        if (waitingSeq !== undefined) this.waitingEchoes.splice(this.waitingEchoes.indexOf(waitingSeq), 1);
+        const transcript = this.rowHost.snapshot().transcript;
+        const waitingSeq = this.rowHost.waitingEchoes.find((seq) => transcript.some((row) => row.seq === seq && row.text === text));
+        if (waitingSeq !== undefined) this.rowHost.waitingEchoes.splice(this.rowHost.waitingEchoes.indexOf(waitingSeq), 1);
         const echoIndex = waitingSeq === undefined ? -1 : transcript.findIndex((row) => row.seq === waitingSeq);
         const rest = echoIndex >= 0
           ? [...transcript.slice(0, echoIndex), ...transcript.slice(echoIndex + 1)]
@@ -1712,33 +1721,33 @@ export class SessionController {
         const echoed = echoIndex >= 0 ? transcript[echoIndex] : { kind: env.kind, role: "user", text };
         const row = recorded?.length ? { ...echoed, attachments: recorded } : echoed;
         // The echo's save warning moves with it and stays under the message.
-        const warningSeq = echoIndex >= 0 ? this.saveWarnings.get(transcript[echoIndex].seq) : undefined;
+        const warningSeq = echoIndex >= 0 ? this.rowHost.saveWarnings.get(transcript[echoIndex].seq) : undefined;
         const warning = warningSeq === undefined ? undefined : rest.find((r) => r.seq === warningSeq);
-        if (warningSeq !== undefined) this.saveWarnings.delete(transcript[echoIndex].seq);
-        if (typeof env.seq === "number") this.rowSeqs.add(env.seq);
+        if (warningSeq !== undefined) this.rowHost.saveWarnings.delete(transcript[echoIndex].seq);
+        if (typeof env.seq === "number") this.rowHost.rowSeqs.add(env.seq);
         // With no echo to replace (a replayed record, or someone else's message) the row is an append,
         // done in place like every other row of a batch; copying the whole transcript for each message
         // would make a replay cost the square of its length.
-        if (echoIndex < 0) { this.appendTranscript({ ...row, seq: env.seq } as TranscriptRow); return; }
-        this.patch({ transcript: [...rest.filter((r) => r !== warning), { ...row, seq: env.seq } as TranscriptRow, ...(warning ? [warning] : [])] });
+        if (echoIndex < 0) { this.rowHost.appendTranscript({ ...row, seq: env.seq } as TranscriptRow); return; }
+        this.rowHost.patch({ transcript: [...rest.filter((r) => r !== warning), { ...row, seq: env.seq } as TranscriptRow, ...(warning ? [warning] : [])] });
         return;
       }
       case EnvelopeKind.ModelReply: {
         const replyKey = `${typeof payload.turn_index === "number" ? payload.turn_index : 0}:${typeof payload.step === "number" ? payload.step : 0}`;
-        const streamedSeq = this.replyRowSeq.get(replyKey);
+        const streamedSeq = this.rowState.replyRowSeq.get(replyKey);
         if (streamedSeq !== undefined) {
-          this.replyRowSeq.delete(replyKey);
+          this.rowState.replyRowSeq.delete(replyKey);
           const finalText = typeof payload.text === "string" ? payload.text : "";
-          this.patch({
+          this.rowHost.patch({
             transcript: finalText === ""
-              ? this.snap.transcript.filter((r) => r.seq !== streamedSeq)
-              : this.snap.transcript.map((r) => (r.seq === streamedSeq ? { ...r, text: finalText } : r)),
+              ? this.rowHost.snapshot().transcript.filter((r) => r.seq !== streamedSeq)
+              : this.rowHost.snapshot().transcript.map((r) => (r.seq === streamedSeq ? { ...r, text: finalText } : r)),
           });
           return;
         }
         // Vocabulary v0.3: a model call that only requests a tool writes a ModelReply with no text.
         if (!String(payload.text ?? "")) return;
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "model",
           text: String(payload.text ?? ""),
         });
@@ -1752,17 +1761,17 @@ export class SessionController {
         const step = typeof payload.step === "number" ? payload.step : 0;
         const chunk = typeof payload.chunk === "string" ? payload.chunk : "";
         const key = `${turn}:${step}`;
-        const seq = this.thinkingRowSeq.get(key);
+        const seq = this.rowState.thinkingRowSeq.get(key);
         if (seq !== undefined) {
-          this.patch({
-            transcript: this.snap.transcript.map((r) =>
+          this.rowHost.patch({
+            transcript: this.rowHost.snapshot().transcript.map((r) =>
               r.seq === seq ? { ...r, text: r.text + chunk } : r,
             ),
           });
           return;
         }
-        this.appendTranscript({ seq: env.seq, kind: env.kind, role: "thinking", text: chunk });
-        if (typeof env.seq === "number") this.thinkingRowSeq.set(key, env.seq);
+        this.rowHost.appendTranscript({ seq: env.seq, kind: env.kind, role: "thinking", text: chunk });
+        if (typeof env.seq === "number") this.rowState.thinkingRowSeq.set(key, env.seq);
         return;
       }
       case EnvelopeKind.ModelReplyFragment: {
@@ -1770,17 +1779,17 @@ export class SessionController {
         const step = typeof payload.step === "number" ? payload.step : 0;
         const chunk = typeof payload.chunk === "string" ? payload.chunk : "";
         const key = `${turn}:${step}`;
-        const seq = this.replyRowSeq.get(key);
+        const seq = this.rowState.replyRowSeq.get(key);
         if (seq !== undefined) {
-          this.patch({
-            transcript: this.snap.transcript.map((r) =>
+          this.rowHost.patch({
+            transcript: this.rowHost.snapshot().transcript.map((r) =>
               r.seq === seq ? { ...r, text: r.text + chunk } : r,
             ),
           });
           return;
         }
-        this.appendTranscript({ seq: env.seq, kind: EnvelopeKind.ModelReply, role: "model", text: chunk });
-        if (typeof env.seq === "number") this.replyRowSeq.set(key, env.seq);
+        this.rowHost.appendTranscript({ seq: env.seq, kind: EnvelopeKind.ModelReply, role: "model", text: chunk });
+        if (typeof env.seq === "number") this.rowState.replyRowSeq.set(key, env.seq);
         return;
       }
       case EnvelopeKind.FinalAnswer: {
@@ -1788,9 +1797,9 @@ export class SessionController {
         // of the preceding ModelReply is skipped so the transcript doesn't
         // double-print.
         const text = String(payload.text ?? "");
-        const last = this.snap.transcript[this.snap.transcript.length - 1];
+        const last = this.rowHost.snapshot().transcript[this.rowHost.snapshot().transcript.length - 1];
         if (!text || (last && last.role === "model" && last.text === text)) return;
-        this.appendTranscript({ seq: env.seq, kind: env.kind, role: "warning", text });
+        this.rowHost.appendTranscript({ seq: env.seq, kind: env.kind, role: "warning", text });
         return;
       }
       case EnvelopeKind.ToolCall: {
@@ -1805,23 +1814,23 @@ export class SessionController {
         const step = typeof payload.step === "number" ? payload.step : undefined;
         const preview = args.length ? args[0] : "";
         const callKey = callId ? `${callId}@${env.seq}` : "";
-        if (callId) this.openCallKey.set(callId, callKey);
+        if (callId) this.rowState.openCallKey.set(callId, callKey);
         // A harness driver's call to Substrate's tools over MCP is Substrate's own
         // ToolCall with origin `mcp`; the row says so.
         const route = payload.origin === "mcp" ? "mcp" : undefined;
         const name = route ? `${toolName} (mcp)` : toolName;
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "tool",
           text: preview ? `${name} ${preview}` : `call ${name}`,
           toolName, callId, callKey, args, toolStep: step, toolRoute: route,
         });
-        this.replyRowSeq.clear();
-        this.thinkingRowSeq.clear();
+        this.rowState.replyRowSeq.clear();
+        this.rowState.thinkingRowSeq.clear();
         // A delegate call made now (not read back from an old record) opens its
         // children's panes as they start.
         if (toolName === "delegate" && callId && typeof env.t === "number" && Date.now() / 1000 - env.t < 60) {
-          this.delegateCalls.set(callId, env.t - 1);  // a second's slack for clock rounding
-          void this.refreshChildren();
+          this.rowState.delegateCalls.set(callId, env.t - 1);  // a second's slack for clock rounding
+          void this.rowHost.refreshChildren();
         }
         return;
       }
@@ -1840,25 +1849,25 @@ export class SessionController {
         const step = typeof payload.step === "number" ? payload.step : undefined;
         const callKey = callId ? `${callId}@${env.seq}` : "";
         if (callId) {
-          this.openCallKey.set(callId, callKey);
-          this.harnessToolNames.set(callId, toolName);
+          this.rowState.openCallKey.set(callId, callKey);
+          this.rowState.harnessToolNames.set(callId, toolName);
         }
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "tool",
           text: `${toolName} (${route})${preview ? ` ${preview}` : ""}`,
           toolName, callId, callKey, args, toolStep: step, toolRoute: route,
         });
-        this.replyRowSeq.clear();
-        this.thinkingRowSeq.clear();
+        this.rowState.replyRowSeq.clear();
+        this.rowState.thinkingRowSeq.clear();
         return;
       }
       case EnvelopeKind.HarnessToolResult: {
         const callId = payload.call_id ? String(payload.call_id) : "";
-        const toolName = this.harnessToolNames.get(callId) ?? "";
+        const toolName = this.rowState.harnessToolNames.get(callId) ?? "";
         const ok = payload.ok !== false;
         const output = typeof payload.output === "string" ? payload.output : "";
-        const callKey = this.openCallKey.get(callId) ?? callId;
-        this.appendTranscript({
+        const callKey = this.rowState.openCallKey.get(callId) ?? callId;
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "tool",
           text: ok ? `${toolName} → ok` : `${toolName} → err`,
           toolName, callId, callKey, output: ok ? output : "", error: ok ? "" : output, toolOk: ok,
@@ -1871,22 +1880,10 @@ export class SessionController {
         // progressByCallId map is built so a re-render follows.
         const callId = payload.call_id ? String(payload.call_id) : "";
         if (!callId) return;
-        const key = this.openCallKey.get(callId) ?? callId;
+        const key = this.rowState.openCallKey.get(callId) ?? callId;
         const chunk = typeof payload.chunk === "string" ? payload.chunk : "";
         const eof = payload.eof === true;
-        const prior = this.snap.progressByCallId[key] ?? { text: "", eof: false, droppedLines: 0 };
-        if (this.draining && this.batchChunks) {
-          if (!this.batchChunks.has(key)) this.batchChunks.set(key, [prior.text]);
-          this.batchChunks.get(key)!.push(chunk);
-          this.snap.progressByCallId[key] = { text: prior.text, eof: prior.eof || eof, droppedLines: prior.droppedLines };
-          this.dirtyProgress = true;
-        } else {
-          const trimmed = trimStreamText(prior.text + chunk);
-          const nextEntry = { text: trimmed.text, eof: prior.eof || eof, droppedLines: prior.droppedLines + trimmed.droppedLines };
-          this.patch({
-            progressByCallId: { ...this.snap.progressByCallId, [key]: nextEntry },
-          });
-        }
+        this.rowHost.progress(key, chunk, eof);
         return;
       }
       case EnvelopeKind.ToolResult: {
@@ -1895,10 +1892,10 @@ export class SessionController {
         const toolName = payload.tool ? String(payload.tool) : "";
         const callId = payload.call_id ? String(payload.call_id) : "";
         {
-          const since = this.delegateCalls.get(callId);
+          const since = this.rowState.delegateCalls.get(callId);
           if (since !== undefined) {
-            this.delegateCalls.delete(callId);
-            void this.refreshChildren(since);
+            this.rowState.delegateCalls.delete(callId);
+            void this.rowHost.refreshChildren(since);
           }
         }
         const ok = payload.ok !== false;
@@ -1910,9 +1907,9 @@ export class SessionController {
             ? ""
             : JSON.stringify(rawOutput);
         const step = typeof payload.step === "number" ? payload.step : undefined;
-        const callKey = this.openCallKey.get(callId) ?? callId;
-        if (toolName.startsWith("bash")) void this.refreshTasks(); // a bash call may start a background task
-        this.appendTranscript({
+        const callKey = this.rowState.openCallKey.get(callId) ?? callId;
+        if (toolName.startsWith("bash")) void this.rowHost.refreshTasks(); // a bash call may start a background task
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "tool",
           text: ok ? `${toolName} → ok` : `${toolName} → err ${err}`,
           toolName, callId, callKey, output, error: err, toolOk: ok, toolStep: step,
@@ -1920,22 +1917,7 @@ export class SessionController {
         // Seal any ToolProgress stream for this callId — the paired
         // ToolResult is the definitive close, regardless of whether the
         // tool emitted an explicit eof=true chunk.
-        if (callKey && this.snap.progressByCallId[callKey]) {
-          const entry = this.snap.progressByCallId[callKey];
-          if (!entry.eof) {
-            if (this.draining) {
-              entry.eof = true;
-              this.dirtyProgress = true;
-            } else {
-              this.patch({
-                progressByCallId: {
-                  ...this.snap.progressByCallId,
-                  [callKey]: { text: entry.text, eof: true, droppedLines: entry.droppedLines },
-                },
-              });
-            }
-          }
-        }
+        this.rowHost.sealProgress(callKey);
         return;
       }
       case EnvelopeKind.Park:
@@ -1945,8 +1927,8 @@ export class SessionController {
         const raw = String(payload.reason ?? "");
         const reason = LEGACY_PARK_REASONS[raw] ?? raw;
         const detail = String(payload.detail ?? "");
-        this.patch({ parkReason: reason });
-        this.refreshLanguage(); // the turn's measurements are on the record
+        this.rowHost.patch({ parkReason: reason });
+        this.rowHost.refreshLanguage(); // the turn's measurements are on the record
         // A park with a non-happy reason names its cause. `model_error`
         // is the primary one: the ProducerFailed's `error` field carries
         // the exception (a network hiccup, a 502 from the provider, a
@@ -1955,43 +1937,43 @@ export class SessionController {
         // `interrupted` carry their meaning in the reason and get no detail.
         if (detail) {
           const shaped = summariseModelError(detail);
-          this.appendTranscript({
+          this.rowHost.appendTranscript({
             seq: env.seq - 0.5, kind: "ModelError", role: "warning",
             text: `! model_error: ${shaped}`,
           });
         }
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "park",
           // In a run's pane the topology writes the next message, so it is never the person's turn.
-          text: this.snap.viewOnly ? `· returned (${reason})` : `· returned (${reason}) — your turn`,
+          text: this.rowHost.snapshot().viewOnly ? `· returned (${reason})` : `· returned (${reason}) — your turn`,
         });
-        this.emit(Signal.TURN_PARKED, { park_reason: reason });
+        this.rowHost.emit(Signal.TURN_PARKED, { park_reason: reason });
         return;
       }
       case EnvelopeKind.SessionEnded: {
         const raw = String(payload.reason ?? "server_end");
         const reason = LEGACY_SESSION_END_REASONS[raw] ?? raw;
-        this.endedEmittedFor = sessionId;
-        this.appendTranscript({
+        this.rowHost.ended(sessionId);
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "ended",
           text: `session ended (${reason})`,
         });
         // The stream stays open: in a resumed session's record this SessionEnded is history, and
         // the turns after it are still to come. The server ends the stream (an `end` event) when
         // the record's last frame is a RunFinalised; sendTurn reopens it to resume.
-        this.patch({ endedReason: reason });
-        this.emit(Signal.SESSION_ENDED_LOCAL, { reason });
+        this.rowHost.patch({ endedReason: reason });
+        this.rowHost.emit(Signal.SESSION_ENDED_LOCAL, { reason });
         return;
       }
       case EnvelopeKind.BackgroundTaskEnded: {
         // A bash background task of this session ended; the model was told too.
-        void this.refreshTasks();
+        void this.rowHost.refreshTasks();
         const id = String(payload.task_id ?? "");
         const how = payload.status === TaskStatus.EXITED
           ? `exited ${payload.exit ?? "?"}`
           : `stopped (${String(payload.stopped_because ?? "")})`;
         const cmd = String(payload.command ?? "").slice(0, 80);
-        this.appendTranscript({ seq: env.seq, kind: env.kind, role: "system", text: `task ${id} ${how} · ${cmd}` });
+        this.rowHost.appendTranscript({ seq: env.seq, kind: env.kind, role: "system", text: `task ${id} ${how} · ${cmd}` });
         return;
       }
       case EnvelopeKind.TopologyRunStarted: {
@@ -2001,28 +1983,28 @@ export class SessionController {
         const runId = String(payload.run_id ?? "");
         const topology = String(payload.topology ?? "");
         const sessions = Array.isArray(payload.sessions) ? payload.sessions : [];
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "system",
           text: `run ${runId} · ${topology} started · /run stop ${runId} stops it, /run focus ${runId} shows it`,
         });
-        this.emit(Signal.RUN_STARTED, { run_id: runId, topology, sessions, t: env.t ?? null });
-        void this.refreshRuns();
+        this.rowHost.emit(Signal.RUN_STARTED, { run_id: runId, topology, sessions, t: env.t ?? null });
+        void this.rowHost.refreshRuns();
         return;
       }
       case EnvelopeKind.TopologyRunEnded: {
         const report = (payload.report ?? null) as Record<string, unknown> | null;
         const said = report ? String(report.reply || "").trim() : "";
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "system",
           text: `run ${String(payload.run_id ?? "")} · ${String(payload.topology ?? "")} ended ${String(payload.outcome ?? "")}${said ? ` · ${said.split("\n")[0].slice(0, 160)}` : ""}`,
         });
-        void this.refreshRuns();
+        void this.rowHost.refreshRuns();
         return;
       }
       case EnvelopeKind.ReportWritten: {
         const files = Array.isArray(payload.files) ? payload.files.length : 0;
         const head = `report · ${String(payload.outcome ?? "")}${payload.branch ? ` · branch ${String(payload.branch)}` : ""} · ${files} file${files === 1 ? "" : "s"}`;
-        this.appendTranscript({ seq: env.seq, kind: env.kind, role: "system", text: head });
+        this.rowHost.appendTranscript({ seq: env.seq, kind: env.kind, role: "system", text: head });
         return;
       }
       case EnvelopeKind.SessionChanged: {
@@ -2032,7 +2014,7 @@ export class SessionController {
         const text = field === "per_turn"
           ? "environment update: the reminder line beside each message changed"
           : `environment update: ${field} changed from ${String(payload.old ?? "") || "(none)"} to ${String(payload.new ?? "") || "(none)"}`;
-        this.appendTranscript({ seq: env.seq, kind: env.kind, role: "system", text });
+        this.rowHost.appendTranscript({ seq: env.seq, kind: env.kind, role: "system", text });
         return;
       }
       case EnvelopeKind.SessionWarning: {
@@ -2041,7 +2023,7 @@ export class SessionController {
         const parts = [String(payload.kind ?? "warning")];
         if (payload.source_name) parts.push(String(payload.source_name));
         if (payload.detail) parts.push(String(payload.detail));
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "warning",
           text: `warning: ${parts.join(" · ")}`,
         });
@@ -2054,13 +2036,13 @@ export class SessionController {
         const range = Array.isArray(payload.dropped_seq_range) ? payload.dropped_seq_range : null;
         const cleared = typeof payload.cleared_through_seq === "number" ? payload.cleared_through_seq : null;
         const cut = JSON.stringify([cleared, range]);
-        if (cut === this.lastCompactionCut) return;
-        this.lastCompactionCut = cut;
+        if (cut === this.rowState.lastCompactionCut) return;
+        this.rowState.lastCompactionCut = cut;
         const parts: string[] = [];
         if (range) parts.push(`earlier turns dropped (seq ${range[0]}–${range[1]})`);
         if (cleared !== null) parts.push(`older tool output cleared (results through seq ${cleared})`);
         if (!parts.length) parts.push("compacted");
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "system",
           text: `— prompt history: ${parts.join("; ")}`,
         });
@@ -2068,21 +2050,21 @@ export class SessionController {
       }
       case EnvelopeKind.InputBuildFailed: {
         const error = payload.error ? String(payload.error) : "trigger input could not be built";
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "warning",
           text: `! input build failed: ${error}`,
         });
         return;
       }
       case EnvelopeKind.RunFinalised: {
-        const transcript = this.snap.transcript;
+        const transcript = this.rowHost.snapshot().transcript;
         const lastTool = [...transcript].reverse().find((r) => r.kind === EnvelopeKind.ToolCall);
         if (lastTool && lastTool.callId) {
           const hasResult = transcript.some(
             (r) => r.kind === EnvelopeKind.ToolResult && r.callId === lastTool.callId,
           );
           if (!hasResult) {
-            this.appendTranscript({
+            this.rowHost.appendTranscript({
               seq: env.seq - 0.5, kind: "OrphanedToolCall", role: "warning",
               text: `! tool call ${lastTool.toolName ?? "?"} never returned — the run ended`,
             });
@@ -2095,7 +2077,7 @@ export class SessionController {
         // session cannot take that path again this run. Without this row the user would see nothing.
         const trig = String(payload.trigger_id ?? "?");
         const why = payload.error ? String(payload.error) : String(payload.reason ?? "quarantined");
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "warning",
           text: `! trigger ${trig} quarantined: ${why}`,
         });
@@ -2104,7 +2086,7 @@ export class SessionController {
       case EnvelopeKind.ProducerEmittedInvalidEvent: {
         const producer = payload.producer as { kind?: string } | undefined;
         const at = payload.at_path ? ` at ${String(payload.at_path)}` : "";
-        this.appendTranscript({
+        this.rowHost.appendTranscript({
           seq: env.seq, kind: env.kind, role: "warning",
           text: `! ${producer?.kind ?? "a producer"} emitted an invalid event${at}: ${String(payload.reason ?? "")}`,
         });
@@ -2143,6 +2125,44 @@ export class SessionController {
   private forceClose(reason: string): void {
     this.closeStreamOnEnd(reason);
     this.patch({ sessionId: null, sessionName: null, turnIndex: 0 });
+  }
+
+  /** A tool call's streamed chunk, written under its card. Outside a batch drain a fresh progressByCallId
+   *  map is built so a re-render follows; in a drain the chunk is buffered and the entry updated in place. */
+  private writeProgress(key: string, chunk: string, eof: boolean): void {
+    const prior = this.snap.progressByCallId[key] ?? { text: "", eof: false, droppedLines: 0 };
+    if (this.draining && this.batchChunks) {
+      if (!this.batchChunks.has(key)) this.batchChunks.set(key, [prior.text]);
+      this.batchChunks.get(key)!.push(chunk);
+      this.snap.progressByCallId[key] = { text: prior.text, eof: prior.eof || eof, droppedLines: prior.droppedLines };
+      this.dirtyProgress = true;
+    } else {
+      const trimmed = trimStreamText(prior.text + chunk);
+      const nextEntry = { text: trimmed.text, eof: prior.eof || eof, droppedLines: prior.droppedLines + trimmed.droppedLines };
+      this.patch({
+        progressByCallId: { ...this.snap.progressByCallId, [key]: nextEntry },
+      });
+    }
+  }
+
+  /** Seal the ToolProgress stream of the call whose ToolResult arrived. */
+  private sealProgress(callKey: string): void {
+    if (callKey && this.snap.progressByCallId[callKey]) {
+      const entry = this.snap.progressByCallId[callKey];
+      if (!entry.eof) {
+        if (this.draining) {
+          entry.eof = true;
+          this.dirtyProgress = true;
+        } else {
+          this.patch({
+            progressByCallId: {
+              ...this.snap.progressByCallId,
+              [callKey]: { text: entry.text, eof: true, droppedLines: entry.droppedLines },
+            },
+          });
+        }
+      }
+    }
   }
 
   private appendTranscript(row: TranscriptRow): void {
