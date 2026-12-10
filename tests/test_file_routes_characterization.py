@@ -46,6 +46,7 @@ from signals_gen import (
     FilesReplacePreparedScope,
     FileWrittenEncoding,
     FileWrittenWritten,
+    Signal,
 )
 from _serving import call, serving
 from fixtures.workspace_builder import (
@@ -98,7 +99,7 @@ def _refusals(mark: int) -> list[tuple[str, int]]:
     return [
         (r["payload"]["area"], r["payload"]["status"])
         for r in _records(mark)
-        if r["name"] == server.Signal.API_REFUSED
+        if r["name"] == Signal.API_REFUSED
     ]
 
 
@@ -204,10 +205,10 @@ def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -
         "src/deep",
         ["nested"],
     )
-    assert _events(mark, daemon.sid, server.Signal.FILES_LISTED) == [
-        (server.Signal.FILES_LISTED, {"entries": 12}),
-        (server.Signal.FILES_LISTED, {"entries": 2}),
-        (server.Signal.FILES_LISTED, {"entries": 1}),
+    assert _events(mark, daemon.sid, Signal.FILES_LISTED) == [
+        (Signal.FILES_LISTED, {"entries": 12}),
+        (Signal.FILES_LISTED, {"entries": 2}),
+        (Signal.FILES_LISTED, {"entries": 1}),
     ]
 
 
@@ -224,7 +225,7 @@ def test_files_refuses_what_is_not_a_folder_inside_the_workspace(daemon: Daemon)
     for query, code, message in cases:
         assert daemon.get(query) == (code, {"error": message}), query
     assert _refusals(mark) == [(FILES, code) for _, code, _ in cases]
-    assert _events(mark, daemon.sid, server.Signal.FILES_LISTED) == []
+    assert _events(mark, daemon.sid, Signal.FILES_LISTED) == []
 
 
 def test_a_session_unknown_or_without_its_folder_has_no_files(
@@ -265,7 +266,7 @@ def test_a_folder_the_server_cannot_read_is_a_500_that_names_the_error(daemon: D
         locked.chmod(0o700)
     assert status == 500
     assert body == {"error": f"PermissionError: [Errno 13] Permission denied: {str(locked)!r}"}
-    faults = [r["payload"] for r in _records(mark) if r["name"] == server.Signal.SERVER_FAULTED]
+    faults = [r["payload"] for r in _records(mark) if r["name"] == Signal.SERVER_FAULTED]
     assert faults == [{"area": FILES, "error_type": "PermissionError", "where": "workspace_list"}]
     assert _refusals(mark) == [(FILES, 500)]
 
@@ -312,7 +313,7 @@ def test_file_reads_text_with_its_facts_and_its_encoding(daemon: Daemon) -> None
     assert (status, ignored["text"]) == (200, IGNORED["debug.log"].decode()), (
         "ignored files read too"
     )
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILE_READ)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILE_READ)] == [
         {"bytes": len(readme), "encoding": FileReadEncoding.UTF8},
         {"bytes": 5, "encoding": FileReadEncoding.LATIN1},
         {"bytes": 8, "encoding": FileReadEncoding.UTF16},
@@ -348,7 +349,7 @@ def test_file_names_a_file_with_a_nul_byte_binary_and_gives_it_as_latin_1_on_req
         {**facts, "text": pic.decode("latin-1"), "read_only": False},
     )
     assert daemon.get("file?path=README.md&as=latin-1")[1]["encoding"] == "utf-8"
-    assert [e["encoding"] for _, e in _events(mark, daemon.sid, server.Signal.FILE_READ)] == [
+    assert [e["encoding"] for _, e in _events(mark, daemon.sid, Signal.FILE_READ)] == [
         FileReadEncoding.BINARY,
         FileReadEncoding.BINARY,
         FileReadEncoding.UTF8,
@@ -377,7 +378,7 @@ def test_file_refuses_a_path_that_is_not_a_file_inside_the_workspace(daemon: Dae
     for query, code, message in cases:
         assert daemon.get(query) == (code, {"error": message}), query
     assert _refusals(mark) == [(FILES, code) for _, code, _ in cases]
-    assert _events(mark, daemon.sid, server.Signal.FILE_READ) == []
+    assert _events(mark, daemon.sid, Signal.FILE_READ) == []
 
 
 # -------------------------------------------------------------- PUT /file
@@ -421,7 +422,7 @@ def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
         (out["seq"], "README.md", readme.decode(), "# Changed\n"),
         (made["seq"], "src/new.py", None, "x = 1\n"),
     ]
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILE_WRITTEN)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILE_WRITTEN)] == [
         {
             "bytes": 10,
             "created": False,
@@ -454,9 +455,9 @@ def test_put_file_on_a_session_with_no_record_yet_writes_off_the_record(daemon: 
         },
     )
     assert (daemon.ws / "README.md").read_bytes() == b"off\n"
-    assert _events(mark, daemon.sid, server.Signal.FILE_WRITTEN) == [
+    assert _events(mark, daemon.sid, Signal.FILE_WRITTEN) == [
         (
-            server.Signal.FILE_WRITTEN,
+            Signal.FILE_WRITTEN,
             {
                 "bytes": 4,
                 "created": False,
@@ -496,7 +497,7 @@ def test_put_file_writes_in_the_encoding_named_and_a_binary_file_back_byte_for_b
     assert (ws / "data" / "pic.bin").read_bytes() == pic
     status, fresh = daemon.put("file?path=plain.txt", {"text": "abc", "encoding": "latin-1"})
     assert status == 200 and fresh["size"] == 3
-    assert [e["encoding"] for _, e in _events(mark, daemon.sid, server.Signal.FILE_WRITTEN)] == [
+    assert [e["encoding"] for _, e in _events(mark, daemon.sid, Signal.FILE_WRITTEN)] == [
         FileWrittenEncoding.UTF8_BOM,
         FileWrittenEncoding.UTF16,
         FileWrittenEncoding.UTF16,
@@ -552,7 +553,7 @@ def test_put_file_refuses_and_leaves_every_file_as_it_was(daemon: Daemon) -> Non
     assert _tree(daemon.ws) == before
     assert not list(daemon.ws.rglob(".substrate-write-*"))
     assert _refusals(mark) == [(FILES, code) for _, _, code, _ in cases] + [(FILES, 400)]
-    assert _events(mark, daemon.sid, server.Signal.FILE_WRITTEN) == []
+    assert _events(mark, daemon.sid, Signal.FILE_WRITTEN) == []
 
 
 def test_put_file_takes_a_body_of_any_size_where_every_other_route_stops_at_4_mib(
@@ -583,8 +584,8 @@ def test_files_list_is_the_search_walk_without_the_ignored_and_the_skipped(daemo
         200,
         {"files": expected, "truncated": False, "unreadable": 0},
     )
-    assert _events(mark, daemon.sid, server.Signal.FILES_LISTED_ALL) == [
-        (server.Signal.FILES_LISTED_ALL, {"files": 8, "truncated": False, "unreadable": 0})
+    assert _events(mark, daemon.sid, Signal.FILES_LISTED_ALL) == [
+        (Signal.FILES_LISTED_ALL, {"files": 8, "truncated": False, "unreadable": 0})
     ]
 
 
@@ -611,7 +612,7 @@ def test_files_find_matches_names_of_files_and_folders(daemon: Daemon) -> None:
     assert daemon.get("files/find?q=needle") == (200, none), "a name, not text"
     assert daemon.get("files/find?q=debug") == (200, none), "an ignored file is not found"
     assert daemon.get("files/find") == (200, none)
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILES_FOUND)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_FOUND)] == [
         {
             "fuzzy": False,
             "name_length": 4,
@@ -719,7 +720,7 @@ def test_lines_reads_a_range_of_a_text_file_at_any_size(daemon: Daemon) -> None:
         2,
         1,
     )
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILE_LINES_READ)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILE_LINES_READ)] == [
         {"from": 2, "count": 3},
         {"from": 0, "count": 2000},
         {"from": 2501, "count": 0},
@@ -761,7 +762,7 @@ def test_lines_refuses_what_is_not_a_readable_range_of_a_file_in_the_workspace(
         assert daemon.get(query) == (code, {"error": message}), query
     # `/lines` and `/bytes` are in no area of the refusal table, so they count under `session`.
     assert _refusals(mark) == [(SESSION, code) for _, code, _ in cases]
-    assert _events(mark, daemon.sid, server.Signal.FILE_LINES_READ) == []
+    assert _events(mark, daemon.sid, Signal.FILE_LINES_READ) == []
 
 
 # ----------------------------------------------------------------- /bytes
@@ -786,7 +787,7 @@ def test_bytes_reads_a_slice_as_base64_with_the_files_size(daemon: Daemon) -> No
     assert (status, past) == (200, {"size": 260, "offset": 999, "length": 0, "data": ""})
     status, whole = daemon.get("bytes?path=README.md")
     assert (status, base64.b64decode(whole["data"])) == (200, COMMITTED["README.md"])
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILE_BYTES_READ)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILE_BYTES_READ)] == [
         {"offset": 2, "length": 4},
         {"offset": 0, "length": 0},
         {"offset": 250, "length": 10},
@@ -823,7 +824,7 @@ def test_bytes_refuses_a_negative_range_and_a_path_that_is_not_a_file_in_the_wor
     for query, code, message in cases:
         assert daemon.get(query) == (code, {"error": message}), query
     assert _refusals(mark) == [(SESSION, code) for _, code, _ in cases]
-    assert _events(mark, daemon.sid, server.Signal.FILE_BYTES_READ) == []
+    assert _events(mark, daemon.sid, Signal.FILE_BYTES_READ) == []
 
 
 # ------------------------------------------------------------------ /diff
@@ -860,7 +861,7 @@ def test_diff_in_a_repository_with_one_change_names_it_and_its_hunks(daemon: Dae
         200,
         {"base": head, "path": "debug.log", "hunks": []},
     ), "an ignored file has no change"
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.DIFF_READ)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.DIFF_READ)] == [
         {"base": head, "files": 1},
         {"base": head, "files": 1, "hunks": 1},
         {"base": head, "files": 0, "hunks": 0},
@@ -972,7 +973,7 @@ def test_diff_has_a_base_for_each_shape_of_workspace(app: server.App, tmp_path: 
             {"base": DiffReadBase.NONE, "path": "loose.txt", "hunks": []},
         ), "outside every repository nothing is marked"
     assert not (tmp_path / "plain" / ".git").exists()
-    assert [(n, p) for n, p in _events_of_any(mark, server.Signal.DIFF_READ)] == [
+    assert [(n, p) for n, p in _events_of_any(mark, Signal.DIFF_READ)] == [
         (no_commit, {"base": DiffReadBase.NO_COMMIT, "files": 0}),
         (no_commit, {"base": DiffReadBase.NO_COMMIT, "files": 0, "hunks": 0}),
         (loose, {"base": DiffReadBase.NONE, "files": 0}),
@@ -1004,7 +1005,7 @@ def test_diff_refuses_a_path_outside_the_workspace(daemon: Daemon) -> None:
         {"error": "not a path inside the workspace: '/etc/passwd'"},
     )
     assert _refusals(mark) == [(FILES, 400), (FILES, 400)]
-    assert _events(mark, daemon.sid, server.Signal.DIFF_READ) == []
+    assert _events(mark, daemon.sid, Signal.DIFF_READ) == []
 
 
 # ---------------------------------------------------------------- /search
@@ -1080,7 +1081,7 @@ def test_search_finds_text_in_the_walk_not_in_ignored_binary_or_skipped_files(
     assert daemon.get("search?q=ne.dle") == (200, NO_MATCH), "without `regex` the dot is a dot"
     assert daemon.get("search") == (200, NO_MATCH)
     one = dict(files=1, lines=1, matches=1)
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILES_SEARCHED)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
         _searched(files=2, lines=3, matches=3),
         _searched(**one),
         _searched(word=True, **one),
@@ -1118,7 +1119,7 @@ def test_search_names_the_files_and_folders_whose_path_matches_and_cuts_at_2000_
         {"line": 1, "text": "line 1", "ranges": [[0, 4]]},
         {"line": 2000, "text": "line 2000", "ranges": [[0, 4]]},
     )
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILES_SEARCHED)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
         _searched(names=3),
         _searched(files=1, lines=2000, matches=2000, truncated=True, names=1),
     ]
@@ -1135,7 +1136,7 @@ def test_search_refuses_a_query_python_does_not_compile(daemon: Daemon) -> None:
         {"error": "missing ), unterminated subpattern at position 0"},
     )
     assert _refusals(mark) == [(FILES, 400), (FILES, 400)]
-    assert _events(mark, daemon.sid, server.Signal.FILES_SEARCHED) == []
+    assert _events(mark, daemon.sid, Signal.FILES_SEARCHED) == []
 
 
 def test_post_search_answers_as_get_does_and_searches_the_buffers_it_is_sent(
@@ -1181,7 +1182,7 @@ def test_post_search_answers_as_get_does_and_searches_the_buffers_it_is_sent(
     assert daemon.post("search", {}) == (200, NO_MATCH)
     assert daemon.post("search", None) == (200, NO_MATCH)
     one = dict(files=1, lines=1, matches=1)
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILES_SEARCHED)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
         _searched(files=2, lines=3, matches=3),  # GET needle
         _searched(files=2, lines=3, matches=3),  # POST needle
         _searched(**one),  # POST NEEDLE with case
@@ -1235,7 +1236,7 @@ def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_
         urlopen(Request(daemon.url("search"), data=b"not json", method="POST"))  # noqa: S310
     with caught.value:
         assert caught.value.code == 400
-    refused = [r["payload"] for r in _records(mark) if r["name"] == server.Signal.API_REFUSED]
+    refused = [r["payload"] for r in _records(mark) if r["name"] == Signal.API_REFUSED]
     assert len(refused) == 1
     assert re.fullmatch(r"session_search_posted:\d+", refused[0]["cause"])
 
@@ -1330,7 +1331,7 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
     assert daemon.post("search/replace", None) == (200, {"files": [], "replaced": 0})
     assert _tree(daemon.ws) == before
     prepared = FilesReplacePreparedScope
-    assert [e for _, e in _events(mark, daemon.sid, server.Signal.FILES_REPLACE_PREPARED)] == [
+    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED)] == [
         {"scope": prepared.ALL, "files": 2, "replaced": 3},
         {"scope": prepared.FILE, "files": 1, "replaced": 1},
         {"scope": prepared.ONE, "files": 1, "replaced": 1},
@@ -1358,7 +1359,7 @@ def test_search_replace_refuses_a_query_that_does_not_compile_and_a_path_outside
         {"error": "not a path inside the workspace: '/etc/passwd'"},
     )
     assert _refusals(mark) == [(FILES, 400)] * 3
-    assert _events(mark, daemon.sid, server.Signal.FILES_REPLACE_PREPARED) == []
+    assert _events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED) == []
 
 
 # --------------------------------------------------- routing and the guards
@@ -1533,15 +1534,15 @@ def test_the_watch_streams_ready_then_the_changes_found_every_half_second(daemon
         assert ev == sorted(ev, key=lambda c: (c["path"], c["change"])), (
             "each event is sorted by path"
         )
-    opened = _events(mark, daemon.sid, server.Signal.FILES_WATCH_OPENED)
-    assert opened == [(server.Signal.FILES_WATCH_OPENED, {"files": 12, "truncated": False})]
+    opened = _events(mark, daemon.sid, Signal.FILES_WATCH_OPENED)
+    assert opened == [(Signal.FILES_WATCH_OPENED, {"files": 12, "truncated": False})]
     # A hang-up ends the stream within a poll; FILES_WATCH_CLOSED counts the events it sent.
     _wait_for(
-        lambda: bool(_events(mark, daemon.sid, server.Signal.FILES_WATCH_CLOSED)),
+        lambda: bool(_events(mark, daemon.sid, Signal.FILES_WATCH_CLOSED)),
         "the watch closed",
     )
-    assert _events(mark, daemon.sid, server.Signal.FILES_WATCH_CLOSED) == [
-        (server.Signal.FILES_WATCH_CLOSED, {"change_events": len(events)})
+    assert _events(mark, daemon.sid, Signal.FILES_WATCH_CLOSED) == [
+        (Signal.FILES_WATCH_CLOSED, {"change_events": len(events)})
     ]
 
 
@@ -1560,9 +1561,9 @@ def test_the_watch_walk_stops_at_20000_files_and_says_so(app: server.App, tmp_pa
             assert _read_ready(resp) == {"files": 20_000, "truncated": True}
         finally:
             _close_watch(conn, resp)
-        _wait_for(lambda: bool(_events(mark, sid, server.Signal.FILES_WATCH_CLOSED)), "closed")
-    assert _events(mark, sid, server.Signal.FILES_WATCH_OPENED) == [
-        (server.Signal.FILES_WATCH_OPENED, {"files": 20_000, "truncated": True})
+        _wait_for(lambda: bool(_events(mark, sid, Signal.FILES_WATCH_CLOSED)), "closed")
+    assert _events(mark, sid, Signal.FILES_WATCH_OPENED) == [
+        (Signal.FILES_WATCH_OPENED, {"files": 20_000, "truncated": True})
     ]
 
 
@@ -1584,4 +1585,4 @@ def test_the_watch_of_a_session_without_its_folder_is_a_404_before_any_stream(
             {"error": "unknown session 's_nope'"},
         )
     assert _refusals(mark) == [(FILES, 404), (FILES, 404)]
-    assert _events(mark, sid, server.Signal.FILES_WATCH_OPENED) == []
+    assert _events(mark, sid, Signal.FILES_WATCH_OPENED) == []
