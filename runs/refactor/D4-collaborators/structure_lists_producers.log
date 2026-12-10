@@ -1,0 +1,1 @@
+structure_lists_producers: ok — matches the record: 26 events, 10 producers, 20 triggers, 0 routes, 8 views, ends any_of(pause_await_input,finalise_on(SessionEnded)); outside ["InterruptRequested","SessionEndRequested"]; 7 sections defined (s_8e8b2443bd6342be98f90d7d)
