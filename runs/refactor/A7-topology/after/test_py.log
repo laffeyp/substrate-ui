@@ -1,0 +1,18 @@
+
+> substrate-ui-e2e@1.1.0 test:py
+> uv run --project ../substrate python -m pytest tests/ -q -p no:cacheprovider
+
+........................................................................ [ 11%]
+..................................................ssss.s................ [ 22%]
+........................................................................ [ 33%]
+........................................................................ [ 44%]
+........................................................................ [ 55%]
+........................................................................ [ 66%]
+........................................................................ [ 78%]
+........................................................................ [ 89%]
+......................................................................   [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_driver_profile_120.py:146: a real Codex turn; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [3] tests/test_driver_profile_120.py:161: real driver turns; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/test_driver_profile_120.py:206: a real Claude turn and commit; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+641 passed, 5 skipped in 290.93s (0:04:50)
