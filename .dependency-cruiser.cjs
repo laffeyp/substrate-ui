@@ -20,6 +20,12 @@ module.exports = {
       from: {},
       to: { circular: true },
     },
+    {
+      name: "controller-module-imports-controller",
+      severity: "error",
+      from: { path: "^web/vm/controller/" },
+      to: { path: "^web/vm/session_controller\\.ts$" },
+    },
   ],
   options: {
     // Edges into node_modules are kept in the graph but not followed: the cycle check is over this repository.
