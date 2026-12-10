@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def _resolve_pin(entry: dict[str, Any], version: str | None) -> dict[str, Any] | None:

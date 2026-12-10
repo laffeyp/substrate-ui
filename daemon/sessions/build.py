@@ -35,7 +35,7 @@ from daemon.drivers.resolver import mcp_flags, write_mcp_config
 from daemon.workspace.target import resolve_workspace_arg
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def _tools_for_manifest(manifest: Any, tasks: Any = None) -> dict[str, Any]:

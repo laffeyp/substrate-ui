@@ -22,7 +22,7 @@ from daemon.paths import WEB
 from daemon.trace import TRACE, api_area, call_site, fault_where
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 # Request bodies are JSON control messages; the largest legitimate one is a pasted turn. 4 MiB is

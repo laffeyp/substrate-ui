@@ -34,7 +34,6 @@ import threading
 import time
 import traceback
 import socketserver
-from dataclasses import dataclass, field
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -46,14 +45,12 @@ from signals_gen import (
 )
 from substrate_boundary import api
 from substrate_boundary import bundled
-from substrate_boundary import DriverContextCache
 
 from substrate_boundary import (
-    SessionRegistry,
     SessionStatus,
     release_python_home,
-    run_hold,
 )
+from daemon.app_state import App
 from daemon.exchange import Exchange
 from daemon.drivers.routes import (
     cli_logout_endpoint,
@@ -80,9 +77,6 @@ from daemon.runs.routes_records import (
     worktree_diff_get,
 )
 from daemon.runs.routes_topology import topology_run, topology_status
-from daemon.sessions.build import (
-    build_session_topology_from_manifest,
-)
 from daemon.sessions.routes_agent import agent_turn
 from daemon.sessions.routes_catalog import (
     session_by_name,
@@ -104,7 +98,7 @@ from daemon.sessions.routes_work import (
     session_task_stop,
     session_tasks,
 )
-from daemon.sessions.language import LanguageFlights, session_language
+from daemon.sessions.language import session_language
 from daemon.sessions.lifecycle import (
     SHUTDOWN_HARD_DEADLINE_S,
     load_daemon_config,
@@ -126,8 +120,6 @@ from daemon.workspace.routes_search import (
     session_search_replace,
 )
 from daemon.workspace.routes_write import session_file_write, session_file_written
-from language_child import LanguageChildren
-from substrate_boundary import TaskTable
 from substrate_boundary import daemon_client as _substrate_daemon_client
 
 
@@ -177,81 +169,6 @@ class _UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServ
         self.server_name = "localhost"
         self.server_port = 0
         self.app = app
-
-
-@dataclass
-class App:
-    """The state the request handlers share, built once by `main()`; a handler reads `self.app`."""
-
-    # The session catalog and its per-session locks; None until `install_registry`.
-    registry: SessionRegistry | None = None
-    # The bash tool's background tasks and the topology runs a session holds, by session id.
-    # The session build binds them into its tools; `install_registry` stops them at session end.
-    tasks: TaskTable = field(default_factory=TaskTable)
-    runs: run_hold.RunTable = field(default_factory=run_hold.RunTable)
-    # Application manifests (`GET /api/applications`); empty answers `[]`, not 500.
-    applications: dict[str, Any] = field(default_factory=dict)
-    # run_id -> {"record_root", "thread", "started_at", "application", "await_completion"} for
-    # POST /api/topology/<name>/run; GET .../status reads it.
-    topology_runs: dict[str, dict[str, Any]] = field(default_factory=dict)
-    # Set once shutdown starts, so a second SIGTERM is a no-op.
-    shutdown_started: threading.Event = field(default_factory=threading.Event)
-    # session_id -> (the record's size on disk, its language view). The view is recomputed only
-    # when the record has grown.
-    language_cache: dict[str, tuple[int, dict[str, Any]]] = field(default_factory=dict)
-    # The language views in flight, by (session id, size).
-    language_flights: LanguageFlights = field(default_factory=LanguageFlights)
-    # The child processes that compute those views; the shutdown sweep kills them.
-    language_children: LanguageChildren = field(default_factory=LanguageChildren)
-    # Responders are shared across sessions: an OllamaResponder's connection pool is costly to
-    # rebuild per turn, and a rate-limit semaphore must bound the whole process.
-    # Key: (driver, params key, workspace, session id); the workspace is set for CLI drivers only,
-    # the session id only when the responder carries that session's MCP address.
-    responder_cache: dict[tuple[str, tuple[tuple[str, Any], ...], str | None, str | None], Any] = (
-        field(default_factory=dict)
-    )
-    model_thinking_cache: dict[str, bool] = field(default_factory=dict)
-    model_reasoning_cache: dict[str, dict[str, Any]] = field(default_factory=dict)
-    version_cache: dict[str, dict[str, Any]] = field(default_factory=dict)
-    version_cache_at: dict[str, float] = field(default_factory=dict)
-    cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
-    cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
-    record_summary_cache: dict[Path, tuple[tuple[tuple[str, int, int], ...], dict[str, object]]] = (
-        field(default_factory=dict)
-    )
-    record_summary_lock: threading.Lock = field(default_factory=threading.Lock)
-    assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
-    # Drivers' advertised context windows by (driver class, model tag), 60 s TTL.
-    driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
-    # The address a harness driver reaches this daemon's MCP endpoint on; set when the TCP
-    # server binds. None: no TCP server, so no driver is given MCP.
-    mcp_base: str | None = None
-
-    def install_registry(
-        self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True
-    ) -> SessionRegistry:
-        """A session registry under `base` whose turns build this App's session topology."""
-        self.registry = SessionRegistry(
-            base=base,
-            session_topology_factory=functools.partial(build_session_topology_from_manifest, self),
-            turn_queue_cap=turn_queue_cap,
-            auto_boot=auto_boot,
-        )
-        self.register_session_end_cleanups(self.registry)
-        return self.registry
-
-    def register_session_end_cleanups(self, registry: SessionRegistry) -> None:
-        """Stop a session's background tasks and runs, in this App's tables, when it ends or is
-        deleted."""
-
-        def stop_tasks(session_id: str, because: str) -> None:
-            self.tasks.stop_owner(session_id, because)
-
-        def stop_runs(session_id: str, _because: str) -> None:
-            self.runs.stop_owner(session_id)
-
-        registry.register_on_session_end(stop_tasks)
-        registry.register_on_session_end(stop_runs)
 
 
 class AppHTTPServer(_NamesRefusedAccepts, ThreadingHTTPServer):

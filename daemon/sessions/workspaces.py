@@ -14,7 +14,7 @@ from daemon.paths import sessions_dir_root
 from daemon.sessions.catalog import list_sessions_snapshot
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 _RECENT_WORKSPACES_MAX = 64

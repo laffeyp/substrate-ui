@@ -17,7 +17,7 @@ from daemon import waits
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 _CLI_PTY_MAX_BUFFER = 512 * 1024  # 512KB per session — plenty for a login walk

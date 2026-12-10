@@ -17,7 +17,7 @@ from substrate_boundary import (
 )
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:

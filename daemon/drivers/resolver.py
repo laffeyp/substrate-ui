@@ -24,7 +24,7 @@ from daemon.drivers import cli_versions
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def _params_cache_key(params: dict[str, Any] | None) -> tuple[tuple[str, Any], ...]:

@@ -14,7 +14,7 @@ from daemon.drivers import cli_versions, resolver
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def agent_models(app: App) -> dict[str, object]:

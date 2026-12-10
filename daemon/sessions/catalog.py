@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from substrate_boundary import SessionStatus
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def list_sessions_snapshot(app: App) -> dict[str, list[dict[str, Any]]]:

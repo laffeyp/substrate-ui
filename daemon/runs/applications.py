@@ -15,7 +15,7 @@ from substrate_boundary import Topology
 from daemon.drivers import resolver
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def application_spec_to_wire(spec: Any) -> dict[str, Any]:

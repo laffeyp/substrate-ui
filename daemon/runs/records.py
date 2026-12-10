@@ -15,7 +15,7 @@ from daemon import paths
 from daemon.record_io import to_builtins
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def session_worktree_diff(wt: Path) -> dict[str, object]:

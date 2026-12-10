@@ -28,7 +28,7 @@ from daemon.runs.records import (
 )
 
 if TYPE_CHECKING:
-    from server import App
+    from daemon.app_state import App
 
 
 def _assays_index() -> list[dict[str, object]]:
