@@ -3569,7 +3569,7 @@
       },
       {
         "name": "Server",
-        "home": "server.py Handler, _daemon_driver_resolver",
+        "home": "daemon/handler.py Handler, daemon/drivers/resolver.py daemon_driver_resolver",
         "responsibilities": "HTTP API over the kernel: creates sessions, takes turns, serves records, files and rosters; resolves the driver a session runs on.",
         "emits": [
           "API_REFUSED",

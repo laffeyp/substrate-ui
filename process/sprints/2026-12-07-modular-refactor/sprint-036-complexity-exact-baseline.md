@@ -1,6 +1,6 @@
 ---
 id: 36
-status: pending
+status: closed
 phase: 1
 pass_kind: implementation
 ---
