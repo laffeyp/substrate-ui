@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What a row fold may do to the controller (read and change the snapshot, emit a tag, refresh a view, write a
-// tool call's progress), and the state the folds keep.
+// What the controller's collaborators may do to it: the snapshot, a tag, the transport; and the state the row folds keep.
 
 import type { Snapshot, TranscriptRow } from "../types";
 import type { Signal, SignalPayloads } from "../signals.gen";
 import type { SubstrateClient } from "../client";
+
+export interface SnapshotHost {
+  /** The controller's current snapshot (a patch replaces it, so read it afresh). */
+  snapshot(): Snapshot;
+  /** Merge `delta` into the snapshot; listeners run unless a batch drain is in progress. */
+  patch(delta: Partial<Snapshot>): void;
+  /** Emit one typed signal at the calling collaborator's site. */
+  emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void;
+  /** The transport the collaborator reads and writes through. */
+  readonly client: SubstrateClient;
+  /** The pane the controller serves, null for a controller no registry spawned. */
+  paneId(): number | null;
+}
 
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */

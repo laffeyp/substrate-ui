@@ -15,12 +15,10 @@ import type {
   AssayRow,
   BackgroundTaskRow,
   RunRow,
-  BundleRow,
   LanguageView,
   RecordEnvelope,
   Snapshot,
   SessionRow,
-  WorkspaceRow,
 } from "./types";
 import type { SubstrateClient, Unsubscribe } from "./client";
 import { emit as sddEmit } from "./instrumentation/sdd";
@@ -28,13 +26,13 @@ import { EnvelopeKind } from "./kinds";
 import { setToolOutputMode, toggleToolOutputMode } from "./tool_output_mode";
 import { SessionStatus, TaskStatus } from "./statuses.gen";
 import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "./controls.gen";
-import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenamedOutcome, Signal, TurnInterruptedTier, WorkspaceAddedOutcome, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
+import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, SessionRenamedOutcome, Signal, TurnInterruptedTier, type SignalPayloads, ToolOutputModeSetCause } from "./signals.gen";
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
 import { RowState } from "./controller/host";
-import type { RowHost } from "./controller/host";
+import type { RowHost, SnapshotHost } from "./controller/host";
 import { StreamFold } from "./controller/stream_fold";
-import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom, topologyGraphFrom } from "./controller/wire";
-import type { ModelsRoster, OpenSessionAck, RawBundleRow, RawSession, RecentWorkspaceRow, SessionBuckets } from "./controller/wire";
+import { CatalogReads } from "./controller/catalog_reads";
+import type { OpenSessionAck } from "./controller/wire";
 
 /** One slash command. */
 interface SlashCommand {
@@ -116,6 +114,7 @@ export class SessionController {
   private readonly rowHost: RowHost;
   /** The record stream and its fold. */
   private readonly fold: StreamFold;
+  private readonly catalog: CatalogReads;
   /** The refresh timer that runs while a background task is running. */
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -126,15 +125,20 @@ export class SessionController {
   /** Numbers each language fetch; only the latest one's view is applied. */
   private languageRequest = 0;
   private endedEmittedFor: string | null = null;
-  /** The subset of driverGroups.cli that the AuthPromptCard supports (the server sends
-   *  cli_login_supported). pickDriver opens the card only for names in this list. */
-  private cliLoginSupported: string[] = [];
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
    *  (vocabulary v0.7 record context). Null for a controller no registry spawned (tests, vm_smoke). */
   paneId: number | null = null;
 
   constructor(private readonly client: SubstrateClient) {
+    const base: SnapshotHost = {
+      snapshot: () => this.snap,
+      patch: (delta) => this.patch(delta),
+      emit: <K extends Signal>(tag: K, payload: SignalPayloads[K]) => this.emit(tag, payload),
+      client: this.client,
+      paneId: () => this.paneId,
+    };
+    this.catalog = new CatalogReads(base);
     this.fold = new StreamFold({
       snapshot: () => this.snap,
       replaceSnapshot: (next) => { this.snap = next; },
@@ -192,14 +196,17 @@ export class SessionController {
   }
 
   // ── boot loaders ────────────────────────────────────────────────────
-  async loadDriverRoster(): Promise<void> {
-    const result = await this.client.fetchJson<ModelsRoster>("/api/models");
-    if (!result.ok) { this.patch({ lastError: `driver_roster: ${result.detail}` }); return; }
-    const { roster, defaultDriver, driverGroups, cliLoginSupported, cliVersions, reasoningLevels } = rosterFrom(result.data);
-    this.cliLoginSupported = cliLoginSupported;
-    this.patch({ driverRoster: roster, driverDefault: defaultDriver, driverGroups, cliVersions, reasoningLevels });
-    this.emit(Signal.DRIVER_ROSTER_LOADED, { count: roster.length, default: defaultDriver });
+  loadDriverRoster(): Promise<void> { return this.catalog.loadDriverRoster(); }
+  loadLiveSessions(): Promise<void> { return this.catalog.loadLiveSessions(); }
+  loadTopologyGraph(recordName: string): Promise<void> { return this.catalog.loadTopologyGraph(recordName); }
+  loadAssays(): Promise<AssayRow[]> { return this.catalog.loadAssays(); }
+  loadAssayReport(name: string): Promise<AssayReport | null> { return this.catalog.loadAssayReport(name); }
+  loadRecentWorkspaces(): Promise<void> { return this.catalog.loadRecentWorkspaces(); }
+  addWorkspace(path: string): Promise<void> { return this.catalog.addWorkspace(path); }
+  loadSessionsByWorkspace(workspacePath: string, offset: number, limit: number): Promise<{ rows: SessionRow[]; total: number; offset: number; limit: number }> {
+    return this.catalog.loadSessionsByWorkspace(workspacePath, offset, limit);
   }
+  loadBundleRoster(): Promise<void> { return this.catalog.loadBundleRoster(); }
 
   /** Record which model version to run for a CLI. The
    *  choice is scoped by CLI name because two CLIs may share a version
@@ -213,125 +220,6 @@ export class SessionController {
     else next[driver] = versionId;
     this.patch({ driverVersion: next });
     this.emit(Signal.DRIVER_VERSION_PICKED, { driver, version: versionId });
-  }
-
-  async loadLiveSessions(): Promise<void> {
-    const result = await this.client.fetchJson<SessionBuckets>("/api/session");
-    if (!result.ok) { this.patch({ lastError: `sessions: ${result.detail}` }); return; }
-    const rows: SessionRow[] = [];
-    for (const s of result.data.live ?? []) rows.push(rowFrom(s, "live"));
-    for (const s of result.data.parked ?? []) rows.push(rowFrom(s, "parked"));
-    for (const s of result.data.interrupted ?? []) rows.push(rowFrom(s, "interrupted"));
-    for (const s of result.data.ended ?? []) rows.push(rowFrom(s, "ended"));
-    this.patch({ liveSessions: rows });
-    this.emit(Signal.SESSIONS_LOADED, { count: rows.length });
-  }
-
-  /** Fetch the record's topology graph off /api/records/<name>/topology_graph.
-   * `recordName` is `s_<session_id>` for a session record. Silent 404
-   * leaves `topologyGraph` at its previous value. */
-  async loadTopologyGraph(recordName: string): Promise<void> {
-    if (!recordName) return;
-    const result = await this.client.fetchJson<Record<string, unknown>>(
-      `/api/records/${encodeURIComponent(recordName)}/topology_graph`,
-    );
-    if (!result.ok) { return; }
-    const graph = topologyGraphFrom(result.data ?? {});
-    this.patch({ topologyGraph: graph });
-    this.emit(Signal.TOPOLOGY_LOADED, { producer_count: graph.producers.length, trigger_count: graph.triggers.length });
-  }
-
-  /** The machine's assays, from /api/assays. Returned to the page that asked; the listing is the
-   * machine's, not this pane's, so it is not kept in the snapshot. */
-  async loadAssays(): Promise<AssayRow[]> {
-    const result = await this.client.fetchJson<unknown[]>("/api/assays");
-    if (!result.ok) { this.patch({ lastError: `assays: ${result.detail}` }); return []; }
-    const rows = (Array.isArray(result.data) ? result.data : []).filter(isRecord).map(assayRowFrom);
-    this.emit(Signal.ASSAYS_LOADED, { count: rows.length });
-    return rows;
-  }
-
-  /** One assay's report, from /api/assay/<name>; null when the server has none by that name. */
-  async loadAssayReport(name: string): Promise<AssayReport | null> {
-    const result = await this.client.fetchJson<Record<string, unknown>>(`/api/assay/${encodeURIComponent(name)}`);
-    if (!result.ok) { this.patch({ lastError: `assay ${name}: ${result.detail}` }); return null; }
-    const report = assayReportFrom(result.data);
-    this.emit(Signal.ASSAY_REPORT_LOADED, { name: report.name, arms: report.arms.length });
-    return report;
-  }
-
-  async loadRecentWorkspaces(): Promise<void> {
-    const result = await this.client.fetchJson<RecentWorkspaceRow[]>("/api/workspaces");
-    if (!result.ok) {
-      // /api/workspaces is optional on the server side; a 404 leaves the
-      // recentWorkspaces empty rather than surfacing an error.
-      return;
-    }
-    const rows: WorkspaceRow[] = Array.isArray(result.data)
-      ? result.data.filter((r): r is RecentWorkspaceRow => !!r && typeof r.path === "string")
-        .map((r) => ({ path: r.path, shape: r.shape ?? "flat" }))
-      : [];
-    this.patch({ recentWorkspaces: rows });
-    this.emit(Signal.WORKSPACES_LOADED, { count: rows.length });
-  }
-
-  /** POST /api/workspaces {path}. Server appends the path
-   *  to ~/.substrate/recent-workspaces.json (LRU, dedup) after classifying
-   *  its shape. Response carries the fresh workspace list, which this
-   *  patches into snapshot.recentWorkspaces on success. */
-  async addWorkspace(path: string): Promise<void> {
-    const result = await this.client.fetchJson<{ ok: boolean; workspaces?: RecentWorkspaceRow[] }>(
-      // The client encodes the body; a body encoded here as well reaches the server as a JSON string,
-      // which it refuses (400).
-      "/api/workspaces", { method: "POST", body: { path } },
-    );
-    const added = result.ok && !!result.data?.ok;
-    if (this.paneId !== null) this.emit(Signal.WORKSPACE_ADDED, { pane_id: this.paneId, outcome: added ? WorkspaceAddedOutcome.ADDED : WorkspaceAddedOutcome.REFUSED });
-    if (!added) return;
-    const rows: WorkspaceRow[] = Array.isArray(result.data.workspaces)
-      ? result.data.workspaces.filter((r): r is RecentWorkspaceRow => !!r && typeof r.path === "string")
-        .map((r) => ({ path: r.path, shape: r.shape ?? "flat" }))
-      : [];
-    this.patch({ recentWorkspaces: rows });
-  }
-
-  /** GET /api/sessions/by-workspace?path=&offset=&limit=.
-   *  Newest-first paginated session list for one workspace. Returns
-   *  {rows: SessionRow[], total, offset, limit}. Does not touch
-   *  Snapshot; the caller owns pagination state. */
-  async loadSessionsByWorkspace(
-    workspacePath: string, offset: number, limit: number,
-  ): Promise<{ rows: SessionRow[]; total: number; offset: number; limit: number }> {
-    const url = `/api/sessions/by-workspace?path=${encodeURIComponent(workspacePath)}`
-      + `&offset=${offset}&limit=${limit}`;
-    return this.fetchPaged(url, offset, limit);
-  }
-
-  private async fetchPaged(
-    url: string, offset: number, limit: number,
-  ): Promise<{ rows: SessionRow[]; total: number; offset: number; limit: number }> {
-    const result = await this.client.fetchJson<{ rows: RawSession[]; total: number; offset: number; limit: number }>(url);
-    if (!result.ok) return { rows: [], total: 0, offset, limit };
-    const raw = result.data;
-    const rows = Array.isArray(raw.rows)
-      ? raw.rows.map((s) => rowFrom(s, (s as unknown as { status?: SessionRow["status"] }).status ?? "ended"))
-      : [];
-    return { rows, total: raw.total ?? 0, offset: raw.offset ?? offset, limit: raw.limit ?? limit };
-  }
-
-  async loadBundleRoster(): Promise<void> {
-    const result = await this.client.fetchJson<RawBundleRow[]>("/api/bundles");
-    if (!result.ok) { this.patch({ lastError: `bundle_roster: ${result.detail}` }); return; }
-    const raw = Array.isArray(result.data) ? result.data : [];
-    const rows: BundleRow[] = raw
-      .filter((r): r is RawBundleRow => !!r && typeof r.name === "string")
-      .map((r) => ({
-        name: r.name,
-        description: typeof r.description === "string" ? r.description : "",
-        slotCount: typeof r.slot_count === "number" ? r.slot_count : 0,
-      }));
-    this.patch({ bundleRoster: rows });
-    this.emit(Signal.BUNDLE_ROSTER_LOADED, { count: rows.length });
   }
 
   // ── session lifecycle ───────────────────────────────────────────────
@@ -847,7 +735,7 @@ export class SessionController {
     this.emit(Signal.DRIVER_PICKED, { driver: name });
     // Auth card only fires pre-session for CLIs whose login flow fits
     // the AuthPromptCard shape.
-    if (!this.snap.sessionId && this.cliLoginSupported.includes(name)) {
+    if (!this.snap.sessionId && this.catalog.cliLoginSupported.includes(name)) {
       this.maybeOpenAuthPrompt(name);
     }
   }
