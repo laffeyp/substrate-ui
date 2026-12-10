@@ -14,7 +14,7 @@
 //        records the folder: POST /api/workspaces).
 //   C10  the first message in pane 1: POST /api/session.
 //   C24  /length, /tone, /guidance, /handoff typed in pane 3's bar: PATCH /api/session/<id>.
-//   C26, C27  /think on: GET then PATCH /api/session/<id>.
+//   C26, C27  /think auto: GET then PATCH /api/session/<id>. Every model offers auto; the deterministic driver advertises no level.
 //   C28  /name: PATCH /api/session/<id>.
 //   C02  /list, and the Records page opening: GET /api/session (the Records page also reads C06).
 //   D19  a substrate://session/ link into pane 2, sent as the OS sends it (app.emit("open-url")): GET /api/session/<id>.
@@ -366,15 +366,15 @@ async function controls(rig: Rig): Promise<void> {
       return shown;
     });
   }
-  const getSpec: RowSpec = { id: "C26 /think", request: "GET /api/session/<id>", trigger: `/think on typed in pane ${CONTROL_PANE}`, bound: BOUND, shown: false, match: (e) => e.method === "GET" && e.path === `/api/session/${sid}` };
-  const putSpec: RowSpec = { id: "C27 /think", request: "PATCH /api/session/<id>", trigger: `/think on typed in pane ${CONTROL_PANE} (after the GET)`, bound: BOUND, shown: true, match: patch };
+  const getSpec: RowSpec = { id: "C26 /think", request: "GET /api/session/<id>", trigger: `/think auto typed in pane ${CONTROL_PANE}`, bound: BOUND, shown: false, match: (e) => e.method === "GET" && e.path === `/api/session/${sid}` };
+  const putSpec: RowSpec = { id: "C27 /think", request: "PATCH /api/session/<id>", trigger: `/think auto typed in pane ${CONTROL_PANE} (after the GET)`, bound: BOUND, shown: true, match: patch };
   const think = begin();
   let thinkShown: number | null = null;
   let thinkNote = "";
   try {
-    const before = await countRows(win, CONTROL_PANE, "ControlSet", "think on");
-    await typeLine(win, CONTROL_PANE, "/think on");
-    thinkShown = await shownWithin(putSpec.bound, think.t0, () => hasRow(win, CONTROL_PANE, "ControlSet", "think on", before));
+    const before = await countRows(win, CONTROL_PANE, "ControlSet", "think auto");
+    await typeLine(win, CONTROL_PANE, "/think auto");
+    thinkShown = await shownWithin(putSpec.bound, think.t0, () => hasRow(win, CONTROL_PANE, "ControlSet", "think auto", before));
   } catch (err) { thinkNote = (err as Error).message.split("\n")[0]; }
   record(getSpec, think, null, thinkNote);
   // The PATCH is the second PATCH-shaped request after the four above; the one after the /think line was typed is this one.

@@ -3,6 +3,10 @@
 // The /think reasoning levels end-to-end (sprint 15, over sprint 14): the command typed in the real
 // input bar carries the single-knob state to the snapshot and the server's manifest.
 //
+// The window offers the levels the roster advertises for the pane's model (`/api/models` `reasoning_levels`), and the deterministic
+// driver advertises none, so the relay in front of the daemon's socket adds `low` and `high` and the off switch to its roster
+// entry; the PATCH and the manifest are the daemon's own.
+//
 // Steps: bind pane 1 (deterministic) and send one turn so the session opens; type "/think high" in
 // [data-input-bar] and submit, then assert the snapshot reads reasoningEffort "high" with think null,
 // and GET the session manifest to assert driver_params.reasoning_effort "high"; "/think off" reads
@@ -13,6 +17,7 @@ import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
 import { daemonOf, pollUntil } from "./lib/daemon_api";
+import { watchDaemon } from "./lib/window_load";
 
 const SID = `window.__vm.get(1).snapshot().sessionId`;
 const KNOB = `(() => { const s = window.__vm.get(1).snapshot(); return { think: s.think, reasoningEffort: s.reasoningEffort }; })()`;
@@ -39,6 +44,17 @@ async function think(win: Page, arg: string, want: string): Promise<void> {
 
 async function main(): Promise<void> {
   const launch = launchArgs();
+  const relay = watchDaemon(launch, "think_level");
+  relay.stub({
+    method: "GET",
+    path: "/api/models",
+    answer: async (_call, daemon) => {
+      const answer = await daemon();
+      const roster = JSON.parse(answer.body.toString("utf8")) as { reasoning_levels?: Record<string, unknown> };
+      roster.reasoning_levels = { ...(roster.reasoning_levels ?? {}), deterministic: { levels: ["low", "high"], default: null, can_disable: true } };
+      return { ...answer, json: roster };
+    },
+  });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   const seen: string[] = [];
@@ -76,6 +92,7 @@ async function main(): Promise<void> {
     console.error(`think_level: FAIL — ${(e as Error).message}; passed: ${seen.join("; ") || "none"}`);
   } finally {
     await app.close().catch(() => undefined);
+    relay.stop();
     launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);
