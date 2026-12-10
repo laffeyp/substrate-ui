@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The timeout line names the responder's own retry count (sprint 339, plan row F4, F340).
+// The timeout line names the responder's own retry count.
 //
 // Run: `npm run test:unit`
 

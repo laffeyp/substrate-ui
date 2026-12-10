@@ -1,13 +1,12 @@
 // dependency-cruiser 17.4.3 (pinned in package.json): the import graph of web/, electron/ and harness/ against rules.
-// Sprint 625. Docs: https://github.com/sverweij/dependency-cruiser/blob/v17.4.3/doc/rules-reference.md and
+// Docs: https://github.com/sverweij/dependency-cruiser/blob/v17.4.3/doc/rules-reference.md and
 // .../doc/options-reference.md. Run as `npm run cycles` (`depcruise web electron harness --config --ignore-known`).
 //
-// One rule, `no-circular` (rules-reference, "circular": `to: { circular: true }`): a module that can reach
-// itself through its imports. Cycles that exist today are in `.dependency-cruiser-known-violations.json`
-// (written by `depcruise-baseline`, read by `--ignore-known`); the command fails on a cycle that is not in
-// that file. The file names module paths, so a card that moves code in a cycle carries its entries to the new
-// paths in the same commit. Forbidden-edge rules ("web/app/derive imports nothing from web/app/editor") are
-// added by the refactor card that fixes each boundary.
+// `no-circular` (rules-reference, "circular": `to: { circular: true }`) fails a module that can reach itself
+// through its imports. Cycles that exist today are in `.dependency-cruiser-known-violations.json` (written by
+// `depcruise-baseline`, read by `--ignore-known`); the command fails on a cycle that is not in that file, whose
+// entries name module paths and move with the code they name. The forbidden-edge rules hold a split file's
+// layers: each names the import it forbids.
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -22,6 +21,7 @@ module.exports = {
     },
     {
       name: "controller-module-imports-controller",
+      comment: "A module under web/vm/controller/ is a collaborator the controller holds; it never imports the controller.",
       severity: "error",
       from: { path: "^web/vm/controller/" },
       to: { path: "^web/vm/session_controller\\.ts$" },
