@@ -13,7 +13,7 @@
 
 import { MarkdownView } from "./MarkdownView";
 import * as React from "react";
-import { EditorState, Transaction } from "@codemirror/state";
+import { EditorState } from "@codemirror/state";
 import { EditorView, lineNumbers } from "@codemirror/view";
 import { getSearchQuery, replaceAll, replaceNext, search, setSearchQuery } from "@codemirror/search";
 import { LOOK, type Look, type Scheme } from "../derive/look";
@@ -24,25 +24,26 @@ import { hunkExtension, setHunks, type Hunk } from "./cm/change_marks";
 import { BYTE_TEXT, CONF, READ_ONLY, THEME, languageOf, lookTheme, matchesFor } from "./cm/look";
 import { groupEditor, groupLayout } from "../state/editor";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { ContextMenuOpenedSource, DiffReadBase, EditorConflictResolvedChoice, EditorFileSavedCommand, EditorKeyRefusedReason, EditorReplacedScope, Signal, UndoRoutedTo } from "../../vm/signals.gen";
-import { isolateHistory, redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
+import { ContextMenuOpenedSource, DiffReadBase, EditorConflictResolvedChoice, EditorFileSavedCommand, EditorReplacedScope, Signal } from "../../vm/signals.gen";
+import { isolateHistory } from "@codemirror/commands";
 import { shell } from "../state/shell";
 import { settings, type Binding } from "../state/settings";
 import { bindingExtension } from "./bindings";
 import { baseText, vsBase } from "../derive/status_line";
-import { HISTORY_VIEW, lineHunks } from "../derive/inspector";
+import { lineHunks } from "../derive/inspector";
 import { addItem, carriesChip } from "./chips";
 import { openMenu } from "../state/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";
 import { selectionChip } from "./selection_chip";
-import { bindActiveGroup, HOOKS, SAVE_KEY, activeBuffer, historyStep, releaseActiveGroup } from "./active_group";
+import { bindActiveGroup, HOOKS, activeBuffer, releaseActiveGroup } from "./active_group";
 import { moveTab, TAB_TYPE } from "./tabs";
 import { Tab } from "./Tab";
 import type { CentreContext } from "./centre/context";
 import { centreExtensions } from "./centre/extensions";
+import { useSave } from "./centre/use_save";
 import { daemonFetch } from "../../vm/daemon";
-import { BASES, BUFFERS, CODECS, DIFFS, DISK, ENDS, MOUNTED, NO_DIFF, SHAS, SHOWN, WRITES, WRITE_CODEC, changeTo, codecOf, lineEnd, normal, onBufferEdit, setStoreSession, wrote, type BufferHandle, type FileFacts } from "./buffers";
+import { BASES, BUFFERS, CODECS, DIFFS, DISK, ENDS, MOUNTED, NO_DIFF, SHAS, SHOWN, WRITES, WRITE_CODEC, changeTo, lineEnd, normal, onBufferEdit, setStoreSession, type BufferHandle, type FileFacts } from "./buffers";
 
 const SUNK = "#1a1c20";
 const CHOICE: React.CSSProperties = { background: "#2e3138", color: "#d7dade", border: "none", borderRadius: 4, padding: "2px 10px", fontSize: 11, cursor: "pointer", fontFamily: "inherit" };
@@ -65,9 +66,6 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
   const recount = React.useRef(false);
   /** The followed edit whose landing the view last brought into view. */
   const shownLanded = React.useRef<number | null>(null);
-  /** The command whose save met the stale file, for an overwrite; a reload reads the file again. */
-  const conflictCommand = React.useRef<EditorFileSavedCommand>(EditorFileSavedCommand.MENU_S);
-  const [reloads, setReloads] = React.useState(0);
   /** The last jump the view took, so a read again of the file does not take it twice. */
   const jumped = React.useRef(0);
   const takeJump = () => {
@@ -92,6 +90,7 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
   const against = (rel: string, text: string) => { const b = BASES.get(key(rel)); return b ? { base: b.name, ...vsBase(b.text, text) } : null; };
   const ctx: CentreContext = { paneId, sessionId, editor, view, shown, host, key, unsaved, markUnsaved, against, takeJump, now };
   const { configured, listener } = centreExtensions(ctx, recount, outlineTimer);
+  const { save, resolve, undoRedo, reloads } = useSave(ctx);
 
   /** A file's state into the view, its language, binding, find and marks, and the store's caret, outline and count;
    *  the state and the facts kept for its tab. `asked`: when its read was asked, for EDITOR_FILE_SHOWN. */
@@ -283,63 +282,6 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
   React.useEffect(() => {
     view.current?.dispatch({ effects: CONF.look.reconfigure(lookTheme(look, scheme)) });
   }, [look, scheme]);
-  // Saving: on command only, one FileWritten per save, through PUT …/file with the SHA-256 the buffer read; a file
-  // changed on disk since is refused (409) and the offer to reload or overwrite is drawn.
-  // `step`: a HISTORY step, saved with view "history" and no EDITOR_FILE_SAVED (not a save command).
-  const save = async (command: EditorFileSavedCommand, overwrite = false, step = false): Promise<void> => {
-    const rel = shown.current, v = view.current;
-    if (!rel || !v || editor.getSnapshot().active !== rel) { emitSignal(Signal.EDITOR_KEY_REFUSED, { key: SAVE_KEY[command], reason: EditorKeyRefusedReason.NO_FILE }, { pane_id: paneId }); return; }
-    const sent = v.state.doc.toString();
-    const end = ENDS.get(key(rel)) ?? "\n";
-    const body = { text: end === "\n" ? sent : sent.replace(/\n/g, end), view: step ? HISTORY_VIEW : "editor", encoding: codecOf(key(rel)), ...(overwrite ? {} : { base_sha256: SHAS.get(key(rel)) }) };
-    wrote(key(rel));
-    const r = await daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(rel)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).finally(() => wrote(key(rel)));
-    if (r.ok) {
-      const out = (await r.json()) as { sha256: string };
-      DISK.set(key(rel), sent);
-      SHAS.set(key(rel), out.sha256);
-      // The file is the saved text now, for the inspector, even when no record entry lands to read it again.
-      const facts = editor.getSnapshot().file;
-      if (facts && facts.path === rel) editor.set({ file: { ...facts, text: sent } });
-      // Typing during the save stays unsaved.
-      if (view.current && shown.current === rel) markUnsaved(rel, view.current.state.doc.toString() !== sent);
-      if (view.current && shown.current === rel && view.current.state.doc.toString() === sent) editor.set({ bufferHunks: null });
-      if (editor.getSnapshot().conflict === rel) editor.set({ conflict: null });
-      if (!step) emitSignal(Signal.EDITOR_FILE_SAVED, { command }, { pane_id: paneId });
-    } else if (r.status === 409) {
-      conflictCommand.current = command;
-      editor.set({ conflict: rel });
-      emitSignal(Signal.EDITOR_SAVE_CONFLICTED, {}, { pane_id: paneId });
-    }
-  };
-  const resolve = (choice: EditorConflictResolvedChoice) => {
-    const rel = editor.getSnapshot().conflict;
-    if (!rel) return;
-    emitSignal(Signal.EDITOR_CONFLICT_RESOLVED, { choice }, { pane_id: paneId });
-    if (choice === EditorConflictResolvedChoice.OVERWRITE) { void save(conflictCommand.current, true); return; }
-    // Reload: the buffer is dropped and the file read again.
-    BUFFERS.delete(key(rel));
-    markUnsaved(rel, false);
-    editor.set({ conflict: null });
-    setReloads((n) => n + 1);
-  };
-  // The undo boundary: the buffer's undo while it has unsaved changes, its redo while its redo stack has steps;
-  // after that, HISTORY's steps: the step's text goes into the buffer outside its own undo history and is saved
-  // with view "history".
-  const undoRedo = (direction: "undo" | "redo"): UndoRoutedTo => {
-    const v = view.current, rel = shown.current;
-    if (!v || !rel || editor.getSnapshot().active !== rel) return UndoRoutedTo.NONE;
-    if (direction === "undo" && unsaved(rel) && undoDepth(v.state) > 0 && undo(v)) return UndoRoutedTo.BUFFER;
-    if (direction === "redo" && redoDepth(v.state) > 0 && redo(v)) return UndoRoutedTo.BUFFER;
-    if (unsaved(rel)) return UndoRoutedTo.NONE;
-    const text = historyStep?.(direction === "undo") ?? null;
-    if (text === null) return UndoRoutedTo.NONE;
-    // A file that is not text takes the step's bytes as they are.
-    const bytes = editor.getSnapshot().file?.encoding === "binary";
-    v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: bytes ? text : normal(text) }, annotations: Transaction.addToHistory.of(false) });
-    void save(EditorFileSavedCommand.MENU_S, false, true);
-    return UndoRoutedTo.HISTORY;
-  };
   // FIND / REPLACE. A new query selects the first match at or after the caret, as editors find while typing. The
   // record gets one EDITOR_FIND_QUERIED per find: when the person acts on it (↵, ⇧↵, a replace, Aa or .*
   // switched) or when typing pauses, whichever comes first; the replacement is not a find.
