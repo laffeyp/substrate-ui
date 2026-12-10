@@ -4,7 +4,7 @@
 // refactor stage 5). Every later stage-5 card adds its routes here.
 //
 // A Node script, no Electron. It starts the daemon from server.py on a fresh state root and runs the cases of card 652's
-// characterization (tests/test_file_routes_characterization.py) for each moved route against two answerers and compares them:
+// characterization (tests/test_file_routes_*.py) for each moved route against two answerers and compares them:
 //   - the daemon, over HTTP (`GET /api/session/<id>/files/watch`);
 //   - the service host's file service (electron/service_host/files.ts), over a port as the window host speaks to it, and the window
 //     host's own routing of the page's `EventSource` (electron/window_host/main.ts `routedDaemon`), over the same service.
