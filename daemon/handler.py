@@ -87,7 +87,7 @@ def _regex(pattern: str) -> Match:
 
 
 def _between(prefix: str, suffix: str) -> Match:
-    """A matcher for a path that starts with `prefix` and ends with `suffix`, with what lies between."""
+    """A matcher for a path from `prefix` to `suffix`, with what lies between them."""
 
     def match(path: str) -> tuple[str, ...] | None:
         if path.startswith(prefix) and path.endswith(suffix):
