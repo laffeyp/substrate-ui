@@ -73,7 +73,7 @@
     },
     {
       "path": "daemon/sessions/routes_agent.py",
-      "function": "_agent",
+      "function": "agent_turn",
       "complexity": 11
     },
     {

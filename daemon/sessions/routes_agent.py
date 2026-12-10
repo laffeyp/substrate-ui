@@ -18,7 +18,7 @@ from daemon.sessions.routes_turn import answer_turn_refusal
 from daemon.trace import TRACE
 
 
-def _agent(h: Exchange, q: dict[str, list[str]]) -> None:
+def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
     """`/api/agent`: find or create a session by name and run one turn through `turn_sync`.
 
     A repeated `session` name reuses that session; a new name creates one. Concurrent calls on

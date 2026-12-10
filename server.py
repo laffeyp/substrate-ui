@@ -93,7 +93,7 @@ from daemon.runs.records import (
 from daemon.sessions.build import (
     build_session_topology_from_manifest,
 )
-from daemon.sessions.routes_agent import _agent
+from daemon.sessions.routes_agent import agent_turn
 from daemon.sessions.routes_catalog import (
     session_by_name,
     session_get,
@@ -386,7 +386,7 @@ class Handler(Exchange):
                 self._topology_run(topology_name)
                 return
             if path == "/api/agent":
-                _agent(self, parse_qs(urlparse(self.path).query))
+                agent_turn(self, parse_qs(urlparse(self.path).query))
                 return
             if path == "/api/runs/clear":
                 self._clear_runs()
