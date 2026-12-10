@@ -1,0 +1,46 @@
+
+> substrate-ui-e2e@1.1.0 test:window-host
+> npx tsx harness/window_host_requests.ts
+
+PASS  parser: a frame split in three chunks
+PASS  parser: CRLF split between chunks is one terminator
+PASS  parser: a comment dispatches nothing
+PASS  parser: `event: end` names its type
+PASS  parser: data lines join with LF
+PASS  parser: a multibyte character split between chunks
+PASS  socket path: SUBSTRATE_DAEMON_SOCK wins
+PASS  socket path: <SUBSTRATE_HOME>/daemon.sock
+PASS  socket path: ~/.substrate/daemon.sock by default
+PASS  deadline: 100 ms on a held route answers a typed timeout — timeout after 103.8 ms
+PASS  cancel: the caller's abort answers a typed cancelled with its reason — {"kind":"cancelled","why":"pane closed","retries":0}
+PASS  cancel: a signal already aborted answers cancelled at once — {"kind":"cancelled","why":"window closed","retries":0}
+PASS  cause: Node's AbortError carries each reason as error.cause — code ABORT_ERR, node 25.9.0
+PASS  queue: a request waiting for the one socket times out typed at its own deadline — timeout after 102.6 ms while the held request had 10 s
+PASS  queue: a request waiting for the one socket is cancelled typed — {"kind":"cancelled","why":"pane closed","retries":0}
+PASS  queue: nothing stays queued or open after the three end — held request cancelled; queued while waiting 1; after {"busy":0,"idle":0,"queued":0}
+PASS  stream: no response head within the open deadline ends as a typed timeout — timeout
+PASS  refused: a connect refused all through its deadline answers a typed timeout, retries counted — timeout after 300.7 ms, 4 retries, delays 10, 20, 40, 80 ms
+PASS  refused: the first retry waits 10 ms and each further one doubles — delays 10, 20, 40, 80 ms
+PASS  refused: a request retrying reaches the daemon once it is up — response after 160.9 ms, 4 retries
+PASS  refused: a socket file that does not exist fails at once, unretried — {"kind":"failed","code":"ENOENT","message":"connect ENOENT /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/wh-ePWckO/missing.sock","retries":0}
+PASS  reset: ECONNRESET on a reused connection before any answer byte is sent once more, on a fresh connection — 200, reusedSocket false, resetRetries 1
+PASS  reset: ECONNRESET on a fresh connection is not retried — ECONNRESET, resetRetries 0
+PASS  records: scripted-session session stream equals the capture — 164 envelopes, 166 events, ends close
+PASS  records: scripted-session by_path stream equals the capture — 164 envelopes, 166 events, ends error
+PASS  records: shape-new session stream equals the capture — 16 envelopes, 18 events, ends close
+PASS  records: shape-new by_path stream equals the capture — 16 envelopes, 18 events, ends error
+PASS  records: shape-old session stream equals the capture — 16 envelopes, 18 events, ends close
+PASS  records: shape-old by_path stream equals the capture — 16 envelopes, 18 events, ends error
+PASS  records: zero differences over all streams — 404 events compared in 6 streams, 0 streams differ
+PASS  daemon: GET /api/bundles over the socket answers 200 JSON — 1149 bytes
+PASS  burst 1: 100 requests at once all answer 200, no refusal surfaces — 100 answered, 0 not, 0 refusals surfaced, 0 connect retries, longest queue wait 218.4 ms, 1 on a reused connection, 232.0 ms for the burst, agent {"busy":0,"idle":16,"queued":0}
+PASS  burst 2: 100 requests at once all answer 200, no refusal surfaces — 100 answered, 0 not, 0 refusals surfaced, 0 connect retries, longest queue wait 210.5 ms, 16 on a reused connection, 228.1 ms for the burst, agent {"busy":0,"idle":16,"queued":0}
+PASS  reuse: 200 requests over 64 sockets reuse them (card 680 measured 0 of 200 on the HTTP/1.0 daemon) — 17 of 200 on a reused connection
+PASS  reuse: two sequential requests from one host go over one socket — first 200, connection undefined, reusedSocket false; second 200, connection undefined, reusedSocket true
+PASS  reuse: a refusal whose body was unread answers 404 and closes its connection — 404, connection close, reusedSocket true
+PASS  reuse: the request after that refusal answers 200 on a fresh connection — 200, connection undefined, reusedSocket false
+PASS  reuse: a request whose body its route read keeps its connection — 400, connection undefined, reusedSocket true; next 200, connection undefined, reusedSocket true
+PASS  stream: the session stream answers Connection: close — close
+PASS  stream: the by-path stream answers Connection: close — close
+PASS  stream: a pane's cancel of an open stream ends it cancelled — {"kind":"cancelled","why":"pane closed"}
+window_host_requests: ok

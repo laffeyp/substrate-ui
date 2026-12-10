@@ -1,0 +1,55 @@
+
+> substrate-ui-e2e@1.1.0 test:daemon-fetch-parity
+> npx tsx harness/daemon_fetch_parity.ts
+
+PASS  port: a request made before the port arrives waits (none was sent), and a port from another source or link is not taken
+PASS  port: the waiting request is sent when the port arrives and is answered — {"a":[1,2,{"b":null}],"c":"é✓"}
+PASS  stub: text, with unicode — 200 OK, 22 bytes
+PASS  text: text() is the sent text
+PASS  stub: JSON — 200 OK, 34 bytes
+PASS  json: the body parses to the sent value
+PASS  stub: a 201 — 201 Created, 18 bytes
+PASS  stub: an empty 200 — 200 OK, 0 bytes
+PASS  stub: a header the server sent twice — 200 OK, 1 bytes
+PASS  json: Response.json() resolves to the value
+PASS  stub: every byte value 0 to 255, in order — 200 OK, 256 bytes
+PASS  binary: the bytes are exactly 0..255 — 256 bytes
+PASS  stub: every byte value, reversed — 200 OK, 256 bytes
+PASS  binary: the bytes are exactly 255..0
+PASS  stub: a 1 MiB block holding every value — 200 OK, 1048576 bytes
+PASS  binary: the 1 MiB block is whole — 1048576 bytes
+PASS  stub: a body that is not UTF-8 (text() decodes it as fetch does) — 200 OK, 11 bytes
+PASS  binary: its bytes are the sent bytes, its text carries replacement characters — "hi��(�����"
+PASS  binary: arrayBuffer() is an ArrayBuffer of exactly 256 bytes — 256
+PASS  binary: a 204 has no body, as fetch's has none
+PASS  stub: a 404 from the stub — 404 Not Found, 25 bytes
+PASS  404: not ok, status 404, the body is the stub's
+PASS  stub: a refused PUT (409) — 409 Conflict, 24 bytes
+PASS  stub: a PUT with a JSON body and a header — 200 OK, 173 bytes
+PASS  stub: a POST whose string body names no Content-Type (fetch sends text/plain;charset=UTF-8) — 200 OK, 134 bytes
+PASS  stub: a POST with no body — 200 OK, 93 bytes
+PASS  stub: a GET — 200 OK, 97 bytes
+PASS  stub: a DELETE — 200 OK, 96 bytes
+PASS  stub: a lowercase method — 200 OK, 115 bytes
+PASS  request: Content-Length is the bytes of the body, and the type is text/plain;charset=UTF-8 — {"method":"POST","url":"/echo","contentType":"text/plain;charset=UTF-8","contentLength":"5","xTest":null,"body":"é✓"}
+PASS  abort: the host sent the request and the stub holds it
+PASS  abort: the call rejects with the signal's reason (an AbortError) — "AbortError: This operation was aborted"
+PASS  abort: the host cancelled the request, the stub's connection was cut — 151 ms
+PASS  abort: a reason the caller gave is what rejects — "Error: the pane closed"
+PASS  abort: a signal aborted before the call rejects and sends nothing — 0 requests
+PASS  abort: an abort after the answer changes nothing
+PASS  refusal: a method the host does not send rejects with a TypeError at once — "TypeError: HEAD is not a method the window host sends"
+PASS  refusal: a body that is not a string rejects with a TypeError at once — "TypeError: a request body must be a string"
+PASS  refusal: a header value with a line break rejects with a TypeError at once — "TypeError: Headers.append: \"a\r\nb\" is an invalid header value."
+PASS  refusal: a path that is not a path rejects with a TypeError at once — "TypeError: echo is not a path on the daemon"
+PASS  daemon: a 404 from the daemon — 404 Not Found, 41 bytes
+PASS  404: the daemon's refusal reads as one — 404 Not Found
+PASS  daemon: the daemon's models roster — 200 OK, 1149 bytes
+PASS  daemon: the daemon's page (HTML) — 200 OK, 1693 bytes
+PASS  daemon: a session the daemon does not have — 404 Not Found, 42 bytes
+PASS  daemon: a PUT the daemon refuses — 404 Not Found, 36 bytes
+PASS  daemon: a POST with no body (the sign-in card's start and close) — 400 Bad Request, 30 bytes
+PASS  failure: a daemon that cannot be reached rejects with TypeError('Failed to fetch'), as fetch does — "TypeError: Failed to fetch"
+PASS  failure: fetch itself rejects with a TypeError there — "TypeError: fetch failed"
+PASS  outside Electron: daemonFetch is fetch, called with the same arguments
+daemon_fetch_parity: ok

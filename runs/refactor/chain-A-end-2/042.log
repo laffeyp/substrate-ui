@@ -1,0 +1,1 @@
+new_window: ok — menu matches the HIG table; New Window opened a second window at the picker (s_da0aa7733c3e43be9efa438b untouched); window 2 ran s_9e94e041bfdf47f3b017f528; Close Window closed it and window 1 answered; with no windows the app kept running and activate opened one

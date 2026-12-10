@@ -1,0 +1,3 @@
+editor_dots: repo ok — src/ open: 0 dots (pixels seq 51 = EDITOR_DRAWN; 0 accent bands); after an edit and a new file: 2 dots (pixels seq 53 = EDITOR_DRAWN; 3 accent bands); DIFF_READ head:0 head:2; packaged=false vocabulary=0.86
+editor_dots: plain ok — a plain folder: 0 dots (pixels seq 50 = EDITOR_DRAWN; 0 accent bands); DIFF_READ head:0; packaged=false vocabulary=0.86
+editor_dots: ok — screenshots in /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/packaged/sprint-413-20261210-082701-source

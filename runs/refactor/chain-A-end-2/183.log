@@ -1,0 +1,22 @@
+
+> substrate-ui-e2e@1.1.0 gate:daemon-events
+> npx tsx harness/shakeout/daemon_events_probe.ts
+
+PASS  E03: the sign-in card drew and its pty stream delivered the prompt
+PASS  E03: twenty typed bytes echoed through the stream, each within 2 s of its keydown — echo delay per keystroke, ms from keydown: a=142 b=110 c=76 d=43 e=11 f=137 g=103 h=70 i=37 j=4 k=122 l=88 m=55 n=21 o=145 p=112 q=78 r=44 s=11 t=134
+PASS  E03: the child's exit event closed the card's stream and the card shows the exit — 157 ms from Enter
+PASS  E02: before the write the search finds nothing
+PASS  E01: the tree showed a file written from outside, which only the watch's change event refreshes — 96 ms from the write to the row
+PASS  E02: the search tab re-ran when the watch reported the change and found the new file — 181 ms from the write
+PASS  the page opened no EventSource: no request of that type from the first pane to the last step — 0 requests seen in all
+PASS  the page requested no watch or pty-stream route
+PASS  the page received no server-sent message through Chromium — 0 message(s)
+PASS  control: an EventSource the gate makes from the page is recorded by the session, so the probe can see one
+probe: 1 requests seen: GET /api/bundles (EventSource)
+PASS  the daemon was asked for no files/watch: the editor's tree and search watches ran in the service host — 0 watch request(s) at the daemon's socket
+PASS  control: the relay sees the daemon's requests, the session manifests among them (the window host reads the workspace from one) — 8 manifest request(s)
+daemon_events_probe: tracker — w1: pane clients wrapped; window link queue hooked; window link first request +339 ms; 95 records, 45 requests read at the boundary
+daemon_events_probe: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+daemon_events_probe: daemon relay at /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-DMaPtO/daemon.sock: 45 request(s) over 8 connection(s), peak 7 connections and 5 requests open at once, 1 open now
+PASS  no request is held: none without an answer at the end, none ended by its deadline
+daemon_events_probe: ok

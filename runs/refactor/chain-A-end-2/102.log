@@ -1,0 +1,1 @@
+turn_attachments_signals: ok — TURN_ACCEPTED counts 4 attachments, 1 by reference; the record's UserMessage at turn 1 carries the file, the two lines and the event with their text, and the missing file's not-found line; an attachment outside the workspace is refused 400, no path or text in server.jsonl

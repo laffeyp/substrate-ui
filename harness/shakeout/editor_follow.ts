@@ -12,7 +12,8 @@
 //            is saved with the message (sprint 444). The model's edit then replaces two lines with three:
 //            CONFIRMED conflict true, the buffer kept as typed, the disk holding the three lines, and ⌘S meets
 //            the reload-or-overwrite offer (the Architect, 2026-11-10: "complicated multi-line edits");
-//   turn 3 — an edit whose search text is not in the file: WITHDRAWN with the failing result;
+//   turn 3 — an edit whose search text is not in the file, made by the deterministic driver's script: WITHDRAWN with the
+//            failing result;
 //   signals — S10 holds (no INVARIANT_BROKEN); the last EDITOR_DRAWN has follow_marks 0, and the anchor's
 //            third row from a screenshot after the turns reads 0.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
@@ -121,8 +122,11 @@ async function main(): Promise<void> {
     await win.locator('[data-conflict-choice="reload"]').first().click();
     await until(win, "reload after the conflict", () => lines(win), (l) => l.join("\n") === disk("src/cart.ts"));
 
-    // Turn 3: an edit that fails.
-    await turn(win, "This is a test of a failing tool call. Call the edit_file tool exactly once, with path src/cart.ts, search `THIS_TEXT_IS_NOT_IN_THE_FILE` and replace `x`. You must make the call even though it will fail. Do not read the file and do not retry. Then reply with the error the tool returned.");
+    // Turn 3: an edit that fails. A model may answer the request in prose and make no call, so this turn runs on the
+    // deterministic driver, scripted to make the one edit_file call whose search text is not in the file.
+    const switched = await daemonOf(win).call("PATCH", `/api/session/${sid}`, { driver: "deterministic", driver_params: { script: [["edit_file", ["src/cart.ts", "THIS_TEXT_IS_NOT_IN_THE_FILE", "x"]]] } });
+    if (!switched.ok) throw new Error(`turn 3: the switch to the scripted driver: HTTP ${switched.status} ${switched.text}`);
+    await turn(win, "Edit src/cart.ts.");
     // The record must hold that call: a model that answers without calling it leaves the failing path untested.
     const shot = join(shots, "after.png");
     const px = await readPixels(win, shot, 0);
