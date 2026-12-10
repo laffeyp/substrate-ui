@@ -21,7 +21,7 @@ import { envelopeBySeq } from "../derive/record_index";
 import type { RecordEnvelope } from "../../vm/types";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorHunkDrawnAuthor, Signal } from "../../vm/signals.gen";
-import { find, setHistoryStep } from "./Centre";
+import { find, setHistoryStep } from "./active_group";
 import type { FindChange } from "./cm/find";
 import { openSeq } from "./layout";
 

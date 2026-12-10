@@ -15,7 +15,7 @@ const editor = shownEditor;
 import { quickMatches, type QuickMatch } from "../derive/quick_open";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorFileOpenedHow, Signal } from "../../vm/signals.gen";
-import { find } from "./Centre";
+import { find } from "./active_group";
 import { openFile } from "./tabs";
 import { daemonFetch } from "../../vm/daemon";
 

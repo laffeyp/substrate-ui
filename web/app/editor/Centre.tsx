@@ -25,14 +25,12 @@ import { outlineOf } from "./cm/outline";
 import { hunkExtension, setHunks, type Hunk } from "./cm/change_marks";
 import { ACCENT, BYTE_TEXT, CONF, READ_ONLY, THEME, languageOf, lookTheme, matchesFor } from "./cm/look";
 import { editor as shownEditor, editorFor, groupEditor, groupLayout } from "../state/editor";
-/** The shown pane's editor, for code here that holds no pane. */
-const editor = shownEditor;
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { ContextMenuOpenedSource, DiffReadBase, EditorChipAddedHow, EditorConflictResolvedChoice, EditorFileSavedCommand, EditorGroupOpenedHow, EditorKeyRefusedReason, EditorLinkFollowedView, EditorReplacedScope, Signal, UndoRoutedTo } from "../../vm/signals.gen";
 import { isolateHistory, redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
-import { sendCommand, shell } from "../state/shell";
+import { shell } from "../state/shell";
 import { settings, type Binding } from "../state/settings";
-import { bindingExtension, type BindingHooks } from "./bindings";
+import { bindingExtension } from "./bindings";
 import { baseText, vsBase } from "../derive/status_line";
 import { HISTORY_VIEW, SEND_VIEW, lineHunks } from "../derive/inspector";
 import { setBeforeTurn, type BeforeTurnResult } from "../../vm/controller/turns";
@@ -41,21 +39,13 @@ import { addFrom, addItem, carriesChip, dragChip, fileChip } from "./chips";
 import { openMenu, type MenuItem } from "../state/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";
+import { bindActiveGroup, HOOKS, SAVE_KEY, activeBuffer, historyStep, releaseActiveGroup } from "./active_group";
 import { closeFile, moveTab, showMarkdown, splitGroup, TAB_TYPE } from "./tabs";
 import { daemonFetch } from "../../vm/daemon";
 import { BASES, BUFFERS, CODECS, DIFFS, DISK, ENDS, MOUNTED, NO_DIFF, SHAS, SHOWN, WRITES, WRITE_CODEC, bufferKey, changeTo, codecOf, lineEnd, mountedBuffer, noteBufferEdit, normal, onBufferEdit, setStoreSession, setUnsaved, storeSession, wrote, type BufferHandle, type FileFacts } from "./buffers";
 
 const SUNK = "#1a1c20";
 const CHOICE: React.CSSProperties = { background: "#2e3138", color: "#d7dade", border: "none", borderRadius: 4, padding: "2px 10px", fontSize: 11, cursor: "pointer", fontFamily: "inherit" };
-
-/** The mounted centre's find, for the inspector's section. */
-let activeFind: { set(spec: FindSpec, how: FindChange): void; step(back: boolean): void; replace(all: boolean): void; focusCode(): void } | null = null;
-export const find = {
-  set: (spec: FindSpec, how: FindChange) => { editor.set({ find: spec }); activeFind?.set(spec, how); },
-  step: (back: boolean) => activeFind?.step(back),
-  replace: (all: boolean) => activeFind?.replace(all),
-  focusCode: () => activeFind?.focusCode(),
-};
 
 const MARKDOWN = /\.(md|markdown|mdx)$/i;
 
@@ -97,37 +87,6 @@ function Tab({ rel, active, unsaved, paneId, group, lit, ground }: { rel: string
     </div>
   );
 }
-
-/** The mounted centre's save, for the menu's ⌘S and the bindings' `:w` and ⌃O. */
-let activeSave: ((command: EditorFileSavedCommand) => void) | null = null;
-const HOOKS: BindingHooks = {
-  leave: () => sendCommand("leave-editor"),
-  mode: (mode) => { if (editor.getSnapshot().mode !== mode) editor.set({ mode }); },
-  help: () => editor.set({ nanoHelp: !editor.getSnapshot().nanoHelp }),
-  save: (command) => activeSave?.(command === "vim_w" ? EditorFileSavedCommand.VIM_W : EditorFileSavedCommand.NANO_SAVE),
-};
-/** The key a refusal names, by the command that asked (EDITOR_KEY_REFUSED.key). */
-const SAVE_KEY: Record<EditorFileSavedCommand, string> = { [EditorFileSavedCommand.MENU_S]: "Meta+s", [EditorFileSavedCommand.VIM_W]: ":w", [EditorFileSavedCommand.NANO_SAVE]: "Control+o" };
-
-/** File ▸ Save in the editor: the shown buffer, or refused when no file is open. */
-export function requestSave(paneId: number): void {
-  if (activeSave) activeSave(EditorFileSavedCommand.MENU_S);
-  else emitSignal(Signal.EDITOR_KEY_REFUSED, { key: SAVE_KEY[EditorFileSavedCommand.MENU_S], reason: EditorKeyRefusedReason.NO_FILE }, { pane_id: paneId });
-}
-
-/** HISTORY's step text: the inspector, which holds the rows, answers what a step back or forward writes, or null
- *  when there is no step that way. */
-let historyStep: ((back: boolean) => string | null) | null = null;
-export function setHistoryStep(fn: ((back: boolean) => string | null) | null): void { historyStep = fn; }
-/** The mounted centre's undo and redo. */
-let activeUndo: ((direction: "undo" | "redo") => UndoRoutedTo) | null = null;
-/** Edit ▸ Undo or Redo in the editor: where it went (the buffer, a HISTORY step, or nowhere). */
-export function routeUndo(direction: "undo" | "redo"): UndoRoutedTo {
-  return activeUndo ? activeUndo(direction) : UndoRoutedTo.NONE;
-}
-
-/** The focused group's buffer: its selection, its rendered Markdown. */
-let activeBuffer: BufferHandle | null = null;
 
 /** Before a turn of `sessionId` is posted, every buffer of that session whose text differs from the file as read is
  *  saved through PUT …/file with view `send`, the file's own line ends and the hash the buffer read, so the model
@@ -642,11 +601,8 @@ export function Centre({ paneId, sessionId, tabRow, group = 1 }: { paneId: numbe
     setStoreSession(sessionId);
     if (!focused) return;
     const mine = (command: EditorFileSavedCommand) => { void save(command); };
-    activeSave = mine;
-    activeUndo = undoRedo;
-    activeFind = findImpl;
-    activeBuffer = handle;
-    return () => { if (activeSave === mine) { activeSave = null; activeUndo = null; activeFind = null; activeBuffer = null; } };
+    bindActiveGroup(mine, undoRedo, findImpl, handle);
+    return () => releaseActiveGroup(mine);
   });
   React.useEffect(() => () => {
     // Leaving the editor: the buffer on screen is kept for its tab (every file; unsaved edits in BUFFERS).
