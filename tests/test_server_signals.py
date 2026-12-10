@@ -134,4 +134,4 @@ def test_assay_refusal_names_its_route_function(app: server.App) -> None:
         recs = [(r["name"], r["payload"]) for r in _since(mark)]
     refused = [p for n, p in recs if n == "API_REFUSED"]
     assert [(p["area"], p["status"]) for p in refused] == [("assays", 404)]
-    assert re.fullmatch(r"_assay_get:\d+", refused[0]["cause"])
+    assert re.fullmatch(r"assay_get:\d+", refused[0]["cause"])

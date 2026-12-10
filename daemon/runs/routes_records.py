@@ -86,7 +86,7 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
     return result
 
 
-def _clear_runs(h: Exchange) -> None:
+def runs_clear(h: Exchange) -> None:
     """Delete the session runs under runs/ (the hash-suffixed launch_/build_/resume_ records).
     Bundled demos live in the topology packages and the named demo_* fixtures are kept. A
     record a live launch thread is still writing is skipped."""
@@ -106,7 +106,7 @@ def _clear_runs(h: Exchange) -> None:
     h.json({"removed": removed, "kept": kept})
 
 
-def _api_record(h: Exchange, rest: str) -> None:
+def record_get(h: Exchange, rest: str) -> None:
     parts = rest.split("/")
     name = parts[0]
     record = record_path(name)
@@ -154,7 +154,7 @@ def _api_record(h: Exchange, rest: str) -> None:
     h.json(out)
 
 
-def _diff(h: Exchange, q: dict[str, list[str]]) -> None:
+def records_diff(h: Exchange, q: dict[str, list[str]]) -> None:
     """GET /api/diff?a=&b=: the first seq at which records a and b diverge, or equivalent."""
     a, b = q.get("a", [""])[0], q.get("b", [""])[0]
     pa, pb = record_path(a), record_path(b)
@@ -178,7 +178,7 @@ def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: 
     h.json({"explanation": to_builtins(exp), "ancestry": [to_builtins(e) for e in chain]})
 
 
-def _records_list(h: Exchange) -> None:
+def records_list(h: Exchange) -> None:
     """Optional ?exclude_sessions=true filter."""
     q = parse_qs(urlparse(h.path).query)
     exclude = (q.get("exclude_sessions", ["false"])[0] or "false").lower() in (
@@ -189,13 +189,13 @@ def _records_list(h: Exchange) -> None:
     h.json(records_index(h.app, exclude_sessions=exclude))
 
 
-def _bundles_list(h: Exchange) -> None:
+def bundles_list(h: Exchange) -> None:
     """The bundle catalog, for the rail's four-bucket read and the terminal view's
     create-time picker."""
     h.json(bundles_index())
 
 
-def _worktree_diff_get(h: Exchange) -> None:
+def worktree_diff_get(h: Exchange) -> None:
     """what the agent changed in a session worktree"""
     wt = parse_qs(urlparse(h.path).query).get("path", [""])[0]
     try:
@@ -204,18 +204,18 @@ def _worktree_diff_get(h: Exchange) -> None:
         h.json({"error": api.describe_error(exc), "diff": "", "files": []})
 
 
-def _assays_list(h: Exchange) -> None:
+def assays_list(h: Exchange) -> None:
     """GET /api/assays: one row per assay."""
     h.json(_assays_index())
 
 
-def _assay_get(h: Exchange, name: str) -> None:
+def assay_get(h: Exchange, name: str) -> None:
     """GET /api/assay/<name>: one assay's arm matrix, or 404 with its error."""
     res = _assay_report(h.app, name)
     h.json(res, 404 if "error" in res else 200)
 
 
-def _child_name_get(h: Exchange) -> None:
+def child_name_get(h: Exchange) -> None:
     """a delegate ToolResult's child_root -> served name"""
     cp = parse_qs(urlparse(h.path).query).get("path", [""])[0]
     h.json({"name": resolve_child_name(cp)})

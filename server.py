@@ -69,15 +69,15 @@ from daemon.runs.applications import (
     application_spec_to_wire,
 )
 from daemon.runs.routes_records import (
-    _api_record,
-    _assay_get,
-    _assays_list,
-    _bundles_list,
-    _child_name_get,
-    _clear_runs,
-    _diff,
-    _records_list,
-    _worktree_diff_get,
+    assay_get,
+    assays_list,
+    bundles_list,
+    child_name_get,
+    record_get,
+    records_diff,
+    records_list,
+    runs_clear,
+    worktree_diff_get,
 )
 from daemon.runs.routes_topology import topology_run, topology_status
 from daemon.sessions.build import (
@@ -324,7 +324,7 @@ class Handler(Exchange):
                 agent_turn(self, parse_qs(urlparse(self.path).query))
                 return
             if path == "/api/runs/clear":
-                _clear_runs(self)
+                runs_clear(self)
                 return
             if path == "/api/workspaces":
                 workspace_add(self)
@@ -495,7 +495,7 @@ class Handler(Exchange):
                 session_events(self, session_id, since_seq)
                 return
             if path == "/api/records":
-                _records_list(self)
+                records_list(self)
                 return
             if path == "/api/records/by-path/events":
                 # SSE stream of an arbitrary record path, so the shell can descend into a delegate
@@ -516,7 +516,7 @@ class Handler(Exchange):
                 record_events_by_path(self, raw_path, since_seq)
                 return
             if path == "/api/bundles":
-                _bundles_list(self)
+                bundles_list(self)
                 return
             if path == "/api/models":
                 models_endpoint(self)
@@ -538,22 +538,22 @@ class Handler(Exchange):
                 sessions_by_workspace(self)
                 return
             if path == "/api/worktree_diff":
-                _worktree_diff_get(self)
+                worktree_diff_get(self)
                 return
             if path == "/api/assays":
-                _assays_list(self)
+                assays_list(self)
                 return
             if path.startswith("/api/assay/"):
-                _assay_get(self, unquote(path[len("/api/assay/") :]))
+                assay_get(self, unquote(path[len("/api/assay/") :]))
                 return
             if path == "/api/diff":
-                _diff(self, parse_qs(urlparse(self.path).query))
+                records_diff(self, parse_qs(urlparse(self.path).query))
                 return
             if path == "/api/resolve_child":
-                _child_name_get(self)
+                child_name_get(self)
                 return
             if path.startswith("/api/records/"):
-                _api_record(self, path[len("/api/records/") :])
+                record_get(self, path[len("/api/records/") :])
                 return
             self._static(path)
         except Exception as exc:  # noqa: BLE001 - surface any read error as JSON, never a crash
