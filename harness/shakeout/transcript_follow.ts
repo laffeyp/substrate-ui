@@ -96,7 +96,7 @@ async function scrollTo(win: Page, where: "bottom" | number): Promise<void> {
 
 /** The layout moves the view without the person: `scrollTop` set from the page, which is no input. */
 async function layoutMoves(win: Page, to: number): Promise<void> {
-  await win.evaluate(([sel, top]) => { document.querySelector<HTMLElement>(sel as string)!.scrollTop = top as number; }, [SCROLLER, to] as const);
+  await win.evaluate(([sel, top]) => { document.querySelector<HTMLElement>(sel as string)!.scrollTop = top; }, [SCROLLER, to] as const);
   await settle(win);
 }
 
@@ -162,6 +162,10 @@ async function toggleView(win: Page): Promise<void> {
     });
 
     // 1. following: every turn lands in view until the transcript is several screens tall.
+    // What each frame paints: a ResizeObserver on the mount, made after the transcript's own, runs after it in the same
+    // frame, after layout and before paint, so it reads the geometry that frame draws. The reveal grows the reply a word at
+    // a time; while following, no frame may draw the view short of the bottom.
+    await win.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(SCROLLER)}); const out = { worst: 0, frames: 0 }; window.__painted = out; new ResizeObserver(() => { out.frames += 1; out.worst = Math.max(out.worst, el.scrollHeight - el.scrollTop - el.clientHeight); }).observe(el.firstElementChild); })()`);
     let worstDist = 0;
     for (let i = 0; i < 40; i++) {
       await turn(win);
@@ -172,6 +176,8 @@ async function toggleView(win: Page): Promise<void> {
     const g1 = await geo(win);
     check(g1.height > g1.client * 2, `transcript overflows (${g1.height}px content in a ${g1.client}px view, ${turns} turns)`);
     check(worstDist <= 2, `following: the view stayed at the bottom after every turn (worst gap ${worstDist}px)`);
+    const painted = await win.evaluate<{ worst: number; frames: number }>(`window.__painted`);
+    check(painted.frames > 0 && painted.worst <= 2, `painted: no frame drew the view short of the bottom while following (${painted.frames} frames the content grew in, worst gap ${painted.worst}px)`);
 
     // 1b. no input: the layout moves the view up the transcript, and following stands (sprint 709).
     await layoutMoves(win, Math.floor(g1.height / 3));

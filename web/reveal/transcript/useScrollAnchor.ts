@@ -320,6 +320,9 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
         report(TranscriptScrolledCause.VIEW_SWITCH);
         return;
       }
+      // The callback runs after layout and before paint, so placing the view here draws the frame at the bottom while
+      // following; placed from the next animation frame, the grown content was drawn once below the fold.
+      if (followingRef.current) place();
       scheduleSettle(TranscriptScrolledCause.RESIZED);
     });
     observer.observe(scroller);
