@@ -23,10 +23,10 @@ from _file_routes import (
     FILES,
     SESSION,
     Daemon,
-    _events,
-    _mark,
-    _refusals,
-    _sha,
+    traced_events,
+    trace_mark,
+    traced_refusals,
+    sha256_hex,
 )
 
 
@@ -34,7 +34,7 @@ from _file_routes import (
 
 
 def test_file_reads_text_with_its_facts_and_its_encoding(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     readme = COMMITTED["README.md"]
     assert daemon.get("file?path=README.md") == (
         200,
@@ -42,7 +42,7 @@ def test_file_reads_text_with_its_facts_and_its_encoding(daemon: Daemon) -> None
             "path": "README.md",
             "size": len(readme),
             "modified": FIXED_MTIME,
-            "sha256": _sha(readme),
+            "sha256": sha256_hex(readme),
             "encoding": "utf-8",
             "line_endings": "lf",
             "text": readme.decode(),
@@ -72,7 +72,7 @@ def test_file_reads_text_with_its_facts_and_its_encoding(daemon: Daemon) -> None
     assert (status, ignored["text"]) == (200, IGNORED["debug.log"].decode()), (
         "ignored files read too"
     )
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILE_READ)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILE_READ)] == [
         {"bytes": len(readme), "encoding": FileReadEncoding.UTF8},
         {"bytes": 5, "encoding": FileReadEncoding.LATIN1},
         {"bytes": 8, "encoding": FileReadEncoding.UTF16},
@@ -88,13 +88,13 @@ def test_file_reads_text_with_its_facts_and_its_encoding(daemon: Daemon) -> None
 def test_file_names_a_file_with_a_nul_byte_binary_and_gives_it_as_latin_1_on_request(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     pic = COMMITTED["data/pic.bin"]
     facts = {
         "path": "data/pic.bin",
         "size": 260,
         "modified": FIXED_MTIME,
-        "sha256": _sha(pic),
+        "sha256": sha256_hex(pic),
         "encoding": "binary",
         "line_endings": None,
     }
@@ -108,7 +108,7 @@ def test_file_names_a_file_with_a_nul_byte_binary_and_gives_it_as_latin_1_on_req
         {**facts, "text": pic.decode("latin-1"), "read_only": False},
     )
     assert daemon.get("file?path=README.md&as=latin-1")[1]["encoding"] == "utf-8"
-    assert [e["encoding"] for _, e in _events(mark, daemon.sid, Signal.FILE_READ)] == [
+    assert [e["encoding"] for _, e in traced_events(mark, daemon.sid, Signal.FILE_READ)] == [
         FileReadEncoding.BINARY,
         FileReadEncoding.BINARY,
         FileReadEncoding.UTF8,
@@ -116,7 +116,7 @@ def test_file_names_a_file_with_a_nul_byte_binary_and_gives_it_as_latin_1_on_req
 
 
 def test_file_refuses_a_path_that_is_not_a_file_inside_the_workspace(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     cases = [
         ("file?path=nope.txt", 404, "'nope.txt' is not a file in the workspace"),
         ("file?path=src", 404, "'src' is not a file in the workspace"),
@@ -136,15 +136,15 @@ def test_file_refuses_a_path_that_is_not_a_file_inside_the_workspace(daemon: Dae
     ]
     for query, code, message in cases:
         assert daemon.get(query) == (code, {"error": message}), query
-    assert _refusals(mark) == [(FILES, code) for _, code, _ in cases]
-    assert _events(mark, daemon.sid, Signal.FILE_READ) == []
+    assert traced_refusals(mark) == [(FILES, code) for _, code, _ in cases]
+    assert traced_events(mark, daemon.sid, Signal.FILE_READ) == []
 
 
 # ----------------------------------------------------------------- /lines
 
 
 def test_lines_reads_a_range_of_a_text_file_at_any_size(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     size = len(COMMITTED["big_lines.txt"])
     head = {"size": size, "encoding": "utf-8", "codec": "utf-8", "total": 2501}
     assert daemon.get("lines?path=big_lines.txt&from=2&count=3") == (
@@ -188,7 +188,7 @@ def test_lines_reads_a_range_of_a_text_file_at_any_size(daemon: Daemon) -> None:
         2,
         1,
     )
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILE_LINES_READ)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILE_LINES_READ)] == [
         {"from": 2, "count": 3},
         {"from": 0, "count": 2000},
         {"from": 2501, "count": 0},
@@ -213,7 +213,7 @@ def test_lines_sends_a_line_past_64_kib_in_part_and_says_where_the_rest_starts(
 def test_lines_refuses_what_is_not_a_readable_range_of_a_file_in_the_workspace(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     cases = [
         ("lines?path=big_lines.txt&from=-1", 400, "from and count must not be negative"),
         ("lines?path=big_lines.txt&count=-1", 400, "from and count must not be negative"),
@@ -229,15 +229,15 @@ def test_lines_refuses_what_is_not_a_readable_range_of_a_file_in_the_workspace(
     for query, code, message in cases:
         assert daemon.get(query) == (code, {"error": message}), query
     # `/lines` and `/bytes` are in no area of the refusal table, so they count under `session`.
-    assert _refusals(mark) == [(SESSION, code) for _, code, _ in cases]
-    assert _events(mark, daemon.sid, Signal.FILE_LINES_READ) == []
+    assert traced_refusals(mark) == [(SESSION, code) for _, code, _ in cases]
+    assert traced_events(mark, daemon.sid, Signal.FILE_LINES_READ) == []
 
 
 # ----------------------------------------------------------------- /bytes
 
 
 def test_bytes_reads_a_slice_as_base64_with_the_files_size(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     pic = COMMITTED["data/pic.bin"]
     status, out = daemon.get("bytes?path=data/pic.bin&offset=2&length=4")
     assert (status, out) == (
@@ -255,7 +255,7 @@ def test_bytes_reads_a_slice_as_base64_with_the_files_size(daemon: Daemon) -> No
     assert (status, past) == (200, {"size": 260, "offset": 999, "length": 0, "data": ""})
     status, whole = daemon.get("bytes?path=README.md")
     assert (status, base64.b64decode(whole["data"])) == (200, COMMITTED["README.md"])
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILE_BYTES_READ)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILE_BYTES_READ)] == [
         {"offset": 2, "length": 4},
         {"offset": 0, "length": 0},
         {"offset": 250, "length": 10},
@@ -276,7 +276,7 @@ def test_bytes_sends_at_most_256_kib_a_request(daemon: Daemon) -> None:
 def test_bytes_refuses_a_negative_range_and_a_path_that_is_not_a_file_in_the_workspace(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     cases = [
         ("bytes?path=README.md&offset=-1", 400, "offset and length must not be negative"),
         ("bytes?path=README.md&length=-1", 400, "offset and length must not be negative"),
@@ -291,5 +291,5 @@ def test_bytes_refuses_a_negative_range_and_a_path_that_is_not_a_file_in_the_wor
     ]
     for query, code, message in cases:
         assert daemon.get(query) == (code, {"error": message}), query
-    assert _refusals(mark) == [(SESSION, code) for _, code, _ in cases]
-    assert _events(mark, daemon.sid, Signal.FILE_BYTES_READ) == []
+    assert traced_refusals(mark) == [(SESSION, code) for _, code, _ in cases]
+    assert traced_events(mark, daemon.sid, Signal.FILE_BYTES_READ) == []

@@ -123,14 +123,14 @@ def app() -> object:
 
 @pytest.fixture
 def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
-    from _file_routes import Daemon, _session
+    from _file_routes import Daemon, open_session
     from _serving import serving
     from fixtures.workspace_builder import build_repo_workspace
 
     ws = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
-        yield Daemon(app, base, _session(base, ws), ws)
+        yield Daemon(app, base, open_session(base, ws), ws)
 
 
 @pytest.fixture(autouse=True, scope="session")

@@ -23,11 +23,11 @@ from _file_routes import (
     BAD_JSON,
     FILES,
     Daemon,
-    _events,
-    _mark,
-    _refusals,
-    _sha,
-    _tree,
+    traced_events,
+    trace_mark,
+    traced_refusals,
+    sha256_hex,
+    workspace_files,
 )
 
 
@@ -37,17 +37,17 @@ from _file_routes import (
 def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
     status, body = call("POST", daemon.url("turn"), {"text": "hello"})
     assert status == 200, body
-    mark = _mark()
+    mark = trace_mark()
     readme = COMMITTED["README.md"]
     status, out = daemon.put(
-        "file?path=README.md", {"text": "# Changed\n", "base_sha256": _sha(readme)}
+        "file?path=README.md", {"text": "# Changed\n", "base_sha256": sha256_hex(readme)}
     )
     assert status == 200
     assert out["seq"] is not None
     assert out == {
         "path": "README.md",
         "size": 10,
-        "sha256": _sha(b"# Changed\n"),
+        "sha256": sha256_hex(b"# Changed\n"),
         "written": FileWrittenWritten.AT_REST,
         "seq": out["seq"],
     }
@@ -72,7 +72,7 @@ def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
         (out["seq"], "README.md", readme.decode(), "# Changed\n"),
         (made["seq"], "src/new.py", None, "x = 1\n"),
     ]
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILE_WRITTEN)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILE_WRITTEN)] == [
         {
             "bytes": 10,
             "created": False,
@@ -92,20 +92,20 @@ def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
 
 
 def test_put_file_on_a_session_with_no_record_yet_writes_off_the_record(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     status, out = daemon.put("file?path=README.md", {"text": "off\n"})
     assert (status, out) == (
         200,
         {
             "path": "README.md",
             "size": 4,
-            "sha256": _sha(b"off\n"),
+            "sha256": sha256_hex(b"off\n"),
             "written": FileWrittenWritten.OFF_RECORD,
             "seq": None,
         },
     )
     assert (daemon.ws / "README.md").read_bytes() == b"off\n"
-    assert _events(mark, daemon.sid, Signal.FILE_WRITTEN) == [
+    assert traced_events(mark, daemon.sid, Signal.FILE_WRITTEN) == [
         (
             Signal.FILE_WRITTEN,
             {
@@ -122,11 +122,11 @@ def test_put_file_on_a_session_with_no_record_yet_writes_off_the_record(daemon: 
 def test_put_file_writes_in_the_encoding_named_and_a_binary_file_back_byte_for_byte(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     ws = daemon.ws
     pic = COMMITTED["data/pic.bin"]
     status, bom = daemon.put("file?path=bom.txt", {"text": "é", "encoding": "utf-8-bom"})
-    assert (status, bom["size"], bom["sha256"]) == (200, 5, _sha(b"\xef\xbb\xbf\xc3\xa9"))
+    assert (status, bom["size"], bom["sha256"]) == (200, 5, sha256_hex(b"\xef\xbb\xbf\xc3\xa9"))
     assert (ws / "bom.txt").read_bytes() == b"\xef\xbb\xbf\xc3\xa9"
     status, wide = daemon.put("file?path=wide.txt", {"text": "hi", "encoding": "utf-16"})
     assert (status, wide["size"]) == (200, 6)
@@ -135,19 +135,23 @@ def test_put_file_writes_in_the_encoding_named_and_a_binary_file_back_byte_for_b
     (ws / "be.txt").write_bytes(b"\xfe\xff" + "ab".encode("utf-16-be"))
     status, be = daemon.put(
         "file?path=be.txt",
-        {"text": "cd", "encoding": "utf-16", "base_sha256": _sha((ws / "be.txt").read_bytes())},
+        {
+            "text": "cd",
+            "encoding": "utf-16",
+            "base_sha256": sha256_hex((ws / "be.txt").read_bytes()),
+        },
     )
     assert status == 200
     assert (ws / "be.txt").read_bytes() == b"\xfe\xff" + "cd".encode("utf-16-be")
     status, back = daemon.put(
         "file?path=data/pic.bin",
-        {"text": pic.decode("latin-1"), "encoding": "latin-1", "base_sha256": _sha(pic)},
+        {"text": pic.decode("latin-1"), "encoding": "latin-1", "base_sha256": sha256_hex(pic)},
     )
-    assert (status, back["sha256"], back["size"]) == (200, _sha(pic), 260)
+    assert (status, back["sha256"], back["size"]) == (200, sha256_hex(pic), 260)
     assert (ws / "data" / "pic.bin").read_bytes() == pic
     status, fresh = daemon.put("file?path=plain.txt", {"text": "abc", "encoding": "latin-1"})
     assert status == 200 and fresh["size"] == 3
-    assert [e["encoding"] for _, e in _events(mark, daemon.sid, Signal.FILE_WRITTEN)] == [
+    assert [e["encoding"] for _, e in traced_events(mark, daemon.sid, Signal.FILE_WRITTEN)] == [
         FileWrittenEncoding.UTF8_BOM,
         FileWrittenEncoding.UTF16,
         FileWrittenEncoding.UTF16,
@@ -157,8 +161,8 @@ def test_put_file_writes_in_the_encoding_named_and_a_binary_file_back_byte_for_b
 
 
 def test_put_file_refuses_and_leaves_every_file_as_it_was(daemon: Daemon) -> None:
-    before = _tree(daemon.ws)
-    mark = _mark()
+    before = workspace_files(daemon.ws)
+    mark = trace_mark()
     stale = "0" * 64
     cases: list[tuple[str, object, int, str]] = [
         ("README.md", {"x": 1}, 400, "body needs `text`, a string"),
@@ -200,10 +204,10 @@ def test_put_file_refuses_and_leaves_every_file_as_it_was(daemon: Daemon) -> Non
     with caught.value:
         assert caught.value.code == 400
         assert json.loads(caught.value.read()) == {"error": BAD_JSON}
-    assert _tree(daemon.ws) == before
+    assert workspace_files(daemon.ws) == before
     assert not list(daemon.ws.rglob(".substrate-write-*"))
-    assert _refusals(mark) == [(FILES, code) for _, _, code, _ in cases] + [(FILES, 400)]
-    assert _events(mark, daemon.sid, Signal.FILE_WRITTEN) == []
+    assert traced_refusals(mark) == [(FILES, code) for _, _, code, _ in cases] + [(FILES, 400)]
+    assert traced_events(mark, daemon.sid, Signal.FILE_WRITTEN) == []
 
 
 def test_put_file_takes_a_body_of_any_size_where_every_other_route_stops_at_4_mib(
@@ -211,5 +215,5 @@ def test_put_file_takes_a_body_of_any_size_where_every_other_route_stops_at_4_mi
 ) -> None:
     text = "x" * (4 * 1024 * 1024 + 10)
     status, out = daemon.put("file?path=big.txt", {"text": text})
-    assert (status, out["size"], out["sha256"]) == (200, len(text), _sha(text.encode()))
+    assert (status, out["size"], out["sha256"]) == (200, len(text), sha256_hex(text.encode()))
     assert (daemon.ws / "big.txt").read_text() == text

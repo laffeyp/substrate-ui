@@ -24,11 +24,11 @@ from fixtures.workspace_builder import (
 from _file_routes import (
     FILES,
     Daemon,
-    _events,
-    _mark,
-    _records,
-    _refusals,
-    _session,
+    traced_events,
+    trace_mark,
+    trace_records,
+    traced_refusals,
+    open_session,
 )
 
 
@@ -36,7 +36,7 @@ from _file_routes import (
 
 
 def test_diff_in_a_repository_with_one_change_names_it_and_its_hunks(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     head = DiffReadBase.HEAD
     assert daemon.get("diff") == (
         200,
@@ -66,7 +66,7 @@ def test_diff_in_a_repository_with_one_change_names_it_and_its_hunks(daemon: Dae
         200,
         {"base": head, "path": "debug.log", "hunks": []},
     ), "an ignored file has no change"
-    assert [e for _, e in _events(mark, daemon.sid, Signal.DIFF_READ)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.DIFF_READ)] == [
         {"base": head, "files": 1},
         {"base": head, "files": 1, "hunks": 1},
         {"base": head, "files": 0, "hunks": 0},
@@ -125,10 +125,10 @@ def test_diff_has_a_base_for_each_shape_of_workspace(app: server.App, tmp_path: 
     several = build_workspace_of_repositories(tmp_path / "several")
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
-        no_commit = _session(base, uncommitted)
-        loose = _session(base, plain, make_repository=False)
-        repos = _session(base, several, make_repository=False)
-        mark = _mark()
+        no_commit = open_session(base, uncommitted)
+        loose = open_session(base, plain, make_repository=False)
+        repos = open_session(base, several, make_repository=False)
+        mark = trace_mark()
 
         def get(sid: str, rest: str) -> tuple[int, Any]:
             return call("GET", f"{base}/api/session/{sid}/{rest}")
@@ -192,7 +192,7 @@ def test_diff_has_a_base_for_each_shape_of_workspace(app: server.App, tmp_path: 
 def _events_of_any(mark: int, name: str) -> list[tuple[str, dict[str, Any]]]:
     """The tags named `name` since `mark` as (session id, payload less the id), across sessions."""
     out = []
-    for rec in _records(mark):
+    for rec in trace_records(mark):
         if rec["name"] == name:
             payload = dict(rec["payload"])
             out.append((payload.pop("session_id"), payload))
@@ -200,7 +200,7 @@ def _events_of_any(mark: int, name: str) -> list[tuple[str, dict[str, Any]]]:
 
 
 def test_diff_refuses_a_path_outside_the_workspace(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     assert daemon.get("diff?path=../outside/secret.txt") == (
         400,
         {"error": "'../outside/secret.txt' resolves outside the workspace"},
@@ -209,5 +209,5 @@ def test_diff_refuses_a_path_outside_the_workspace(daemon: Daemon) -> None:
         400,
         {"error": "not a path inside the workspace: '/etc/passwd'"},
     )
-    assert _refusals(mark) == [(FILES, 400), (FILES, 400)]
-    assert _events(mark, daemon.sid, Signal.DIFF_READ) == []
+    assert traced_refusals(mark) == [(FILES, 400), (FILES, 400)]
+    assert traced_events(mark, daemon.sid, Signal.DIFF_READ) == []

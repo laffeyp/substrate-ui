@@ -40,25 +40,25 @@ SESSION = ApiRefusedArea.SESSION
 BAD_JSON = "POST body is not JSON: JSON is malformed: invalid character (byte 4)"
 
 
-def _sha(data: bytes) -> str:
+def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
 # ---------------------------------------------------------------- the trace
 
 
-def _mark() -> int:
+def trace_mark() -> int:
     return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
 
 
-def _records(mark: int) -> list[dict[str, Any]]:
+def trace_records(mark: int) -> list[dict[str, Any]]:
     return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
 
 
-def _events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str, Any]]]:
+def traced_events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str, Any]]]:
     """The named trace tags since `mark`, each with its payload less `session_id`, which must be `sid`."""
     out: list[tuple[str, dict[str, Any]]] = []
-    for rec in _records(mark):
+    for rec in trace_records(mark):
         if rec["name"] in names:
             payload = dict(rec["payload"])
             assert payload.pop("session_id") == sid
@@ -66,16 +66,16 @@ def _events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str, Any]]
     return out
 
 
-def _refusals(mark: int) -> list[tuple[str, int]]:
+def traced_refusals(mark: int) -> list[tuple[str, int]]:
     """Each API_REFUSED since `mark` as (area, status). The `cause` (handler and line) is not pinned."""
     return [
         (r["payload"]["area"], r["payload"]["status"])
-        for r in _records(mark)
+        for r in trace_records(mark)
         if r["name"] == Signal.API_REFUSED
     ]
 
 
-def _wait_for(condition: Callable[[], bool], what: str, seconds: float = 10.0) -> None:
+def wait_for(condition: Callable[[], bool], what: str, seconds: float = 10.0) -> None:
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if condition():
@@ -109,7 +109,7 @@ class Daemon:
         return call("POST", self.url(rest), body, **kw)
 
 
-def _session(base: str, ws: Path, **extra: object) -> str:
+def open_session(base: str, ws: Path, **extra: object) -> str:
     status, body = call(
         "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws), **extra}
     )
@@ -117,7 +117,7 @@ def _session(base: str, ws: Path, **extra: object) -> str:
     return str(body["session_id"])
 
 
-def _tree(ws: Path) -> dict[str, bytes]:
+def workspace_files(ws: Path) -> dict[str, bytes]:
     """Every file under `ws` outside `.git`, by path, as bytes: what a refused request must leave as it was."""
     return {
         p.relative_to(ws).as_posix(): p.read_bytes()

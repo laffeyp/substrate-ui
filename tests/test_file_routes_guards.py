@@ -17,9 +17,9 @@ from _file_routes import (
     FILES,
     SESSION,
     Daemon,
-    _mark,
-    _refusals,
-    _tree,
+    trace_mark,
+    traced_refusals,
+    workspace_files,
 )
 
 
@@ -27,7 +27,7 @@ from _file_routes import (
 
 
 def test_the_file_routes_have_one_method_each_and_other_methods_are_refused(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     sid = daemon.sid
     assert daemon.put("files", {}) == (
         404,
@@ -54,7 +54,7 @@ def test_the_file_routes_have_one_method_each_and_other_methods_are_refused(daem
         {"error": f"no patch endpoint '/api/session/{sid}/file'"},
     )
     assert daemon.get("files/nope") == (404, {"error": f"not found: /api/session/{sid}/files/nope"})
-    assert _refusals(mark) == [
+    assert traced_refusals(mark) == [
         (FILES, 404),
         (FILES, 404),
         (FILES, 404),
@@ -66,8 +66,8 @@ def test_the_file_routes_have_one_method_each_and_other_methods_are_refused(daem
 
 
 def test_the_file_routes_refuse_a_foreign_host_and_a_foreign_origin(daemon: Daemon) -> None:
-    before = _tree(daemon.ws)
-    mark = _mark()
+    before = workspace_files(daemon.ws)
+    mark = trace_mark()
     foreign_host = {"Host": "evil.example"}
     foreign_origin = {"Origin": "http://evil.example"}
     assert daemon.get("files", headers=foreign_host) == (403, {"error": "unexpected Host header"})
@@ -87,8 +87,8 @@ def test_the_file_routes_refuse_a_foreign_host_and_a_foreign_origin(daemon: Daem
         403,
         {"error": "unexpected Host header"},
     )
-    assert _tree(daemon.ws) == before
-    assert _refusals(mark) == [(FILES, 403)] * 5
+    assert workspace_files(daemon.ws) == before
+    assert traced_refusals(mark) == [(FILES, 403)] * 5
 
 
 @pytest.mark.parametrize(

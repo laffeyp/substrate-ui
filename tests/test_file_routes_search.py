@@ -23,12 +23,12 @@ from _file_routes import (
     BAD_JSON,
     FILES,
     Daemon,
-    _events,
-    _mark,
-    _records,
-    _refusals,
-    _sha,
-    _tree,
+    traced_events,
+    trace_mark,
+    trace_records,
+    traced_refusals,
+    sha256_hex,
+    workspace_files,
 )
 
 
@@ -81,7 +81,7 @@ def _searched(**counts: object) -> dict[str, object]:
 def test_search_finds_text_in_the_walk_not_in_ignored_binary_or_skipped_files(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     needle = {**NO_MATCH, "files": NEEDLE_FILES, "lines": 3, "matches": 3}
     assert daemon.get("search?q=needle") == (200, needle)
     # `build/out.js`, `debug.log` and `node_modules/` hold the word and are not in the answer.
@@ -105,7 +105,7 @@ def test_search_finds_text_in_the_walk_not_in_ignored_binary_or_skipped_files(
     assert daemon.get("search?q=ne.dle") == (200, NO_MATCH), "without `regex` the dot is a dot"
     assert daemon.get("search") == (200, NO_MATCH)
     one = dict(files=1, lines=1, matches=1)
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
         _searched(files=2, lines=3, matches=3),
         _searched(**one),
         _searched(word=True, **one),
@@ -120,7 +120,7 @@ def test_search_finds_text_in_the_walk_not_in_ignored_binary_or_skipped_files(
 def test_search_names_the_files_and_folders_whose_path_matches_and_cuts_at_2000_lines(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     assert daemon.get("search?q=deep") == (
         200,
         {
@@ -143,14 +143,14 @@ def test_search_names_the_files_and_folders_whose_path_matches_and_cuts_at_2000_
         {"line": 1, "text": "line 1", "ranges": [[0, 4]]},
         {"line": 2000, "text": "line 2000", "ranges": [[0, 4]]},
     )
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
         _searched(names=3),
         _searched(files=1, lines=2000, matches=2000, truncated=True, names=1),
     ]
 
 
 def test_search_refuses_a_query_python_does_not_compile(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     assert daemon.get("search?q=(&regex=1") == (
         400,
         {"error": "missing ), unterminated subpattern at position 0"},
@@ -159,14 +159,14 @@ def test_search_refuses_a_query_python_does_not_compile(daemon: Daemon) -> None:
         400,
         {"error": "missing ), unterminated subpattern at position 0"},
     )
-    assert _refusals(mark) == [(FILES, 400), (FILES, 400)]
-    assert _events(mark, daemon.sid, Signal.FILES_SEARCHED) == []
+    assert traced_refusals(mark) == [(FILES, 400), (FILES, 400)]
+    assert traced_events(mark, daemon.sid, Signal.FILES_SEARCHED) == []
 
 
 def test_post_search_answers_as_get_does_and_searches_the_buffers_it_is_sent(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     get_answer = daemon.get("search?q=needle")
     assert daemon.post("search", {"q": "needle"}) == get_answer
     assert daemon.post("search", {"q": "NEEDLE", "case": True}) == (
@@ -206,7 +206,7 @@ def test_post_search_answers_as_get_does_and_searches_the_buffers_it_is_sent(
     assert daemon.post("search", {}) == (200, NO_MATCH)
     assert daemon.post("search", None) == (200, NO_MATCH)
     one = dict(files=1, lines=1, matches=1)
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
         _searched(files=2, lines=3, matches=3),  # GET needle
         _searched(files=2, lines=3, matches=3),  # POST needle
         _searched(**one),  # POST NEEDLE with case
@@ -222,7 +222,7 @@ def test_post_search_answers_as_get_does_and_searches_the_buffers_it_is_sent(
 def test_post_search_refuses_a_body_that_is_not_json_and_one_declared_over_4_mib(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 
@@ -246,13 +246,13 @@ def test_post_search_refuses_a_body_that_is_not_json_and_one_declared_over_4_mib
             )
         finally:
             conn.close()
-    assert _refusals(mark) == [(FILES, 400), (FILES, 413), (FILES, 413)]
+    assert traced_refusals(mark) == [(FILES, 400), (FILES, 413), (FILES, 413)]
 
 
 def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_read_it(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 
@@ -260,7 +260,7 @@ def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_
         urlopen(Request(daemon.url("search"), data=b"not json", method="POST"))  # noqa: S310
     with caught.value:
         assert caught.value.code == 400
-    refused = [r["payload"] for r in _records(mark) if r["name"] == Signal.API_REFUSED]
+    refused = [r["payload"] for r in trace_records(mark) if r["name"] == Signal.API_REFUSED]
     assert len(refused) == 1
     assert re.fullmatch(r"session_search_posted:\d+", refused[0]["cause"])
 
@@ -271,14 +271,14 @@ def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_
 def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
-    before = _tree(daemon.ws)
+    mark = trace_mark()
+    before = workspace_files(daemon.ws)
     readme, util = COMMITTED["README.md"], COMMITTED["src/deep/nested/util.py"]
     in_readme = {
         "path": "README.md",
         "text": "# Fixture\nfind the HAY here\n",
         "before": readme.decode(),
-        "sha256": _sha(readme),
+        "sha256": sha256_hex(readme),
         "replaced": 1,
         "buffer": False,
     }
@@ -286,7 +286,7 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
         "path": "src/deep/nested/util.py",
         "text": "HAY = 1\nHAYs = 2\nOTHER = 3\n",
         "before": util.decode(),
-        "sha256": _sha(util),
+        "sha256": sha256_hex(util),
         "replaced": 2,
         "buffer": False,
     }
@@ -340,7 +340,7 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
                     "path": "src/deep/nested/util.py",
                     "text": "X = 9\n",
                     "before": "OTHER = 9\n",
-                    "sha256": _sha(util),
+                    "sha256": sha256_hex(util),
                     "replaced": 1,
                     "buffer": True,
                 }
@@ -353,9 +353,9 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
         {"files": [], "replaced": 0},
     )
     assert daemon.post("search/replace", None) == (200, {"files": [], "replaced": 0})
-    assert _tree(daemon.ws) == before
+    assert workspace_files(daemon.ws) == before
     prepared = FilesReplacePreparedScope
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED)] == [
         {"scope": prepared.ALL, "files": 2, "replaced": 3},
         {"scope": prepared.FILE, "files": 1, "replaced": 1},
         {"scope": prepared.ONE, "files": 1, "replaced": 1},
@@ -369,7 +369,7 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
 def test_search_replace_refuses_a_query_that_does_not_compile_and_a_path_outside(
     daemon: Daemon,
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     assert daemon.post("search/replace", {"q": "(", "regex": True, "replace": "x"}) == (
         400,
         {"error": "missing ), unterminated subpattern at position 0"},
@@ -382,5 +382,5 @@ def test_search_replace_refuses_a_query_that_does_not_compile_and_a_path_outside
         400,
         {"error": "not a path inside the workspace: '/etc/passwd'"},
     )
-    assert _refusals(mark) == [(FILES, 400)] * 3
-    assert _events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED) == []
+    assert traced_refusals(mark) == [(FILES, 400)] * 3
+    assert traced_events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED) == []

@@ -27,11 +27,11 @@ from _file_routes import (
     FILES,
     SESSION,
     Daemon,
-    _events,
-    _mark,
-    _records,
-    _refusals,
-    _session,
+    traced_events,
+    trace_mark,
+    trace_records,
+    traced_refusals,
+    open_session,
 )
 
 
@@ -39,7 +39,7 @@ from _file_routes import (
 
 
 def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     status, root = daemon.get("files")
     assert status == 200
     assert root["dir"] == ""
@@ -78,7 +78,7 @@ def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -
         "src/deep",
         ["nested"],
     )
-    assert _events(mark, daemon.sid, Signal.FILES_LISTED) == [
+    assert traced_events(mark, daemon.sid, Signal.FILES_LISTED) == [
         (Signal.FILES_LISTED, {"entries": 12}),
         (Signal.FILES_LISTED, {"entries": 2}),
         (Signal.FILES_LISTED, {"entries": 1}),
@@ -86,7 +86,7 @@ def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -
 
 
 def test_files_refuses_what_is_not_a_folder_inside_the_workspace(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     cases = [
         ("files?dir=..", 400, "'..' resolves outside the workspace"),
         ("files?dir=/etc", 400, "not a path inside the workspace: '/etc'"),
@@ -97,8 +97,8 @@ def test_files_refuses_what_is_not_a_folder_inside_the_workspace(daemon: Daemon)
     ]
     for query, code, message in cases:
         assert daemon.get(query) == (code, {"error": message}), query
-    assert _refusals(mark) == [(FILES, code) for _, code, _ in cases]
-    assert _events(mark, daemon.sid, Signal.FILES_LISTED) == []
+    assert traced_refusals(mark) == [(FILES, code) for _, code, _ in cases]
+    assert traced_events(mark, daemon.sid, Signal.FILES_LISTED) == []
 
 
 def test_a_session_unknown_or_without_its_folder_has_no_files(
@@ -107,8 +107,8 @@ def test_a_session_unknown_or_without_its_folder_has_no_files(
     ws = build_plain_workspace(tmp_path / "gone")
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
-        sid = _session(base, ws, make_repository=False)
-        mark = _mark()
+        sid = open_session(base, ws, make_repository=False)
+        mark = trace_mark()
         unknown = call("GET", base + "/api/session/s_nope/files")
         assert unknown == (404, {"error": "unknown session 's_nope'"})
         for rest in ("file?path=a.txt", "files/list", "files/find?q=a", "diff", "search?q=a"):
@@ -123,7 +123,7 @@ def test_a_session_unknown_or_without_its_folder_has_no_files(
         assert (status, body) == (404, {"error": f"the workspace {str(ws)!r} does not exist"})
         assert call("GET", f"{base}/api/session/{sid}/files/watch")[0] == 404
     # The files routes refuse under `files`; `/lines` and `/bytes` are in no area of the table, so `session`.
-    assert _refusals(mark) == [(FILES, 404)] * 9 + [(SESSION, 404)] * 2 + [(FILES, 404)] * 2
+    assert traced_refusals(mark) == [(FILES, 404)] * 9 + [(SESSION, 404)] * 2 + [(FILES, 404)] * 2
 
 
 def test_a_folder_the_server_cannot_read_is_a_500_that_names_the_error(daemon: Daemon) -> None:
@@ -132,23 +132,23 @@ def test_a_folder_the_server_cannot_read_is_a_500_that_names_the_error(daemon: D
     locked = daemon.ws.resolve() / "locked"
     locked.mkdir()
     locked.chmod(0)
-    mark = _mark()
+    mark = trace_mark()
     try:
         status, body = daemon.get("files?dir=locked")
     finally:
         locked.chmod(0o700)
     assert status == 500
     assert body == {"error": f"PermissionError: [Errno 13] Permission denied: {str(locked)!r}"}
-    faults = [r["payload"] for r in _records(mark) if r["name"] == Signal.SERVER_FAULTED]
+    faults = [r["payload"] for r in trace_records(mark) if r["name"] == Signal.SERVER_FAULTED]
     assert faults == [{"area": FILES, "error_type": "PermissionError", "where": "workspace_list"}]
-    assert _refusals(mark) == [(FILES, 500)]
+    assert traced_refusals(mark) == [(FILES, 500)]
 
 
 # ------------------------------------------------------------ /files/list
 
 
 def test_files_list_is_the_search_walk_without_the_ignored_and_the_skipped(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     expected = [
         ".gitignore",
         "README.md",
@@ -163,7 +163,7 @@ def test_files_list_is_the_search_walk_without_the_ignored_and_the_skipped(daemo
         200,
         {"files": expected, "truncated": False, "unreadable": 0},
     )
-    assert _events(mark, daemon.sid, Signal.FILES_LISTED_ALL) == [
+    assert traced_events(mark, daemon.sid, Signal.FILES_LISTED_ALL) == [
         (Signal.FILES_LISTED_ALL, {"files": 8, "truncated": False, "unreadable": 0})
     ]
 
@@ -172,7 +172,7 @@ def test_files_list_is_the_search_walk_without_the_ignored_and_the_skipped(daemo
 
 
 def test_files_find_matches_names_of_files_and_folders(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     none = {"files": [], "folders": [], "truncated": False, "unreadable": 0}
     assert daemon.get("files/find?q=util") == (
         200,
@@ -191,7 +191,7 @@ def test_files_find_matches_names_of_files_and_folders(daemon: Daemon) -> None:
     assert daemon.get("files/find?q=needle") == (200, none), "a name, not text"
     assert daemon.get("files/find?q=debug") == (200, none), "an ignored file is not found"
     assert daemon.get("files/find") == (200, none)
-    assert [e for _, e in _events(mark, daemon.sid, Signal.FILES_FOUND)] == [
+    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILES_FOUND)] == [
         {
             "fuzzy": False,
             "name_length": 4,

@@ -26,11 +26,11 @@ from fixtures.workspace_builder import (
 from _file_routes import (
     FILES,
     Daemon,
-    _events,
-    _mark,
-    _refusals,
-    _session,
-    _wait_for,
+    traced_events,
+    trace_mark,
+    traced_refusals,
+    open_session,
+    wait_for,
 )
 
 
@@ -75,7 +75,7 @@ def _read_changes(
 
 
 def test_the_watch_streams_ready_then_the_changes_found_every_half_second(daemon: Daemon) -> None:
-    mark = _mark()
+    mark = trace_mark()
     conn, resp = _open_watch(daemon.base, daemon.sid)
     try:
         assert resp.status == 200
@@ -117,14 +117,14 @@ def test_the_watch_streams_ready_then_the_changes_found_every_half_second(daemon
         assert ev == sorted(ev, key=lambda c: (c["path"], c["change"])), (
             "each event is sorted by path"
         )
-    opened = _events(mark, daemon.sid, Signal.FILES_WATCH_OPENED)
+    opened = traced_events(mark, daemon.sid, Signal.FILES_WATCH_OPENED)
     assert opened == [(Signal.FILES_WATCH_OPENED, {"files": 12, "truncated": False})]
     # A hang-up ends the stream within a poll; FILES_WATCH_CLOSED counts the events it sent.
-    _wait_for(
-        lambda: bool(_events(mark, daemon.sid, Signal.FILES_WATCH_CLOSED)),
+    wait_for(
+        lambda: bool(traced_events(mark, daemon.sid, Signal.FILES_WATCH_CLOSED)),
         "the watch closed",
     )
-    assert _events(mark, daemon.sid, Signal.FILES_WATCH_CLOSED) == [
+    assert traced_events(mark, daemon.sid, Signal.FILES_WATCH_CLOSED) == [
         (Signal.FILES_WATCH_CLOSED, {"change_events": len(events)})
     ]
 
@@ -136,16 +136,16 @@ def test_the_watch_walk_stops_at_20000_files_and_says_so(app: server.App, tmp_pa
         (many / f"f{n:05d}").touch()
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
-        sid = _session(base, many, make_repository=False)
-        mark = _mark()
+        sid = open_session(base, many, make_repository=False)
+        mark = trace_mark()
         conn, resp = _open_watch(base, sid, timeout=30.0)
         try:
             assert resp.status == 200
             assert _read_ready(resp) == {"files": 20_000, "truncated": True}
         finally:
             _close_watch(conn, resp)
-        _wait_for(lambda: bool(_events(mark, sid, Signal.FILES_WATCH_CLOSED)), "closed")
-    assert _events(mark, sid, Signal.FILES_WATCH_OPENED) == [
+        wait_for(lambda: bool(traced_events(mark, sid, Signal.FILES_WATCH_CLOSED)), "closed")
+    assert traced_events(mark, sid, Signal.FILES_WATCH_OPENED) == [
         (Signal.FILES_WATCH_OPENED, {"files": 20_000, "truncated": True})
     ]
 
@@ -156,9 +156,9 @@ def test_the_watch_of_a_session_without_its_folder_is_a_404_before_any_stream(
     ws = build_plain_workspace(tmp_path / "gone")
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
-        sid = _session(base, ws, make_repository=False)
+        sid = open_session(base, ws, make_repository=False)
         shutil.rmtree(ws)
-        mark = _mark()
+        mark = trace_mark()
         assert call("GET", f"{base}/api/session/{sid}/files/watch") == (
             404,
             {"error": f"the workspace {str(ws)!r} does not exist"},
@@ -167,5 +167,5 @@ def test_the_watch_of_a_session_without_its_folder_is_a_404_before_any_stream(
             404,
             {"error": "unknown session 's_nope'"},
         )
-    assert _refusals(mark) == [(FILES, 404), (FILES, 404)]
-    assert _events(mark, sid, Signal.FILES_WATCH_OPENED) == []
+    assert traced_refusals(mark) == [(FILES, 404), (FILES, 404)]
+    assert traced_events(mark, sid, Signal.FILES_WATCH_OPENED) == []
