@@ -1,0 +1,17 @@
+editor_groups: ok —
+  cmd-d: 1[models.py] 2*[]
+  cmd-shift-d: 1[models.py] 2[memchr.rs] 3*[]
+  three-groups: 1[models.py] 2[memchr.rs] 3*[long_one.txt,strings.go]
+  accent bars {"1":false,"2":false,"3":true}
+  back-in-editor: 1[models.py] 2[memchr.rs] 3*[long_one.txt,strings.go]
+  reopen-a: 1*[models.py] 2[memchr.rs] 3[long_one.txt,strings.go]
+  menu-split-right: 1[models.py] 2[memchr.rs] 3[long_one.txt,strings.go] 4*[]
+  drag-d-to-1: 1*[models.py,strings.go] 2[memchr.rs] 3[long_one.txt] 4[]
+  drag-c-to-4: 1[models.py,strings.go] 2[memchr.rs] 4*[long_one.txt]
+  limit-Meta+Shift+D-0: 1[models.py,strings.go] 2[memchr.rs] 4[long_one.txt] 5*[]
+  limit-Meta+Shift+D-1: 1[models.py,strings.go] 2[memchr.rs] 4[long_one.txt] 5[] 6*[]
+  at-limit: 1[models.py,strings.go] 2[memchr.rs] 4[long_one.txt] 5[] 6*[]
+  cmd-w-empty: 1*[models.py,strings.go] 2[memchr.rs] 4[long_one.txt] 5[]
+  cmd-w-last-tab: 1*[models.py,strings.go] 4[long_one.txt] 5[]
+  records 10 in step order; opened right/key,down/key,right/menu,down/key,down/key; closed moved,key,last_tab; refused Meta+d:split_limit,Meta+Shift+D:split_limit; anchor seq 185 EDITOR_DRAWN groups 3
+  packaged=false; screenshots /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/packaged/sprint-504-source-1796945323680
