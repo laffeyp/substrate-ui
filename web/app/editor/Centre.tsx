@@ -16,11 +16,11 @@ import { followLink } from "./links";
 import { linkAt } from "../derive/md_links";
 import * as React from "react";
 import { EditorState, RangeSetBuilder, StateEffect, StateField, Transaction, type Extension } from "@codemirror/state";
-import { Decoration, EditorView, ViewPlugin, lineNumbers, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import { SearchQuery, getSearchQuery, replaceAll, replaceNext, search, setSearchQuery } from "@codemirror/search";
+import { Decoration, EditorView, lineNumbers, type DecorationSet } from "@codemirror/view";
+import { getSearchQuery, replaceAll, replaceNext, search, setSearchQuery } from "@codemirror/search";
 import { ensureSyntaxTree } from "@codemirror/language";
-import { preserveCase } from "../derive/preserve_case";
 import { LOOK, type Look, type Scheme } from "../derive/look";
+import { caseReplacement, findCount, findMarks, findMatches, queryOf, scopeField, setFindScope, type FindChange, type FindSpec } from "./cm/find";
 import { hunkExtension, setHunks, type Hunk } from "./cm/change_marks";
 import { ACCENT, BYTE_TEXT, CONF, READ_ONLY, THEME, languageOf, lookTheme, matchesFor } from "./cm/look";
 import { closeEditorGroup, editor as shownEditor, editorFor, groupEditor, groupLayout } from "../state/editor";
@@ -49,69 +49,6 @@ const CHOICE: React.CSSProperties = { background: "#2e3138", color: "#d7dade", b
 /** `read_only`: a text file not in plain UTF-8 (the server's write refuses it). */
 interface FileFacts { text: string | null; encoding: string | null; too_large: boolean; size: number; modified: number; line_endings: string | null; sha256?: string; read_only?: boolean }
 
-/** FIND / REPLACE: the query is @codemirror/search's, in each buffer's state; its panel is not used (the
- *  inspector draws the fields). Every match is marked, the one the selection is on more strongly; at most
- *  FIND_CAP are marked and counted. */
-const FIND_CAP = 5000;
-function findMatches(state: EditorState): { from: number; to: number }[] {
-  const query = getSearchQuery(state);
-  if (!query.valid) return [];
-  const out: { from: number; to: number }[] = [];
-  const cursor = query.getCursor(state);
-  for (let r = cursor.next(); !r.done && out.length < FIND_CAP; r = cursor.next()) if (r.value.to > r.value.from) out.push({ from: r.value.from, to: r.value.to });
-  return out;
-}
-const MATCH = Decoration.mark({ class: "cm-find-match", attributes: { "data-find-match": "1" } });
-const CURRENT = Decoration.mark({ class: "cm-find-match cm-find-current", attributes: { "data-find-match": "1", "data-find-current": "1" } });
-const findMarks = ViewPlugin.fromClass(class {
-  decorations: DecorationSet;
-  constructor(view: EditorView) { this.decorations = this.build(view.state); }
-  update(up: ViewUpdate) {
-    if (up.docChanged || up.selectionSet || up.transactions.some((tr) => tr.effects.some((e) => e.is(setSearchQuery)))) this.decorations = this.build(up.state);
-  }
-  build(state: EditorState): DecorationSet {
-    const b = new RangeSetBuilder<Decoration>();
-    const sel = state.selection.main;
-    for (const m of findMatches(state)) b.add(m.from, m.to, m.from === sel.from && m.to === sel.to ? CURRENT : MATCH);
-    return b.finish();
-  }
-}, { decorations: (v) => v.decorations });
-/** The counts the section draws, for a state. */
-function findCount(state: EditorState): { total: number; current: number } {
-  const ms = findMatches(state), sel = state.selection.main;
-  return { total: ms.length, current: ms.findIndex((m) => m.from === sel.from && m.to === sel.to) + 1 };
-}
-export interface FindSpec { search: string; caseSensitive: boolean; regexp: boolean; replace: string; wholeWord: boolean; preserveCase: boolean; inSelection: boolean }
-
-/** The range the find is held to (as VS Code's Find in Selection does), taken from the selection when `sel` is
- *  switched on (the caret's line when nothing is selected), moved with each edit, and drawn faintly. The query's
- *  `test` reads it, so CodeMirror's counts, steps and replaces all keep to it. */
-const setFindScope = StateEffect.define<{ from: number; to: number } | null>();
-const SCOPE = Decoration.mark({ class: "cm-find-scope", attributes: { "data-find-scope": "1" } });
-const scopeField = StateField.define<{ from: number; to: number } | null>({
-  create: () => null,
-  update(v, tr) {
-    for (const e of tr.effects) if (e.is(setFindScope)) return e.value;
-    return v && tr.docChanged ? { from: tr.changes.mapPos(v.from, 1), to: tr.changes.mapPos(v.to, -1) } : v;
-  },
-  provide: (f) => EditorView.decorations.from(f, (sc) => (sc && sc.to > sc.from ? Decoration.set([SCOPE.range(sc.from, sc.to)]) : Decoration.none)),
-});
-/** The find spec as CodeMirror's query: whole word, and the scope as its test. */
-function queryOf(spec: FindSpec): SearchQuery {
-  return new SearchQuery({
-    search: spec.search, caseSensitive: spec.caseSensitive, regexp: spec.regexp, wholeWord: spec.wholeWord, replace: spec.replace,
-    test: (_m, st, from, to) => { const sc = st.field(scopeField, false); return !sc || (from >= sc.from && to <= sc.to); },
-  });
-}
-/** A match's replacement as CodeMirror writes it (`\n`, `\t`, `\\` read; with .*, `$&`, `$1`, `$$`), then
- *  in the match's case (VS Code's preserve-case rule, derive/preserve_case.ts). */
-function caseReplacement(spec: FindSpec, matched: string, match: RegExpExecArray | undefined): string {
-  let text = spec.replace.replace(/\\([nrt\\])/g, (_a, c: string) => (c === "n" ? "\n" : c === "r" ? "\r" : c === "t" ? "\t" : "\\"));
-  if (spec.regexp && match) text = text.replace(/\$([$&]|\d+)/g, (all, i: string) => (i === "$" ? "$" : i === "&" ? match[0] : match[Number(i)] ?? all));
-  return preserveCase(matched, text);
-}
-/** How the spec changed: the query typed, Aa or .* switched, or the replacement typed (not a new find). */
-export type FindChange = "typed" | "toggle" | "replace";
 /** The mounted centre's find, for the inspector's section. */
 let activeFind: { set(spec: FindSpec, how: FindChange): void; step(back: boolean): void; replace(all: boolean): void; focusCode(): void } | null = null;
 export const find = {

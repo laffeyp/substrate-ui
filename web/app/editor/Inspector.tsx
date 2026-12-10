@@ -21,7 +21,8 @@ import { envelopeBySeq } from "../derive/record_index";
 import type { RecordEnvelope } from "../../vm/types";
 import { emit as emitSignal } from "../../vm/instrumentation/sdd";
 import { EditorHunkDrawnAuthor, Signal } from "../../vm/signals.gen";
-import { find, setHistoryStep, type FindChange } from "./Centre";
+import { find, setHistoryStep } from "./Centre";
+import type { FindChange } from "./cm/find";
 import { openSeq } from "./layout";
 
 // Frame 24a's values, from the sheet of record (Substrate Shell Directions v11).
