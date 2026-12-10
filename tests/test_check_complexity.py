@@ -87,10 +87,15 @@ def test_a_baselined_function_whose_complexity_rose_fails() -> None:
     assert cc.failures(found, {("a.py", "big"): 12}) == ["a.py:2 big complexity 14 (baseline 12)"]
 
 
-def test_a_baselined_function_at_or_below_its_number_passes() -> None:
-    baseline = {("a.py", "big"): 12, ("a.py", "other"): 15}
-    found = {("a.py", "big"): (12, 2), ("a.py", "other"): (11, 30)}  # equal, and simpler
-    assert cc.failures(found, baseline) == []
+def test_a_baselined_function_at_its_number_passes() -> None:
+    assert cc.failures({("a.py", "big"): (12, 2)}, {("a.py", "big"): 12}) == []
+
+
+def test_a_baselined_function_below_its_number_fails() -> None:
+    found = {("a.py", "other"): (11, 30)}
+    assert cc.failures(found, {("a.py", "other"): 15}) == [
+        "a.py:30 other complexity 11 (baseline 15)"
+    ]
 
 
 def test_a_stale_entry_fails_with_line_zero() -> None:

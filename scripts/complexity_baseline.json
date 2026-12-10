@@ -99,7 +99,7 @@
     {
       "path": "daemon/workspace/routes_write.py",
       "function": "session_file_write",
-      "complexity": 18
+      "complexity": 17
     },
     {
       "path": "daemon/sessions/routes_end.py",

@@ -11,7 +11,7 @@ function name (`Class.method`, `outer.inner`) with the complexity number.
 
 It exits 1 on:
   - a function over the limit that the baseline does not list ("not in baseline");
-  - a baselined function whose complexity rose ("baseline M");
+  - a baselined function whose complexity differs from its number, higher or lower ("baseline M");
   - a baselined function that is now at or under the limit, or no longer exists ("stale").
 
 Each failure prints as `path:line function complexity N (baseline M | not in baseline | stale)`.
@@ -20,7 +20,8 @@ A stale entry has no current line (ruff reports only functions over the limit), 
 The check never writes. `--prune` rewrites the baseline: it drops stale entries and lowers an entry
 whose function got simpler but is still over the limit (the same contract as ESLint's unused
 suppressions), and it never adds or raises one. When the baseline file does not exist, `--prune`
-writes every current finding, which is how the first baseline is made.
+writes every current finding, which is how the first baseline is made. A lower number fails the
+check too, so a split that simplifies a function lowers its entry in the same change.
 
 Baselines follow code: a card that moves a function carries its entry to the new path in the same
 change. Run through the kernel's locked environment so ruff is the pinned version:
@@ -140,7 +141,7 @@ def failures(found: dict[Key, tuple[int, int]], baseline: dict[Key, int]) -> lis
     for (path, name), (number, line) in sorted(found.items()):
         if (path, name) not in baseline:
             out.append(f"{path}:{line} {name} complexity {number} (not in baseline)")
-        elif number > baseline[(path, name)]:
+        elif number != baseline[(path, name)]:
             out.append(
                 f"{path}:{line} {name} complexity {number} (baseline {baseline[(path, name)]})"
             )
