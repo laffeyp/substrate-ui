@@ -54,7 +54,7 @@
 // see the gate fail. LONG_TURNS (default 2500, as long_session_open.ts) scales the
 // record: it is how the record size at which a bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { execFile } from "node:child_process";
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
@@ -66,6 +66,7 @@ import { buildToolScript, writeSessionFile } from "../library/long_session_fixtu
 import { closeView, openView, VIEWS, type View } from "../library/long_pane_views";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";
@@ -596,36 +597,13 @@ function judge(data: Page_, time: Timeline, text: Typed, sw: Switch): number {
   return 1;
 }
 
-interface Broken { rule: string; pane: number | null }
-
-/** Every INVARIANT_BROKEN in the launch's main.jsonl files, read after the app has closed. */
-function breaksOf(state: string): Broken[] {
-  const traces = join(state, "electron", "logs", "traces");
-  const out: Broken[] = [];
-  if (!existsSync(traces)) return out;
-  for (const boot of readdirSync(traces)) {
-    const file = join(traces, boot, "main.jsonl");
-    if (!existsSync(file)) continue;
-    forEachJsonlLine(file, (line) => {
-      if (!line.includes('"INVARIANT_BROKEN"')) return;
-      const payload = (JSON.parse(line) as { payload: { rule: string; context: { state: { pane_id?: number | null } } } }).payload;
-      out.push({ rule: payload.rule, pane: payload.context.state.pane_id ?? null });
-    });
-  }
-  return out;
-}
-
-/** The launch's rule breaks against the one this scenario causes by construction: the editor is a window-level view, so
- *  pane 2 folds envelopes it does not draw, and T4 (electron/main/invariants, a pane's highest appended seq above its
- *  highest drawn or skipped for 1 s) breaks for pane 2. Any other break is the app breaking a rule of its own vocabulary. */
-function judgeBreaks(state: string, code: number): number {
-  const broken = breaksOf(state);
-  const expected = broken.filter((b) => b.rule === "T4" && b.pane === 2);
-  const other = broken.filter((b) => !expected.includes(b));
-  console.log(`drawing_thread_free: INVARIANT_BROKEN in main.jsonl: ${expected.length} T4 for pane 2 (pane 2 folds under the editor and draws nothing, by construction); ${other.length} other${other.length ? `: ${other.map((b) => `${b.rule} pane ${String(b.pane)}`).join(", ")}` : ""}`);
-  if (other.length > 0 && code === 0) return 1;
-  return code;
-}
+const BREAKS: BreakJudgement = {
+  gate: "drawing_thread_free",
+  isExpected: (entry) => entry.rule === "T4" && entry.pane === 2,
+  describe: (expected) =>
+    `${expected.length} T4 for pane 2 (pane 2 folds under the editor and draws nothing, by construction)`,
+  failure: 1,
+};
 
 async function measure(rec: Built, shots: string): Promise<number> {
   // plantsBreaks: cleanup must not exit on the T4 break above; judgeBreaks reads every break and fails on any other.
@@ -669,7 +647,7 @@ async function measure(rec: Built, shots: string): Promise<number> {
     await pool.stop();
     await app.close().catch(() => undefined);
     plant?.stop();
-    code = judgeBreaks(launch.state, code);
+    code = judgeBreaks(launch.state, code, BREAKS);
     launch.cleanup({ keep: code !== 0 });
   }
   return code;

@@ -86,6 +86,7 @@ import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { clickMenuItem, setHandleContentSize } from "../library/main_process_driving";
+import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
@@ -572,26 +573,13 @@ function finish(pending: string[]): number {
   return stuck ? 1 : 2;
 }
 
-/** T4 is counted and reported; any other break fails a run that otherwise passed. */
-function judgeBreaks(state: string, code: number): number {
-  const traces = join(state, "electron", "logs", "traces");
-  const broken: { rule: string; pane: number | null }[] = [];
-  if (existsSync(traces)) {
-    for (const boot of readdirSync(traces)) {
-      const file = join(traces, boot, "main.jsonl");
-      if (!existsSync(file)) continue;
-      forEachJsonlLine(file, (line) => {
-        if (!line.includes('"INVARIANT_BROKEN"')) return;
-        const payload = (JSON.parse(line) as { payload: { rule: string; context: { state: { pane_id?: number | null } } } }).payload;
-        broken.push({ rule: payload.rule, pane: payload.context.state.pane_id ?? null });
-      });
-    }
-  }
-  const t4 = broken.filter((entry) => entry.rule === "T4");
-  const other = broken.filter((entry) => entry.rule !== "T4");
-  console.log(`close_and_cancel: INVARIANT_BROKEN in main.jsonl: ${t4.length} T4${t4.length ? ` (panes ${t4.map((entry) => String(entry.pane)).join(", ")})` : ""}; ${other.length} other${other.length ? `: ${other.map((entry) => `${entry.rule} pane ${String(entry.pane)}`).join(", ")}` : ""}`);
-  return other.length > 0 && code === 0 ? 2 : code;
-}
+const BREAKS: BreakJudgement = {
+  gate: "close_and_cancel",
+  isExpected: (entry) => entry.rule === "T4",
+  describe: (expected) =>
+    `${expected.length} T4${expected.length ? ` (panes ${expected.map((entry) => String(entry.pane)).join(", ")})` : ""}`,
+  failure: 2,
+};
 
 /** This gate at `panes` in a child process, in the same turn mode; its exit code and the line that says why. */
 function runAt(panes: number): { code: number; tail: string } {
@@ -667,7 +655,7 @@ async function main(): Promise<void> {
   const launch = launchArgs({ plantsBreaks: true });
   relay = watchDaemon(launch);
   plantLaunch(launch);
-  const code = judgeBreaks(launch.state, await drive(launch));
+  const code = judgeBreaks(launch.state, await drive(launch), BREAKS);
   relay.stop();
   launch.cleanup({ keep: code !== 0 });
   endPlantedRun(code);

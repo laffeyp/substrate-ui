@@ -51,7 +51,7 @@
 // the pane clients' methods and the window link's port), beside the page's network; the D19 row's request, which `daemonFetch` sends
 // over the window link, is read there too. A row's answer is the call's promise settling, which is when the controller has the answer.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
@@ -60,6 +60,7 @@ import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
   sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
@@ -641,32 +642,13 @@ function finish(pending: string[]): number {
   return waiting ? 1 : 2;
 }
 
-interface Broken { rule: string; pane: number | null }
-
-function breaksOf(state: string): Broken[] {
-  const traces = join(state, "electron", "logs", "traces");
-  const out: Broken[] = [];
-  if (!existsSync(traces)) return out;
-  for (const boot of readdirSync(traces)) {
-    const file = join(traces, boot, "main.jsonl");
-    if (!existsSync(file)) continue;
-    forEachJsonlLine(file, (line) => {
-      if (!line.includes('"INVARIANT_BROKEN"')) return;
-      const payload = (JSON.parse(line) as { payload: { rule: string; context: { state: { pane_id?: number | null } } } }).payload;
-      out.push({ rule: payload.rule, pane: payload.context.state.pane_id ?? null });
-    });
-  }
-  return out;
-}
-
-/** T4 is counted and reported; any other break fails a run that otherwise passed. */
-function judgeBreaks(state: string, code: number): number {
-  const broken = breaksOf(state);
-  const t4 = broken.filter((entry) => entry.rule === "T4");
-  const other = broken.filter((entry) => entry.rule !== "T4");
-  console.log(`controls_load: INVARIANT_BROKEN in main.jsonl: ${t4.length} T4${t4.length ? ` (panes ${t4.map((entry) => String(entry.pane)).join(", ")})` : ""}; ${other.length} other${other.length ? `: ${other.map((entry) => `${entry.rule} pane ${String(entry.pane)}`).join(", ")}` : ""}`);
-  return other.length > 0 && code === 0 ? 2 : code;
-}
+const BREAKS: BreakJudgement = {
+  gate: "controls_load",
+  isExpected: (entry) => entry.rule === "T4",
+  describe: (expected) =>
+    `${expected.length} T4${expected.length ? ` (panes ${expected.map((entry) => String(entry.pane)).join(", ")})` : ""}`,
+  failure: 2,
+};
 
 // ── running itself at other pane counts ───────────────────────────────────────────────────────────
 
@@ -727,7 +709,7 @@ async function main(): Promise<void> {
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   plant = plantHang(launch);
-  const code = judgeBreaks(launch.state, await drive(launch, shots));
+  const code = judgeBreaks(launch.state, await drive(launch, shots), BREAKS);
   plant?.stop();
   rmSync(join(__dirname, ".scratch", `controls-ws-${process.pid}`), { recursive: true, force: true });
   launch.cleanup({ keep: code !== 0 });

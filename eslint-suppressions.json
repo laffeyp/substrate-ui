@@ -213,10 +213,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 4
+      "count": 2
     },
     "max-len": {
-      "count": 5
+      "count": 3
     }
   },
   "harness/library/transcript_reveal.ts": {
@@ -593,7 +593,7 @@
       "count": 2
     },
     "max-len": {
-      "count": 232
+      "count": 231
     }
   },
   "harness/shakeout/connection_budget.ts": {
@@ -606,7 +606,7 @@
       "count": 27
     },
     "max-len": {
-      "count": 190
+      "count": 189
     }
   },
   "harness/shakeout/controls_mid_session.ts": {
@@ -733,10 +733,10 @@
   },
   "harness/shakeout/drawing_thread_free.ts": {
     "id-length": {
-      "count": 34
+      "count": 31
     },
     "max-len": {
-      "count": 165
+      "count": 161
     }
   },
   "harness/shakeout/driver_chip_on_resume.ts": {
@@ -1645,7 +1645,7 @@
       "count": 12
     },
     "max-len": {
-      "count": 153
+      "count": 150
     }
   },
   "harness/shakeout/fault_signals.ts": {

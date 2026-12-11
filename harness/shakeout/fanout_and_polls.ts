@@ -41,17 +41,18 @@
 // reads them at the client boundary (`Network.watchClient`) beside the page's network, so the poll rates below count the requests there.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
 
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { TaskStatus } from "../../web/vocabulary/statuses.gen";
-import { forEachJsonlLine, windowRecords } from "../library/trace_reading";
+import { windowRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
 import {
   ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
   pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,
@@ -426,32 +427,12 @@ function printTrace(launch: Launch): void {
   }
 }
 
-interface Broken { rule: string; pane: number | null }
-
-function breaksOf(state: string): Broken[] {
-  const traces = join(state, "electron", "logs", "traces");
-  const out: Broken[] = [];
-  if (!existsSync(traces)) return out;
-  for (const boot of readdirSync(traces)) {
-    const file = join(traces, boot, "main.jsonl");
-    if (!existsSync(file)) continue;
-    forEachJsonlLine(file, (line) => {
-      if (!line.includes('"INVARIANT_BROKEN"')) return;
-      const payload = (JSON.parse(line) as { payload: { rule: string; context: { state: { pane_id?: number | null } } } }).payload;
-      out.push({ rule: payload.rule, pane: payload.context.state.pane_id ?? null });
-    });
-  }
-  return out;
-}
-
-/** T4 for a pane the editor hides while it folds is the scenario's own (cards 667 and 669 count it the same way). */
-function judgeBreaks(state: string, code: number): number {
-  const broken = breaksOf(state);
-  const expected = broken.filter((entry) => entry.rule === "T4" && entry.pane !== 1);
-  const other = broken.filter((entry) => !expected.includes(entry));
-  console.log(`fanout_and_polls: INVARIANT_BROKEN in main.jsonl: ${expected.length} T4 for a pane behind the editor; ${other.length} other${other.length ? `: ${other.map((entry) => `${entry.rule} pane ${String(entry.pane)}`).join(", ")}` : ""}`);
-  return other.length > 0 && code === 0 ? 2 : code;
-}
+const BREAKS: BreakJudgement = {
+  gate: "fanout_and_polls",
+  isExpected: (entry) => entry.rule === "T4" && entry.pane !== 1,
+  describe: (expected) => `${expected.length} T4 for a pane behind the editor`,
+  failure: 2,
+};
 
 /** The pool's arithmetic for this run: what the fan-out holds against the six. */
 function poolSum(): string {
@@ -537,7 +518,7 @@ async function main(): Promise<void> {
     console.error(`fanout_and_polls: FAIL (no verdict) — ${(err as Error).message}`);
     printVerdicts();
   }
-  code = judgeBreaks(launch.state, code);
+  code = judgeBreaks(launch.state, code, BREAKS);
   launch.cleanup({ keep: code !== 0 });
   process.exit(code);
 }
