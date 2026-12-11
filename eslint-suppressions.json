@@ -648,11 +648,24 @@
     }
   },
   "harness/shakeout/controls_load.ts": {
+    "max-len": {
+      "count": 64
+    }
+  },
+  "harness/shakeout/controls_load_bars.ts": {
     "id-length": {
-      "count": 24
+      "count": 7
     },
     "max-len": {
-      "count": 181
+      "count": 27
+    }
+  },
+  "harness/shakeout/controls_load_pages.ts": {
+    "id-length": {
+      "count": 11
+    },
+    "max-len": {
+      "count": 38
     }
   },
   "harness/shakeout/controls_mid_session.ts": {
@@ -2683,6 +2696,14 @@
     },
     "max-len": {
       "count": 9
+    }
+  },
+  "harness/shakeout/request_rows.ts": {
+    "id-length": {
+      "count": 6
+    },
+    "max-len": {
+      "count": 49
     }
   },
   "harness/shakeout/resume_after_two_ends.ts": {
