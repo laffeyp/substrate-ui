@@ -8,7 +8,12 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
+from check_names import findings
+
 LIBRARY = "harness/library/"
+HARNESS = ("harness",)
+LINES_AT_LIMIT = 500
+COLUMNS = 100
 
 
 class Check(NamedTuple):
@@ -16,6 +21,8 @@ class Check(NamedTuple):
     pattern: re.Pattern
     suffix: str | None = None
     excluded: tuple = ()
+    within: tuple = ()
+    roots: tuple = HARNESS
     on_name: bool = False
 
 
@@ -90,12 +97,66 @@ CHECKS = [
         None,
         ("harness/shakeout/fixtures/write_session_shapes.py",),
     ),
+    Check("shakeout_lib_files", re.compile(""), None, (), ("harness/shakeout/lib/",)),
+    Check(
+        "shakeout_lib_importers",
+        re.compile(r'shakeout[/]lib[/]|from "\./lib/'),
+        None,
+        ("scripts/check_harness_shape.py",),
+        (),
+        ("harness", "scripts", "package.json"),
+    ),
+    Check(
+        "breaks_reader_copies",
+        re.compile(r"function (breaksOf|brokenRules|invariantBreaks)"),
+        None,
+        ("harness/library/trace_reading.ts",),
+    ),
+    Check(
+        "focus_pane_copies",
+        re.compile(r"(async function|const) focusPane\b"),
+        None,
+        ("harness/library/pane_driving.ts",),
+    ),
+    Check(
+        "record_sizing_copies",
+        re.compile(r"function prose\("),
+        None,
+        ("harness/library/language_record_sizing.ts",),
+    ),
+    Check(
+        "raw_fetch_in_flows_and_library",
+        re.compile(r"\bfetch\("),
+        None,
+        ("harness/library/daemon_client.ts", "harness/shakeout/lib/client.ts"),
+        (
+            "harness/flows/",
+            "harness/library/",
+            "harness/shakeout/lib/",
+            "harness/shakeout/language_load.ts",
+            "harness/gates/hosts/language_load.ts",
+        ),
+    ),
+    Check(
+        "flow_parts_imported_by_gates",
+        re.compile(r"flows/(test_server|node_substrate_client|driver_choice|flow_report)"),
+        None,
+        (),
+        ("harness/gates/", "harness/measurements/"),
+    ),
 ]
 
+NAMES_WITHIN = (
+    "harness/library/",
+    "harness/flows/",
+    "harness/pixel/editor_anchor_reading.ts",
+    "harness/shakeout/lib/",
+)
 
-def tracked_files():
+
+def tracked_files(roots=HARNESS):
     listing = subprocess.run(
-        ["git", "ls-files", "harness"], capture_output=True, text=True, check=True
+        ["git", "ls-files", *roots], capture_output=True, text=True, check=True
     )
     return listing.stdout.split("\n")[:-1]
 
@@ -103,12 +164,14 @@ def tracked_files():
 def in_scope(path, check):
     if check.suffix and not path.endswith(check.suffix):
         return False
+    if check.within and not any(path.startswith(w) for w in check.within):
+        return False
     return not any(path.startswith(e) for e in check.excluded)
 
 
 def count_of(check, part):
     count = 0
-    for path in tracked_files():
+    for path in tracked_files(check.roots):
         if part is not None and path not in part:
             continue
         if not in_scope(path, check):
@@ -122,6 +185,37 @@ def count_of(check, part):
     return count
 
 
+def lines_at_columns(path):
+    text = Path(path).read_text(errors="replace")
+    return sum(max(1, -(-len(line) // COLUMNS)) for line in text.splitlines())
+
+
+def files_at_the_size_limit(part):
+    count = 0
+    for path in tracked_files():
+        if part is not None and path not in part:
+            continue
+        if path.startswith("harness/fixtures/"):
+            continue
+        if lines_at_columns(path) >= LINES_AT_LIMIT:
+            count += 1
+    return count
+
+
+def files_with_abbreviated_names(part):
+    count = 0
+    for path in tracked_files():
+        if part is not None and path not in part:
+            continue
+        if not path.endswith((".py", ".ts", ".tsx")):
+            continue
+        if not any(path.startswith(w) for w in NAMES_WITHIN):
+            continue
+        if findings(Path("substrate-ui") / path):
+            count += 1
+    return count
+
+
 def main(argv):
     part = None
     if len(argv) == 3 and argv[1] == "--part":
@@ -131,6 +225,8 @@ def main(argv):
         return 2
     for check in CHECKS:
         print(f"{check.name} {count_of(check, part)}")
+    print(f"harness_files_at_{LINES_AT_LIMIT}_lines {files_at_the_size_limit(part)}")
+    print(f"abbreviated_names_files {files_with_abbreviated_names(part)}")
     return 0
 
 
