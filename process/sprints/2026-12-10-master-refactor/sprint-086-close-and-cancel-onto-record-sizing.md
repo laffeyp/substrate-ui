@@ -1,7 +1,7 @@
 ---
 id: 86
 card: organize harness/shakeout/close_and_cancel.ts, merged with the one record-sizing module
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ In `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/m
 ## signal report
 
 Each commit's hash; each command's exit code; each gate's result.
+
+## close
+
+Closed 2026-12-11 with sprint 73, landed together.
