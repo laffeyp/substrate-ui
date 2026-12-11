@@ -95,8 +95,8 @@ import { readDiff } from "../electron/service_host/git";
 import { ServiceLink, movedRequest, routedDaemon, type HostPort } from "../electron/window_host/main";
 import { Cancelled, DaemonRequests, SseParser, daemonSocketPath, type SseEvent, type StreamEnd } from "../electron/window_host/requests";
 import { DiffReadBase, FileWrittenWritten, Signal } from "../electron/signals.gen";
-import { daemonAt } from "./shakeout/lib/daemon_api";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { daemonAt } from "./library/daemon_client";
+import { scratchDir } from "./library/scratch_folders";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
 
 /** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */

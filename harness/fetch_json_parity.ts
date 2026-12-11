@@ -36,7 +36,7 @@ import { ElectronSubstrateClient, releasePaneClient } from "../web/transport/pan
 import { ROUTE_DEADLINES_MS, routeFamily } from "../web/transport/route_family";
 import { NO_DEADLINE_MS, attachPane, type DaemonLike, type HostPort } from "../electron/window_host/main";
 import { DaemonRequests, daemonSocketPath } from "../electron/window_host/requests";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { scratchDir } from "./library/scratch_folders";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
 
 /** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */

@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
-import { revealByWheel } from "./lib/transcript_reveal";
+import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });

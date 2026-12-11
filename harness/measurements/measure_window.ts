@@ -24,7 +24,7 @@ import { mkdirSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { join } from "node:path";
 import { launchArgs, waitForApp, waitForExpression } from "../shakeout/lib/electron";
-import { backendPids } from "../shakeout/lib/procs";
+import { backendPids } from "../library/process_lookup";
 
 const SCENARIO = process.env.MEASURE_SCENARIO || "stream";
 const LINES = Number(process.env.MEASURE_LINES || 20_000);

@@ -15,7 +15,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 type Rec = { name: string; payload: Record<string, unknown> };
 

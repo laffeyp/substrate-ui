@@ -9,7 +9,7 @@
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { daemonOf, pollUntil } from "./lib/daemon_api";
+import { daemonOf, pollUntil } from "../library/daemon_client";
 
 const STATE = `(() => {
   const pane = document.querySelector('[data-pane="1"]');

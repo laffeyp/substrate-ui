@@ -63,7 +63,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { AppQuitRequestedCause, NavigationBlockedTargetKind, Signal, WindowOpenedCause, type SignalPayloads } from "../../electron/signals.gen";
 import { launchArgs, waitForApp, type Launch } from "./lib/electron";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 import { until } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");

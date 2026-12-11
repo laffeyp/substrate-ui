@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { settled, type WindowRecord, waitForExpression } from "./electron";
 import { readPixels } from "./editor_pixels";
-import { scratchDir } from "./scratch";
+import { scratchDir } from "../../library/scratch_folders";
 
 const FIX = join(__dirname, "..", "..", "fixtures", "code");
 export const FIXTURES = readdirSync(FIX).filter((f) => !f.startsWith("README") && !f.startsWith(".") && statSync(join(FIX, f)).isFile());

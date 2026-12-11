@@ -10,7 +10,7 @@
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached } from "./lib/electron";
-import { daemonOf, pollUntil } from "./lib/daemon_api";
+import { daemonOf, pollUntil } from "../library/daemon_client";
 
 type Vm = { get(id: number): { snapshot(): { sessionId: string | null; transcript: { role: string }[] } } | null };
 

@@ -18,8 +18,8 @@
 import { _electron as electron, type ElectronApplication } from "playwright";
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { scratchDir } from "./shakeout/lib/scratch";
-import { backendPids } from "./shakeout/lib/procs";
+import { scratchDir } from "./library/scratch_folders";
+import { backendPids } from "./library/process_lookup";
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const STATE = process.env.STARTUP_STATE || scratchDir("startup-state-");

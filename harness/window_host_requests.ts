@@ -25,7 +25,7 @@ import {
   Cancelled, DaemonRequests, DeadlineExceeded, SseParser, daemonSocketPath, recordEventsPath, sessionEventsPath,
   type RequestResult, type StreamEnd,
 } from "../electron/window_host/requests";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { scratchDir } from "./library/scratch_folders";
 import { ServerHandle } from "./shakeout/lib/server";
 
 const FIXTURES = join(__dirname, "fixtures", "golden_master");

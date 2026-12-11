@@ -16,7 +16,7 @@
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
-import { daemonOf, pollUntil } from "./lib/daemon_api";
+import { daemonOf, pollUntil } from "../library/daemon_client";
 import { watchDaemon } from "./lib/window_load";
 
 const SID = `window.__vm.get(1).snapshot().sessionId`;

@@ -12,8 +12,8 @@
 // `openView` returns when the view has drawn; `closeView` leaves it.
 
 import type { Page } from "playwright";
-import { waitForExpression } from "./electron";
-import { setEditor, until } from "./window_load";
+import { waitForExpression } from "../shakeout/lib/electron";
+import { setEditor, until } from "../shakeout/lib/window_load";
 
 export const VIEWS = ["meta-down", "meta-side", "editor", "editor-activity", "editor-inspector"] as const;
 export type View = (typeof VIEWS)[number];

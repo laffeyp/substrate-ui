@@ -18,8 +18,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
-import { scratchDir } from "./lib/scratch";
+import { daemonOf } from "../library/daemon_client";
+import { scratchDir } from "../library/scratch_folders";
 
 type Row = { role: string; text: string };
 type Run = { run_id: string; topology: string; running: boolean; outcome: string | null };

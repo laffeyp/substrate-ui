@@ -29,7 +29,7 @@ import { crc32 } from "node:zlib";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { Signal } from "../web/vocabulary/signals.gen";
 import { launchArgs, waitForApp, type Launch, waitForExpression } from "./shakeout/lib/electron";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { scratchDir } from "./library/scratch_folders";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
 
 const REPO = join(__dirname, "..");

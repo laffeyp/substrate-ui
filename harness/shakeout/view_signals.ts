@@ -15,7 +15,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const viewCount = (win: Page) => win.evaluate(() =>

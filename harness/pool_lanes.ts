@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { NO_DEADLINE_MS } from "../electron/window_host/main";
 import { DaemonRequests, HELD_FROM_DEADLINE_MS, POOL_STATS_WRITE_MS, type PoolStats } from "../electron/window_host/requests";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { scratchDir } from "./library/scratch_folders";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {

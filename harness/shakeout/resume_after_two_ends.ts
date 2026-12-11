@@ -15,7 +15,7 @@
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 type Row = { role: string; text: string; seq: number };
 type Pane = {

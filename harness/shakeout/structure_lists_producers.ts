@@ -15,7 +15,7 @@
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 type Pane = {
   snapshot(): { sessionId: string | null; transcript: { role: string; text: string }[] };

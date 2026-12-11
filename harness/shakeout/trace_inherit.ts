@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 
 async function main(): Promise<void> {
   const traceDir = scratchDir("trace-inherit-");

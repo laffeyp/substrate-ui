@@ -41,7 +41,7 @@
 // switch: no long task over LONG_TASK_BOUND (50 ms) from leaving the editor to the end of the settle, and the pane's last row drawn.
 // The view switch's frames and the open times are reported.
 //
-// Sprint 724 adds the views that read a pane's whole record (lib/long_pane_views.ts): after the view switch, with pane 2 focused and
+// Sprint 724 adds the views that read a pane's whole record (library/long_pane_views.ts): after the view switch, with pane 2 focused and
 // its record folded, each view is opened in turn while synthetic frames of the shape a streaming session sends arrive in pane 2
 // (FRAME_CHUNKS envelopes every STREAM_MS), and a character is typed into the pane's input bar every KEY_MS. Keypress-to-draw (the
 // keydown's stamp to the macrotask after the frame that drew the character, on the `input` event) is judged per view against
@@ -61,8 +61,8 @@ import { promisify } from "node:util";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
-import { buildToolScript, writeSessionFile } from "./lib/long_session";
-import { closeView, openView, VIEWS, type View } from "./lib/long_pane_views";
+import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
+import { closeView, openView, VIEWS, type View } from "../library/long_pane_views";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";

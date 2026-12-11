@@ -14,7 +14,7 @@ import { _electron as electron } from "playwright";
 import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { launchArgs, waitForApp, forEachJsonlLine, waitForExpression } from "./lib/electron";
-import { writeSessionFile, buildToolScript } from "./lib/long_session";
+import { writeSessionFile, buildToolScript } from "../library/long_session_fixture";
 import { SessionStatus } from "../../web/vocabulary/statuses.gen";
 
 const SESSION_TURNS = 2500;

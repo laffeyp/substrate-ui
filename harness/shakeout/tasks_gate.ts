@@ -14,10 +14,10 @@
 
 import { _electron as electron, type ElectronApplication } from "playwright";
 import { join, resolve } from "node:path";
-import { scratchDir } from "./lib/scratch";
-import { backendPids, descendantsMatching } from "./lib/procs";
+import { scratchDir } from "../library/scratch_folders";
+import { backendPids, descendantsMatching } from "../library/process_lookup";
 import { TaskStatus } from "../../web/vocabulary/statuses.gen";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const APP = process.env.TASKS_APP || "";

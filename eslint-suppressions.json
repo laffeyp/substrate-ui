@@ -163,6 +163,45 @@
       "count": 69
     }
   },
+  "harness/library/daemon_client.ts": {
+    "max-len": {
+      "count": 23
+    }
+  },
+  "harness/library/long_pane_views.ts": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "harness/library/long_session_fixture.ts": {
+    "id-length": {
+      "count": 4
+    },
+    "max-len": {
+      "count": 9
+    }
+  },
+  "harness/library/process_lookup.ts": {
+    "id-length": {
+      "count": 9
+    },
+    "max-len": {
+      "count": 2
+    }
+  },
+  "harness/library/scratch_folders.ts": {
+    "id-length": {
+      "count": 4
+    },
+    "max-len": {
+      "count": 2
+    }
+  },
+  "harness/library/transcript_reveal.ts": {
+    "max-len": {
+      "count": 35
+    }
+  },
   "harness/measurements/connection_baselines.ts": {
     "id-length": {
       "count": 46
@@ -1984,11 +2023,6 @@
       "count": 6
     }
   },
-  "harness/shakeout/lib/daemon_api.ts": {
-    "max-len": {
-      "count": 23
-    }
-  },
   "harness/shakeout/lib/driver.ts": {
     "id-length": {
       "count": 2
@@ -2025,19 +2059,6 @@
       "count": 53
     }
   },
-  "harness/shakeout/lib/long_pane_views.ts": {
-    "max-len": {
-      "count": 11
-    }
-  },
-  "harness/shakeout/lib/long_session.ts": {
-    "id-length": {
-      "count": 4
-    },
-    "max-len": {
-      "count": 9
-    }
-  },
   "harness/shakeout/lib/multipane.ts": {
     "complexity": {
       "count": 2
@@ -2049,25 +2070,9 @@
       "count": 21
     }
   },
-  "harness/shakeout/lib/procs.ts": {
-    "id-length": {
-      "count": 9
-    },
-    "max-len": {
-      "count": 2
-    }
-  },
   "harness/shakeout/lib/report.ts": {
     "id-length": {
       "count": 22
-    }
-  },
-  "harness/shakeout/lib/scratch.ts": {
-    "id-length": {
-      "count": 4
-    },
-    "max-len": {
-      "count": 2
     }
   },
   "harness/shakeout/lib/server.ts": {
@@ -2087,11 +2092,6 @@
     },
     "max-len": {
       "count": 1
-    }
-  },
-  "harness/shakeout/lib/transcript_reveal.ts": {
-    "max-len": {
-      "count": 35
     }
   },
   "harness/shakeout/lib/window_load.ts": {
