@@ -1,7 +1,7 @@
 ---
 id: 76
 card: organize harness/shakeout/fanout_and_polls.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:fanout` (or the gate file run alone). If you
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `f7ae04b6`: the gate keeps its fan script, stops, judging and trace print; its timeline and poll rates are `harness/shakeout/fan_out_timeline.ts`; its pool occupancy is `harness/shakeout/pool_occupancy.ts`, which `signin_load` also copies. 670 to 493 lines at 100 columns; the gate passes; its hang plant fails by detection. Checks pass on the merged tree.
