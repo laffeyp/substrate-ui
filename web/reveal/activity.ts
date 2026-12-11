@@ -7,7 +7,7 @@
 // Sprint 530: reads from the snapshot's indexed fields (lastUserMessage, lastTurnEnd,
 // turnToolCount, turnLiveToolName) instead of scanning rawEnvelopes.
 
-import { EnvelopeKind } from "../vm/kinds";
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 import { formatClock, formatDuration } from "./timeline";
 
 export interface Activity {

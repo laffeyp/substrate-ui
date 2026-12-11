@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // The turns the person sends: the echo, the save before sending, the post and its acknowledgement, and the interrupt.
 
-import { EnvelopeKind } from "../kinds";
-import { Signal, TurnInterruptedTier } from "../signals.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
 import type { SendTurnOptions, TurnsHost } from "./host";
 
 /** What the step before a turn did. Every unsaved buffer is saved when a message is sent, before the model starts.

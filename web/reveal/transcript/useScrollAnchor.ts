@@ -40,7 +40,7 @@
 // since the last record for this pane and view. The first draw writes nothing.
 
 import { useCallback, useLayoutEffect, useRef } from "react";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 
 export interface ScrollAnchor {
   registerRow: (seq: number, element: HTMLElement | null) => void;
@@ -50,7 +50,7 @@ export interface ScrollAnchor {
 
 // Distance from the bottom, in px, that still counts as "at the bottom" (shared with the stream).
 import { STICK_PX } from "../scroll_stick";
-import { Signal, TranscriptScrolledCause } from "../../vm/signals.gen";
+import { Signal, TranscriptScrolledCause } from "../../vocabulary/signals.gen";
 export { STICK_PX };
 
 // How long input arms the scroller, and how long after the last scroll it caused. A wheel's, a key's or a

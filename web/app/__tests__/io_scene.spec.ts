@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { ioDocs } from "../derive/io";
 import { DARK, LIT, SCENE_MAX_CELLS, sceneOf } from "../derive/scene";
 

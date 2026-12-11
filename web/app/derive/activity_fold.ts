@@ -9,7 +9,7 @@
 // for it, and a file takes the touch with the call's own seq, turn and place, so the list is the one `activityFiles` draws over
 // the whole array (web/app/__tests__/record_folds.spec.ts checks it after every batch of a growing record).
 
-import { EnvelopeKind } from "../../vm/envelope_kinds.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../vm/types";
 import type { ActivityFile } from "./activity_files";
 import { harnessFiles, insideWorkspace } from "./follow";

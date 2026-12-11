@@ -12,7 +12,7 @@
 //     after `seq` that carries the id, which is what `resultOf` and `resultFor` find.
 // Seqs rise along the array, as the controller appends them in the record's order; both answers rest on that.
 
-import { EnvelopeKind } from "../../vm/envelope_kinds.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../vm/types";
 
 /** A call id as a key that is equal exactly when `===` says the ids are: a string, a number, a boolean, null or no id at all

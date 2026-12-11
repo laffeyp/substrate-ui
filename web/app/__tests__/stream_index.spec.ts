@@ -9,7 +9,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { connector, findText, laneCells, lensRows, PLUMBING, sideAxis, sideLanes, streamRows, streamSpans, type RawEnvelope } from "../derive/stream";
 import { StreamIndex, streamIndexFor } from "../derive/stream_index";
 import { eventTimes } from "../../reveal/timeline";

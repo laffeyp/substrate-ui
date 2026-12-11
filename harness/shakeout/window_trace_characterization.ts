@@ -41,7 +41,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
+import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, waitForApp, windowRecords, type WindowRecord } from "./lib/electron";
 import { ATTACH_BOUND, READ_BOUND, REPLY_BOUND, focusPane, paneState, sendFromPane, sessionApi, setEditor, smallWorkspace, startAttach, until } from "./lib/window_load";
 
@@ -162,7 +162,7 @@ function readTrace(file: string): Trace {
   const trace = JSON.parse(readFileSync(file, "utf8")) as Trace;
   const known = new Set<string>(Object.values(Signal));
   const stray = trace.entries.find((entry) => !known.has(entry.tag));
-  if (stray) throw new Error(`${file} holds the tag ${stray.tag}, which web/vm/signals.gen.ts does not name`);
+  if (stray) throw new Error(`${file} holds the tag ${stray.tag}, which web/vocabulary/signals.gen.ts does not name`);
   return trace;
 }
 
@@ -170,7 +170,7 @@ function readTrace(file: string): Trace {
 
 interface Buffered { proc_seq: number; name: string; payload: Record<string, unknown> }
 
-/** The window's own signal buffer (web/vm/instrumentation/sdd.ts): the records it has emitted so far. */
+/** The window's own signal buffer (web/instrumentation/signal_emitter.ts): the records it has emitted so far. */
 const buffered = (win: Page) => win.evaluate<Buffered[]>("(window.__vmSignals || []).map(function (s) { return { proc_seq: s.proc_seq, name: s.name, payload: s.payload }; })");
 const countOf = (records: Buffered[], tag: Signal) => records.filter((record) => is(record.name, tag)).length;
 const waitCount = (win: Page, what: string, bound: number, tag: Signal, atLeast: number) =>

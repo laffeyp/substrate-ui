@@ -15,7 +15,7 @@ import {
   LANGUAGE_WARMUP,
   LANGUAGE_WATCHED,
   LanguageGroup,
-} from "../vm/language_measures.gen";
+} from "../vocabulary/language_measures.gen";
 import type { LanguageLane, LanguageLine, LanguageView } from "../vm/types";
 
 export const LanguageStreamId = {

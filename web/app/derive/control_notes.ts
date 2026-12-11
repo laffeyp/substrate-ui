@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Peter Laffey
 // The one-line notes beside each session control's choices (sprint 258; plan
 // PLAN-2026-11-04-shell-to-react-r5.md, C1). The levels, positions and defaults are generated from the
-// kernel (web/vm/controls.gen.ts); only these notes are the UI's own. Moved from reveal_component.ts
+// kernel (web/vocabulary/controls.gen.ts); only these notes are the UI's own. Moved from reveal_component.ts
 // (UI sprints 143, 161), where the pane picker's choice lines and the slash menu both read them.
 
-import { LengthPosition, TonePosition } from "../../vm/controls.gen";
+import { LengthPosition, TonePosition } from "../../vocabulary/controls.gen";
 
 /** The input bar's placeholder; a run's pane shows why it takes no typing instead (UI sprint 182). */
 export const INPUT_HINT = "type to input · / for commands · ↵ to send";

@@ -4,8 +4,8 @@
 
 import type { Chip } from "../state/input_bar";
 import { addFrom, fileChip } from "./chips";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorChipAddedHow, EditorKeyRefusedReason, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorChipAddedHow, EditorKeyRefusedReason, Signal } from "../../vocabulary/signals.gen";
 import { activeBuffer } from "./active_group";
 
 /** The code's selection as a chip in the pane's input bar. Whole lines make "cart.ts 85–89" (one line "cart.ts 85");

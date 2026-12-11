@@ -18,7 +18,7 @@ import { streamIndexFor } from "./derive/stream_index";
 import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
 import { stopFollowingStream } from "../reveal/follow_bottom";
-import { SeqSelectedHow } from "../vm/signals.gen";
+import { SeqSelectedHow } from "../vocabulary/signals.gen";
 import "./hover.css";
 
 const LIT = "#9db8d6";

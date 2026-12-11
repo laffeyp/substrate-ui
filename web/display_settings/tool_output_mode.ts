@@ -10,8 +10,8 @@
 // global object that every copy of the module shares; the page loaded two copies while dc-runtime ran,
 // and Vite now bundles one.
 
-import { emit } from "./instrumentation/sdd";
-import { Signal, ToolOutputModeSetCause, ToolOutputModeSetMode } from "./signals.gen";
+import { emit } from "../instrumentation/signal_emitter";
+import { Signal, ToolOutputModeSetCause, ToolOutputModeSetMode } from "../vocabulary/signals.gen";
 
 export type ToolOutputMode = "auto" | "expanded" | "collapsed";
 

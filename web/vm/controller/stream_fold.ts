@@ -3,9 +3,10 @@
 // The controller's record stream and its fold: attach, queue, per-frame drain, flush and the per-frame tags.
 
 import type { RecordEnvelope, Snapshot, TranscriptRow } from "../types";
-import type { Unsubscribe } from "../client";
-import { EnvelopeKind } from "../kinds";
-import { PaneDrawnConnection, Signal, TranscriptRowSkippedReason } from "../signals.gen";
+import type { Unsubscribe } from "../../transport/substrate_client";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { PaneDrawnConnection, Signal,
+  TranscriptRowSkippedReason } from "../../vocabulary/signals.gen";
 import { KIND_DISPOSITION_BY_VALUE } from "./kind_disposition";
 import type { FoldHost } from "./host";
 import { rowsFor } from "./rows";

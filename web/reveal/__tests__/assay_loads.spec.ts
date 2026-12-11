@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { SessionController } from "../../vm/session_controller";
-import type { FetchResult, SubstrateClient } from "../../vm/client";
+import type { FetchResult, SubstrateClient } from "../../transport/substrate_client";
 
 const LISTING = [{ name: "coding-fixture", fingerprint: "a23f6252186e", strong_model: "strong-model", weak_models: ["weak-model"], margin: 0.1, trials: 1, n_cells: 8, arms: ["full", "strong_ref"] }];
 

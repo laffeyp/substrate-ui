@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// web/vm/electron_client.ts — the SubstrateClient over a pane's port to its window host (sprint 681).
+// web/transport/pane_port_client.ts — the SubstrateClient over a pane's port to its window host (sprint 681).
 //
 // In the Electron shell a pane's record stream does not run in the page. The page posts the request on the pane's
 // MessagePort; the window host (electron/window_host/main.ts) carries it to the daemon over daemon.sock and posts
@@ -21,7 +21,7 @@
 // `timeoutMs` the browser client ignored is a deadline here, as `FetchOpts` documents it, and ends as
 // `failureClass: "timeout"`.
 //
-// Sprint 692: every request has a deadline and a pane's close cancels what only reads (web/vm/route_family.ts holds the table
+// Sprint 692: every request has a deadline and a pane's close cancels what only reads (web/transport/route_family.ts holds the table
 // with its grounds). The deadline starts at the call: a request made before the port arrives waits in `queue` under a timer of its
 // own, and when the port comes the host is told what is left of it. A request that passes its deadline answers
 // `failureClass: "timeout"` and writes REQUEST_TIMED_OUT; one a pane's close cancels answers `failureClass: "cancelled"` and writes
@@ -29,11 +29,12 @@
 // the host acted. A request that can change the daemon's state (`completesOnClose`) is not cancelled: ⌘W posts `/end` and drops the
 // pane in one tick, and the end must be answered.
 
-import type { FetchOpts, FetchResult, StreamHandlers, SubstrateClient, Unsubscribe } from "./client";
-import { emit } from "./instrumentation/sdd";
+import type { FetchOpts, FetchResult, StreamHandlers, SubstrateClient, Unsubscribe } from "./substrate_client";
+import { emit } from "../instrumentation/signal_emitter";
 import { cancelledFamily, completesOnClose, deadlineOf, routeFamily, type RouteFamily } from "./route_family";
-import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "./signals.gen";
-import type { RecordEnvelope } from "./types";
+import { RequestCancelledReason, RequestTimedOutRouteFamily,
+  Signal } from "../vocabulary/signals.gen";
+import type { RecordEnvelope } from "../vm/types";
 
 /** What the page posts to a pane's host. */
 type ToHost =
@@ -63,7 +64,7 @@ const FAILED_TO_FETCH_DETAIL = "Failed to fetch";
 const FAILED_TO_FETCH: FromHost = { ev: HostAnswer.Failed, failure: HostFailure.Network, detail: FAILED_TO_FETCH_DETAIL };
 
 /** The `FetchResult` for the host's answer: `BrowserSubstrateClient.fetchJson`'s reading of a `Response`, applied to
- *  the status and body text the host posted (web/vm/client.ts). */
+ *  the status and body text the host posted (web/transport/substrate_client.ts). */
 function readAnswer<T>(m: FromHost): FetchResult<T> {
   if (m.ev === HostAnswer.Failed || typeof m.status !== "number" || typeof m.text !== "string") return unanswered(m);
   if (m.status < 200 || m.status > 299) return refusal(m.status, m.text);

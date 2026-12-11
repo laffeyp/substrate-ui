@@ -2,20 +2,21 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 /**
- * web/vm/tools/check-vocabulary-parity.ts
+ * tools/check_vocabulary_parity.ts
  *
  * The vocabulary linter for the whole app. The code names tags through the generated `Signal`
- * (web/vm/signals.gen.ts, electron/signals.gen.ts, signals_gen.py; sprint 363). Walks the window's
+ * (web/vocabulary/signals.gen.ts, electron/signals.gen.ts, signals_gen.py; sprint 363). Walks the
+ * window's
  * code, Electron main (electron/) and the server (server.py). Checks:
  *   - no emit call passes a tag as a raw string;
  *   - every declared live tag is the first argument of an emit call as Signal.<TAG>, or is listed in
- *     web/vm/signals/unemitted.json (the tags whose emit sites a later plan item writes); a listed tag
+ *     web/vocabulary/signals/unemitted.json (the tags whose emit sites a later plan item writes); a listed tag
  *     that is emitted fails too, so the list only shrinks;
  *   - every declared field has a field_types entry the generator reads, and no field carries a name
  *     evidence rule E1 bans.
  * Fails with a typed report.
  *
- * Usage:  npx tsx web/vm/tools/check-vocabulary-parity.ts
+ * Usage:  npx tsx tools/check_vocabulary_parity.ts
  * Exit:   0 on parity, 1 on drift, 2 on lock-file structural error.
  */
 
@@ -46,10 +47,14 @@ type Lock = {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const REPO_ROOT = join(__dirname, "..", "..", "..");
-const LOCK_PATH = join(__dirname, "..", "signals", "versions", "current.json");
+const REPO_ROOT = join(__dirname, "..");
+const LOCK_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "versions", "current.json");
 const SCAN_PATHS = [
   join(REPO_ROOT, "web", "vm"),
+  join(REPO_ROOT, "web", "transport"),
+  join(REPO_ROOT, "web", "instrumentation"),
+  join(REPO_ROOT, "web", "vocabulary"),
+  join(REPO_ROOT, "web", "display_settings"),
   join(REPO_ROOT, "web", "reveal.ts"),
   // Sprint 200 (F359): the React trees. web/reveal/ holds the transcript's .tsx; web/app/ holds the
   // window's components. (web/reveal_component.ts, scanned from sprint 058, retired with dc-runtime.)
@@ -61,11 +66,11 @@ const SCAN_PATHS = [
   join(REPO_ROOT, "daemon"),
 ];
 const SCAN_EXTS = new Set([".ts", ".tsx", ".js", ".py"]);
-const UNEMITTED_PATH = join(__dirname, "..", "signals", "unemitted.json");
+const UNEMITTED_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "unemitted.json");
 /** E1: field names that would carry content. */
 const TYPE_RE = /^(int|float|string|bool|object|list\b.*|enum [a-z0-9_]+( \| [a-z0-9_]+)*)( or null)?$/;
 const BANNED_FIELDS = new Set(["text", "content", "prompt", "output", "token", "password", "key_value"]);
-const SELF = "web/vm/tools/check-vocabulary-parity.ts";
+const SELF = "tools/check_vocabulary_parity.ts";
 // __tests__: tests plant broken emits on purpose (sprint 355).
 const SKIP_DIRS = new Set(["node_modules", "dist", "_deprecated", "signals", "tools", "__tests__"]);
 
@@ -73,7 +78,7 @@ const EMIT_FUNCTIONS = ["emit", "emitSignal", "sddEmit", "traceEmit", "mainRecor
 const EMIT_CALL = `\\b(?:${EMIT_FUNCTIONS.join("|")})\\s*\\(\\s*`;
 const NAMED_RE = new RegExp(`${EMIT_CALL}Signal\\.([A-Z][A-Z0-9_]*)\\b`, "g");
 const RAW_RE = new RegExp(`${EMIT_CALL}["']([A-Z][A-Z0-9_]*)["']`, "g");
-const GENERATED = new Set(["web/vm/signals.gen.ts", "electron/signals.gen.ts", "signals_gen.py"]);
+const GENERATED = new Set(["web/vocabulary/signals.gen.ts", "electron/signals.gen.ts", "signals_gen.py"]);
 const raw: string[] = [];
 
 function fail(code: number, msg: string): never {
@@ -218,7 +223,7 @@ function main(): void {
       console.error(`  ${d.tag}`);
       for (const s of d.sites) console.error(`    at ${s}`);
     }
-    console.error(`[vm-vocab-parity] Add to web/vm/signals/versions/current.json (via proposal + version bump) or remove the emit.`);
+    console.error(`[vm-vocab-parity] Add to web/vocabulary/signals/versions/current.json (via proposal + version bump) or remove the emit.`);
     process.exit(1);
   }
 

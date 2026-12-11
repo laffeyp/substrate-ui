@@ -7,9 +7,26 @@
 // transcript column's width, and writes it when `/language` opens the lens.
 
 import { createStore } from "../store";
-import { GraphDirection, GraphMode, RevealLevel } from "../../vm/kinds";
-import { emit } from "../../vm/instrumentation/sdd";
-import { LensChangedLens, SeqSelectedHow, Signal, StreamDirectionSetDirection, StreamLevelSetLevel } from "../../vm/signals.gen";
+import { emit } from "../../instrumentation/signal_emitter";
+import { LensChangedLens, SeqSelectedHow, Signal, StreamDirectionSetDirection, StreamLevelSetLevel } from "../../vocabulary/signals.gen";
+
+export const GraphMode = {
+  Stream: "stream",
+  Scene: "scene",
+  Structure: "structure",
+  IO: "io",
+  Language: "language",
+} as const;
+
+export const RevealLevel = {
+  All: "all",
+  App: "app",
+} as const;
+
+export const GraphDirection = {
+  Down: "down",
+  Side: "side",
+} as const;
 
 export type MetaMode = (typeof GraphMode)[keyof typeof GraphMode];
 export type MetaDir = (typeof GraphDirection)[keyof typeof GraphDirection];

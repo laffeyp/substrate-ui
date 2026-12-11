@@ -11,8 +11,8 @@
 
 import { createStore } from "../store";
 import { clearNote } from "./settings";
-import { emit } from "../../vm/instrumentation/sdd";
-import { DialogClosedOutcome, Signal } from "../../vm/signals.gen";
+import { emit } from "../../instrumentation/signal_emitter";
+import { DialogClosedOutcome, Signal } from "../../vocabulary/signals.gen";
 
 export type DialogState =
   | { open: null }

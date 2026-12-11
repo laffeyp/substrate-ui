@@ -154,7 +154,7 @@ async function main(): Promise<void> {
     else seen.push(`the 9000-line stream bounded to ${big.len} chars, earlier lines dropped to a note and the tail held`);
 
     // Open every card to read its output, as a person clicks one open. A completed tool defaults closed
-    // (web/vm/tool_output_mode.ts defaultOpen: auto opens a card only while its tool runs), in the text
+    // (web/display_settings/tool_output_mode.ts defaultOpen: auto opens a card only while its tool runs), in the text
     // presentation as in the boxed one, so its body is hidden until opened — the same step
     // tool_output_formatted takes before it inspects.
     await win.evaluate(`(function () { var s = window.__substrateToolOutputMode; if (s) { s.state = { mode: "expanded", generation: (s.state.generation || 0) + 1 }; s.listeners.forEach(function (f) { f(); }); } })()`);

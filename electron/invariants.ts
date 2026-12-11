@@ -127,7 +127,8 @@ interface PaneState {
 }
 
 /** The window's failure classes for a refusal the server did not make: no answer, or an answer it
- *  could not read (web/vm/client.ts fetchJson). Every other class is the server's refusal (S9). */
+ *  could not read (web/transport/substrate_client.ts fetchJson). Every other class is the server's
+ *  refusal (S9). */
 const NOT_THE_SERVERS = new Set(["network", "json_parse"]);
 const REFUSAL_AREA: Partial<Record<string, string>> = { [Signal.SESSION_OPEN_REFUSED]: "session", [Signal.TURN_REFUSED]: "turn" };
 const bump = (m: Map<string, number>, k: string) => { const n = (m.get(k) ?? 0) + 1; m.set(k, n); return n; };

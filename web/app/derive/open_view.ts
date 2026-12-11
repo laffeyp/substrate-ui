@@ -7,7 +7,11 @@
 // user sees or does changes. Sprint 405 (roadmap 2026-11-09-code-editor r6, R1): the editor is that
 // value, a third base view (spec r6 §4, D86, sheet frame 24h).
 
-import { Surface } from "../../vm/kinds";
+export const Surface = {
+  Records: "records",
+  Assay: "assay",
+  Studio: "studio",
+} as const;
 
 export type Page = (typeof Surface)[keyof typeof Surface];
 export type Base = "panes" | "meta" | "editor";

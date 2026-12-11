@@ -3,9 +3,9 @@
 // UI sprint 140: one toggle opens or closes every tool card, those drawn and those still to come.
 import { test } from "node:test";
 import assert from "node:assert";
-import { defaultOpen, getToolOutputMode, setToolOutputMode, subscribeToolOutputMode, toggleToolOutputMode } from "../../vm/tool_output_mode";
-import { clearBuffer, snapshot } from "../../vm/instrumentation/sdd";
-import { Signal, ToolOutputModeSetCause } from "../../vm/signals.gen";
+import { defaultOpen, getToolOutputMode, setToolOutputMode, subscribeToolOutputMode, toggleToolOutputMode } from "../../display_settings/tool_output_mode";
+import { clearBuffer, bufferedSignals } from "../../instrumentation/signal_emitter";
+import { Signal, ToolOutputModeSetCause } from "../../vocabulary/signals.gen";
 
 test("before the first flip a card opens only while its tool runs", () => {
   assert.strictEqual(getToolOutputMode().mode, "auto");
@@ -43,7 +43,7 @@ test("each application is written with its cause, the mode already set included"
   setToolOutputMode("expanded", ToolOutputModeSetCause.SLASH);
   setToolOutputMode("expanded", ToolOutputModeSetCause.SLASH);
   toggleToolOutputMode(ToolOutputModeSetCause.KEY);
-  assert.deepStrictEqual(snapshot().filter((r) => r.name === Signal.TOOL_OUTPUT_MODE_SET).map((r) => r.payload), [
+  assert.deepStrictEqual(bufferedSignals().filter((r) => r.name === Signal.TOOL_OUTPUT_MODE_SET).map((r) => r.payload), [
     { mode: "expanded", cause: "slash" }, { mode: "expanded", cause: "slash" }, { mode: "collapsed", cause: "key" },
   ]);
 });

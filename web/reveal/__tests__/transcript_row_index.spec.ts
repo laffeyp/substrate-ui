@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import type { TranscriptRow } from "../../vm";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { HeightTree, RowIndex, estimateHeight, keyForRow, type VisibleRange } from "../transcript/row_index";
 
 const OVERSCAN = 8;

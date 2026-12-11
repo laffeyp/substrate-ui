@@ -32,7 +32,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
-import { Signal } from "../../web/vm/signals.gen";
+import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");

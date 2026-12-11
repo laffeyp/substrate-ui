@@ -14,7 +14,7 @@
 // open), the delegate (each producer from its start to its end, each tool call to its result), and
 // the external (the wait from the trigger that starts the return producer to the next message).
 
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { describeEventTime, formatElapsed, type EventTime } from "../../reveal/timeline";
 
 export interface RawEnvelope {

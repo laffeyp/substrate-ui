@@ -19,8 +19,8 @@ import { authorLabel, fileType, hunkAuthor, linesText, litRow, stepText, type Ac
 import { InspectorFold } from "../derive/inspector_fold";
 import { envelopeBySeq } from "../derive/record_index";
 import type { RecordEnvelope } from "../../vm/types";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorHunkDrawnAuthor, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorHunkDrawnAuthor, Signal } from "../../vocabulary/signals.gen";
 import { find, setHistoryStep } from "./active_group";
 import type { FindChange } from "./cm/find";
 import { openSeq } from "./layout";

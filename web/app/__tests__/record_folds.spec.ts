@@ -10,7 +10,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../vm/envelope_kinds.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../vm/types";
 import { activityFiles } from "../derive/activity_files";
 import { ActivityFold } from "../derive/activity_fold";

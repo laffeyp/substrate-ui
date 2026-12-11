@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { bareKind, connector, inspectorView, KIND_COLOR, laneCells, laneOf, lensRows, PLUMBING, segBox, sideAxis, sideLanes, streamRows, streamSpans, type RawEnvelope } from "../derive/stream";
 import { eventTimes } from "../../reveal/timeline";
 

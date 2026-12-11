@@ -18,9 +18,9 @@
 
 import * as React from "react";
 import { AnsiTerminal, keyToBytes, type Sgr } from "./ansi";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { CliLoginFinishedOutcome, Signal } from "../../vm/signals.gen";
-import { daemonEvents, daemonFetch } from "../../vm/daemon";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { CliLoginFinishedOutcome, Signal } from "../../vocabulary/signals.gen";
+import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
 
 /** `paneId` is the pane whose transcript holds the card (CLI_LOGIN_FINISHED, sprint 370). */
 interface Props { cli: string; paneId?: number }

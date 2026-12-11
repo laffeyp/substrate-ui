@@ -7,7 +7,7 @@
 // once when its result lands (`take`), in the order of the calls. `items()` is what `followItems` returns over the whole array
 // (web/app/__tests__/record_folds.spec.ts). It starts over when the controller replaces the array.
 
-import { EnvelopeKind } from "../../vm/envelope_kinds.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../vm/types";
 import { EDIT_TOOLS, harnessFiles, insideWorkspace, type FollowFile, type FollowItem } from "./follow";
 import { relPath } from "./inspector";

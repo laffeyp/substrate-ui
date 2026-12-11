@@ -25,8 +25,8 @@ import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
 import { stopFollowingStream } from "../reveal/follow_bottom";
 import { STICK_PX } from "../reveal/scroll_stick";
-import { SeqSelectedHow } from "../vm/signals.gen";
-import { GraphDirection, RevealLevel } from "../vm/kinds";
+import { SeqSelectedHow } from "../vocabulary/signals.gen";
+import { GraphDirection, RevealLevel } from "./state/meta";
 import "./hover.css";
 
 const LANE_W = LANES.length * 12 - 4;

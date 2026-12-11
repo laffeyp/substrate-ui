@@ -15,7 +15,7 @@ import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { launchArgs, waitForApp, forEachJsonlLine, waitForExpression } from "./lib/electron";
 import { writeSessionFile, buildToolScript } from "./lib/long_session";
-import { SessionStatus } from "../../web/vm/statuses.gen";
+import { SessionStatus } from "../../web/vocabulary/statuses.gen";
 
 const SESSION_TURNS = 2500;
 const MIN_ENVELOPES = 20_000;

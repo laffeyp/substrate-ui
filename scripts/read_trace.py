@@ -56,7 +56,7 @@ sys.path.insert(0, str(ROOT))
 
 from substrate_boundary import read_record  # noqa: E402
 
-VOCAB = ROOT / "web" / "vm" / "signals" / "versions" / "current.json"
+VOCAB = ROOT / "web" / "vocabulary" / "signals" / "versions" / "current.json"
 # Sprint 532: STREAM_ENVELOPE_APPENDED and TRANSCRIPT_ROW_SKIPPED became per-batch summaries
 # (STREAM_BATCH_FOLDED, TRANSCRIPT_ROWS_SKIPPED) that carry no single per-row seq or session, so only
 # the per-row TRANSCRIPT_ROW_DRAWN joins to the kernel record.

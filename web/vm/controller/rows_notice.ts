@@ -3,9 +3,9 @@
 // The rows of the record's notices: background tasks, runs, reports, warnings, compaction.
 
 import type { RecordEnvelope } from "../types";
-import { EnvelopeKind } from "../kinds";
-import { Signal } from "../signals.gen";
-import { TaskStatus } from "../statuses.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { Signal } from "../../vocabulary/signals.gen";
+import { TaskStatus } from "../../vocabulary/statuses.gen";
 import type { RowHost, RowState } from "./host";
 
 export function foldBackgroundTaskEnded(host: RowHost, _state: RowState, _sessionId: string, env: RecordEnvelope): void {

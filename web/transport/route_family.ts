@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// web/vm/route_family.ts — what a request to the daemon is called, how long it may take, and whether it outlives its pane
+// web/transport/route_family.ts — what a request to the daemon is called, how long it may take, and whether it outlives its pane
 // (sprint 692, connection refactor stage 4).
 //
-// Every request the window sends in Electron runs in its window host (web/vm/electron_client.ts for a pane's, web/vm/window_link.ts
+// Every request the window sends in Electron runs in its window host (web/transport/pane_port_client.ts for a pane's, web/transport/window_link.ts
 // for the window's own). Each now has a deadline, and a pane's close cancels the ones that only read. Three facts about a request
 // decide both, and this module is the one place that states them:
 //   - its route family, the vocabulary's closed set (REQUEST_TIMED_OUT and REQUEST_CANCELLED name it), read off the path;
@@ -16,7 +16,7 @@
 //   family     deadline  grounds
 //   session    30 s      GET/PATCH/POST of a session's manifest, end, interrupt, create, rename. Card 688: all 16 control rows answered
 //                        under 5 s with six streaming panes, `/end` in 173 ms. 30 s is six times that ceiling and is the default
-//                        `FetchOpts.timeoutMs` has documented since before the window host (web/vm/client.ts:16: "default 30 s"),
+//                        `FetchOpts.timeoutMs` has documented since before the window host (web/transport/substrate_client.ts:16: "default 30 s"),
 //                        which `BrowserSubstrateClient.fetchJson` never applied.
 //   workspace  30 s      GET/POST /api/workspaces, /api/sessions/by-workspace: the recents list and a folder's classification, inside
 //                        card 688's 5 s ceiling.
@@ -60,7 +60,7 @@
 // `DEADLINE_MS`, which holds a /language request to a deadline the table gives it none of), as `window.__vm` is the gates' door
 // to the controllers.
 
-import { RequestCancelledRouteFamily, RequestTimedOutRouteFamily } from "./signals.gen";
+import { RequestCancelledRouteFamily, RequestTimedOutRouteFamily } from "../vocabulary/signals.gen";
 
 export type RouteFamily = RequestTimedOutRouteFamily;
 

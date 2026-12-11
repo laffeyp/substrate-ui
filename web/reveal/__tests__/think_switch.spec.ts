@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { SessionController } from "../../vm/session_controller";
-import type { FetchOpts, FetchResult, SubstrateClient } from "../../vm/client";
+import type { FetchOpts, FetchResult, SubstrateClient } from "../../transport/substrate_client";
 
 interface Call { path: string; opts?: FetchOpts }
 

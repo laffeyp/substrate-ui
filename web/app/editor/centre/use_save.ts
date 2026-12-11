@@ -8,9 +8,9 @@ import { redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
 import { HISTORY_VIEW } from "../../derive/inspector";
 import { SAVE_KEY, historyStep } from "../active_group";
 import { BUFFERS, DISK, ENDS, SHAS, codecOf, normal, wrote } from "../buffers";
-import { daemonFetch } from "../../../vm/daemon";
-import { emit as emitSignal } from "../../../vm/instrumentation/sdd";
-import { EditorConflictResolvedChoice, EditorFileSavedCommand, EditorKeyRefusedReason, Signal, UndoRoutedTo } from "../../../vm/signals.gen";
+import { daemonFetch } from "../../../transport/daemon_requests";
+import { emit as emitSignal } from "../../../instrumentation/signal_emitter";
+import { EditorConflictResolvedChoice, EditorFileSavedCommand, EditorKeyRefusedReason, Signal, UndoRoutedTo } from "../../../vocabulary/signals.gen";
 import type { CentreContext } from "./context";
 
 export function useSave(ctx: CentreContext) {

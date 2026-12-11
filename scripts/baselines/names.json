@@ -418,7 +418,7 @@
   "substrate-ui/web/reveal/transcript/Transcript.tsx": 8,
   "substrate-ui/web/reveal/transcript/ansi.ts": 1,
   "substrate-ui/web/reveal/transcript/useScrollAnchor.ts": 12,
-  "substrate-ui/web/vm/client.ts": 2,
+  "substrate-ui/web/transport/substrate_client.ts": 2,
   "substrate-ui/web/vm/controller/attach.ts": 1,
   "substrate-ui/web/vm/controller/picks.ts": 1,
   "substrate-ui/web/vm/controller/rows_notice.ts": 1,

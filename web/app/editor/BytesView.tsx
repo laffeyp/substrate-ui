@@ -19,9 +19,9 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { BYTES_FORMS, bytesRow, digitColumn, DIGITS, isDigitForm, ROW_BYTES, rowCount, typeDigit, type BytesForm } from "../derive/bytes";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorBytesViewedForm, EditorBytesViewedHow, Signal } from "../../vm/signals.gen";
-import { daemonFetch } from "../../vm/daemon";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorBytesViewedForm, EditorBytesViewedHow, Signal } from "../../vocabulary/signals.gen";
+import { daemonFetch } from "../../transport/daemon_requests";
 
 const ROW_HEIGHT = 20;
 const CHUNK = 64 * 1024;

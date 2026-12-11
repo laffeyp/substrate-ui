@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The client reads the server's error shape (web/vm/client.ts; sprint 336, plan row F1, F331).
+// The client reads the server's error shape (web/transport/substrate_client.ts; sprint 336, plan
+// row F1, F331).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { BrowserSubstrateClient } from "../../vm/client";
+import { BrowserSubstrateClient } from "../../transport/substrate_client";
 
 const reply = (status: number, body: string) => async () => new Response(body, { status, headers: { "Content-Type": "application/json" } });
 

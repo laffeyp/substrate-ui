@@ -8,7 +8,7 @@
 // {file_path}; and each FileWritten (a save by hand, a HISTORY step, or a save made before a turn was posted). bash names no file it is sure of, so
 // it is left out here. A path outside the workspace is left out. No I/O, no state.
 
-import { EnvelopeKind } from "../../vm/envelope_kinds.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../vm/types";
 import { HISTORY_VIEW, SEND_VIEW, relPath, resultOf, turnOf } from "./inspector";
 import { harnessFiles } from "./follow";

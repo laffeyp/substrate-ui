@@ -8,8 +8,8 @@
 
 import { addChip, type Chip } from "../state/input_bar";
 import type { MenuItem } from "../state/context_menu";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorChipAddedHow, EditorChipAddedKind, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorChipAddedHow, EditorChipAddedKind, Signal } from "../../vocabulary/signals.gen";
 
 const nameOf = (rel: string) => rel.slice(rel.lastIndexOf("/") + 1);
 

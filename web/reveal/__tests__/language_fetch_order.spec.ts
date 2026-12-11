@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { SessionController } from "../../vm/session_controller";
-import type { FetchResult, SubstrateClient } from "../../vm/client";
+import type { FetchResult, SubstrateClient } from "../../transport/substrate_client";
 import type { LanguageView } from "../../vm/types";
 
 function view(last_seq: number): LanguageView {

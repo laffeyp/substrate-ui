@@ -6,13 +6,14 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { clearBuffer, emit, SIGNAL_CAP, snapshot } from "../../vm/instrumentation/sdd";
-import { Signal } from "../../vm/signals.gen";
+import { clearBuffer, emit, SIGNAL_CAP,
+  bufferedSignals } from "../../instrumentation/signal_emitter";
+import { Signal } from "../../vocabulary/signals.gen";
 
 test("past the cap the oldest signals go, in order", () => {
   clearBuffer();
   for (let i = 0; i < SIGNAL_CAP + 25; i++) emit(Signal.STREAM_BATCH_FOLDED, { count: 1, first_seq: i, last_seq: i });
-  const kept = snapshot();
+  const kept = bufferedSignals();
   assert.strictEqual(kept.length, SIGNAL_CAP);
   assert.strictEqual(kept[0].payload.last_seq, 25);
   assert.strictEqual(kept[kept.length - 1].payload.last_seq, SIGNAL_CAP + 24);

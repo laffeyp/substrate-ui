@@ -17,7 +17,7 @@ from pathlib import Path
 
 SUFFIXES = (".py", ".ts", ".tsx", ".md")
 SKIPPED_TOP = {"process", "runs", "handoffs", "BLACKBOARD.md", "KIT_DIARY.md"}
-SKIPPED_PREFIX = ("web/vm/signals/",)
+SKIPPED_PREFIX = ("web/vocabulary/signals/",)
 SERVER_REF = re.compile(
     r"server\.py[ `:(,]{0,4}([A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*)"
 )

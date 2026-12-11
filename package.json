@@ -14,7 +14,7 @@
     "pixel:capture": "npx tsx harness/pixel/capture.ts",
     "pixel:diff": "npx tsx harness/pixel/diff.ts",
     "shakeout": "npx tsx harness/shakeout/run.ts",
-    "signals": "npx tsx web/vm/tools/check-vocabulary-parity.ts",
+    "signals": "npx tsx tools/check_vocabulary_parity.ts",
     "dup": "jscpd --config .jscpd.json",
     "knip": "knip --no-progress",
     "cycles": "depcruise web electron harness --config .dependency-cruiser.cjs --ignore-known",

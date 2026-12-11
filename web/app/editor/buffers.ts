@@ -5,7 +5,7 @@
 import type { EditorState, StateEffect } from "@codemirror/state";
 import type { Hunk } from "./cm/change_marks";
 import { editor } from "../state/editor";
-import { daemonFetch } from "../../vm/daemon";
+import { daemonFetch } from "../../transport/daemon_requests";
 
 /** `read_only`: a text file not in plain UTF-8 (the server's write refuses it). */
 export interface FileFacts { text: string | null; encoding: string | null; too_large: boolean; size: number; modified: number; line_endings: string | null; sha256?: string; read_only?: boolean }

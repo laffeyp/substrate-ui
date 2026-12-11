@@ -8,7 +8,7 @@
 import type { SessionRow, WorkspaceRow } from "../../vm/types";
 import { sessionStatusLook } from "../../reveal/session_status";
 import type { TreeItem } from "./tree_key";
-import { PaneDrawnPickerLine } from "../../vm/signals.gen";
+import { PaneDrawnPickerLine } from "../../vocabulary/signals.gen";
 
 /** The shared sandbox as the UI names it. The server reads this exact string as the sandbox under its
  *  own state root (daemon/workspace/target.py `resolve_workspace_arg`), so a gate's home keeps its own (F337: the

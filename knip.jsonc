@@ -6,7 +6,7 @@
 
   // Entry files. The app, Electron's main and preload, and the specs are named here. Knip also reads the
   // `scripts` of package.json (https://knip.dev/features/script-parser: "The first positional argument is
-  // usually an entry file"), which supplies web/vm/tools/check-vocabulary-parity.ts (`signals`) and the 140
+  // usually an entry file"), which supplies tools/check_vocabulary_parity.ts (`signals`) and the 140
   // harness scripts run as `npx tsx harness/...`. A first run that listed all 141 explicitly drew 141
   // "Remove redundant pattern ... entry" hints, one for each, so they are not repeated here. A harness script
   // dropped from package.json becomes an unused file, as the 29 below are.

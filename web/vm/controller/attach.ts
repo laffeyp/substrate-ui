@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Peter Laffey
 // The session's life on the wire: open, attach a session or a record, end, and the stream's close.
 
-import { SessionStatus } from "../statuses.gen";
-import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome, Signal } from "../signals.gen";
+import { SessionStatus } from "../../vocabulary/statuses.gen";
+import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome,
+  Signal } from "../../vocabulary/signals.gen";
 import type { AttachHost } from "./host";
 import type { OpenSessionAck } from "./wire";
 

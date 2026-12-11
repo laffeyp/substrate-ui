@@ -6,8 +6,9 @@
 // stream's matches after each render and writes the count here.
 
 import { createStore } from "../store";
-import { emit } from "../../vm/instrumentation/sdd";
-import { FindClosedCause, FindOpenedScope, FindScopeSetScope, Signal } from "../../vm/signals.gen";
+import { emit } from "../../instrumentation/signal_emitter";
+import { FindClosedCause, FindOpenedScope, FindScopeSetScope,
+  Signal } from "../../vocabulary/signals.gen";
 
 export type FindScope = "transcript" | "stream";
 

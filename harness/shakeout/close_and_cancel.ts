@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // Closing a pane releases its requests, and a request has a deadline (sprint 673; connection-architecture refactor, stage 1;
 // inventory gap row "closing a pane or window with requests in flight; no deadline"). Before sprint 692 no request the window sent had
-// a deadline or a cancel. Now every request runs in its window host, which gives it a deadline from the call (web/vm/route_family.ts: a
+// a deadline or a cancel. Now every request runs in its window host, which gives it a deadline from the call (web/transport/route_family.ts: a
 // table per route family, none for the held turn POST and /language) and cancels the ones that only read when their pane closes (the
 // host answers `closed` with what it cancelled, and the page writes REQUEST_CANCELLED from that). This gate is that claim's test. It joins
 // gates:electron at milestone 1, with part 2 on.
@@ -29,7 +29,7 @@
 //     the request must end in the window's network events (Playwright requestfailed or finished: an abort) and Chromium's occupancy must
 //     fall by the stream and the request.
 //   part 2, only with DEADLINE_MS set (the probe's value: 5000): /language has no deadline in the table, so the gate gives its family one
-//     through `window.__routeDeadlines` (web/vm/route_family.ts), and the same request, with the pane left open, ends at the deadline
+//     through `window.__routeDeadlines` (web/transport/route_family.ts), and the same request, with the pane left open, ends at the deadline
 //     with the typed timeout (REQUEST_TIMED_OUT for the pane with route_family language and deadline_ms equal to DEADLINE_MS, in the
 //     window's trace) and is not sent again in a loop. Unset, the gate says "deadline part skipped". What the pane draws for the
 //     failure is not named anywhere yet (loadLanguage drops a failed answer without a mark); the gate prints the pane's state at the
@@ -80,8 +80,8 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { routeFamily } from "../../web/vm/route_family";
-import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "../../web/vm/signals.gen";
+import { routeFamily } from "../../web/transport/route_family";
+import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
 import {

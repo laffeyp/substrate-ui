@@ -26,7 +26,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
-import { Signal } from "../../web/vm/signals.gen";
+import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels, type Pixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");

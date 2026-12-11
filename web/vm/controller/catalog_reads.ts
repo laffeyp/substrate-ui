@@ -3,7 +3,7 @@
 // The controller's reads of the daemon's catalogs: drivers, sessions, topology, assays, workspaces and bundles.
 
 import type { AssayReport, AssayRow, BundleRow, SessionRow, WorkspaceRow } from "../types";
-import { Signal, WorkspaceAddedOutcome } from "../signals.gen";
+import { Signal, WorkspaceAddedOutcome } from "../../vocabulary/signals.gen";
 import type { SnapshotHost } from "./host";
 import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom, topologyGraphFrom } from "./wire";
 import type { ModelsRoster, RawBundleRow, RawSession, RecentWorkspaceRow, SessionBuckets } from "./wire";

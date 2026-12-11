@@ -16,7 +16,7 @@
 //         (its call and result together) and names no text.
 // The text a call replaces is kept where the call names it (search, old_string); else the whole file.
 
-import { EnvelopeKind } from "../../vm/envelope_kinds.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../vm/types";
 import { relPath } from "./inspector";
 

@@ -22,8 +22,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { EnvelopeKind } from "../../web/vm/kinds";
-import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vm/signals.gen";
+import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
+import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vocabulary/signals.gen";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
 

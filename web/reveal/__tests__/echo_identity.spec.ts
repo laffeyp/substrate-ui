@@ -9,11 +9,11 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { SessionController } from "../../vm/session_controller";
-import type { FetchResult, SubstrateClient } from "../../vm/client";
+import type { FetchResult, SubstrateClient } from "../../transport/substrate_client";
 import type { RecordEnvelope } from "../../vm/types";
-import { EnvelopeKind } from "../../vm/envelope_kinds.gen";
-import { clearBuffer, snapshot } from "../../vm/instrumentation/sdd";
-import { Signal } from "../../vm/signals.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { clearBuffer, bufferedSignals } from "../../instrumentation/signal_emitter";
+import { Signal } from "../../vocabulary/signals.gen";
 
 function controller(answers: boolean[]): SessionController {
   const client = {
@@ -68,5 +68,5 @@ test("a refused turn is not counted: the next message has the turn index the ref
   await ctl.submitLine("one");
   await ctl.submitLine("refused");
   await ctl.submitLine("two");
-  assert.deepStrictEqual(snapshot().filter((r) => r.name === Signal.TURN_SUBMITTED).map((r) => r.payload.turn_index), [0, 1, 1]);
+  assert.deepStrictEqual(bufferedSignals().filter((r) => r.name === Signal.TURN_SUBMITTED).map((r) => r.payload.turn_index), [0, 1, 1]);
 });

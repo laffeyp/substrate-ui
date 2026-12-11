@@ -35,7 +35,7 @@ import { cpus, totalmem } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { createChecker, type CheckedRecord } from "../../electron/invariants";
-import { Signal } from "../../web/vm/signals.gen";
+import { Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, waitForApp, forEachJsonlLine, type Launch, waitForExpression } from "../shakeout/lib/electron";
 import { buildToolScript, writeSessionFile } from "../shakeout/lib/long_session";
 import { backendPids } from "../shakeout/lib/procs";

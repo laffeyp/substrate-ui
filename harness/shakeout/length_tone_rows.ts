@@ -11,7 +11,7 @@
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { launchArgs, waitForApp } from "./lib/electron";
-import { EnvelopeKind } from "../../web/vm/envelope_kinds.gen";
+import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
 import { daemonOf } from "./lib/daemon_api";
 
 type Vm = { get(id: number): { snapshot(): { sessionId: string | null; transcript: { role: string }[] } } | null };

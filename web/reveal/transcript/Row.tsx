@@ -19,8 +19,8 @@ import { ModelReply } from "./ModelReply";
 import { ThinkingCard } from "./ThinkingCard";
 import { ToolCard } from "./ToolCard";
 import { AuthPromptCard } from "./AuthPromptCard";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { Signal } from "../../vocabulary/signals.gen";
 import { byReference, chipTitle } from "./attachments";
 
 export interface RowProps {

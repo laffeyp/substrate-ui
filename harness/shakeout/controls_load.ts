@@ -55,7 +55,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
+import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch, type WindowRecord } from "./lib/electron";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,

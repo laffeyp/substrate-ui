@@ -13,7 +13,7 @@
 
 import * as React from "react";
 import { editor } from "../state/editor";
-import { daemonFetch } from "../../vm/daemon";
+import { daemonFetch } from "../../transport/daemon_requests";
 
 const ROW_HEIGHT = 20;
 const PAGE = 1000;

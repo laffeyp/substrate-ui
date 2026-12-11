@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { buildLanguageLens, fmt, fmtSigned, LANE_W, languageView, languageViewTabs, LanguageStreamId, LanguageViewMode, niceCeil, ROW_H, TURN_COL } from "../language_lens";
-import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../vm/language_measures.gen";
+import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../vocabulary/language_measures.gen";
 import type { LanguageLane, LanguageView } from "../../vm/types";
 
 function lane(values: number[], seqs: number[]): LanguageLane {

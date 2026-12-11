@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
-import { Signal } from "../../web/vm/signals.gen";
+import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "./lib/editor_pixels";
 import { bigWorkspace } from "./lib/multipane";
 import { scratchDir } from "./lib/scratch";

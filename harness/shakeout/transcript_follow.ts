@@ -27,8 +27,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForExpression } from "./lib/electron";
-import { EnvelopeKind } from "../../web/vm/envelope_kinds.gen";
-import { Signal, TranscriptScrolledCause } from "../../web/vm/signals.gen";
+import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
+import { Signal, TranscriptScrolledCause } from "../../web/vocabulary/signals.gen";
 
 const SCROLLER = '[data-vm-transcript-scroller="1"]';
 const fails: string[] = [];

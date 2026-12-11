@@ -14,7 +14,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { liveActivity } from "../activity";
 import { SessionController } from "../../vm/session_controller";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope, SubstrateClient } from "../../vm";
 
 const T0 = 1_790_000_000;

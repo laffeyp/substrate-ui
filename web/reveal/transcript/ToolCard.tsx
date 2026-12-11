@@ -8,10 +8,10 @@
 import * as React from "react";
 import type { TranscriptRow } from "../../vm";
 import { ProgressStream, TERMINAL_MAX } from "./ProgressStream";
-import { defaultOpen } from "../../vm/tool_output_mode";
+import { defaultOpen } from "../../display_settings/tool_output_mode";
 import { useToolOutputMode } from "./useToolOutputMode";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { Signal } from "../../vocabulary/signals.gen";
 import { SummaryText, TerminalText, ToolText } from "./ToolText";
 import { argFormat, formatShellCommand, needsTerminal, outputFormat, shellResult, splitArg, summaryOf } from "../tool_format";
 import { useToolView } from "./useToolView";

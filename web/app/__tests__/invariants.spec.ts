@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { createRequire } from "node:module";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
 type Rec = { process: string; window_id: number | null; pane_id?: number | null; name: string; payload?: Record<string, unknown> };
 type Broken = { rule: string; window_id: number | null; context: { state: Record<string, unknown>; recent: Rec[] } };

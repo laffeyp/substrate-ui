@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The table from envelope kind to the fold that makes its rows, and the call that runs it.
 
-import { EnvelopeKind } from "../kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../types";
 import { KIND_DISPOSITION_BY_VALUE } from "./kind_disposition";
 import type { RowHost, RowState } from "./host";

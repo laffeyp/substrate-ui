@@ -3,8 +3,8 @@
 // The session's background tasks, runs and delegate children: polled reads, and the stops.
 
 import type { BackgroundTaskRow, RunRow } from "../types";
-import { TaskStatus } from "../statuses.gen";
-import { Signal } from "../signals.gen";
+import { TaskStatus } from "../../vocabulary/statuses.gen";
+import { Signal } from "../../vocabulary/signals.gen";
 import type { SessionWorkHost } from "./host";
 
 export class SessionWork {

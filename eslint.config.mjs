@@ -37,7 +37,7 @@ const checkedFiles = [...webFiles, ...harnessFiles, ...electronFiles];
 // file, so the list can no longer drift from the kernel (it used to be a third hand copy).
 import { readFileSync } from "node:fs";
 const restrictedKindLiterals = [
-  ...readFileSync(new URL("./web/vm/envelope_kinds.gen.ts", import.meta.url), "utf8")
+  ...readFileSync(new URL("./web/vocabulary/envelope_kinds.gen.ts", import.meta.url), "utf8")
     .matchAll(/^\s+\w+: "([^"]+)",$/gm),
 ].map((m) => m[1].replace(/[.]/g, "\\."));
 
@@ -88,23 +88,23 @@ export default [
         "error",
         {
           selector: `Literal[value=/^(${restrictedKindLiterals.join("|")})$/]`,
-          message: "Use EnvelopeKind.* instead of a raw envelope-kind string. See web/vm/kinds.ts.",
+          message: "Use EnvelopeKind.* instead of a raw envelope-kind string. See web/vocabulary/envelope_kinds.gen.ts.",
         },
       ],
     },
   },
   {
     // The window reaches the daemon through one door. `fetch` and
-    // `EventSource` are allowed only in web/vm/client.ts (`BrowserSubstrateClient`, `browserFetch`, `browserEvents`,
-    // kept for vm_smoke and axis A, which run outside Electron); web/vm/daemon.ts calls those outside the Electron shell.
+    // `EventSource` are allowed only in web/transport/substrate_client.ts (`BrowserSubstrateClient`, `browserFetch`, `browserEvents`,
+    // kept for vm_smoke and axis A, which run outside Electron); web/transport/daemon_requests.ts calls those outside the Electron shell.
     // The window's CSP (`connect-src 'none'`) refuses them at run time.
     files: webFiles,
-    ignores: ["web/vm/client.ts"],
+    ignores: ["web/transport/substrate_client.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
-        { name: "fetch", message: "Reach the daemon through web/vm/daemon.ts (daemonFetch) or SubstrateClient." },
-        { name: "EventSource", message: "Open daemon streams through web/vm/daemon.ts (daemonEvents) or SubstrateClient." },
+        { name: "fetch", message: "Reach the daemon through web/transport/daemon_requests.ts (daemonFetch) or SubstrateClient." },
+        { name: "EventSource", message: "Open daemon streams through web/transport/daemon_requests.ts (daemonEvents) or SubstrateClient." },
       ],
     },
   },

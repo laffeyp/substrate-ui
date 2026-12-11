@@ -20,7 +20,7 @@
 // Sprint 457 (roadmap r13 E10.4): with the right-click menu open, Escape closes it before anything else, so it
 // never interrupts a turn, and the arrows and ↵ are the menu's.
 
-import { TurnInterruptedTier } from "../vm/signals.gen";
+import { TurnInterruptedTier } from "../vocabulary/signals.gen";
 /** `code`, the physical key: with ⌥ held, macOS gives `key` a symbol (⌥L is "¬"), so ⌥ chords read the code. */
 export interface KeyLike { key: string; code?: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; }
 

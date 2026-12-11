@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { windowKey, type KeyContext, type KeyLike } from "../keymap";
-import { TurnInterruptedTier } from "../../vm/signals.gen";
+import { TurnInterruptedTier } from "../../vocabulary/signals.gen";
 
 const CTX: KeyContext = { typing: false, targetTyping: false, caretOnly: false, surface: null, revealed: false, editor: false, pickerFocused: false, languageTurns: false, findOpen: false, dialogOpen: false, cardOpen: false, running: false };
 const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods });

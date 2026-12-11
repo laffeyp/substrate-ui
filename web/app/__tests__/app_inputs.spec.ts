@@ -9,8 +9,8 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { appInputs, sameAppInputs, type PaneRef } from "../derive/app_inputs";
 import type { Snapshot, RecordEnvelope } from "../../vm/types";
-import { PaneDrawnConnection } from "../../vm/signals.gen";
-import { EnvelopeKind } from "../../vm/kinds";
+import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
 const base: Snapshot = {
   sessionId: null, sessionName: null, driver: null, bundleSlug: null, length: null, tone: null,

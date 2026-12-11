@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The studio page's two posts: a topology spec to validate, and to build.
 
-import { Signal } from "../signals.gen";
+import { Signal } from "../../vocabulary/signals.gen";
 import type { SnapshotHost } from "./host";
 
 export class Studio {

@@ -32,7 +32,7 @@ import { _electron as electron } from "playwright";
 import { join, resolve } from "node:path";
 import { scratchDir } from "./lib/scratch";
 import { bindPaneAsUser } from "./lib/electron";
-import { SessionStatus } from "../../web/vm/statuses.gen";
+import { SessionStatus } from "../../web/vocabulary/statuses.gen";
 import { daemonOf } from "./lib/daemon_api";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");

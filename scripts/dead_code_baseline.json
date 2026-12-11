@@ -151,7 +151,7 @@
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/kinds.ts",
+      "file": "web/vm/types.ts",
       "kind": "types",
       "symbol": "TranscriptRoleValue",
       "note": "defined beside TranscriptRole and read nowhere"

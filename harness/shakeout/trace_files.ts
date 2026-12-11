@@ -84,7 +84,7 @@ async function main(): Promise<void> {
       if (!(f in (main[0].payload ?? {}))) throw new Error(`APP_BOOTED lacks ${f}`);
     }
     // Sprint 354: the vocabulary the launch speaks is the one in the tree it was built from.
-    const vocab = (JSON.parse(readFileSync(join(__dirname, "..", "..", "web", "vm", "signals", "versions", "current.json"), "utf8")) as { vocabulary_version: string }).vocabulary_version;
+    const vocab = (JSON.parse(readFileSync(join(__dirname, "..", "..", "web", "vocabulary", "signals", "versions", "current.json"), "utf8")) as { vocabulary_version: string }).vocabulary_version;
     // v0.68: a gate names its own SUBSTRATE_HOME, so the app runs as "Substrate Dev" (electron/main.ts).
     if (main[0].payload?.app_name !== "Substrate Dev") throw new Error(`APP_BOOTED.app_name ${String(main[0].payload?.app_name)}; a gate launch runs as Substrate Dev`);
     if (main[0].payload?.vocab_version !== vocab) throw new Error(`APP_BOOTED.vocab_version ${String(main[0].payload?.vocab_version)}; current.json is ${vocab}`);

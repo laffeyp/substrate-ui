@@ -3,7 +3,7 @@
 // harness/daemon_fetch_parity.ts — the test of `daemonFetch` over the window's link (sprint 690).
 //
 // A Node script, no Electron, in the method of harness/fetch_json_parity.ts. It runs `fetch` (what `daemonFetch` was before
-// the window host) and `daemonFetch` (the page's end of the window's port, web/vm/window_link.ts) against the same routes
+// the window host) and `daemonFetch` (the page's end of the window's port, web/transport/window_link.ts) against the same routes
 // and compares the two `Response`s: status, statusText, ok, every header, and the body as text, as JSON and as bytes. The
 // page's port is a real `MessageChannel`; its other end is the window host's own handler (`attachWindow`,
 // electron/window_host/main.ts) over a real `DaemonRequests` (Node `http` on a Unix socket).
@@ -324,7 +324,7 @@ async function main(): Promise<number> {
   try {
     await server.start();
     // `window` exists before the module loads, as in the page: the listener installs at import.
-    const { daemonFetch } = await import("../web/vm/daemon");
+    const { daemonFetch } = await import("../web/transport/daemon_requests");
     daemonFetchRef.current = daemonFetch;
 
     // 1. A request made before the port arrives waits, and is sent when it does.

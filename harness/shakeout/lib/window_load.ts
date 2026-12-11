@@ -18,11 +18,11 @@
 // 691 every request and stream the window makes runs in its window host, so Chromium sees none of them. The tracker
 // reads them where the page hands them over, whatever process then runs them: the methods on
 // ElectronSubstrateClient's prototype (`fetchJson`, `streamRecord`, `streamRecordByPath`, every pane's client shares
-// them) and the window link's port (`windowFetch` and `openWindowEvents` of web/vm/window_link.ts, whose only exit is
+// them) and the window link's port (`windowFetch` and `openWindowEvents` of web/transport/window_link.ts, whose only exit is
 // `port.postMessage` and whose only entry is the port's messages). Each lands in the same `Tracked` list, with its
 // sender (`page`, `pane N`, `window`), method, path, send time, first answer and settle time.
 //
-// The window link's queue (sprint 707). A request the page makes before the window's port arrives waits in web/vm/window_link.ts's queue,
+// The window link's queue (sprint 707). A request the page makes before the window's port arrives waits in web/transport/window_link.ts's queue,
 // and the port's `postMessage`, where the tracker reads the others, has not run for it. The page's module puts its observer on
 // `window.__windowLinkObserver` (card 692); the tracker wraps its two methods, so a queued request is in the list from the call (`queued`
 // true, its age counted from the call, as its deadline is) and says how it left: sent on the port, timed out or aborted.
@@ -44,7 +44,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import * as net from "node:net";
 import { join } from "node:path";
 import type { ElectronApplication, Page, Request } from "playwright";
-import { PaneDrawnConnection, type Signal } from "../../../web/vm/signals.gen";
+import { PaneDrawnConnection, type Signal } from "../../../web/vocabulary/signals.gen";
 import { POOL_STATS_DIR_ENV } from "../../../electron/window_host/requests";
 import { daemonAt, daemonOf } from "./daemon_api";
 import { backendPids } from "./procs";
@@ -273,7 +273,7 @@ interface TrackRec {
  *  first answer), and `onClose`, `onError` or the unsubscribe (the end). The wrappers call the original with the same arguments and return
  *  what it returns; the handlers object passed on forwards to the caller's own.
  *
- *  The window link (web/vm/window_link.ts): `windowFetch` and `openWindowEvents` are module exports the page's bundle binds, so no code
+ *  The window link (web/transport/window_link.ts): `windowFetch` and `openWindowEvents` are module exports the page's bundle binds, so no code
  *  outside the bundle can wrap them; their only exit is `port.postMessage` of `{ op, id }` with an id of `w<n>` or `e<n>` (a pane client's
  *  ids start `f` and `s`), and their only entry is the port's `message` events. `MessagePort.prototype.postMessage` is wrapped to report
  *  such a message and to attach a listener to the port it was posted on, which reports the host's answers and the port's close.

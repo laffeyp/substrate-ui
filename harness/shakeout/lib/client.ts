@@ -7,7 +7,7 @@
 import http from "node:http";
 import type {
   FetchOpts, FetchResult, StreamHandlers, SubstrateClient, Unsubscribe,
-} from "../../../web/vm/client";
+} from "../../../web/transport/substrate_client";
 
 export class NodeSubstrateClient implements SubstrateClient {
   constructor(private readonly baseUrl: string) {}

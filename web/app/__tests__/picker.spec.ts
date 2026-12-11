@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import type { SessionRow } from "../../vm/types";
 import { lineStep, paneShape, SHARED_SANDBOX, shapeLabel, tabFill, workspaceRows, type PickerInput } from "../derive/picker";
-import { PaneDrawnPickerLine } from "../../vm/signals.gen";
+import { PaneDrawnPickerLine } from "../../vocabulary/signals.gen";
 
 const base: PickerInput = {
   recentWorkspaces: [

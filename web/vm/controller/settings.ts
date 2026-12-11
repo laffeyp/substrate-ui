@@ -3,8 +3,8 @@
 // The session's name, controls and thinking switch: set before a session opens, changed by PATCH after, and the rows that say so.
 
 import type { Snapshot } from "../types";
-import { GUIDANCE_LEVEL_BUNDLES } from "../controls.gen";
-import { SessionRenamedOutcome, Signal } from "../signals.gen";
+import { GUIDANCE_LEVEL_BUNDLES } from "../../vocabulary/controls.gen";
+import { SessionRenamedOutcome, Signal } from "../../vocabulary/signals.gen";
 import type { SettingsHost } from "./host";
 
 export class Settings {

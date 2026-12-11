@@ -23,15 +23,15 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { nameParts, searchRows, type SearchName, type SearchResult } from "../derive/search";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { ContextMenuOpenedSource, EditorColumnFoldedCause, EditorFileOpenedHow, EditorSearchReplacedScope, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { ContextMenuOpenedSource, EditorColumnFoldedCause, EditorFileOpenedHow, EditorSearchReplacedScope, Signal } from "../../vocabulary/signals.gen";
 import { addItem, dragChip, fileChip, folderChip, lineChip } from "./chips";
 import { openMenu } from "../state/context_menu";
 import { find } from "./active_group";
 import { onBufferEdit, putBuffer, unsavedBuffers, writeBuffer } from "./buffers";
 import { openFile } from "./tabs";
 import { foldColumn } from "./layout";
-import { daemonEvents, daemonFetch } from "../../vm/daemon";
+import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
 
 const CARD = "#212327";
 const SELECT = "#2e3138";

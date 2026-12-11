@@ -22,7 +22,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vm/signals.gen";
+import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { backendPids } from "./lib/procs";
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
 import { ATTACH_BOUND, Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type HangPlant } from "./lib/window_load";

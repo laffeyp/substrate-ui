@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { SessionController } from "../../vm/session_controller";
-import type { FetchResult, SubstrateClient } from "../../vm/client";
+import type { FetchResult, SubstrateClient } from "../../transport/substrate_client";
 import type { BackgroundTaskRow, Snapshot } from "../../vm/types";
 
 void test("attaching another session leaves no background task of the session before it", async () => {

@@ -7,7 +7,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { Surface } from "../../vm/kinds";
+import { Surface } from "../derive/open_view";
 import { closePage, editorBase, metaBase, pageOf, show, START, toggleEditor, toggleMeta, togglePage } from "../derive/open_view";
 
 // The pair as App held it: revealed = meta is the base; surface = the open page.
