@@ -44,23 +44,27 @@
 // status probe is the controller's request (the pane's host) and the card's start, stream, stdin and close are the window link's (cards 690
 // and 691), so none reaches Chromium's network; the gate reads them at the client boundary (`Network.watchClient`) beside the page's network.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
-import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
-import { CliLoginFinishedOutcome, PaneDrawnConnection,
+import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { CliLoginFinishedOutcome,
   Signal } from "../../web/vocabulary/signals.gen";
-import { forEachJsonlLine, windowRecords } from "../library/trace_reading";
+import { windowRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { scratchDir } from "../library/scratch_folders";
+import { standInCli } from "../library/scripted_cli_fixture";
+import { runFolder } from "../library/run_folder";
+import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
+import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
 import {
-  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, isTurnPost,
-  paneState, pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, smallWorkspace,
-  splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
+  ATTACH_BOUND, Network, Steps, createSession, isTurnPost,
+  pendingLine, plantHang, reportTracker, sessionApi, smallWorkspace,
+  splitLargest, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
+import { PoolOccupancy, mostAtOnce } from "./pool_occupancy";
+import { domClick, pickCli, rosterListsCli, told, waitCard, watchCard } from "./signin_card";
+import { streamPanes } from "./stream_panes";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const CLI = "codex";
 const PANES = Number(process.env.PANES ?? 6);
 const TURNS = (process.env.SIGNIN_TURNS ?? "node") as TurnStart;
@@ -80,100 +84,12 @@ const KEYS = 20;
 const KEY_MS = 50;
 const TYPED = "abcdefghijklmnopqrst";
 const PROMPT = "Enter code: ";
-const MAX_LISTED = 20;
 
 const net = new Network();
 let plant: HangPlant | null = null;
 const waitingLines = () => net.pendingNow().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
-
-// ── the scripted CLI ──────────────────────────────────────────────────────────────────────────────
-
-/** The directory holding the stand-in `codex`: card 653's scripted child behind a one-line wrapper, as the pty-route test builds it. */
-function standIn(): string {
-  const bin = scratchDir("signin-bin-");
-  const python = spawnSync("/bin/sh", ["-c", "command -v python3"], { encoding: "utf8" }).stdout.trim();
-  if (!python) throw new Error("no python3 on PATH for the scripted CLI");
-  const script = join(REPO_ROOT, "tests", "fixtures", "fake_cli.py");
-  if (!existsSync(script)) throw new Error(`the scripted child ${script} is missing`);
-  writeFileSync(join(bin, CLI), [
-    "#!/bin/sh",
-    `if [ "$1" = login ] && [ "$2" = status ]; then echo "Not logged in"; exit 1; fi`,
-    `if [ "$1" = login ]; then exec '${python}' '${script}' echo; fi`,
-    `echo "signin_load stand-in: unsupported: $*" >&2`,
-    "exit 2",
-    "",
-  ].join("\n"));
-  chmodSync(join(bin, CLI), 0o755);
-  return bin;
-}
-
-// ── what the page reports ─────────────────────────────────────────────────────────────────────────
-
-interface CardRead { drawnAt: number | null; firstFrameAt: number | null; exitAt: number | null; echo: number[]; keys: { key: string; at: number }[] }
-
-/** Installed before the pick: the first time the card is in the pane, its first frame, each typed byte's echo (the card's text holds
- *  the prompt and the typed prefix), the exit (the card's retry button), and every keydown with its time, all on the page's clock. */
-const watchCard = (win: Page, pane: number) => win.evaluate(`(function () {
-  var pane = ${pane}, typed = ${JSON.stringify(TYPED)}, prompt = ${JSON.stringify(PROMPT)};
-  var all = window.__signin = window.__signin || {};
-  var rec = all[pane] = { drawnAt: null, firstFrameAt: null, exitAt: null, echo: [], keys: [] };
-  var card = null;
-  var seen = function () {
-    var root = document.querySelector('[data-pane="' + pane + '"]');
-    if (!root) return;
-    if (!card || !card.isConnected) {
-      var span = Array.prototype.slice.call(root.querySelectorAll('span')).filter(function (s) { return s.textContent === 'login inside substrate'; })[0];
-      card = (span && span.parentElement && span.parentElement.parentElement) || null;
-      if (card) { card.setAttribute('data-signin-gate-card', String(pane)); if (rec.drawnAt === null) rec.drawnAt = Date.now(); }
-    }
-    if (!card) return;
-    var text = card.textContent || '', now = Date.now();
-    if (rec.firstFrameAt === null && text.indexOf(prompt) >= 0) rec.firstFrameAt = now;
-    while (rec.echo.length < typed.length && text.indexOf(prompt + typed.slice(0, rec.echo.length + 1)) >= 0) rec.echo.push(now);
-    if (rec.exitAt === null && Array.prototype.slice.call(card.querySelectorAll('button')).some(function (b) { return b.textContent === 'retry'; })) rec.exitAt = now;
-  };
-  new MutationObserver(seen).observe(document.body, { childList: true, subtree: true, characterData: true });
-  document.addEventListener('keydown', function (ev) { rec.keys.push({ key: ev.key, at: Date.now() }); }, true);
-  return true;
-})()`);
-
-const readCard = (win: Page, pane: number) => win.evaluate<CardRead | null>(`(window.__signin && window.__signin[${pane}]) || null`);
-
-const rosterListsCli = (win: Page, pane: number) => win.evaluate<boolean>(`(function () {
-  var c = window.__vm.get(${pane});
-  if (!c) return false;
-  return (c.snapshot().driverGroups || []).some(function (g) { return g.entries.indexOf(${JSON.stringify(CLI)}) >= 0; });
-})()`);
-
-// ── the pool ──────────────────────────────────────────────────────────────────────────────────────
-
-let port = "";
-const occupancyLog: string[] = [];
-let peakOccupied = 0;
-
-/** The pool of six, as the window sees it and as the operating system does. */
-function occupancy(label: string): void {
-  const open = net.streamsOpen(1).length;
-  const waitingStreams = net.pendingNow(1).filter((entry) => entry.type === "eventsource").length;
-  const held = net.heldTurns(1).length;
-  const other = net.pendingNow(1).filter((entry) => entry.type !== "eventsource" && !isTurnPost(entry)).length;
-  const connections = chromiumConnections(port);
-  peakOccupied = Math.max(peakOccupied, connections);
-  const line = `${label}: ${open} streams open, ${waitingStreams} waiting for a connection, ${held} turn POST(s) held, ${other} other request(s) pending; Chromium holds ${connections} connection(s) to the daemon (the pool is six)`;
-  occupancyLog.push(line);
-  console.log(`signin_load: pool — ${line}`);
-}
-
-/** The most requests of one list held open at once, each from its send to its answer (or to now). */
-function mostAtOnce(entries: Tracked[]): number {
-  const now = Date.now();
-  const edges = entries.flatMap((entry) => [[entry.t0, 1], [entry.tResponse ?? entry.tEnd ?? now, -1]] as [number, number][]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  let open = 0;
-  let peak = 0;
-  for (const [, delta] of edges) { open += delta; peak = Math.max(peak, open); }
-  return peak;
-}
+const pool = new PoolOccupancy(net, "signin_load");
 
 // ── the requests the card makes ───────────────────────────────────────────────────────────────────
 
@@ -200,32 +116,6 @@ const verdictOf = (name: string, bound: number, ms: number | null, what: string)
 
 interface Rig { win: Page; api: Session; sessions: string[] }
 
-/** The session panes, in panes FIRST_STREAM_PANE and up, one stream each, then every session's turn running. lib/window_load.ts
- *  startStreams numbers its panes from 1, and here panes 1 and 2 are the card panes, made before the pool fills. */
-async function streamPanes(win: Page, api: Session, sessions: string[]): Promise<void> {
-  for (let index = 0; index < sessions.length; index++) {
-    const pane = FIRST_STREAM_PANE + index;
-    await splitLargest(win, pane);
-    await startAttach(win, pane, sessions[index]);
-    await steps.step(`pane ${pane} stream attached`, ATTACH_BOUND, async () => {
-      await until(`pane ${pane} connected`, ATTACH_BOUND, () => paneState(win, pane), (state) => state?.sessionId === sessions[index] && state.connection === String(PaneDrawnConnection.CONNECTED));
-    });
-  }
-  const panes = sessions.map((_, index) => FIRST_STREAM_PANE + index);
-  const before = await Promise.all(panes.map((pane) => paneState(win, pane)));
-  if (TURNS === "node") {
-    // POST /turn answers when the turn parks, which is after the five minutes the script runs: not awaited.
-    for (const id of sessions) void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
-  } else {
-    for (const pane of panes) await steps.step(`pane ${pane} sends its message`, READ_BOUND, () => sendFromPane(win, pane, "run the script"));
-  }
-  for (const [index, pane] of panes.entries()) {
-    await steps.step(`pane ${pane} receives its streaming turn`, ATTACH_BOUND, async () => {
-      await until(`pane ${pane} envelopes grow`, ATTACH_BOUND, () => paneState(win, pane), (state) => (state?.envelopes ?? 0) >= (before[index]?.envelopes ?? 0) + 5);
-    });
-  }
-}
-
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
   // Before the page's own scripts run where they can: its first requests (the boot loaders) are the controller's, in the window host.
@@ -234,57 +124,22 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
   const origin = new URL(win.url()).origin;
-  port = new URL(origin).port;
+  pool.port = new URL(origin).port;
   net.watch(win, origin, 1);
   const api = sessionApi(origin);
-  await until(`pane ${CARD_A}'s roster lists ${CLI}`, ATTACH_BOUND, () => rosterListsCli(win, CARD_A), (listed) => listed);
+  await until(`pane ${CARD_A}'s roster lists ${CLI}`, ATTACH_BOUND, () => rosterListsCli(win, CARD_A, CLI), (listed) => listed);
   await splitLargest(win, CARD_B);
-  await until(`pane ${CARD_B}'s roster lists ${CLI}`, ATTACH_BOUND, () => rosterListsCli(win, CARD_B), (listed) => listed);
-  await watchCard(win, CARD_A);
-  await watchCard(win, CARD_B);
+  await until(`pane ${CARD_B}'s roster lists ${CLI}`, ATTACH_BOUND, () => rosterListsCli(win, CARD_B, CLI), (listed) => listed);
+  await watchCard(win, CARD_A, TYPED, PROMPT);
+  await watchCard(win, CARD_B, TYPED, PROMPT);
   const sessions = await Promise.all(Array.from({ length: PANES }, (_, index) => createSession(api, `signin-${index + 1}`, smallWorkspace(`signin${index + 1}`), true)));
-  await streamPanes(win, api, sessions);
+  await streamPanes(win, api, sessions, FIRST_STREAM_PANE, TURNS, steps);
   return { win, api, sessions };
 }
 
 // ── what a person does in a card pane ─────────────────────────────────────────────────────────────
 
-/** The element's own click handler, dispatched in the page: with eight panes a resize gutter can lie over a row or a button in a narrow
- *  pane, and Playwright's click refuses a point another element intercepts (card 670 clicks its task link the same way). */
-const domClick = (target: Locator) => target.evaluate((element) => { (element as HTMLElement).click(); });
-
-/** In an unbound pane: the sandbox row, the CLI's row, then guidance, length and tone (the picks bind the pane, as
- *  cli_login_signals.ts does; no session opens until a message is sent). Resolves with the time of the click on the CLI's row, the pick that asks for the status. */
-async function pickCli(win: Page, pane: number): Promise<number> {
-  const inPane = (selector: string) => win.locator(`[data-pane="${pane}"] ${selector}`);
-  // A miss names the action it was on, not only Playwright's timeout.
-  const act = async (what: string, action: () => Promise<unknown>) => { try { await action(); } catch (err) { throw new Error(`${what}: ${(err as Error).message.split("\n")[0]}`); } };
-  await act("the path input click", () => inPane(`[data-ws-input="${pane}"]`).click());
-  await win.keyboard.press("Enter");
-  await act("the model half arming", () => inPane('[data-model-half][data-armed="1"]').first().waitFor({ state: "visible" }));
-  const row = inPane(`[data-model-row="${CLI}"] > span`).first();
-  if (!(await row.isVisible())) await act("the cli agents header click", () => domClick(inPane('[data-model-row="cli agents"] > span').first()));
-  await act(`the ${CLI} row showing`, () => row.waitFor({ state: "visible" }));
-  const pickAt = Date.now();
-  await act(`the ${CLI} row click`, () => domClick(row));
-  await act("the guidance row click", () => domClick(inPane('[data-guidance-row="auto"]').first()));
-  await act("the length row click", () => domClick(inPane('[data-length-row="normal"]').first()));
-  await act("the tone row click", () => domClick(inPane('[data-tone-row="neutral"]').first()));
-  return pickAt;
-}
-
 interface Opened { pickAt: number; startAt: number | null; drawn: number | null; frame: number | null }
-
-/** One request as the log tells it: "never sent", "never answered", or its answer time and its lag from `from`. */
-function told(entry: Tracked | undefined, from?: number): string {
-  if (!entry) return "never sent";
-  if (entry.tResponse === null) return "never answered";
-  return `answered ${entry.tResponse - entry.t0} ms after it was sent${from === undefined ? "" : ` (+${entry.t0 - from} ms from the trigger)`}`;
-}
-
-/** The card as last read, waited for up to `bound` until `set` holds of it. */
-const waitCard = (win: Page, pane: number, what: string, bound: number, set: (card: CardRead) => boolean) =>
-  until(what, bound, () => readCard(win, pane), (card) => card !== null && set(card)).catch(() => readCard(win, pane));
 
 const missedStep = (name: string, bound: number, why: string) =>
   steps.verdicts.push({ name, bound, ms: bound, ok: false, why, streams: "", pending: waitingLines() });
@@ -308,13 +163,13 @@ async function firstFrame(win: Page, pane: number, label: string, pickAt: number
 /** Picks the CLI in `pane`, then times the card's draw and first frame; both are waited for up to LATE so later steps can be measured. */
 async function openCard(win: Page, pane: number, label: string): Promise<Opened | null> {
   let pickAt = 0;
-  occupancy(`${label}: before the pick`);
-  if (!await steps.step(`${label}: pick ${CLI} in pane ${pane}`, ATTACH_BOUND, async () => { pickAt = await pickCli(win, pane); })) return null;
+  pool.record(`${label}: before the pick`);
+  if (!await steps.step(`${label}: pick ${CLI} in pane ${pane}`, ATTACH_BOUND, async () => { pickAt = await pickCli(win, pane, CLI); })) return null;
   const read = await waitCard(win, pane, `${label}: the card drawn`, LATE, (card) => card.drawnAt !== null);
   const drawn = read?.drawnAt != null ? read.drawnAt - pickAt : null;
   console.log(`signin_load: ${label}: status probe ${told(sent("status", "GET", pickAt)[0], pickAt)}; the card ${drawn === null ? "never drew" : `drew ${drawn} ms after the pick`}`);
   verdictOf(`${label}: the card is drawn within 5 s of the pick`, CARD_BOUND, drawn, "the card's draw");
-  occupancy(`${label}: the card drawn or past its bound`);
+  pool.record(`${label}: the card drawn or past its bound`);
   const frame = await firstFrame(win, pane, label, pickAt);
   return { pickAt, startAt: sent("start", "POST", pickAt)[0]?.t0 ?? null, drawn, frame };
 }
@@ -333,7 +188,7 @@ async function typeKeys(win: Page, pane: number, shots: string, label: string): 
   await win.keyboard.type(TYPED, { delay: KEY_MS });
   const typedAt = Date.now();
   const settle = await waitCard(win, pane, `${label}: the echoes`, ECHO_BOUND + ECHO_GRACE, (card) => card.echo.length >= KEYS);
-  occupancy(`${label}: ${KEYS} keystrokes typed, ${settle?.echo.length ?? 0} echoed`);
+  pool.record(`${label}: ${KEYS} keystrokes typed, ${settle?.echo.length ?? 0} echoed`);
   await win.locator(`[data-signin-gate-card="${pane}"]`).screenshot({ path: join(shots, `card-${pane}.png`) }).catch(() => undefined);
   const keys = (settle?.keys ?? []).filter((key) => key.at >= typeAt && key.key.length === 1).slice(0, KEYS);
   const delays = keys.map((key, index) => (settle?.echo[index] !== undefined ? settle.echo[index] - key.at : null));
@@ -358,7 +213,7 @@ async function pressEnter(win: Page, pane: number, label: string): Promise<void>
   const second = await until(`${label}: the second status answered`, ANSWER_BOUND, secondStatus, (entry) => entry?.tResponse != null).catch(secondStatus);
   console.log(`signin_load: ${label}: the exit ${exitMs === null ? "never showed" : `showed ${exitMs} ms after Enter`}; second status ${told(second, enterAt)}`);
   verdictOf(`${label}: the second status answers within 5 s`, ANSWER_BOUND, answeredIn(second), "the second status");
-  occupancy(`${label}: after the exit`);
+  pool.record(`${label}: after the exit`);
 }
 
 async function typeAndExit(win: Page, pane: number, shots: string, opened: Opened): Promise<void> {
@@ -379,14 +234,14 @@ async function cancelCard(win: Page, pane: number, opened: Opened): Promise<void
   const close = await until(`${label}: the close`, ANSWER_BOUND + LATE, closed, (entry) => entry?.tResponse != null).catch(closed);
   console.log(`signin_load: ${label}: cancel's close ${told(close, cancelAt)}`);
   verdictOf(name, ANSWER_BOUND, answeredIn(close), "the cancel's close");
-  occupancy(`${label}: after the cancel`);
+  pool.record(`${label}: after the cancel`);
 }
 
 // ── the run ───────────────────────────────────────────────────────────────────────────────────────
 
 async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   const { win } = await setUp(app);
-  occupancy("the streams open");
+  pool.record("the streams open");
   await win.screenshot({ path: join(shots, "panes.png") }).catch(() => undefined);
   const first = await openCard(win, CARD_A, "card 1");
   if (first) await typeAndExit(win, CARD_A, shots, first);
@@ -394,7 +249,7 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   if (second) await cancelCard(win, CARD_B, second);
   await win.screenshot({ path: join(shots, "end.png") }).catch(() => undefined);
   console.log("signin_load: the pool's occupancy at each step:");
-  for (const line of occupancyLog) console.log(`  ${line}`);
+  for (const line of pool.log) console.log(`  ${line}`);
   await reportTracker("signin_load", net, steps, [1], plant); // before the quit, while the requests can still answer (sprint 707)
   return net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
 }
@@ -417,31 +272,9 @@ function printTrace(launch: Launch): void {
   }
 }
 
-function printVerdicts(): void {
-  console.log("signin_load: step | bound ms | took ms | verdict");
-  for (const verdict of steps.verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
-}
-
-function countByRoute(lines: string[]): string {
-  const by = new Map<string, number>();
-  for (const line of lines) {
-    const route = line.replace(/^HELD /, "").split(" (")[0].replace(/\/(session|records)\/[^/?]+/, "/$1/<id>").replace(/\/(stream|stdin|close)\/[^/?]+/, "/$1/<sid>");
-    by.set(route, (by.get(route) ?? 0) + 1);
-  }
-  return Array.from(by).sort((a, b) => b[1] - a[1]).map(([route, n]) => `${n} x ${route}`).join(", ");
-}
-
 function poolSum(): string {
   const held = TURNS === "window" ? `, and the window's turns hold ${PANES} POSTs` : "";
-  return `${PANES} streaming pane(s) hold ${PANES} streams${held}; each card adds its status probe, its pty start and its pty stream, and a keystroke its stdin POST, against the pool of six (Chromium held at most ${peakOccupied})`;
-}
-
-function printFailure(pending: string[], missed: Steps["verdicts"], waiting: boolean): void {
-  console.error(`signin_load: FAIL (${waiting ? "requests pending" : "nothing pending"}) — ${missed.length} step(s) missed with ${PANES} streaming pane(s), turns from the ${TURNS}; ${poolSum()}; ${pending.length} request(s) still pending`);
-  console.error(`  pending at the end by route: ${countByRoute(pending)}`);
-  for (const line of pending.slice(0, MAX_LISTED)) console.error(`  pending: ${line}`);
-  if (pending.length > MAX_LISTED) console.error(`  ... and ${pending.length - MAX_LISTED} more pending`);
-  for (const entry of missed) console.error(`  missed: ${entry.name} (bound ${entry.bound} ms): ${entry.why}${entry.pending?.length ? `; ${entry.pending.length} waiting then (${countByRoute(entry.pending)})` : ""}`);
+  return `${PANES} streaming pane(s) hold ${PANES} streams${held}; each card adds its status probe, its pty start and its pty stream, and a keystroke its stdin POST, against the pool of six (Chromium held at most ${pool.peak})`;
 }
 
 /** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending. */
@@ -452,59 +285,30 @@ function finish(pending: string[]): number {
     return 0;
   }
   const waiting = pending.length > 0 || missed.some((entry) => (entry.pending ?? []).length > 0);
-  printFailure(pending, missed, waiting);
+  printFailure("signin_load", waiting ? "requests pending" : "nothing pending", `${PANES} streaming pane(s), turns from the ${TURNS}; ${poolSum()}`, pending, missed);
   return waiting ? 1 : 2;
 }
 
-interface Broken { rule: string; pane: number | null }
-
-function breaksOf(state: string): Broken[] {
-  const traces = join(state, "electron", "logs", "traces");
-  const out: Broken[] = [];
-  if (!existsSync(traces)) return out;
-  for (const boot of readdirSync(traces)) {
-    const file = join(traces, boot, "main.jsonl");
-    if (!existsSync(file)) continue;
-    forEachJsonlLine(file, (line) => {
-      if (!line.includes('"INVARIANT_BROKEN"')) return;
-      const payload = (JSON.parse(line) as { payload: { rule: string; context: { state: { pane_id?: number | null } } } }).payload;
-      out.push({ rule: payload.rule, pane: payload.context.state.pane_id ?? null });
-    });
-  }
-  return out;
-}
-
-/** T4 is counted and reported; any other break fails a run that otherwise passed. */
-function judgeBreaks(state: string, code: number): number {
-  const broken = breaksOf(state);
-  const t4 = broken.filter((entry) => entry.rule === "T4");
-  const other = broken.filter((entry) => entry.rule !== "T4");
-  console.log(`signin_load: INVARIANT_BROKEN in main.jsonl: ${t4.length} T4${t4.length ? ` (panes ${t4.map((entry) => String(entry.pane)).join(", ")})` : ""}; ${other.length} other${other.length ? `: ${other.map((entry) => `${entry.rule} pane ${String(entry.pane)}`).join(", ")}` : ""}`);
-  return other.length > 0 && code === 0 ? 2 : code;
-}
+const BREAKS: BreakJudgement = {
+  gate: "signin_load",
+  isExpected: (entry) => entry.rule === "T4",
+  describe: (expected) => `${expected.length} T4${expected.length ? ` (panes ${expected.map((entry) => String(entry.pane)).join(", ")})` : ""}`,
+  failure: 2,
+};
 
 // ── running itself at other pane counts ───────────────────────────────────────────────────────────
 
-/** Runs this gate at `panes` in a child process, as the same turn mode; the exit code and the line that says why. */
-function runAt(panes: number): { code: number; tail: string } {
-  const child = spawnSync("npx", ["tsx", __filename], { env: { ...process.env, PANES: String(panes), SIGNIN_CHILD: "1", SIGNIN_SWEEP: "" }, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, timeout: 15 * 60_000 });
-  const lines = `${child.stdout}${child.stderr}`.split("\n").filter((line) => /signin_load: (ok|FAIL)/.test(line));
-  return { code: child.status ?? 2, tail: lines[lines.length - 1] ?? "no verdict line" };
-}
-
-/** The smallest PANES from `from` to the most the window holds at which the gate does not pass, or null. */
-function smallestFailing(from: number): number | null {
-  for (let panes = from; panes <= MAX_PANES - 2; panes++) {
-    const result = runAt(panes);
-    console.log(`signin_load: sweep — PANES=${panes}: exit ${result.code}; ${result.tail}`);
-    if (result.code !== 0) return panes;
-  }
-  return null;
-}
+const SWEEP: SweepGate = {
+  name: "signin_load",
+  script: __filename,
+  childVariable: "SIGNIN_CHILD",
+  sweepVariable: "SIGNIN_SWEEP",
+  timeoutMinutes: 15,
+};
 
 /** The launch with the stand-in CLI first on the daemon's PATH, no login shell to undo it, and the roster limited to it. */
 function standInLaunch(): Launch {
-  const bin = standIn();
+  const bin = standInCli(CLI, "signin-bin-", "signin_load");
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   launch.options.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
@@ -528,11 +332,11 @@ async function drive(launch: Launch, shots: string): Promise<number> {
   }
   try {
     printTrace(launch);
-    printVerdicts();
+    printVerdicts("signin_load", steps.verdicts);
     return finish(pending);
   } catch (err) {
     console.error(`signin_load: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printVerdicts("signin_load", steps.verdicts);
     return 2;
   }
 }
@@ -545,20 +349,18 @@ function checkEnvironment(): void {
 async function main(): Promise<void> {
   checkEnvironment();
   if (process.env.SIGNIN_SWEEP === "1") {
-    const failing = smallestFailing(1);
+    const failing = smallestFailing(SWEEP, 1, MAX_PANES - 2);
     console.log(`signin_load: sweep — ${failing === null ? `the gate passes at every PANES from 1 to ${MAX_PANES - 2}` : `the smallest PANES at which the gate does not pass is ${failing}`} (turns from the ${TURNS})`);
     process.exit(failing === null ? 0 : 1);
   }
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-671-${stamp}-${PANES}-panes-${TURNS}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-671", `${PANES}-panes-${TURNS}`);
   const launch = standInLaunch();
   plant = plantHang(launch);
-  const code = judgeBreaks(launch.state, await drive(launch, shots));
+  const code = judgeBreaks(launch.state, await drive(launch, shots), BREAKS);
   plant?.stop();
   launch.cleanup({ keep: code !== 0 });
   if (code === 0 && !process.env.SIGNIN_CHILD) {
-    const failing = smallestFailing(PANES + 1);
+    const failing = smallestFailing(SWEEP, PANES + 1, MAX_PANES - 2);
     console.log(`signin_load: passes today at PANES=${PANES}; ${failing === null ? `it also passes at every larger PANES up to ${MAX_PANES - 2}, the most the window holds, so no PANES fails` : `the smallest PANES at which it fails is ${failing}`}`);
   }
   process.exit(code);
