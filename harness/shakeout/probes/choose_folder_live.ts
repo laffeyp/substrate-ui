@@ -8,7 +8,8 @@ import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "../lib/electron";
+import { launchArgs } from "../../library/launch";
+import { waitForApp } from "../../library/window_reading";
 
 async function main(): Promise<void> {
   const folder = join(__dirname, "..", ".scratch", "probe-folder-" + process.pid);

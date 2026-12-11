@@ -11,7 +11,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
 async function main(): Promise<void> {

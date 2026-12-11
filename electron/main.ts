@@ -37,7 +37,7 @@ import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildP
 // server's, for the loss gate only.
 // SUBSTRATE_TRACE_CAP (bytes) is a test seam: harness/shakeout/trace_files.ts sets it low to force losses.
 const TRACE_FILE_CAP = Number(process.env.SUBSTRATE_TRACE_CAP) > 0 ? Number(process.env.SUBSTRATE_TRACE_CAP) : Infinity;
-/** Sprint 449: a gate's launch (harness/shakeout/lib/electron.ts `launchArgs` sets SUBSTRATE_GATE_ISOLATE=1). The gates
+/** Sprint 449: a gate's launch (harness/library/launch.ts `launchArgs` sets SUBSTRATE_GATE_ISOLATE=1). The gates
  *  run while a person works on the same machine, and their windows open on the screen in use: each window takes no
  *  focus, so the person's keys stay in their own app, and lets the OS's mouse through, since a buttonless move ends
  *  a drag's pointer capture (BLACKBOARD 2026-11-10). Playwright's input is injected into the page and still arrives. */

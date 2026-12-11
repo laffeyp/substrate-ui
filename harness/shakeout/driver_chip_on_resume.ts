@@ -15,7 +15,9 @@
 //      not the default (UI sprint 136: panes carry no bar of their own).
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForReattached } from "../library/window_reading";
 
 const DRIVER = "deterministic";
 

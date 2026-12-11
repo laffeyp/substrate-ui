@@ -15,7 +15,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 type Rec = { boot_id: string; process: string; proc_seq: number; window_id: number | null; pane_id?: number | null; name: string; payload?: Record<string, unknown> };
 

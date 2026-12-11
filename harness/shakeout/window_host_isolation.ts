@@ -28,7 +28,7 @@
 //     another pid) for window 1 and for no other window, no SERVICE_HOST_* tag, and PORT_CLOSED then PORT_OPENED
 //     (host_restarted) for window 1's two panes and for window 1's own window-level link (sprint 689) only. Kill 3 mirrors it for SERVICE_HOST_* and each window's service port, with
 //     no WINDOW_HOST_* tag, and each window's page receives a service port whose host answers with the new pid.
-//   - No INVARIANT_BROKEN in main.jsonl (lib/electron.ts `launchArgs` fails the gate at cleanup on one).
+//   - No INVARIANT_BROKEN in main.jsonl (library/launch.ts `launchArgs` fails the gate at cleanup on one).
 //
 // Plant (HOST_PLANT=restart-all; the gate must fail and exits 1 when it does, 3 when it does not): a scratch copy of the
 // compiled main (dist-main/) in which a window host that ends on its own also kills every other window host and the
@@ -43,7 +43,6 @@
 // PORT_CLOSED, STREAM_ATTACHED, STREAM_RECONNECTING, STREAM_BATCH_FOLDED, INVARIANT_BROKEN. No tag is added.
 // Run from substrate-ui/: npm run gate:host-isolation. Exit 0 held; 1 not held; 2 the run itself failed. SHAKEOUT_APP does not
 // support the plant.
-
 import { cpSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type JSHandle, type Page } from "playwright";
@@ -51,7 +50,8 @@ import {
   PaneDrawnConnection, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, ServiceHostStartedReason, ServiceHostStoppedReason,
   Signal, WindowHostStartedReason, WindowHostStoppedReason, type SignalPayloads,
 } from "../../electron/signals.gen";
-import { launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import {
   Network, Steps, createSession, editorWorkspace, exercise, paneState, reportTracker, sessionApi, sleep, smallWorkspace, startStreams, until,

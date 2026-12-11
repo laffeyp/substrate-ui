@@ -8,7 +8,9 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 type Row = { seq: string; kind: string; lanes: string[] };
 // Plain-string evaluate: esbuild's __name helper does not exist in the page.

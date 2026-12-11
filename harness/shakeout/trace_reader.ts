@@ -11,7 +11,9 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 const REPO = join(__dirname, "..", "..");
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();

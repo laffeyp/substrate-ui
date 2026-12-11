@@ -7,7 +7,8 @@
 // panes. View ▸ Assays opens it again and Escape closes it.
 
 import { _electron as electron, type ElectronApplication } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 const NOTE = "no assays on record. /api/assays returned an empty list. preregister a run with a `.preg.json` on disk to see the arm-by-arm delta report here.";
 

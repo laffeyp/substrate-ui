@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // Probe (sprint 426): the Edit menu Electron's `editMenu` role builds, item by item.
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "../lib/electron";
+import { launchArgs } from "../../library/launch";
+import { waitForApp } from "../../library/window_reading";
 async function main(): Promise<void> {
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });

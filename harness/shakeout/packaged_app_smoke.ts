@@ -66,7 +66,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, rmSync, statSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { scratchDir } from "../library/scratch_folders";
-import { bindPaneAsUser } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
 import { daemonOf } from "../library/daemon_client";
 import { backendPids as backendPidsFor } from "../library/process_lookup";
 
@@ -232,7 +232,7 @@ async function run(): Promise<void> {
     //    (the folder input, `data-ws-input`), not the chat prompt.
     //    The transcript mount only appears once a pane is bound. The
     //    smoke binds it as a first-run user does: Enter in the path
-    //    input picks the per-session sandbox (lib/electron.ts).
+    //    input picks the per-session sandbox (library/binding.ts).
     await win.waitForFunction(
       () => (window as unknown as { __vm?: unknown }).__vm != null,
       undefined,

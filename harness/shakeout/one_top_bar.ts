@@ -14,7 +14,9 @@
 // and after the split; every control in the bar is outside the window's drag region. Click each pane in turn: the bar reads that pane's name, pane-<id>.
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 async function main(): Promise<void> {
   const launch = launchArgs();

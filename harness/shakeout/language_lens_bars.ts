@@ -12,7 +12,9 @@ import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../web/vocabulary/language_measures.gen";
 import { fmt } from "../../web/reveal/language_lens";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;

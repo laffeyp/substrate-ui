@@ -8,12 +8,13 @@
 // `sendTurn`. These agree:
 //   index — the window's TURN_SUBMITTED names turn 3, the index the server's TURN_ACCEPTED gives it;
 //   ack   — the window's TURN_ACK comes after the server's TURN_ACCEPTED for turn 3, and there is one;
-//   trace — no INVARIANT_BROKEN (lib/electron.ts fails the launch on any; S8 among them).
+//   trace — no INVARIANT_BROKEN (library/launch.ts fails the launch on any; S8 among them).
 // Five rounds, each a fresh session. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 const ROUNDS = 5;
 type Rec = { name: string; wall: string; payload: Record<string, unknown> };

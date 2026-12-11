@@ -10,7 +10,9 @@
 // gated through its menu item in menu_commands.ts.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const findOpen = (win: Page) => win.locator("span").filter({ hasText: /^find$/ }).filter({ visible: true }).count().then((n) => n > 0);

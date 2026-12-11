@@ -13,7 +13,9 @@ import type { Page } from "playwright";
 import { LANGUAGE_LSM_MIN_WORDS, LANGUAGE_RELATION_LANES } from "../../web/vocabulary/language_measures.gen";
 import { LANE_W, niceCeil } from "../../web/reveal/language_lens";
 import type { LanguageView } from "../../web/controller/projections/projection_types";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;

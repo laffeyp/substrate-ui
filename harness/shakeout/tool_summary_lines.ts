@@ -13,15 +13,16 @@
 //   colour — (sprint 509) the grep's quoted pattern drawn in the palette's string colour and its command name not, the
 //            read's folders in the dim grey and its file name in the bright one, each CIEDE2000 under 12 from a
 //            screenshot; no summary reads a `key=`;
-//   trace  — no INVARIANT_BROKEN (lib/electron.ts fails the launch on any).
+//   trace  — no INVARIANT_BROKEN (library/launch.ts fails the launch on any).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { mkdirSync } from "node:fs";
 import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
 import { join } from "node:path";
 import { _electron as electron, type Locator } from "playwright";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { bigWorkspace } from "./lib/multipane";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
 
 const REPO = join(__dirname, "..", "..");
 const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");

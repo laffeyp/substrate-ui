@@ -143,7 +143,7 @@ module.exports = {
 
   mac: {
     category: "public.app-category.developer-tools",
-    // Both installs run Contents/MacOS/Substrate, the path the gates launch (harness/shakeout/lib/electron.ts).
+    // Both installs run Contents/MacOS/Substrate, the path the gates launch (harness/library/launch.ts).
     executableName: IDENTITY.executableName,
     // F10 (review 2026-09-28): the app shipped Electron's default icon. Built from the canonical
     // mascot by scripts/make_icon.py; committed so a build does not need Pillow.

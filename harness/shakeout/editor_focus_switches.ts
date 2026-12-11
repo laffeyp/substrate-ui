@@ -2,13 +2,18 @@
 // Copyright (C) 2026 Peter Laffey
 // Scenario S3 (sprint 500): two panes on two sessions, switched back and forth ten times; neither
 // editor loses a tab, its shown file or a fold. The Architect saw both editors empty "less and less"
-// in Substrate Next before sprint 499. Large fixtures (lib/multipane.ts). Each switch is read from the
-// DOM, the pixel anchor and the trace (lib/multipane.ts `report`).
+// in Substrate Next before sprint 499. Large fixtures (library/code_fixture_workspace.ts). Each switch is read from the
+// DOM, the pixel anchor and the trace (multiple_pane_steps.ts `report`).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, windowRecords } from "./lib/electron";
-import { bigWorkspace, firstTurn, focusPane, leaveEditor, openEditor, openFile, read, report, type Step } from "./lib/multipane";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
+import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
+import { read, report, type Step } from "./multiple_pane_steps";
 
 const SWITCHES = 10;
 

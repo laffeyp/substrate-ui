@@ -36,7 +36,9 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { createChecker, type CheckedRecord } from "../../electron/main/invariants/checker";
 import { Signal } from "../../web/vocabulary/signals.gen";
-import { launchArgs, waitForApp, forEachJsonlLine, type Launch, waitForExpression } from "../shakeout/lib/electron";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp, waitForExpression } from "../library/window_reading";
+import { forEachJsonlLine } from "../library/trace_reading";
 import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
 import { backendPids } from "../library/process_lookup";
 import {
@@ -346,7 +348,6 @@ class RowWatch {
       newLines(join(this.boot, name), tail).forEach((line) => this.see(line));
     }
   }
-
   private see(line: string): void {
     if (!line.includes(`"${String(Signal.TRANSCRIPT_ROW_DRAWN)}"`)) return;
     const rec = JSON.parse(line) as { wall: string; payload: { seq: number | null } };

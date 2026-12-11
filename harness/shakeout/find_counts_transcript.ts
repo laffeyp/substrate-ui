@@ -9,7 +9,9 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 type Vm = { get(id: number): { snapshot(): { transcript: { role: string; text?: string }[] } } | null };
 

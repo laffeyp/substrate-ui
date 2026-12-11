@@ -37,17 +37,17 @@
 // window never opened). RAMP=1 raises WORKERS through RAMP_STEPS, STAGE_S seconds each, and reports each stage instead of
 // asserting (exit 0 when it ran): it is how the load at which a bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs
 // the bundle.
-
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type JSHandle, type Page } from "playwright";
-import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { forEachJsonlLine } from "../library/trace_reading";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import {
   Network, Steps, createSession, heldRequests, plantHang, quit, sessionApi, sleep, smallWorkspace, startStreams, type HangPlant, type Session,
 } from "./lib/window_load";
-
 const net = new Network();
 
 const WINDOWS = Number(process.env.WINDOWS ?? 4);

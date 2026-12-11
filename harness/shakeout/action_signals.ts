@@ -26,7 +26,10 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, type WindowRecord, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { windowRecords, type WindowRecord } from "../library/trace_reading";
 
 const REPO = join(__dirname, "..", "..");
 const failures: string[] = [];

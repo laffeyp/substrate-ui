@@ -23,7 +23,8 @@ import { _electron as electron, type Page } from "playwright";
 import { mkdirSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { join } from "node:path";
-import { launchArgs, waitForApp, waitForExpression } from "../shakeout/lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForExpression } from "../library/window_reading";
 import { backendPids } from "../library/process_lookup";
 
 const SCENARIO = process.env.MEASURE_SCENARIO || "stream";

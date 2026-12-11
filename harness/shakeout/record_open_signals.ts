@@ -12,7 +12,10 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const opened = (win: Page, n: number, what: string) => win.waitForFunction((want) => ((window as any).__vmSignals ?? []).filter((s: { name: string }) => s.name === "RECORD_OPENED").length >= want, n, { timeout: 15_000 })

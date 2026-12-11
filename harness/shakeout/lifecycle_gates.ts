@@ -29,7 +29,7 @@ import { join, resolve } from "node:path";
 import { scratchDir } from "../library/scratch_folders";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
-// SHAKEOUT_APP is the one variable every Electron gate reads (lib/electron.ts).
+// SHAKEOUT_APP is the one variable every Electron gate reads (library/launch.ts).
 const APP = process.env.LIFECYCLE_APP || process.env.SHAKEOUT_APP || "";
 const fails: string[] = [];
 const check = (ok: boolean, what: string) => {

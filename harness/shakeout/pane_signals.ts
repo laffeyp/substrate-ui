@@ -21,7 +21,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 type Rec = { proc_seq: number; pane_id: number | null; name: string; payload: Record<string, unknown> };
 const VOCAB = JSON.parse(readFileSync(join(__dirname, "..", "..", "web", "vocabulary", "signals", "versions", "current.json"), "utf8")) as { vocabulary_version: string };

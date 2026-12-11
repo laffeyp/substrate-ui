@@ -45,7 +45,9 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
-import { launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, isTurnPost, pendingLine, plantHang, reportTracker, Steps, addFamilyFiles, createSession, editorWorkspace, exercise, exerciseFamilies, extraSession,
   fileServiceRecords, paneState, quit, saveBeforeSend, sendFromPane, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,

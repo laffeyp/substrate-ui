@@ -23,7 +23,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForExpression } from "../library/window_reading";
 import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
 import { Signal, TranscriptScrolledCause } from "../../web/vocabulary/signals.gen";
 

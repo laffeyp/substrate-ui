@@ -14,7 +14,7 @@
 //             old and new strings are Go code; Write's content is TypeScript; `git diff` is a diff in Go; every
 //             closed summary is formatted and reads no `key=`;
 //   pixels  — the Read's keyword ink is the palette's keyword colour (CIEDE2000 under 12), the diff's + mark teal;
-//   trace   — no INVARIANT_BROKEN (lib/electron.ts fails the launch on any).
+//   trace   — no INVARIANT_BROKEN (library/launch.ts fails the launch on any).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. GATE_DUMP=1 prints each call's arg keys and output head.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -22,8 +22,10 @@ import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { bigWorkspace } from "./lib/multipane";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
 import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");

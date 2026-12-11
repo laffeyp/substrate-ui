@@ -48,9 +48,9 @@ import { PaneDrawnConnection, type Signal } from "../../../web/vocabulary/signal
 import { POOL_STATS_DIR_ENV } from "../../../electron/window_host/requests";
 import { daemonAt, daemonOf } from "../../library/daemon_client";
 import { backendPids } from "../../library/process_lookup";
-import { bigWorkspace } from "./multipane";
+import { bigWorkspace } from "../../library/code_fixture_workspace";
 import { scratchDir } from "../../library/scratch_folders";
-import type { Launch } from "./electron";
+import type { Launch } from "../../library/launch";
 
 export const READ_BOUND = 5_000;
 export const WATCH_BOUND = 2_000;

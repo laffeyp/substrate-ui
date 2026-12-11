@@ -20,7 +20,8 @@ import { _electron as electron } from "playwright";
 import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { launchArgs, waitForApp } from "../shakeout/lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { backendPids } from "../library/process_lookup";
 
 const SOURCE = process.env.REPLAY_SESSION || "";

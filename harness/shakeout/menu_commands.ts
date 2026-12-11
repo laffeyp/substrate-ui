@@ -10,7 +10,9 @@
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 /** The `source` on the session record's SessionEndRequested, once the record holds one (10 s at most,
  *  read again each 50 ms; null if none arrives). */

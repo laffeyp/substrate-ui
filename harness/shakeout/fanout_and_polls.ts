@@ -46,7 +46,9 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { TaskStatus } from "../../web/vocabulary/statuses.gen";
-import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
+import { forEachJsonlLine, windowRecords } from "../library/trace_reading";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import {
   ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
@@ -154,7 +156,6 @@ class Timeline {
     else if (entry.tag === String(Signal.PANE_OPENED)) this.paneOpened.set(entry.paneId, String(entry.payload.cause));
     else if (entry.tag === String(Signal.STREAM_ATTACHED) && !this.attachedAt.has(entry.paneId)) this.attachedAt.set(entry.paneId, entry.at);
   }
-
   private bindChild(pane: PaneRead, now: number): void {
     const child = pane.sessionId ? this.children.get(pane.sessionId) : undefined;
     if (child && pane.id !== this.fanPane) this.mark(child, pane, now);

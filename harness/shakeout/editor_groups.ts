@@ -4,7 +4,7 @@
 // ⌘D and ⌘⇧D split the editor, a split opens from a tab's menu, tabs drag across group boundaries, a limit of
 // three across and three down.
 //
-// The workspace is the large fixture set (lib/multipane.ts): twelve languages three to five folders deep and two
+// The workspace is the large fixture set (library/code_fixture_workspace.ts): twelve languages three to five folders deep and two
 // long files of thousands of lines. Real key presses, real right-clicks, real drags. Each step is read from the DOM
 // (each group's tabs, active file and code text, the focused group, the cells' rectangles) and, after quit, from the
 // window's records. These agree:
@@ -18,15 +18,19 @@
 //   close  — ⌘W on an empty group closes it; ⌘W on a group's last tab closes the tab and the group;
 //   trace  — EDITOR_GROUP_OPENED, EDITOR_TAB_MOVED and EDITOR_GROUP_CLOSED in the order of the steps, each with
 //            the group count the DOM drew after it; the pixel anchor names an EDITOR_DRAWN whose groups is the
-//            DOM's; no INVARIANT_BROKEN (S11 among them; lib/electron.ts fails the launch on any).
+//            DOM's; no INVARIANT_BROKEN (S11 among them; launch.ts fails the launch on any).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { readPixels } from "./lib/editor_pixels";
 import { decodePng } from "../pixel/png";
-import { bigWorkspace, firstTurn, leaveEditor, openEditor, openFile } from "./lib/multipane";
+import { bigWorkspace } from "../library/code_fixture_workspace";
+import { firstTurn, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 
 const REPO = join(__dirname, "..", "..");
 

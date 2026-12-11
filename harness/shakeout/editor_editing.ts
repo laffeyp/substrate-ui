@@ -22,7 +22,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { chooseKeyLayout } from "../library/pane_driving";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { readPixels } from "./lib/editor_pixels";
@@ -89,7 +93,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Backspace");
     await win.keyboard.press("Backspace");
     await until(win, () => lines(win), (l) => l[0] === "export const line1 = 1;", "Backspace under the standard binding");
-    await chooseBinding(win, "vim");
+    await chooseKeyLayout(win, "vim");
 
     // vim. Escape in the code stays in the editor.
     await win.locator("[data-editor-code] .cm-line", { hasText: "line3 = 3" }).first().click();

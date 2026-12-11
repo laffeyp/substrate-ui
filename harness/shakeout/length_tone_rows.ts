@@ -10,26 +10,13 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
 import { daemonOf } from "../library/daemon_client";
 
 type Vm = { get(id: number): { snapshot(): { sessionId: string | null; transcript: { role: string }[] } } | null };
-
-async function pickThrough(win: Page, length: string, tone: string): Promise<void> {
-  const input = win.locator("input[data-ws-input]").filter({ visible: true }).first();
-  await input.click();
-  await win.keyboard.press("Enter");
-  await win.locator('[data-model-half][data-armed="1"]').filter({ visible: true }).first().waitFor({ timeout: 15_000 });
-  await win.locator('[data-model-row="deterministic"] > span').filter({ visible: true }).first().click();
-  await win.locator('[data-guidance-row="auto"][data-lit="1"]').filter({ visible: true }).first().waitFor({ timeout: 15_000 });
-  await win.locator('[data-guidance-row="auto"]').filter({ visible: true }).first().click();
-  await win.locator('[data-length-row="normal"][data-lit="1"]').filter({ visible: true }).first().waitFor({ timeout: 15_000 });
-  await win.locator(`[data-length-row="${length}"]`).filter({ visible: true }).first().click();
-  await win.locator('[data-tone-row="neutral"][data-lit="1"]').filter({ visible: true }).first().waitFor({ timeout: 15_000 });
-  await win.locator(`[data-tone-row="${tone}"]`).filter({ visible: true }).first().click();
-  await win.locator("[data-input-bar]").filter({ visible: true }).first().waitFor({ timeout: 15_000 });
-}
 
 async function sendAndRead(win: Page, paneId: number): Promise<{ manifest: Record<string, unknown>; started: Record<string, unknown>; controls: { text: string; provenance: Record<string, string> }[] }> {
   const bar = win.locator(`[data-pane="${paneId}"] [data-input-bar]`).first();
@@ -53,7 +40,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await pickThrough(win, "terse", "blunt");
+    await bindPaneAsUser(win, undefined, { length: "terse", tone: "blunt" });
     const one = await sendAndRead(win, 1);
     if (one.manifest.length !== "terse" || one.manifest.tone !== "blunt") throw new Error(`manifest ${JSON.stringify({ length: one.manifest.length, tone: one.manifest.tone })}`);
     if (one.started.length !== "terse" || one.started.tone !== "blunt") throw new Error(`SessionStarted ${JSON.stringify({ length: one.started.length, tone: one.started.tone })}`);
@@ -66,7 +53,7 @@ async function main(): Promise<void> {
 
     await win.keyboard.press("Meta+d");
     await win.waitForFunction(() => document.querySelectorAll("[data-pane]").length === 2, undefined, { timeout: 10_000 });
-    await pickThrough(win, "normal", "neutral");
+    await bindPaneAsUser(win, undefined, { length: "normal", tone: "neutral" });
     const paneId = Number(await win.locator("[data-pane]").nth(1).getAttribute("data-pane"));
     const two = await sendAndRead(win, paneId);
     if (two.controls.length !== 0) throw new Error(`the defaults wrote control fragments: ${JSON.stringify(two.controls)}`);

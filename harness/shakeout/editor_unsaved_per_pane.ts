@@ -3,14 +3,19 @@
 // Scenarios S4 and S5 (sprint 500; SCENARIOS-2026-11-14-multi-pane.md). S4: each pane's unsaved edits are
 // its own: the tab dots, and the pane's unsaved count in EDITOR_DRAWN. S5: a message sent from pane 1
 // saves only pane 1's session's buffers; pane 2's edit stays unsaved and its file on disk unchanged.
-// Large fixtures (lib/multipane.ts); the disk is read for the truth.
+// Large fixtures (library/code_fixture_workspace.ts); the disk is read for the truth.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
-import { bigWorkspace, firstTurn, focusPane, leaveEditor, openEditor, openFile, read as readStep, report, type Step } from "./lib/multipane";
+import { bigWorkspace } from "../library/code_fixture_workspace";
+import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
+import { read as readStep, report, type Step } from "./multiple_pane_steps";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };

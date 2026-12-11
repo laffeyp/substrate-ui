@@ -24,7 +24,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 type Read = {
   fontSize: string; lineHeight: string; letterSpacing: string; wordSpacing: string; textAlign: string; fontWeight: string;
@@ -37,7 +38,7 @@ type Read = {
  *  per-element values. */
 async function readAll(win: Page): Promise<Read> {
   // The body avoids inner function declarations: tsx wraps a named arrow in a `__name` helper the page
-  // lacks (lib/electron.ts bindPaneAsUser notes the same).
+  // lacks (library/binding.ts bindPaneAsUser notes the same).
   return win.evaluate(() => {
     const sc = document.querySelector('[data-vm-transcript-scroller="1"]') as HTMLElement;
     const cs = getComputedStyle(sc);

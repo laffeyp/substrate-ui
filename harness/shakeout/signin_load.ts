@@ -44,14 +44,15 @@
 // status probe is the controller's request (the pane's host) and the card's start, stream, stdin and close are the window link's (cards 690
 // and 691), so none reaches Chromium's network; the gate reads them at the client boundary (`Network.watchClient`) beside the page's network.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
-
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
 import { CliLoginFinishedOutcome, PaneDrawnConnection,
   Signal } from "../../web/vocabulary/signals.gen";
-import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
+import { forEachJsonlLine, windowRecords } from "../library/trace_reading";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, isTurnPost,

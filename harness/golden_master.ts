@@ -29,7 +29,8 @@ import { join } from "node:path";
 import { crc32 } from "node:zlib";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { Signal } from "../web/vocabulary/signals.gen";
-import { launchArgs, waitForApp, type Launch, waitForExpression } from "./shakeout/lib/electron";
+import { launchArgs, type Launch } from "./library/launch";
+import { waitForApp, waitForExpression } from "./library/window_reading";
 import { scratchDir } from "./library/scratch_folders";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
 

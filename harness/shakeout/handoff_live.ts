@@ -15,7 +15,8 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchDir } from "../library/scratch_folders";
 

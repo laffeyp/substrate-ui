@@ -16,7 +16,9 @@
 
 import { _electron as electron, type Page } from "playwright";
 import { CliLoginFinishedOutcome, Signal } from "../../web/vocabulary/signals.gen";
-import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { watchDaemon } from "./lib/window_load";
 
 const CLI = "codex";

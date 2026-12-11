@@ -9,7 +9,8 @@
 // sits after the X, and the typed row at the top of the workspace column names "abXc".
 
 import { _electron as electron } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 async function main(): Promise<void> {
   const launch = launchArgs();

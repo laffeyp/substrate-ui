@@ -35,14 +35,15 @@
 // window host (the window link, cards 690 and 691) and the controller's in the pane's, so the gate reads them at the client boundary
 // (`Network.watchClient`) beside the page's network; the rates below count the requests there.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
-
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { daemonOf } from "../library/daemon_client";
-import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
-import { bigWorkspace } from "./lib/multipane";
+import { forEachJsonlLine, windowRecords } from "../library/trace_reading";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, createSession, fileServiceRecords, focusPane, isTurnPost, paneState, pendingLine, plantHang, quit, reportTracker, sessionApi, sleep,
   smallWorkspace, splitPane, startAttach, setEditor, until, type HangPlant, type Session, type Tracked, type TurnStart,

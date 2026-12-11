@@ -3,12 +3,17 @@
 // Scenarios S6 and S7 (sprint 500; SCENARIOS-2026-11-14-multi-pane.md). S6: each pane's find in the file
 // and workspace search keep their own query and count. S7: closing pane 2, with an unsaved edit, leaves
 // pane 1's editor as it was, and a pane opened after it starts with an empty editor. Large fixtures
-// (lib/multipane.ts); each step read from the DOM, the pixel anchor and its EDITOR_DRAWN record.
+// (code workspace); each step read from the DOM, the pixel anchor and its EDITOR_DRAWN record.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
-import { bigWorkspace, firstTurn, focusPane, leaveEditor, openEditor, openFile, read as readStep, report, type Step } from "./lib/multipane";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
+import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
+import { read as readStep, report, type Step } from "./multiple_pane_steps";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };

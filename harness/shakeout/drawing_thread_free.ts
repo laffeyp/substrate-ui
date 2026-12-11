@@ -53,20 +53,20 @@
 // or too few keys were typed). DRAWFREE_PLANT_BLOCK_MS=<ms> plants a busy loop of that length in the page 1.5 s into the open, to
 // see the gate fail. LONG_TURNS (default 2500, as long_session_open.ts) scales the
 // record: it is how the record size at which a bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs the bundle.
-
 import { execFile } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
-import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { forEachJsonlLine } from "../library/trace_reading";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForExpression } from "../library/window_reading";
 import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
 import { closeView, openView, VIEWS, type View } from "../library/long_pane_views";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";
-
 const LONG_TURNS = Number(process.env.LONG_TURNS ?? 2500);
 const MIN_ENVELOPES = 20_000;
 const MIN_STREAM_CHUNKS = 10_000;

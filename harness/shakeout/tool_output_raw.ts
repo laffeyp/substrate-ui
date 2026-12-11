@@ -7,7 +7,7 @@
 // call_id footer — the shape a terminal draws — while reusing the ANSI model and the sprints-505–512
 // language formatting unchanged. The boxed `cards` and the inset `text` presentations are untouched.
 //
-// The workspace is the large fixture set (lib/multipane.ts). One scripted deterministic turn makes four real
+// The workspace is the large fixture set (library/code_fixture_workspace.ts). One scripted deterministic turn makes four real
 // tool calls through the kernel's tools: read_file of the real models.py, write_file of a TypeScript body, a
 // bash printf with ANSI red/bold and a carriage return, and a bash loop printing three lines. These agree:
 //   default — Settings opens with the `cards` chip lit, and a `raw` chip is present to pick;
@@ -23,8 +23,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { ciede2000 } from "../pixel/ciede2000";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { bigWorkspace } from "./lib/multipane";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
 
 const REPO = join(__dirname, "..", "..");
 const KEYWORD = "#7da3ca";

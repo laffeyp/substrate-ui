@@ -18,7 +18,11 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { chooseKeyLayout } from "../library/pane_driving";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { readPixels } from "./lib/editor_pixels";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -88,7 +92,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await chooseBinding(win, "vim"); // standard is the default (sprint 427); this gate reads vim's modes
+    await chooseKeyLayout(win, "vim"); // standard is the default (sprint 427); this gate reads vim's modes
     const opened = await until(win, "on opening", (s) => s.mode === "-- NORMAL --" && s.pos === "cart.ts · 1:1" && s.binding === "vim" && !!s.vs);
     const wantOpened = vsTruth(await buffer(win));
     if (opened.vs !== wantOpened) throw new Error(`on opening the status line says "${opened.vs}"; git says "${wantOpened}"`);

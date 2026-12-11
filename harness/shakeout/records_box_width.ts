@@ -6,7 +6,8 @@
 // Steps at 1512 × 945: read the unbound pane's picker box; open the records page; read its box.
 
 import { _electron as electron } from "playwright";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 // Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const PICKER = `(() => { const i = Array.from(document.querySelectorAll("input[data-ws-input]")).find((e) => e.offsetParent !== null); const r = i.parentElement.parentElement.getBoundingClientRect(); return { left: r.left, width: r.width }; })()`;

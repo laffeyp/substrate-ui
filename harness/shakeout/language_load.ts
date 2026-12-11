@@ -56,13 +56,13 @@
 // (sprint 703: `LanguageLens.tsx` reads `languageEnabled` through `useLanguageEnabled`, so a flip redraws the header with no envelope); before
 // sprint 703 the header stayed "language on" after the switch flipped and that step was the one it missed (exit 2). It is not in gates:electron
 // now; at stage 7 it joins, with the window sending no `/language` after frames. SHAKEOUT_APP=<Substrate.app> runs the bundle.
-
 import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { GraphMode } from "../../web/app/state/meta";
-import { launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, Steps, createSession, editorWorkspace, exercise, focusPane, isTurnPost, paneState,
   quit, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, watchDaemon,

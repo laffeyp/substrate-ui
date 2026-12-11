@@ -3,7 +3,7 @@
 // A tool card's text, formatted (sprint 505; roadmap 2026-11-14-editor-features r4 E7; the Architect, 2026-11-14: "all
 // code and all text needs to be properly formatted in there").
 //
-// The workspace is the large fixture set (lib/multipane.ts): twelve languages three to five folders deep. One scripted
+// The workspace is the large fixture set (library/code_fixture_workspace.ts): twelve languages three to five folders deep. One scripted
 // deterministic turn (driver params `script`) makes four real tool calls through the kernel's tools:
 //   read_file  models.py (the real fixture, hundreds of lines; the kernel numbers each line `<n>\t`);
 //   bash       printf with ANSI red, bold and a reset, then a carriage-return progress line;
@@ -18,7 +18,7 @@
 //             not the old output grey #9aa0a8; the red run's ink is the failed red #c26058; a string token is the
 //             string colour;
 //   scheme  — switched to ghost in the settings store, the keyword's ink moves to the ghost keyword grey;
-//   trace   — no INVARIANT_BROKEN (lib/electron.ts fails the launch on any).
+//   trace   — no INVARIANT_BROKEN (library/launch.ts fails the launch on any).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -26,8 +26,9 @@ import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { bigWorkspace } from "./lib/multipane";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
 import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");

@@ -42,7 +42,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
-import { launchArgs, waitForApp, windowRecords, type WindowRecord } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
+import { windowRecords, type WindowRecord } from "../library/trace_reading";
 import { ATTACH_BOUND, READ_BOUND, REPLY_BOUND, focusPane, paneState, sendFromPane, sessionApi, setEditor, smallWorkspace, startAttach, until } from "./lib/window_load";
 
 const FIXTURE = join(__dirname, "..", "fixtures", "window_trace", "scripted_session.json");

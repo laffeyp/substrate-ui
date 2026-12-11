@@ -13,7 +13,9 @@
 // it (restored in sprint 334).
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 const chip = (win: Page) => win.locator('[data-top-bar] [data-dropdown-region="workspace"] > span').first();
 
