@@ -28,6 +28,12 @@ def apply_counts(shared: dict[str, int], changes: dict[str, int | None]) -> dict
     return result
 
 
+def apply_products(shared: list[str], changes: dict[str, list[str]]) -> list[str]:
+    """The product list with the entry's `remove` paths dropped and its `add` paths included."""
+    removed = set(changes.get("remove", []))
+    return sorted((set(shared) - removed) | set(changes.get("add", [])))
+
+
 def merged(name: str, shared: dict[str, int]) -> dict[str, int]:
     """The shared baseline `name` with every entry's changes to it applied, in file-name order."""
     result = dict(shared)
