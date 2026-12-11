@@ -139,6 +139,7 @@ def cli_pty_start(app: App, cli_name: str) -> str:
                     break
             except Exception:  # noqa: BLE001 — pty reads can fail in odd ways; end the drain
                 break
+        proc.wait()
         with session["lock"]:
             session["closed"] = True
             session["exit_code"] = proc.returncode
