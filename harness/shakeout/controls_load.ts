@@ -50,198 +50,35 @@
 // page's network. Sprint 695: the gate reads them with the tracker the other load gates share (lib/window_load.ts `Network.watchClient`:
 // the pane clients' methods and the window link's port), beside the page's network; the D19 row's request, which `daemonFetch` sends
 // over the window link, is read there too. A row's answer is the call's promise settling, which is when the controller has the answer.
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
-import { forEachJsonlLine, windowRecords, type WindowRecord } from "../library/trace_reading";
+
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
-import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
+import { judgeBreaks, printFailure, type BreakJudgement } from "../library/step_verdicts";
 import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
 import {
-  ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
-  sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
+  ATTACH_BOUND, READ_BOUND, createSession, isTurnPost, paneState, pendingLine, plantHang,
+  reportTracker, sendFromPane, sessionApi, smallWorkspace, splitLargest, startAttach, until,
+  type HangPlant, type Session,
 } from "./lib/window_load";
+import { armFolder, controls, endSession, firstMessage, interrupt } from "./controls_load_bars";
+import { assayPage, deepLink, recordsPage, studioPage } from "./controls_load_pages";
+import {
+  BOUND, BUILD_BOUND, LINK_PANE, PANES, TURNS, allTracked, net, notExercised, occupancyLog,
+  pendingAll, pool, poolLine, printReport, printTrace, steps, waitingLines, type Rig,
+} from "./request_rows";
 
-const PANES = Number(process.env.PANES ?? 6);
-const TURNS = (process.env.CONTROLS_TURNS ?? "node") as TurnStart;
 const MAX_PANES = 8;
-const OPEN_PANE = 1;
-const LINK_PANE = 2;
-const CONTROL_PANE = 3;
 const FIRST_STREAM_PANE = 3;
-const BOUND = 5_000;
-const BUILD_BOUND = 10_000;
 
-const net = new Network();
 let plant: HangPlant | null = null;
 
-/** Every request the window made, from both places the tracker reads (lib/window_load.ts): the page's network (a `fetch` the gate makes
- *  in the page, the page's chunks) and the client boundary (the panes' `fetchJson` and streams, the window link's requests). */
-const allTracked = (): Tracked[] => net.tracked;
-const pendingAll = (): Tracked[] => allTracked().filter((entry) => entry.tResponse === null && entry.tEnd === null);
-
-const waitingLines = () => pendingAll().map((entry) => pendingLine(entry));
-const steps = new Steps(undefined, waitingLines);
-
-// ── the pool ──────────────────────────────────────────────────────────────────────────────────────
-
-let port = "";
-const occupancyLog: string[] = [];
-let peakOccupied = 0;
-
-/** The pool of six, as the window sees it and as the operating system does, as one line. */
-function poolLine(): string {
-  const open = net.streamsOpen(1).length;
-  const waitingStreams = net.pendingNow(1).filter((entry) => entry.type === "eventsource").length;
-  const held = net.heldTurns(1).length;
-  const other = net.pendingNow(1).filter((entry) => entry.type !== "eventsource" && !isTurnPost(entry)).length;
-  const inHost = net.pendingNow(1).filter((entry) => entry.via !== "network" && entry.type === "fetch").length;
-  const connections = chromiumConnections(port);
-  peakOccupied = Math.max(peakOccupied, connections);
-  return `${open} streams open, ${waitingStreams} waiting for a connection, ${held} turn POST(s) held, ${other} other request(s) pending; ${inHost} request(s) pending at the client boundary (running in the window host); Chromium holds ${connections} connection(s) to the daemon (the pool is six)`;
-}
-
-// ── the rows ──────────────────────────────────────────────────────────────────────────────────────
-
-interface RowSpec {
-  /** The inventory row, and what the action is when a row has several (`C24 /length`). */
-  id: string;
-  request: string;
-  trigger: string;
-  bound: number;
-  match: (entry: Tracked) => boolean;
-  /** The row's verdict needs the window to have shown the result; false when the answer is all the surface offers. */
-  shown: boolean;
-}
-
-interface Probe { t0: number; pool: string; note?: string }
-
-const rowLines: string[] = [];
-const rowIds = new Set<string>();
-/** Each row's action start and bound, by row id: the trace's tags are judged against them. */
-const rowClock = new Map<string, { t0: number; bound: number }>();
-
-/** The pool line, then the clock: the clock starts when the action does. */
-function begin(): Probe {
-  const pool = poolLine();
-  return { t0: Date.now(), pool };
-}
-
-/** Polls `read` every 50 ms until it holds or `bound` ms have passed since `t0`; the ms from `t0`, or null. */
-async function shownWithin(bound: number, t0: number, read: () => Promise<boolean>): Promise<number | null> {
-  while (Date.now() - t0 <= bound) {
-    if (await read().catch(() => false)) return Date.now() - t0;
-    await sleep(POLL_MS);
-  }
-  return null;
-}
-
-const sentSince = (spec: RowSpec, probe: Probe): Tracked | undefined =>
-  allTracked().find((entry) => entry.win === 1 && entry.t0 >= probe.t0 && spec.match(entry));
-
-/** What the run found of one request: when it was sent, how long it took to answer, how old it is if it has not. */
-interface Found { entry: Tracked | undefined; sentMs: number | null; answeredMs: number | null; age: number | null }
-
-function found(spec: RowSpec, probe: Probe): Found {
-  const entry = sentSince(spec, probe);
-  const answered = entry !== undefined && entry.tResponse !== null;
-  return {
-    entry,
-    sentMs: entry ? entry.t0 - probe.t0 : null,
-    answeredMs: entry && answered ? (entry.tResponse as number) - probe.t0 : null,
-    age: entry && !answered ? Date.now() - entry.t0 : null,
-  };
-}
-
-const sentText = (f: Found) => (f.entry ? `sent +${f.sentMs} ms` : "never sent");
-const shownText = (spec: RowSpec, shownMs: number | null) => (!spec.shown ? "answer only" : shownMs === null ? "not shown within the bound" : `shown ${shownMs} ms`);
-const answerText = (f: Found) => (f.answeredMs !== null ? `answered ${f.answeredMs} ms` : f.entry ? `never answered (pending ${f.age} ms)` : "no answer");
-
-/** The verdict's reason, in the order the faults can happen: never sent, never answered, answered but not shown, in time. */
-function whyOf(spec: RowSpec, f: Found, timed: number | null, note: string): string {
-  const tail = note ? ` (${note})` : "";
-  if (!f.entry) return `${spec.request} was never sent${tail}`;
-  if (f.answeredMs === null) return `${spec.request} had no answer after ${f.age} ms`;
-  if (timed === null) return `${spec.request} answered in ${f.answeredMs} ms and the window did not show it within the bound${tail}`;
-  return `${spec.request} took ${timed} ms${tail}`;
-}
-
-/** One row's line and verdict. `shownMs` is the window's showing, null when it did not within the bound; `note` is what the run found. */
-function record(spec: RowSpec, probe: Probe, shownMs: number | null, note = ""): void {
-  rowIds.add(spec.id.split(" ")[0]);
-  rowClock.set(spec.id, { t0: probe.t0, bound: spec.bound });
-  const f = found(spec, probe);
-  const line = `${spec.id} | ${spec.request} | ${spec.trigger} | pool: ${probe.pool} | ${sentText(f)} | ${answerText(f)} | ${shownText(spec, shownMs)}${note ? ` | ${note}` : ""}`;
-  rowLines.push(line);
-  console.log(`controls_load: ${line}`);
-  const timed = spec.shown ? shownMs : f.answeredMs;
-  const ok = f.entry !== undefined && f.answeredMs !== null && timed !== null && timed <= spec.bound;
-  steps.verdicts.push({ name: `${spec.id}: ${spec.request} from ${spec.trigger}`, bound: spec.bound, ms: timed ?? spec.bound, ok, why: whyOf(spec, f, timed, note), streams: "", ...(ok ? {} : { pending: waitingLines() }) });
-}
-
-/** A row whose trigger could not be reached: the verdict is a miss that says why. */
-function unreached(spec: RowSpec, probe: Probe, why: string): void { record(spec, probe, null, why); }
-
-/** Runs one action; a throw is a row that missed, with the error as its note. */
-async function row(spec: RowSpec, act: (probe: Probe) => Promise<number | null>): Promise<void> {
-  const probe = begin();
-  let shown: number | null = null;
-  let note = "";
-  try {
-    shown = await act(probe);
-  } catch (err) {
-    note = (err as Error).message.split("\n")[0];
-  }
-  record(spec, probe, shown, [note, probe.note].filter(Boolean).join("; "));
-}
-
-const idOf = (win: Page, pane: number) => paneState(win, pane).then((state) => state?.sessionId ?? "");
-
-// ── reading the window ────────────────────────────────────────────────────────────────────────────
-
-/** True when pane `pane`'s transcript holds a row of `kind` whose text starts with `prefix`, appended after `since` rows existed. */
-const hasRow = (win: Page, pane: number, kind: string, prefix: string, skip: number) => win.evaluate<boolean>(`(function () {
-  var c = window.__vm.get(${pane});
-  if (!c) return false;
-  var rows = c.snapshot().transcript.filter(function (r) { return r.kind === ${JSON.stringify(kind)} && String(r.text || "").indexOf(${JSON.stringify(prefix)}) === 0; });
-  return rows.length > ${skip};
-})()`);
-
-const countRows = (win: Page, pane: number, kind: string, prefix: string) => win.evaluate<number>(`(function () {
-  var c = window.__vm.get(${pane});
-  if (!c) return 0;
-  return c.snapshot().transcript.filter(function (r) { return r.kind === ${JSON.stringify(kind)} && String(r.text || "").indexOf(${JSON.stringify(prefix)}) === 0; }).length;
-})()`);
-
-/** Types a line into pane `pane`'s input bar as a person does. A pane whose bar is not drawn is a miss: the gate splits its panes
- *  evenly (lib/window_load.ts `splitLargest`), so every pane has room, and a bar that cannot be typed in is the app's fault to name. */
-async function typeLine(win: Page, pane: number, text: string): Promise<string> {
-  await sendFromPane(win, pane, text);
-  return "";
-}
-
-const domClick = (target: Locator) => target.evaluate((element) => { (element as HTMLElement).click(); });
-
-/** The element's own click, in the page: a span of the top bar by its label, or one of a page by its text. */
-async function clickText(win: Page, within: string, label: string): Promise<void> {
-  const found = await win.evaluate<boolean>(`(function () {
-    var root = document.querySelector(${JSON.stringify(within)});
-    if (!root) return false;
-    var hit = Array.prototype.slice.call(root.querySelectorAll('span')).filter(function (e) { return e.textContent === ${JSON.stringify(label)}; })[0];
-    if (!hit) return false;
-    hit.click();
-    return true;
-  })()`);
-  if (!found) throw new Error(`no "${label}" in ${within}`);
-}
-
 // ── the set-up ────────────────────────────────────────────────────────────────────────────────────
-
-interface Rig { app: ElectronApplication; win: Page; api: Session; sessions: string[]; target: string; workspace: string }
 
 /** The session panes, in panes FIRST_STREAM_PANE and up, one stream each, then every session's turn running. lib/window_load.ts
  *  startStreams numbers its panes from 1, and here panes 1 and 2 are the unbound ones, made before the pool fills. */
@@ -280,7 +117,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   win.setDefaultTimeout(10_000);
   await setContentSize(app);
   const origin = new URL(win.url()).origin;
-  port = new URL(origin).port;
+  pool.port = new URL(origin).port;
   net.watch(win, origin, 1);
   const api = sessionApi(origin);
   // Pane 1's loaders ran at boot, before the page's network was watched; its roster's arrival is the window's own signal. Pane 2's run
@@ -300,242 +137,6 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   const target = await createSession(api, "controls-link-target", workspace, false);
   await streamPanes(win, api, sessions);
   return { app, win, api, sessions, target, workspace };
-}
-
-// ── what a person does ────────────────────────────────────────────────────────────────────────────
-
-const C07: RowSpec = { id: "C07", request: "POST /api/workspaces", trigger: "the picker's tone pick, with a typed folder", bound: BOUND, shown: true, match: (e) => e.method === "POST" && e.path === "/api/workspaces" };
-const C10: RowSpec = { id: "C10", request: "POST /api/session", trigger: "the first message in an unbound pane", bound: BOUND, shown: true, match: (e) => e.method === "POST" && e.path === "/api/session" };
-
-/** In pane 1: the typed folder, the deterministic row, guidance, length; the clock starts at the tone click, the pick that binds the pane
- *  and records the folder. */
-async function armFolder(rig: Rig): Promise<void> {
-  const { win, workspace } = rig;
-  const inPane = (selector: string) => win.locator(`[data-pane="${OPEN_PANE}"] ${selector}`);
-  const name = basename(workspace);
-  const pickTone = await (async (): Promise<Locator | null> => {
-    try {
-      await focusPane(win, OPEN_PANE);
-      const path = inPane(`[data-ws-input="${OPEN_PANE}"]`);
-      await path.click();
-      await path.fill(workspace);
-      await win.keyboard.press("Enter");
-      await inPane('[data-model-half][data-armed="1"]').first().waitFor({ state: "visible" });
-      await domClick(inPane('[data-model-row="deterministic"] > span').first());
-      await inPane('[data-guidance-half] [data-guidance-row="auto"][data-lit="1"]').first().waitFor({ state: "visible" });
-      await domClick(inPane('[data-guidance-row="auto"]').first());
-      await inPane('[data-length-half] [data-length-row="normal"][data-lit="1"]').first().waitFor({ state: "visible" });
-      await domClick(inPane('[data-length-row="normal"]').first());
-      await inPane('[data-tone-half] [data-tone-row="neutral"][data-lit="1"]').first().waitFor({ state: "visible" });
-      return inPane('[data-tone-row="neutral"]').first();
-    } catch (err) {
-      steps.verdicts.push({ name: "pane 1's picker reached the tone line", bound: BOUND, ms: BOUND, ok: false, why: (err as Error).message.split("\n")[0], streams: "", pending: waitingLines() });
-      return null;
-    }
-  })();
-  const recentPaths = () => win.evaluate<string[]>(`window.__vm.get(${OPEN_PANE}).snapshot().recentWorkspaces.map(function (r) { return String(r.path); })`);
-  const recents = async () => (await recentPaths()).some((path) => path.includes(name));
-  if (!pickTone) { unreached(C07, begin(), "the picker did not reach the tone line"); return; }
-  await row(C07, async (probe) => {
-    await domClick(pickTone);
-    const shown = await shownWithin(C07.bound, probe.t0, recents);
-    if (shown === null) probe.note = `pane ${OPEN_PANE}'s recents then: ${JSON.stringify(await recentPaths())}`;
-    return shown;
-  });
-}
-
-/** The first message in pane 1: openSession posts /api/session; the window shows it when the pane holds the session. */
-async function firstMessage(rig: Rig): Promise<void> {
-  const { win } = rig;
-  await row(C10, async (probe) => {
-    await sendFromPane(win, OPEN_PANE, "hello");
-    return shownWithin(C10.bound, probe.t0, async () => (await idOf(win, OPEN_PANE)) !== "");
-  });
-}
-
-/** The slash commands that change a bar's control, in pane 3: each a PATCH. */
-async function controls(rig: Rig): Promise<void> {
-  const { win } = rig;
-  const sid = encodeURIComponent(await idOf(win, CONTROL_PANE));
-  const patch = (e: Tracked) => e.method === "PATCH" && e.path === `/api/session/${sid}`;
-  await focusPane(win, CONTROL_PANE).catch(() => undefined);
-  for (const [field, value] of [["length", "terse"], ["tone", "blunt"], ["guidance", "low"], ["handoff", "eager"]] as const) {
-    const spec: RowSpec = { id: `C24 /${field}`, request: "PATCH /api/session/<id>", trigger: `/${field} ${value} typed in pane ${CONTROL_PANE}`, bound: BOUND, shown: true, match: patch };
-    await row(spec, async (probe) => {
-      const before = await countRows(win, CONTROL_PANE, "ControlSet", `${field} set to ${value}`);
-      const how = await typeLine(win, CONTROL_PANE, `/${field} ${value}`);
-      const shown = await shownWithin(spec.bound, probe.t0, () => hasRow(win, CONTROL_PANE, "ControlSet", `${field} set to ${value}`, before));
-      if (how) rowLines.push(`  (${spec.id}: ${how})`);
-      return shown;
-    });
-  }
-  const getSpec: RowSpec = { id: "C26 /think", request: "GET /api/session/<id>", trigger: `/think auto typed in pane ${CONTROL_PANE}`, bound: BOUND, shown: false, match: (e) => e.method === "GET" && e.path === `/api/session/${sid}` };
-  const putSpec: RowSpec = { id: "C27 /think", request: "PATCH /api/session/<id>", trigger: `/think auto typed in pane ${CONTROL_PANE} (after the GET)`, bound: BOUND, shown: true, match: patch };
-  const think = begin();
-  let thinkShown: number | null = null;
-  let thinkNote = "";
-  try {
-    const before = await countRows(win, CONTROL_PANE, "ControlSet", "think auto");
-    await typeLine(win, CONTROL_PANE, "/think auto");
-    thinkShown = await shownWithin(putSpec.bound, think.t0, () => hasRow(win, CONTROL_PANE, "ControlSet", "think auto", before));
-  } catch (err) { thinkNote = (err as Error).message.split("\n")[0]; }
-  record(getSpec, think, null, thinkNote);
-  // The PATCH is the second PATCH-shaped request after the four above; the one after the /think line was typed is this one.
-  record(putSpec, think, thinkShown, thinkNote);
-  const nameSpec: RowSpec = { id: "C28", request: "PATCH /api/session/<id>", trigger: `/name typed in pane ${CONTROL_PANE}`, bound: BOUND, shown: true, match: patch };
-  await row(nameSpec, async (probe) => {
-    const before = await countRows(win, CONTROL_PANE, "Renamed", "session renamed to");
-    await typeLine(win, CONTROL_PANE, "/name controls-gate");
-    return shownWithin(nameSpec.bound, probe.t0, () => hasRow(win, CONTROL_PANE, "Renamed", "session renamed to", before));
-  });
-  const listSpec: RowSpec = { id: "C02 /list", request: "GET /api/session", trigger: `/list typed in pane ${CONTROL_PANE}`, bound: BOUND, shown: true, match: (e) => e.method === "GET" && e.path === "/api/session" };
-  await row(listSpec, async (probe) => {
-    const before = await countRows(win, CONTROL_PANE, "SlashListed", "");
-    await typeLine(win, CONTROL_PANE, "/list");
-    return shownWithin(listSpec.bound, probe.t0, () => hasRow(win, CONTROL_PANE, "SlashListed", "", before));
-  });
-}
-
-/** A `substrate://session/` link, as the OS sends it (main's `open-url`), into pane 2 (unbound, focused by a click): GET /api/session/<id>,
- *  then the attach binds the pane. The clock starts at the link; the click that chooses where it lands comes first. */
-async function deepLink(rig: Rig): Promise<void> {
-  const { app, win, target } = rig;
-  const spec: RowSpec = {
-    id: "D19", request: "GET /api/session/<id>", trigger: "a substrate://session/ link", bound: BOUND, shown: true,
-    match: (e) => e.method === "GET" && e.path === `/api/session/${encodeURIComponent(target)}`,
-  };
-  await focusPane(win, LINK_PANE).catch(() => undefined);
-  await row(spec, async (probe) => {
-    await app.evaluate((m, url) => m.app.emit("open-url", { preventDefault: Boolean }, url), `substrate://session/${target}`);
-    return shownWithin(spec.bound, probe.t0, async () => (await idOf(win, LINK_PANE)) === target);
-  });
-}
-
-/** The Records page: opening it reads the catalog (C02) and the recents (C06); a workspace row expanded reads its sessions (C08). */
-async function recordsPage(rig: Rig): Promise<void> {
-  const { win, workspace } = rig;
-  const name = basename(workspace);
-  const rowHas = () => win.evaluate<boolean>(`Array.prototype.slice.call(document.querySelectorAll('[data-records-workspaces] [data-records-lit]')).some(function (e) { return e.textContent.indexOf(${JSON.stringify(name)}) >= 0; })`);
-  const live = () => win.evaluate<number>("window.__vm.snapshot().liveSessions.length");
-  const catalog: RowSpec = { id: "C02", request: "GET /api/session", trigger: "the Records page opening", bound: BOUND, shown: true, match: (e) => e.method === "GET" && e.path === "/api/session" };
-  const probe = begin();
-  let opened: number | null = null;
-  let sessionsShown: number | null = null;
-  let note = "";
-  try {
-    const before = await live();
-    await clickText(win, "[data-top-bar]", "records");
-    opened = await shownWithin(BOUND, probe.t0, () => win.evaluate<boolean>("!!document.querySelector('[data-records-column]')"));
-    // The catalog holds PANES + 1 sessions the gate made (the streaming ones and the link's target); the boot read, before any, held none.
-    sessionsShown = await shownWithin(catalog.bound, probe.t0, async () => (await live()) >= Math.max(before + 1, PANES + 1));
-  } catch (err) { note = (err as Error).message.split("\n")[0]; }
-  record(catalog, probe, sessionsShown, `the page drew ${opened === null ? "never" : `in ${opened} ms`}${note ? `; ${note}` : ""}`);
-  const byWs: RowSpec = { id: "C08", request: "GET /api/sessions/by-workspace", trigger: "a workspace row expanded on the Records page", bound: BOUND, shown: true, match: (e) => e.method === "GET" && e.path.startsWith("/api/sessions/by-workspace") };
-  const rowAt = await shownWithin(BOUND, probe.t0, rowHas);
-  if (rowAt === null) {
-    unreached(byWs, begin(), `the Records page never drew the workspace ${name}: its recents read (GET /api/workspaces, C06) had no answer, so there was no row to expand`);
-  } else {
-    await row(byWs, async (p) => {
-      await win.evaluate(`(function () { var hit = Array.prototype.slice.call(document.querySelectorAll('[data-records-workspaces] [data-records-lit]')).filter(function (e) { return e.textContent.indexOf(${JSON.stringify(name)}) >= 0; })[0]; hit.click(); })()`);
-      return shownWithin(byWs.bound, p.t0, () => win.evaluate<boolean>("document.querySelectorAll('[data-records-session]').length > 0"));
-    });
-  }
-  await clickText(win, "[data-top-bar]", "records").catch(() => undefined);
-  await shownWithin(BOUND, Date.now(), () => win.evaluate<boolean>("!document.querySelector('[data-records-column]')"));
-}
-
-/** The Assay page, which sends nothing, and the controller's two calls, which nothing in web/ makes. */
-async function assayPage(rig: Rig): Promise<void> {
-  const { win } = rig;
-  const probe = begin();
-  await win.keyboard.press("Meta+3");
-  const drew = await shownWithin(BOUND, probe.t0, () => win.evaluate<boolean>("!!document.querySelector('[data-assays-empty]')"));
-  await sleep(500);
-  const sent = allTracked().filter((entry) => entry.t0 >= probe.t0 && entry.path.startsWith("/api/assay"));
-  console.log(`controls_load: the Assay page drew ${drew === null ? "never" : `in ${drew} ms`} and sent ${sent.length} /api/assay request(s) (web/app/AssayPage.tsx draws a constant; loadAssays and loadAssayReport have no caller under web/)`);
-  const listing: RowSpec = { id: "C04", request: "GET /api/assays", trigger: "window.__vm.loadAssays() (the Assay page sends nothing)", bound: BOUND, shown: true, match: (e) => e.method === "GET" && e.path === "/api/assays" };
-  const report: RowSpec = { id: "C05", request: "GET /api/assay/<name>", trigger: "window.__vm.loadAssayReport(name) (the Assay page sends nothing)", bound: BOUND, shown: true, match: (e) => e.method === "GET" && e.path.startsWith("/api/assay/") };
-  for (const [spec, call, flag] of [[listing, "loadAssays()", "assays"], [report, 'loadAssayReport("controls_gate_none")', "report"]] as const) {
-    await row(spec, async (p) => {
-      await win.evaluate(`(function () { window.__controls = window.__controls || {}; window.__controls[${JSON.stringify(flag)}] = false; window.__vm.${call}.then(function () { window.__controls[${JSON.stringify(flag)}] = true; }, function () { window.__controls[${JSON.stringify(flag)}] = true; }); return null; })()`);
-      return shownWithin(spec.bound, p.t0, () => win.evaluate<boolean>(`window.__controls[${JSON.stringify(flag)}] === true`));
-    });
-  }
-  await win.keyboard.press("Meta+3");
-  await shownWithin(BOUND, Date.now(), () => win.evaluate<boolean>("!document.querySelector('[data-assays-empty]')"));
-}
-
-const studioOut = (win: Page) => win.evaluate<string>(`(function () {
-  var box = Array.prototype.slice.call(document.querySelectorAll('div')).filter(function (d) { return d.firstElementChild && d.firstElementChild.textContent === 'output'; })[0];
-  return box ? String(box.textContent).replace(/^output/, '') : '';
-})()`);
-
-/** What the Studio's output line says once a request has settled it: not the prompt, and not the "validating…" or "building…" waits. */
-const outputPending = (text: string) => text === "" || text.startsWith("author a topology") || text.startsWith("validating") || text.startsWith("building");
-
-/** Rows the run could not exercise, with why: printed, never a verdict (the miss is not the pool's). */
-const notExercised = new Map<string, string>();
-
-/** The Studio page's two buttons. The page's body takes no pointer, so the click is the button's own, dispatched in the page. The daemon
- *  routes neither /api/validate nor /api/build (server.py answers 404 "no control endpoint"; BLACKBOARD 2026-12-04, the correction: not
- *  this refactor's work), so the output line shows a refusal. The refusal is the answer the row times: the request left, the daemon answered
- *  it, the window showed it. A build the Studio's own check refuses is never sent, and the C23 row says so. */
-async function studioPage(rig: Rig): Promise<void> {
-  const { win } = rig;
-  await clickText(win, "[data-top-bar]", "studio");
-  await shownWithin(BOUND, Date.now(), () => win.evaluate<boolean>("Array.prototype.slice.call(document.querySelectorAll('span')).some(function (e) { return e.textContent === 'validate'; })"));
-  const validate: RowSpec = { id: "C21", request: "POST /api/validate", trigger: "the Studio's validate button", bound: BOUND, shown: true, match: (e) => e.method === "POST" && e.path === "/api/validate" };
-  await row(validate, async (probe) => {
-    await clickText(win, "body", "validate");
-    let text = "";
-    const shown = await shownWithin(validate.bound, probe.t0, async () => { text = await studioOut(win); return !outputPending(text); });
-    probe.note = `the output line reads ${JSON.stringify(text.slice(0, 100))}`;
-    return shown;
-  });
-  const afterValidate = Date.now();
-  const check: RowSpec = { id: "C22", request: "POST /api/validate", trigger: "the Studio's build button (the check before the build)", bound: BOUND, shown: false, match: (e) => e.method === "POST" && e.path === "/api/validate" && e.t0 >= afterValidate };
-  const build: RowSpec = { id: "C23", request: "POST /api/build", trigger: "the Studio's build button", bound: BUILD_BOUND, shown: true, match: (e) => e.method === "POST" && e.path === "/api/build" };
-  const probe = begin();
-  let text = "";
-  let buildShown: number | null = null;
-  let note = "";
-  try {
-    await clickText(win, "body", "build & launch ▸");
-    buildShown = await shownWithin(build.bound, probe.t0, async () => { text = await studioOut(win); return !outputPending(text); });
-  } catch (err) { note = (err as Error).message.split("\n")[0]; }
-  record(check, probe, null, note);
-  if (!sentSince(build, probe) && text.startsWith("build rejected — validate:")) {
-    const why = `the Studio's own check was refused first (${JSON.stringify(text.slice(0, 100))}), so no build request leaves the window; the daemon has no route for it`;
-    notExercised.set("C23", why);
-    rowIds.add("C23");
-    console.log(`controls_load: C23 | ${build.request} | ${build.trigger} | not exercised: ${why}`);
-  } else {
-    record(build, probe, buildShown, `${note}${note ? "; " : ""}the output line reads ${JSON.stringify(text.slice(0, 100))}`);
-  }
-  await clickText(win, "[data-top-bar]", "studio").catch(() => undefined);
-}
-
-/** Escape while pane 3's turn runs: the interrupt. Frees the turn's held POST in window mode, so it runs after every other row. */
-async function interrupt(rig: Rig): Promise<void> {
-  const { win } = rig;
-  const spec: RowSpec = { id: "C29", request: "POST /api/session/<id>/interrupt", trigger: `Escape in pane ${CONTROL_PANE} while its turn runs`, bound: BOUND, shown: true, match: (e) => e.method === "POST" && /\/interrupt(\?|$)/.test(e.path) };
-  await row(spec, async (probe) => {
-    await focusPane(win, CONTROL_PANE);
-    const before = await countRows(win, CONTROL_PANE, "Interrupted", "");
-    probe.t0 = Date.now();
-    await win.keyboard.press("Escape");
-    return shownWithin(spec.bound, probe.t0, () => hasRow(win, CONTROL_PANE, "Interrupted", "", before));
-  });
-}
-
-/** /exit in pane 3: POST .../end, and the pane unbinds. Frees the session's stream, so it is the last row. */
-async function endSession(rig: Rig): Promise<void> {
-  const { win } = rig;
-  const spec: RowSpec = { id: "C19", request: "POST /api/session/<id>/end", trigger: `/exit typed in pane ${CONTROL_PANE}`, bound: BOUND, shown: true, match: (e) => e.method === "POST" && /\/end$/.test(e.path) };
-  await row(spec, async (probe) => {
-    await typeLine(win, CONTROL_PANE, "/exit");
-    return shownWithin(spec.bound, probe.t0, async () => (await idOf(win, CONTROL_PANE)) === "");
-  });
 }
 
 // ── the run ───────────────────────────────────────────────────────────────────────────────────────
@@ -560,55 +161,9 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   return pendingAll().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
 }
 
-// ── the trace, the verdicts, the exit code ────────────────────────────────────────────────────────
-
-/** The tag a row's action writes once the request has answered, and the row it belongs to. SESSION_END_REQUESTED is written as the call
- *  starts, and DEEP_LINK_RECEIVED when main hands the link to the window: both show the action was made, not that its request answered. */
-const WINDOW_TAGS: [Signal, string][] = [
-  [Signal.SESSIONS_LOADED, "C02"], [Signal.WORKSPACE_ADDED, "C07"], [Signal.SESSION_OPEN_ACKED, "C10"], [Signal.ASSAYS_LOADED, "C04"],
-  [Signal.SPEC_VALIDATED, "C21"], [Signal.SPEC_BUILT, "C23"], [Signal.TURN_INTERRUPTED, "C29"], [Signal.SESSION_RENAMED, "C28"],
-  [Signal.SESSION_END_REQUESTED, "C19"],
-];
-
-/** The first time at or after the row's action start that `walls` holds, as ms after it; a verdict that the tag was written within the row's bound.
- *  A tag written after the bound is a miss: when a request waits in the pool, its tag is written when the app's teardown frees a connection. */
-function traceVerdict(tag: string, rowId: string, walls: number[]): string {
-  const clock = rowClock.get(rowId) ?? { t0: Infinity, bound: 0 };
-  const first = walls.filter((wall) => wall >= clock.t0).sort((a, b) => a - b)[0];
-  const after = first === undefined ? null : first - clock.t0;
-  const ok = after !== null && after <= clock.bound;
-  const why = after === null ? `${walls.length} written, none after row ${rowId}'s action started` : `written ${after} ms after the action (bound ${clock.bound} ms)`;
-  steps.verdicts.push({ name: `the trace holds ${tag} within ${rowId}'s bound`, bound: clock.bound, ms: after ?? 0, ok, why, streams: "" });
-  return `${tag} ${walls.length}${after === null ? "" : ` (first +${after} ms)`}`;
-}
-
-/** What the window and main wrote, read after the app has closed. */
-function printTrace(launch: Launch): void {
-  const records = windowRecords(launch) as (WindowRecord & { wall: string })[];
-  const parts = WINDOW_TAGS.filter(([, rowId]) => !notExercised.has(rowId))
-    .map(([tag, rowId]) => traceVerdict(tag, rowId, records.filter((record) => record.name === String(tag)).map((record) => Date.parse(record.wall))));
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
-  const links: number[] = [];
-  forEachJsonlLine(join(traces, boot, "main.jsonl"), (line) => {
-    const record = JSON.parse(line) as { name: string; wall: string };
-    if (record.name === String(Signal.DEEP_LINK_RECEIVED)) links.push(Date.parse(record.wall));
-  });
-  parts.push(traceVerdict(String(Signal.DEEP_LINK_RECEIVED), "D19", links));
-  console.log(`controls_load: trace — ${parts.join("; ")}`);
-}
-
-function printReport(): void {
-  printVerdicts("controls_load", steps.verdicts);
-  console.log("controls_load: the pool's occupancy:");
-  for (const line of occupancyLog) console.log(`  ${line}`);
-  const missing = ["C02", "C04", "C05", "C07", "C08", "C10", "C19", "C21", "C22", "C23", "C24", "C26", "C27", "C28", "C29", "D19"].filter((id) => !rowIds.has(id));
-  console.log(`controls_load: ${rowIds.size} of the 16 inventory rows have a line above${missing.length ? `; no line for ${missing.join(", ")}` : ""}${notExercised.size ? `; not exercised: ${[...notExercised].map(([id, why]) => `${id} (${why})`).join("; ")}` : ""}`);
-}
-
 function poolSum(): string {
   const held = TURNS === "window" ? `, and the window's turns hold ${PANES} POSTs` : "";
-  return `${PANES} streaming pane(s) hold ${PANES} streams${held}, against the pool of six (Chromium held at most ${peakOccupied})`;
+  return `${PANES} streaming pane(s) hold ${PANES} streams${held}, against the pool of six (Chromium held at most ${pool.peakOccupied})`;
 }
 
 /** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending. */

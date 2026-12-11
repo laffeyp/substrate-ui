@@ -1,0 +1,9 @@
+{
+  "reason": "Card 74 organizes harness/shakeout/controls_load.ts: the row machinery, the pool line, the window readers and the trace and report go to request_rows.ts, the rows a bar causes to controls_load_bars.ts, the rows a page causes to controls_load_pages.ts. The file is under 500 lines at 100 columns; the two abbreviated names it held (sid, byWs) are renamed.",
+  "file_size": {
+    "substrate-ui/harness/shakeout/controls_load.ts": null
+  },
+  "names": {
+    "substrate-ui/harness/shakeout/controls_load.ts": null
+  }
+}
