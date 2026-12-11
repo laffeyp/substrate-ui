@@ -102,3 +102,8 @@ export function bootedPayload(state: string): Record<string, unknown> {
 export function buildKind(): "packaged" | "source" {
   return process.env.SHAKEOUT_APP ? "packaged" : "source";
 }
+
+export function latestBoot(state: string): string {
+  const traces = join(state, "electron", "logs", "traces");
+  return join(traces, readdirSync(traces).sort().pop() as string);
+}
