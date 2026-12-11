@@ -305,12 +305,22 @@
       "count": 97
     }
   },
-  "harness/search_worker_stall.ts": {
+  "harness/search_worker_pool.ts": {
     "id-length": {
       "count": 2
     },
     "max-len": {
-      "count": 99
+      "count": 19
+    }
+  },
+  "harness/search_worker_stall.ts": {
+    "max-len": {
+      "count": 59
+    }
+  },
+  "harness/service_host_thread.ts": {
+    "max-len": {
+      "count": 22
     }
   },
   "harness/shakeout/action_signals.ts": {

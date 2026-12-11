@@ -61,6 +61,7 @@
     "test:request-deadlines": "npx tsx harness/request_deadlines.ts",
     "test:file-parity": "npx tsx harness/file_service_parity.ts",
     "test:search-worker-stall": "npx tsx harness/search_worker_stall.ts",
+    "test:search-worker-pool": "npx tsx harness/search_worker_pool.ts",
     "test:pool-lanes": "npx tsx harness/pool_lanes.ts",
     "pool:table": "npx tsx harness/measurements/pool_table.ts"
   },

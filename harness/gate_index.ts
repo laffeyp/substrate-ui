@@ -1144,6 +1144,12 @@ export const gateIndex: GateEntry[] = [
     sets: [],
   },
   {
+    name: "search_worker_pool",
+    path: "harness/search_worker_pool.ts",
+    kind: "node",
+    sets: [],
+  },
+  {
     name: "attach_existing",
     path: "harness/shakeout/attach_existing.ts",
     kind: "flow",
