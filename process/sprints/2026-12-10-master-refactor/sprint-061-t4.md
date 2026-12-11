@@ -1,7 +1,7 @@
 ---
 id: 61
 card: test harness 1 T4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ Check 4 is zero for every helper above; the gates each run alone pass; the golde
 ## signal report
 
 In your final message: each commit's hash and helper, each gate run and its result, and each command's exit code.
+
+## close
+
+Closed 2026-12-11. Stopped after two hours: the card held eleven helpers against the kit's one-concept rule and told the builder to run every gate each helper touched, measurements included. Its twelve commits (ten helpers) merged after sprint 72 rebased them; `editor_reading` was dropped unfinished.

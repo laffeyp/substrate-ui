@@ -1,7 +1,7 @@
 ---
 id: 72
 card: test harness 1 T4, rebased (follow-up to sprint 61)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -28,3 +28,7 @@ In `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/m
 ## signal report
 
 In your final message: the rebased head's hash, each command's exit code, each gate's result.
+
+## close
+
+Closed 2026-12-11. Rebased head `2e742364`: conflicts were import lines; eslint counts 0 rises, 145 lower; four editor gates pass. Merged; on the merged tree every check passes and the golden master matches its three records.
