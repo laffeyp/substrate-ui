@@ -50,18 +50,8 @@ BUFFER_BYTES = 512 * 1024
 SID = re.compile(r"[0-9a-f]{32}")
 
 
-def _exit(code: int) -> tuple[int | None, int]:
-    """What the exit frame may hold for a child that ended with `code`: null, or the code.
-
-    The server's drain thread (`cli_pty_start._drain`) ends on the pty's end-of-file and records
-    `proc.returncode`, which is None until something calls `proc.poll()`; the thread polls only after a
-    read that returned bytes. A child that exits after its last write ends the thread before any poll, so
-    the frame carries `{"exit_code":null}`: 30 of 30 probe runs of `exit3` on the macOS development
-    machine, and every stream in this file. The code appears only when the thread polls in the instant
-    between the child's exit and the end-of-file. Both answers are today's; a test of either alone would
-    pass or fail by that instant. The card reads the field as `exit_code ?? null`, so both draw.
-    """
-    return (None, code)
+def _exit(code: int) -> tuple[int]:
+    return (code,)
 
 
 # ---------------------------------------------------------------- the trace
@@ -297,7 +287,7 @@ def test_stream_sends_the_childs_bytes_in_base64_then_one_exit_frame(
         assert stream.read_to_end() == b"login failed\r\n"
         assert stream.exit_code() in _exit(3)
         # The exit frame's data is the JSON text the server encodes, compact.
-        assert stream.events[-1] in (("exit", '{"exit_code":null}'), ("exit", '{"exit_code":3}'))
+        assert stream.events[-1] == ("exit", '{"exit_code":3}')
         assert stream.events[0][0] == "message"
 
 
