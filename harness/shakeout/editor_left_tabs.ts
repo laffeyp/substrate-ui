@@ -23,6 +23,7 @@ import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes, relativeToWorkspace } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -111,8 +112,8 @@ async function main(): Promise<void> {
     // activity: the record's touched files, newest first; a click opens tax.ts.
     await win.locator('[data-editor-left-tab="activity"]').first().click();
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
-    const rel = (p: unknown) => { let s = String(p ?? ""); if (s.startsWith(ws + "/")) s = s.slice(ws.length + 1); while (s.startsWith("./")) s = s.slice(2); return s; };
+    const envs = readEnvelopes<Env>(record);
+    const rel = (path: unknown) => relativeToWorkspace(path, ws);
     const last = new Map<string, number>();
     for (const e of envs) {
       if (e.kind === "ToolCall" && ["read_file", "edit_file", "write_file"].includes(String(e.payload.tool))) last.set(rel((e.payload.args as unknown[])[0]), e.seq);

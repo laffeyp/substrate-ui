@@ -32,6 +32,7 @@ import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { revealByWheel } from "../library/transcript_reveal";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -178,7 +179,7 @@ async function main(): Promise<void> {
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
+    const envs = readEnvelopes<Env>(record);
     const asked = envs.find((e) => e.kind === "UserMessage" && e.payload.text === ASK);
     if (!asked) throw new Error("no UserMessage for the message");
     const sends = envs.filter((e) => e.kind === "FileWritten" && e.payload.view === "send");
@@ -189,10 +190,10 @@ async function main(): Promise<void> {
       const rel = String(e.payload.path);
       if (e.payload.new_text !== buffers[rel].join(FILES[rel].eol) || e.payload.old_text !== fileText(rel)) throw new Error(`${rel}'s FileWritten texts: ${JSON.stringify([e.payload.old_text, e.payload.new_text])}`);
     }
-    const rel = (p: unknown) => { let s = String(p ?? ""); if (s.startsWith(ws + "/")) s = s.slice(ws.length + 1); while (s.startsWith("./")) s = s.slice(2); return s; };
+    const rel = (path: unknown) => relativeToWorkspace(path, ws);
     const read = envs.find((e) => e.kind === "ToolCall" && e.seq > asked.seq && e.payload.tool === "read_file" && rel((e.payload.args as unknown[])[0]) === "src/cart.ts");
     if (!read) throw new Error(`the model made no read_file of src/cart.ts after the message: ${JSON.stringify(envs.filter((e) => e.seq > asked.seq && e.kind === "ToolCall").map((e) => [e.payload.tool, e.payload.args]))}`);
-    const result = envs.find((e) => e.kind === "ToolResult" && e.seq > read.seq && e.payload.call_id === read.payload.call_id);
+    const result = resultOf(envs, read.payload.call_id, read.seq);
     const output = String(result?.payload.output ?? "");
     if (!result || !EDITS["src/cart.ts"].has.every((h) => output.includes(h.trim())) || EDITS["src/cart.ts"].gone.some((g) => output.includes(g.trim()))) throw new Error(`the read's output: ${JSON.stringify(output)}`);
 

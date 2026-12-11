@@ -37,6 +37,7 @@ import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -286,7 +287,7 @@ async function main(): Promise<void> {
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
+    const envs = readEnvelopes(record);
     const written = envs.filter((e) => e.kind === "FileWritten").map((e) => String(e.payload.path));
     if (!same(written, ["src/lib/cart.ts", "src/lib/menu.ts", "src/lib/cart.ts", "src/lib/cart.ts"])) throw new Error(`the record's FileWritten: ${JSON.stringify(written)}`);
 

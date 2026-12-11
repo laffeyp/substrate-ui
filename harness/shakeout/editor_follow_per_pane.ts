@@ -9,7 +9,7 @@
 //   own   — session B's turn marks pane 2's file: EDITOR_FOLLOW_MARKED for pane 2 naming the call's seq,
 //           then its CONFIRMED; pane 2's buffer holds the edit.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
@@ -18,6 +18,7 @@ import { windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { focusPane, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { readEnvelopes, sessionRecord } from "../library/record_reading";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -45,18 +46,10 @@ async function attach(win: Page, pane: number, sid: string): Promise<void> {
   await waitForExpression(win, `window.__vm.get(${pane}) && window.__vm.get(${pane}).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
 }
 
-/** The seqs of a session's edit_file calls, read from its record on disk, in order. */
 function editSeqs(state: string, sid: string): number[] {
-  const root = join(state, "sessions", sid, "record");
-  const out: number[] = [];
-  for (const f of readdirSync(root).filter((n) => n.startsWith("events-")).sort()) {
-    for (const line of readFileSync(join(root, f), "utf8").split("\n")) {
-      if (!line.trim()) continue;
-      const e = JSON.parse(line) as { seq: number; kind: string; payload?: { tool?: string } };
-      if (e.kind === "ToolCall" && e.payload?.tool === "edit_file") out.push(e.seq);
-    }
-  }
-  return out;
+  return readEnvelopes(sessionRecord(state, sid))
+    .filter((envelope) => envelope.kind === "ToolCall" && envelope.payload.tool === "edit_file")
+    .map((envelope) => envelope.seq);
 }
 
 const codeText = (win: Page) => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]"); var c = r && r.shadowRoot && r.shadowRoot.querySelector(".cm-content"); return c ? c.textContent : ""; })()`) as Promise<string>;

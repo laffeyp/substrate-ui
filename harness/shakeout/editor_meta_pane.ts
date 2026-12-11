@@ -25,6 +25,7 @@ import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -71,7 +72,7 @@ async function main(): Promise<void> {
     if (!readFileSync(join(ws, FILE), "utf8").includes("export const b = 20;")) throw new Error("the model did not make the edit");
     // Truth: the kernel record on disk.
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { seq: number; kind: string; payload: Record<string, unknown> }));
+    const envs = readEnvelopes<{ seq: number; kind: string; payload: Record<string, unknown> }>(record);
     const editSeq = envs.filter((e) => e.kind === "ToolCall" && e.payload.tool === "edit_file").map((e) => e.seq).pop();
     if (editSeq === undefined) throw new Error("no edit_file ToolCall on the record");
 

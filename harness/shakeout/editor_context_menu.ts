@@ -24,6 +24,7 @@ import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const CART = ["export const a = 1;", "export const b = 2;", "export const c = 3;", "export const d = 4;", "export const e = 5;", "export const f = 6;"].join("\n") + "\n";
@@ -141,7 +142,7 @@ async function main(): Promise<void> {
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
 
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
+    const envs = readEnvelopes<Env>(record);
     const asked = envs.filter((e) => e.kind === "UserMessage" && e.payload.text === "look").pop()!;
     const att = (asked.payload.attachments as { kind: string; label: string; span?: number[]; text?: string }[]).map((a) => [a.kind, a.label, a.span ?? [], a.text ?? ""]);
     const want = [

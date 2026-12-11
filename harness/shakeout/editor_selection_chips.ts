@@ -22,6 +22,7 @@ import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { revealByWheel } from "../library/transcript_reveal";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const CART = "export const total = 1;\nexport function add(a, b) {\n  return a + b;\n}\n";
@@ -105,7 +106,7 @@ async function main(): Promise<void> {
     await app.close();
 
     if (!disk.includes("  return a + b; // three\n")) throw new Error(`the disk: ${JSON.stringify(disk)}`);
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
+    const envs = readEnvelopes<Env>(record);
     const asked = envs.filter((e) => e.kind === "UserMessage" && e.payload.text === "look").pop()!;
     const att = (asked.payload.attachments as { kind: string; label: string; span?: number[]; text?: string }[]).map((a) => [a.kind, a.label, a.span ?? [], a.text ?? ""]);
     const want = [

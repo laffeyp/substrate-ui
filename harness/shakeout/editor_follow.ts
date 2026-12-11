@@ -28,6 +28,7 @@ import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes, resultOf } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -130,9 +131,7 @@ async function main(): Promise<void> {
     // Truth: the kernel record.
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
-    const envs: Env[] = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
-    // A call's result: the first ToolResult after it with its call_id (the kernel numbers call ids per turn).
-    const resultOf = (call: Env) => envs.find((e) => e.kind === "ToolResult" && e.seq > call.seq && e.payload.call_id === call.payload.call_id);
+    const envs: Env[] = readEnvelopes<Env>(record);
     const recs = windowRecords(launch);
     const marked = recs.filter((r) => r.name === "EDITOR_FOLLOW_MARKED").map((r) => Number(r.payload.seq));
     const calls = envs.filter((e) => e.kind === "ToolCall" && ["edit_file", "write_file"].includes(String(e.payload.tool)));
@@ -141,7 +140,7 @@ async function main(): Promise<void> {
     if (JSON.stringify(marked) !== JSON.stringify(editorCalls.map((e) => e.seq))) throw new Error(`EDITOR_FOLLOW_MARKED ${JSON.stringify(marked)}; the record's edit calls after the editor opened ${JSON.stringify(editorCalls.map((e) => e.seq))}`);
     const resolutions = recs.filter((r) => r.name === "EDITOR_FOLLOW_CONFIRMED" || r.name === "EDITOR_FOLLOW_WITHDRAWN").map((r) => ({ name: r.name, seq: Number(r.payload.seq), result: Number(r.payload.result_seq), conflict: r.payload.conflict }));
     for (const call of editorCalls) {
-      const res = resultOf(call)!;
+      const res = resultOf(envs, call.payload.call_id, call.seq)!;
       const got = resolutions.filter((r) => r.seq === call.seq);
       const want = res.payload.ok === false ? "EDITOR_FOLLOW_WITHDRAWN" : "EDITOR_FOLLOW_CONFIRMED";
       if (got.length !== 1 || got[0].name !== want || got[0].result !== res.seq) throw new Error(`call ${call.seq} (${String(call.payload.args?.[0])}): ${JSON.stringify(got)}; want one ${want} with result ${res.seq}`);

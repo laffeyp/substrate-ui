@@ -33,6 +33,7 @@ import { launchArgs, type Launch } from "./library/launch";
 import { waitForApp, waitForExpression } from "./library/window_reading";
 import { scratchDir } from "./library/scratch_folders";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
+import { isEventFile } from "./library/record_reading";
 
 const REPO = join(__dirname, "..");
 const DEFAULT_DIR = join(__dirname, "fixtures", "golden_master");
@@ -101,9 +102,9 @@ function saveRecord(state: string, sessionId: string, name: string, dir: string,
   const manifest = readFileSync(join(source, "manifest.json"), "utf8").split(state).join(HOME_TOKEN);
   writeFileSync(join(target, "session.json"), manifest);
   for (const file of readdirSync(join(source, "record"))) {
-    if (!file.startsWith("events-") && file !== "manifest.json") continue;
+    if (!isEventFile(file) && file !== "manifest.json") continue;
     const text = readFileSync(join(source, "record", file), "utf8");
-    writeFileSync(join(target, "record", file), file.startsWith("events-") && scrubs.length ? scrubSegment(text, scrubs) : text);
+    writeFileSync(join(target, "record", file), isEventFile(file) && scrubs.length ? scrubSegment(text, scrubs) : text);
   }
   const left = readdirSync(join(target, "record")).map((file) => readFileSync(join(target, "record", file), "utf8")).join("").match(/\/(Users|private|var\/folders)\/[^"\\]*/);
   if (left) throw new Error(`record ${name} still names a machine path: ${left[0]}`);

@@ -18,12 +18,11 @@ import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const MARKER = "the first line is marker 4471";
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-const entries = (root: string): Env[] => readdirSync(root).filter((f) => f.startsWith("events-")).sort()
-  .flatMap((f) => readFileSync(join(root, f), "utf8").split("\n").filter(Boolean)).map((l) => JSON.parse(l) as Env);
 
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
@@ -48,9 +47,9 @@ async function main(): Promise<void> {
     if (sent.status !== 200) throw new Error(`the message with big.txt: ${sent.status} ${sent.text}`);
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     const deadline = Date.now() + 300_000;
-    let envs = entries(record);
+    let envs = readEnvelopes<Env>(record);
     const asked = () => envs.find((e) => e.kind === "UserMessage" && e.payload.text === ask);
-    while (Date.now() < deadline && !(asked() && envs.some((e) => e.kind === "Returned" && e.seq > asked()!.seq))) { await new Promise((r) => setTimeout(r, 500)); envs = entries(record); }
+    while (Date.now() < deadline && !(asked() && envs.some((e) => e.kind === "Returned" && e.seq > asked()!.seq))) { await new Promise((r) => setTimeout(r, 500)); envs = readEnvelopes<Env>(record); }
     await app.close();
     const msg = asked();
     if (!msg) throw new Error("no UserMessage for the message");

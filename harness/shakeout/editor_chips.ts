@@ -20,6 +20,7 @@ import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -84,7 +85,7 @@ async function main(): Promise<void> {
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
+    const envs = readEnvelopes(record);
     const asked = envs.filter((e) => e.kind === "UserMessage").pop()!;
     const att = (asked.payload.attachments as { kind: string; label: string; ref: string; text: string }[] | undefined) ?? [];
     if (att.length !== 1 || att[0].kind !== "file" || att[0].label !== "cart.ts" || att[0].ref !== "src/lib/cart.ts" || att[0].text !== "(src/lib/cart.ts)\n" + CART) throw new Error(`the UserMessage's attachments: ${JSON.stringify(att)}`);

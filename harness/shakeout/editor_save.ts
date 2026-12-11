@@ -32,6 +32,7 @@ import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 
@@ -193,7 +194,7 @@ async function main(): Promise<void> {
     // The kernel record: each save is a FileWritten whose text is what the disk held after it.
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
+    const envs = readEnvelopes(record);
     const written = envs.filter((e) => e.kind === "FileWritten").map((e) => `${String(e.payload.path)}:${JSON.stringify(e.payload.new_text)}`);
     const wantWritten = [`src/cart.ts:${JSON.stringify(saved1)}`, `src/cart.ts:${JSON.stringify(base)}`, `crlf.txt:${JSON.stringify("alpha x\r\nbeta\r\n")}`, `src/cart.ts:${JSON.stringify(mine)}`, `src/cart.ts:${JSON.stringify(final)}`];
     if (JSON.stringify(written) !== JSON.stringify(wantWritten)) throw new Error(`the record's FileWritten: ${JSON.stringify(written)}; want ${JSON.stringify(wantWritten)}`);

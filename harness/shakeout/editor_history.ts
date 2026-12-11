@@ -29,6 +29,7 @@ import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const T0 = "export const a = 1;\nexport const b = 2;\n";
@@ -171,7 +172,7 @@ async function main(): Promise<void> {
     await app.close();
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
+    const envs = readEnvelopes(record);
     const written = envs.filter((e) => e.kind === EnvelopeKind.FileWritten).map((e) => [String(e.payload.view), String(e.payload.new_text)]);
     const wantWritten = [
       ...[1, 2, 3].map((i) => ["editor", texts[i]]),

@@ -33,6 +33,7 @@ import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { git, scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -161,10 +162,9 @@ async function main(): Promise<void> {
 
     // Truth, II: the kernel record on disk.
     const record = (await call(win, "GET", api)).data.record as string;
-    const envs: Env[] = readdirSync(record).filter((f) => f.startsWith("events-")).sort()
-      .flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
-    const rel = (p: unknown) => { let s = String(p ?? ""); if (s.startsWith(ws + "/")) s = s.slice(ws.length + 1); while (s.startsWith("./")) s = s.slice(2); return s; };
-    const result = (id: unknown) => envs.find((e) => e.kind === "ToolResult" && e.payload.call_id === id);
+    const envs: Env[] = readEnvelopes<Env>(record);
+    const rel = (path: unknown) => relativeToWorkspace(path, ws);
+    const result = (id: unknown) => resultOf(envs, id);
     const turnAt = (seq: number) => envs.filter((e) => e.kind === "UserMessage" && e.seq <= seq).map((e) => Number(e.payload.turn_index)).pop();
     const onFile = envs.filter((e) => e.kind === "ToolCall" && ["read_file", "edit_file", "write_file"].includes(String(e.payload.tool)) && rel(e.payload.args?.[0]) === FILE);
     const touching = envs.filter((e) => e.kind === "ToolCall" && (onFile.includes(e)
