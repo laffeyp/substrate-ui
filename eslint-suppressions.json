@@ -163,6 +163,14 @@
       "count": 23
     }
   },
+  "harness/library/frame_sampler.ts": {
+    "id-length": {
+      "count": 6
+    },
+    "max-len": {
+      "count": 17
+    }
+  },
   "harness/library/launch.ts": {
     "complexity": {
       "count": 1
@@ -180,8 +188,11 @@
     }
   },
   "harness/library/long_record_build.ts": {
+    "id-length": {
+      "count": 1
+    },
     "max-len": {
-      "count": 5
+      "count": 9
     }
   },
   "harness/library/long_session_fixture.ts": {
@@ -748,10 +759,31 @@
   },
   "harness/shakeout/drawing_thread_free.ts": {
     "id-length": {
-      "count": 26
+      "count": 2
     },
     "max-len": {
-      "count": 161
+      "count": 99
+    }
+  },
+  "harness/shakeout/drawing_thread_free_pool.ts": {
+    "id-length": {
+      "count": 14
+    },
+    "max-len": {
+      "count": 13
+    }
+  },
+  "harness/shakeout/drawing_thread_free_rig.ts": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "harness/shakeout/drawing_thread_free_views.ts": {
+    "id-length": {
+      "count": 3
+    },
+    "max-len": {
+      "count": 13
     }
   },
   "harness/shakeout/driver_chip_on_resume.ts": {
