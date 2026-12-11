@@ -11,17 +11,16 @@
 //   KEY_ROUTED Escape interrupt and TURN_INTERRUPTED hard, in that order; no EDITOR_CHIP_ADDED.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
+import { scratchRepository } from "../library/scratch_repository";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 const envs = (win: Page) => win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: Env[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []) as Promise<Env[]>;
 async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms: number): Promise<T> {
@@ -35,11 +34,11 @@ const menuSource = (win: Page) => win.evaluate(`(function () { var m = document.
 
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
-  const repo = join(__dirname, ".scratch", "editor-context-menu-escape-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), "export const total = 1;\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-context-menu-escape", {
+    files: {
+      "src/cart.ts": "export const total = 1;\n",
+    },
+  });
   const launch = launchArgs({ roster: "live" });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -106,7 +105,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

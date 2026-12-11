@@ -23,8 +23,7 @@
 //             server.jsonl carries git's hunk count.
 // The inspector's column is written beside frame 24a for reading. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -33,11 +32,11 @@ import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { git, scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const FILE = "src/cart.ts";
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 const BASE = `export interface Item { name: string; price: number; qty: number }
 
@@ -92,11 +91,11 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-422-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-inspector-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, FILE), BASE);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-inspector", {
+    files: {
+      [FILE]: BASE,
+    },
+  });
   const launch = launchArgs({ roster: "live" });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -241,7 +240,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

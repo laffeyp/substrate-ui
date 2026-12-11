@@ -9,18 +9,17 @@
 //   The status line's `vs` and the inspector's changes header name the base: none and "no base" for (a), "vs head" for (b).
 // Screenshots go to runs/packaged/sprint-450-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const TEXT = "rgb(215, 218, 222)";
 const TEAL = "rgb(127, 179, 184)";
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Line = { text: string; added: boolean; colour: string };
 const drawn = (win: Page) => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return { text: e.textContent, added: e.classList.contains("cm-added"), colour: getComputedStyle(e).color }; }) : []; })()`) as Promise<Line[]>;
 
@@ -73,28 +72,26 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-450-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const scratch = join(__dirname, ".scratch", "editor-base-colours-" + process.pid);
   let status = 1;
   try {
     // (a) No commit.
-    const a = join(scratch, "no-commit");
-    mkdirSync(a, { recursive: true });
-    git(a, "init", "-q", "-b", "main");
-    writeFileSync(join(a, "notes.txt"), "line one\nline two\nline three\n");
-    const seenA = await look(a, "notes.txt", join(shots, "no-commit.png"), packaged, false);
+    const noCommit = scratchRepository("editor-base-colours-no-commit", {
+      commit: false,
+      files: { "notes.txt": "line one\nline two\nline three\n" },
+    });
+    const seenA = await look(noCommit, "notes.txt", join(shots, "no-commit.png"), packaged, false);
     if (seenA.lines.some((l) => l.added) || seenA.lines.some((l) => l.text && l.colour !== TEXT)) throw new Error(`(a) the lines: ${JSON.stringify(seenA.lines)}`);
     if (!seenA.bases.length || seenA.bases.some((b) => b !== "no_commit")) throw new Error(`(a) DIFF_READ base ${JSON.stringify(seenA.bases)}`);
     if (seenA.dots !== 0) throw new Error(`(a) ${seenA.dots} changed dots in the tree`);
     if (seenA.status !== null || seenA.changesMeta !== "no base") throw new Error(`(a) the status line's vs ${JSON.stringify(seenA.status)}, the changes header ${JSON.stringify(seenA.changesMeta)}`);
 
     // (b) No main: one commit on trunk, then one line changed.
-    const b = join(scratch, "trunk");
-    mkdirSync(b, { recursive: true });
-    git(b, "init", "-q", "-b", "trunk"); git(b, "config", "user.email", "gate@example.invalid"); git(b, "config", "user.name", "gate");
-    writeFileSync(join(b, "notes.txt"), "line one\nline two\nline three\n");
-    git(b, "add", "-A"); git(b, "commit", "-q", "-m", "base");
-    writeFileSync(join(b, "notes.txt"), "line one\nline two changed\nline three\n");
-    const seenB = await look(b, "notes.txt", join(shots, "trunk.png"), packaged, true);
+    const trunk = scratchRepository("editor-base-colours-trunk", {
+      branch: "trunk",
+      files: { "notes.txt": "line one\nline two\nline three\n" },
+      uncommitted: { "notes.txt": "line one\nline two changed\nline three\n" },
+    });
+    const seenB = await look(trunk, "notes.txt", join(shots, "trunk.png"), packaged, true);
     const added = seenB.lines.filter((l) => l.added).map((l) => l.text);
     if (JSON.stringify(added) !== JSON.stringify(["line two changed"])) throw new Error(`(b) the added lines: ${JSON.stringify(seenB.lines)}`);
     if (seenB.lines.some((l) => l.text && l.colour !== TEXT)) throw new Error(`(b) the colours: ${JSON.stringify(seenB.lines)}`);
@@ -104,8 +101,6 @@ async function main(): Promise<void> {
     status = 0;
   } catch (e) {
     console.error(`editor_base_colours: FAIL — ${(e as Error).message}`);
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
   }
   process.exit(status);
 }

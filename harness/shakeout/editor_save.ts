@@ -19,8 +19,7 @@
 //   409 twice.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -32,9 +31,9 @@ import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
@@ -54,13 +53,13 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-425-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-save-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
   const base = Array.from({ length: 6 }, (_, i) => `export const line${i + 1} = ${i + 1};`).join("\n") + "\n";
-  writeFileSync(join(repo, "src/cart.ts"), base);
-  writeFileSync(join(repo, "crlf.txt"), "alpha\r\nbeta\r\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-save", {
+    files: {
+      "src/cart.ts": base,
+      "crlf.txt": "alpha\r\nbeta\r\n",
+    },
+  });
   const launch = launchArgs();
   // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_save");
@@ -219,7 +218,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

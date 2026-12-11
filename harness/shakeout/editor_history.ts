@@ -18,8 +18,7 @@
 // `/file` or `/diff` request.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
@@ -29,9 +28,9 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const T0 = "export const a = 1;\nexport const b = 2;\n";
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {
@@ -97,11 +96,11 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-429-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-history-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), T0);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-history", {
+    files: {
+      "src/cart.ts": T0,
+    },
+  });
   const launch = launchArgs();
   const relay = watchDaemon(launch, "editor_history");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -208,7 +207,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

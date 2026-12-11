@@ -17,17 +17,16 @@
 // at the same size in the second it was committed (the app's launch puts its read seconds later), shows its hunk card.
 // Screenshots go to runs/packaged/sprint-473-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const FIRST: Record<string, string> = { "a.ts": "export const a = 22;", "b.toml": 'name = "b"' };
 const seen = (win: Page) => win.evaluate(`(function () {
   var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; var line = r && r.querySelector(".cm-line");
@@ -49,13 +48,13 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-473-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-open-speed-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "a.ts"), "export const a = 1;\n");
-  writeFileSync(join(repo, "b.toml"), 'name = "b"\n');
-  writeFileSync(join(repo, "c.ts"), "export const c = 1;\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-open-speed", {
+    files: {
+      "a.ts": "export const a = 1;\n",
+      "b.toml": 'name = "b"\n',
+      "c.ts": "export const c = 1;\n",
+    },
+  });
   writeFileSync(join(repo, "a.ts"), `${FIRST["a.ts"]}\n`);
   writeFileSync(join(repo, "c.ts"), "export const c = 2;\n");
   for (let d = 0; d < 300; d++) {
@@ -128,7 +127,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

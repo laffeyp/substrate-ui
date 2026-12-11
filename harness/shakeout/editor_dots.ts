@@ -3,7 +3,7 @@
 // The files changed against main, as dots in the editor's tree (sprints 412 and 413; roadmap
 // 2026-11-09-code-editor r6, R5), on a real git repository, read four ways.
 //
-// The gate makes a repository under harness/shakeout/.scratch/: main with src/cart.ts, src/menu.ts,
+// The gate makes a repository: main with src/cart.ts, src/menu.ts,
 // docs/guide.md, README; a branch `fix` checked out with a commit that changes src/menu.ts. Pane 1 is
 // bound to it through the picker (the kernel gives the session a worktree on substrate/<name>), one
 // message creates the session, ⌘⇧E opens the editor, a click opens src/. Then, as a session's tools
@@ -19,9 +19,7 @@
 // host's: main writes DIFF_READ (main.jsonl), and a relay in front of the daemon's socket must have seen no `/files` or `/diff` request.
 // A plain folder, bound the same way, must give DIFF_READ base none and no dot.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -31,21 +29,19 @@ import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels, type Pixels } from "../pixel/editor_anchor_reading";
+import { commitAll, git, scratchRepository } from "../library/scratch_repository";
+import { scratchDir } from "../library/scratch_folders";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
-function makeRepo(root: string): void {
-  mkdirSync(join(root, "src"), { recursive: true });
-  mkdirSync(join(root, "docs"), { recursive: true });
-  git(root, "init", "-q", "-b", "main");
-  git(root, "config", "user.email", "gate@example.invalid");
-  git(root, "config", "user.name", "gate");
-  for (const [f, t] of [["src/cart.ts", "a\n"], ["src/menu.ts", "m\n"], ["docs/guide.md", "g\n"], ["README", "r\n"]]) writeFileSync(join(root, f), t);
-  git(root, "add", "-A"); git(root, "commit", "-q", "-m", "base");
+function makeRepo(): string {
+  const root = scratchRepository("editor-dots-repo", {
+    files: { "src/cart.ts": "a\n", "src/menu.ts": "m\n", "docs/guide.md": "g\n", README: "r\n" },
+  });
   git(root, "checkout", "-q", "-b", "fix");
   writeFileSync(join(root, "src/menu.ts"), "m2\n");
-  git(root, "add", "-A"); git(root, "commit", "-q", "-m", "fix the menu");
+  commitAll(root, "fix the menu");
+  return root;
 }
 
 /** The files `git` says changed in `ws` since the branch's last commit (sprint 483), plus untracked files not ignored;
@@ -150,11 +146,8 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-413-${stamp}-${process.env.SHAKEOUT_APP ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const base = join(__dirname, ".scratch", "editor-dots-" + process.pid);
   // The plain folder lives outside every repository (a folder under this repository is inside its work tree).
-  const repo = join(base, "repo"), plain = mkdtempSync(join(tmpdir(), "editor-dots-plain-"));
-  mkdirSync(repo, { recursive: true });
-  makeRepo(repo);
+  const repo = makeRepo(), plain = scratchDir("editor-dots-plain-");
   writeFileSync(join(plain, "a.txt"), "a\n");
   let code = 1;
   try {
@@ -185,9 +178,6 @@ async function main(): Promise<void> {
     code = 0;
   } catch (e) {
     console.error(`editor_dots: FAIL — ${(e as Error).message}`);
-  } finally {
-    rmSync(base, { recursive: true, force: true });
-    rmSync(plain, { recursive: true, force: true });
   }
   process.exit(code);
 }

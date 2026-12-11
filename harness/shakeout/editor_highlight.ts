@@ -8,16 +8,15 @@
 //   notes.zz is plain text: no italic span, type ".zz file", no language in the status line.
 // Screenshots go to runs/packaged/sprint-472-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 /** Each file: its text, its language's name, and whether its mode marks the string. */
 const FILES: [string, string, string, boolean][] = [
   ["main.rs", '// a comment\nfn main() { let s = "text"; }\n', "Rust", true],
@@ -50,11 +49,13 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-472-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-highlight-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  for (const [name, text] of FILES) writeFileSync(join(repo, name), text);
-  writeFileSync(join(repo, "notes.zz"), '# not a comment here\n"text"\n');
+  const repo = scratchRepository("editor-highlight", {
+    commit: false,
+    files: {
+      ...Object.fromEntries(FILES.map(([name, text]) => [name, text])),
+      "notes.zz": '# not a comment here\n"text"\n',
+    },
+  });
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -98,7 +99,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

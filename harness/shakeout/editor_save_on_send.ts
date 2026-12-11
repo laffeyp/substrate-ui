@@ -20,8 +20,7 @@
 //   EDITOR_SAVE_CONFLICTED once; the server's FILE_WRITTEN twice and one API_REFUSED files 409.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -32,10 +31,10 @@ import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { revealByWheel } from "../library/transcript_reveal";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 type Row = { seq: number; role: string; text: string };
 async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
@@ -115,11 +114,9 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-444-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-save-on-send-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  for (const rel of Object.keys(FILES)) writeFileSync(join(repo, rel), fileText(rel));
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-save-on-send", {
+    files: Object.fromEntries(Object.keys(FILES).map((rel) => [rel, fileText(rel)])),
+  });
   const launch = launchArgs({ roster: "live" });
   // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_save_on_send");
@@ -233,7 +230,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

@@ -18,8 +18,7 @@
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -30,9 +29,9 @@ import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
 
 async function lines(win: Page): Promise<string[]> {
@@ -54,13 +53,13 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-423-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-editing-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
   const base = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1};`);
-  writeFileSync(join(repo, "src/cart.ts"), base.join("\n") + "\n");
-  writeFileSync(join(repo, "app.py"), "def total(items):\n    return sum(items)\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-editing", {
+    files: {
+      "src/cart.ts": base.join("\n") + "\n",
+      "app.py": "def total(items):\n    return sum(items)\n",
+    },
+  });
   const launch = launchArgs();
   // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_editing");
@@ -186,7 +185,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

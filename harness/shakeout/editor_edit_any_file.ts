@@ -18,9 +18,8 @@
 // after each save no tree row starts with ".substrate-write-".
 // Screenshots go to runs/packaged/sprint-467-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -29,9 +28,9 @@ import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const WORDS = "café crème";
 const BLOB = Buffer.from(Array.from({ length: 256 }, (_, k) => k));
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
@@ -60,14 +59,14 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-467-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-edit-any-file-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "latin.txt"), Buffer.from(`${WORDS}\n`, "latin1"));
   const MARK = Buffer.from([0xff, 0xfe]);
-  writeFileSync(join(repo, "wide.txt"), Buffer.concat([MARK, Buffer.from(`${WORDS}\n`, "utf16le")]));
-  writeFileSync(join(repo, "blob.bin"), BLOB);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-edit-any-file", {
+    files: {
+      "latin.txt": Buffer.from(`${WORDS}\n`, "latin1"),
+      "wide.txt": Buffer.concat([MARK, Buffer.from(`${WORDS}\n`, "utf16le")]),
+      "blob.bin": BLOB,
+    },
+  });
   writeFileSync(join(repo, ".substrate-write-gate"), "a write's temp file");
   const disk = (name: string) => readFileSync(join(repo, name));
   const launch = launchArgs();
@@ -173,7 +172,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

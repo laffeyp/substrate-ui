@@ -14,8 +14,7 @@
 //   server.jsonl; a relay in front of the daemon's socket saw no `/files/list` request); KEY_ROUTED Meta+p quick-open.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -24,9 +23,9 @@ import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean): Promise<T> {
   const deadline = Date.now() + 10_000;
   let v = await read();
@@ -45,15 +44,15 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-441-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-quick-open-" + process.pid);
-  for (const d of ["src/lib", "src/ui", "tests"]) mkdirSync(join(repo, d), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, ".gitignore"), "build/\n");
-  writeFileSync(join(repo, "src/lib/cart.ts"), "export const total = 1;\n");
-  writeFileSync(join(repo, "src/lib/menu.ts"), "export const tea = 450;\n");
-  writeFileSync(join(repo, "src/ui/CartDrawer.tsx"), "export const Drawer = 1;\n");
-  writeFileSync(join(repo, "tests/cart.test.ts"), "test();\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-quick-open", {
+    files: {
+      ".gitignore": "build/\n",
+      "src/lib/cart.ts": "export const total = 1;\n",
+      "src/lib/menu.ts": "export const tea = 450;\n",
+      "src/ui/CartDrawer.tsx": "export const Drawer = 1;\n",
+      "tests/cart.test.ts": "test();\n",
+    },
+  });
   // The kernel gives the session a worktree from the repository's HEAD (editor_dots). Sprint 483: the change is
   // compared with the branch's last commit, so it is written uncommitted into the session's workspace once it exists,
   // with the ignored copy.
@@ -144,7 +143,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

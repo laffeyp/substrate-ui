@@ -10,8 +10,7 @@
 // The hunks are the service host's since sprint 715: a relay in front of the daemon's socket must have seen no `/diff` request.
 // Screenshots of the three states go to runs/packaged/sprint-455-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -19,9 +18,9 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const CART = ["export const a = 1;", "export const b = 2;", "export const c = 3;", "export const d = 4;", "export const e = 5;", "export const f = 6;"].join("\n") + "\n";
 type Card = { at: string; plusMinus: string; author: string };
 const cards = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-hunk-card]")).map(function (e) { var spans = e.querySelectorAll("span"); return { at: e.getAttribute("data-hunk-card"), plusMinus: spans[1] ? spans[1].textContent : "", author: (e.querySelector("[data-hunk-author]") || {}).textContent || "" }; })`) as Promise<Card[]>;
@@ -50,11 +49,11 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-455-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-changes-unsaved-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), CART);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-changes-unsaved", {
+    files: {
+      "src/cart.ts": CART,
+    },
+  });
   writeFileSync(join(repo, "src/cart.ts"), CART.replace("export const b = 2;", "export const b = 20;"));
   const launch = launchArgs();
   const relay = watchDaemon(launch, "editor_changes_unsaved");
@@ -102,7 +101,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

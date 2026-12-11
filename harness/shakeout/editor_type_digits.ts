@@ -16,9 +16,8 @@
 //   hex by selector, hex open; EDITOR_FILE_SAVED once; no EDITOR_KEY_REFUSED.
 // Screenshots go to runs/packaged/sprint-468-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -27,9 +26,9 @@ import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const BLOB = Buffer.from(Array.from({ length: 256 }, (_, k) => k));
 const BIG = 3 * 1024 * 1024;
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
@@ -53,13 +52,11 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-468-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-type-digits-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "blob.bin"), BLOB);
   const big = Buffer.alloc(BIG); big[1] = 0x41;
-  writeFileSync(join(repo, "big.bin"), big);
-  git(repo, "add", "blob.bin"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-type-digits", {
+    files: { "blob.bin": BLOB },
+    uncommitted: { "big.bin": big },
+  });
   const disk = (name: string) => readFileSync(join(repo, name));
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -155,7 +152,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

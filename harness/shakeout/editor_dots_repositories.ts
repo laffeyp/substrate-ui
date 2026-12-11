@@ -18,7 +18,6 @@
 //   disk   — the workspace holds no .git of its own after the run.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
@@ -29,17 +28,14 @@ import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { scratchDir } from "../library/scratch_folders";
+import { commitAll, initRepository } from "../library/scratch_repository";
 
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 function repo(at: string, from: string): void {
   mkdirSync(at, { recursive: true });
   cpSync(from, at, { recursive: true });
-  git(at, "init", "-q", "-b", "main");
-  git(at, "config", "user.email", "gate@example.invalid");
-  git(at, "config", "user.name", "gate");
-  git(at, "add", "-A");
-  git(at, "commit", "-q", "-m", "base");
+  initRepository(at);
+  commitAll(at);
 }
 
 const dotsOf = (win: Page, kind: string) => win.evaluate((k) => Array.from(document.querySelectorAll(`[data-tree-dot="${k}"]`)).map((d) => d.parentElement!.getAttribute("data-tree-row")!).sort(), kind);

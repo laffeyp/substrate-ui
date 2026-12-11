@@ -20,14 +20,15 @@
 // done, or a request is held (no answer at the end, or ended by its deadline: sprint 707, the tracker of lib/window_load.ts;
 // `LOAD_PLANT_HANG=1` holds one route). Exit 2: the run itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, splitPane, startAttach, watchDaemon, type DaemonWatch, type HangPlant } from "./lib/window_load";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const CLI = "codex";
@@ -42,7 +43,6 @@ const planted = (launch: Parameters<typeof plantHang>[0]): HangPlant | DaemonWat
 /** The relay's record of the daemon's side, when the plant is a relay. */
 const relayOf = (plant: HangPlant | DaemonWatch): DaemonWatch | null => ("seen" in plant ? plant : null);
 
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {
@@ -139,11 +139,11 @@ function checkWatchesNotAtDaemon(plant: HangPlant | DaemonWatch): void {
 interface Seen { method: string; url: string; type: string }
 
 async function main(): Promise<number> {
-  const repo = join(__dirname, ".scratch", "daemon-events-probe-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), "export const line1 = 1;\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("daemon-events-probe", {
+    files: {
+      "src/cart.ts": "export const line1 = 1;\n",
+    },
+  });
 
   const launch = launchArgs();
   launch.options.env.PATH = `${standIn()}:${process.env.PATH ?? ""}`;
@@ -234,7 +234,6 @@ async function main(): Promise<number> {
   } finally {
     await app.close().catch(() => undefined);
     stopPlant(plant);
-    rmSync(repo, { recursive: true, force: true });
     launch.cleanup();
   }
   console.log(failures === 0 ? "daemon_events_probe: ok" : `daemon_events_probe: ${failures} check(s) FAILED`);

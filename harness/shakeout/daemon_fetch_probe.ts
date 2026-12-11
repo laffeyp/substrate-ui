@@ -12,16 +12,15 @@
 // (no answer at the end, or ended by its deadline: sprint 707, the tracker of lib/window_load.ts; `LOAD_PLANT_HANG=1` holds one route).
 // Exit 2: the run itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { Network, heldRequests, plantHang } from "./lib/window_load";
+import { scratchRepository } from "../library/scratch_repository";
 
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 /** The routes `daemonFetch` calls: the editor's tree, file, diff, bytes, lines and search, the sign-in card's pty and status,
@@ -47,12 +46,12 @@ function check(label: string, ok: boolean, detail = ""): void {
 }
 
 async function main(): Promise<number> {
-  const repo = join(__dirname, ".scratch", "daemon-fetch-probe-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
   const base = Array.from({ length: 6 }, (_, i) => `export const line${i + 1} = ${i + 1};`).join("\n") + "\n";
-  writeFileSync(join(repo, "src/cart.ts"), base);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("daemon-fetch-probe", {
+    files: {
+      "src/cart.ts": base,
+    },
+  });
   const launch = launchArgs();
   const plant = plantHang(launch);
   const net = new Network();
@@ -113,7 +112,6 @@ async function main(): Promise<number> {
   } finally {
     await app.close().catch(() => undefined);
     plant?.stop();
-    rmSync(repo, { recursive: true, force: true });
   }
   console.log(failures === 0 ? "daemon_fetch_probe: ok" : `daemon_fetch_probe: ${failures} check(s) FAILED`);
   return failures === 0 ? 0 : 1;

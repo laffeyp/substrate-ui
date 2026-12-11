@@ -12,8 +12,7 @@
 // A screenshot of latin.txt with INFO goes to runs/packaged/sprint-462-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -21,9 +20,9 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const WORDS = "café crème";
 // The code's lines joined: a file that ends in a newline draws an empty last line.
 const SHOWN = `${WORDS}\n`;
@@ -44,16 +43,16 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-462-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-encodings-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
   const latin = Buffer.from(`${WORDS}\n`, "latin1");
-  writeFileSync(join(repo, "latin.txt"), latin);
-  writeFileSync(join(repo, "wide.txt"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`${WORDS}\n`, "utf16le")]));
-  writeFileSync(join(repo, "bom.txt"), Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(`${WORDS}\n`, "utf8")]));
-  writeFileSync(join(repo, "plain.txt"), `${WORDS}\n`);
-  writeFileSync(join(repo, "img.bin"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]));
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-encodings", {
+    files: {
+      "latin.txt": latin,
+      "wide.txt": Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`${WORDS}\n`, "utf16le")]),
+      "bom.txt": Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(`${WORDS}\n`, "utf8")]),
+      "plain.txt": `${WORDS}\n`,
+      "img.bin": Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]),
+    },
+  });
   const launch = launchArgs();
   // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it; the file reads are the service host's and must not be among them.
   const relay = watchDaemon(launch, "editor_encodings");
@@ -120,7 +119,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

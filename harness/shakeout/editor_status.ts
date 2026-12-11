@@ -15,7 +15,7 @@
 // The status line is screenshotted beside frame 24a. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -24,9 +24,9 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { git, scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 interface Status { mode: string | null; pos: string | null; vs: string | null; binding: string | null; help: string | null }
 async function status(win: Page): Promise<Status> {
@@ -52,12 +52,12 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-424-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-status-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
   const base = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1};`);
-  writeFileSync(join(repo, "src/cart.ts"), base.join("\n") + "\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-status", {
+    files: {
+      "src/cart.ts": base.join("\n") + "\n",
+    },
+  });
   // Sprint 483: the change is compared with the branch's own last commit; it is written uncommitted into the session's
   // workspace once that exists.
   const changed = base.slice();
@@ -164,8 +164,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status1 !== 0 });
-    rmSync(repo, { recursive: true, force: true });
-    rmSync(scratch, { recursive: true, force: true });
   }
   process.exit(status1);
 }

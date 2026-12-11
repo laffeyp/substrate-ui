@@ -25,8 +25,7 @@
 // daemon's socket sees no `/search` and no `/search/replace` request, and a search with a 7 MB unsaved buffer (the daemon refuses a body over 4 MiB) is answered.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -37,9 +36,9 @@ import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {
   const deadline = Date.now() + 10_000;
   let v = await read();
@@ -62,21 +61,36 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
   const shots = join(REPO_ROOT, "runs", "packaged", `sprint-435-${stamp}-${packaged ? "packaged" : "source"}`);
   mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-search-" + process.pid);
-  mkdirSync(join(repo, "src", "lib"), { recursive: true });
-  mkdirSync(join(repo, "tests"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, ".gitignore"), "build/\n");
-  writeFileSync(join(repo, "src/lib/cart.ts"), ["export class Cart {", "  priceCents: number;", "  lineTotal(item: Item): number {", "    return item.priceCents * item.qty;", "  }", "}", ""].join("\n"));
-  writeFileSync(join(repo, "src/lib/menu.ts"), ["export const menu = {", "  tea: { priceCents: 450 },", "  cake: { priceCents: 375 },", "};", ""].join("\n"));
-  writeFileSync(join(repo, "src/lib/tax.ts"), "export const priceCentsTotal = 0;\n");
-  writeFileSync(join(repo, "tests/cart.test.ts"), ["// PriceCents in a comment", "expect(1).toBe(1);", ""].join("\n"));
-  mkdirSync(join(repo, "assets"), { recursive: true });
-  writeFileSync(join(repo, "assets/hero.jpeg"), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00])); // binary
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
-  writeFileSync(join(repo, "src/lib/promo.ts"), "export const promoPriceCents = 0;\n"); // untracked
-  mkdirSync(join(repo, "build"));
-  writeFileSync(join(repo, "build/out.js"), "priceCents\n"); // ignored
+  const cartSource = [
+    "export class Cart {",
+    "  priceCents: number;",
+    "  lineTotal(item: Item): number {",
+    "    return item.priceCents * item.qty;",
+    "  }",
+    "}",
+    "",
+  ];
+  const menuSource = [
+    "export const menu = {",
+    "  tea: { priceCents: 450 },",
+    "  cake: { priceCents: 375 },",
+    "};",
+    "",
+  ];
+  const repo = scratchRepository("editor-search", {
+    files: {
+      ".gitignore": "build/\n",
+      "src/lib/cart.ts": cartSource.join("\n"),
+      "src/lib/menu.ts": menuSource.join("\n"),
+      "src/lib/tax.ts": "export const priceCentsTotal = 0;\n",
+      "tests/cart.test.ts": ["// PriceCents in a comment", "expect(1).toBe(1);", ""].join("\n"),
+      "assets/hero.jpeg": Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]),
+    },
+    uncommitted: {
+      "src/lib/promo.ts": "export const promoPriceCents = 0;\n",
+      "build/out.js": "priceCents\n",
+    },
+  });
   const folded = ["src/lib/cart.ts:2", "src/lib/cart.ts:4", "src/lib/menu.ts:2", "src/lib/menu.ts:3", "src/lib/promo.ts:1", "src/lib/tax.ts:1", "tests/cart.test.ts:1"];
   const exact = ["src/lib/cart.ts:2", "src/lib/cart.ts:4", "src/lib/menu.ts:2", "src/lib/menu.ts:3"];
   const launch = launchArgs();
@@ -264,7 +278,6 @@ async function main(): Promise<void> {
     relay.stop();
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }
