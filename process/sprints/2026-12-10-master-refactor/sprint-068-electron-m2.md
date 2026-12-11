@@ -1,7 +1,7 @@
 ---
 id: 68
 card: electron-main M2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commit `cb7b8326`: `install_identity.ts`, `login_path.ts`, `log_file.ts` and `build_commits.ts` (moved from `electron/`) under `electron/main/`, called from `startApplication` in today's order; `application.ts` drops from 2,014 to 1,867 lines at 100 columns and its suppressions fall; the build-commits values are identical old and new in source, packaged and missing-plist cases; 13 Electron gates, `two_installs` and `test:unit` (372) pass. The moved code lost its comments; later cards keep comments that state what code does. Checks pass on the merged tree; golden master passes with its records unchanged.
