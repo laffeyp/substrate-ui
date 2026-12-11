@@ -1,7 +1,7 @@
 ---
 id: 77
 card: organize harness/shakeout/four_windows_load.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:windows` (or the gate file run alone). If yo
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `bb1d7f54`: the gate keeps its windows, sessions, reload, close and run; the boot measure is `harness/shakeout/window_boot_measure.ts`; the report is `harness/shakeout/four_windows_report.ts`; the window-trace readers joined `library/trace_reading.ts`. 751 to 442 lines; the gate passes at 1x2, 1x1 window turns and the default 4x3. The 4x3 pass contradicts the gate's own header, which says it fails at that size; controls card 22 is the card that checks it. Checks pass on the merged tree.
