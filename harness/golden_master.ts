@@ -185,10 +185,10 @@ async function writeScripted(dir: string): Promise<void> {
 /** Installs the recording wrapper on pane 1's client. A plain string: tsx wraps named functions in a
  *  `__name` helper the page lacks. `window.__gm.logs` gets one entry per stream the controller opens. */
 const WRAP = `(function () {
-  var ctrl = window.__vm.get(1);
-  var real = ctrl.client;
+  var registry = window.__vm;
+  var makeClient = registry.deps.makeClient;
   window.__gm = { logs: [] };
-  function wrap(method) {
+  function wrap(real, method) {
     return function (id, since, handlers) {
       var log = { method: method, id: id, since: since, events: [], done: false };
       window.__gm.logs.push(log);
@@ -208,7 +208,13 @@ const WRAP = `(function () {
       return stop;
     };
   }
-  ctrl.client = { fetchJson: real.fetchJson.bind(real), streamRecord: wrap("streamRecord"), streamRecordByPath: wrap("streamRecordByPath") };
+  registry.deps.makeClient = function (paneId) {
+    var real = makeClient(paneId);
+    return { fetchJson: real.fetchJson.bind(real), streamRecord: wrap(real, "streamRecord"), streamRecordByPath: wrap(real, "streamRecordByPath") };
+  };
+  registry.drop(1);
+  registry.spawn(1);
+  registry.deps.makeClient = makeClient;
 })()`;
 
 interface Observed { method: string; id: string; since: number; events: StreamEvent[]; done: boolean }
