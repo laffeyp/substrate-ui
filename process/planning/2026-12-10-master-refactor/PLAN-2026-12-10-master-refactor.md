@@ -180,7 +180,7 @@ The tree of panes by `ParentLink` (window W4) and the eight-pane cap wait for de
 2. **A move** passes the moved-lines diff (`git diff --color-moved`) and the comment check. Its callers, tests, baselines and home-registry rows follow in the same commit.
 3. **A rewrite** names the specs and gates that drive the code it rewrites. Where no spec covers that code, it writes one first, and its diff is read in full.
 4. **Every card** passes the contracts of section 7, the layer's checks, and the gates that drive the code it touched, each run alone. Before it closes, the canonical home registry carries its modules, each with its noun, decision and owned state.
-5. **At each stage's end**, the full suite runs once: `npm test`, `gates:electron`, substrate's CI script, and the packaged build and smoke for stages that change what the bundle runs (3–7, 9).
+5. **Tests run only for the code that changed.** Every card, and every stage's end, runs `npx tsx scripts/smallest_test_set.ts --base <commit before the work> --run`: the specs and gates the changed files reach, and no others. A change that reaches no product file runs no gate. The full suite is never run as a routine step; the packaged build and smoke run only when a card changes what the bundle runs.
 6. **The modular refactor's finished moves stay** (chains A, D and F on the branch `modular-refactor`). This plan's cards start from that branch. Round 5's plan is superseded, and its owners tables are checked against this plan before any of them is used.
 
 ## 10. Concurrent execution
@@ -194,7 +194,7 @@ The plan's cards can run in parallel where two conditions hold: neither waits on
 
 Two worktrees, or two gates in one worktree, then share nothing.
 
-**Each change runs the smallest test set that covers it.** The gate index (test harness part 1) names each gate's driven modules. A script follows dependency-cruiser's import graph from the files a card changed to the gates and specs that reach them, and runs that set. The full suite runs once at each stage's end and before each merge to the integration branch.
+**Each change runs the smallest test set that covers it.** The gate index (test harness part 1) names each gate's driven modules. A script follows dependency-cruiser's import graph from the files a card changed to the gates and specs that reach them, and runs that set. Nothing runs the full suite: a stage's end and a merge run the smallest set for the files they change, the same as a card.
 
 **Waves.** After the layer plans are final, one script reads every card's "needs" (its dependencies) and the files it writes (its conflicts). Cards with no dependency between them and no file in common form a wave.
 - Each card in a wave runs as a fork in its own worktree, branched from the integration branch.
