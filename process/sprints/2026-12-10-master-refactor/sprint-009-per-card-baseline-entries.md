@@ -68,3 +68,16 @@ Run from `substrate-ui/`. Scratch entries are made uncommitted and removed at th
 ## signal report
 
 In your final message: each commit's hash; each case's exit code and output; the shared files' `git diff` after the fold case, before you restore them.
+
+## amendment, before the first commit
+
+The first builder's commit was refused, and nothing is committed. Its work is on disk: `scripts/baselines/entries.py`, `scripts/baselines/entries/.gitkeep`, and the three checkers loading their baselines through `merged`. Read that work, keep what meets this card, and commit it as commit 1.
+
+The checkers fail at HEAD, for two causes the earlier sprints left:
+
+- `harness/shakeout/lib/server.ts:68` declares `portArg`, which `check_names.py` rejects (`arg`). Commit 0, before commit 1: rename it `portArgument`. Commit: `harness/shakeout/lib/server.ts: portArgument, a full-word name`.
+- `harness/gate_index.ts` grew past its baseline (1,370 lines at 100 columns). The gate index is the harness's data, a list of entries, as `harness/library/product_imports.json` is, and data files are skipped by the size and name checkers (master plan ruling 20). In commit 1, `scripts/source_files.py` skips `harness/gate_index.ts` as it skips `product_imports.json`, and its entries leave the three baselines.
+
+So the first case of the table reads: the three checkers, no entries, exit 0.
+
+Commit messages carry no `Co-Authored-By` trailer and no attribution of any kind.
