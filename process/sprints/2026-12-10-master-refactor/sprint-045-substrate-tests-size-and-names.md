@@ -27,9 +27,13 @@ The four test files above, their JSON fixtures under `tests/fixtures/tool_args/`
 
 ## where to work
 
-From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate` run `git worktree add ../card-size-names -b card/size-names modular-refactor`, and work in `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/card-size-names`. Run `uv sync --extra dev` there once. Commit on `card/size-names` and push it (`git push -u origin card/size-names`). Do not merge it. Do not remove the worktree. Stage files by name. Never use bare `git stash`. Commit messages carry no attribution.
+The size and name checks live in substrate-ui and read `../substrate`, so work in a pair of worktrees side by side:
 
-The two checks read both repositories as siblings, so run them from the substrate-ui worktree at `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui` after pointing its sibling at your worktree is not possible; instead run them directly over your files: `python3 /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/scripts/check_file_size.py` and `python3 /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/scripts/check_names.py` read `../substrate` relative to substrate-ui, which is the main substrate worktree, not yours. So check your own files with the same rule by hand: `awk` the line counts at 100 columns (a line of n characters counts as ceil(n/100) lines, an empty line as one), and list declared names, until every file meets the table and no name in the list remains.
+- `mkdir -p "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/card-size-names"`
+- from `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate`: `git worktree add ../card-size-names/substrate -b card/size-names modular-refactor`
+- from `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`: `git worktree add --detach ../card-size-names/substrate-ui modular-refactor`
+
+Edit only `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/card-size-names/substrate`. Run `uv sync --extra dev` there once. Run the checks from `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/card-size-names/substrate-ui`: `python3 scripts/check_file_size.py` and `python3 scripts/check_names.py`; both must exit 0. Commit on `card/size-names` and push it (`git push -u origin card/size-names`). Do not merge it. Do not remove the worktrees. Stage files by name. Never use bare `git stash`. Commit messages carry no attribution.
 
 ## the tests to run
 
