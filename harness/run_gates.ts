@@ -16,7 +16,7 @@ function runEntry(entry: GateEntry): boolean {
   return done.status === 0;
 }
 
-function main(): number {
+function runSet(): number {
   const setName = argumentOf("--set");
   if (!setName) {
     console.error("usage: npx tsx harness/run_gates.ts --set <set> [--list]");
@@ -54,4 +54,4 @@ function main(): number {
   return 0;
 }
 
-process.exit(main());
+process.exit(runSet());
