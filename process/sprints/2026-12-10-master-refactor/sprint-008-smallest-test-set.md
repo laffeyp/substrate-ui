@@ -1,7 +1,7 @@
 ---
 id: 8
 card: test harness 1 T24
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -67,3 +67,7 @@ Run from `substrate-ui/`. Each scratch change is made uncommitted, measured, and
 ## signal report
 
 In your final message: each commit's hash; each case's exit code and the counts of specs and gates selected; how Python imports were followed.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `8839af80`, `9d0b2af7`, `421e9de4`. Re-run by the supervisor: no change selects nothing; a change to `web/app/derive/panes.ts` selects `panes.spec.ts` and `editor_groups.spec.ts`; a change to `daemon/exchange.py` selects 98 Python tests. Two departures trace to the card, not the builder: the project runs its specs with `tsx --test` (vitest is not installed), and no spec exists under `electron/`. Python imports are followed by regex over import lines; modules loaded by path are not followed. One fault: commit `9d0b2af7` read `isTest` before declaring it and crashed on any Python change; the builder found it on the card's own case and fixed it in `421e9de4`, so the branch held the crash for one commit. Builder: Sonnet, medium effort.
