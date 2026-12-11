@@ -21,32 +21,20 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { ciede2000 } from "../pixel/colour_difference";
-import { decodePng } from "../pixel/png";
+import { hexColour } from "../pixel/screenshot_colours";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import {
+  renderEveryTranscriptRow, settled, waitForApp, waitForExpression,
+} from "../library/window_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { revealByWheel } from "../library/transcript_reveal";
+import { chooseToolView, revealedInk, TOOL_GROUND } from "./tool_output_session";
 
 const REPO = join(__dirname, "..", "..");
 const KEYWORD = "#7da3ca", TEAL = "#7fb3b8";
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 const envs = (win: Page) => win.evaluate("window.__vm.get(1).snapshot().rawEnvelopes || []") as Promise<Env[]>;
-const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-
-async function ink(win: Page, el: Locator): Promise<{ rgb: [number, number, number]; n: number }> {
-  await revealByWheel(win, el);
-  const img = decodePng(await el.screenshot());
-  const ground = rgb("#1a1c20");
-  const px: [number, number, number][] = [];
-  for (let i = 0; i < img.data.length; i += 4) {
-    const c: [number, number, number] = [img.data[i], img.data[i + 1], img.data[i + 2]];
-    if (ciede2000(c, ground) > 25) px.push(c);
-  }
-  if (!px.length) return { rgb: [0, 0, 0], n: 0 };
-  const med = (k: 0 | 1 | 2) => px.map((c) => c[k]).sort((a, b) => a - b)[Math.floor(px.length / 2)];
-  return { rgb: [med(0), med(1), med(2)], n: px.length };
-}
 
 async function main(): Promise<void> {
   const ws = bigWorkspace("alpha");
@@ -82,10 +70,8 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "claude", { folder: ws.root });
     // Raw is the default tool view (sprint 538); this gate reads the boxed cards' argument blocks, so pick them, as
     // tool_output_formatted does. The gate had not run since 538 (it is not in gates:electron) and read raw cards.
-    await win.keyboard.press("Meta+,");
-    await win.locator('[data-setting-tool-view="cards"]').first().click();
-    await win.keyboard.press("Escape");
-    await settled(win);
+    await renderEveryTranscriptRow(win);
+    await chooseToolView(win, "cards");
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill(ASK);
     await win.keyboard.press("Enter");
     const t0 = Date.now();
@@ -151,10 +137,10 @@ async function main(): Promise<void> {
     ];
     for (const [what, el, hex] of inks) {
       if (!(await el.count())) { errs.push(`${what}: not drawn`); continue; }
-      const got = await ink(win, el);
-      const d = ciede2000(got.rgb, rgb(hex));
+      const got = await revealedInk(win, el, TOOL_GROUND);
+      const d = ciede2000(got.rgb, hexColour(hex));
       seen.push(`${what} ΔE ${d.toFixed(1)}`);
-      if (got.n < 6 || d > 12) errs.push(`${what}: ink ${JSON.stringify(got.rgb)}, ΔE ${d.toFixed(1)} to ${hex}`);
+      if (got.pixels < 6 || d > 12) errs.push(`${what}: ink ${JSON.stringify(got.rgb)}, ΔE ${d.toFixed(1)} to ${hex}`);
     }
     for (const [loc, name] of [[card("Read").first(), "read"], [card("Bash").filter({ hasText: "class " }).first(), "grep-one-file"], [card("Bash").filter({ hasText: "grep -rn" }).first(), "grep-rn"], [card("Edit").first(), "edit"], [card("Bash").filter({ hasText: "git diff" }).first(), "git-diff"]] as const) {
       if (await loc.count()) { await revealByWheel(win, loc); await loc.screenshot({ path: join(shots, `${name}.png`) }); }

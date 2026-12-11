@@ -21,46 +21,18 @@
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type Locator, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { ciede2000 } from "../pixel/colour_difference";
-import { decodePng } from "../pixel/png";
+import { hexColour } from "../pixel/screenshot_colours";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { expandEveryToolCard, settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
-import { revealByWheel } from "../library/transcript_reveal";
+import {
+  chooseToolView, groundAtCorner, revealedInk, openToolOutputSession, TOOL_GROUND,
+} from "./tool_output_session";
 
 const REPO = join(__dirname, "..", "..");
 const KEYWORD = "#7da3ca";
-const INSET: [number, number, number] = [26, 28, 32];
-const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-
-/** The ink of a token: of its pixels, the ones far from the block's ground, their median colour. */
-async function ink(win: Page, el: Locator, cut = 25): Promise<{ rgb: [number, number, number]; n: number }> {
-  await revealByWheel(win, el);
-  const img = decodePng(await el.screenshot());
-  const px: [number, number, number][] = [];
-  for (let i = 0; i < img.data.length; i += 4) {
-    const c: [number, number, number] = [img.data[i], img.data[i + 1], img.data[i + 2]];
-    if (ciede2000(c, INSET) > cut) px.push(c);
-  }
-  if (!px.length) return { rgb: [0, 0, 0], n: 0 };
-  const med = (k: 0 | 1 | 2) => px.map((c) => c[k]).sort((a, b) => a - b)[Math.floor(px.length / 2)];
-  return { rgb: [med(0), med(1), med(2)], n: px.length };
-}
-
-/** The average colour of a small box at an element's padding corner. */
-async function groundOf(win: Page, el: Locator): Promise<[number, number, number]> {
-  const box = await el.boundingBox();
-  if (!box) throw new Error("no box");
-  const img = decodePng(await win.screenshot());
-  const scale = img.width / (await win.evaluate(() => window.innerWidth));
-  let r = 0, g = 0, b = 0, n = 0;
-  for (let y = Math.ceil((box.y + 6) * scale); y < Math.floor((box.y + 9) * scale); y++) for (let x = Math.ceil((box.x + 3) * scale); x < Math.floor((box.x + 11) * scale); x++) {
-    const i = (y * img.width + x) * 4; r += img.data[i]; g += img.data[i + 1]; b += img.data[i + 2]; n++;
-  }
-  if (!n) throw new Error("an empty box was sampled");
-  return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
-}
 
 async function main(): Promise<void> {
   const ws = bigWorkspace("alpha");
@@ -86,24 +58,8 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const { session_id: sid } = await (await post("/api/session", { driver: "deterministic", workspace: ws.root, driver_params: { script } })).json() as { session_id: string };
-    await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
-    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
-    // This gate reads the plain presentation of every tool call. The transcript is windowed (sprint
-    // 529), so off-screen cards are spacers, not DOM nodes, and a read finds only the few near the
-    // viewport. Render every row for this gate; windowing is proven under load by long_session_open (W1).
-    await win.evaluate("window.__noTranscriptWindowing = true");
-
-    // Raw is the default now; this gate tests the text presentation, so open Settings and pick it.
-    await win.keyboard.press("Meta+,");
-    await win.locator('[data-setting-tool-view="text"]').first().click();
-    await win.keyboard.press("Escape");
-    await settled(win);
-
-    const r = await post(`/api/session/${sid}/turn`, { text: "read, write, run" });
-    if (!r.ok) throw new Error(`turn: HTTP ${r.status}`);
+    const { sessionId, daemon } = await openToolOutputSession(win, ws.root, script, "text");
+    await daemon.post(`/api/session/${sessionId}/turn`, { text: "read, write, run" });
     // The streaming call's block, while the loop runs: one element, growing.
     await win.waitForFunction(() => Array.from(document.querySelectorAll("[data-tool-plain]")).some((e) => (e.textContent ?? "").includes("line1")), undefined, { timeout: 60_000 });
     await win.evaluate(() => {
@@ -174,7 +130,7 @@ async function main(): Promise<void> {
     // (web/display_settings/tool_output_mode.ts defaultOpen: auto opens a card only while its tool runs), in the text
     // presentation as in the boxed one, so its body is hidden until opened — the same step
     // tool_output_formatted takes before it inspects.
-    await win.evaluate(`(function () { var s = window.__substrateToolOutputMode; if (s) { s.state = { mode: "expanded", generation: (s.state.generation || 0) + 1 }; s.listeners.forEach(function (f) { f(); }); } })()`);
+    await expandEveryToolCard(win);
     await settled(win);
 
     // The formatting is alive without the box: the read's code, its gutter, a keyword's ink; the write's body.
@@ -182,22 +138,21 @@ async function main(): Promise<void> {
     await read.waitFor({ state: "visible", timeout: 20_000 });
     const gutter = await read.locator("[data-tool-gutter]").allTextContents();
     if (gutter[0] !== "1" || gutter.length < 50) errs.push(`gutter ${JSON.stringify(gutter.slice(0, 3))} of ${gutter.length}`);
-    const kw = await ink(win, read.locator('[data-tk="keyword"]', { hasText: /^(def|class|import|return|from)$/ }).first());
-    const dKw = ciede2000(kw.rgb, rgb(KEYWORD));
-    if (kw.n < 10 || dKw > 12) errs.push(`keyword ink ${JSON.stringify(kw.rgb)}: ΔE ${dKw.toFixed(1)}`);
+    const kw = await revealedInk(
+      win, read.locator('[data-tk="keyword"]', { hasText: /^(def|class|import|return|from)$/ }).first(), TOOL_GROUND,
+    );
+    const dKw = ciede2000(kw.rgb, hexColour(KEYWORD));
+    if (kw.pixels < 10 || dKw > 12) errs.push(`keyword ink ${JSON.stringify(kw.rgb)}: ΔE ${dKw.toFixed(1)}`);
     const tsBodyDrawn = await win.locator('[data-tool-plain] [data-tool-text="code"][data-tool-lang="TypeScript"]', { hasText: "tool_output_text" }).count();
     if (tsBodyDrawn !== 1) errs.push("the write's body is not code TypeScript in the block");
-    const ground = await groundOf(win, win.locator("[data-tool-plain]").first());
-    const dGround = Math.hypot(ground[0] - INSET[0], ground[1] - INSET[1], ground[2] - INSET[2]);
+    const ground = await groundAtCorner(win, win.locator("[data-tool-plain]").first());
+    const dGround = Math.hypot(ground[0] - TOOL_GROUND[0], ground[1] - TOOL_GROUND[1], ground[2] - TOOL_GROUND[2]);
     if (dGround >= 6) errs.push(`the block's ground decodes rgb(${ground.join(",")})`);
     seen.push(`read: ${gutter.length} gutter lines, keyword ΔE ${dKw.toFixed(1)}; the block's ground rgb(${ground.join(",")})`);
     await win.screenshot({ path: join(shots, "text.png") });
 
     // The cards return.
-    await win.keyboard.press("Meta+,");
-    await win.locator('[data-setting-tool-view="cards"]').first().click();
-    await win.keyboard.press("Escape");
-    await settled(win);
+    await chooseToolView(win, "cards");
     const back = await win.evaluate(() => ({
       boxes: document.querySelectorAll("[data-tool-card-body]").length,
       plains: Array.from(document.querySelectorAll("[data-tool-plain]")).filter((e) => (e as HTMLElement).offsetParent !== null).length,

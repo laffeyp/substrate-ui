@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
+import { ciede2000 } from "./colour_difference";
 import type { Image } from "./png";
 
 export type Rgb = [number, number, number];
@@ -16,6 +17,7 @@ const DIVIDER: Rgb = [0x2d, 0x2f, 0x33];
 const DIVIDER_TOLERANCE = 3;
 const ACCENT_BLUE_OVER_RED = 45;
 const ACCENT_BLUE_FLOOR = 140;
+const CORNER_INSET = { x: 3, y: 6, width: 8, height: 3 };
 
 function offsetOf(image: Image, column: number, row: number): number {
   return (row * image.width + column) * 4;
@@ -106,4 +108,41 @@ export function accentPixelCount(image: Image): number {
     if (isAccent(image, offset)) count++;
   }
   return count;
+}
+
+export interface Ink {
+  rgb: Rgb;
+  pixels: number;
+}
+
+export function hexColour(hex: string): Rgb {
+  const channel = (start: number): number => parseInt(hex.slice(start, start + 2), 16);
+  return [channel(1), channel(3), channel(5)];
+}
+
+export function cssColour(css: string): Rgb {
+  const match = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css);
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [0, 0, 0];
+}
+
+export function inkOf(image: Image, ground: Rgb, cut: number): Ink {
+  const far: Rgb[] = [];
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    const colour: Rgb = [image.data[offset], image.data[offset + 1], image.data[offset + 2]];
+    if (ciede2000(colour, ground) > cut) far.push(colour);
+  }
+  if (!far.length) return { rgb: [0, 0, 0], pixels: 0 };
+  const median = (channel: 0 | 1 | 2): number => far
+    .map((colour) => colour[channel])
+    .sort((low, high) => low - high)[Math.floor(far.length / 2)];
+  return { rgb: [median(0), median(1), median(2)], pixels: far.length };
+}
+
+export function cornerAverage(image: Image, scale: number, element: ColourBox): Rgb {
+  return averageColour(image, scale, {
+    x: element.x + CORNER_INSET.x,
+    y: element.y + CORNER_INSET.y,
+    width: CORNER_INSET.width,
+    height: CORNER_INSET.height,
+  });
 }

@@ -52,3 +52,25 @@ export async function observedSignals(win: Page): Promise<EmittedRecord[]> {
 export async function settled(win: Page): Promise<void> {
   await win.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))))");
 }
+
+const EXPAND_EVERY_TOOL_CARD = [
+  "(function () {",
+  "  var store = window.__substrateToolOutputMode;",
+  "  if (!store) return;",
+  "  var generation = (store.state.generation || 0) + 1;",
+  '  store.state = { mode: "expanded", generation: generation };',
+  "  store.listeners.forEach(function (listener) { listener(); });",
+  "})()",
+].join("\n");
+
+export async function renderEveryTranscriptRow(win: Page): Promise<void> {
+  await win.evaluate("window.__noTranscriptWindowing = true");
+}
+
+export async function expandEveryToolCard(win: Page): Promise<void> {
+  await win.evaluate(EXPAND_EVERY_TOOL_CARD);
+}
+
+export async function changeSettings(win: Page, patch: Record<string, unknown>): Promise<void> {
+  await win.evaluate(`globalThis.__substrateSettings?.set(${JSON.stringify(patch)})`);
+}

@@ -23,32 +23,17 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type Locator, type Page } from "playwright";
+import { _electron as electron, type Locator } from "playwright";
 import { ciede2000 } from "../pixel/colour_difference";
-import { decodePng } from "../pixel/png";
+import { hexColour } from "../pixel/screenshot_colours";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { changeSettings, settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { revealByWheel } from "../library/transcript_reveal";
+import { revealedInk, openToolOutputSession, TOOL_GROUND } from "./tool_output_session";
 
 const REPO = join(__dirname, "..", "..");
 const KEYWORD = "#7da3ca", STRING = "#c7ade6", FAIL = "#c26058", GREY = "#9aa0a8", GHOST_KEYWORD = "#93969a";
-const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-
-/** The ink of a token: of its pixels, the ones far from the card's ground, their median colour. */
-async function ink(win: Page, el: Locator, cut = 25): Promise<{ rgb: [number, number, number]; n: number }> {
-  await revealByWheel(win, el);
-  const img = decodePng(await el.screenshot());
-  const ground = rgb("#1a1c20");
-  const px: [number, number, number][] = [];
-  for (let i = 0; i < img.data.length; i += 4) {
-    const c: [number, number, number] = [img.data[i], img.data[i + 1], img.data[i + 2]];
-    if (ciede2000(c, ground) > cut) px.push(c);
-  }
-  if (!px.length) return { rgb: [0, 0, 0], n: 0 };
-  const med = (k: 0 | 1 | 2) => px.map((c) => c[k]).sort((a, b) => a - b)[Math.floor(px.length / 2)];
-  return { rgb: [med(0), med(1), med(2)], n: px.length };
-}
 
 async function main(): Promise<void> {
   const ws = bigWorkspace("alpha");
@@ -88,23 +73,8 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const { session_id: sid } = await (await post("/api/session", { driver: "deterministic", workspace: ws.root, driver_params: { script } })).json() as { session_id: string };
-    await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
-    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
-    // This gate reads the formatting of all nine tool cards. The transcript is windowed (sprint 529),
-    // so off-screen cards are spacers, not DOM nodes, and a DOM read finds only the few near the
-    // viewport (eight of nine, the read card spaced out at the top). Render every row for this gate;
-    // windowing itself is proven under load by long_session_open (W1).
-    await win.evaluate("window.__noTranscriptWindowing = true");
-    // Raw is the default tool view (sprint 538 follow-up); this gate tests the boxed cards presentation, so pick it.
-    await win.keyboard.press("Meta+,");
-    await win.locator('[data-setting-tool-view="cards"]').first().click();
-    await win.keyboard.press("Escape");
-    await settled(win);
-    const r = await post(`/api/session/${sid}/turn`, { text: "read, run, write" });
-    if (!r.ok) throw new Error(`turn: HTTP ${r.status}`);
+    const { sessionId, daemon } = await openToolOutputSession(win, ws.root, script, "cards");
+    await daemon.post(`/api/session/${sessionId}/turn`, { text: "read, run, write" });
     const t0 = Date.now();
     await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 180_000 });
     seen.push(`turn parked in the window after ${Date.now() - t0} ms`);
@@ -143,30 +113,30 @@ async function main(): Promise<void> {
     seen.push(`terminal ${JSON.stringify(termText.trim())}; JSON on ${json} lines`);
 
     const keyword = read.locator('[data-tk="keyword"]', { hasText: /^(def|class|import|return|from)$/ }).first();
-    const kw = await ink(win, keyword);
-    const str = await ink(win, read.locator('[data-tk="string"]').first());
-    const red = await ink(win, term.locator("span", { hasText: "failed" }).first());
-    const shStr = await ink(win, win.locator('[data-tool-text="shell"] [data-tk="string"]').first());
+    const kw = await revealedInk(win, keyword, TOOL_GROUND);
+    const str = await revealedInk(win, read.locator('[data-tk="string"]').first(), TOOL_GROUND);
+    const red = await revealedInk(win, term.locator("span", { hasText: "failed" }).first(), TOOL_GROUND);
+    const shStr = await revealedInk(win, win.locator('[data-tool-text="shell"] [data-tk="string"]').first(), TOOL_GROUND);
     // The stream block, while and after the command ran, draws through the terminal too: no escape left as text.
     const streams = await win.evaluate(() => Array.from(document.querySelectorAll("[data-tool-card-body] [data-tool-text]")).length);
     // The command\'s own text holds "\\033[31m", so only the terminal blocks (the stream and the output) are read.
     const terminals = await win.evaluate(() => Array.from(document.querySelectorAll('[data-tool-text="terminal"]')).map((e) => e.textContent ?? ""));
     const rawEscape = terminals.length < 2 || terminals.some((t) => /\u001b|\[(31|0|1)m/.test(t));
     if (rawEscape) errs.push(`terminal blocks ${JSON.stringify(terminals)}: two wanted, no escape drawn as text`);
-    const dSh = ciede2000(shStr.rgb, rgb(STRING));
+    const dSh = ciede2000(shStr.rgb, hexColour(STRING));
     seen.push(`shell string ΔE ${dSh.toFixed(1)}; ${streams} formatted blocks; no escape drawn as text: ${String(!rawEscape)}`);
-    if (shStr.n < 10 || dSh > 12) errs.push(`shell string ink ${JSON.stringify(shStr.rgb)}: ΔE ${dSh.toFixed(1)}`);
+    if (shStr.pixels < 10 || dSh > 12) errs.push(`shell string ink ${JSON.stringify(shStr.rgb)}: ΔE ${dSh.toFixed(1)}`);
     await win.screenshot({ path: join(shots, "cards.png") });
     for (const [sel, name] of [['[data-tool-text="json"]', "json"], ['[data-tool-text="code"][data-tool-lang="TypeScript"]', "write-body"], ['[data-tool-text="terminal"]', "stream"]] as const) {
       const el = win.locator(sel).first();
       await revealByWheel(win, el);
       await el.screenshot({ path: join(shots, `${name}.png`) });
     }
-    const dKw = ciede2000(kw.rgb, rgb(KEYWORD)), dKwGrey = ciede2000(kw.rgb, rgb(GREY)), dStr = ciede2000(str.rgb, rgb(STRING)), dRed = ciede2000(red.rgb, rgb(FAIL));
-    seen.push(`ΔE: keyword ${dKw.toFixed(1)} (grey ${dKwGrey.toFixed(1)}), string ${dStr.toFixed(1)}, red ${dRed.toFixed(1)}; ink pixels ${kw.n}, ${str.n}, ${red.n}`);
-    if (kw.n < 10 || dKw > 12 || dKwGrey < dKw) errs.push(`keyword ink ${JSON.stringify(kw.rgb)}: ΔE ${dKw.toFixed(1)} to the keyword colour, ${dKwGrey.toFixed(1)} to the grey`);
-    if (str.n < 10 || dStr > 12) errs.push(`string ink ${JSON.stringify(str.rgb)}: ΔE ${dStr.toFixed(1)}`);
-    if (red.n < 10 || dRed > 12) errs.push(`red ink ${JSON.stringify(red.rgb)}: ΔE ${dRed.toFixed(1)}`);
+    const dKw = ciede2000(kw.rgb, hexColour(KEYWORD)), dKwGrey = ciede2000(kw.rgb, hexColour(GREY)), dStr = ciede2000(str.rgb, hexColour(STRING)), dRed = ciede2000(red.rgb, hexColour(FAIL));
+    seen.push(`ΔE: keyword ${dKw.toFixed(1)} (grey ${dKwGrey.toFixed(1)}), string ${dStr.toFixed(1)}, red ${dRed.toFixed(1)}; ink pixels ${kw.pixels}, ${str.pixels}, ${red.pixels}`);
+    if (kw.pixels < 10 || dKw > 12 || dKwGrey < dKw) errs.push(`keyword ink ${JSON.stringify(kw.rgb)}: ΔE ${dKw.toFixed(1)} to the keyword colour, ${dKwGrey.toFixed(1)} to the grey`);
+    if (str.pixels < 10 || dStr > 12) errs.push(`string ink ${JSON.stringify(str.rgb)}: ΔE ${dStr.toFixed(1)}`);
+    if (red.pixels < 10 || dRed > 12) errs.push(`red ink ${JSON.stringify(red.rgb)}: ΔE ${dRed.toFixed(1)}`);
 
     // Sprint 510: plain bash output formatted by the command that printed it.
     await win.waitForFunction(() => {
@@ -196,18 +166,18 @@ async function main(): Promise<void> {
     ];
     for (const [what, el, hex, cut] of inks) {
       if (!(await el.count())) { errs.push(`510 ${what}: not drawn`); continue; }
-      const got = await ink(win, el, cut);
-      const d = ciede2000(got.rgb, rgb(hex));
+      const got = await revealedInk(win, el, TOOL_GROUND, cut);
+      const d = ciede2000(got.rgb, hexColour(hex));
       seen.push(`510 ${what} ΔE ${d.toFixed(1)}`);
-      if (got.n < 6 || d > 12) errs.push(`510 ${what}: ink ${JSON.stringify(got.rgb)} over ${got.n} px, ΔE ${d.toFixed(1)} to ${hex}`);
+      if (got.pixels < 6 || d > 12) errs.push(`510 ${what}: ink ${JSON.stringify(got.rgb)} over ${got.pixels} px, ΔE ${d.toFixed(1)} to ${hex}`);
     }
     for (const [loc, name] of [[catRs, "cat-rs"], [diff, "git-diff"], [grep, "grep"]] as const) {
       if (await loc.count()) { await revealByWheel(win, loc.first()); await loc.first().screenshot({ path: join(shots, `${name}.png`) }); }
     }
-    await win.evaluate(() => { const s = (globalThis as unknown as Record<string, { set(p: object): void }>).__substrateSettings; s?.set({ scheme: "ghost" }); });
+    await changeSettings(win, { scheme: "ghost" });
     await settled(win);
-    const ghost = await ink(win, keyword);
-    const dGhost = ciede2000(ghost.rgb, rgb(GHOST_KEYWORD));
+    const ghost = await revealedInk(win, keyword, TOOL_GROUND);
+    const dGhost = ciede2000(ghost.rgb, hexColour(GHOST_KEYWORD));
     await win.screenshot({ path: join(shots, "cards-ghost.png") });
     seen.push(`ghost keyword ΔE ${dGhost.toFixed(1)}`);
     if (dGhost > 12) errs.push(`ghost: keyword ink ${JSON.stringify(ghost.rgb)}, ΔE ${dGhost.toFixed(1)} to ${GHOST_KEYWORD}`);

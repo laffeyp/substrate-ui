@@ -3052,10 +3052,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 27
+      "count": 20
     },
     "max-len": {
-      "count": 52
+      "count": 50
     }
   },
   "harness/shakeout/tool_output_formatted.ts": {
@@ -3066,10 +3066,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 27
+      "count": 18
     },
     "max-len": {
-      "count": 71
+      "count": 61
     }
   },
   "harness/shakeout/tool_output_raw.ts": {
@@ -3086,10 +3086,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 11
+      "count": 8
     },
     "max-len": {
-      "count": 48
+      "count": 41
     }
   },
   "harness/shakeout/tool_output_text.ts": {
@@ -3100,10 +3100,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 23
+      "count": 8
     },
     "max-len": {
-      "count": 54
+      "count": 45
     }
   },
   "harness/shakeout/tool_output_toggle.ts": {
@@ -3128,10 +3128,10 @@
       "count": 2
     },
     "id-length": {
-      "count": 29
+      "count": 22
     },
     "max-len": {
-      "count": 45
+      "count": 35
     }
   },
   "harness/shakeout/tools_index.ts": {

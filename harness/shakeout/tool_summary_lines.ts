@@ -18,11 +18,13 @@
 import { mkdirSync } from "node:fs";
 import { ciede2000 } from "../pixel/colour_difference";
 import { decodePng } from "../pixel/png";
+import { hexColour, inkOf } from "../pixel/screenshot_colours";
 import { join } from "node:path";
 import { _electron as electron, type Locator } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
+import { openToolOutputSession } from "./tool_output_session";
 
 const REPO = join(__dirname, "..", "..");
 const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
@@ -31,21 +33,8 @@ const MEDIUM = `echo ${words(40)}`.slice(0, 200);
 const LONG = `echo ${words(130)}`;
 const MULTI = "for f in alpha/*; do\n  wc -l \"$f\"\ndone\necho counted\necho done";
 
-const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-
-/** A token's ink: of its pixels far from the window's ground, the median colour. */
-async function ink(el: Locator): Promise<{ rgb: [number, number, number]; n: number }> {
-  const img = decodePng(await el.screenshot());
-  const ground = rgb("#212327");
-  const px: [number, number, number][] = [];
-  for (let i = 0; i < img.data.length; i += 4) {
-    const c: [number, number, number] = [img.data[i], img.data[i + 1], img.data[i + 2]];
-    if (ciede2000(c, ground) > 20) px.push(c);
-  }
-  if (!px.length) return { rgb: [0, 0, 0], n: 0 };
-  const med = (k: 0 | 1 | 2) => px.map((c) => c[k]).sort((a, b) => a - b)[Math.floor(px.length / 2)];
-  return { rgb: [med(0), med(1), med(2)], n: px.length };
-}
+const WINDOW_GROUND = hexColour("#212327");
+const INK_CUT = 20;
 
 interface Box { glyphGap: number; statusSpace: number; lines: number; cut: boolean; statusGap: number; statusInside: boolean; text: string }
 
@@ -64,21 +53,8 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const { session_id: sid } = await (await post("/api/session", { driver: "deterministic", workspace: ws.root, driver_params: { script } })).json() as { session_id: string };
-    await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
-    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
-    // This gate reads every tool summary at once. The transcript is windowed (sprint 529), so off-screen
-    // rows are spacers, not DOM nodes; render every row for this gate (windowing is proven under load by
-    // long_session_open, W1).
-    await win.evaluate("window.__noTranscriptWindowing = true");
-    // Raw is the default tool view (sprint 538 follow-up); this gate tests the boxed cards summaries, so pick cards.
-    await win.keyboard.press("Meta+,");
-    await win.locator('[data-setting-tool-view="cards"]').first().click();
-    await win.keyboard.press("Escape");
-    await settled(win);
-    if (!(await post(`/api/session/${sid}/turn`, { text: "run four commands" })).ok) throw new Error("the turn was refused");
+    const { sessionId, daemon } = await openToolOutputSession(win, ws.root, script, "cards");
+    await daemon.post(`/api/session/${sessionId}/turn`, { text: "run four commands" });
     await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 30_000 });
     await win.waitForFunction(() => document.querySelectorAll("[data-tool-summary]").length >= 6, undefined, { timeout: 15_000 });
     await settled(win);
@@ -127,16 +103,16 @@ async function main(): Promise<void> {
     const deltas: string[] = [];
     for (const [what, el, hex, bar] of checks) {
       if (!(await el.count())) { errs.push(`${what}: no such token drawn (the summary is one colour)`); continue; }
-      const got = await ink(el);
-      const d = ciede2000(got.rgb, rgb(hex));
+      const got = inkOf(decodePng(await el.screenshot()), WINDOW_GROUND, INK_CUT);
+      const d = ciede2000(got.rgb, hexColour(hex));
       deltas.push(`${what} ΔE ${d.toFixed(1)}`);
-      if (got.n < 8 || d > bar) errs.push(`${what}: ink ${JSON.stringify(got.rgb)} over ${got.n} px, ΔE ${d.toFixed(1)} to ${hex}`);
+      if (got.pixels < 8 || d > bar) errs.push(`${what}: ink ${JSON.stringify(got.rgb)} over ${got.pixels} px, ΔE ${d.toFixed(1)} to ${hex}`);
     }
     // The command name is not the string colour: the summary is not one colour.
     const cmdEl = grep.locator("[data-tool-summary-text] span").first();
     if (!(await cmdEl.count())) throw new Error(`${errs.join("; ")}; the grep summary draws no tokens`);
-    const cmd = await ink(cmdEl);
-    const dCmd = ciede2000(cmd.rgb, rgb("#c7ade6"));
+    const cmd = inkOf(decodePng(await cmdEl.screenshot()), WINDOW_GROUND, INK_CUT);
+    const dCmd = ciede2000(cmd.rgb, hexColour("#c7ade6"));
     deltas.push(`grep's command ΔE ${dCmd.toFixed(1)} from the string colour`);
     if (dCmd < 12) errs.push(`the grep summary's command draws in the string colour (ΔE ${dCmd.toFixed(1)})`);
     await grep.screenshot({ path: join(shots, "grep-closed.png") });
