@@ -134,6 +134,16 @@
       "count": 759
     }
   },
+  "harness/gates/electron_main/navigation_filter_and_content_policy.ts": {
+    "max-len": {
+      "count": 51
+    }
+  },
+  "harness/gates/electron_main/startup_health_probe.ts": {
+    "max-len": {
+      "count": 31
+    }
+  },
   "harness/golden_master.ts": {
     "max-len": {
       "count": 68
@@ -192,6 +202,11 @@
       "count": 9
     }
   },
+  "harness/library/main_process_driving.ts": {
+    "max-len": {
+      "count": 2
+    }
+  },
   "harness/library/pane_driving.ts": {
     "id-length": {
       "count": 6
@@ -211,6 +226,11 @@
   "harness/library/scratch_folders.ts": {
     "max-len": {
       "count": 2
+    }
+  },
+  "harness/library/step_verdicts.ts": {
+    "max-len": {
+      "count": 1
     }
   },
   "harness/library/trace_reading.ts": {
@@ -1780,7 +1800,7 @@
   },
   "harness/shakeout/health_nav_characterization.ts": {
     "max-len": {
-      "count": 147
+      "count": 39
     }
   },
   "harness/shakeout/image_chip_claude.ts": {

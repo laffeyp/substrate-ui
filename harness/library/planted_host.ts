@@ -3,6 +3,7 @@
 
 import { cpSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Launch } from "./launch";
 import { scratchDir } from "./scratch_folders";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -41,4 +42,9 @@ export function plantedApp(plant: Plant): string {
   }
   symlinkSync(join(REPO_ROOT, "..", "substrate"), join(root, "substrate"));
   return ui;
+}
+
+export function launchOptions(launch: Launch, planted: string | null) {
+  const [, ...rest] = launch.options.args;
+  return { ...launch.options, args: planted ? [planted, ...rest] : launch.options.args };
 }

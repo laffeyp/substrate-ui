@@ -3,6 +3,7 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import type { Signal, SignalPayloads } from "../../electron/signals.gen";
 
 /** Read a JSONL file line by line without building one giant string. A streaming window trace can
  *  exceed V8's ~512 MB string limit, so `readFileSync(file, "utf8").split("\n")` throws
@@ -119,4 +120,21 @@ export function buildKind(): "packaged" | "source" {
 export function latestBoot(state: string): string {
   const traces = join(state, "electron", "logs", "traces");
   return join(traces, readdirSync(traces).sort().pop() as string);
+}
+export interface MainRec<K extends Signal = Signal> {
+  proc_seq: number;
+  window_id: number | null;
+  name: K;
+  payload: SignalPayloads[K];
+}
+export function mainRecords(launch: { state: string }): MainRec[] {
+  const traces = join(launch.state, "electron", "logs", "traces");
+  const boot = readdirSync(traces).sort().pop() as string;
+  return readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as MainRec);
+}
+export function recordsOf<K extends Signal>(all: MainRec[], tag: K): MainRec<K>[] {
+  return all.filter((rec): rec is MainRec<K> => rec.name === tag);
 }
