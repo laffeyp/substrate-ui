@@ -111,6 +111,30 @@ repos:
         entry: uv run --project ../substrate python scripts/check_complexity.py
         language: unsupported
         pass_filenames: false
+      - id: file-size
+        name: file-size
+        description: no source file over 500 lines at 100 columns that the baseline does not hold
+        entry: uv run --project ../substrate python scripts/check_file_size.py
+        language: unsupported
+        pass_filenames: false
+      - id: names
+        name: names
+        description: no declared name with an abbreviation in a file the baseline does not hold
+        entry: uv run --project ../substrate python scripts/check_names.py
+        language: unsupported
+        pass_filenames: false
+      - id: private-imports
+        name: private-imports
+        description: no import of another module's private name that the baseline lacks
+        entry: uv run --project ../substrate python scripts/check_private_imports.py
+        language: unsupported
+        pass_filenames: false
+      - id: gate-index
+        name: gate-index
+        description: every gate file has an index entry and every entry has a tracked file
+        entry: uv run --project ../substrate python scripts/check_gate_index.py
+        language: unsupported
+        pass_filenames: false
       # Sprint 626 (replaces sprint 624's `vulture` hook and sprint 623's CI step for knip): one script,
       # scripts/check_dead_code.py, runs knip (6.51.0, node_modules/.bin/knip, `--reporter json`) and
       # vulture 2.16 (through `uvx`, `--min-confidence 60`, the level where its README reports unused
