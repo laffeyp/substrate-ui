@@ -82,7 +82,7 @@ if [ -n "$LEAKED" ]; then
 fi
 (cd "$REPO" && npm run build)
 (cd "$REPO" && npm run test:unit)  # UI sprint 101: the client specs had no gate
-(cd "$REPO" && npx tsx tools/check_vocabulary_parity.ts)  # UI sprint 105: broken since sprint 087, ungated
+(cd "$REPO" && npx tsx scripts/check_vocabulary_parity.ts)  # UI sprint 105: broken since sprint 087, ungated
 # UI sprint 106: the controller against a live source server (harness/vm_smoke.ts), ungated before.
 # Sprint 108: vm_smoke starts and stops its own isolated server.
 (cd "$REPO" && npx tsx harness/vm_smoke.ts) | tee "$LOG_DIR/release-$STAMP-vmsmoke.log"

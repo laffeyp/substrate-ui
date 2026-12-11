@@ -1064,6 +1064,7 @@ export const gateIndex: GateEntry[] = [
     path: "harness/daemon_events_parity.ts",
     kind: "node",
     sets: [],
+    env: { NODE_OPTIONS: "--experimental-eventsource" },
   },
   {
     name: "daemon_fetch_parity",

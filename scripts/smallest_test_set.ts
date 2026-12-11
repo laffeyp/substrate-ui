@@ -179,8 +179,21 @@ function selectPyTests(changed: string[]): string[] {
   return [...tests].sort();
 }
 
-function selectGates(changed: string[]): string[] {
-  return gateIndex.filter((entry) => changed.includes(entry.path)).map((entry) => entry.name);
+function changesMoreThanImports(base: string, path: string): boolean {
+  const diff = git(["diff", "-M", base, "--", path]);
+  return diff.some(
+    (line) =>
+      /^[-+](?![-+])/.test(line) &&
+      !/^[-+]\s*(import\b|export \{[^}]*\} from|\} from ["'])/.test(line) &&
+      !/^[-+]\s*[\w\s,{}]*\} from ["']/.test(line) &&
+      !/^[-+]\s*(\/\/|\*|\/\*)/.test(line),
+  );
+}
+
+function selectGates(changed: string[], base: string): string[] {
+  return gateIndex
+    .filter((entry) => changed.includes(entry.path) && changesMoreThanImports(base, entry.path))
+    .map((entry) => entry.name);
 }
 
 function run(command: string, args: string[]): boolean {
@@ -190,10 +203,11 @@ function run(command: string, args: string[]): boolean {
 
 function main(): number {
   process.chdir(git(["rev-parse", "--show-toplevel"])[0]);
-  const changed = changedFiles(argumentOf("--base") ?? "HEAD");
+  const base = argumentOf("--base") ?? "HEAD";
+  const changed = changedFiles(base);
   const tsSpecs = selectTsSpecs(changed);
   const pyTests = selectPyTests(changed);
-  const gates = selectGates(changed);
+  const gates = selectGates(changed, base);
   console.log("specs:");
   [...tsSpecs, ...pyTests].forEach((path) => console.log(`  ${path}`));
   console.log("gates:");

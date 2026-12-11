@@ -3530,6 +3530,17 @@
       "count": 92
     }
   },
+  "scripts/check_vocabulary_parity.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 24
+    },
+    "max-len": {
+      "count": 22
+    }
+  },
   "scripts/render_design_frames.ts": {
     "max-len": {
       "count": 4
@@ -5072,6 +5083,38 @@
       "count": 1
     }
   },
+  "web/display_settings/tool_output_mode.ts": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "web/display_settings/tool_view.ts": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "web/instrumentation/signal_emitter.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 26
+    }
+  },
+  "web/instrumentation/vocabulary_loader.ts": {
+    "id-length": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 2
+    }
+  },
   "web/reveal.ts": {
     "complexity": {
       "count": 1
@@ -5649,6 +5692,24 @@
       "count": 1
     }
   },
+  "web/transport/daemon_requests.ts": {
+    "max-len": {
+      "count": 27
+    }
+  },
+  "web/transport/pane_port_client.ts": {
+    "id-length": {
+      "count": 10
+    },
+    "max-len": {
+      "count": 79
+    }
+  },
+  "web/transport/route_family.ts": {
+    "max-len": {
+      "count": 49
+    }
+  },
   "web/transport/substrate_client.ts": {
     "@typescript-eslint/no-unsafe-argument": {
       "count": 1
@@ -5658,6 +5719,14 @@
     },
     "max-len": {
       "count": 10
+    }
+  },
+  "web/transport/window_link.ts": {
+    "id-length": {
+      "count": 10
+    },
+    "max-len": {
+      "count": 74
     }
   },
   "web/vm/controller/attach.ts": {
@@ -5837,51 +5906,6 @@
       "count": 11
     }
   },
-  "web/transport/daemon_requests.ts": {
-    "max-len": {
-      "count": 27
-    }
-  },
-  "web/transport/pane_port_client.ts": {
-    "id-length": {
-      "count": 10
-    },
-    "max-len": {
-      "count": 79
-    }
-  },
-  "web/vocabulary/envelope_kinds.gen.ts": {
-    "max-len": {
-      "count": 1
-    }
-  },
-  "web/instrumentation/signal_emitter.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 26
-    }
-  },
-  "web/instrumentation/vocabulary_loader.ts": {
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 2
-    }
-  },
-  "web/vocabulary/language_measures.gen.ts": {
-    "max-len": {
-      "count": 85
-    }
-  },
   "web/vm/pane_registry.ts": {
     "id-length": {
       "count": 3
@@ -5890,40 +5914,9 @@
       "count": 12
     }
   },
-  "web/transport/route_family.ts": {
-    "max-len": {
-      "count": 49
-    }
-  },
   "web/vm/session_controller.ts": {
     "max-len": {
       "count": 22
-    }
-  },
-  "web/vocabulary/signals.gen.ts": {
-    "max-len": {
-      "count": 45
-    }
-  },
-  "web/display_settings/tool_output_mode.ts": {
-    "max-len": {
-      "count": 5
-    }
-  },
-  "web/display_settings/tool_view.ts": {
-    "max-len": {
-      "count": 10
-    }
-  },
-  "tools/check_vocabulary_parity.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 24
-    },
-    "max-len": {
-      "count": 21
     }
   },
   "web/vm/types.ts": {
@@ -5931,12 +5924,19 @@
       "count": 17
     }
   },
-  "web/transport/window_link.ts": {
-    "id-length": {
-      "count": 10
-    },
+  "web/vocabulary/envelope_kinds.gen.ts": {
     "max-len": {
-      "count": 74
+      "count": 1
+    }
+  },
+  "web/vocabulary/language_measures.gen.ts": {
+    "max-len": {
+      "count": 85
+    }
+  },
+  "web/vocabulary/signals.gen.ts": {
+    "max-len": {
+      "count": 45
     }
   }
 }

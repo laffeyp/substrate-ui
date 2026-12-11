@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 /**
- * tools/check_vocabulary_parity.ts
+ * scripts/check_vocabulary_parity.ts
  *
  * The vocabulary linter for the whole app. The code names tags through the generated `Signal`
  * (web/vocabulary/signals.gen.ts, electron/signals.gen.ts, signals_gen.py; sprint 363). Walks the
@@ -16,7 +16,7 @@
  *     evidence rule E1 bans.
  * Fails with a typed report.
  *
- * Usage:  npx tsx tools/check_vocabulary_parity.ts
+ * Usage:  npx tsx scripts/check_vocabulary_parity.ts
  * Exit:   0 on parity, 1 on drift, 2 on lock-file structural error.
  */
 
@@ -70,7 +70,7 @@ const UNEMITTED_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "unemitte
 /** E1: field names that would carry content. */
 const TYPE_RE = /^(int|float|string|bool|object|list\b.*|enum [a-z0-9_]+( \| [a-z0-9_]+)*)( or null)?$/;
 const BANNED_FIELDS = new Set(["text", "content", "prompt", "output", "token", "password", "key_value"]);
-const SELF = "tools/check_vocabulary_parity.ts";
+const SELF = "scripts/check_vocabulary_parity.ts";
 // __tests__: tests plant broken emits on purpose (sprint 355).
 const SKIP_DIRS = new Set(["node_modules", "dist", "_deprecated", "signals", "tools", "__tests__"]);
 
