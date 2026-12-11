@@ -6,7 +6,11 @@
 // through its imports. Cycles that exist today are in `.dependency-cruiser-known-violations.json` (written by
 // `depcruise-baseline`, read by `--ignore-known`); the command fails on a cycle that is not in that file, whose
 // entries name module paths and move with the code they name. The forbidden-edge rules hold a split file's
-// layers: each names the import it forbids.
+// layers: each names the import it forbids. `harness-imports-listed-product-only` holds the harness to the
+// product modules named in harness/library/product_imports.json, which the config reads with `require`.
+const productImports = require("./harness/library/product_imports.json");
+const listedProductPaths = `^(${productImports.map((path) => path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`;
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -40,6 +44,13 @@ module.exports = {
       from: { path: "^web/app/editor/cm/" },
       to: { path: "^web/", pathNot: "^web/app/(editor/cm|derive)/" },
     },
+    {
+      name: "harness-imports-listed-product-only",
+      comment: "Harness code imports a product module (under web/ or electron/) only when harness/library/product_imports.json names it; a new import is added to that list in the commit that adds it.",
+      severity: "error",
+      from: { path: "^harness/" },
+      to: { path: "^(web|electron)/", pathNot: listedProductPaths },
+    },
   ],
   options: {
     // Edges into node_modules are kept in the graph but not followed: the cycle check is over this repository.
@@ -49,7 +60,7 @@ module.exports = {
     // Resolve imports the way the compiler does (moduleResolution Bundler in tsconfig.json; harness/ extends it).
     tsConfig: { fileName: "tsconfig.json" },
     // options-reference, tsPreCompilationDeps: false (the default) drops an import the compiler erases, such as
-    // `import type`, so a cycle through one is not seen; true keeps it. See process/signal_reports/sprint-625-report.md.
+    // `import type`, so a cycle through one is not seen; true keeps it.
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ["exports"],
