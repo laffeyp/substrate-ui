@@ -98,3 +98,44 @@ export async function grow(api: Session, session: string, launch: Launch): Promi
   await api.post(`/api/session/${session}/turn`, { text: "ok" });
   return recordBytes(launch, session);
 }
+
+export interface SizingNames { log: string; session: string; workspace: string }
+
+async function languageMs(origin: string, session: string): Promise<number> {
+  const answer = await call(origin, "GET", languagePath(session));
+  if (answer.status !== 200) throw new Error(`GET /language answered ${answer.status}`);
+  return answer.ms;
+}
+
+export async function largeSession(
+  api: Session, origin: string, targetSeconds: number, names: SizingNames,
+): Promise<string> {
+  const cal = await createSession(
+    api, `${names.session}-cal`, smallWorkspace(`${names.workspace}-cal`), false,
+  );
+  await takeTurns(api, cal, CAL_TURNS, CAL_CHARS, 1_000);
+  const calMs = await languageMs(origin, cal);
+  const usPerChar = (calMs * 1000) / (CAL_TURNS * CAL_CHARS);
+  const turns = Math.max(
+    CAL_TURNS, Math.ceil(((targetSeconds * 1_000_000) / usPerChar) / TURN_CHARS),
+  );
+  const large = await createSession(
+    api, `${names.session}-large`, smallWorkspace(`${names.workspace}-large`), false,
+  );
+  const written = await takeTurns(api, large, turns, TURN_CHARS, 50_000);
+  console.log(
+    `${names.log}: record — calibration ${CAL_TURNS} x ${CAL_CHARS} characters answered in `
+    + `${calMs} ms (${usPerChar.toFixed(3)} us per sent character); the large session ${large}: `
+    + `${turns} turns of ${TURN_CHARS} characters written in ${written} ms, `
+    + `sized for a ${targetSeconds} s answer`,
+  );
+  return large;
+}
+
+export async function smallSession(api: Session, names: SizingNames): Promise<string> {
+  const session = await createSession(
+    api, `${names.session}-small`, smallWorkspace(`${names.workspace}-small`), false,
+  );
+  await api.post(`/api/session/${session}/turn`, { text: "ok" });
+  return session;
+}

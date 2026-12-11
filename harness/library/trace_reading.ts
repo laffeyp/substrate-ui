@@ -27,6 +27,18 @@ export function traceFolder(state: string): string {
   return join(traces, readdirSync(traces).sort().pop() as string);
 }
 
+/** A trace file of the launch's latest boot as written so far; empty before the folder or the file
+ *  exists. */
+export function writtenRecords<T>(launch: { state: string }, file: string): T[] {
+  const traces = join(launch.state, "electron", "logs", "traces");
+  if (!existsSync(traces)) return [];
+  const path = join(traces, readdirSync(traces).sort().pop() as string, file);
+  if (!existsSync(path)) return [];
+  const out: T[] = [];
+  forEachJsonlLine(path, (line) => { out.push(JSON.parse(line) as T); });
+  return out;
+}
+
 /** The records of one file of the launch's latest boot (`main.jsonl`, `window-1.jsonl`), in the
  *  order written. */
 export function traceRecords<T>(state: string, file: string): T[] {

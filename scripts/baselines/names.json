@@ -63,7 +63,6 @@
   "substrate-ui/harness/shakeout/cli_discovery.ts": 3,
   "substrate-ui/harness/shakeout/cli_login_signals.ts": 1,
   "substrate-ui/harness/shakeout/cli_version_picker.ts": 4,
-  "substrate-ui/harness/shakeout/close_and_cancel.ts": 1,
   "substrate-ui/harness/shakeout/cold_boot.ts": 1,
   "substrate-ui/harness/shakeout/connection_budget.ts": 1,
   "substrate-ui/harness/shakeout/controls_load.ts": 2,
