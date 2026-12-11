@@ -11,7 +11,7 @@ pass_kind: functional
 
 `harness/shakeout/write_rate.ts` is over the size check. That means it does more than one job: it holds pieces that belong elsewhere. Find each piece that is not this file's own job and put it where it belongs: a helper the gates share goes to (or already is in) `harness/library/`, where T4 put the shared helpers; a fixture builder goes with the fixtures; a set of steps another gate also runs goes to a module both call. The file keeps only what this gate (or measurement) itself does. What its rows in `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-1.md`, `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2f.md` say about this file governs where each piece goes. The file ends under the size check because it is organized, not because anything is trimmed: no blank line, comment or line break is removed or merged to fit, and nothing is moved to another file merely to lower its count.
 
-Start from branch `fix/restore-blank-lines`, which holds this file with its true size: `git merge fix/restore-blank-lines` into your card branch first.
+Start by taking this one file with its true size from branch `fix/restore-blank-lines`: `git checkout fix/restore-blank-lines -- harness/shakeout/write_rate.ts`. Take no other file from that branch; each of the other eleven files has its own card.
 
 ## where to work
 
