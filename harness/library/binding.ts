@@ -7,7 +7,9 @@ import type { Page } from "playwright";
  * first row, the per-session sandbox, and arms the bar's model half (UI sprint 124). The model
  * groups start folded (UI sprint 128), so the user opens them and clicks a model: `model`, or the
  * roster's default (`deterministic` on an offline roster). Resolves once the chat prompt is visible. */
-export async function bindPaneAsUser(win: Page, model?: string, opts: { folder?: string } = {}): Promise<void> {
+export async function bindPaneAsUser(win: Page, model?: string, opts: { folder?: string; length?: string; tone?: string } = {}): Promise<void> {
+  const length = opts.length ?? "normal";
+  const tone = opts.tone ?? "neutral";
   const path = win.locator('input[data-ws-input]').first();
   await path.waitFor({ state: "visible", timeout: 15_000 });
   await path.click();
@@ -67,8 +69,8 @@ export async function bindPaneAsUser(win: Page, model?: string, opts: { folder?:
   // UI sprint 143: LENGTH and TONE follow; the defaults (normal, neutral) write no text, and the
   // tone pick starts the session.
   await win.locator('[data-length-half] [data-length-row="normal"][data-lit="1"]').first().waitFor({ state: "visible", timeout: 15_000 });
-  await win.locator('[data-length-row="normal"]').first().click();
+  await win.locator(`[data-length-row="${length}"]`).first().click();
   await win.locator('[data-tone-half] [data-tone-row="neutral"][data-lit="1"]').first().waitFor({ state: "visible", timeout: 15_000 });
-  await win.locator('[data-tone-row="neutral"]').first().click();
+  await win.locator(`[data-tone-row="${tone}"]`).first().click();
   await win.locator('[data-input-bar]').first().waitFor({ state: "visible", timeout: 15_000 });
 }
