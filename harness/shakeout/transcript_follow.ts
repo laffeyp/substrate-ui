@@ -11,9 +11,6 @@
 // step, in order (user: up, user: bottom, user: up, view_switch: up, user: bottom, view_switch:
 // following), and every record keeps E8: following and not pinned implies at_bottom.
 //
-// No gate measured any of this, which is how it stayed broken from 2026-09-24 to 2026-10-02
-// (process/planning/POSTMORTEM-2026-10-02-transcript-follow-bottom-regression.md).
-//
 // The person's scroll is a real wheel (Playwright's `mouse.wheel`): the release rule reads the person's input
 // (sprint 709), and a `scrollTop` set from the page is not input. A `scrollTop` set from the page stands for
 // the layout moves that are not (step 1b), and following must survive it.
@@ -38,9 +35,7 @@ const check = (ok: boolean, what: string) => {
 };
 
 // The shared launch: its own state and profile, and the offline roster, so the pane binds
-// `deterministic` on every machine. Its own launch used this machine's live roster, so its turns
-// went to a real cloud model and binding waited on Ollama's tag list (2026-10-14: one run in eight
-// timed out waiting for the default model's row).
+// `deterministic` on every machine.
 let traces = "";
 function launch(): Promise<ElectronApplication> {
   if (process.env.SCROLL_APP && !process.env.SHAKEOUT_APP) process.env.SHAKEOUT_APP = process.env.SCROLL_APP;
