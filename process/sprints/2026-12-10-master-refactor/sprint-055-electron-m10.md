@@ -1,7 +1,7 @@
 ---
 id: 55
 card: electron-main M10
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ The card's own grades: `electron/main/__tests__/invariants.spec.ts` unchanged ex
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and the picker's list.
+
+## close
+
+Closed 2026-12-11, merged as `36fdaf51`. Commit `27db4092`: the checker is six files under `electron/main/invariants/`, `see` a dispatch in today's order; the spec moved to `electron/main/__tests__/` (19 pass); `invariant_signals` passes; the old and new checker gave the same breaks on 135,544 random records. The old file's rule-by-rule header comment did not carry over.

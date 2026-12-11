@@ -1,7 +1,7 @@
 ---
 id: 54
 card: controller 3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ The card's own grades: The plan's checks 1 (all but the rules cards 12 and 13 ma
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and the picker's list.
+
+## close
+
+Closed 2026-12-11, merged as `36fdaf51`. Commit `2cdf0bf0`: types and wire split by owner, `Snapshot` is `PaneView`, eight collaborators moved with class names `Catalog`, `RunListing`, `SessionForm`, `SessionLifecycle`, `Input`, `ManifestEdit`, `SlashCommands`, `KernelProjections`; 32 specs (177 tests) and `vm_smoke.ts` pass. `golden_master` fails, and failed before the controller cards (it hung an hour at `7accbe5d`); it is held as known failing until sprint 57.

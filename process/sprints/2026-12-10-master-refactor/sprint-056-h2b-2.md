@@ -1,7 +1,7 @@
 ---
 id: 56
 card: test harness 2b H2b-2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ The card's own grades: `npx tsc -p harness` exits 0; the four gates the plan nam
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and the picker's list.
+
+## close
+
+Closed 2026-12-11, merged as `36fdaf51`. Commit `e1ef2644`: six modules in `harness/library/`, 83 importers rewritten; `late_answer`, `left_folds_workspace` and `drawing_thread_free` pass.
