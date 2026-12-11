@@ -1,7 +1,7 @@
 ---
 id: 82
 card: organize harness/shakeout/window_host_isolation.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:host-isolation` (or the gate file run alone)
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `7dee1ffd`: the gate keeps its run; the trace judgment is `harness/shakeout/host_isolation_trace.ts`; the planted app folder is `harness/library/planted_host.ts`; `trace_reading` gains the boot-folder reader; `openNewWindow` takes a timeout. The gate passes twice; its size entry is removed; its suppressions fall from 168 to 96. Checks pass on the merged tree.
