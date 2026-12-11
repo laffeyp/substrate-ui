@@ -144,6 +144,11 @@
       "count": 31
     }
   },
+  "harness/gates/hosts/language_request_reading.ts": {
+    "max-len": {
+      "count": 13
+    }
+  },
   "harness/golden_master.ts": {
     "max-len": {
       "count": 68
@@ -179,6 +184,11 @@
     },
     "max-len": {
       "count": 17
+    }
+  },
+  "harness/library/language_record_sizing.ts": {
+    "max-len": {
+      "count": 18
     }
   },
   "harness/library/launch.ts": {
@@ -1990,7 +2000,7 @@
   },
   "harness/shakeout/language_load.ts": {
     "max-len": {
-      "count": 158
+      "count": 125
     }
   },
   "harness/shakeout/language_rule_ellipsis.ts": {

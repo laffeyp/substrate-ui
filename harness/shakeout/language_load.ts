@@ -56,35 +56,35 @@
 // (sprint 703: `LanguageLens.tsx` reads `languageEnabled` through `useLanguageEnabled`, so a flip redraws the header with no envelope); before
 // sprint 703 the header stayed "language on" after the switch flipped and that step was the one it missed (exit 2). It is not in gates:electron
 // now; at stage 7 it joins, with the window sending no `/language` after frames. SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { mkdirSync, readdirSync, statSync } from "node:fs";
+
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { GraphMode } from "../../web/app/state/meta";
+import {
+  daemonLanguage, heldMs, languageRequests, longest, peakHeld, printDaemonSide, printLanguage,
+  waitedBehind,
+} from "../gates/hosts/language_request_reading";
 import { launchArgs, type Launch } from "../library/launch";
+import {
+  TARGET_S, TURN_CHARS, calibrate, call, generate, grow, languagePath, parseView, recordBytes,
+} from "../library/language_record_sizing";
+import { printVerdicts } from "../library/step_verdicts";
 import { waitForApp } from "../library/window_reading";
 import {
-  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, Steps, createSession, editorWorkspace, exercise, focusPane, isTurnPost, paneState,
+  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, Steps, createSession, editorWorkspace, exercise, focusPane, paneState,
   quit, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, watchDaemon,
-  type Ctx, type DaemonWatch, type Session, type Tracked,
+  type Ctx, type DaemonWatch, type Session,
 } from "./lib/window_load";
 
 const SWITCH = process.env.LANGUAGE_LOAD_SWITCH ?? "on";
 
 /** The floor the card sets: the first /language answer takes at least this long. */
 const FLOOR_MS = 10_000;
-/** What the record is sized for: 1.5 times the floor, so a machine a third faster than the calibration still clears it. */
-const TARGET_S = 15;
-const CAL_TURNS = 4;
-const CAL_CHARS = 250_000;
-/** One message's length: under the daemon's 4 MiB body cap (daemon/exchange.py _MAX_BODY_BYTES) with room. */
-const TURN_CHARS = 1_000_000;
 /** The route answers the empty view in under this (off), and a cached answer in under CACHED_MS. */
 const EMPTY_MS = 100;
 const CACHED_MS = 1_000;
-/** A request that took this long to answer while a language request was outstanding "waited behind it" (sprint 657: every
- *  step settles in under 400 ms with a free connection). */
-const WAITED_MS = 1_000;
 /** Two requests sent together share one computation when both are back in under this multiple of one answer's time. */
 const SHARED_FACTOR = 1.5;
 
@@ -95,91 +95,6 @@ const net = new Network();
 let relay: DaemonWatch | null = null;
 const steps = new Steps(() => `${net.streamsOpen(1).length} streams open`, () => net.pendingNow().map((entry) => `${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms`));
 const verdicts = steps.verdicts;
-
-// ── the record ─────────────────────────────────────────────────────────────────────────────────────
-
-const WORDS = ("the of and to in is that for it as was with be by on not he this are or his from at which but have an had they you were their one "
-  + "all we can her has there been if more when will would who so no session record frame turn reply measure window stream pane").split(" ");
-
-/** `chars` characters of seeded prose: sentences of 6 to 18 words from a fixed list plus 500 coined terms, so the text profiles as
- *  prose and no two turns repeat. */
-function prose(chars: number, seed: number): string {
-  let state = (Math.imul(seed + 1, 2654435761) >>> 0) || 1;
-  const next = () => { state ^= state << 13; state >>>= 0; state ^= state >>> 17; state ^= state << 5; state >>>= 0; return state; };
-  const out: string[] = [];
-  let total = 0;
-  while (total < chars) {
-    const count = 6 + (next() % 13);
-    const sentence: string[] = [];
-    for (let index = 0; index < count; index++) {
-      const pick = next() % (WORDS.length + 500);
-      sentence.push(pick < WORDS.length ? WORDS[pick] : `term${pick - WORDS.length}`);
-    }
-    const text = `${sentence.join(" ")}. `;
-    out.push(text);
-    total += text.length;
-  }
-  return out.join("").slice(0, chars);
-}
-
-const dirBytes = (dir: string): number => readdirSync(dir, { withFileTypes: true })
-  .reduce((sum, entry) => sum + (entry.isDirectory() ? dirBytes(join(dir, entry.name)) : statSync(join(dir, entry.name)).size), 0);
-
-interface Reply { status: number; ms: number; body: string }
-
-/** One request from this process, outside the window's pool; the time is to the whole body. */
-async function call(origin: string, method: string, path: string, body?: unknown): Promise<Reply> {
-  const started = Date.now();
-  const response = await fetch(origin + path, {
-    method, headers: { Origin: origin, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await response.text();
-  return { status: response.status, ms: Date.now() - started, body: text };
-}
-
-interface View { lines: unknown[]; last_seq: number }
-const parseView = (reply: Reply): View => JSON.parse(reply.body) as View;
-const languagePath = (session: string) => `/api/session/${encodeURIComponent(session)}/language`;
-
-async function takeTurns(api: Session, session: string, turns: number, chars: number, seedBase: number): Promise<number> {
-  const started = Date.now();
-  for (let turn = 0; turn < turns; turn++) await api.post(`/api/session/${session}/turn`, { text: `turn ${turn}: ${prose(chars, seedBase + turn)}` });
-  return Date.now() - started;
-}
-
-const recordBytes = (launch: Launch, session: string) => dirBytes(join(launch.state, "sessions", session, "record"));
-
-interface Sizing { usPerChar: number; turns: number; chars: number }
-
-/** The route's cost per character a turn's message carries, measured on a small session: the message is profiled as a
- *  UserMessage and again inside the composed prompt, so a sent character is paid for twice. */
-async function calibrate(api: Session, origin: string, launch: Launch): Promise<Sizing> {
-  const session = await createSession(api, "language-load-cal", smallWorkspace("lang-cal"), false);
-  const generated = await takeTurns(api, session, CAL_TURNS, CAL_CHARS, 1_000);
-  const sent = CAL_TURNS * CAL_CHARS;
-  const answer = await call(origin, "GET", languagePath(session));
-  if (answer.status !== 200) throw new Error(`calibration: GET /language answered ${answer.status} ${answer.body.slice(0, 120)}`);
-  const usPerChar = (answer.ms * 1000) / sent;
-  const chars = Math.ceil((TARGET_S * 1_000_000) / usPerChar);
-  const turns = Math.max(CAL_TURNS, Math.ceil(chars / TURN_CHARS));
-  console.log(`language_load: calibration — ${CAL_TURNS} turns, ${sent} characters sent (${generated} ms to write), record ${recordBytes(launch, session)} bytes; GET /language took ${answer.ms} ms (${parseView(answer).lines.length} lines): ${usPerChar.toFixed(3)} us per sent character`);
-  console.log(`language_load: sizing — ${TARGET_S} s wanted: ${chars} characters, so ${turns} turns of ${TURN_CHARS} (${turns * TURN_CHARS} sent; at least ${CAL_TURNS} turns)`);
-  return { usPerChar, turns, chars };
-}
-
-/** The large session: the sized turns, with the switch on (a session measures by default). */
-async function generate(api: Session, launch: Launch, sizing: Sizing): Promise<string> {
-  const session = await createSession(api, "language-load-large", smallWorkspace("lang-large"), false);
-  const ms = await takeTurns(api, session, sizing.turns, TURN_CHARS, 50_000);
-  console.log(`language_load: the large session ${session}: ${sizing.turns} turns of ${TURN_CHARS} characters written in ${ms} ms; record ${recordBytes(launch, session)} bytes`);
-  return session;
-}
-
-/** A turn short enough to end at once: the record grows by a few frames, so its size, the cache's key, changes. */
-async function grow(api: Session, session: string, launch: Launch): Promise<number> {
-  await api.post(`/api/session/${session}/turn`, { text: "ok" });
-  return recordBytes(launch, session);
-}
 
 // ── the route, from outside the window ─────────────────────────────────────────────────────────────
 
@@ -224,49 +139,6 @@ async function routeSwitchOff(origin: string, session: string): Promise<void> {
   const patched = await call(origin, "PATCH", `/api/session/${encodeURIComponent(session)}`, { language: false });
   if (patched.status !== 200) throw new Error(`PATCH language=false answered ${patched.status} ${patched.body.slice(0, 120)}`);
   await steps.step("switch off: the route answers the empty view in under 100 ms", EMPTY_MS, () => expectEmpty(origin, session, "switch off"));
-}
-
-// ── the language requests of the large pane ────────────────────────────────────────────────────────
-
-const languageRequests = (session: string): Tracked[] => net.tracked.filter((entry) => entry.method === "GET" && entry.path === languagePath(session));
-const heldMs = (entry: Tracked) => (entry.tEnd ?? Date.now()) - entry.t0;
-
-/** The most /language requests the large pane had outstanding at once. */
-function peakHeld(requests: Tracked[]): number {
-  const edges = requests.flatMap((entry) => [[entry.t0, 1], [entry.tEnd ?? Date.now(), -1]] as const).sort((left, right) => left[0] - right[0] || left[1] - right[1]);
-  let now = 0;
-  let peak = 0;
-  for (const [, delta] of edges) { now += delta; peak = Math.max(peak, now); }
-  return peak;
-}
-
-/** Requests, other than turn POSTs and /language itself, sent while a language request was outstanding that took a second or
- *  more to answer: an editor read or a pane attach waiting behind it. */
-function waitedBehind(requests: Tracked[]): Tracked[] {
-  return net.tracked.filter((entry) => !requests.includes(entry) && !isTurnPost(entry)
-    && requests.some((lang) => entry.t0 >= lang.t0 && entry.t0 <= (lang.tEnd ?? Date.now()))
-    && ((entry.tResponse ?? Date.now()) - entry.t0) >= WAITED_MS);
-}
-
-/** The /language requests as the daemon's socket saw them: the host's own connection to the daemon, which neither Chromium nor the page sees. */
-const daemonLanguage = (session: string) => (relay?.requests ?? []).filter((entry) => entry.method === "GET" && entry.path.split("?")[0] === languagePath(session));
-
-function printDaemonSide(session: string, mark: number): void {
-  const seen = daemonLanguage(session);
-  console.log(`language_load: /language requests at the daemon's socket — ${seen.length} seen${relay ? `; ${relay.describe()}` : ""}`);
-  for (const entry of seen) {
-    console.log(`  GET ${entry.path.split("?")[0]} seen +${entry.seenAt - mark} ms, first byte ${entry.answeredAt === null ? "never" : `+${entry.answeredAt - entry.seenAt} ms`}, status ${entry.status ?? "none"}, ${entry.complete ? "whole" : "not whole"}${entry.cutAt === null ? "" : `, cut by the host +${entry.cutAt - entry.seenAt} ms`}`);
-  }
-}
-
-function printLanguage(session: string, mark: number): void {
-  const requests = languageRequests(session);
-  console.log(`language_load: /language requests of the large pane — ${requests.length} sent, at most ${peakHeld(requests)} outstanding at once`);
-  for (const entry of requests) {
-    console.log(`  GET ${entry.path} sent +${entry.t0 - mark} ms, answered ${entry.tResponse === null ? "never" : `+${entry.tResponse - entry.t0} ms`}, ended ${entry.tEnd === null ? "no" : `+${entry.tEnd - entry.t0} ms`}, held ${heldMs(entry)} ms`);
-  }
-  const ended = requests.filter((entry) => entry.tEnd !== null).sort((left, right) => (left.tEnd as number) - (right.tEnd as number));
-  if (requests.length >= 2 && ended.length >= 2) console.log(`language_load: request ${requests.indexOf(ended[0]) + 1} of ${requests.length} (in the order sent) finished first`);
 }
 
 // ── the window ─────────────────────────────────────────────────────────────────────────────────────
@@ -327,7 +199,7 @@ async function loadedPhase(app: ElectronApplication, win: Page, api: Session, la
       await until(`pane ${pane} envelopes grow`, ATTACH_BOUND, () => paneState(win, pane), (state) => (state?.envelopes ?? 0) >= before + 5);
     });
   }
-  console.log(`language_load: loaded — ${net.streamsOpen(1).length} streams open before the editor; /language requests so far ${languageRequests(large).length}`);
+  console.log(`language_load: loaded — ${net.streamsOpen(1).length} streams open before the editor; /language requests so far ${languageRequests(net, large).length}`);
   await triggers(win);
   const ctx: Ctx = { win, net, steps, save: () => app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); }) };
   const state = await paneState(win, 2);
@@ -339,10 +211,10 @@ async function loadedPhase(app: ElectronApplication, win: Page, api: Session, la
       // about (it reads no record). The page's own time to settle one also carries what the drawing thread is doing then: the attach of
       // the large pane replays its record, and one answer the daemon gave in 0 ms reached the controller 127 ms later in a run of sprint
       // 701. So the page's time is held to the 5 s every other read has, and the 100 ms is the daemon's.
-      const slow = languageRequests(large).filter((entry) => heldMs(entry) > READ_BOUND);
-      if (slow.length > 0) return Promise.reject(new Error(`${slow.length} of ${languageRequests(large).length} took the page over ${READ_BOUND} ms to settle: ${slow.map((entry) => `${heldMs(entry)} ms`).join(", ")}`));
-      const late = daemonLanguage(large).filter((entry) => entry.answeredAt === null || entry.answeredAt - entry.seenAt > EMPTY_MS);
-      if (late.length > 0) return Promise.reject(new Error(`${late.length} of ${daemonLanguage(large).length} /language request(s) at the daemon's socket were not answered within ${EMPTY_MS} ms`));
+      const slow = languageRequests(net, large).filter((entry) => heldMs(entry) > READ_BOUND);
+      if (slow.length > 0) return Promise.reject(new Error(`${slow.length} of ${languageRequests(net, large).length} took the page over ${READ_BOUND} ms to settle: ${slow.map((entry) => `${heldMs(entry)} ms`).join(", ")}`));
+      const late = daemonLanguage(relay, large).filter((entry) => entry.answeredAt === null || entry.answeredAt - entry.seenAt > EMPTY_MS);
+      if (late.length > 0) return Promise.reject(new Error(`${late.length} of ${daemonLanguage(relay, large).length} /language request(s) at the daemon's socket were not answered within ${EMPTY_MS} ms`));
       return Promise.resolve();
     });
     await steps.step("the lens draws its off state", READ_BOUND, async () => {
@@ -358,8 +230,8 @@ async function loadedPhase(app: ElectronApplication, win: Page, api: Session, la
 /** Switch on, at the end: the toggle in the lens header, as a person turns it off; then the route and the lens. */
 /** Nothing outstanding and nothing sent for 600 ms (the controller's debounce is 200 ms and a cached answer takes a few): no answer is on its way. */
 async function languageQuiet(session: string): Promise<void> {
-  const lastTouch = () => Math.max(0, ...languageRequests(session).flatMap((entry) => [entry.t0, entry.tEnd ?? Date.now()]));
-  await until("no /language request outstanding or recent", 240_000, () => Promise.resolve({ open: languageRequests(session).filter((entry) => entry.tEnd === null).length, quiet: Date.now() - lastTouch() }), (state) => state.open === 0 && state.quiet >= 600);
+  const lastTouch = () => Math.max(0, ...languageRequests(net, session).flatMap((entry) => [entry.t0, entry.tEnd ?? Date.now()]));
+  await until("no /language request outstanding or recent", 240_000, () => Promise.resolve({ open: languageRequests(net, session).filter((entry) => entry.tEnd === null).length, quiet: Date.now() - lastTouch() }), (state) => state.open === 0 && state.quiet >= 600);
 }
 
 const switchEnabled = (win: Page) => win.evaluate<boolean | null>("(function () { var c = window.__vm.get(1); return c ? c.snapshot().languageEnabled : null; })()");
@@ -392,18 +264,10 @@ async function toggleOffFromLens(win: Page, origin: string, session: string): Pr
 
 // ── the verdict ────────────────────────────────────────────────────────────────────────────────────
 
-function printVerdicts(): void {
-  console.log("language_load: step | bound ms | took ms | verdict");
-  for (const verdict of verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
-}
-
-/** The longest a request of the large pane's /language held a connection. */
-const longest = (requests: Tracked[]) => Math.max(0, ...requests.map(heldMs));
-
 function printFailure(session: string, language: boolean): void {
-  const requests = languageRequests(session);
+  const requests = languageRequests(net, session);
   const held = requests.filter((entry) => heldMs(entry) >= FLOOR_MS);
-  const waited = waitedBehind(held);
+  const waited = waitedBehind(net, held);
   const failed = verdicts.filter((entry) => !entry.ok);
   console.error(`language_load: FAIL (${language ? "language" : "not the language"}, switch ${SWITCH}) — ${failed.length} step(s) missed; ${requests.length} /language request(s) of the large pane, ${held.length} held a connection for at least ${FLOOR_MS} ms (longest ${longest(requests)} ms, at most ${peakHeld(requests)} outstanding at once); ${waited.length} request(s) waited behind them`);
   for (const entry of waited) console.error(`  waited: ${entry.method} ${entry.path} (${entry.type}) sent while /language was outstanding, ${(entry.tResponse ?? Date.now()) - entry.t0} ms to ${entry.tResponse === null ? "no answer" : "its answer"}`);
@@ -413,13 +277,13 @@ function printFailure(session: string, language: boolean): void {
 /** 0 when every step held; 1 when a step missed while a /language request of the large pane held a connection for at least
  *  10 s and another request waited behind it; 2 otherwise (a miss the language does not explain). A missed quit alone is 2. */
 function verdict(session: string): number {
-  const requests = languageRequests(session);
+  const requests = languageRequests(net, session);
   if (verdicts.every((entry) => entry.ok)) {
     console.log(`language_load: ok (switch ${SWITCH}) — every step held; the large pane sent ${requests.length} /language request(s), the longest held ${longest(requests)} ms`);
     return 0;
   }
   const held = requests.filter((entry) => heldMs(entry) >= FLOOR_MS);
-  const language = held.length > 0 && waitedBehind(held).length > 0 && verdicts.some((entry) => !entry.ok && entry.name !== "quit");
+  const language = held.length > 0 && waitedBehind(net, held).length > 0 && verdicts.some((entry) => !entry.ok && entry.name !== "quit");
   printFailure(session, language);
   return language ? 1 : 2;
 }
@@ -441,13 +305,13 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   const mark = await loadedPhase(app, win, api, large, shots);
   // Whatever the window left computing finishes before the switch is turned off and before the quit, so the toggle's re-render is not
   // one a late answer causes, and the quit step times the quit.
-  await until("no /language request still outstanding", 240_000, () => Promise.resolve(languageRequests(large).filter((entry) => entry.tEnd === null)), (open) => open.length === 0).catch(() => undefined);
+  await until("no /language request still outstanding", 240_000, () => Promise.resolve(languageRequests(net, large).filter((entry) => entry.tEnd === null)), (open) => open.length === 0).catch(() => undefined);
   if (SWITCH === "on") await toggleOffFromLens(win, origin, large);
   await reportTracker("language_load", net, steps, [1], null);
-  printVerdicts();
-  printLanguage(large, mark);
-  printDaemonSide(large, mark);
-  for (const entry of waitedBehind(languageRequests(large).filter((item) => heldMs(item) >= FLOOR_MS))) console.log(`  waited behind /language: ${entry.method} ${entry.path} (${entry.type}), ${(entry.tResponse ?? Date.now()) - entry.t0} ms`);
+  printVerdicts("language_load", verdicts);
+  printLanguage(net, large, mark);
+  printDaemonSide(relay, large, mark);
+  for (const entry of waitedBehind(net, languageRequests(net, large).filter((item) => heldMs(item) >= FLOOR_MS))) console.log(`  waited behind /language: ${entry.method} ${entry.path} (${entry.type}), ${(entry.tResponse ?? Date.now()) - entry.t0} ms`);
   console.log(`language_load: sizing — ${sizing.usPerChar.toFixed(3)} us per sent character; ${sizing.turns * TURN_CHARS} characters sent in ${sizing.turns} turns of ${TURN_CHARS} (${sizing.chars} wanted for ${TARGET_S} s)`);
   await quit(app, launch, steps, QUIT_BOUND, "language_load");
   return verdict(large);
@@ -467,7 +331,7 @@ async function main(): Promise<void> {
     code = await run(app, launch, shots);
   } catch (err) {
     console.error(`language_load: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printVerdicts("language_load", verdicts);
   } finally {
     console.log(`language_load: ${probe.describe()}`);
     probe.stop();

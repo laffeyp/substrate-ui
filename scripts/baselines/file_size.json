@@ -10,7 +10,6 @@
   "substrate-ui/harness/shakeout/drawing_thread_free.ts": 885,
   "substrate-ui/harness/shakeout/fanout_and_polls.ts": 725,
   "substrate-ui/harness/shakeout/four_windows_load.ts": 750,
-  "substrate-ui/harness/shakeout/language_load.ts": 653,
   "substrate-ui/harness/shakeout/lib/window_load.ts": 1972,
   "substrate-ui/harness/shakeout/signin_load.ts": 743,
   "substrate-ui/harness/shakeout/write_rate.ts": 550,
