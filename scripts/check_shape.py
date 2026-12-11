@@ -12,6 +12,8 @@ from check_names import findings
 
 LIBRARY = "harness/library/"
 HARNESS = ("harness",)
+WINDOW_EDITOR = ("web/window", "web/editor", "web/views", "web/surface")
+GLOBALTHIS_ALLOWED = "tools/globalthis_allowed.txt"
 LINES_AT_LIMIT = 500
 COLUMNS = 100
 
@@ -24,6 +26,8 @@ class Check(NamedTuple):
     within: tuple = ()
     roots: tuple = HARNESS
     on_name: bool = False
+    allowed_lines: tuple = ()
+    allowed_file: str | None = None
 
 
 HARNESS_CHECKS = [
@@ -146,6 +150,49 @@ HARNESS_CHECKS = [
     ),
 ]
 
+WINDOW_EDITOR_CHECKS = [
+    Check(
+        "save_outside_document",
+        re.compile(r'method: "PUT"'),
+        None,
+        ("web/editor/document.ts",),
+        (),
+        WINDOW_EDITOR,
+    ),
+    Check(
+        "snapshot_copies",
+        re.compile(r"mirrorSnapshot|controllerSnapshots|snapshots\["),
+        None,
+        (),
+        (),
+        WINDOW_EDITOR,
+    ),
+    Check(
+        "module_maps_outside_registry",
+        re.compile(r"^export const [A-Z_]+ = new (Map|Set)", re.M),
+        None,
+        ("web/editor/document_registry.ts",),
+        ("web/editor/",),
+        WINDOW_EDITOR,
+    ),
+    Check(
+        "globalthis_outside_allowed_list",
+        re.compile(r"globalThis"),
+        roots=WINDOW_EDITOR,
+        allowed_file=GLOBALTHIS_ALLOWED,
+    ),
+    Check(
+        "pane_hard_coded",
+        re.compile(r"\.get\(1\)|spawn\(1\)"),
+        None,
+        (),
+        ("web/window/", "web/editor/"),
+        WINDOW_EDITOR,
+        allowed_lines=(("web/window/boot.ts", re.compile(r"spawn\(1\)")),),
+    ),
+    Check("old_folder_files", re.compile(""), None, (), (), ("web/app", "web/reveal"), True),
+]
+
 NAMES_WITHIN = (
     "harness/library/",
     "harness/flows/",
@@ -169,17 +216,32 @@ def in_scope(path, check):
     return not any(path.startswith(e) for e in check.excluded)
 
 
+def allowed_paths(check):
+    if check.allowed_file is None:
+        return set()
+    return {line for line in Path(check.allowed_file).read_text().splitlines() if line}
+
+
+def text_without_allowed_lines(path, check):
+    lines = Path(path).read_text(errors="replace").split("\n")
+    for allowed_path, allowed in check.allowed_lines:
+        if path == allowed_path:
+            lines = [line for line in lines if not allowed.search(line)]
+    return "\n".join(lines)
+
+
 def count_of(check, part):
     count = 0
+    allowed = allowed_paths(check)
     for path in tracked_files(check.roots):
         if part is not None and path not in part:
             continue
-        if not in_scope(path, check):
+        if not in_scope(path, check) or path in allowed:
             continue
         if check.on_name:
             matched = check.pattern.search(Path(path).name)
         else:
-            matched = check.pattern.search(Path(path).read_text(errors="replace"))
+            matched = check.pattern.search(text_without_allowed_lines(path, check))
         if matched:
             count += 1
     return count
@@ -225,6 +287,7 @@ def harness_extras(part):
 
 LAYERS = {
     "harness": (HARNESS_CHECKS, harness_extras),
+    "window-editor": (WINDOW_EDITOR_CHECKS, lambda part: []),
 }
 
 
