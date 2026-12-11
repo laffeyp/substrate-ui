@@ -161,6 +161,12 @@
       "kind": "files",
       "symbol": "harness/gate_index.ts",
       "note": "no importer until harness/run_gates.ts lands (sprint 3, commit 3)"
+    },
+    {
+      "file": "harness/library/gate_runner.ts",
+      "kind": "files",
+      "symbol": "harness/library/gate_runner.ts",
+      "note": "no importer until a later card puts runGate in a gate (sprint 3, commit 2)"
     }
   ]
 }
