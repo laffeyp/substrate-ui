@@ -1,7 +1,7 @@
 ---
 id: 75
 card: organize harness/shakeout/drawing_thread_free.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:drawing-free` (or the gate file run alone). 
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `92cb566b`: the gate keeps its bounds, drive, report and verdicts; the page samplers are `harness/library/frame_sampler.ts`; the views phase, the pool report and the rig are files of their own beside it; the record build calls `library/long_record_build.ts`, which gains `describeRecord`. 850 to 460 lines at 100 columns; the gate passes both phases. Left: `fold_frame_profile.ts` keeps its own `describeRecord`, a copy for its own card. Checks pass on the merged tree.
