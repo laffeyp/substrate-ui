@@ -1,0 +1,9 @@
+{
+  "reason": "Electron main M3 moves the trace out of electron/main/application.ts into electron/main/trace/ (trace_files, trace, previous_boot, server_record_follower), so the file's counts fall to what it still holds.",
+  "names": {
+    "substrate-ui/electron/main/application.ts": 8
+  },
+  "file_size": {
+    "substrate-ui/electron/main/application.ts": 1535
+  }
+}
