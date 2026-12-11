@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 INDEX = "harness/gate_index.ts"
+MACHINERY = {INDEX, "harness/run_gates.ts"}
 SKIPPED_PARTS = {"lib", "library", "fixtures", ".scratch"}
 DIRECT = re.compile(r"^harness/(shakeout/)?[^/]+\.ts$")
 SCRIPT_PATH = re.compile(r"harness/[\w/]+\.ts")
@@ -29,7 +30,7 @@ def script_paths():
 
 
 def qualifies(path, run_by_script):
-    if not path.endswith(".ts") or SKIPPED_PARTS & set(Path(path).parts):
+    if not path.endswith(".ts") or path in MACHINERY or SKIPPED_PARTS & set(Path(path).parts):
         return False
     if path in run_by_script:
         return True
