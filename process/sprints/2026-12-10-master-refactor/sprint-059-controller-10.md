@@ -1,7 +1,7 @@
 ---
 id: 59
 card: controller 10
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `22a8e30a`: `BrowserSubstrateClient`, `browserFetch`, `browserEvents`, the boot choice and the three parity harnesses are deleted; `daemon_requests.ts` goes through the window link only, so no `fetch(` or `EventSource` remains under `web/`. The supervisor reran on the merged tree: golden master 3 records identical, build, lint, cycles and the four checks exit 0. The builder's run: `vm_smoke` 12 steps, `stream_resume` 7 checks, 16 specs (89 tests) and `test:unit` (372) pass. The ruling-24 copy of the window host's link is gone.
