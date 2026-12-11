@@ -13,7 +13,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { settled } from "../library/window_reading";
 import type { WindowRecord } from "../library/trace_reading";
-import { readPixels } from "./lib/editor_pixels";
+import { readPixels } from "../pixel/editor_anchor_reading";
 
 /** What one step shows, read from the DOM and the pixels. */
 export interface Step { label: string; pane: number; tabs: string[]; active: string | null; anchorSeq: number | null; anchorTabs: number | null; folds: string; shot: string }

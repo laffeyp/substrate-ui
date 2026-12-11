@@ -6,8 +6,8 @@
 
 import { readFileSync } from "node:fs";
 import type { Page } from "playwright";
-import { decodePng } from "../../pixel/png";
-import { ANCHOR2_CELLS, ANCHOR3_CELLS, ANCHOR_CELL, ANCHOR_CELLS, decodeAnchor, decodeAnchor2, decodeAnchor3, type Anchor, type Anchor2, type Anchor3 } from "../../../web/app/derive/anchor";
+import { decodePng } from "./png";
+import { ANCHOR2_CELLS, ANCHOR3_CELLS, ANCHOR_CELL, ANCHOR_CELLS, decodeAnchor, decodeAnchor2, decodeAnchor3, type Anchor, type Anchor2, type Anchor3 } from "../../web/app/derive/anchor";
 
 const ROW = 16;
 

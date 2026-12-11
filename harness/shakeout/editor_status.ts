@@ -23,7 +23,7 @@ import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
-import { readPixels } from "./lib/editor_pixels";
+import { readPixels } from "../pixel/editor_anchor_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });

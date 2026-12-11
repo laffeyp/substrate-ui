@@ -8,7 +8,7 @@
 // over a column already folded, which focus leaves folded; a click on a rail during focus, which ends
 // focus; View ▸ Editor closes it. At each step these agree:
 //   DOM    — where the terminal, the files column and the inspector are, and which are folded;
-//   pixels — the anchor's dock, swap, focus and folded flags (lib/editor_pixels.ts), and the vertical
+//   pixels — the anchor's dock, swap, focus and folded flags (harness/pixel/editor_anchor_reading.ts), and the vertical
 //            divider lines found on the screenshot's middle row where that layout puts them;
 // and after close the signals: EDITOR_DOCK_SET, EDITOR_SIDES_SWAPPED, EDITOR_FOCUS_SET and
 // EDITOR_COLUMN_FOLDED in order with their values and causes, VIEW_CHANGED cause menu, and the
@@ -22,7 +22,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
-import { readPixels } from "./lib/editor_pixels";
+import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
