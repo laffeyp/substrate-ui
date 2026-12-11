@@ -37,8 +37,16 @@ export function distribution(values: number[]): Distribution {
   };
 }
 
+export function round(value: number, places = 1): number {
+  return Math.round(value * 10 ** places) / 10 ** places;
+}
+
+export function formatRounded(value: number, places = 1): string {
+  return Number.isFinite(value) ? String(round(value, places)) : "n/a";
+}
+
 export function formatMilliseconds(value: number): string {
-  return Number.isFinite(value) ? String(Math.round(value * 10) / 10) : "n/a";
+  return formatRounded(value);
 }
 
 export function distributionLine(spread: Distribution): string {

@@ -147,7 +147,7 @@
   "substrate-ui/harness/shakeout/lib/window_load.ts": 4,
   "substrate-ui/harness/shakeout/lifecycle_gates.ts": 7,
   "substrate-ui/harness/shakeout/long_session_open.ts": 2,
-  "substrate-ui/harness/shakeout/main_free.ts": 4,
+  "substrate-ui/harness/shakeout/main_free_probes.ts": 3,
   "substrate-ui/harness/shakeout/main_signals.ts": 2,
   "substrate-ui/harness/shakeout/menu_commands.ts": 1,
   "substrate-ui/harness/shakeout/meta_inspector_io_scene.ts": 1,

@@ -2127,10 +2127,18 @@
   },
   "harness/shakeout/main_free.ts": {
     "id-length": {
-      "count": 23
+      "count": 16
     },
     "max-len": {
-      "count": 100
+      "count": 79
+    }
+  },
+  "harness/shakeout/main_free_probes.ts": {
+    "id-length": {
+      "count": 3
+    },
+    "max-len": {
+      "count": 16
     }
   },
   "harness/shakeout/main_signals.ts": {
