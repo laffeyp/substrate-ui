@@ -46,7 +46,7 @@
 // sends it from the pane's input bar, so each running turn's POST holds a connection beside its stream (each pane then holds two of the six, so
 // the pane that holds the request attaches only at PANES=1 today: at PANES=4 its own session manifest queues behind the pool and the gate says so, exit 2). Exit 0 pass, 1 a part missed with a
 // request pending, 2 a failure with nothing pending or a premise that did not hold (the record too small to hold the request, a pane that did
-// not close). T4 (electron/invariants.ts) is counted and reported; any other INVARIANT_BROKEN fails the run (exit 2 when nothing else did).
+// not close). T4 (electron/main/invariants) is counted and reported; any other INVARIANT_BROKEN fails the run (exit 2 when nothing else did).
 //
 // PANES runs 1 to 5. When the gate passes it runs itself at the larger PANES to name the smallest at which it fails; CLOSE_SWEEP=1 runs it
 // at 1 to 5 and names the smallest that fails. Drivers are lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts

@@ -614,7 +614,7 @@ function breaksOf(state: string): Broken[] {
 }
 
 /** The launch's rule breaks against the one this scenario causes by construction: the editor is a window-level view, so
- *  pane 2 folds envelopes it does not draw, and T4 (electron/invariants.ts, a pane's highest appended seq above its
+ *  pane 2 folds envelopes it does not draw, and T4 (electron/main/invariants, a pane's highest appended seq above its
  *  highest drawn or skipped for 1 s) breaks for pane 2. Any other break is the app breaking a rule of its own vocabulary. */
 function judgeBreaks(state: string, code: number): number {
   const broken = breaksOf(state);

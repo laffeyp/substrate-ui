@@ -34,7 +34,6 @@
   "substrate-ui/daemon/workspace/search.py": 2,
   "substrate-ui/daemon/workspace/target.py": 1,
   "substrate-ui/demo_topologies.py": 1,
-  "substrate-ui/electron/invariants.ts": 2,
   "substrate-ui/electron/main.ts": 11,
   "substrate-ui/electron/preload.ts": 2,
   "substrate-ui/electron/service_host/files.ts": 3,

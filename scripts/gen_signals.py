@@ -89,7 +89,7 @@ def render_ts(vocab: dict) -> str:
     q = json.dumps
     lines = [*("// " + h for h in HEADER.splitlines()), *("// " + n for n in NOTE.splitlines()), ""]
     lines.append(f"export const VOCAB_VERSION = {q(vocab['vocabulary_version'])};")
-    # Each Layer-4 rule's window, by id, for the runtime checker (electron/invariants.ts, sprint 375).
+    # Each Layer-4 rule's window, by id, for the runtime checker (electron/main/invariants, sprint 375).
     windows = ", ".join(
         f"{i['id']}: {i['within_ms']}" for i in vocab["temporal_invariants"]["invariants"]
     )

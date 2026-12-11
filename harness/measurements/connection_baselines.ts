@@ -22,7 +22,7 @@
 //                     rebuilt from parts measured here: the per-call cost of its early-return path (open, fstat, close
 //                     of the run's server.jsonl, 20,000 calls) times the calls main made (4 a second from the timer
 //                     plus one per record main checks that is not a server record), plus the parse and
-//                     electron/invariants.ts `see` cost per server record, each timed over the run's own records.
+//                     electron/main/invariants `see` cost per server record, each timed over the run's own records.
 //
 // Run: `npm run gate:baselines` (all three; RUNS=10), or BASELINES=quit-1w,quit-4w,w1-open and RUNS=n to choose.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. Each measurement is one child process of this script
@@ -34,7 +34,7 @@ import { closeSync, cpSync, fstatSync, openSync, readFileSync, readSync, readdir
 import { cpus, totalmem } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { createChecker, type CheckedRecord } from "../../electron/invariants";
+import { createChecker, type CheckedRecord } from "../../electron/main/invariants/checker";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, waitForApp, forEachJsonlLine, type Launch, waitForExpression } from "../shakeout/lib/electron";
 import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";

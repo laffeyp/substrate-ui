@@ -34,7 +34,7 @@
 // transcript). The gate counts the panes the app could open and asserts on those; the refusals are reported, not asserted.
 // Run with PANES=1..4 to see where the pool of six first runs out.
 //
-// T4 (electron/invariants.ts) breaks for each pane the editor hides while it folds (BLACKBOARD 2026-12-05, card 667); the editor
+// T4 (electron/main/invariants) breaks for each pane the editor hides while it folds (BLACKBOARD 2026-12-05, card 667); the editor
 // is opened in pane 1, so a T4 for any other pane is counted and reported, and any other break fails the run.
 // Drivers are lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts and write_rate.ts. Sprint 695: the polls, the stops
 // and the new panes' attach reads are the controller's, which run in the pane's window host, and the editor's run in the window's; the gate

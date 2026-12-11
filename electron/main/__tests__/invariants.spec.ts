@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The runtime checker (electron/invariants.ts, plan 2026-11-05-sdd-signals item 5, sprint 373). A
+// The runtime checker (electron/main/invariants, plan 2026-11-05-sdd-signals item 5, sprint 373). A
 // pane's normal run breaks nothing: its picker, its session's open, two turns, the session ending, a
 // resumed turn, a reattach of the same session, a second session after the pane reopens. Then one
 // planted violation of each rule (S1, S3, S4 four ways, S5, S6, S8, E8) breaks that rule once, with the
@@ -11,11 +11,11 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { createRequire } from "node:module";
-import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { EnvelopeKind } from "../../../web/vocabulary/envelope_kinds.gen";
 
 type Rec = { process: string; window_id: number | null; pane_id?: number | null; name: string; payload?: Record<string, unknown> };
 type Broken = { rule: string; window_id: number | null; context: { state: Record<string, unknown>; recent: Rec[] } };
-const { createChecker, RECENT } = createRequire(__filename)("../../../electron/invariants.ts") as {
+const { createChecker, RECENT } = createRequire(__filename)("../invariants/checker.ts") as {
   createChecker: () => { see: (r: Rec) => Broken[] };
   RECENT: number;
 };
@@ -146,7 +146,7 @@ test("the recent records are the last RECENT, oldest first", () => {
 // The timing rules (sprint 375), on a clock the test moves.
 function clocked() {
   let t = 0;
-  const c = (createRequire(__filename)("../../../electron/invariants.ts") as { createChecker: (now: () => number) => { see: (r: Rec) => Broken[]; tick: () => Broken[] } }).createChecker(() => t);
+  const c = (createRequire(__filename)("../invariants/checker.ts") as { createChecker: (now: () => number) => { see: (r: Rec) => Broken[]; tick: () => Broken[] } }).createChecker(() => t);
   c.see(main("APP_BOOTED"));
   c.see(win("WINDOW_BOOTED", { vocab_version: "0.21" }, null));
   c.see(srv("SERVER_STARTED", { port: 1 }));

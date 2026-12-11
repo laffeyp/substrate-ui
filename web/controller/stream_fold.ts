@@ -173,7 +173,7 @@ export class StreamFold {
   /** Emit the frame's batch summaries — one STREAM_BATCH_FOLDED for the envelopes folded,
    *  one TRANSCRIPT_ROWS_SKIPPED for the rows skipped — in place of per-envelope tags. STREAM_BATCH_FOLDED
    *  comes first (it raises T4's appended high-water); TRANSCRIPT_ROWS_SKIPPED's last_seq advances T4's
-   *  answered high-water for the skipped rows (electron/invariants.ts). */
+   *  answered high-water for the skipped rows (electron/main/invariants). */
   private emitBatchSummaries(): void {
     if (this.batchAppendCount > 0) {
       this.host.emit(Signal.STREAM_BATCH_FOLDED, { count: this.batchAppendCount, first_seq: this.batchFirstSeq, last_seq: this.batchLastSeq });
@@ -346,7 +346,7 @@ export class StreamFold {
       : KIND_DISPOSITION_BY_VALUE[env.kind] === "ignored" ? TranscriptRowSkippedReason.HIDDEN_KIND : TranscriptRowSkippedReason.OTHER;
     // Accumulate into the frame's batch; emitBatchSummaries fires one TRANSCRIPT_ROWS_SKIPPED
     // at flush. last_seq is the highest skipped seq in the batch, which T4 reads to advance the pane's
-    // answered high-water (electron/invariants.ts).
+    // answered high-water (electron/main/invariants).
     this.batchSkipCount += 1;
     this.batchSkipReasons[reason] = (this.batchSkipReasons[reason] ?? 0) + 1;
     if (env.seq > this.batchSkipLastSeq) this.batchSkipLastSeq = env.seq;
