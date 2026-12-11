@@ -1,7 +1,7 @@
 ---
 id: 64
 card: test harness 2e E9
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commit `4a784196`: `structure_lists_producers` reads the record by the controller's own id and waits on its graph; `tool_output_text` pins the 9,000-line stream's too-large notice (52,927 bytes) as today's behaviour, which the kernel-cap card rewrites when it lands. The four picked gates passed alone. Checks pass on the merged tree.
