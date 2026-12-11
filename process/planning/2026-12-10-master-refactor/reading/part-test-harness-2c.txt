@@ -1,0 +1,13 @@
+substrate-ui/harness/shakeout/lib/window_load.ts
+substrate-ui/harness/shakeout/lifecycle_gates.ts
+substrate-ui/harness/shakeout/long_session_open.ts
+substrate-ui/harness/shakeout/main_free.ts
+substrate-ui/harness/shakeout/main_signals.ts
+substrate-ui/harness/shakeout/menu_commands.ts
+substrate-ui/harness/shakeout/message_refused_order.ts
+substrate-ui/harness/shakeout/meta_inspector_io_scene.ts
+substrate-ui/harness/shakeout/missing_workspace_named.ts
+substrate-ui/harness/shakeout/model_chip_indicator.ts
+substrate-ui/harness/shakeout/model_down_drills.ts
+substrate-ui/harness/shakeout/model_half_starts_session.ts
+substrate-ui/harness/shakeout/naming_sessions.ts

@@ -1,0 +1,196 @@
+# PLAN — the master refactor of substrate and substrate-ui
+
+*2026-12-10. Supersedes `../2026-12-07-modular-refactor/PLAN-2026-12-07-modular-refactor-r5.md`. Written from `../2026-12-10-what-substrate-ui-is/`: the glossary, the two syntheses and their reviews. The layer plans beside this file give each layer's target and the mapping of every current source file into it. This file gives the target's frame, the contracts between the layers, the order of work and how each card is checked.*
+
+## 1. The goal
+
+The code states what the thing is.
+
+- substrate is a set of building blocks: the kernel's nouns and the library over them.
+- substrate-ui is one program, an orchestration environment for language models with a surface on top. It is a tree of Runs, Inputs into them, a Workspace beside them, and Views of all three.
+
+Every module carries one of these nouns, hides one decision, and writes only its own state. Every file is under 500 lines at 100 columns. Every name is a full word. Line counts follow from this; they are not the goal.
+
+## 2. The principles
+
+1. **Target first.** Each card is graded against this plan's target and the target's checks, not against "the code moved".
+2. **Placement by what a thing is.** Where code sits today, and what it imports today, is never a reason for where it belongs.
+3. **A module hides one decision and writes its own state** (Parnas 1972). Every target table names both. A module with neither merges into its caller.
+4. **Fields move before functions.** Moves are checked as moves. A rewrite is allowed where a move cannot give data one owner. Each rewrite is its own card, and it names the specs and gates that drive the code it rewrites.
+5. **One interface per job, not one per caller.** An interface that lists most of what its caller needs marks a boundary in the wrong place.
+6. **Names are set before renames.** Names are full words and come from the glossary's nouns. The names this plan adds are in section 4.
+7. **Comments state what the code does**, or a constraint the code cannot show. History lives in git and the planning record.
+8. **Reviews are verified, analysed, then applied.** A review point that argues from today's placement is rejected.
+9. **Defects found by the research get their own cards.** A card that fixes behaviour is never a move.
+
+## 3. The layers
+
+Each layer imports only the layers below it.
+
+| Layer | Repository and place | What it is |
+|---|---|---|
+| 5. Surface | substrate-ui `electron/`, `web/` | Electron's processes; the controller's Views; the window, its panes and the editor |
+| 4. Daemon | substrate-ui `daemon/`, `server.py` | HTTP over the orchestration layer, and the program's process (listeners, quit, trace) |
+| 3. Orchestration | substrate-ui `orchestration/` (a new Python package) | sessions as Runs, Inputs, parent links, applications, delegation, the MCP channel, skills, bundles, prompts, the workspace's git rules, the language view |
+| 2. Agent library | substrate `substrate/agents/` | model adapters, the model request and response types, file and shell tools, the tool loop and its Event kinds |
+| 1. Building blocks | substrate `substrate/` (the kernel and the library over it) | the nine nouns, the record and its projections, Views, predicates, joins, termination, replay, composition, conformance, test assertions, a CLI that runs and replays a topology |
+| Beside | substrate `examples/`, `research/` | the example topologies; the assay, SWE-bench and text-measure research. Neither is imported by the package. |
+
+The orchestration package is not named `harness/`, because `substrate-ui/harness/` holds the test harness.
+
+## 4. The nouns this plan names
+
+| Noun | Meaning | Home |
+|---|---|---|
+| `ExternalEvent` | an Event put on a record from outside the topology, with no producer | building blocks (the kernel's three entry points produce it) |
+| `run` | the kernel's run: `RunStarted` to `RunFinalised`, one `Runtime` | building blocks; unchanged |
+| `RunRecord` | a record root holding a sequence of runs, with its starter, whether a person may write to it, and its parent link. The README already calls the Bus on disk the "run record". A session, a delegate child, a session's held run and a one-shot application each are one RunRecord. | orchestration |
+| `ParentLink` | the edge from a RunRecord to the RunRecord that started it | orchestration |
+| `Input` | an external event on a RunRecord, a cancel of a Producer, or a manifest edit | orchestration, and its echo in the surface |
+| `Workspace` | the folder a RunRecord's producers and the person write | orchestration (git rules); surface (the files a View reads and the saves a person makes) |
+| `Follower` | reading a growing record from a cursor | daemon (one route), surface (one attach) |
+| `Binding` | a pane pointed at one RunRecord; its kind says whether the person may write | surface |
+| `View` | any projection of a record | every layer; the word replaces fold, index, derive, lens and snapshot where they name a projection |
+
+## 5. The layer plans
+
+| Layer | Plan | Scope of current files |
+|---|---|---|
+| Building blocks, examples, research | `PLAN-2026-12-10-master-refactor-building-blocks.md` | `scope-building-blocks.txt` |
+| Agent library | `PLAN-2026-12-10-master-refactor-agent-library.md` | `scope-agent-library.txt` |
+| Orchestration | `PLAN-2026-12-10-master-refactor-orchestration.md` | `scope-orchestration.txt` |
+| Daemon | `PLAN-2026-12-10-master-refactor-daemon.md` | `scope-daemon.txt` |
+| Hosts and workspace | `PLAN-2026-12-10-master-refactor-hosts-workspace.md` | `scope-hosts-workspace.txt` |
+| Controller | `PLAN-2026-12-10-master-refactor-controller.md` | `scope-controller.txt` |
+| Window and editor | `PLAN-2026-12-10-master-refactor-window-editor.md` | `scope-window-editor.txt` |
+| Electron main | `PLAN-2026-12-10-master-refactor-electron-main.md` | `scope-electron-main.txt` |
+| Test harness and tooling | `PLAN-2026-12-10-master-refactor-test-harness-part-1.md`, `-part-2a.md` to `-part-2f.md` | `reading/part-test-harness-1.txt`, `-2a.txt` to `-2f.txt` |
+| substrate's tests | `PLAN-2026-12-10-master-refactor-substrate-tests-part-1.md`, `-part-2.md` | `reading/part-substrate-tests-1.txt`, `-2.txt` |
+
+Every layer plan rests on a full read of every file in its scope; each opens with its "Read in full: N of N files" line.
+
+`inventory.txt` lists every source file in both repositories: 1,306 files. A scope is only who reads a file. Where the file goes is decided by what it is, and may be another layer. The 93 files under `_deprecated/` (`scope-deprecated.txt`) are retired code. They leave the tree, and git keeps them.
+
+## 6. Rulings between the layers
+
+The layer plans asked questions of each other, and their full reads contradicted the first version of these rulings in about twenty places, each with line evidence. Each ruling below is settled by what the thing is. Where a layer plan says otherwise, this section governs, and that plan's first card amends its own text.
+
+1. **Topology patterns live in the agent library.** A pattern is a topology that a topology in another folder builds on: an application, an example or the research. By that test the patterns are `best_of_n` (with a `Verdict` of its own, not `coding_flow`'s), `code_review` whole (`fanout_review.py:25, 122-131` composes it), and `coding_flow` with its gate and task (`assay/coding.py:35-41`, `code_evolution/__init__.py:70-71`). They go to `substrate/agents/patterns/`.
+2. **The program's applications live in orchestration.** All five manifests and their topologies go to `orchestration/applications/`: `code_review` (whose builder makes `fanout_review`, wire name kept), `best_of_n_verified`, `research_sweep`, the `pair_coding` composite, and `daily`, which opens a standing session. The string load of `substrate.topologies.applications` becomes an import. The demo topologies stay examples. substrate-ui imports `substrate`, `substrate.agents` and `substrate.language` only, never example or research code. The `list_topologies` tool lists the program's applications. `demo_topologies.py` is a substrate-ui test fixture, not an example. Examples and research are folders in the substrate repository, imported only by their own tests.
+3. **Text measures are a library in substrate; their program-specific parts are orchestration's.** MTLD, the lexicons, the profile, relation, drift's mechanism and the catalog's measures go to `substrate/language/`, below the program and the research. What names the program's settings goes to `orchestration/language/` with the language view: `catalog.Group` (`catalog.py:20-26`), the fourteen explanations that name length, tone and guidance, `RELATION_LANES` (817-825), `drift.WATCHED` (45-62). Token counting is a model concern, `CLAUDE_FACTOR` included, so `token_count` goes to the agent library. That removes `inspect_record`'s upward import (`substrate_tools.py:359`). The orchestration and substrate-tests plans import `count_tokens` from the agent library, not from `substrate.language`.
+4. **The choice of a session's model is orchestration's.** The CLI adapter table, the version pins and probes, the resolver, the context-window chain and documented table (`context_windows.py`, `transcript.py:51-180`) and the model class (`model_class.py:29-103`) go to `orchestration/drivers/`. The responders and stream parsers are agent library. The MCP server name leaves the stream module for orchestration. The sign-in terminal is a process the daemon runs, so it stays in the daemon.
+5. **Assays: the research writes the report, and the program reads it.** `substrate/assay_format.py` holds the cell row, meta, sidecar, verdict and reason vocabulary, and the report file's shape. Building a report needs the problem bank and a 5,000-sample bootstrap (`cells.py:19-20, 129-141`, `report.py:331`), which is research work. So the research writes `report.json` beside its cells, and the daemon's `/api/assays` reads it through `assay_format`. The daemon no longer calls `report_from_cells`.
+6. **A record is a sequence of runs.** A RunRecord whose last run is finalised and which receives an `ExternalEvent` starts a new run on the same record. `RunStarted` gains `previous_run_id` (a vocabulary bump, scheduled in stage 3 with B9). This replaces the registry's current path for a turn on an ended session (`registry.py:1118-1123`, which resumes past `RunFinalised` under the Architect's ruling of 2026-09-25). The behaviour that ruling wants, an ended session accepting turns, is kept; only the mechanism changes. The session topology already ends on `finalise_on(SessionEnded)`, not on a count, because counts restored from the whole record would finalise a resumed session at its next event (`topology.py:1939-1941`). B9 keeps that rule, starts each new run's counts at zero, and adds a gate for it. A save into an ended session uses the same rule and reaches the record. A session with no record yet has nothing to append to, so its save stays `off_record`, by name.
+7. **Workspace requests key by Workspace.** The service host already keys every operation by the resolved folder (`files.ts:708, 733`). It carries a session only because every file signal's payload requires `session_id`. Those twelve signals gain a `workspace` field in one vocabulary change, and keep `run_record` for the trace. The editor's Documents key by Workspace and path.
+8. **substrate's command line runs what it is given.** substrate keeps `run`, `replay`, `tail` and `install`, and the verbs over the building blocks. A topology is named by module path (`--topology-module`). The bundled name registry, `--topology NAME`, `topology list` and `demo` go: examples are run by their module path, and no `record` verb exists to keep (`cli/__init__.py:43-64`). `score` reads `Grade` events that only the example instruments emit, so it goes to the examples (`examples/conversation/score.py`). The program's verbs (`chat`, `daemon`, `session`, `builder`, `bundle`, `handoff`, `language`) and the packaged interpreter's home (`cli/interpreter.py`) go to substrate-ui. `substrate_home` is no kernel decision (`kernel/constants.py:204-222`, never called by the kernel), so it goes to `substrate/home.py`.
+9. **The kernel imports nothing above it.** Its three upward imports today (`kernel/view.py:36`, `kernel/producer.py:89`, `kernel/topology.py:256`), allowed by `ignore_imports` in `pyproject.toml`, are removed by card B4 in stage 3. The model types (`kernel/event.py:427-470`) leave with agent library card A1, which first reads every kernel Event kind that embeds `ModelUsage`.
+10. **Following a record ends when its caller says so.** A per-run record holds no lock (`locking.py:7-8`), so the kernel cannot tell that no further run will start. Following takes `until=` from the caller, and the daemon knows whether a session is live. The by-path stream stopping at the first `RunFinalised` is the daemon's fault (`routes_events.py:58-67`), fixed by its one follow route (D19). The session route already follows past earlier ends.
+11. **Tests reach only public names across a repository.** Where a test must inject a fault into the runtime (`Runtime._flush_scheduled`, `_resume_bootstrap`, `registry._run_resume_sync`), the building blocks add a public fault seam in `substrate.testing`, and orchestration adds one in its test support. A test may use private names only of the module it tests, in the same repository.
+12. **Per-record source state has one owner; Views derived from it may keep caches.** Only the controller's `RecordView` writes a record's events and rows. The incremental Views kept between frames (`stream_index.ts:329-336`, `record_index.ts:101-108`, `Transcript.tsx:83-90`, `activity.ts:31`) live in `views/` as Views, and read `RecordView`'s arrays. The flat-cost gate at 193,605 envelopes holds either way.
+13. **A pane's link stays per pane; a record's stream is one per record.** The window host keeps one stream per record root and fans it out to the panes bound to that record. Main's link table stays keyed by pane (`main.ts:1104`).
+14. **Specs follow the code they test.** `build_commits.spec.ts` and `invariants.spec.ts` are Electron main's. The sixteen controller specs among the 32 in `web/reveal/__tests__` and `sdd_send_loss.spec.ts` are the controller's. The window-editor plan's rows for them defer to those layers.
+15. **What the size and name checks exclude.** The frozen corpus that the editor gates open as real files (`harness/fixtures/code/tools.py`, 982 lines at 100 columns; `models.py`, 817) is data, so the checks exclude `harness/fixtures/code/`. The modules that build fixtures (`write_session_shapes.py`, which imports the kernel at lines 31-45) are code: they move to `harness/library/` and the checks apply.
+16. **Harness code that reaches a product module is listed in one place.** Gates, flows and Node tests import product modules to drive them (`request_deadlines.ts:31-35`, `vm_smoke.ts:14`, `tool_flow.ts:11`, `window_load.ts:47-48`, among others). One generated file, `harness/library/product_imports.json`, lists every allowed product module, and dependency-cruiser reads it. A product card that renames a listed module updates the list in the same commit.
+17. **The words a View replaces change in the vocabulary too.** `LENS_CHANGED`, `data-lens-chip`, the page global `__vm` and its `snapshot()` carry "lens" and "snapshot" into gates and records. Their renames are one vocabulary card in the controller stage, with a version bump, and the gates follow in the same commit.
+18. **`substrate_boundary.py` is deleted only after every caller outside orchestration has left it.** Those callers are the test harness cards 2a T2A-3, 2a T2A-10, 2b H2b-8 and 2f F9 (`write_session_shapes.py`, `handoff_live.ts`, `prompt_after_change.py`, `topologies_live.ts`, `read_trace.py`, `gen_kinds.py`), and the hand-written file lists in `check_complexity.py:45-53` and `check_dead_code.py:54-67` (test harness 2f F11). Orchestration O-16 waits on all of them.
+19. **The toolkit splits by what each tool reads.** `inspect_record` reads any record through the building blocks, so it is an agent-library tool (`agents/tools/record_tools.py`). The six tools that read the session registry, the sessions folder or the application catalog, or call the daemon, are the program's (`orchestration/tools/`).
+
+## 7. The contracts between the layers
+
+Each contract runs in CI and in the commit hook. A card that breaks one does not close.
+
+- **substrate (import-linter, in `pyproject.toml`).**
+  - `substrate.kernel` imports nothing else in the package.
+  - The library over the kernel imports only the kernel.
+  - `substrate.agents` and `substrate.language` import only the building blocks.
+  - Nothing in the package imports `examples`, `research` or a name containing `daemon`, `pane` or `substrate-ui`.
+  - String loads are banned by a grep for `import_module`, `__import__` and `spec_from_file_location` outside `cli/`. The `importlib` package itself is allowed: `importlib.metadata` and `importlib.resources` load no module by name (`__init__.py:20-21`, `lexicon.py:18`, `measures.py:20`).
+  - The "no `daemon` name" rule starts with a baseline holding `cli/_daemon.py` and its three importers (`cli/session.py:11`, `cli/builder.py`, `cli/chat.py:24`), which empties when B17 moves the program's verbs out.
+- **substrate-ui Python (`.importlinter`).**
+  - The layers run `server` → `daemon.http` → `daemon.process` → `orchestration` → `substrate` (public names only). The HTTP code logs and waits through the process code (`exchange.py:20, 22`), so the two are layered, not side by side.
+  - `orchestration` imports no `daemon` module.
+  - No module outside `tests/` imports `substrate.testing` (import-linter, forbidden contract).
+  - No product module imports a name starting `_` from another module (ruling 11). import-linter constrains modules, not imported names, so this is an AST check, `scripts/check_private_imports.py`. A test may import private names of the module it tests.
+  - `substrate_boundary.py` does not exist.
+- **substrate-ui TypeScript (dependency-cruiser).**
+  - The layers run window → editor → views → surface → controller → transport, vocabulary, instrumentation, display settings. `web/instrumentation/` and `web/display_settings/` sit below the controller, which emits through them (`slash.ts:200-201`). `surface/` holds the state that every surface folder reads and none owns: the store, viewer settings, find, the context menu, the Input draft and bar, tiling, a RunRecord's view hook, the appearance modules, the menu commands, the control notes and the find bar (window-editor plan, sections 1.1 and 6).
+  - Electron main: `electron/main/` imports no host's internals, only `electron/link/host_protocol.ts`; `preload.ts` imports only that protocol (Electron main plan, check 3).
+  - No host imports another host.
+  - The host link protocol is a neutral module that the hosts, main and the page import.
+  - Gates import only their own folder, their library and a named list of product modules.
+- **Every file.** Under 500 lines at 100 columns (`check_file_size.py`). No abbreviated name (`check_names.py`). Prettier and ruff `E501` at 100 columns.
+- **The research's findings, as checks.**
+  - One route follows a record.
+  - One attach in the controller.
+  - Only `RecordView` writes per-record source state, and only `Input` writes per-Input state (the turn index, park reason and turn failure; controller plan, card 13). Views derived from either may cache (ruling 12).
+  - One save writes a file.
+  - No `composite_of`, `childSid` or `runRoot` outside the `ParentLink` module.
+  - The kernel holds no model type.
+  - Each layer plan's section 3 gives the command for its share of these.
+- **Coverage.** `check_coverage.py` exits 0: every source file has exactly one home.
+
+## 8. The order of work
+
+**Card names.** Several plans number their cards alike (D11, F2, T4), so a card is named with its plan: "daemon D19", "test harness 2f F2", "substrate tests 1-P3". Each layer plan's order section lists its own cards by the stage below; this table names a card only where another layer depends on it. The command-line verbs of ruling 8 are the building-blocks plan's card B17.
+
+Stages run in order. Within a stage, cards with no dependency on each other may run side by side. A defect's failing gate or test lands before its fix.
+
+| Stage | Cards | Why it is here |
+|---|---|---|
+| 1. Checks | the check cards each layer plan lists for stage 1 (test harness part 1 T1–T3); test harness 2f F2, which makes `check_code_unchanged.py` pass a rename (today it fails every rename, lines 14-15, 32); the size, width, name and coverage checks with baselines that only shrink; Prettier and `E501` formatting in one commit, checked by F2's check; the suite made safe to run in parallel and the smallest test set per change (section 10) | every later card is graded by these |
+| 2. Work that needs no other layer, and the harness library | `lib/window_load.ts` split into the library (test harness 2c T2c.2, T2c.3), because 43 gates in every folder import it; test harness part 1 T4; controller cards 1–14; window and editor M1–M7 and W10; substrate's tests: the cards its two parts list for stage 2 (part 1 `1-P*`, part 2 `2-*`);  Electron main's cards that its plan marks independent | ownership fixes inside one layer |
+| 3. Building blocks | test harness 2d D11 first (the packaged smoke's freshness check misses `daemon/` and will miss `orchestration/`); the public API and `docs/api.md`; `ExternalEvent`; B4 (the kernel's three upward imports); B8 and B9 with the `RunStarted.previous_run_id` bump, after the gates that pin today's behaviour are rewritten (`session_prompt_once_across_restart.ts:94`, `test_append_at_rest_k340.py:122-131`); model types out of the kernel, in the same commit as agent library A1 | everything above stands on the public API |
+| 4. Agent library and text measures | agent library A1–A4, A6–A17, A19–A23, and A18 and A25 in part (A5, A24 and the rest of A18 and A25 write into orchestration's folders, so they run in stage 5); patterns (ruling 1); `substrate/language/` for the general measures (ruling 3); the research folder | orchestration imports these by public name |
+| 5. Orchestration | orchestration O-1 onward; building blocks L2 (the settings-naming parts of the language catalog into `orchestration/language/`) and building blocks E1 (the examples leave the package), whose homes this stage creates; applications (ruling 2); drivers (ruling 4); the registry split; the session topology split; Run and ParentLink;  substrate's tests that follow the orchestration package | the program's domain gets one home |
+| 6. Daemon, then the program's verbs | owners out of `App`; one routes module per resource; one follow route by record root (daemon D19); then building blocks B17, the program's command-line verbs into substrate-ui (ruling 8); then the harness callers of the seam (test harness 2a T2A-3, T2A-10; 2b H2b-8; 2f F9, F11); then O-16, which deletes `substrate_boundary.py` (ruling 18) | HTTP over orchestration; B17 needs the homes stages 5 and 6 create, and O-16 needs every caller gone |
+| 7. Hosts and workspace | the service host as the one home of the editor's file operations; the daemon's copies deleted; Workspace id (ruling 7) | needs orchestration's workspace package and the daemon's routes |
+| 8. Controller | cards 15–21: the Follower (15), the file-changed rule (16), the View route (18), the pane registry keyed by record (19), the bound RunRecord (21); the vocabulary card of ruling 17 (`LENS_CHANGED`, `data-lens-chip`, `__vm`, `snapshot()`), with the gates that wait on it | needs the follow and View routes and Run |
+| 9. Window, editor and Electron main | the window store, Binding, the pane tree, the Document, Electron main's remaining cards | needs the controller's bound RunRecord and attach |
+| 10. Test harness | the cards each test-harness part lists for stage 10; each layer's gate folder after its product moves | gates move once |
+
+The research's defects, with the card that fixes each:
+
+| Defect | Fixed by |
+|---|---|
+| following by path has no cursor or end | daemon D19, then controller card 15 |
+| the by-path stream stops at the first `RunFinalised` | daemon D19, the one follow route |
+| `writeCount` misses a CLI driver's edits | controller card 16 |
+| two panes on one record open two streams | controller card 19, with ruling 13's one stream per record in the window host |
+| a save in an ended session misses the record | ruling 6, orchestration O-18, after test harness part 1 T16 rewrites `editor_save.ts`, which asserts today's behaviour (lines 16-17, 184, 205) |
+| manifest edits reach the record late | O-17 |
+| the polls outlive a closed pane | controller card 8 |
+| a child opened from the picker, the records page or a deep link gets a second pane | window and editor W5, D4 |
+| a record append that goes unanswered is appended twice | hosts and workspace H-12 |
+| a `~` workspace in a manifest is never served | hosts and workspace H-14 |
+| four windows of three panes stall (`four_windows_load.ts:54-55`, a comment of 2026-12-05, `6ed9afe0`, written before the page's traffic moved to the window link) | controller card 22, a check first: in Electron the renderer now opens no socket of its own (`reveal.ts:44-45`, `daemon.ts:10-18`), so the card runs the gate at 4 × 3 and writes the fix only for the request the gate names; if that is the page load, the fix is an Electron main card |
+| the comment at `daemon/runs/applications.py:108-109` says ending either pair-coding session ends the other, but the end cascades only from parent to child | orchestration O-15 |
+
+The tree of panes by `ParentLink` (window W4) and the eight-pane cap wait for delegation's next design.
+
+## 9. How each card is checked
+
+1. **The plans rest on full reads.** Every layer plan opens with its count of files read in full, and every count is complete. A card that finds the code has changed since its plan was written re-reads the files it touches. If the code contradicts the plan, the card stops, and the plan is amended under principle 8 before work goes on.
+2. **A move** passes the moved-lines diff (`git diff --color-moved`) and the comment check. Its callers, tests, baselines and home-registry rows follow in the same commit.
+3. **A rewrite** names the specs and gates that drive the code it rewrites. Where no spec covers that code, it writes one first, and its diff is read in full.
+4. **Every card** passes the contracts of section 7, the layer's checks, and the gates that drive the code it touched, each run alone. Before it closes, the canonical home registry carries its modules, each with its noun, decision and owned state.
+5. **At each stage's end**, the full suite runs once: `npm test`, `gates:electron`, substrate's CI script, and the packaged build and smoke for stages that change what the bundle runs (3–7, 9).
+6. **The modular refactor's finished moves stay** (chains A, D and F on the branch `modular-refactor`). This plan's cards start from that branch. Round 5's plan is superseded, and its owners tables are checked against this plan before any of them is used.
+
+## 10. Concurrent execution
+
+The plan's cards can run in parallel where two conditions hold: neither waits on the other, and they write no file in common.
+
+**The suite is made safe to run in parallel** (stage 1). Each launch already gets its own `--user-data-dir`, which keys Electron's single-instance lock, and its own `SUBSTRATE_HOME` (`lib/electron.ts:35-68`). The daemon already binds `--port 0` and prints the bound port (`server.py:54, 66`). The stage-1 card adds the rest:
+- every launcher passing port 0 and reading the port back;
+- a trace folder and run folder per launch;
+- the same for `lib/server.ts`, which picks its own port today.
+
+Two worktrees, or two gates in one worktree, then share nothing.
+
+**Each change runs the smallest test set that covers it.** The gate index (test harness part 1) names each gate's driven modules. A script follows dependency-cruiser's import graph from the files a card changed to the gates and specs that reach them, and runs that set. The full suite runs once at each stage's end and before each merge to the integration branch.
+
+**Waves.** After the layer plans are final, one script reads every card's "needs" (its dependencies) and the files it writes (its conflicts). Cards with no dependency between them and no file in common form a wave.
+- Each card in a wave runs as a fork in its own worktree, branched from the integration branch.
+- The work spans two repositories, and substrate-ui runs its Python through the sibling checkout (`uv run --project ../substrate`, `package.json:10, 41`). So a card gets a pair of worktrees side by side, `substrate` and `substrate-ui`, each on its own card branch from that repository's integration branch. A card that changes both repositories (B9 with its gate rewrites, B17, O-16, every card under ruling 16's list) merges both branches in one step: substrate first, then substrate-ui.
+- The integration branch takes merges one at a time, with CI after each merge.
+- Shared files that many cards touch would collide on every merge: the baselines, `package.json`, the import contracts and the home registry. Each card writes its entries to a file of its own, under `process/planning/2026-12-10-master-refactor/entries/<card>.*`, and the checks read all of them. One integrator card folds them back at each stage's end.

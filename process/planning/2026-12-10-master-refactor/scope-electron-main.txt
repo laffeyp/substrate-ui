@@ -1,0 +1,5 @@
+substrate-ui/electron/build_commits.ts
+substrate-ui/electron/invariants.ts
+substrate-ui/electron/main.ts
+substrate-ui/electron/menu.ts
+substrate-ui/electron/preload.ts

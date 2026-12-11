@@ -1,0 +1,16 @@
+substrate-ui/harness/shakeout/first_run_footer.ts
+substrate-ui/harness/shakeout/fixtures/write_session_shapes.py
+substrate-ui/harness/shakeout/fold_frame_profile.ts
+substrate-ui/harness/shakeout/four_windows_load.ts
+substrate-ui/harness/shakeout/git_workspace_label.ts
+substrate-ui/harness/shakeout/graph_model_lane_on_resume.ts
+substrate-ui/harness/shakeout/handoff_live.ts
+substrate-ui/harness/shakeout/health_nav_characterization.ts
+substrate-ui/harness/shakeout/image_chip_claude.ts
+substrate-ui/harness/shakeout/input_bar.ts
+substrate-ui/harness/shakeout/invariant_signals.ts
+substrate-ui/harness/shakeout/key_signals.ts
+substrate-ui/harness/shakeout/language_bar_line.ts
+substrate-ui/harness/shakeout/language_lens_bars.ts
+substrate-ui/harness/shakeout/language_lens_turns.ts
+substrate-ui/harness/shakeout/language_lens_views.ts
