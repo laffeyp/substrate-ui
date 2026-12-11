@@ -54,8 +54,9 @@ import { CliLoginFinishedOutcome, PaneDrawnConnection,
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { scratchDir } from "../library/scratch_folders";
 import {
-  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane, sessionApi,
-  smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
+  ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, isTurnPost,
+  paneState, pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, smallWorkspace,
+  splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");

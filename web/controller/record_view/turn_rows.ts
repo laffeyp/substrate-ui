@@ -9,9 +9,11 @@ import { summariseModelError } from "./model_error_summary";
 import type { RowHost, RowState } from "../host";
 
 // Park.reason values on records before vocabulary v0.3, read as Returned.reason (§ K.3).
-const LEGACY_PARK_REASONS: Record<string, string> = { final_answer: "replied", interrupt: "interrupted" };
-// SessionEnded.reason on older records: the turn cap wrote "timeout", read as "turn_cap" (vocabulary.py
-// LEGACY_SESSION_END_REASONS).
+const LEGACY_PARK_REASONS: Record<string, string> = {
+  final_answer: "replied", interrupt: "interrupted",
+};
+// SessionEnded.reason on older records: the turn cap wrote "timeout", read as "turn_cap"
+// (vocabulary.py LEGACY_SESSION_END_REASONS).
 const LEGACY_SESSION_END_REASONS: Record<string, string> = { timeout: "turn_cap" };
 
 export function projectSessionStarted(host: RowHost, _state: RowState, sessionId: string, env: RecordEnvelope): void {

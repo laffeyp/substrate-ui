@@ -13,8 +13,6 @@
 
 import * as React from "react";
 import { flushSync } from "react-dom";
-import { Surface } from "./derive/open_view";
-import { GraphMode } from "./state/meta";
 import type { PaneRegistry } from "../controller/binding/pane_registry";
 import type { RunController } from "../controller/run_controller";
 import type { PaneView, SessionRow, WorkspaceRow } from "../controller";
@@ -43,7 +41,7 @@ import { chipLabel, driverLabel, modelRows, type ModelToggle } from "./derive/dr
 import { picker, type ChoiceRowView, type ModelRowView, type PickerView, type WsRowView } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
 import { panes as panesStore, type PanesView as PanesViewModel } from "./state/panes";
-import { meta, selectSeq, setMode } from "./state/meta";
+import { GraphMode, meta, selectSeq, setMode } from "./state/meta";
 import { closePane, dragCols, dragRows, gutterStops, MAX_PANES, splitPane, trackList, type Cell, type SplitDir } from "./derive/panes";
 import { language, setLanguageLane } from "./state/language";
 import { languageKey, selectedTurn } from "./derive/language_keys";
@@ -52,7 +50,7 @@ import { streamIndexFor } from "./derive/stream_index";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { onCommand, shell } from "./state/shell";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
-import { closePage, editorBase, metaBase, pageOf, show, START, toggleEditor, toggleMeta, togglePage, type Page, type ViewState } from "./derive/open_view";
+import { Surface, closePage, editorBase, metaBase, pageOf, show, START, toggleEditor, toggleMeta, togglePage, type Page, type ViewState } from "./derive/open_view";
 import { ActivityLine, TaskRows } from "./ActivityLine";
 import { AssayPage } from "./AssayPage";
 import { EditorView } from "./editor/EditorView";
@@ -81,8 +79,7 @@ import type { Activity } from "../reveal/activity";
 
 // UI sprint 132 (kernel K288, session vocabulary § R): the guidance levels the bar offers, each with
 // the bundle that carries it. `auto` names none, so the daemon picks the model's default. UI sprint
-// 161: the levels and their bundles are generated from the kernel (vocabulary/controls.gen.ts);
-// the notes
+// 161: the levels and their bundles are generated from the kernel (controls.gen.ts); the notes
 // are web/app/derive/control_notes.ts (sprint 261), which the slash menu reads too.
 interface ChoiceOption { label: string; meta: string }
 interface GuidanceOption extends ChoiceOption { level: string | null; bundle: string | null }
