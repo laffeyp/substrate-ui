@@ -1,7 +1,7 @@
 ---
 id: 42
 card: test harness 1 T10
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The two Node tests named in the artifact contract (they run in Node, no Electron
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `650e2b4a`: three files of 307, 144 and 122 lines at 100 columns; `search_worker_pool` indexed and given an npm script; stall 17 pass, planted loop exits 1, pool 4 pass. The supervisor moved the copied `NO_MATCH` into `service_host_thread.ts` (`bad1e57d`). The copied `check` stays until card T8 makes one for the three Node tests.

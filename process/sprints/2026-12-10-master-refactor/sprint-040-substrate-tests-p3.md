@@ -1,7 +1,7 @@
 ---
 id: 40
 card: substrate tests 1-P3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -42,3 +42,7 @@ The eight callers pass with no fixture rewritten: `git status` shows no change u
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `75139b3b`: `normalize` and `pin_frames` in `substrate.testing`; `tests/_characterization_361.py` deleted; eight callers pass (50) with no fixture rewritten. Beyond the card, accepted: `pyproject.toml` puts `substrate.testing` in its own layer above `record`, since the pin reads the record's divergences; `lint-imports` keeps both contracts.

@@ -1,7 +1,7 @@
 ---
 id: 41
 card: substrate tests 2-R3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -39,3 +39,7 @@ The seven `test_tool_args_*` files pass; every deleted case id maps to one pinne
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `813fa230`: the old tool bodies, the three `*_pre_seam_*` files and `assert_tool_bytes_identical` are deleted; each case is a literal. 314 tests became 545 (one id per case). The card was wrong to delete `tests/support/tool_bytes.py`: twelve other files use its shared doubles, which card 2-F1 moves; the file stays, trimmed. The 236 old-to-new ids are in `process/planning/2026-12-10-master-refactor/id-map-substrate-tests-2-R3.txt`.
