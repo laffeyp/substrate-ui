@@ -3,16 +3,9 @@
 import { defineConfig } from "vite";
 import { resolve } from "path";
 
-// Substrate-ui build config. Phase 6 closed 2026-09-22: the reveal shell
-// is the only entry. The classic shell (index.html) and the Studio
-// (studio.html) moved to `_deprecated/classic-tree/`; their source is
-// intact and re-instatable, but not built. The Python server serves the
-// built output from web/dist/ under the same origin so /api/* calls
-// resolve without proxying.
-
-// Sprint 331 (plan row E5, F321): React and ReactDOM are bundled from node_modules as modules. The
-// vendored UMD copies and the plugin that served them (sprint 199) are in
-// _deprecated/dc-runtime/vite-plugins.ts.
+// Build config for substrate-ui. The one entry is web/reveal.html; output goes to web/dist/.
+// React and ReactDOM are bundled from node_modules. The dev server on port 5173 forwards /api
+// to the server at 127.0.0.1:8765.
 
 export default defineConfig({
   root: "web",
