@@ -45,6 +45,6 @@ export function plantedApp(plant: Plant): string {
 }
 
 export function launchOptions(launch: Launch, planted: string | null) {
-  const launchArguments = planted ? [planted, ...launch.options.args.slice(1)] : launch.options.args;
-  return { ...launch.options, args: launchArguments };
+  const [, ...rest] = launch.options.args;
+  return { ...launch.options, args: planted ? [planted, ...rest] : launch.options.args };
 }
