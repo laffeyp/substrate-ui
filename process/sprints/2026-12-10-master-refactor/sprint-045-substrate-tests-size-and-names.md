@@ -1,7 +1,7 @@
 ---
 id: 45
 card: substrate tests, follow-up to 2-R3, 1-P3 and 1-P4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -51,3 +51,7 @@ The test command passes with the same count before and after. Each of the four t
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and each file's line count at 100 columns after.
+
+## close
+
+Closed 2026-12-11, merged into substrate. The four tables are JSON fixtures under `tests/fixtures/tool_args/`; the files are now 508, 436, 351 and 277 lines at 100 columns; 710 passed and 3 expected failures before and after; both checks exit 0. The builder's push was refused by the permission check as a leak, and it was right: one case stored the builder's scratch-copy path under the session's temp folder. The supervisor replaced it with a `<this file>` placeholder the test fills from `__file__`, amended the unpushed commit so the path is in no history, and merged. No other session temp path is in either repository.
