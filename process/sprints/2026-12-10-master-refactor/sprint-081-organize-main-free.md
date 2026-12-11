@@ -1,7 +1,7 @@
 ---
 id: 81
 card: organize harness/shakeout/main_free.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:main-free` (or the gate file run alone). If 
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `c5afcd11`: the gate keeps its run and judgement; its probes and flood child are `harness/shakeout/main_free_probes.ts`; its own distribution code went to `library/statistics.ts` (`round`, `formatRounded`), and boot, window and size helpers come from the library. The gate passes; its size entry is removed; its suppressions fall. Checks pass on the merged tree.
