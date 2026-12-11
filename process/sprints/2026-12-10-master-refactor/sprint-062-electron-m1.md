@@ -1,7 +1,7 @@
 ---
 id: 62
 card: electron-main M1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commits `75a31707` and the header fix: `electron/main/application.ts` holds the process in `startApplication()` in today's order, `electron/main.ts` only calls it; the `main_import_clean` gate and its ESLint rule pass; source and packaged `main.jsonl` tag sequences are identical (21 tags); 13 Electron gates and `test:unit` (372) pass. The builder had moved the stale sprint-078 header into `main.ts` to hold `application.ts`'s size count; the supervisor deleted it as false history (it named port 8765). `quit_key_latency` cannot run here: macOS refuses its keystrokes without the Accessibility permission. Checks pass on the merged tree.
