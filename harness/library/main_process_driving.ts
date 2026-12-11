@@ -14,9 +14,9 @@ export async function clickMenuItem(app: ElectronApplication, id: string): Promi
   }, id);
 }
 
-export async function openNewWindow(app: ElectronApplication): Promise<Page> {
+export async function openNewWindow(app: ElectronApplication, timeout = 20_000): Promise<Page> {
   const [page] = await Promise.all([
-    app.waitForEvent("window", { timeout: 20_000 }),
+    app.waitForEvent("window", { timeout }),
     clickMenuItem(app, "menu-new-window"),
   ]);
   return page;

@@ -3321,7 +3321,7 @@
   },
   "harness/shakeout/window_host_isolation.ts": {
     "max-len": {
-      "count": 168
+      "count": 96
     }
   },
   "harness/shakeout/window_trace_characterization.ts": {
