@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/quit_key.ts — does a real ⌘Q reach the app while its page is busy? (research
+// harness/measurements/quit_key_latency.ts — does a real ⌘Q reach the app while its page is busy? (research
 // 2026-11-18-window-productionizing r3, § 0.2 "Not yet judged", § 6.)
 //
 // A measurement, not a gate. Launches the source build with a window that takes focus (the gates' isolation is
@@ -16,7 +16,7 @@ import { _electron as electron } from "playwright";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { launchArgs, waitForApp, waitForExpression } from "./shakeout/lib/electron";
+import { launchArgs, waitForApp, waitForExpression } from "../shakeout/lib/electron";
 
 const MODE = process.env.QUIT_MODE || "idle";
 const LINES = Number(process.env.QUIT_LINES || 20_000);

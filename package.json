@@ -31,7 +31,7 @@
     "release": "bash scripts/release.sh",
     "gate:budget": "npx tsx harness/shakeout/connection_budget.ts",
     "gate:windows": "npx tsx harness/shakeout/four_windows_load.ts",
-    "gate:baselines": "npx tsx harness/shakeout/connection_baselines.ts",
+    "gate:baselines": "npx tsx harness/measurements/connection_baselines.ts",
     "gate:main-free": "npx tsx harness/shakeout/main_free.ts",
     "gate:drawing-free": "npx tsx harness/shakeout/drawing_thread_free.ts",
     "profile:fold-frame": "npx tsx harness/shakeout/fold_frame_profile.ts",
@@ -62,7 +62,7 @@
     "test:file-parity": "npx tsx harness/file_service_parity.ts",
     "test:search-worker-stall": "npx tsx harness/search_worker_stall.ts",
     "test:pool-lanes": "npx tsx harness/pool_lanes.ts",
-    "pool:table": "npx tsx harness/pool_table.ts"
+    "pool:table": "npx tsx harness/measurements/pool_table.ts"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.1",

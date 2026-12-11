@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser, launchArgs, settled, waitForApp } from "../shakeout/lib/electron";
 import { decodePng } from "../pixel/png";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -52,7 +52,7 @@ async function census(win: Page, label: string, shot: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const repo = join(__dirname, ".scratch", "colours-seen-" + process.pid);
+  const repo = join(__dirname, "..", "shakeout", ".scratch", "colours-seen-" + process.pid);
   const shots = join(REPO_ROOT, "runs", "packaged", "colours-seen-" + process.pid);
   mkdirSync(repo, { recursive: true }); mkdirSync(shots, { recursive: true });
   git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
