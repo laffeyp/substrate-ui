@@ -1,0 +1,472 @@
+# PLAN: the master refactor, building blocks, examples and research
+
+*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, layers, nouns and the eighteen rulings of its section 6. Part read: `reading/part-building-blocks-1.txt`, 139 files under `substrate/src/substrate/`, 28,718 lines at 100 columns. This replaces the earlier draft, whose header described the test harness and whose rows rested on signature reads.*
+
+**Read in full: 139 of 139 files.** Every file in the part was read with `Read`, start to end, no ranges. Beside them: the master plan, the earlier draft of this file, `substrate/pyproject.toml` lines 160-250 (the import-linter block), and greps for callers named in section 5 and in the cards. No file in the part was skipped or read in part.
+
+## 0. What the code is today
+
+- **The package is four things in one tree.** The kernel and the library over it (`kernel/`, `composition.py`, `joins.py`, `predicates.py`, `record.py`, `replay.py`, `termination.py`, `testing.py`, `views.py`, `conformance/`, most of `cli/`); text measures (`language/`); research (`assay/`, `topologies/swebench_solver/`, `topologies/_shared/instruments/`); examples and the program's applications (`topologies/`). `cli/` also holds the program's own verbs (`chat`, `daemon`, `session`, `builder`, `bundle`, `handoff`, `language`), which import `substrate.session` and `substrate.topologies.tool_loop` (`chat.py:18-23`, `bundle.py:11-12`, `handoff.py:12`, `language.py:11-12`).
+- **The kernel imports upward three times**, each function-local and each listed in `pyproject.toml` `ignore_imports`: `kernel/view.py:36` imports `substrate.views`, `kernel/producer.py:89` imports `substrate.composition`, `kernel/topology.py:256` imports `substrate.termination`.
+- **The kernel holds model vocabulary**: `ModelUsage`, `ModelRequest`, `ModelResponse` (`kernel/event.py:419-471`), `Responder` (`kernel/protocols.py:49-65`), a comment naming `RateLimitedResponder` (`kernel/errors.py:120`), and comments naming the daemon, `SessionRegistry`, `runs/hold.py` and `tool_loop` (`kernel/runtime.py:146-150, 700-713, 716-718`).
+- **Merged files carry two modules each**: `kernel/errors.py:111-150` is a second module (`on_failure`, its own SPDX header at 111); `kernel/event.py:310-417` is the envelope types after the lifecycle structs (second docstring at 312); `kernel/constants.py:141-222` holds names, `RunPhase` and `substrate_home` after the limits; `kernel/topology.py:149-415` is the declaration builder after the registration records.
+- **Eleven files are over 500 lines at 100 columns**: `assay/swebench.py` 1,194; `record.py` 1,056; `assay/coding_problems.py` 998; `kernel/runtime.py` 903; `language/catalog.py` 865; `kernel/bus.py` 777; `conformance/conformance.py` 702; `assay/report.py` 638; `kernel/log/record.py` 633; `assay/swebench_suite.py` 566; `cli/chat.py` 513.
+- **A record ends at its first `RunFinalised` for every follower**: `kernel/log/live.py:109-119` returns on the first `RUN_FINALISED`; `cli/tail.py:72` calls it with `until_finalised=True`; `cli/chat.py:161-163` stops its stream on the same kind. `Runtime.resume` on a finalised record appends an external event after `RunFinalised` with no new `RunStarted` (`kernel/runtime.py:489-535` checks nothing about the last frame), and `append_at_rest` refuses a finalised record (`kernel/runtime.py:852-858`).
+
+## 1. The target
+
+Placement follows what a thing is. Every module below is under 500 lines at 100 columns; line counts are estimates from the current text, and `check_file_size.py` decides. "May import" names package modules only; the standard library, `msgspec`, `rfc8785`, `ulid`, `click` and `rich` are allowed where used today.
+
+### 1.1 The kernel: `substrate/src/substrate/kernel/`
+
+| Path | Noun | Decision hidden | State it alone writes | May import | Lines |
+|---|---|---|---|---|---|
+| `kernel/__init__.py` | (package) | none | none | none | 4 |
+| `kernel/constants.py` | Limit | the tuning defaults (segment, frame, blob, admission, fsync, budget, poll) and the JSON-safe integer range | none | none | 60 |
+| `kernel/kinds.py` | Kind | the reserved namespace, the twelve lifecycle kinds, `LIFECYCLE_SCHEMA_VERSION`, `VOCAB_VERSION`, `FAILURE_KINDS`, `InvalidReason`, `RunStatus`, `RunFailureReason`, `RunPhase` | none | none | 150 |
+| `kernel/names.py` | Name | how a declaration derives a wire name: kebab case, `wire_kind`, the id NewTypes, the always-true predicate | none | none | 45 |
+| `kernel/encoding.py` | Canonical bytes | RFC 8785 encoding, the type whitelist, content hash | none | `constants`, `kinds` | 200 |
+| `kernel/errors.py` | Error | the kernel's exception types and `describe_error` | none | none | 110 |
+| `kernel/envelope.py` | Event | the frame: `Event`, `ProducerRef`, `BlobRef`, `Subscription`, `build_envelope` | none | none | 160 |
+| `kernel/lifecycle.py` | Lifecycle event | the twelve lifecycle structs, the `RunStarted` manifest structs, `Fingerprint`, `LIFECYCLE_STRUCT_BY_KIND` | none | `kinds`, `envelope` | 310 |
+| `kernel/external_event.py` | `ExternalEvent` | what an event from outside the topology must be (not reserved, canonical), the entry point that made it, and how one is appended to a record at rest | the frames it appends to a record at rest, which no Runtime holds: it takes the record's lock first, so the two writers of a record never overlap (the Runtime while a run is live, `append_at_rest` while none is) | `kinds`, `encoding`, `envelope`, `errors`, `log.*`, `termination` | 170 |
+| `kernel/protocols.py` | Shape | the structural shapes the runtime drives: `ProducerShape`, `ViewShape`, `EmbeddedShape` (an `export_map` and a `start()` that gives a Producer body, which the lowering dispatches on), `ProducerFactory`, `TriggerContext` | none | `envelope` | 95 |
+| `kernel/producer.py` | Producer | a Producer declaration and its derived kind (`Producer`, `Body`, `ContextBody`) | none | `names` | 65 |
+| `kernel/route.py` | Route | `Route`, `Slot` and their derived ids | none | `names` | 57 |
+| `kernel/view.py` | View | the declaration-side View handle | none | `names` | 30 |
+| `kernel/trigger.py` | Trigger | firing policies, cooldowns, `Ctx`, `Trigger` and its derived id, and the `Predicate[E]` type its triggers take (merged from `kernel/predicate.py`, 22 lines, which hid no decision and had no other user) | none | `encoding`, `envelope`, `names`, `producer`, `route`, `view` | 265 |
+| `kernel/termination.py` | `TerminationPolicy` | `Decision`, `TermContext`, `TerminationPolicy`, and `quiescence` (the default every lowering needs) | none | none | 105 |
+| `kernel/registration.py` | Registration | the lowered run structure: `Registration`, the `*Reg` records, `Cap`, `Budget`, `Registrable`, `RegistrationError` | none | `errors`, `protocols`, `envelope`, `termination`, `trigger` | 150 |
+| `kernel/topology.py` | Topology | the author's frozen arrangement and its lowering: `Initial`, `Fragment`, `Topology`, `_producer_kind_reg` | none | `registration`, `names`, `kinds`, `errors`, `envelope`, `producer`, `route`, `trigger`, `view`, `termination` | 280 |
+| `kernel/subscription_index.py` | Subscription index | which subscribers an event reaches, in registration order | the index, built once per run | `envelope` | 60 |
+| `kernel/firing.py` | Firing | when a Trigger fires: predicate budget, quarantine, logical cooldown, firing policy, input build | `quarantined`, `pred_violations`, `trigger_match_count`, `trigger_last_fired_match`, `fired`, `seen`, constructed by `Firing.__init__` (today `bus.py:234-243`); the Bus reads only `firing.quarantined_count` | `envelope`, `kinds`, `errors`, `protocols`, `subscription_index`, `trigger`, `log.sidecar` | 240 |
+| `kernel/producer_input.py` | Producer input (building) | resolving a firing's input: canonicalisation, blob offload, the input fields (`_resolve`, `_maybe_offload`, `_producer_input`, `_resolved_input_fields`, `bus.py:431-568`) | none | `encoding`, `envelope`, `errors`, `log.inputs`, `log.blobstore` | 145 |
+| `kernel/bus.py` | Bus | the single writer: admission, the writer loop, the sequence counter, the six-step cycle, the one append path | `inbox`, `credits`, `control`, `scheduled`, `next_seq`, `in_cycle`, `staged`, `counts`, `inflight`, `started_total`, `ended_total` | `constants`, `kinds`, `encoding`, `errors`, `envelope`, `firing`, `producer_input`, `subscription_index`, `log.sidecar` | 410 (768 physical today, less 220 for B2/B5's cuts and 138 for `producer_input`) |
+| `kernel/supervisor.py` | Producer task | Producer tasks, their budgets, cancellation | `tasks`, `task_by_instance`, `kind_by_instance`, `parent_by_instance`, `cancel_reasons`, `began` | `kinds`, `errors`, `envelope`, `bus`, `termination`, `registration` | 305 |
+| `kernel/run_manifest.py` | Run manifest | what `RunStarted` records about a registration (schemas without descriptions, fingerprints, export maps, config) | none | `lifecycle`, `kinds`, `registration` | 110 |
+| `kernel/run_finalisation.py` | Finalisation | consulting the TerminationPolicy, the finalisation payload, the stuck-quiescent and kernel-error terminals | none: its functions return the decision and the payload, and the Runtime writes `_phase`, `_final_payload`, `_kernel_error` | `kinds`, `encoding`, `errors`, `termination` | 170 |
+| `kernel/run_result.py` | Run result | `RunResult` and `current_record_root` (`runtime.py:84-125`) | none | `kinds` | 50 |
+| `kernel/run_start.py` | Run start | opening a run: a fresh `RunStarted` (`_bootstrap`, `runtime.py:452-488`), restoring one from its record, and starting the next run on a finalised record (ruling 6) | none: it returns the restored `next_seq`, counts and `run_id`, and the Bus and the Runtime write them | `kinds`, `envelope`, `lifecycle`, `external_event`, `registration` | 180 |
+| `kernel/runtime.py` | Runtime | one run's lifecycle: lock, record writer, sidecars, building the Bus and supervisor, `run`, `resume`, `inject_event`, `cancel_producer`, `live_instances`, `current_record_root` | `_phase`, `_run_id`, `_replay_ceiling`, `_record_closed`, `_last_event`, `_final_event`, `_loop` | every kernel module above except `topology` | 466 (888 physical today, less 343 for the cuts B11 names, 37 for `_bootstrap`, 42 for `RunResult`; `check_file_size.py` decides, and B11 does not close over 500) |
+| `kernel/log/__init__.py` | (package) | none | none | none | 4 |
+| `kernel/log/blobstore.py` | Blob | the content-addressed blob store | blob files | `errors`, `envelope` | 110 |
+| `kernel/log/framing.py` | Frame | frame, verify and recover one line | none | `constants`, `encoding`, `errors` | 127 |
+| `kernel/log/inputs.py` | Producer input | the accepted input types | none | `errors`, `envelope` | 58 |
+| `kernel/log/locking.py` | Lock | the persistent root's exclusive lock | `.lock` | `errors` | 73 |
+| `kernel/log/record_writer.py` | Record (writing) | segments on disk: framing, fsync policy, seal on roll, the advisory manifest | segment files, `manifest.json` | `constants`, `errors`, `envelope`, `log.framing`, `log.blobstore` | 260 |
+| `kernel/log/record_reader.py` | Record (reading) | reading segments: seq contiguity, torn tail, first/last envelope, ranges, blob redemption, recovery | the hot segment's truncation on recovery | `constants`, `errors`, `envelope`, `log.framing`, `log.blobstore` | 390 |
+| `kernel/log/live.py` | `Follower` | following a growing record from a cursor across segments and across runs (B8) | the per-segment cursors | `kinds`, `constants`, `log.framing`, `log.record_reader` | 150 |
+| `kernel/log/read_model.py` | Record (read model) | a record read once: cached frames, the list of runs, each run's manifest, the firing index, `Explanation` | its cache | `kinds`, `errors`, `envelope`, `lifecycle`, `log.record_reader` | 290 |
+| `kernel/log/sidecar.py` | Sidecar | off-bus diagnostic and writer-stats files | sidecar files | none | 145 |
+
+### 1.2 The library over the kernel: `substrate/src/substrate/`
+
+| Path | Noun | Decision hidden | State it alone writes | May import | Lines |
+|---|---|---|---|---|---|
+| `__init__.py` | Public API | the written `__all__` and `__version__` | none | kernel, library | 120 |
+| `__main__.py` | (entry) | `python -m substrate` runs `cli.main` | none | `cli` | 8 |
+| `home.py` | Home | the per-user state root (`SUBSTRATE_HOME`, else `~/.substrate`) | none | none | 20 |
+| `failure.py` | Failure path | `on_failure`: a body's exception becomes one declared event | none | none | 45 |
+| `composition.py` | Embedded substrate | an inner run inside a Producer, exported onto the outer Bus; `Embedded` (which satisfies `kernel.protocols.EmbeddedShape`), `EmbeddedSubstrate`, `EmbeddedInput` | the inner record (through its Runtime) | kernel | 370 |
+| `joins.py` | Join | the counted fan-in over a View | none | kernel | 78 |
+| `predicates.py` | Predicate recipe | `completed(p)` | none | kernel | 35 |
+| `termination.py` | Termination recipe | `threshold_count`, `finalise_on`, `all_completed`, `cancel_all_others`, `pause_await_input`, `any_of`, `all_of` | none | kernel | 125 |
+| `views.py` | View (standard) | `BufferView`, `KindBuffer`, `KindCount`, `PerKindLatest`, `StartedCompletedCounts`, `kind_buffer` | each View's fold | kernel | 150 |
+| `replay.py` | Replay | levels 1, 2, 3a gate, 3b refusal, over each run of a record | none | kernel | 300 |
+| `testing.py` | Test assertion | record assertions for tests only | none | kernel | 50 |
+| `record_views/__init__.py` | (package) | none | none | none | 5 |
+| `record_views/graph.py` | View (graph) | `topology_graph`, `run_graph` over the list of runs | none | kernel | 280 |
+| `record_views/provenance.py` | View (provenance) | `explain_producer`, `trace_ancestry`, `view_at`, `decisions_between` | none | kernel | 130 |
+| `record_views/divergence.py` | View (divergence) | D-8 comparison: `first_divergence`, `all_divergences`, `frame_sort_key`, name maps | none | kernel | 350 |
+| `record_views/narration.py` | View (narration) | the prose beats and `narration_summary` | none | kernel | 240 |
+| `assay_format.py` | Assay cell | the cells JSONL row, the meta and cases sidecars, `Verdict`, the closed set of no-verdict reasons, `provenance_status` (ruling 5) | none | none | 210 |
+| `conformance/__init__.py` | (package) | none | none | none | 3 |
+| `conformance/report.py` | Conformance report | `Status`, `CheckResult`, `ConformanceReport`, `run_conformance` | the temp roots it makes | `conformance.*` | 110 |
+| `conformance/run_checks.py` | Conformance check (run) | checks 1-9 and their fixture topology | records under the temp root | kernel, library | 330 |
+| `conformance/record_checks.py` | Conformance check (record) | checks 10-17 | records under the temp root | kernel, library | 290 |
+| `conformance/performance.py` | Append rate | the N-PERF-1 reference shape and its measurement | one record | kernel, `views`, `termination` | 145 |
+| `cli/__init__.py` | Command group | the `substrate` group and which verb modules attach | none | `cli.*` | 40 |
+| `cli/common.py` | Command support | exit codes, the stderr console, `path.py:attr` loading, event-line format, the tailing driver | `sys.modules` entries it loads | kernel, library | 170 |
+| `cli/conformance.py`, `cli/inspect.py`, `cli/install.py`, `cli/narrate.py`, `cli/replay.py`, `cli/resume.py`, `cli/run.py`, `cli/statistics.py` (the `stats` verb), `cli/tail.py`, `cli/validate.py` | Command | one verb each, as named | none (stdout, stderr) | `cli.common`, kernel, library | 30-120 each |
+
+### 1.3 Text measures: `substrate/src/substrate/language/` (ruling 3)
+
+| Path | Noun | Decision hidden | State it alone writes | May import | Lines |
+|---|---|---|---|---|---|
+| `language/__init__.py` | (package) | the measures' public names | none | `language.*` | 22 |
+| `language/text.py` | Text (substrate-text-1) | tokenisation, sentences, units, format counts | none | none | 375 |
+| `language/lexicon.py` | Lexicon | the lexicon files and the longest-match matcher | its `cache` | `language.text` | 176 |
+| `language/measures.py` | Form measure | each one-text measure to its published definition | its `cache` | `language.text` | 357 |
+| `language/profile.py` | Profile | every one-text measure with its parameters and instrument hash | its `cache` | `language.*` | 218 |
+| `language/relation.py` | Relation measure | measures between two texts | its `cache` | `language.*` | 143 |
+| `language/drift.py` | Drift | the Page-Hinkley test (the watch list leaves, card L2) | the detector's running sums | none | 145 |
+| `language/catalog/__init__.py` | Measure description | `Measure`, `Family`, `CATALOG` assembled from the three families | none | `language.catalog.*`, `language.measures` | 60 |
+| `language/catalog/form.py`, `language/catalog/lexicon.py`, `language/catalog/relation.py` | Measure description | each family's entries (name, short name, unit, range, explanation) | none | `language.catalog` | 300, 330, 90 |
+
+### 1.4 Folders beside the package (rulings 1, 2): `substrate/examples/`, `substrate/research/`
+
+Neither is imported by the package or by substrate-ui. Each imports `substrate` and `substrate.agents` by public name only (check C9).
+
+| Path | Noun | Decision hidden | State it alone writes | May import | Lines |
+|---|---|---|---|---|---|
+| `examples/conversation/engine.py` | Conversation | the N-speaker round-robin, its transcript View and slots | none | `substrate`, `substrate.agents` | 320 |
+| `examples/conversation/instruments/common_ground.py`, `grader.py`, `repair.py`, `scoring.py` | Instrument | each conversation side-Producer; the proper scoring rules | none | `substrate.agents` | 45, 72, 51, 126 |
+| `examples/conversation/score.py` | Calibration score | scoring a record's `Grade` events (was `substrate score`) | none | `substrate`, `examples.conversation.instruments` | 60 |
+| `examples/debate.py`, `intel_asymmetry.py`, `prisoners_dilemma.py`, `natural_conversation.py` | Example | each conversation configuration | none | `examples.conversation` | 49-112 |
+| `examples/adversarial_pair.py`, `code_evolution.py`, `game_of_life.py`, `pair_coding.py`, `recursive_decomposition.py` | Example | each demonstration topology | none | `substrate`, `substrate.agents` | 196-428 |
+| `examples/spec_references/ensemble.py`, `pipeline.py`, `codesynth.py`, `walkthrough.py` | Spec reference | the product spec's R-1, R-2, R-3 and their walkthrough runner | records it runs | `substrate`, `substrate.agents` | 153, 328, 233, 219 |
+| `examples/ci_configurations.py` | CI configuration | the deterministic zero-argument factory for each example whose record is committed | the fixture repos under `substrate_home()` | `examples.*`, `substrate` | 160 |
+| `research/assay/*.py` | Assay | suites, arms, oracles, runs, statistics (`statistics.py`, from `stats.py`), reports, pre-registration, the coding bank | cells files, records | `substrate`, `substrate.agents`, `research.*` | each under 500 |
+| `research/swebench/*.py` | SWE-bench | the harness adapter, grading, workspaces, backends, the matrix | report directories, clones, containers | `substrate`, `substrate.agents`, `research.*` | each under 500 |
+| `research/swebench/solver/*.py` | SWE-bench solver | localise, repair, apply, select, firewall, records | clones | `substrate`, `substrate.agents` | each under 500 |
+
+### 1.5 What leaves this layer
+
+| Goes to | Contents | Rule |
+|---|---|---|
+| `substrate/agents/` (agent library plan) | `ModelUsage`, `ModelRequest`, `ModelResponse`, `Responder`; `language/token_count.py` and `tokenizers/` | master §7: the kernel holds no model type; a prompt's token count is model-request work |
+| `substrate/agents/patterns/` (ruling 1) | `best_of_n` (+`contracts`), `code_review` whole, `coding_flow` (+`gate`, `task`) | each is imported from another folder: section 6, item 2 |
+| `substrate-ui/orchestration/applications/` (ruling 2) | `applications/__init__.py`, `best_of_n_verified.py`, `fanout_review.py`, `research_sweep.py`, their three CI factories (`topologies/__init__.py:95-160`) | the program's applications |
+| `substrate-ui/orchestration/` (ruling 8) | CLI verbs `bundle`, `handoff`, `language` | they import `session.*` |
+| `substrate-ui/orchestration/language/` (ruling 3) | `Group`, the group of each measure, `RELATION_LANES`, `drift.WATCHED` | they name the program's settings (section 6, item 3) |
+| `substrate-ui` daemon layer (ruling 8) | `_daemon`, `builder`, `chat`, `daemon`, `session`, `interpreter` | the program's process and verbs |
+
+**Module count.** Kernel 37, library 33 (counting each `cli/` verb), text measures 11: 81 modules in the building-blocks layer and its measures. Beside them, 43 example and research modules (section 2 names each).
+
+## 2. The mapping
+
+One row per file in the part, 139 rows, paths exactly as listed. Targets in `substrate/` are relative to `substrate/src/substrate/` unless they start with `examples/` or `research/`, which are relative to `substrate/`. "Move" is checked as a move (`git diff --color-moved`); "rewrite" names its card.
+
+| `substrate/src/substrate/__init__.py` | `__init__.py` | rewrite, card B16. Today only `__version__` (lines 20-28); the docstring cites the retired `substrate.api` (11-13). Becomes the written public surface. |
+| `substrate/src/substrate/__main__.py` | `__main__.py` | move. Unchanged. |
+| `substrate/src/substrate/assay/__init__.py` | `research/assay/__init__.py` | move. Docstring lines 11-13 cite `substrate.models` and `substrate.api`; rewritten in R1. |
+| `substrate/src/substrate/assay/cells.py` | rows/meta/sidecar readers and `provenance_status` (lines 36-109, 244-270) to `assay_format.py`; suite reconstruction and `report_from_cells` (112-241, 273-293) to `research/assay/cells.py` | move, card B14a. The format is ruling 5's; rebuilding a Suite needs the coding bank (19-20, 133), which is research. |
+| `substrate/src/substrate/assay/coding.py` | `research/assay/coding.py` | move. Imports `coding_flow` (35-41), which goes to `substrate.agents.patterns`. |
+| `substrate/src/substrate/assay/coding_problems.py` | `research/assay/coding_problems/__init__.py` (`_p`, `coding_problem_bank` assembling the families), `numbers.py` (lines 172-321), `strings.py` (322-418 and 40-171), `lists.py` (419-523), `parsing.py` (524-620), `algorithms.py` (621-709) | move, card R3. 998 lines at 100 columns; problem data moves byte for byte, bank order unchanged. |
+| `substrate/src/substrate/assay/conformance.py` | `research/assay/control_check.py` | move. Renamed so it does not read as the kernel's conformance. Imports `kernel.constants` and `kernel.log.record` (19-20); C9 makes them public names. |
+| `substrate/src/substrate/assay/oracle.py` | `Verdict` (38-54) to `assay_format.py`; the rest to `research/assay/oracle.py` | move, card B14a. `Verdict` is a cells-row field (`cells.py:56-60`). |
+| `substrate/src/substrate/assay/preregistration.py` | `research/assay/preregistration.py` | move. |
+| `substrate/src/substrate/assay/report.py` | `research/assay/report.py` (`ArmReport`, `RunUnpublishable`, `Report`, `build_report`, lines 37-191, 331-622) and `research/assay/arm_measures.py` (`_cell_passed`, `_Mid`, `_extract_reason`, `_repro_aggregate`, `_arm_trial_bools`, 193-328) | move, card R3. 638 lines. Line 34 imports `REASON_HARNESS_ERROR` from SWE-bench into the generic report; it reads the constant from `assay_format` (card B14a). |
+| `substrate/src/substrate/assay/run.py` | `research/assay/run.py` | move. |
+| `substrate/src/substrate/assay/stats.py` | `research/assay/statistics.py` | move, renamed to a full word. |
+| `substrate/src/substrate/assay/suite.py` | `research/assay/suite.py` | move. Line 21 re-exports `kernel.topology.Topology`; it imports the public `substrate.Topology`. |
+| `substrate/src/substrate/assay/swebench.py` | `research/swebench/predictions.py` (key constants, `make_prediction`, `write_predictions`, `read_resolved`, `read_run_report`, `verify_constants`, 50-58, 168-254), `research/swebench/harness.py` (`HarnessOutcome`, timeouts, `run_swebench`, `run_swebench_one`, container kill, harness events, `grade_patch`, 122-166, 257-538, 571-600), `research/swebench/oracles.py` (`swebench_oracle`, `SwebenchRecordOracle`, `SwebenchLogProjectionOracle`, `SwebenchExtractOnlyOracle`, record readers, recall, 541-568, 603-993), `research/swebench/batch_grade.py` (996-1127); reason constants (60-119) to `assay_format.py` | move, card R3. 1,194 lines. Line 42 imports `cli.interpreter`; card R2. |
+| `substrate/src/substrate/assay/swebench_agent.py` | `research/swebench/container_agent.py` | move. |
+| `substrate/src/substrate/assay/swebench_container.py` | `research/swebench/container.py` | move; card R5 quotes the paths it hands the shell (lines 110, 121). |
+| `substrate/src/substrate/assay/swebench_errors.py` | `research/swebench/errors.py` | move. |
+| `substrate/src/substrate/assay/swebench_grade_producer.py` | `research/swebench/grade_producer.py` | move. |
+| `substrate/src/substrate/assay/swebench_host.py` | `research/swebench/host.py` | move. |
+| `substrate/src/substrate/assay/swebench_matrix.py` | `research/swebench/matrix.py` | move. |
+| `substrate/src/substrate/assay/swebench_solve_and_grade.py` | `research/swebench/solve_and_grade.py` | move; the missing SPDX header (line 1) is added in R1. |
+| `substrate/src/substrate/assay/swebench_suite.py` | `research/swebench/suite.py` (payload, cloning, `prepare_swebench_case`, suites, 42-278, 352-387, 500-535) and `research/swebench/arms.py` (`solver_topology_from_payload`, `swebench_solver_arm`, `swebench_solve_and_grade_arm`, 281-349, 433-497) | move, card R3. 566 lines. `_repair_and_grade_topology_from_payload` (390-430) has no caller and passes `instance_id=run_id` (420); deleted, card R4. |
+| `substrate/src/substrate/assay/swebench_workspace.py` | `research/swebench/workspace.py` | move. |
+| `substrate/src/substrate/cli/__init__.py` | `cli/__init__.py` | rewrite, card B17. Bare `substrate` invokes `chat` (lines 36-37), which leaves; the docstring states the retired `substrate.api` rule (5-15). |
+| `substrate/src/substrate/cli/_common.py` | `cli/common.py` (exit codes, console, `_load_attr`, failure summary, event format, tailing, 24-178); config loader and `_defaults` (193-231) to the substrate-ui daemon layer with `chat` | move, card B17. The bundled-registry load (22, 39-56) is deleted with the registry (card B18). |
+| `substrate/src/substrate/cli/_daemon.py` | substrate-ui daemon layer: the program's CLI client of the daemon | move (ruling 8). It names `daemon.sock` and the daemon's routes. |
+| `substrate/src/substrate/cli/builder.py` | substrate-ui daemon layer: `builder` verb | move (ruling 8). |
+| `substrate/src/substrate/cli/bundle.py` | substrate-ui orchestration: `bundle` verb | move (ruling 8). Imports `session.templates` (11-12). |
+| `substrate/src/substrate/cli/chat.py` | substrate-ui daemon layer: `chat` verb, split under 500 there | move (ruling 8). Its stream also stops at the first `RunFinalised` (161-163); the daemon plan's Follower card owns that. |
+| `substrate/src/substrate/cli/conformance.py` | `cli/conformance.py` | move. |
+| `substrate/src/substrate/cli/daemon.py` | substrate-ui daemon layer: `daemon` verb | move (ruling 8). |
+| `substrate/src/substrate/cli/demo.py` | none | delete, card B18. It runs and replays bundled names (11, 31) that leave the package; examples run with `substrate run --topology-module`. |
+| `substrate/src/substrate/cli/handoff.py` | substrate-ui orchestration: `handoff` verb | move (ruling 8). |
+| `substrate/src/substrate/cli/inspect.py` | `cli/inspect.py` | move; imports `record_views.*` after B12. |
+| `substrate/src/substrate/cli/install.py` | `cli/install.py` | move; the two messages naming `demo replay code_review` (83, 98) change in B18. |
+| `substrate/src/substrate/cli/interpreter.py` | substrate-ui daemon layer: process environment | move (ruling 8, section 6 item 9). |
+| `substrate/src/substrate/cli/language.py` | substrate-ui orchestration: `language` verb | move (ruling 8). |
+| `substrate/src/substrate/cli/narrate.py` | `cli/narrate.py` | move. |
+| `substrate/src/substrate/cli/replay.py` | `cli/replay.py` | move. |
+| `substrate/src/substrate/cli/resume.py` | `cli/resume.py` | move. |
+| `substrate/src/substrate/cli/run.py` | `cli/run.py` | move; `--topology NAME` (34) goes with the registry (card B18). |
+| `substrate/src/substrate/cli/score.py` | `examples/conversation/score.py` | move. It scores the conversation grader's events (13-14). Master ruling 8 sends it to the research; section 6 item 1 names the conflict. |
+| `substrate/src/substrate/cli/session.py` | substrate-ui daemon layer: `session` verb | move (ruling 8). |
+| `substrate/src/substrate/cli/stats.py` | `cli/statistics.py` | move, renamed to a full word; the verb stays `stats`. |
+| `substrate/src/substrate/cli/tail.py` | `cli/tail.py` | rewrite, card B8. `--follow` stops at the first `RunFinalised` (72). |
+| `substrate/src/substrate/cli/topology.py` | none | delete, card B18 (section 6 item 1). It lists the bundled registry (9, 24). |
+| `substrate/src/substrate/cli/validate.py` | `cli/validate.py` | move. |
+| `substrate/src/substrate/composition.py` | `composition.py`, which also takes `Embedded` from `kernel/producer.py:64-103` | move, card B4. Docstring states which nesting it is (card B15). |
+| `substrate/src/substrate/conformance/__init__.py` | `conformance/__init__.py` | move. |
+| `substrate/src/substrate/conformance/conformance.py` | `conformance/report.py` (`Status`, `CheckResult`, `ConformanceReport`, `_CHECKS`, `run_conformance`, lines 70-119, 647-697), `conformance/run_checks.py` (fixtures and checks 1-9, 121-419), `conformance/record_checks.py` (checks 10-17, 421-644) | move, card B13. 702 lines; every check moves unchanged. |
+| `substrate/src/substrate/conformance/conformance_perf.py` | `conformance/performance.py` | move, card B13. |
+| `substrate/src/substrate/joins.py` | `joins.py` | move. |
+| `substrate/src/substrate/kernel/__init__.py` | `kernel/__init__.py` | move. |
+| `substrate/src/substrate/kernel/bus.py` | `kernel/bus.py`; `build_envelope` (98-117) to `kernel/envelope.py`; `_SubscriptionIndex` (120-174) to `kernel/subscription_index.py`; `_eval_triggers` and `_quarantine` with the firing fields (234-243, 634-768) to `kernel/firing.py`; input resolution (431-568) to `kernel/producer_input.py` | move, cards B2, B5. 777 lines. `_Emission` and `_Lifecycle` (82-95) stay; they are the inbox's message types. |
+| `substrate/src/substrate/kernel/constants.py` | limits (25-41, 54-55) stay in `kernel/constants.py`; kinds and enums (43-139, 183-201) to `kernel/kinds.py`; NewTypes and name helpers (141-172) to `kernel/names.py`; `substrate_home` (204-222) to `home.py` | move, card B1. |
+| `substrate/src/substrate/kernel/encoding.py` | `kernel/encoding.py` | move. |
+| `substrate/src/substrate/kernel/errors.py` | lines 1-108 stay; `on_failure` (111-150) to `failure.py` | move, card B3. The comment naming `RateLimitedResponder` (120) is rewritten in the same card. |
+| `substrate/src/substrate/kernel/event.py` | lifecycle and manifest structs (71-309) to `kernel/lifecycle.py`; envelope types (324-416) to `kernel/envelope.py`; model types (419-471) to the agent library | move, cards B2, B6. |
+| `substrate/src/substrate/kernel/log/__init__.py` | `kernel/log/__init__.py` | move. |
+| `substrate/src/substrate/kernel/log/blobstore.py` | `kernel/log/blobstore.py` | move. |
+| `substrate/src/substrate/kernel/log/framing.py` | `kernel/log/framing.py` | move. |
+| `substrate/src/substrate/kernel/log/inputs.py` | `kernel/log/inputs.py` | move. |
+| `substrate/src/substrate/kernel/log/live.py` | `kernel/log/live.py` | rewrite, card B8. `follow` returns on the first `RUN_FINALISED` (109-119). |
+| `substrate/src/substrate/kernel/log/locking.py` | `kernel/log/locking.py` | move. |
+| `substrate/src/substrate/kernel/log/read_model.py` | `kernel/log/read_model.py` | rewrite, card B9. `topology()` reads the first `RunStarted` only (169-193). |
+| `substrate/src/substrate/kernel/log/record.py` | `kernel/log/record_writer.py` (fsync policies, `RecordWriter`, 45-248) and `kernel/log/record_reader.py` (251-623) | move, card B7. 633 lines. |
+| `substrate/src/substrate/kernel/log/sidecar.py` | `kernel/log/sidecar.py` | move. |
+| `substrate/src/substrate/kernel/predicate.py` | `kernel/trigger.py` | move: `Predicate[E]` joins its only user (card B15). |
+| `substrate/src/substrate/kernel/producer.py` | `Producer`, `Body`, `ContextBody` stay; `Embedded` (64-103) to `composition.py` | move, card B4. Removes the kernel's import of `substrate.composition` (89). The lowering (`kernel/topology.py:164, 355-357`) dispatches on `kernel.protocols.EmbeddedShape`, not on `Embedded`. |
+| `substrate/src/substrate/kernel/protocols.py` | `kernel/protocols.py`; `Responder` (49-65) to the agent library | rewrite of names, card B15 (`Producer` and `View` Protocols become `ProducerShape`, `ViewShape`); the move of `Responder` is card B6. |
+| `substrate/src/substrate/kernel/route.py` | `kernel/route.py` | move. |
+| `substrate/src/substrate/kernel/runtime.py` | `kernel/runtime.py`; `append_at_rest` and `RecordNotAtRestError` (801-888) to `kernel/external_event.py`; `_manifest` (537-624) to `kernel/run_manifest.py`; `_consult_termination`, `_fail_stuck_quiescent`, `_try_record_kernel_error` (393-449, 632-694) to `kernel/run_finalisation.py`; `_bootstrap` and `_resume_bootstrap` (452-535) to `kernel/run_start.py`; `RunResult`, `current_record_root` (84-125) to `kernel/run_result.py` | move, card B11; rewrite, cards B9, B10 (resume on a finalised record). 903 lines. |
+| `substrate/src/substrate/kernel/supervisor.py` | `kernel/supervisor.py` | move. |
+| `substrate/src/substrate/kernel/termination.py` | `kernel/termination.py`, which also takes `quiescence` from `termination.py:76-87` | move, card B4. Removes `kernel/topology.py:256`'s import of `substrate.termination`. |
+| `substrate/src/substrate/kernel/topology.py` | registration records (27-129) to `kernel/registration.py`; `Initial`, `Fragment`, `Topology` and lowering (149-415) stay; the name registry (132-146) and the unused `_always_pred` re-export (163) are deleted | move, card B12; delete, card B18. |
+| `substrate/src/substrate/kernel/trigger.py` | `kernel/trigger.py` | move; the `Predicate` re-export (223) goes, card B15. |
+| `substrate/src/substrate/kernel/view.py` | `View` stays; `kind_buffer` (32-43) to `views.py` | move, card B4. Removes the kernel's import of `substrate.views` (36). |
+| `substrate/src/substrate/language/__init__.py` | `language/__init__.py` | move (ruling 3: the folder stays). |
+| `substrate/src/substrate/language/catalog.py` | `language/catalog/__init__.py` (`Family`, `Measure`, `CATALOG`, `LSM_MIN_WORDS`), `catalog/form.py` (size through readability, 80-386), `catalog/lexicon.py` (word lists, padding, LIWC, 387-740), `catalog/relation.py` (741-813); `Group`, the group argument and `RELATION_LANES` (20-26, 817-825) to substrate-ui `orchestration/language/` | move, card L1; split, card L2. 865 lines. |
+| `substrate/src/substrate/language/drift.py` | `language/drift.py`; `WATCHED` (45-62) to substrate-ui `orchestration/language/` | move, card L2. |
+| `substrate/src/substrate/language/lexicon.py` | `language/lexicon.py` | move. |
+| `substrate/src/substrate/language/measures.py` | `language/measures.py` | move. |
+| `substrate/src/substrate/language/profile.py` | `language/profile.py` | move. |
+| `substrate/src/substrate/language/relation.py` | `language/relation.py` | move. |
+| `substrate/src/substrate/language/text.py` | `language/text.py` | move. |
+| `substrate/src/substrate/language/token_count.py` | agent library: the prompt's token count, with `language/tokenizers/` | move, card B6. It counts a prompt's tokens for the history window (lines 3-16). |
+| `substrate/src/substrate/predicates.py` | `predicates.py` | move. |
+| `substrate/src/substrate/record.py` | `record_views/graph.py` (94-348), `record_views/provenance.py` (397-468 with `Divergence`/`FrameDiff` left out), `record_views/divergence.py` (359-395, 471-777), `record_views/narration.py` (787-1007) | move, card B14. 1,056 lines. The `attach` re-export (80) and the method binding onto `Record` (1017-1024) are deleted: no caller outside `record.py` uses either (grep). |
+| `substrate/src/substrate/replay.py` | `replay.py` | rewrite, card B9 (a record of several runs: `complete` and the ceiling per run, lines 87-95, 162-181). |
+| `substrate/src/substrate/termination.py` | `termination.py`; `quiescence` (76-87) to `kernel/termination.py` | move, card B4. |
+| `substrate/src/substrate/testing.py` | `testing.py` | move. |
+| `substrate/src/substrate/topologies/__init__.py` | `examples/ci_configurations.py` (the example factories, lines 63-89, 171-212 minus the application and session rows); application factories (95-160) to substrate-ui `orchestration/applications/`; `session`, `daily` and the lazy `session.ci` import (51-57, 163-167, 197-211) to substrate-ui orchestration; the registry functions (219-247) deleted | rewrite, card E1. |
+| `substrate/src/substrate/topologies/_shared/__init__.py` | `examples/conversation/__init__.py` | move. |
+| `substrate/src/substrate/topologies/_shared/conversation.py` | `examples/conversation/engine.py` | move. |
+| `substrate/src/substrate/topologies/_shared/instruments/__init__.py` | `examples/conversation/instruments/__init__.py` | move. The instruments are Producers fired per turn in a conversation (`conversation.py:127-155`), not research tools. |
+| `substrate/src/substrate/topologies/_shared/instruments/common_ground.py` | `examples/conversation/instruments/common_ground.py` | move. |
+| `substrate/src/substrate/topologies/_shared/instruments/grader.py` | `examples/conversation/instruments/grader.py` | move. |
+| `substrate/src/substrate/topologies/_shared/instruments/repair.py` | `examples/conversation/instruments/repair.py` | move. |
+| `substrate/src/substrate/topologies/_shared/instruments/scoring.py` | `examples/conversation/instruments/scoring.py` | move. |
+| `substrate/src/substrate/topologies/adversarial_pair/__init__.py` | `examples/adversarial_pair.py` | move. |
+| `substrate/src/substrate/topologies/applications/__init__.py` | substrate-ui `orchestration/applications/__init__.py` | move (ruling 2). |
+| `substrate/src/substrate/topologies/applications/best_of_n_verified.py` | substrate-ui `orchestration/applications/best_of_n_verified.py` | move (ruling 2). Imports `kernel.errors.on_failure` (27); it imports `substrate.on_failure` after B3. |
+| `substrate/src/substrate/topologies/applications/fanout_review.py` | substrate-ui `orchestration/applications/fanout_review.py` | move (ruling 2). Composes `code_review_topology` whole (25, 122). |
+| `substrate/src/substrate/topologies/applications/research_sweep.py` | substrate-ui `orchestration/applications/research_sweep.py` | move (ruling 2). |
+| `substrate/src/substrate/topologies/best_of_n/__init__.py` | `substrate/agents/patterns/best_of_n/__init__.py` | move (ruling 1). `seeder_factory` and `select_first_judge_factory` (60-92) duplicate the body twins (143-176) and have no caller (grep); deleted, card E4. |
+| `substrate/src/substrate/topologies/best_of_n/contracts.py` | `substrate/agents/patterns/best_of_n/contracts.py` | move (ruling 1). |
+| `substrate/src/substrate/topologies/code_evolution/__init__.py` | `examples/code_evolution.py` | move. |
+| `substrate/src/substrate/topologies/code_review/__init__.py` | `substrate/agents/patterns/code_review.py` | move (ruling 1; section 6 item 2: the whole module is built on, not only its roles). |
+| `substrate/src/substrate/topologies/coding_flow/__init__.py` | `substrate/agents/patterns/coding_flow/__init__.py` | move (section 6 item 2: research `assay/coding.py:35-41` builds on it). |
+| `substrate/src/substrate/topologies/coding_flow/gate.py` | `substrate/agents/patterns/coding_flow/gate.py` | rewrite, card E2: `_gate_env` (125-141) imports `cli.interpreter`. |
+| `substrate/src/substrate/topologies/coding_flow/task.py` | `substrate/agents/patterns/coding_flow/task.py` | move. |
+| `substrate/src/substrate/topologies/debate/__init__.py` | `examples/debate.py` | move. |
+| `substrate/src/substrate/topologies/game_of_life/__init__.py` | `examples/game_of_life.py` | move. |
+| `substrate/src/substrate/topologies/intel_asymmetry/__init__.py` | `examples/intel_asymmetry.py` | move. |
+| `substrate/src/substrate/topologies/natural_conversation/__init__.py` | `examples/natural_conversation.py` | move. |
+| `substrate/src/substrate/topologies/pair_coding/__init__.py` | `examples/pair_coding.py` | move. This is the chunked demo registered as `pair_coding_chunked` (`topologies/__init__.py:178`), not ruling 2's session composite. |
+| `substrate/src/substrate/topologies/prisoners_dilemma/__init__.py` | `examples/prisoners_dilemma.py` | move. |
+| `substrate/src/substrate/topologies/r1_ensemble/__init__.py` | `examples/spec_references/ensemble.py` | move. |
+| `substrate/src/substrate/topologies/r1_ensemble_declared/__init__.py` | none | delete, card E4. Its own docstring (lines 15-16) says it is the stage-3 copy beside `r1_ensemble`, which is now itself a declaration (`r1_ensemble/__init__.py:17-22`); its two tests retarget `r1_ensemble`. |
+| `substrate/src/substrate/topologies/r2_pipeline/__init__.py` | `examples/spec_references/pipeline.py` | move. |
+| `substrate/src/substrate/topologies/r3_codesynth/__init__.py` | `examples/spec_references/codesynth.py` | move. |
+| `substrate/src/substrate/topologies/recursive_decomposition/__init__.py` | `examples/recursive_decomposition.py` | move. |
+| `substrate/src/substrate/topologies/swebench_solver/__init__.py` | `research/swebench/solver/__init__.py` | move. |
+| `substrate/src/substrate/topologies/swebench_solver/applier.py` | `research/swebench/solver/applier.py` | move. |
+| `substrate/src/substrate/topologies/swebench_solver/assemble.py` | `research/swebench/solver/assemble.py` | move. |
+| `substrate/src/substrate/topologies/swebench_solver/bundled.py` | `research/swebench/solver/ci_configuration.py` | move. Renamed: it is the CI configuration, and nothing bundles it after B18. `ci` and `cli` are kept as terms (section 3, C5). |
+| `substrate/src/substrate/topologies/swebench_solver/firewall.py` | `research/swebench/solver/firewall.py` | move; SPDX header added (line 1 has none). |
+| `substrate/src/substrate/topologies/swebench_solver/localize.py` | `research/swebench/solver/localize.py` | move. |
+| `substrate/src/substrate/topologies/swebench_solver/localize_elements.py` | `research/swebench/solver/localize_elements.py` | move. No caller outside its test (grep); card R4 decides keep or delete. |
+| `substrate/src/substrate/topologies/swebench_solver/records.py` | `research/swebench/solver/records.py` | move. |
+| `substrate/src/substrate/topologies/swebench_solver/repair.py` | `research/swebench/solver/repair.py` | move. |
+| `substrate/src/substrate/topologies/swebench_solver/repro_base_validate.py` | `research/swebench/solver/reproduction_validation.py` | move, renamed to full words. No caller outside its test; card R4. |
+| `substrate/src/substrate/topologies/swebench_solver/reproduction.py` | `research/swebench/solver/reproduction.py` | move. No product caller; card R4. |
+| `substrate/src/substrate/topologies/swebench_solver/select.py` | `research/swebench/solver/select.py` | move. No caller outside its test; card R4. |
+| `substrate/src/substrate/topologies/swebench_solver/select_docker.py` | `research/swebench/solver/docker_test_runner.py` | move, renamed for its noun (`DockerTestRunner`, line 155). |
+| `substrate/src/substrate/topologies/swebench_solver/select_exec.py` | `research/swebench/solver/select_execution.py` | move, renamed to full words. |
+| `substrate/src/substrate/topologies/swebench_solver/select_regression.py` | `research/swebench/solver/select_regression.py` | move. |
+| `substrate/src/substrate/topologies/walkthrough/__init__.py` | `examples/spec_references/walkthrough.py` | move. |
+| `substrate/src/substrate/views.py` | `views.py`, which also takes `kind_buffer` from `kernel/view.py:32-43` | move, card B4. |
+
+Rows mapped: 139 of 139.
+
+## 3. The checks that hold the target
+
+Run from `substrate/`. C1, C2 and C10 replace `pyproject.toml:173-250`, whose layers name `session`, `topologies`, `assay`, `tools`, `models` and whose `ignore_imports` carry seven edges.
+
+**C1. Layers inside the package** (`uv run lint-imports`):
+
+```toml
+[[tool.importlinter.contracts]]
+name = "building blocks: each unit imports only units below it"
+type = "layers"
+layers = [
+  "substrate.cli",
+  "substrate.conformance",
+  "substrate.record_views | substrate.replay | substrate.testing",
+  "substrate.composition | substrate.joins | substrate.predicates | substrate.termination | substrate.views | substrate.failure | substrate.home | substrate.assay_format",
+  "substrate.kernel",
+]
+ignore_imports = []
+```
+
+**C2. The building blocks import nothing above them** (`uv run lint-imports`):
+
+```toml
+[[tool.importlinter.contracts]]
+name = "building blocks import no agent library, measure, example or research"
+type = "forbidden"
+source_modules = ["substrate.kernel", "substrate.composition", "substrate.joins",
+  "substrate.predicates", "substrate.termination", "substrate.views", "substrate.failure",
+  "substrate.home", "substrate.assay_format", "substrate.replay", "substrate.testing",
+  "substrate.record_views", "substrate.conformance", "substrate.cli"]
+forbidden_modules = ["substrate.agents", "substrate.language", "examples", "research"]
+```
+
+**C3. No model vocabulary and no program vocabulary below the agent library:**
+
+```sh
+! grep -rnE 'ModelRequest|ModelResponse|ModelUsage|Responder|substrate-ui|server\.py|daemon|SessionRegistry|session_registry|tool_loop' \
+    src/substrate --include='*.py' --exclude-dir=agents --exclude-dir=language
+```
+
+**C4. No string or path load outside the CLI's `path.py:attr` loader:**
+
+```sh
+test "$(grep -rlE 'spec_from_file_location|import_module\(|__import__\(' src/substrate \
+    --include='*.py' --exclude-dir=agents)" = "src/substrate/cli/common.py"
+```
+
+**C5. Size, width, names:**
+
+```sh
+uv run python ../substrate-ui/scripts/check_file_size.py src/substrate examples research
+uv run ruff check --select E501 src/substrate examples research
+! find src/substrate examples research -name '*.py' | grep -E '(^|[/_])(exec|repro|perf|cfg|util|stats)(\.py|_|/|$)|/_common\.py$'
+```
+
+Two abbreviations are kept as terms, because each is the name its reader uses: `cli` (the package of command-line verbs) and `ci` (continuous integration, in `ci_configurations.py` and `ci_configuration.py`). `check_names.py` takes them from an accepted-terms list, not by omission from this grep.
+
+**C6. `testing.py` is imported only by tests:**
+
+```sh
+! grep -rnE 'substrate\.testing|from \.+testing import' src/substrate examples research \
+    --include='*.py' | grep -v '^src/substrate/testing.py'
+```
+
+**C7. The wheel holds the building blocks, the measures and the agent library only:**
+
+```sh
+uv build --wheel && ! unzip -l dist/substrate_kernel-*.whl \
+  | grep -E 'substrate/(topologies|assay|session|cli/(chat|daemon|session|builder|bundle|handoff|language|demo|topology|score))'
+```
+
+**C8. `docs/api.md` names every public name and no other:**
+
+```sh
+uv run python -c "import re,substrate; doc=open('docs/api.md').read(); \
+names=set(re.findall(r'^### \`(\w+)\`', doc, re.M)); \
+assert names==set(substrate.__all__), sorted(names ^ set(substrate.__all__))"
+```
+
+**C9. Examples and research use public names only:**
+
+```sh
+! grep -rnE 'from substrate\.(kernel|record_views|conformance|cli)|import substrate\.(kernel|record_views)|from substrate(\.\w+)*\._' examples research
+```
+
+**C10. The kernel imports nothing else in the package (master §7):**
+
+```toml
+[[tool.importlinter.contracts]]
+name = "kernel is closed"
+type = "forbidden"
+source_modules = ["substrate.kernel"]
+forbidden_modules = ["substrate.composition", "substrate.views", "substrate.termination",
+  "substrate.joins", "substrate.predicates", "substrate.replay", "substrate.record_views",
+  "substrate.failure", "substrate.home", "substrate.assay_format", "substrate.cli",
+  "substrate.conformance", "substrate.language", "substrate.agents"]
+allow_indirect_imports = false
+```
+
+**C11. Nothing imports the folders beside the package, and no old path survives:**
+
+```sh
+! grep -rnE '^(from|import) (examples|research)\b' src/substrate ../substrate-ui --include='*.py' \
+    --exclude-dir=build --exclude-dir=_deprecated
+! grep -rnE 'substrate\.(topologies|assay|session)\b' src/substrate examples research --include='*.py'
+```
+
+**C12. A record of several runs is followed and read whole (B8, B9):**
+
+```sh
+uv run pytest tests/kernel/test_record_runs.py -q
+```
+
+## 4. The cards
+
+Cards run in the order below, with one exception: the moves B11, B12 and B14 run before the defects B9 and B10, so B9 rewrites code already in `run_start.py`, `external_event.py` and `record_views/`, and every move stays a pure move (master §9.2, principle 4). Each card has one owner of data. Every card passes `uv run pytest`, the contracts of master §7 and the checks it names. C10 runs enforcing from B4, which removes the kernel's last upward import; C1 and C2 run in report mode until B18, while the old contract still has to pass.
+
+Stages (master §8). Stage 3: B1-B5, B7-B16, R5. Stage 4: B6 with A1, L1, L2 once orchestration's `language/` home exists, E2-E4, R1-R4. B17, B18 and E1 wait for the homes they move into: E1 and B18 for orchestration's applications and the `session` registration (stage 5), B17 for the daemon's verbs (stage 6). They are this layer's cards that run in those stages.
+
+**Kernel fields first**
+
+- **B1. `kernel/constants.py` into `constants.py`, `kinds.py`, `names.py`, and `home.py`.** Move. Owners: the limits; the kind vocabulary; the naming rule; the per-user root. `substrate_home` is no kernel decision: its users are CLI verbs, session code, agent tools and example fixtures (grep: `cli/_common.py:199`, `cli/bundle.py:25`, `tools/background.py:160`, `topologies/__init__.py:103`, six `session/` modules). Gate: `uv run pytest tests/kernel`, C5.
+- **B2. `kernel/event.py` into `lifecycle.py` and `envelope.py`; `build_envelope` joins `envelope.py`.** Move. Owners: the lifecycle vocabulary; the frame. `LIFECYCLE_STRUCT_BY_KIND` moves with the structs. Gate: `tests/test_lifecycle_structs_366.py`, `tests/test_vocabulary_parity_394.py`, and `substrate replay --level 2` on every committed `ci_mode.record` gives identical output.
+- **B3. `on_failure` leaves `kernel/errors.py` for `failure.py`.** Move, with the comment at `errors.py:120` rewritten to name no model. Callers: `applications/best_of_n_verified.py:27`, `applications/research_sweep.py:41`, `coding_flow/__init__.py:40`. Gate: those topologies' tests; C3.
+- **B4. The kernel stops importing upward.** Move of three definitions. `kind_buffer` (`kernel/view.py:32-43`) to `views.py`; `Embedded` (`kernel/producer.py:64-103`) to `composition.py`, with an `EmbeddedShape` protocol in `kernel/protocols.py` (`export_map`, `start()`) that `Embedded` satisfies, so the lowering at `kernel/topology.py:164, 355-357` dispatches on the shape and imports nothing from `composition`; `quiescence` (`termination.py:76-87`) to `kernel/termination.py`, which `kernel/topology.py:310` then calls without a function-local import. The three `ignore_imports` rows go. Gate: C10; conformance checks 7 and 5.
+- **B5. `kernel/bus.py` splits: `subscription_index.py` and `firing.py`.** Move. `firing.py` constructs and owns the six firing fields (built today in `Bus.__init__`, `bus.py:234-243`) and `_eval_triggers`/`_quarantine` (634-768); the Bus calls `firing.evaluate(event, ctx)` in step 5 and reads `firing.quarantined_count` for the writer-stats sample (345), never the set. Input resolution (431-568) moves to `producer_input.py`. The Bus keeps admission and the cycle. Spec: technical §6.2 (the six steps), §6.5, §10. Gate: conformance checks 1, 2, 8, 17; `tests/kernel/test_bus*.py`; check 14 (bus bytes identical with diagnostics on and off).
+- **B6. The model types leave the kernel.** Move, same commit as agent library A1. `ModelUsage`, `ModelRequest`, `ModelResponse` (`event.py:419-471`), `Responder` (`protocols.py:49-65`) and `language/token_count.py` with `language/tokenizers/` go to the modules the agent-library plan names. Gate: C3, C2.
+- **B7. `kernel/log/record.py` into `record_writer.py` and `record_reader.py`.** Move. The writer owns segment files and `manifest.json`; the reader writes only the hot segment's truncation in `recover_open_segment` and `recover_and_read`. Gate: conformance check 16; C5.
+
+**Defects of the record of runs (ruling 6). Each card's failing test lands first. B9 and B10 run after B11, B12 and B14.**
+
+- **B8. Defect: following a record ends at the first `RunFinalised`.** Rewrite of `kernel/log/live.py:109-119` and `cli/tail.py:69-75`. `follow()` takes `until: Callable[[dict], bool] | None` and never stops on a kind by default; `LiveRecord` reports `runs_seen` and the last frame's kind. Nothing in a record says no further run will start: a per-run record has no lock (`locking.py:7-8`; `runtime.py:255` locks only when persistent), so the end of following is the caller's decision. `substrate tail --follow` stops on Ctrl-C, or with `--until-finalised` at the next `RunFinalised`. Spec: kernel RUN-BOUNDARY as ruling 6 restates it (`RunFinalised` ends a run); vocabulary RUN-BOUNDARY; first synthesis defect 2. Gate: a new test writes two runs to one record and a follower started before the first receives every frame of both; `tests/kernel/test_live*.py`; `tests/cli/test_cli.py` for `tail`.
+- **B9. Defect: `Runtime.resume` on a finalised record appends after `RunFinalised`.** Runs after B11 and B14, and after `session_prompt_once_across_restart.ts:94` and `test_append_at_rest_k340.py:122-131`, which pin today's behaviour, are rewritten (master §8 stage 3). Rewrite in `kernel/run_start.py` (from `runtime.py:489-535`), `kernel/external_event.py` (from `runtime.py:801-888`), `kernel/log/read_model.py`, `replay.py`, `record_views/graph.py`, `record_views/narration.py`. Resume on a record whose last frame is `RunFinalised` appends a `RunStarted` (a new `run_id`, the same manifest, `previous_run_id` naming the run before) and then the `ExternalEvent`; `append_at_rest` on a finalised record writes the same `RunStarted`, the event and a pause, so the record ends at rest (today it raises, `runtime.py:852-858`). `Record.runs()` returns each run's frame span; `topology()`, `run_graph`, `narration_summary`, replay's `complete` and its ceiling read per run. The new run's kind counts and started/ended totals start at zero: today's resume restores them from the whole record (`runtime.py:497-500`), and a `threshold_count` policy reading an earlier run's counts would finalise the new run at once (master ruling 6). This adds a `RunStarted` field: a vocabulary change (emitted 0.4 to 0.5), ratified and recorded before the code lands. Spec: ruling 6; RUN-BOUNDARY; AT-REST APPEND (`runtime.py:808-829`). Gate: conformance check 6 on a two-run record; a new test that a `threshold_count` run started after `RunFinalised` does not finalise before its own threshold; new tests for `run_graph` and `narration_summary` on two runs; replay level 2 on every committed record unchanged.
+- **B10. `ExternalEvent` and its one check.** New type plus a move, after B9's test. `kernel/external_event.py` holds `ExternalEvent(event, entry: Literal["resume", "inject", "at_rest"])`, its validation (not reserved, canonical) and `append_at_rest`. `Runtime.resume` (`runtime.py:220-226`), `_resume_bootstrap` (528-535), `inject_event` (783-798) and `append_at_rest` (830-840) each build one; four copies of the check become one. The frame on disk does not change. Spec: vocabulary v0.4 AT-REST APPEND. Gate: the existing `append_at_rest` and `inject_event` tests, and a new test that the three entry points write byte-identical frames for one event.
+
+**Kernel functions**
+
+- **B11. `kernel/runtime.py` under 500 lines.** Move. `_manifest` (537-624) to `run_manifest.py`; the finalisation paths (393-449, 632-694) to `run_finalisation.py`, whose functions return the decision and payload for the Runtime to write; `_bootstrap` and `_resume_bootstrap` (452-535) to `run_start.py`, which returns the restored sequence, counts and `run_id` for the Bus and Runtime to write; `append_at_rest` (801-888) to `external_event.py`; `RunResult` and `current_record_root` (84-125) to `run_result.py`. The card does not close until `check_file_size.py` passes on `runtime.py`. Comments naming the daemon, `SessionRegistry`, `runs/hold.py` and `tool_loop` (146-150, 700-713, 716-718) are rewritten to state the contract only. Gate: conformance checks 5, 9, 14, 16; C3; C5.
+- **B12. `kernel/topology.py` into `registration.py` and `topology.py`.** Move. Gate: `substrate validate --topology-module` on every example; C5.
+
+**Names and Views**
+
+- **B13. `conformance/conformance.py` into three; `conformance_perf.py` renamed.** Move. Gate: `substrate conformance` prints the same seventeen lines with the same statuses.
+- **B14. `record.py` into `record_views/`.** Move; the `attach` re-export (80) and the method binding (1017-1024) are deleted. Gate: `substrate inspect`, `narrate` and `replay --diff` on the committed records print identical stdout before and after.
+- **B14a. `assay_format.py`.** Move, ruling 5. From `assay/cells.py`: `read_meta`, `read_rows`, `read_cases_sidecar`, `provenance_status`, `CODING_ASSAY_KIND`, `SWEBENCH_ASSAY_KIND`; from `assay/oracle.py`: `Verdict`; from `assay/swebench.py`: the `REASON_*` constants and `classify_reason_string`; from `assay/run.py`: `CellSource`. The research imports them from here; `report.py:34` no longer imports SWE-bench. Gate: `tests/assay/test_assay_cells.py`; the report of a stored cells file is byte-identical.
+- **B15. One name per noun.** Rewrite of names only. `kernel/predicate.py` merges into `kernel/trigger.py`. The `Producer` and `View` Protocols (`protocols.py:23-46, 68-84`) become `ProducerShape` and `ViewShape`; the `Predicate` re-export (`trigger.py:223`) goes; `composition.py`'s docstring says it provides an inner run inside a Producer, as against a sibling record linked by a parent pointer. Spec: `GLOSSARY-2026-12-10-kernel-nouns.md`. Gate: `uv run pyright src/substrate`; C8 after B16.
+
+**The public surface**
+
+- **B16. Write the public API.** Rewrite of `__init__.py` and a new `docs/api.md`. `__all__`: the nine nouns as the glossary names them, `ExternalEvent`, `Runtime`, `RunResult`, `TerminationPolicy`, `Decision`, the standard Views and `kind_buffer`, `Join`, `completed`, the termination recipes, `Embedded`, `EmbeddedInput`, `embedded_substrate`, `on_failure`, `substrate_home`, `replay`, `assert_replayable`, the record Views, `read_record`, `attach`, `Record`, and the error types. Spec: README; synthesis 13. Gate: C8, C9.
+
+**The CLI (ruling 8)**
+
+- **B17. The program's verbs leave.** Move. `_daemon`, `builder`, `chat`, `daemon`, `session`, `interpreter` and `_common.py:193-231` go to the daemon layer; `bundle`, `handoff`, `language` to orchestration; `score` to `examples/conversation/score.py`. `cli/_common.py` becomes `cli/common.py`. `cli/__init__.py` drops the bare-`substrate`-runs-`chat` default (36-37). Order: the receiving plans have homes first. Gate: `substrate --help` lists `conformance`, `inspect`, `install`, `narrate`, `replay`, `resume`, `run`, `stats`, `tail`, `validate` and no other; C7. Runs in stage 6.
+- **B18. The name registry goes.** Delete. `register_topology`, `get_topology`, `_REGISTRY` (`kernel/topology.py:132-146`), `run --topology NAME` and `resume --topology NAME` (`cli/run.py:34`, `cli/resume.py:34`), `cli/demo.py`, `cli/topology.py`. A topology is named by `--topology-module path.py:attr`. Then C1, C2, C10 replace the old contract and run enforcing. Depends on section 6 item 1 being settled. Gate: C1-C4, C10, C11.
+
+**Text measures (ruling 3)**
+
+- **L1. `language/catalog.py` splits by family.** Move. Gate: the generated `web/vm/language_measures.gen.ts` is byte-identical; C5.
+- **L2. The program's choices leave the measures.** Move. `Group` (`catalog.py:20-26`), each entry's group, `RELATION_LANES` (817-825) and `drift.WATCHED` (`drift.py:45-62`) go to substrate-ui `orchestration/language/`, which joins them to `CATALOG` by measure name. The explanations that name a setting (`catalog.py` lines 97, 125, 306, 335, 345, 355, 395, 414, 442, 470, 517, 527, 545, 709) move with the group as the language view's text; the measure keeps a setting-free sentence. Gate: the generated TypeScript is byte-identical after orchestration's generator joins the two; C11.
+
+**Examples**
+
+- **E1. The examples leave the package.** Move. Every row to `examples/`; `records/` folders move beside their example. `examples/ci_configurations.py` holds the zero-argument factories that regenerate the committed records. Gate: `scripts/gen_topology_records.py` regenerates every committed example record byte-identically from `examples/ci_configurations.py`; C11.
+- **E2. Defect: a pattern imports the program's interpreter helper.** Rewrite of `coding_flow/gate.py:125-141`. `run_gate` takes `environment: Mapping[str, str] | None`; `_gate_env` builds PATH from the running interpreter only. The daemon passes `own_interpreter_env()` when it runs a gate. Gate: `tests/topologies/test_coding_flow*.py`; C3.
+- **E3. Tests of the building blocks stop building examples.** Order dependency on the substrate-tests plan. After E1 no test under `tests/kernel` or `tests/library` imports `examples` or `research`. Gate: `! grep -rnE '^(from|import) (examples|research)' tests/kernel tests/library`.
+- **E4. Duplicates go.** Delete `topologies/r1_ensemble_declared/` (its tests retarget `examples/spec_references/ensemble.py`) and `best_of_n.seeder_factory`, `best_of_n.select_first_judge_factory` (no caller). Gate: `tests/kernel/test_typed_topology_365.py` on the retargeted import.
+
+**Research**
+
+- **R1. The research leaves the package.** Move. Every row to `research/`, with `swebench_timeouts.json`. Docstrings citing `substrate.api` and `substrate.models` (`assay/__init__.py:11-13`, `oracle.py:29`) are rewritten; SPDX headers added to `solve_and_grade.py` and `firewall.py`. Gate: `uv run pytest tests/research`; C9; C11.
+- **R2. Defect: `assay/swebench.py` imports the program's interpreter helper** (line 42, used at 453). Rewrite: `run_swebench_one` takes `environment`, default `os.environ`. Gate: the SWE-bench harness unit tests.
+- **R3. The research files over 500 lines split**, each along the cuts in section 2: `swebench.py`, `coding_problems.py`, `report.py`, `swebench_suite.py`. Move. Gate: C5; `research/assay` report of a stored cells file byte-identical; `coding_problem_bank()` returns the same list in the same order.
+- **R4. Defect: dead research code.** Delete `_repair_and_grade_topology_from_payload` (`swebench_suite.py:390-430`; no caller, and it passes `instance_id=run_id` at 420). Decide keep or delete for the retired SELECT path whose only callers are tests: `select.py`, `select_exec.select_exec_validate_factory`, `reproduction.py`, `repro_base_validate.py`, `localize_elements.py` (`swebench_suite.py:293-300` records the path as retired). Gate: `uv run pytest tests/research`.
+- **R5. Defect: the container workspace hands unquoted paths to a shell.** Rewrite of `swebench/container.py:110` (`cat {relpath}`) and `121` (`mkdir -p $(dirname {relpath})`) to `shlex.quote`. A model-chosen path with a space or `;` runs as shell. Gate: a new test with a path containing `; touch x` reads nothing and creates no file.
+
+## 5. What this layer needs from other layers
+
+1. **Agent library: homes before B6** for `ModelUsage`, `ModelRequest`, `ModelResponse`, `Responder`, the token count and its tokenizer file, and `substrate/agents/patterns/` for `best_of_n`, `code_review`, `coding_flow` (ruling 1, section 6 item 2).
+2. **Orchestration: before E1 and B17** a registration of `session`, `daily` and the CI session; homes for the `bundle`, `handoff`, `language` verbs; `orchestration/applications/` for the three applications and their CI factories (ruling 2), with `session/application_registry.py`'s string load of `substrate.topologies.applications` replaced by an import; `orchestration/language/` for `Group`, `RELATION_LANES` and `WATCHED` before L2.
+3. **Daemon: before B17** homes for `_daemon`, `builder`, `chat`, `daemon`, `session`, `interpreter` and the config loader; the daemon's follow route waits on B8. The daemon passes the gate's and the harness's environment after E2 and R2.
+4. **Orchestration: the ended-session rule after B9 and B10.** A save into an ended session is an `ExternalEvent` that starts a new run (orchestration O-18); the registry's resume of an ended session gets a new run, not an append after `RunFinalised`.
+5. **The seam: after B16** substrate-ui imports public names only; `assay.cells` readers come from `substrate.assay_format`.
+6. **substrate's tests: their moves** follow these files (tests of `assay`, `topologies`, the program's verbs), and E3.
+7. **The vocabulary: a ratified 0.5 emitted vocabulary** with `RunStarted.previous_run_id` before B9 lands.
+
+## 6. Contradictions between the full read and the master plan
+
+Master section 6 now holds eighteen rulings and settles this plan's earlier items: the registry, `topology` and `demo` (ruling 8), patterns (ruling 1), the program's measures (ruling 3), the report the research writes (ruling 5), `previous_run_id` and `until=` (rulings 6, 10), B4 (ruling 9 and section 8 stage 3), the interpreter helper and `substrate_home` (ruling 8). One conflict is live.
+
+1. **Ruling 8 sends `score` to the research; it is a conversation instrument.** `cli/score.py:13-14` imports `score_grades` and `select_scoring_rule` from `topologies/_shared/instruments/`, which this plan maps to `examples/conversation/instruments/` (the instruments are Producers fired per turn, `conversation.py:127-155`). In `research/` it would import an example, which ruling 2 bars. This plan maps it to `examples/conversation/score.py` and asks the master to amend ruling 8. Blocks B17's `score` row.
