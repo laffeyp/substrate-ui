@@ -1,7 +1,7 @@
 ---
 id: 44
 card: substrate tests 1-R4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ Both files pass with the same exit codes and output strings asserted as before; 
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `4d2886c8`: the CLI tests run a topology of their own and replay a record they write; 10 passed; no `code_review` left. `test_main_module` now asserts the `replay` verb's own line, because `demo replay` and its output go with ruling 8. The tests still name their topology with `register_topology` and `--topology`; ruling 8's card B17 moves them to `--topology-module`.

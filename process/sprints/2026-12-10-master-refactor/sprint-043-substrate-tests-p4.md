@@ -1,7 +1,7 @@
 ---
 id: 43
 card: substrate tests 1-P4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -44,3 +44,7 @@ The check-3 grep prints nothing. Every file named above passes, and the collecte
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `b8f9cfb6`: six modules hold what tests had shared out of test files; the check-3 grep prints nothing; the eleven files collect 88 before and after (85 passed, 3 expected failures). Its new modules declare short names (`pause_resume.py`, `robustness_topologies.py`); sprint 45 renames them.
