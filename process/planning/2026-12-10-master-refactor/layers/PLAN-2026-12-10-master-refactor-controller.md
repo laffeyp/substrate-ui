@@ -17,8 +17,8 @@ Line counts at 100 columns come from `awk` over each file: a line over 100 colum
 
 ## 0. What the layer is
 
-The controller is the part of the surface that holds, for each pane, a View of one Run's record,
-the person's Input into that Run, and the Run's life (open, attach, end, dispose). It has no DOM
+The controller is the part of the surface that holds, for each pane, a View of one RunRecord,
+the person's Input into that RunRecord, and the RunRecord's life (open, attach, end, dispose). It has no DOM
 and no React. Today it is `web/vm/`. A `SessionController` wires ten collaborators through ten
 host interfaces. A `PaneRegistry` keys controllers by pane. Beside them sit the page's transport,
 the signal emitter, the generated vocabulary and two display settings.
@@ -64,8 +64,8 @@ earlier draft's `PaneSnapshot` therefore becomes `PaneView`, and `snapshot()` be
 | Path | Noun | Decision hidden | State it alone writes | May import | Lines |
 |---|---|---|---|---|---|
 | `index.ts` | the layer's public face | which module holds which export | none | every module in this table | 35 |
-| `run_controller.ts` | `RunController`: the View of one Run for the panes bound to it | how the parts are wired; listeners do not run during a frame's batch | the `PaneView` object, listener set, event-listener set | every module below except `index.ts` and `binding/` | 170 |
-| `pane_view.ts` | `PaneView`: the read model a pane draws | which part owns which field; the empty value is the parts' empty values joined | none (types and `emptyPaneView()`) | `record_view/record_types.ts`, `run/run_types.ts`, `projections/projection_types.ts`, `input/input.ts` | 70 |
+| `run_controller.ts` | `RunController`: the View of one RunRecord for the panes bound to it | how the parts are wired; listeners do not run during a frame's batch | the `PaneView` object, listener set, event-listener set | every module below except `index.ts` and `binding/` | 170 |
+| `pane_view.ts` | `PaneView`: the read model a pane draws | which part owns which field; the empty value is the parts' empty values joined | none (types and `emptyPaneView()`) | `record_view/record_types.ts`, `run_record/run_record_types.ts`, `projections/projection_types.ts`, `input/input.ts` | 70 |
 | `record_view/record_view.ts` | `RecordView`: the View of one record | in-place growth of the collections and their four versions; what one reset clears; the minting of local row seqs | `transcript`, `rawEnvelopes`, `progressByCallId`, `resultByCallId`, the four versions, `envelopeCount`, `workspaceChangeCount`, `lastUserMessage`, `lastTurnEnd`, `turnToolCount`, `turnLiveToolName`, `recordTurnIndex`, `parkReason`, `endedReason`; row seqs, outstanding calls, open call keys, harness tool names, reply and thinking rows, delegate calls, last compaction cut, ended-emitted flag, `seenSeqs` (the index over `rawEnvelopes`, cleared with it: `stream_fold.ts:35–36`) | `record_types.ts`, `row_table.ts`, `frame_batch.ts`, `vocabulary/`, `signals` | 300 |
 | `record_view/record_follower.ts` | `Follower`: reading a growing record from a cursor | the cursor, the 1 s reconnect, how an `end` differs from a drop | the stream's unsubscribe, the cursor, the reconnect timer, `connection` (closing on a session's end goes through `Follower.close(reason)`, `attach.ts:330`, so it stays the one writer) | `record_types.ts`, `transport/substrate_client.ts`, `vocabulary/`, `signals` | 130 |
 | `record_view/frame_batch.ts` | `FrameBatch`: the queue of envelopes drawn once per frame | the 8 ms budget, the queue's compaction at 1,024 taken slots, the per-frame batch signals, skip reasons | queue and head, frame request id, chunk buffer, dirty flags, batch counters | `record_types.ts`, `row_table.ts` (disposition only), `vocabulary/`, `signals` | 170 |
@@ -75,22 +75,22 @@ earlier draft's `PaneSnapshot` therefore becomes `PaneView`, and `snapshot()` be
 | `record_view/notice_rows.ts` | the rows of the record's notices | each notice's wording | none (through the port) | `record_types.ts`, `vocabulary/`, `signals` | 175 |
 | `record_view/model_error_summary.ts` | a model failure's text, shortened | the error patterns matched | none | nothing | 46 |
 | `record_view/record_types.ts` | `RecordEnvelope`, `TranscriptRow`, `TranscriptRole` (all nine roles), `isToolCallRow`, `isToolResultRow`, the `TranscriptPort` and `InputConfirmations` interfaces | the row's shape | none | `vocabulary/` | 110 |
-| `input/input.ts` | `Input`: an external event on a Run, or a cancel of a Producer | the echo and its identity; the save before sending; the acknowledgement rule (the record's `UserMessage` or the POST's return, whichever is first); the interrupt tiers and their wording | waiting echoes, save warnings, pending acknowledgement, before-send hook, `nextTurnIndex`, `turnFailure`. Open-on-first-send and resume-on-send (`turns.ts:44–53`) go through a `SendPreconditions` port that `Input` declares and `RunController` implements (`ensureOpen()`, `resumeIfEnded()`), so `Input` imports no `run/` module | `input.ts` (types), `record_view/record_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 260 |
-| `input/manifest_edit.ts` | `ManifestEdit`: an Input that edits the Run's manifest | `driver_params` is replaced whole, so a change to one key reads the current params first; before open, a pick rides the open | `sessionName`, `bundleSlug`, `length`, `tone`, `handoff`, `think`, `reasoningEffort`, `languageEnabled`, and the bound session's `driver` | `input.ts` (types), `record_view/record_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 200 |
-| `input/slash_commands.ts` | `SlashCommands`: the one table the menu, `/help` and the dispatch share | the command table and how a line is routed | none (calls `Input`, `ManifestEdit` and the ports passed in) | `input.ts`, `manifest_edit.ts`, `input.ts` (types), `record_view/record_types.ts`, `vocabulary/`, `signals`, `web/display_settings/` | 265 |
-| `run/session_lifecycle.ts` | `SessionLifecycle`: open, attach, end and dispose of one Run | the order of open (request, reset, follow); a session id resolves to a record root before following starts; an ended session stays bound and resumable; the 2 s wait for `SessionEnded`; a topology spec is validated before it is built and launched as a Run (`studio.ts`, folded in: posting a spec launches a Run) | `sessionId`, `workspacePath`, `workspaceShape`, `viewOnly`, `lastError` | `record_view/record_view.ts`, `record_view/record_follower.ts`, `run_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 230 |
-| `run/session_form.ts` | `SessionForm`: an unbound pane's initials | which picks are allowed before open; the sign-in card's trigger | `driverVersion`, and the pre-open `driver`, `bundleSlug`, `length`, `tone` and `workspacePath` | `run_types.ts`, `record_view/record_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 110 |
-| `run/run_listing.ts` | `RunListing`: the Runs, children and background tasks under a session | the poll periods (tasks 3 s, runs 2 s, children 500 ms) and when each stops | `backgroundTasks`, `runs`, children seen, three timers | `run_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 120 |
-| `run/run_types.ts` | `Run`, `ParentLink`, `OpenSessionRequest`, `OpenSessionAck`, `BackgroundTaskRow`, `RunRow`, `RunSessionRow` | the wire shape of a Run | none | `vocabulary/` | 90 |
+| `input/input.ts` | `Input`: an external event on a RunRecord, or a cancel of a Producer | the echo and its identity; the save before sending; the acknowledgement rule (the record's `UserMessage` or the POST's return, whichever is first); the interrupt tiers and their wording | waiting echoes, save warnings, pending acknowledgement, before-send hook, `nextTurnIndex`, `turnFailure`. Open-on-first-send and resume-on-send (`turns.ts:44–53`) go through a `SendPreconditions` port that `Input` declares and `RunController` implements (`ensureOpen()`, `resumeIfEnded()`), so `Input` imports no `run_record/` module | `input.ts` (types), `record_view/record_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 260 |
+| `input/manifest_edit.ts` | `ManifestEdit`: an Input that edits the RunRecord's manifest | `driver_params` is replaced whole, so a change to one key reads the current params first; before open, a pick rides the open | `sessionName`, `bundleSlug`, `length`, `tone`, `handoff`, `think`, `reasoningEffort`, `languageEnabled`, and the bound session's `driver` | `input.ts` (types), `record_view/record_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 200 |
+| `input/slash_commands.ts` | `SlashCommands`: the one table the menu, `/help` and the dispatch share | the command table and how a line is routed | none (calls `Input`, `ManifestEdit` and the ports passed in) | `input.ts` (with its types), `manifest_edit.ts`, `record_view/record_types.ts`, `vocabulary/`, `signals`, `web/display_settings/` | 265 |
+| `run_record/session_lifecycle.ts` | `SessionLifecycle`: open, attach, end and dispose of one RunRecord | the order of open (request, reset, follow); a session id resolves to a record root before following starts; an ended session stays bound and resumable; the 2 s wait for `SessionEnded`; a topology spec is validated before it is built and launched as a RunRecord (`studio.ts`, folded in: posting a spec launches a RunRecord) | `sessionId`, `workspacePath`, `workspaceShape`, `viewOnly`, `lastError` | `record_view/record_view.ts`, `record_view/record_follower.ts`, `run_record_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 230 |
+| `run_record/session_form.ts` | `SessionForm`: an unbound pane's initials | which picks are allowed before open; the sign-in card's trigger | `driverVersion`, and the pre-open `driver`, `bundleSlug`, `length`, `tone` and `workspacePath` | `run_record_types.ts`, `record_view/record_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 110 |
+| `run_record/run_listing.ts` | `RunListing`: the runs, children and background tasks under a session | the poll periods (tasks 3 s, runs 2 s, children 500 ms) and when each stops | `backgroundTasks`, `runs`, children seen, three timers | `run_record_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 120 |
+| `run_record/run_record_types.ts` | `RunRecord`, `ParentLink`, `OpenSessionRequest`, `OpenSessionAck`, `BackgroundTaskRow`, `RunRow`, `RunSessionRow` | the wire shape of a RunRecord | none | `vocabulary/` | 90 |
 | `projections/kernel_projections.ts` | `KernelProjections`: the kernel's Views of a record, requested by record root | language requests within 200 ms collapse to one; only the latest answer applies | `language`, `languageOff`, `languageClearedSeq`, `languageOpenTick`, `topologyGraph`, request counter, timer | `projection_types.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 95 |
 | `projections/projection_types.ts` | `TopologyGraph`, `ProducerNode`, `TriggerEdge`, `RouteEdge`, `LanguageView` and its parts; `topologyGraphFrom` | the graph's wire parse | none | nothing | 135 |
-| `catalog/catalog.ts` | `Catalog`: the machine's lists, one per window | which lists are kept in the View and which are returned to the caller | `driverRoster`, `driverDefault`, `driverGroups`, `cliVersions`, `reasoningLevels`, `cliLoginSupported`, `liveSessions`, `recentWorkspaces`, `bundleRoster` | `catalog_wire.ts`, `catalog_wire.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 160 |
-| `catalog/catalog_wire.ts` | the daemon's catalog answers and their parse | the server's field names | none | `catalog_wire.ts` | 175 |
-| `binding/pane_registry.ts` | `PaneRegistry`: Bindings of panes to Runs, keyed by record root | one `RunController` per record root, shared by its panes and disposed when its last pane leaves; the per-pane link to main | record-root → controller map, pane → record-root map, active pane, the window's one `Catalog`, listener sets | `run_controller.ts`, `catalog/catalog.ts`, `transport/substrate_client.ts` | 160 |
+| `catalog/catalog.ts` | `Catalog`: the machine's lists, one per window | which lists are kept in the View and which are returned to the caller | `driverRoster`, `driverDefault`, `driverGroups`, `cliVersions`, `reasoningLevels`, `cliLoginSupported`, `liveSessions`, `recentWorkspaces`, `bundleRoster` | `catalog_wire.ts`, `vocabulary/`, `signals`, `transport/substrate_client.ts` | 160 |
+| `catalog/catalog_wire.ts` | the daemon's catalog answers and their parse | the server's field names | none | nothing (its types, `SessionRow` and `Assay*` among them, move into it from `types.ts:91–166`) | 175 |
+| `binding/pane_registry.ts` | `PaneRegistry`: Bindings of panes to RunRecords, keyed by record root | one `RunController` per record root, shared by its panes and disposed when its last pane leaves; the per-pane link to main | record-root → controller map, pane → record-root map, active pane, the window's one `Catalog`, listener sets | `run_controller.ts`, `catalog/catalog.ts`, `transport/substrate_client.ts` | 160 |
 
 A shared `RunController`'s `Follower` does not ride on any one pane's client: `releasePaneClient` closes a pane's client when the pane goes (`electron_client.ts:124–129`, called from `pane_registry.ts:76–83`). Under master ruling 13 the window host keeps one stream per record root, so the `Follower` takes a record-scoped client from the window link, and a pane's client carries only that pane's requests. Card 19 asserts that dropping the first of two panes on one root leaves the stream open.
 
-There are 25 modules (`input_types.ts` merged into `input.ts`, `catalog_types.ts` into `catalog_wire.ts`, `topology_studio.ts` into `session_lifecycle.ts`: principle 3, a module with no decision and no state merges into its caller; the folder is `run/` because the glossary's noun is Run). The largest are `slash_commands.ts` (about 265 lines), `input.ts` (about 260)
+There are 24 modules (counted from the table's rows; `input_types.ts` merged into `input.ts`, `catalog_types.ts` into `catalog_wire.ts`, `topology_studio.ts` into `session_lifecycle.ts`: principle 3, a module with no decision and no state merges into its caller; the folder is `run_record/` because the glossary's noun is RunRecord (master section 4); there is no `Run` type and no `run/` folder). The largest are `slash_commands.ts` (about 265 lines), `input.ts` (about 260)
 and `record_view.ts` (about 300). None is near 500.
 
 ### 1.2 Modules below the controller, in the surface
@@ -100,10 +100,9 @@ is imported by the controller and by the window or the editor, and imports neith
 
 | Path | Noun | Decision hidden | State it alone writes | May import | Lines |
 |---|---|---|---|---|---|
-| `web/transport/substrate_client.ts` | `SubstrateClient`, the port; its browser adapter; `browserFetch`, `browserEvents` | the one place under `web/` that names `fetch` and `EventSource` | none | `daemon_answer.ts`, `controller/record_view/record_types.ts` (type only) | 135 |
-| `web/transport/daemon_answer.ts` | the reading of a daemon answer into a `FetchResult` | refusals are `{"error": …}`; an empty 2xx body is `null`; non-JSON is `json_parse` | none | nothing | 50 |
-| `web/transport/pane_port_client.ts` | the `SubstrateClient` over a pane's port to its window host | the queue before the port arrives; deadlines counted from the call; the close handshake | the per-pane client table, its queue, streams and held requests | `substrate_client.ts`, `daemon_answer.ts`, `route_family.ts`, `web/instrumentation/`, `web/vocabulary/` | 440 |
-| `web/transport/window_link.ts` | the page's end of the window-level port | the same, for requests that belong to no pane | port, window id, queue, pending requests, event streams | `route_family.ts`, `web/instrumentation/`, `web/vocabulary/` | 450 |
+| `web/transport/substrate_client.ts` | `SubstrateClient`, the port | what a pane's controller may ask of the daemon | none | `controller/record_view/record_types.ts` (type only) | 40 |
+| `web/transport/pane_port_client.ts` | the `SubstrateClient` over a pane's port to its window host | the queue before the port arrives; deadlines counted from the call; the close handshake | the per-pane client table, its queue, streams and held requests | `substrate_client.ts`, `daemon_answer.ts`, `route_family.ts`, `web/instrumentation/`, `web/vocabulary/`, `electron/link/host_protocol.ts` (type only) | 440 |
+| `web/transport/window_link.ts` | the page's end of the window-level port | the same, for requests that belong to no pane | port, window id, queue, pending requests, event streams | `route_family.ts`, `web/instrumentation/`, `web/vocabulary/`, `electron/link/host_protocol.ts` (type only) | 450 |
 | `web/transport/daemon_requests.ts` | `daemonFetch`, `daemonEvents`, `WindowEventSource` | which path a window-level request takes (the window host or the browser) | the event source's state | `substrate_client.ts`, `window_link.ts` | 160 |
 | `web/transport/route_family.ts` | a request's family, deadline, and whether it outlives its pane | the deadline table and its grounds | `ROUTE_DEADLINES_MS` | `web/vocabulary/` | 206 |
 | `web/instrumentation/signal_emitter.ts` | the window's signal emitter | the buffer cap of 10,000; the record number across reloads; the batched send to main | buffer, `proc_seq`, pending native batch, lost count | `vocabulary_loader.ts`, `web/vocabulary/` | 166 |
@@ -116,12 +115,22 @@ is imported by the controller and by the window or the editor, and imports neith
 | `web/display_settings/tool_output_mode.ts` | the one setting that opens or closes every tool card | the flip's generation count | the shared store | `web/instrumentation/`, `web/vocabulary/` | 77 |
 | `web/display_settings/tool_view.ts` | how a tool call draws its output | none beyond the store | the shared store | nothing | 64 |
 
-There are 14 modules. `daemon_answer.ts` is new. It ends a duplication: `client.ts:75–95` and
-`electron_client.ts:67–103` read a daemon answer with the same rules, written twice, and
-`fetch_json_parity.ts` exists only to keep the two copies equal (`electron_client.ts:18–19`).
+There are 13 modules. The page reaches the daemon one way: over the window host's link (`pane_port_client.ts`, `window_link.ts`, `daemon_requests.ts`). The direct path, `BrowserSubstrateClient`, `browserFetch` and `browserEvents` (`client.ts`), is the path the page used before the window host existed (`fetch_json_parity.ts:4`). It is a second copy of the same job, and card 10 deletes it, with the three harnesses that hold the two copies equal (`fetch_json_parity.ts`, `daemon_fetch_parity.ts`, `daemon_events_parity.ts`).
 `pane_port_client.ts` and `window_link.ts` are the closest to the size cap: 477 and 448 lines at
-100 columns today. `signals.gen.ts` is not in this part. It moves with the generated files to
-`web/vocabulary/signals.gen.ts`, and the test-harness plan owns its generator.
+100 columns today. `signals.gen.ts` is not in the reading part but is mapped here (section 2):
+it is generated vocabulary that the controller, the window and the instrumentation read, so it moves
+with the other generated files to `web/vocabulary/signals.gen.ts` in card 1. Generated files are
+exempt from the size and width checks under the master's ruling on generated files; check 3 holds
+that exemption by name.
+
+`window_link.ts` and `pane_port_client.ts` stay in `web/transport/`. Each is the page's end of a
+port: it listens on `window` for the port (`window_link.ts:12-16`), builds a `Response` for its
+caller (5-10), emits the page's signals through `web/instrumentation/` (`window_link.ts:42`,
+`electron_client.ts:33`) and is compiled under the page's `tsconfig.json` (`include: ["web",
+"tools"]`). None of that is the host's. What both ends share is the message shapes (`op`, `ev`, `id`),
+which today each end declares in its own comments and types. The hosts-workspace plan declares them
+once, in `electron/link/host_protocol.ts`, with no runtime import of `node:` or `electron`; the two
+page modules import its types with `import type` and nothing else from `electron/`.
 
 ## 2. The mapping
 
@@ -130,26 +139,26 @@ new path or under a new name, and is checked as a move.
 
 | Path | Goes to | Action and reason |
 |---|---|---|
-| `substrate-ui/web/vm/client.ts` | `web/transport/substrate_client.ts`, all but 75–95; lines 75–95 (the answer reading) go to `web/transport/daemon_answer.ts` | Move (card 1). Card 10 replaces 75–95 with the shared reader. Card 15 merges `streamRecord` and `streamRecordByPath` (38–39, 98–108) into `followRecord(recordRoot, sinceSeq)`. It is the page's transport, not the controller. |
-| `substrate-ui/web/vm/controller/attach.ts` | `OpenSessionRequest` (11–23) → `run/run_types.ts`; `openSession` (30–122), `attachRun` (126–135), `attachRecordRoot` (141–187), `attachExisting` (196–285), `endSession` (287–318), `closeStreamOnEnd` and `forceClose` (326–341) → `run/session_lifecycle.ts`; the resets (84–117, 144–172, 204, 229–278) and `resetRecord` (343–351) → `RecordView.reset()` and each part's `empty()`; `openRecord` (191) deleted in card 21 | Rewrite (cards 11, 15, 21). The bound Run gets one owner, and the reset belongs to the record. Defects in cards 5 and 7. |
+| `substrate-ui/web/vm/client.ts` | `web/transport/substrate_client.ts`, the `SubstrateClient` type only; `BrowserSubstrateClient`, `browserFetch`, `browserEvents` deleted | Move (card 1). Card 10 deletes the direct path, a second copy of the window host's link. Card 15 merges `streamRecord` and `streamRecordByPath` (38–39, 98–108) into `followRecord(recordRoot, sinceSeq)`. It is the page's transport, not the controller. |
+| `substrate-ui/web/vm/controller/attach.ts` | `OpenSessionRequest` (11–23) → `run_record/run_record_types.ts`; `openSession` (30–122), `attachRun` (126–135), `attachRecordRoot` (141–187), `attachExisting` (196–285), `endSession` (287–318), `closeStreamOnEnd` and `forceClose` (326–341) → `run_record/session_lifecycle.ts`; the resets (84–117, 144–172, 204, 229–278) and `resetRecord` (343–351) → `RecordView.reset()` and each part's `empty()`; `openRecord` (191) deleted in card 21 | Rewrite (cards 11, 15, 21). The bound RunRecord gets one owner, and the reset belongs to the record. Defects in cards 5 and 7. |
 | `substrate-ui/web/vm/controller/catalog_reads.ts` | `loadDriverRoster`, `loadLiveSessions`, the assay, workspace, by-workspace and bundle reads (12–37, 53–145) → `catalog/catalog.ts`; `loadTopologyGraph` (39–51) → `projections/kernel_projections.ts` | Move (card 3); card 17 rewrites its holder. The catalog is the machine's, not a pane's. The topology graph is a projection of one record. |
 | `substrate-ui/web/vm/controller/empty_snapshot.ts` | each part's `empty()`; `emptyPaneView()` in `pane_view.ts` joins them | Delete in card 11. It is a hand-kept copy of the field list, and its indentation at 24–27 shows it was pasted from an attach reset. |
 | `substrate-ui/web/vm/controller/host.ts` | `SnapshotHost` (9–20) → `RunController`'s `ViewStore` (read, patch, emit); `RowHost` (126–157) and `FoldHost` (159–182) → `TranscriptPort` in `record_types.ts`; `RowState` fields (184–203) → `RecordView`; `TurnAttachment` and `SendTurnOptions` (34–41) → `input/input.ts`; `SessionWorkHost`, `LanguageHost`, `TurnsHost`, `AttachHost`, `PicksHost`, `SettingsHost` and `SlashHost` deleted | Rewrite (cards 4, 12). There are ten interfaces, one per caller, and `controlRow` is declared four times (25–26, 30–31, 44–45, 96–97): this breaks principle 5. |
 | `substrate-ui/web/vm/controller/kind_disposition.ts` | `record_view/row_table.ts` | Move (card 2). The disposition table and the row table answer one question, "what does this kind draw", and are read together (`rows.ts:47`, `stream_fold.ts:345`). |
 | `substrate-ui/web/vm/controller/language.ts` | `refreshLanguage` and `loadLanguage` (9–36) → `projections/kernel_projections.ts`; `setLanguage` (41–51) → `input/manifest_edit.ts` | Move (card 3). The language view is a kernel projection the controller asks for. The switch is a manifest edit (a PATCH). |
 | `substrate-ui/web/vm/controller/model_error.ts` | `record_view/model_error_summary.ts` | Move (card 2), under a name that says what it returns. |
-| `substrate-ui/web/vm/controller/picks.ts` | `run/session_form.ts`; the mid-session branch of `pickDriver` (34–36) → `ManifestEdit.setDriver` | Move (card 3); card 6 fixes that branch. The picks are an unbound pane's form. `cliLoginSupported` is read from `Catalog`. |
+| `substrate-ui/web/vm/controller/picks.ts` | `run_record/session_form.ts`; the mid-session branch of `pickDriver` (34–36) → `ManifestEdit.setDriver` | Move (card 3); card 6 fixes that branch. The picks are an unbound pane's form. `cliLoginSupported` is read from `Catalog`. |
 | `substrate-ui/web/vm/controller/rows.ts` | `record_view/row_table.ts` | Move (card 2). Its fold functions are renamed `project…`. |
 | `substrate-ui/web/vm/controller/rows_notice.ts` | `record_view/notice_rows.ts` | Move (card 2), with renamed functions. Card 9 removes its use of `seq: env.seq - 0.5` (127). |
 | `substrate-ui/web/vm/controller/rows_tool.ts` | `record_view/tool_rows.ts` | Move (card 2). The delegate-call bookkeeping (35–38, 106–112) reads `RecordView` fields after card 4. |
 | `substrate-ui/web/vm/controller/rows_turn.ts` | `record_view/turn_rows.ts`; the echo match (44–58) → `input/input.ts` behind `InputConfirmations` | Move (card 2); card 13 rewrites the echo. The `ModelError` row at `env.seq - 0.5` (164) goes in card 9. |
-| `substrate-ui/web/vm/controller/session_work.ts` | `run/run_listing.ts` | Move (card 3). `childrenSeen` gets its own `reset()` (card 5); the timers get `dispose()` (card 8). |
+| `substrate-ui/web/vm/controller/session_work.ts` | `run_record/run_listing.ts` | Move (card 3). `childrenSeen` gets its own `reset()` (card 5); the timers get `dispose()` (card 8). |
 | `substrate-ui/web/vm/controller/settings.ts` | `input/manifest_edit.ts`; `controlRow` (109–115) and `noteLine` (14) → `TranscriptPort.appendNote(text, refused)` | Move (card 3). Every action here edits the manifest. The note row is the record View's to place. |
 | `substrate-ui/web/vm/controller/slash.ts` | `input/slash_commands.ts` | Move (card 3). It routes a typed line to an Input, a manifest edit or a display setting. |
 | `substrate-ui/web/vm/controller/stream_fold.ts` | `trimStreamText`, `writeProgress`, `sealProgress`, `appendTranscript`, `processEnvelope` (22–29, 264–335, 354–404) → `record_view/record_view.ts`; `attachStream`, `bindStream`, `closeStream`, `cancelReconnect`, `handleStreamClose`, `handleStreamError`, `lastSeq` (32–33, `seenSeqs` 34–36 → `RecordView`; 80–90, 103–136) → `record_view/record_follower.ts`; the queue, `takeEnvelope`, `drainBatch`, `flushBatch`, `beginBatch`, `emitBatchSummaries`, `noteSkipped` (13–20, 40–65, 98–101, 138–262, 337–352) → `record_view/frame_batch.ts`; the ack (274–278) → `input/input.ts` | Rewrite (cards 4, 13, 15). The class makes three decisions: following, framing and viewing. Its two copies of the activity logic (285–309 in the drain, 310–331 outside it) become one. |
-| `substrate-ui/web/vm/controller/studio.ts` | `run/session_lifecycle.ts` | Move (card 3). It posts a spec and holds no pane state. |
+| `substrate-ui/web/vm/controller/studio.ts` | `run_record/session_lifecycle.ts` | Move (card 3). It posts a spec and holds no pane state. |
 | `substrate-ui/web/vm/controller/turns.ts` | `input/input.ts`; `BeforeTurnResult` (12) → `input/input.ts` as `BeforeSendResult`; `setBeforeTurn` (19) → `Input.setBeforeSend` | Move (card 3); card 13 rewrites it to take the echo match and the acknowledgement. The local seqs it mints (57–58, 101, 141, 170) go through `RecordView` in card 9. |
-| `substrate-ui/web/vm/controller/wire.ts` | `OpenSessionAck` (8–18) → `run/run_types.ts`; `ModelsRoster`, `SessionBuckets`, `RawSession`, `RecentWorkspaceRow`, `RawBundleRow`, `rowFrom`, `isRecord`, the assay parses and `rosterFrom` (20–169) → `catalog/catalog_wire.ts`; `topologyGraphFrom` (171–217) → `projections/projection_types.ts` | Move, split by owner (card 3). |
+| `substrate-ui/web/vm/controller/wire.ts` | `OpenSessionAck` (8–18) → `run_record/run_record_types.ts`; `ModelsRoster`, `SessionBuckets`, `RawSession`, `RecentWorkspaceRow`, `RawBundleRow`, `rowFrom`, `isRecord`, the assay parses and `rosterFrom` (20–169) → `catalog/catalog_wire.ts`; `topologyGraphFrom` (171–217) → `projections/projection_types.ts` | Move, split by owner (card 3). |
 | `substrate-ui/web/vm/controls.gen.ts` | `web/vocabulary/controls.gen.ts` | Move (card 1). It is generated kernel vocabulary read by the controller and the window. `scripts/gen_kinds.py`'s output path changes with it. |
 | `substrate-ui/web/vm/daemon.ts` | `web/transport/daemon_requests.ts` | Move (card 1). It is the window's and the editor's door to the daemon, and the controller does not import it. It has no SPDX header (line 1); the move adds one. |
 | `substrate-ui/web/vm/electron_client.ts` | `web/transport/pane_port_client.ts`; `readAnswer`, `unanswered`, `refusal` and `readBody` (65–103) share `web/transport/daemon_answer.ts` | Move (card 1); card 10 dedupes the reader. Card 15 merges the `stream` and `stream_path` ops (40–41, 209–215). |
@@ -160,50 +169,56 @@ new path or under a new name, and is checked as a move.
 | `substrate-ui/web/vm/kinds.ts` | the `EnvelopeKind` re-export (16–17) deleted, so importers use `web/vocabulary/envelope_kinds.gen.ts`; `TranscriptRole` (19–28) → `record_view/record_types.ts`; `Surface`, `GraphMode`, `RevealLevel`, `GraphDirection` (30–52) → the window-editor layer | Move, split by owner (card 1). Card 14 completes `TranscriptRole`. ESLint's raw-literal rule names the new homes. |
 | `substrate-ui/web/vm/language_measures.gen.ts` | `web/vocabulary/language_measures.gen.ts` | Move (card 1). The generator's path changes. |
 | `substrate-ui/web/vm/pane_registry.ts` | `binding/pane_registry.ts` | Rewrite (cards 19, 20). Keyed by record root; its 23 proxy methods (125–147) go. `paneLink` (19–22) stays per pane. |
+| `substrate-ui/web/vm/signals.gen.ts` | `web/vocabulary/signals.gen.ts` | Move (card 1). Generated by `scripts/gen_signals.py` from the locked vocabulary (1,141 lines; exempt from size and width as a generated file). Card 1 changes `gen_signals.py`'s `TS_OUTS` (27) and the header it writes (32), and `scripts/read_trace.py`'s `VOCAB` (59), to the vocabulary's new folder. Its twin `electron/signals.gen.ts` stays where it is (Electron main plan, section 2). |
 | `substrate-ui/web/vm/route_family.ts` | `web/transport/route_family.ts` | Move (card 1). It is transport policy. Card 15 removes the `records/by-path/events` rule (115). |
 | `substrate-ui/web/vm/session_controller.ts` | `run_controller.ts` | Rewrite (cards 2, 12). It keeps the View object and its listeners, and wires the parts. Its 41 forwarding methods (196–238) go, because panes call the parts through `index.ts`. |
 | `substrate-ui/web/vm/statuses.gen.ts` | `web/vocabulary/statuses.gen.ts` | Move (card 1). The generator's path changes. |
 | `substrate-ui/web/vm/tool_output_mode.ts` | `web/display_settings/tool_output_mode.ts` | Move (card 1). It is a display preference that the transcript reads and `/fold` flips, and it sits below both. |
 | `substrate-ui/web/vm/tool_view.ts` | `web/display_settings/tool_view.ts` | Move (card 1), for the same reason. |
 | `substrate-ui/web/vm/tools/check-vocabulary-parity.ts` | the test-harness layer, `tools/check_vocabulary_parity.ts` | Move (card 1). It lints the whole repository (`SCAN_PATHS`, 51–62: web, electron, daemon, server.py) and is not controller code. `SCAN_PATHS`, `SELF` (68) and `GENERATED` (76) follow the moves. |
-| `substrate-ui/web/vm/types.ts` | `RecordEnvelope`, `TranscriptRow`, `isToolCallRow`, `isToolResultRow` (13–63) → `record_view/record_types.ts`; `BackgroundTaskRow`, `RunSessionRow`, `RunRow` (66–89) → `run/run_types.ts`; `SessionRow`, `WorkspaceRow`, `Assay*`, `BundleRow` (91–166) → `catalog/catalog_wire.ts`; topology types (168–206) and `Language*` (317–351) → `projections/projection_types.ts`; `ConnectionState` (209) → `record_follower.ts`; `Snapshot` (212–315) → `pane_view.ts` as `PaneView` | Move, split by owner (card 3). |
+| `substrate-ui/web/vm/types.ts` | `RecordEnvelope`, `TranscriptRow`, `isToolCallRow`, `isToolResultRow` (13–63) → `record_view/record_types.ts`; `BackgroundTaskRow`, `RunSessionRow`, `RunRow` (66–89) → `run_record/run_record_types.ts`; `SessionRow`, `WorkspaceRow`, `Assay*`, `BundleRow` (91–166) → `catalog/catalog_wire.ts`; topology types (168–206) and `Language*` (317–351) → `projections/projection_types.ts`; `ConnectionState` (209) → `record_follower.ts`; `Snapshot` (212–315) → `pane_view.ts` as `PaneView` | Move, split by owner (card 3). |
 | `substrate-ui/web/vm/window_link.ts` | `web/transport/window_link.ts` | Move (card 1). |
 
-That is 38 rows for 38 files.
+That is 39 rows: the 38 files of the part, and `web/vm/signals.gen.ts`.
 
 ## 3. The checks that hold the target
 
 All of these run from `substrate-ui/`. Each card adds a check in the card that first makes it pass.
 
 1. **Layer edges.** Add these to `.dependency-cruiser.cjs` `forbidden`, run by `npm run cycles`.
-   They replace `controller-module-imports-controller` (`.dependency-cruiser.cjs:23–28`).
+   They replace `controller-module-imports-controller` (`.dependency-cruiser.cjs:23–28`). The
+   rules name the folders as they stand after stage 2 (window-editor M1–M7 move `web/app/` and
+   `web/reveal/` into `web/{window,editor,views,surface}/`); the window-editor plan's check 1 holds
+   the old folders empty.
 
    ```js
    { name: "controller-imports-no-window", severity: "error",
-     from: { path: "^web/controller/" }, to: { path: "^web/(app|reveal)/" } },
+     from: { path: "^web/controller/" }, to: { path: "^web/(window|editor|views|surface)/" } },
    { name: "window-reads-controller-through-index", severity: "error",
-     from: { path: "^web/(app|reveal)/" },
+     from: { path: "^web/(window|editor|views|surface)/" },
      to: { path: "^web/controller/", pathNot: "^web/controller/index\\.ts$" } },
    { name: "below-controller-imports-no-controller", severity: "error",
-     from: { path: "^web/(transport|instrumentation|vocabulary|display_settings)/" },
-     to: { path: "^web/(controller|app|reveal)/",
+     from: { path: "^web/(transport|instrumentation|vocabulary|display_settings|workspace)/" },
+     to: { path: "^web/(controller|window|editor|views|surface)/",
            pathNot: "^web/controller/record_view/record_types\\.ts$" } },
    { name: "record-view-imports-nothing-above", severity: "error",
      from: { path: "^web/controller/record_view/" },
-     to: { path: "^web/controller/(input|run|projections|catalog|binding)/|^web/controller/(run_controller|pane_view|index)\\.ts$" } },
+     to: { path: "^web/controller/(input|run_record|projections|catalog|binding)/|^web/controller/(run_controller|pane_view|index)\\.ts$" } },
    { name: "input-imports-no-session", severity: "error",
      from: { path: "^web/controller/input/" },
-     to: { path: "^web/controller/(run|catalog|binding|projections)/|^web/controller/(run_controller|index)\\.ts$" } },
+     to: { path: "^web/controller/(run_record|catalog|binding|projections)/|^web/controller/(run_controller|index)\\.ts$" } },
    { name: "parts-import-no-controller", severity: "error",
-     from: { path: "^web/controller/(record_view|input|run|projections|catalog)/" },
+     from: { path: "^web/controller/(record_view|input|run_record|projections|catalog)/" },
      to: { path: "^web/controller/(run_controller|index)\\.ts$|^web/controller/binding/" } },
    ```
 
 2. **No cycle.** `npm run cycles`, and
    `! grep -E '"web/(controller|transport)/' .dependency-cruiser-known-violations.json`.
-3. **Size and width.**
-   `find web/controller web/transport web/instrumentation web/display_settings -name '*.ts' ! -name '*.gen.ts' -exec awk '{n+= length>100 ? int((length+99)/100) : 1} END{if(n>=500) print FILENAME, n}' {} \; | grep . && exit 1 || true`
-   and `! grep -rnE '.{101}' web/controller web/transport web/instrumentation web/display_settings --include='*.ts' --exclude='*.gen.ts'`.
+3. **Size and width.** `python3 scripts/check_file_size.py web/controller web/transport
+   web/instrumentation web/display_settings web/vocabulary` (test harness part 1 T22) exits 0. It
+   reads `git ls-files`, not the working tree, and skips `*.gen.ts` under the master's ruling on
+   generated files. The width half, over tracked files only:
+   `! git ls-files -- 'web/controller/*.ts' 'web/transport/*.ts' 'web/instrumentation/*.ts' 'web/display_settings/*.ts' ':!*.gen.ts' | xargs grep -nE '.{101}'`.
 4. **The old names are gone.**
    `! grep -rnE "web/vm/|from \"(\\.\\./)+vm[/\"]|SessionController|StreamFold|RowState|attachRecordRoot|streamRecordByPath|empty_snapshot|PaneSnapshot|setBeforeTurn" web electron harness --include='*.ts' --include='*.tsx'`.
 5. **One reset.** The record's literal field list appears once:
@@ -219,7 +234,7 @@ All of these run from `substrate-ui/`. Each card adds a check in the card that f
 9. **One minter of local row seqs.**
    `test "$(grep -rn 'Math.round(Date.now())' web/controller | wc -l)" -eq 0` and
    `! grep -rnE 'seq - 0\.5|seq: -' web/controller`. The check tests minting, not the token `Date.now()`, which also ages a delegate call (`rows_tool.ts:35`) and stamps a failure (`turns.ts:106`).
-10. **One answer reader.** `test "$(grep -rln 'failure_class' web/transport)" = web/transport/daemon_answer.ts`.
+10. **One path to the daemon.** `! git ls-files web | xargs grep -lE '\bfetch\(|new EventSource|BrowserSubstrateClient'` prints nothing.
 11. **Types and tests.** `npm run typecheck`, `npm run lint`, `npx vitest run web/`,
     `npx tsx harness/vm_smoke.ts` and `npx tsx harness/golden_master.ts`.
 
@@ -233,7 +248,7 @@ and 11, and by `vm_smoke.ts` and `golden_master.ts` passing unchanged.
 **Card 1. Move the support modules below the controller.** Move `client.ts`,
 `electron_client.ts`, `window_link.ts`, `daemon.ts` and `route_family.ts` to `web/transport/`.
 Move `instrumentation/sdd.ts` and `instrumentation/vocabulary.ts` to `web/instrumentation/`. Move
-the four `.gen.ts` files, `signals.gen.ts` and the locked vocabulary folder `signals/` (`versions/current.json`, `proposals.json`, `unemitted.json`) to `web/vocabulary/`, with `vocabulary_loader.ts`'s import (`vocabulary.ts:7`), its comment (line 4), the project `CLAUDE.md`'s vocabulary path and the generator's paths; together with the generators'
+the four `.gen.ts` files, `signals.gen.ts` and the locked vocabulary folder `signals/` (`versions/current.json`, `proposals.json`, `unemitted.json`) to `web/vocabulary/`, with `vocabulary_loader.ts`'s import (`vocabulary.ts:7`), its comment (line 4), the project `CLAUDE.md`'s vocabulary path, the generators' paths (`gen_signals.py:27, 32`) and `scripts/read_trace.py`'s `VOCAB` (59); together with the generators'
 output paths. Move `tool_output_mode.ts` and `tool_view.ts` to `web/display_settings/`. Move
 `tools/check-vocabulary-parity.ts` to the test-harness layer. Split `kinds.ts` as section 2 says,
 and update ESLint's `no-restricted-globals` and `no-restricted-syntax` file lists. This card only
@@ -247,8 +262,16 @@ moves code. Checks 2 and 11; `gate:daemon-fetch`, `gate:daemon-events`, `gate:cl
 
 **Card 2a. Vocabulary: the words a View replaces (master ruling 17).** `window.__vm` and its
 `snapshot()`, `LENS_CHANGED` and `data-lens-chip` are renamed in one vocabulary change with a version
-bump in `web/vocabulary/signals/versions/`; the gates that read them follow in the same commit.
-Checks 4, 8 and 11; `vm_smoke.ts`, `golden_master.ts`, `language_lens_views.ts`. Checks 4 (paths), 8 and 11.
+bump in `web/vocabulary/signals/versions/`; the gates that read them follow in the same commit
+(`harness/shakeout/lens_signals.ts`, `language_lens_views.ts`). The same version carries Electron
+main's `hung` value of `RendererRecoveryOfferedReason` (Electron main EM-D2), so the vocabulary bumps
+once in stage 8 and `gen_signals.py` regenerates `web/vocabulary/signals.gen.ts`,
+`electron/signals.gen.ts` and `signals_gen.py` once. Traces written before the bump carry the old
+tag: `scripts/read_trace.py` reads `LENS_CHANGED` today by looking each tag up in `current.json`
+(59, 218), so it loads the version a trace's `APP_BOOTED.vocab_version` names (every version stays
+in `versions/`) and an old trace reads as it did. A pytest over a committed pre-bump trace,
+`tests/test_read_trace_old_vocabulary.py`, holds that. Checks 4, 8 and 11; `vm_smoke.ts`, `golden_master.ts`, `language_lens_views.ts`,
+`lens_signals.ts`, `tests/test_signals_generated.py`.
 
 **Card 3. Split the types and the wire file by owner, and move whole collaborators.** `types.ts`
 and `wire.ts` split as section 2 says, and `Snapshot` becomes `PaneView`. `catalog_reads.ts` goes to
@@ -334,21 +357,19 @@ Two rows take fractional seqs from the record (`rows_notice.ts:127`, `rows_turn.
 `env.seq - 0.5`) so that they sort before their envelope's row. `RecordView.localSeq()` becomes the
 one minter. It counts down from -1 and is unique for the record's life. A row placed before an
 envelope gets an explicit `before: seq` field instead of a fractional seq. Specs and gates:
-`record_folds.spec.ts`, `golden_master.ts`, `input_bar.ts`, `naming_sessions.ts`,
+`web/views/__tests__/record_folds.spec.ts` (a Views spec that feeds record arrays: run as a
+downstream check, see section 5 item 6), `golden_master.ts`, `input_bar.ts`, `naming_sessions.ts`,
 `cli_login_signals.ts`, `slash_menu.ts`. Check 9. The `before: seq` field changes the row's shape: the window layer's transcript sort must read it (a need in section 5, landing with this card, or the window's sort keeps fractional order until stage 9).
 
-**Card 10. Rewrite: one reader of a daemon answer.** Create `web/transport/daemon_answer.ts` from
-`electron_client.ts:65–103`. `BrowserSubstrateClient.fetchJson` (`client.ts:73–95`) and
-`ElectronSubstrateClient` both call it. The reading rules are equal today, and the card keeps
-them so. Gates: `gate:daemon-fetch` (it runs `fetch_json_parity.ts`), `vm_smoke.ts`. Check 10.
+**Card 10. Delete: the page's direct path to the daemon.** `web/reveal.ts:44-46` picks between two clients at boot. The direct one, `BrowserSubstrateClient` with `browserFetch` and `browserEvents` (`client.ts:43-51, 68-117`), is what the page used before the window host (`fetch_json_parity.ts:4`, `daemon_fetch_parity.ts:4`), a second copy of the window host's link. The card deletes it, the boot choice, and the three harnesses that keep the copies equal: `fetch_json_parity.ts`, `daemon_fetch_parity.ts`, `daemon_events_parity.ts`, with their `package.json` scripts. The answer reading stays in `pane_port_client.ts`, its one home. Gates: `vm_smoke.ts`, `stream_resume`, `golden_master`. Check 10.
 
 **Card 11. Rewrite: one reset.** Each owner gets `reset()` and `empty()`: `RecordView`,
 `Follower`, `FrameBatch`, `Input`, `RunListing`, `KernelProjections` and `ManifestEdit`.
 `SessionLifecycle` calls one `RunController.resetRun()`, which calls them all, then patches the
-Run's own fields from the manifest or the ack. The resets at `attach.ts:84–117`, `144–172`, `204`
+RunRecord's own fields from the manifest or the ack. The resets at `attach.ts:84–117`, `144–172`, `204`
 and `229–278`, and `EMPTY_SNAPSHOT`, are deleted. `emptyPaneView()` joins the parts' `empty()`. The
 `AuthPrompt` carry-over at open (`attach.ts:83`) stays, in `SessionLifecycle`. Behaviour is
-preserved; card 5 already changed what is cleared. Specs and gates: `record_folds.spec.ts`,
+preserved; card 5 already changed what is cleared. Specs and gates: `web/views/__tests__/record_folds.spec.ts` (downstream),
 `vm_smoke.ts`, `golden_master.ts`, `resume_ended_session.ts`, `resume_after_two_ends.ts`,
 `driver_chip_on_resume.ts`, `graph_model_lane_on_resume.ts`, `both_session_shapes.ts`,
 `session_start_line.ts`. Check 5.
@@ -385,15 +406,15 @@ rows through the port.
 
 `sendTurn` today opens a session when none is bound (`turns.ts:44`), clears `endedReason` and reattaches the stream before posting (`turns.ts:50–53`), and clears `parkReason` (`turns.ts:68`). After this card `Input` calls `SendPreconditions.ensureOpen()` and `resumeIfEnded()`, which `RunController` implements over `SessionLifecycle`, `RecordView` and `Follower`. The `parkReason` clear becomes `RecordView.noteTurnSent()`, called by `RunController` when `Input` reports a send; it keeps Esc able to interrupt after a send (`rows_turn.ts:36–38`).
 
-One writer per field after this card: `endedReason` is written only by `RecordView` (`markEnded(reason)` and `clearEnded()`, called by `SessionLifecycle` at `attach.ts:330` and by `resumeIfEnded`); `connection` only by `Follower` (`attach.ts:182–185` and 330 go through `Follower`); `driver` and `bundleSlug` of a bound Run only by `ManifestEdit`, which `SessionLifecycle` hands the ack or manifest to (`attach.ts:87–88`, `232`) through `ManifestEdit.load(manifest)`. The vitest for this card asserts each field's writer by a spy on `ViewStore.patch` keyed by part.
+One writer per field after this card: `endedReason` is written only by `RecordView` (`markEnded(reason)` and `clearEnded()`, called by `SessionLifecycle` at `attach.ts:330` and by `resumeIfEnded`); `connection` only by `Follower` (`attach.ts:182–185` and 330 go through `Follower`); `driver` and `bundleSlug` of a bound RunRecord only by `ManifestEdit`, which `SessionLifecycle` hands the ack or manifest to (`attach.ts:87–88`, `232`) through `ManifestEdit.load(manifest)`. The vitest for this card asserts each field's writer by a spy on `ViewStore.patch` keyed by part.
 
 **Card 14. Defect: the role enum lacks three roles the rows use.** `TranscriptRole`
 (`kinds.ts:19–26`) names six roles. `TranscriptRow.role` (`types.ts:26`) allows nine. The rows
 write `"system"` (for example `rows_notice.ts:20`) and `"thinking"` (`rows_turn.ts:109`) as raw
 strings, and no code writes `"compacted"`: `TranscriptCompacted` draws as `"system"`
 (`rows_notice.ts:102`). The fix gives the enum all the roles written and deletes `compacted`. The
-row files and their readers in `web/reveal/` use the enum, and `TranscriptRow.role` is
-`TranscriptRoleValue`. Specs and gates: `record_folds.spec.ts`, `golden_master.ts`,
+row files and their readers in `web/views/transcript/` (`TranscriptRow.tsx`, `text_reveal.ts`, `transcript_row_index.ts`, today `Row.tsx`, `reveal_text.ts`, `row_index.ts`; moved there by window-editor M4, which this card needs) use the enum, and `TranscriptRow.role` is
+`TranscriptRoleValue`. Specs and gates: `web/views/__tests__/record_folds.spec.ts` (downstream), `golden_master.ts`,
 `reply_interleave.ts`.
 
 **Card 15. Defect and rewrite: one Follower, by record root.** This is synthesis 7, defect 1. A
@@ -416,12 +437,12 @@ asserts the pane resumes past its last seq with no duplicate. Gates: `stream_res
 
 **Card 16. Defect: the workspace change count counts the wrong events.** This is synthesis 7,
 defect 3. `isWrite` (`stream_fold.ts:281`) counts every `ToolResult`, reads and greps included, and
-every `FileWritten`. It never counts a `HarnessToolResult`. `Centre.tsx:72` re-reads open files when
+every `FileWritten`. It never counts a `HarnessToolResult`. `Centre.tsx:72` (at `web/editor/EditorCentre.tsx` after window-editor M6, stage 2) re-reads open files when
 `writeCount` moves, so a CLI driver's own edit leaves the editor stale.
 
-`RecordView.workspaceChangeCount` counts the Events that the workspace layer's predicate names as
-"a file changed" (section 5). The field is renamed, and the editor's reader follows. Spec first: a
-vitest that feeds a `HarnessToolResult` of an edit and a `ToolResult` of `read_file`, and asserts the
+`RecordView.workspaceChangeCount` counts the Events that `changesWorkspaceFile` in `web/workspace/file_changes.ts`
+(the hosts-workspace plan's module, section 5) names as "a file changed". The field is renamed, and the editor's reader follows. Spec first:
+`web/controller/__tests__/workspace_change_count.spec.ts`, a vitest that feeds a `HarnessToolResult` of an edit and a `ToolResult` of `read_file`, and asserts the
 count moves once. Gates: `editor_follow.ts`, `editor_follow_per_pane.ts`, `gate:write-rate`.
 
 **Card 17. Rewrite: one Catalog per window.** `Catalog` leaves `RunController`, and `PaneRegistry`
@@ -437,7 +458,7 @@ language view by record root instead of session id. Today `loadLanguage` returns
 `sessionId` is null (`language.ts:26–27`), so a pane opened by path never has one. It also requests
 the record's turns and run graph from the daemon's View route, and publishes them on `PaneView`, so
 the window-editor plan can delete `web/app/derive/record_index.ts` and `stream_index.ts`. Specs and
-gates: `stream_index.spec.ts`, `record_folds.spec.ts`, `structure_lists_producers.ts`,
+gates: `web/views/__tests__/stream_index_view.spec.ts` and `web/views/__tests__/record_folds.spec.ts` (the window-editor plan's, moved by its M2; they test the Views this card makes deletable), `structure_lists_producers.ts`,
 `app_view_delegate_lane.ts`, `language_lens_turns.ts`, `language_lens_views.ts`,
 `gate:language-load`.
 
@@ -457,12 +478,12 @@ panes to one root and asserts one `followRecord` call. Gates: `editor_one_sessio
 go once the harness and the window call `registry.active()` (section 5). Gates: `vm_smoke.ts`,
 `golden_master.ts`.
 
-**Card 21. Rewrite: the bound Run is one field.** `PaneView.run: Run | null` replaces three things:
-`sessionId` as the pane's identity; `viewOnly`, which becomes `!run.writable` plus a line the
+**Card 21. Rewrite: the bound RunRecord is one field.** `PaneView.runRecord: RunRecord | null` replaces three things:
+`sessionId` as the pane's identity; `viewOnly`, which becomes `!runRecord.writable` plus a line the
 window words (`attach.ts:130`); and `sessionName = recordRoot` (`attach.ts:146`). `attachRun`,
-`attachRecordRoot`, `attachExisting` and `openRecord` become `SessionLifecycle.bind(run)` plus
+`attachRecordRoot`, `attachExisting` and `openRecord` become `SessionLifecycle.bind(runRecord)` plus
 `open(request)`. `openRecord`, an alias kept for a parity harness (`attach.ts:189–191`), is
-deleted. This card needs orchestration's `Run` on the wire. Gates: `run_panes.ts`,
+deleted. This card needs orchestration's `RunRecord` on the wire. Gates: `run_panes.ts`,
 `delegate_pane.ts`, `record_open_signals.ts`, `both_session_shapes.ts`, `vm_smoke.ts`.
 
 **Card 22. Defect check: the four-windows stall (stage 2; master section 8's defect table).** The
@@ -487,7 +508,8 @@ comment older than the fix. The card: run `npm run gate:windows` at `WINDOWS=4 P
   the gate to `gates:electron`.
 - If it fails, the failing request it names is the finding. If that request is the page load
   behind long streams, the fix is the page's assets served by `app://` and not by the daemon's
-  origin. That is Electron main's, and its card is written then with the measured evidence.
+  origin. That is Electron main's card M16, reserved in stage 9 (Electron main plan, section 4):
+  it is written from this card's measured evidence and runs only if this card fails.
 Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
 
 ## 5. What this layer needs from other layers
@@ -499,13 +521,20 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
   - Before card 18: a View route for the kernel's turns and run graph, and the language view and
     topology graph served by record root.
 - **Orchestration.**
-  - Before card 21: the `Run` and `ParentLink` wire shape (record root, starter, writable, parent
+  - Before card 21: the `RunRecord` and `ParentLink` wire shape (record root, starter, writable, parent
     root).
-  - One listing of the Runs under a Run, so `RunListing`'s three polls can become one read.
-- **Hosts and workspace.** Before card 16: one predicate "a file changed" over an Event, in a
-  module `web/controller/` may import.
-- **Electron main.** Card 15: the window host's `stream` and `stream_path` ops become one `follow`
-  op. `paneLink` stays per pane.
+  - One listing of the RunRecords under a RunRecord, so `RunListing`'s three polls can become one read.
+- **Hosts and workspace.** Before card 16: `web/workspace/file_changes.ts`, whose
+  `changesWorkspaceFile` says whether an Event changed a Workspace file (a `FileWritten`, or the
+  result of a call that `harnessFiles` or the kernel's `edit_file`/`write_file` names; today those
+  shapes sit at `web/app/derive/follow.ts:23-56`). It sits below the controller, so check 1's
+  `below-controller-imports-no-controller` names `web/workspace/`. The message shapes of the page's
+  ports in `electron/link/host_protocol.ts`, free of runtime `node:` and `electron` imports, for
+  `window_link.ts` and `pane_port_client.ts` to import as types.
+- **Hosts and workspace.** Card 15: the window host's `stream` and `stream_path` ops become one
+  `follow` op (hosts H-11; the ops live in `electron/window_host/`, not in main, which relays no
+  stream). `paneLink` stays per pane.
+- **Electron main.** Card 22's fix, if the gate fails: Electron main M16 (stage 9).
 - **Window and editor.**
   - Read the controller only through `web/controller/index.ts`.
   - Take `Surface`, `GraphMode`, `RevealLevel` and `GraphDirection` (card 1).
@@ -513,7 +542,7 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
     snapshot (`app_inputs.spec.ts:23`, `useController.ts:64`), both of which repeat the field
     list.
   - After card 18, delete `record_index.ts` and `stream_index.ts`.
-  - With card 16, rename the `writeCount` reader (`Centre.tsx:72`).
+  - With card 16, rename the `writeCount` reader (`web/editor/EditorCentre.tsx`, today `Centre.tsx:72`).
   - With card 19, call `bind(paneId, recordRoot)`.
   - Register the before-send save through `Input.setBeforeSend`. Today
     `web/app/editor/save_for_send.ts` and `web/reveal/__tests__/before_turn.spec.ts` call
@@ -526,13 +555,15 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
 
 ### Where the full read contradicts the master plan
 
-1. **Stage 2's card numbers.** Master section 8 lists "controller 1–8" as work that needs no other
+*Items 1, 2, 4, 5 and 7 are settled in the master text and kept as the record of why; items 3 and 6 stand as this plan's own rules.*
+
+1. *Settled:* master stage 2 now lists "controller cards 1–14" (`PLAN-2026-12-10-master-refactor.md:143`). **Stage 2's card numbers.** Master section 8 lists "controller 1–8" as work that needs no other
    layer. After the full read, cards 1–14 need none. That set adds three defects the signature read
    missed (cards 6, 7 and 9) and moves the dispose defect (card 8 here, card 14 in the draft) out of
    stage 8. The defect table's "the polls outlive a closed pane → controller card 14" should read
    card 8. Its rows for `writeCount` (card 10 → 16) and two panes (card 13 → 19) change number
    only.
-2. **"Only `RecordView` writes per-record state"** (master section 7) is wrong for three fields.
+2. *Settled:* master section 7 now reads "only `Input` writes per-Input state" (`PLAN-2026-12-10-master-refactor.md:129`). **"Only `RecordView` writes per-record state"** (master section 7) is wrong for three fields.
    `turnIndex`, `parkReason` and `turnFailure` are written by the Input side as well
    (`turns.ts:68`, `99`, `106`; `rows_turn.ts:38`; `stream_fold.ts:280`). Card 13 splits `turnIndex`
    into `Input.nextTurnIndex` and `RecordView.recordTurnIndex`, and gives `turnFailure` to `Input`.
@@ -540,12 +571,12 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
    `Input`."
 3. **"Snapshot" names a projection** (master section 4): the earlier draft's `PaneSnapshot` breaks
    the ruling, and this plan names it `PaneView`. The window-editor plan's readers follow.
-4. **Master section 7's TypeScript chain** ("window → editor → views → surface → controller →
+4. *Settled:* the master chain now ends "transport, vocabulary, instrumentation, display settings" (`PLAN-2026-12-10-master-refactor.md:116`). **Master section 7's TypeScript chain** ("window → editor → views → surface → controller →
    transport, vocabulary") has no place for `web/instrumentation/` or `web/display_settings/`. Both sit below
    the controller: everything in `web/` emits signals, and the transcript and `/fold` both read the
    tool-output setting (`slash.ts:200–201`). The chain should end in "transport, instrumentation,
    display settings, vocabulary".
-5. **"Every file is under 500 lines at 100 columns"** (master section 7) fails for one generated
+5. *Settled by the master's ruling on generated files* (generated files are exempt from the size and width checks; check 3 applies it). **"Every file is under 500 lines at 100 columns"** (master section 7) fails for one generated
    file. `language_measures.gen.ts` is 125 lines and 292 at 100 columns, because each measure is one
    line of 200–400 columns. `signals.gen.ts` is 1,141 lines raw and exceeds 500 by length alone. Check 3
    excludes `*.gen.ts` from both the size and width tests, which is wider than master sections 1
@@ -556,10 +587,15 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
    `web/controller/__tests__/` in card 2, with their imports, and check 4 covers their paths. Each
    later card names those among them that drive the code it rewrites (for example
    `echo_identity.spec.ts` and `before_turn.spec.ts` for card 13, `batch_fold.spec.ts` and
-   `fold_cost_flat.spec.ts` for card 4). The read did not find `record_folds.spec.ts` under
-   `web/reveal/__tests__`; the cards that cite it confirm its path before they run.
-7. **The window-editor plan reads the controller by private path.** Its `editor/save_before_turn.ts`
-   imports `vm/controller/turns` (window-editor plan line 139), and its `surface/` holds "a Run's
+   `fold_cost_flat.spec.ts` for card 4). `record_folds.spec.ts` and `stream_index.spec.ts` are not
+   controller specs: they sit at `web/app/__tests__/` and import only Views
+   (`record_folds.spec.ts:15-21`: `activity_fold`, `follow_fold`, `inspector_fold`, `record_index`;
+   `stream_index.spec.ts:13-15`) plus the controller's types. The window-editor plan moves them to
+   `web/views/__tests__/record_folds.spec.ts` and `web/views/__tests__/stream_index_view.spec.ts`
+   (its M2, stage 2). Cards 9, 11, 14 and 18 run them at those paths as downstream checks: a change
+   to the row or the record arrays that breaks a View shows there.
+7. *Settled.* **The window-editor plan reads the controller by private path.** Applied in the window-editor plan on 2026-12-10 (its section 1 now reads through `web/controller/index.ts` and names `PaneView`). Its `editor/save_before_turn.ts`
+   imports `vm/controller/turns` (window-editor plan line 139), and its `surface/` holds "a RunRecord's
    snapshot" (line 57). This plan's check 1 requires reading through `web/controller/index.ts` and
    the word `PaneView`. This plan's rule stands (one public face, master principle 5); the
    window-editor plan's rows follow it.

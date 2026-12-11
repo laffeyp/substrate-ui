@@ -10,7 +10,7 @@ What the read found, in short. The library under `shakeout/lib/` is not one thin
 
 ## 2. The target modules these files feed
 
-Paths are relative to `substrate-ui/`. Lines are at 100 columns, estimated from the current text; `check_file_size.py` decides.
+Paths are relative to `substrate-ui/`. Lines are at 100 columns, estimated from the current text; `scripts/check_file_size.py` (part 1, T22) decides.
 
 ### 2.1 `harness/library/`
 
@@ -44,7 +44,6 @@ Paths are relative to `substrate-ui/`. Lines are at 100 columns, estimated from 
 | `harness/flows/flow.ts` | Flow | what a flow declares (tags) and returns (emitted records, defects) | none | `flow_report`, `test_server` | 26 |
 | `harness/flows/flow_report.ts` | Coverage report | the 5-of-5 rule: a tag is green, warning, blocker or dead by the runs it fired in; the exit code over defects | `report.json` in the run folder | `run_folder`, node | 150 |
 | `harness/flows/test_server.ts` | Test server | the daemon a flow drives as a child process group: its port, its store, start, stop, freeze, thaw, kill | the server process and its log | `scratch_folders`, `run_folder`, node | 203 |
-| `harness/flows/node_substrate_client.ts` | Client (Node) | the controller's `SubstrateClient` over Node's `fetch` and `http`: the abort timer spans the body, an SSE stream ending before `RunFinalised` is an error | none | `web/vm/client` types, node | 129 |
 | `harness/flows/driver_choice.ts` | Driver choice | which driver a flow opens its session on: deterministic unless `SHAKEOUT_DRIVER` names one; Axis B the server's real default | none | `daemon_client` | 31 |
 | `harness/flows/tool_coverage_flow.ts` | Flow (one tool) | the Axis B flow: one real-model turn that must call one named tool, with its paired result | none | `web/vm/session_controller`, `node_substrate_client`, `test_server`, `driver_choice`, `flow` | 123 |
 
@@ -78,7 +77,7 @@ One row per listed file, 23 rows, paths exactly as listed. "Move" is checked as 
 | `substrate-ui/harness/shakeout/left_folds_workspace.ts` | `harness/gates/window/left_arrow_folds_workspace.ts` | move (part 1 T8), then defect H2b-9 | the picker's ← on a session (lines 3-7); its folder is made under `harness/shakeout/.scratch` (line 34), inside the repository |
 | `substrate-ui/harness/shakeout/length_tone_rows.ts` | `harness/gates/orchestration/length_tone_rows.ts` | move (part 1 T8) | the claim is what the session records: manifest, `SessionStarted`, two `control` fragments (lines 3-9, 58-61); `pickThrough` (19-32) duplicates `binding.ts`'s steps with chosen length and tone, so `bindPaneAsUser` takes `length` and `tone` options (H2b-3) |
 | `substrate-ui/harness/shakeout/lens_signals.ts` | `harness/gates/window/lens_signals.ts` | move (part 1 T8); rename with the vocabulary | the meta view's `LENS_CHANGED` order (lines 3-8); "lens" is a retired word for a View (master section 4), but the tag is vocabulary, so the gate's name follows the tag's rename (section 6, contradiction 2) |
-| `substrate-ui/harness/shakeout/lib/client.ts` | `harness/flows/node_substrate_client.ts` | move (H2b-4) | the controller's client in Node for flows (lines 3-5); only flows and `tool_flow.ts` use it |
+| `substrate-ui/harness/shakeout/lib/client.ts` | nothing | delete (H2b-12) | a third copy of the page's `SubstrateClient`, written over Node's `fetch` for the flows (lines 3-5). The flows run the page's real client over a `MessageChannel` to the window host's own handler in Node, as the deleted parity harnesses did |
 | `substrate-ui/harness/shakeout/lib/daemon_api.ts` | `harness/library/daemon_client.ts` | move (H2b-2) | the gate's one door to the daemon (lines 3-13); part 1 names it `daemon_client` and sends its 14 raw `fetch` callers here |
 | `substrate-ui/harness/shakeout/lib/driver.ts` | `harness/flows/driver_choice.ts` | move (H2b-4); its `fetch` (line 8) to `daemon_client` | which driver a flow opens on (lines 22-30); flows only |
 | `substrate-ui/harness/shakeout/lib/editor_pixels.ts` | `harness/pixel/editor_anchor_reading.ts` | move (H2b-5) | reads the anchor and tree bands from a screenshot (lines 3-5); pixel reading sits with `pixel/`; abbreviated names (`px`, `geo`, `img`, `yy`, `xx`, `v`, `t`) renamed in H2b-10 |
@@ -88,7 +87,7 @@ One row per listed file, 23 rows, paths exactly as listed. "Move" is checked as 
 | `substrate-ui/harness/shakeout/lib/long_session.ts` | `harness/library/long_session_fixture.ts` | move (H2b-2) | a fixture builder (lines 3-5); part 1's `long_record_build` imports it by this name |
 | `substrate-ui/harness/shakeout/lib/multipane.ts` | `library/code_fixture_workspace.ts` (17-39); `library/pane_driving.ts` (43-84); `harness/gates/editor/multiple_pane_steps.ts` (86-124) | split (H2b-3) | a fixture, a person's steps, and the editor gates' three-way step read are three things; its `focusPane` (61-65) is one of two (the other in `window_load.ts`), kept once in `pane_driving` |
 | `substrate-ui/harness/shakeout/lib/procs.ts` | `harness/library/process_lookup.ts` | move (H2b-2) | "procs" is not a word (lines 3-5) |
-| `substrate-ui/harness/shakeout/lib/prompt_after_change.py` | `harness/gates/orchestration/prompt_after_change.py` | move (H2b-4), then rewrite of its import (H2b-8) | run by one gate, `controls_mid_session` (part 1: `gates/orchestration/`); it imports `substrate_boundary` (line 24), which O-16 deletes, through a `parents[3]` path hack (line 22) |
+| `substrate-ui/harness/shakeout/lib/prompt_after_change.py` | `harness/gates/orchestration/prompt_after_change.py` | move to `harness/shakeout/prompt_after_change.py` (H2b-4, stage 2), rewrite of its import there (H2b-8), then move with `controls_mid_session` (T8, stage 10) | run by one gate, `controls_mid_session` (part 1: `gates/orchestration/`); it imports `substrate_boundary` (line 24), which O-16 deletes, through a `parents[3]` path hack (line 22) |
 | `substrate-ui/harness/shakeout/lib/report.ts` | `harness/flows/flow_report.ts` (1-105, 115-156); `library/run_folder.ts` (107-113, `shakeoutOutDir`) | split (H2b-4) | the flows' coverage grader (lines 3-8); the out folder is a run folder, and `server.ts:12` imports it from here only for that |
 | `substrate-ui/harness/shakeout/lib/scratch.ts` | `harness/library/scratch_folders.ts` | move (H2b-2) | one fixture for every temporary folder (lines 3-6); part 1's modules import it by this name |
 | `substrate-ui/harness/shakeout/lib/server.ts` | `harness/flows/test_server.ts` | move (H2b-4) | the flows' daemon child (lines 3-6); no gate imports it, the gates launch Electron |
@@ -101,7 +100,7 @@ One row per listed file, 23 rows, paths exactly as listed. "Move" is checked as 
 
 Each runs from `substrate-ui/`.
 
-1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/reading/part-test-harness-2b.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor-test-harness-part-2b.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `23 files 0 unmapped`.
+1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/coverage/reading/part-test-harness-2b.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2b.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `23 files 0 unmapped`.
 2. **Size.** `for f in $(git ls-files harness | grep -v '^harness/fixtures/'); do awk -v F="$f" '{n+=(length($0)<=100)?1:int((length($0)+99)/100)} END{if(n>=500)print n,F}' "$f"; done` names `harness/shakeout/language_load.ts` (659) today, nothing of this part after H2b-6.
 3. **The old library is gone.** `test ! -d harness/shakeout/lib` after H2b-4; `grep -rlE "shakeout/lib/|from \"\./lib/" harness scripts package.json` prints nothing.
 4. **One copy each.** After H2b-3 and part 1's T4, each prints `0`:
@@ -110,11 +109,13 @@ Each runs from `substrate-ui/`.
    - `grep -rlE "function prose\(" harness | grep -v library/language_record_sizing.ts | wc -l` (2 today: `language_load.ts:106`, `close_and_cancel.ts`)
    - `grep -rlE "\bfetch\(" harness/flows harness/library | grep -v library/daemon_client.ts | wc -l` (in this part: `driver.ts:8`, `language_load.ts:133`; `client.ts:34` is the product client's own transport and is excluded by name; `test_server.ts`'s health poll moves to `daemon_client`)
 5. **Flows apart from gates.** `grep -rlE "flows/(test_server|node_substrate_client|driver_choice|flow_report)" harness/gates harness/measurements` prints nothing: the flow runner's parts are imported by flows and `run_flows.ts` only.
-6. **Names.** Part 2's `check_names.py` over `harness/library harness/flows harness/pixel/editor_anchor_reading.ts` names nothing (today `procs`, `px`, `geo`, `img`, `yy`, `xx`, `buf`, `ac`, `idx`, `env`, `s`, `e`, `r`, `m`, `p` among them).
+6. **Names.** `scripts/check_names.py` (part 1, T22) over `harness/library harness/flows harness/pixel/editor_anchor_reading.ts` names nothing (today `procs`, `px`, `geo`, `img`, `yy`, `xx`, `buf`, `ac`, `idx`, `env`, `s`, `e`, `r`, `m`, `p` among them).
 7. **The prompt script runs without the boundary module.** `grep -n substrate_boundary harness/gates/orchestration/prompt_after_change.py` prints nothing after H2b-8, and `npx tsx harness/gates/orchestration/controls_mid_session.ts` passes.
 8. **The gates.** Each gate of this part, run alone: `language_load` with `LANGUAGE_LOAD_SWITCH=on` and `=off` (exit 0 each, `language_load.ts:54`), `late_answer` (`npm run gate:late-answer`), and the five `gates:electron` members; `SHAKEOUT_RUNS=1 npm run shakeout` with the same flows and tags after H2b-4.
 
 ## 5. The cards, in order
+
+Before stage 10 a card here edits each gate at today's path and under today's name, and a file it splits off sits beside its source (part 1, section 1.4, "Where a gate stands before stage 10"); a `harness/gates/<layer>/` path below is where the stage-10 move puts the file. Gates that pin today's behaviour and must assert the fixed one land red in `gate_index.ts`'s `known_failing` set with their expiry card (part 1, T21).
 
 Owners of data first, then the functions over them; each runs alone. Each move card updates every importer, `package.json` script and home-registry row in the same commit.
 
@@ -124,7 +125,7 @@ Owners of data first, then the functions over them; each runs alone. Each move c
 
 **H2b-3. Split `electron.ts` and `multipane.ts` (split, moves by range).** Per their rows. `bindPaneAsUser` gains `{ length, tone }` options in a separate commit, which is a rewrite: `length_tone_rows.ts:19-32` then calls it (spec: `length_tone_rows.ts:3-9` and `electron.ts:195-201`). Gates: `lens_signals`, `language_rule_ellipsis`, `length_tone_rows`, and part 1's editor multi-pane gates (`editor_two_panes`, `editor_focus_switches`, `editor_unsaved_per_pane`), each alone.
 
-**H2b-4. The flow runner's parts to `harness/flows/` (move and split).** Per the rows of `client.ts`, `driver.ts`, `flow.ts`, `report.ts`, `server.ts`, `tool_flow.ts`, `prompt_after_change.py`; delete the empty `harness/shakeout/lib/`. Lands with part 1's T6 (flows to `harness/flows/`). Gate: `SHAKEOUT_RUNS=1 npm run shakeout`, same flows, same tags; `controls_mid_session` alone.
+**H2b-4. The flow runner's parts to `harness/flows/` (move and split).** Per the rows of `client.ts`, `driver.ts`, `flow.ts`, `report.ts`, `server.ts`, `tool_flow.ts`, `prompt_after_change.py`, which goes to `harness/shakeout/prompt_after_change.py` beside the one gate that runs it, since `gates/orchestration/` is made in stage 10 (T8 moves it there with `controls_mid_session`); delete the empty `harness/shakeout/lib/`. Lands with part 1's T6 (flows to `harness/flows/`). Gate: `SHAKEOUT_RUNS=1 npm run shakeout`, same flows, same tags; `controls_mid_session` alone.
 
 **H2b-5. Pixel anchor reading (move).** `editor_pixels.ts` → `pixel/editor_anchor_reading.ts`, with part 1's T5. Gates: `editor_two_panes`, `editor_tree`, `editor_folds`, each alone.
 
@@ -158,3 +159,6 @@ Owners of data first, then the functions over them; each runs alone. Each move c
 3. **Master section 7 ("Gates import only their own folder, their library and a named list of product modules") against the flows' runner.** `tool_flow.ts:11` imports `web/vm/session_controller` and `client.ts:8-10` the controller's client types. Part 1 (section 1.3) allows flows to import them; the master plan's contract names gates only. The named list must say flows and `harness/flows/` may import `web/vm/session_controller.ts` and `web/vm/client.ts`.
 4. **Master section 7 ("`substrate_boundary.py` does not exist") against `prompt_after_change.py:24`.** A harness script imports it, and the master plan's coverage of that deletion lists only product code; O-16 as written breaks `controls_mid_session`. H2b-8 lands first.
 5. **Ruling 15 excludes `harness/fixtures/` only.** `long_session_fixture.ts` and `code_fixture_workspace.ts` write fixtures but are code, so they stay under the size and name checks; no exclusion is needed. Recorded so the check is not widened to them.
+
+
+**H2b-12. Delete: the flows' own copy of the client.** `shakeout/lib/client.ts` is the page's `SubstrateClient` written again over Node's `fetch` (lines 3-5, 79-117). The flows run the page's one client, `web/transport/pane_port_client.ts`, over a `MessageChannel` whose other end is the window host's handler (`attachPane`, `electron/window_host`) on a real daemon socket, in Node, with no Electron. That is how the parity harnesses ran it (`fetch_json_parity.ts:5-8`). Stage 8, after controller card 10. Gates: every flow under `harness/flows/`, each alone, with its pass line unchanged.

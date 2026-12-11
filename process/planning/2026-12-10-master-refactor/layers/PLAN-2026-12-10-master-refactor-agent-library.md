@@ -35,7 +35,7 @@ Four things in these files are not the agent library and leave it:
 ## 1. The target
 
 Root `substrate/src/substrate/agents/`. "May import": **kernel** = `substrate.kernel` public names;
-**blocks** = kernel plus `substrate.views`, `substrate.termination`, `substrate.record`. No module
+**blocks** = kernel plus `substrate.views`, `substrate.termination`, `substrate.record_views`. No module
 imports `substrate.session`, `substrate.cli`, `substrate.language`, `substrate.topologies`, the
 examples, the research, or substrate-ui. Lines are estimates at 100 columns from today's code.
 
@@ -48,7 +48,7 @@ examples, the research, or substrate-ui. Lines are estimates at 100 columns from
 | `deterministic_responder.py` | `DeterministicResponder` | the seeded canned answer and its word-count usage | `_seed`, `_menu` | `model_call` | ~55 |
 | `ensemble_responder.py` | `EnsembleResponder` | round-robin routing | `_counter` | `model_call` | ~45 |
 | `rate_limit.py` | `ProviderQuota`, `OllamaQuota`, `SemaphorePool`, `RateLimitedResponder`, `ProviderRateLimited` | per-model concurrency cap and 429/503 retry | the pool's semaphores | `model_call` | ~180 |
-| `ollama/connection.py` | an Ollama endpoint: `ollama_base_url`, `is_ollama_cloud_model`, the retrying POST, the streaming POST, the `/api/show` read | the HTTP shape, retry and backoff, body kept on error | none | `model_call`, httpx (lazy) | ~220 |
+| `ollama/connection.py` | an Ollama endpoint: `ollama_base_url`, `is_ollama_cloud_model`, the retrying POST, the streaming POST, the `/api/show` read | the HTTP shape; retry with backoff on connection errors and on 5xx other than 503; `ProviderStatusError` raised at once on 429 and 503, which `rate_limit.py` alone retries (A12, A15); body kept on error | none | `model_call`, httpx (lazy) | ~220 |
 | `ollama/responder.py` | `OllamaResponder`, `ToolStreamEvent`, `ollama_think_field` | the options a real model needs; how reply, thinking and usage are read | the configuration fields | `ollama/connection`, `model_call` | ~320 |
 | `ollama/introspection.py` | context length and vision from `/api/show` | where `model_info` holds them | none | `ollama/connection`, `model_capabilities` | ~70 |
 | `command_line/responder.py` | `CommandLineResponder` | spawn, feed on standard input, cancel, read | command, folder, flags, environment, stream format | `model_call`, `command_line/stream_parsers` | ~300 |
@@ -66,17 +66,32 @@ examples, the research, or substrate-ui. Lines are estimates at 100 columns from
 | `tool_loop/model_step.py` | `model_step(responder, tools, task)` | prompt from results, native versus text calling, verify re-prompt, stuck bail-out | none | `tool_loop/events`, `tools/tool_arguments`, `model_call`, `model_capabilities` | ~190 |
 | `tool_loop/tool_runner.py` | `tool_runner(tools)`, `build_tool_context`, `emit_tool_progress` | refusals, repeated-write guard, worker thread and cancel hooks, result cap and read pagination | `previous_write`, one per run | `tool_loop/events`, `tools/*`, kernel | ~240 |
 | `tool_loop/topology.py` | `tool_loop_topology`, `_Vocab` names | triggers, step budget, wrap-up, results View | none | `tool_loop/*`, blocks | ~140 |
+| `patterns/__init__.py` | the patterns' public names | which pattern names are public | none | `patterns/*` | ~20 |
+| `patterns/best_of_n/__init__.py` | `best_of_n_fragment`, the draft-judge loop (today `topologies/best_of_n/__init__.py`, 272 lines) | round budget, one judge per round through `Join` | none | `patterns/best_of_n/contracts`, `model_call`, blocks, `substrate.joins` | ~240 (E4 deletes `seeder_factory`, `select_first_judge_factory`, `:60–92`) |
+| `patterns/best_of_n/contracts.py` | `Candidate`, `Draft`, `Verdict`, `Solved`, `Exhausted` (today `topologies/best_of_n/contracts.py`, 64 lines) | the loop's own Verdict (ruling 1; callers stop taking it from `coding_flow`) | none | msgspec | ~65 |
+| `patterns/code_review.py` | `code_review_topology`, `DEFAULT_ROLES` (today `topologies/code_review/__init__.py`, 234 lines; its `records/` go with the example or application, not here) | reviewer fan-out and fan-in join | none | `model_call`, blocks, `substrate.joins`, `substrate.predicates` | ~235 |
+| `patterns/coding_flow/__init__.py` | the coding flow (today 232 lines) | drafters, gate, best-of-n wiring | none | `patterns/best_of_n`, `patterns/coding_flow/*`, `model_call`, `substrate.failure` (after building blocks B3), blocks | ~230 |
+| `patterns/coding_flow/gate.py` | `run_gate`, `parse_artifacts`, `sanitize_candidate_artifacts` (today 216 lines) | how a candidate is written to a scratch folder and tested; `environment` is a parameter (building blocks E2 removes the `cli.interpreter` import at `:135`) | a temporary folder per call | stdlib, msgspec | ~215 |
+| `patterns/coding_flow/task.py` | `CodingTask`, `kvstore_task` (today 175 lines) | the task text and its hidden tests | none | msgspec | ~175 |
+| `testing/__init__.py` | the public test doubles: re-exports of the two modules below | which doubles are public to both repositories | none | `testing/*` | ~20 |
+| `testing/responders.py` | `plain_respond_to`, `arespond_respond_to`, `channel_respond_to` (today `tests/support/plain_respond_to.py`, `async_respond_to.py`; `joined_prompt` comes from `model_call`, not the test copy at `frozen_model_calls.py:15–18`) | how a scripted responder answers `respond(ModelRequest)` and meters a word-count `ModelUsage` | none | `model_call` | ~90 |
+| `testing/tool_arguments.py` | `positional`, `run_decoded`, `cancel_ctx`, `outcome`, `golden_tool_schema(fixture, name)`, `assert_schema_matches_literal` (today `tests/support/tool_bytes.py:36–81, 123–137`) | how a recorded positional list is decoded and run against a tool; the schema fixture path is an argument | none | `tools/*`, msgspec | ~100 |
 
-26 modules: 25 with a noun and a decision, plus the package `__init__`. Ruling 1's
-`agents/patterns/` is fed by no file in this part; the building-blocks plan maps it (its target
-table row for `substrate/agents/patterns/` and the `best_of_n` rows), and this layer's checks 1–9
-cover it as part of `src/substrate/agents`.
+36 modules: 35 with a noun and a decision, plus the package `__init__`. Paths in the table are relative to `substrate/src/substrate/agents/`; as module paths, `ollama/` is `substrate/agents/ollama/`. `patterns/` and
+`testing/` are fed by no file in this part's reading list. Building blocks card E5 fills
+`patterns/` (master ruling 1; its mapping rows for `topologies/best_of_n/`, `code_review/`,
+`coding_flow/`), after A2 creates the package. Substrate tests part 2 card F1 fills `testing/` in
+stage 4 from `tests/support/`. The test doubles are one package, `src/substrate/agents/testing/`, not a
+`testing.py` module; part 2's target table, mapping rows, check 2 and F1 all name the package. Checks 1–9
+cover both folders as part of `src/substrate/agents`.
 
 Outside `agents/`, these files feed: `examples/tool_loop/calculator.py` (~80),
 `research/assay/agency.py` (~200), `substrate-ui/orchestration/tools/` (the six tools, ~440 over
 two modules the orchestration plan names), `orchestration/drivers/` (the two enums), the MCP
-channel module (the server name and its test), and `substrate.record` (two record projections,
-card A9: `run_name`, today `_extract_application_name`, and `terminal_output`).
+channel module (the server name and its test), and `substrate.record_views.summary` (two record
+projections, card A9: `run_name`, today `_extract_application_name`, and `terminal_output`; a row
+in the building-blocks target table, since building blocks B14 splits `record.py` into
+`record_views/` and leaves no `substrate.record`).
 
 ## 2. The mapping
 
@@ -87,13 +102,13 @@ card A9: `run_name`, today `_extract_application_name`, and `terminal_output`).
 | `substrate/src/substrate/models/harness_streams.py` | `Stream*`, `HarnessStreamError`, parsers, `parser_for`, format constants (`:25–71, 91–345`) to `agents/command_line/stream_parsers.py`; `SUBSTRATE_MCP_SERVER`, `calls_substrate_mcp` (`:73–88`) to orchestration's MCP channel module | Move and split. The parsers read an adapter's output; the server name is the MCP channel's. |
 | `substrate/src/substrate/models/models.py` | `Responder`, `ModelRequest/Response/Usage` re-exports and `joined_prompt` (`:41–46, 1063–1066`) to `model_call.py`; exceptions and four Protocols (`:67–195`) to `model_capabilities.py`; `DeterministicResponder` (`:198–242`) to `deterministic_responder.py`; `is_ollama_cloud_model`, `ollama_base_url` (`:260–276`), `_chat`, `_achat`, `astream_chat` (`:465–600`) to `ollama/connection.py`; `ToolStreamEvent`, `ollama_think_field`, `OllamaResponder` less the above (`:279–464, 602–687`) to `ollama/responder.py`; `context_tokens`, `vision_capable` (`:689–766`) to `ollama/introspection.py`; `CliResponder` (`:769–1060`) to `command_line/responder.py` | Move (A4), then rewrites A12–A14, defects A15, A16. |
 | `substrate/src/substrate/models/rate_limit.py` | whole file to `agents/rate_limit.py` | Move; the string-matched retry is defect A15. |
-| `substrate/src/substrate/tools/__init__.py` | nothing | Delete. `agents/__init__.py` replaces its list; the orchestration names it exports (`:21, 26–31, 36–38`) leave with their tools. |
+| `substrate/src/substrate/tools/__init__.py` | nothing | Delete, in stage 5 with A25's last deletion, not in stage 4. A6 (stage 4) rewrites it to export only the orchestration names still in `tools/tools.py` (`:21, 26–31, 36–38`) and drops the library names A6 moves; `agents/__init__.py` exports those. A24 and A18's orchestration half move the rest in stage 5, and A25 then deletes the file. |
 | `substrate/src/substrate/tools/background.py` | whole file to `agents/tools/background_tasks.py` | Move; the daemon and session words are defect A17. |
 | `substrate/src/substrate/tools/tools.py` | names `:59–72, 86` and a library-only set to `tool.py`; `:73–85` and `TOOL_NAMES` `:88–114` to orchestration; `ToolContext`, `Tool`, `positive_int`, `_as_bool`, `ToolCancelled`, `ARG_ERROR_KEY` (`:141–175, 310–317, 470–490, 498–499`) to `tool.py`/`tool_arguments.py`; file Structs and bodies (`:177–219, 242–258, 298–355, 493–579, 606–634`) to `file_tools.py`; images (`:187–197, 357–467`) to `image_tools.py`; `web_fetch` (`:236–240, 582–602`) to `web_tools.py`; bash (`:127–138, 260–287, 637–864`) to `shell_tool.py`; `full_suite` (`:873–991`) to `suite.py`; schema and parsing (`:998–1203`) to `tool_arguments.py`; `Add`, `Mul`, `_add`, `_mul`, `CALCULATOR` (`:221–234, 290–296, 867–870`) to `examples/tool_loop/calculator.py`; `FULL_SUITE` (`:995`) deleted | Move and split (A6, A8); `FULL_SUITE` deleted (A7): it builds a `TaskTable` at import, rooted at the process folder. |
 | `substrate/src/substrate/topologies/tool_loop/__init__.py` | Structs and `INJECTED_EVENT_KINDS`, constants (`:102–152, 660–662`) to `events.py`; `_LOOP_DISCIPLINE`, `_last_bash_nonzero`, `_answer_text`, `_model_factory` less the demo (`:84–94, 208–328`) to `model_step.py`; `emit_tool_progress`, `_build_tool_context`, `_tool_factory` (`:155–206, 350–515`) to `tool_runner.py`; `_Vocab`, `tool_loop_topology` (`:518–655`) to `topology.py`; script and calculator policy, walkthrough default (`:329–345, 556–558`) to `examples/tool_loop/` | Move (A2), rewrite (A10, A11), defects A19–A21. |
 | `substrate/src/substrate/topologies/tool_loop/agency.py` | whole file to `research/assay/agency.py` | Move (A23). |
 | `substrate/src/substrate/topologies/tool_loop/kinds.py` | `ToolCallOrigin` to `agents/tool_loop/events.py` | Move; it is a field value of `ToolCall`. |
-| `substrate/src/substrate/topologies/tool_loop/substrate_tools.py` | `InspectRecordArgs`, `_INSPECT_RECORD_SCHEMA`, `_cap_tokens`, `_estimate_tokens`, `_sign_cursor`, `_verify_cursor`, `_filter_events`, `_inspect_record_impl`, `_records_near`, `make_inspect_record` (`:141–152, 303–695`) to `agents/tools/record_tools.py`; `_extract_application_name` (`:409–424`, renamed `run_name`: it reads `RunStarted.payload.name`, and "application" is orchestration's noun) and `_extract_terminal_output` (`:248–265`, renamed `terminal_output`) to `substrate.record`; the name constants (`:45–63`), `DaemonClient`, run/poll schemas, Structs and bodies (`:66–138, 177–300`), the list tools (`:154–175, 697–909`) to `orchestration/tools/` | Split (A9, A22). `inspect_record` reads any record through blocks; the other six read orchestration's nouns. The two extractors are projections of a record, used by both sides. |
+| `substrate/src/substrate/topologies/tool_loop/substrate_tools.py` | `InspectRecordArgs`, `_INSPECT_RECORD_SCHEMA`, `_cap_tokens`, `_estimate_tokens`, `_sign_cursor`, `_verify_cursor`, `_filter_events`, `_inspect_record_impl`, `_records_near`, `make_inspect_record` (`:141–152, 303–695`) to `agents/tools/record_tools.py`; `_extract_application_name` (`:409–424`, renamed `run_name`: it reads `RunStarted.payload.name`, and "application" is orchestration's noun) and `_extract_terminal_output` (`:248–265`, renamed `terminal_output`) to `substrate.record_views.summary` (`record_views/summary.py`); the name constants (`:45–63`), `DaemonClient`, run/poll schemas, Structs and bodies (`:66–138, 177–300`), the list tools (`:154–175, 697–909`) to `orchestration/tools/` | Split (A9, A22). `inspect_record` reads any record through blocks; the other six read orchestration's nouns. The two extractors are projections of a record, used by both sides. |
 
 Rows mapped: 12 of 12.
 
@@ -104,11 +119,14 @@ Run from `substrate/`.
 1. `uv run lint-imports` with two forbidden contracts in `pyproject.toml`: `substrate.agents`
    may not import `substrate.session`, `substrate.cli`, `substrate.language`,
    `substrate.topologies`, `substrate.assay`; the building blocks (`substrate.kernel`,
-   `.views`, `.termination`, `.record`, `.replay`, `.composition`, `.predicates`, `.joins`,
+   `.views`, `.termination`, `.record_views`, `.replay`, `.composition`, `.predicates`, `.joins`,
    `.testing`) may not import `substrate.agents`. No `ignore_imports` entry.
 2. `! grep -rnE 'ModelRequest|ModelResponse|ModelUsage|Responder' src/substrate/kernel`
-3. `grep -rniE 'daemon|session|substrate-ui|mcp|SUBSTRATE_[A-Z]' src/substrate/agents | grep -vE 'events.py:.*(MCP = "mcp"|K286)'`
-   prints nothing.
+3. `git ls-files -z -- 'src/substrate/agents/*' | xargs -0 grep -niE 'daemon|session|substrate-ui|mcp|SUBSTRATE_[A-Z]' | grep -vE 'events.py:.*(MCP = "mcp"|K286)'`
+   prints nothing. Through stage 4 the launch-variable set stays in `substrate/tools/tools.py`
+   (`:130–138`), outside `src/substrate/agents`, and the suite takes it as an argument (section 5),
+   so no exemption is needed; a stage-4 card that copies `_SUBSTRATE_LAUNCH_VARS` into `agents/`
+   fails this check by design. The grep reads tracked files (`git ls-files`), not build output.
 4. `! grep -rnE 'import _[A-Za-z]|_CURRENT_RUNTIME' src/substrate/agents`
 5. `find src/substrate/agents -name '*.py' | xargs wc -l | awk '$2!="total" && $1>=500'` prints
    nothing; `! grep -rnE '^.{101,}' src/substrate/agents`.
@@ -125,10 +143,12 @@ Run from `substrate/`.
 In order. Fields before functions. A move passes `git diff --color-moved` with tests changed only in
 import paths. Every card runs checks 1–9 and its named gates, each alone.
 
-**A1. Fields: the model call leaves the kernel.** `ModelRequest`, `ModelResponse`, `ModelUsage`
+**A1. Fields: the model call leaves the kernel. One card with building blocks B6, run as B6.** `ModelRequest`, `ModelResponse`, `ModelUsage`
 (today in `kernel/event.py`, re-exported at `models.py:46`) and `Responder` (`kernel/protocols.py`,
-`models.py:41`) move to `agents/model_call.py` with `joined_prompt`. Move, same commit as the
-building blocks' removal (master stage 3, building blocks card B6). `token_count.py` and
+`models.py:41`) move to `agents/model_call.py` with `joined_prompt`. Move. B6 and A1 write the same
+`kernel/event.py` and `kernel/protocols.py` and neither passes CI alone, so they are one card,
+run and merged once as building blocks B6 (master stage 3); A1's card-list row is a pointer that
+needs B6 and writes nothing. This text is that card's agent-library half. `token_count.py` and
 `tokenizers/` move in the same commit (ruling 3). No kernel Event kind carries `ModelUsage`: a grep
 of `kernel/` finds it only in its own definition and `ModelResponse.usage` (`event.py:427–470`) and
 in `protocols.py:52`. The card's size is its importers outside the kernel (about 61 references),
@@ -150,7 +170,7 @@ each argument Struct to the module that owns its body. Move.
 **A5. MCP naming leaves (master stage 5, with the orchestration card that creates the MCP channel
 module).** In stage 4 A4 leaves `:73–88` in `models/harness_streams.py`, which nothing in
 `substrate.agents` imports. `SUBSTRATE_MCP_SERVER`, `calls_substrate_mcp` to orchestration's MCP
-channel module; importers `session/topology.py`, `session/mcp_channel.py`,
+channel module, `substrate-ui/orchestration/mcp_channel.py`; importers `session/topology.py`, `session/mcp_channel.py`,
 `daemon/drivers/resolver.py`, `substrate_boundary.py`, `tests/substrate_ui_boundary_names.py`
 follow. Gate: `tests/session/test_mcp_channel_284.py`.
 
@@ -177,11 +197,12 @@ model step and tools with no defaults. Move. Gate: calculator record replays byt
 (conformance check 9).
 
 **A9. `inspect_record` to `tools/record_tools.py`; the two record extractors to
-`substrate.record`.** Move. `_estimate_tokens` (`substrate_tools.py:356–361`) imports
+`substrate.record_views.summary`.** Move. `_estimate_tokens` (`substrate_tools.py:356–361`) imports
 `language.token_count.count_tokens` at call time; after A1 it imports `agents.token_count` at the
 top of the module (ruling 3), and the upward import is gone. The extractors land after the
-building blocks split `record.py` (1,024 lines today), so the addition does not grow a file over
-the cap. Gates: `test_substrate_tools_inspect_record_227.py`, check 1.
+building blocks split `record.py` (1,024 lines today, card B14) as `record_views/summary.py`
+(`run_name`, `terminal_output`), a View over a record that both this library and orchestration's
+`tools/` read; it imports kernel public names only (`read_record`, `read_first_envelope`). Gates: `test_substrate_tools_inspect_record_227.py`, check 1.
 
 **A10. The tool loop splits into model step, tool runner and topology, with public names.** Rewrite
 of `tool_loop/__init__.py`. `_model_factory` and `_tool_factory` become `model_step` and
@@ -197,8 +218,10 @@ follows. Gates: `test_tool_progress.py`, check 4.
 
 **A12. One Ollama connection.** Rewrite. `_chat` (`:465–506`), `_achat` (`:508–544`) and
 `astream_chat` (`:546–600`) repeat one retry loop and error text; `context_tokens` (`:702–720`) and
-`vision_capable` (`:742–760`) repeat one `/api/show` call. `connection.py` owns one retrying POST,
-one streaming POST and one show read. The sync `_chat` has test callers only
+`vision_capable` (`:742–760`) repeat one `/api/show` call. `connection.py` owns one POST that retries
+with backoff on connection errors and on 5xx other than 503, one streaming POST and one show read;
+on 429 and 503 it raises `ProviderStatusError` at once (A15), so the rate limiter is the one retry
+for those. Its session-test callers follow: `tests/session/test_native_streaming_frames.py`, `test_respond_streaming_frames.py`, `test_realmodel_session_compaction.py`. The sync `_chat` has test callers only
 (`test_realmodel_ollama_num_ctx_truncation.py`, `test_cli_chat_218.py`, and three session tests);
 it is deleted and they call `respond`. Gates: `tests/models/`, `test_respond_to_adapters_396.py`.
 
@@ -285,18 +308,28 @@ says it reads `payload.topology`; the code reads `payload.name` through
 `test_tool_args_substrate_tools_436.py`, `tests/support/substrate_tools_pre_seam_436.py` move
 with them.
 
+**A26. The tool-loop scripts follow the library (stage 4, before A25).** Rewrite. `scripts/run_tool_agent.py`
+and `scripts/eval_agent_models.py` import `substrate.models`, `substrate.tools` and
+`substrate.topologies.tool_loop` (`run_tool_agent.py:27-33`, `eval_agent_models.py:24-28`); both import
+`substrate.agents` by public name and call `file_and_shell_suite(workdir)` for the retired `FULL_SUITE`
+and `full_suite` (A7). `run_tool_agent.py` drops `--delegate` (`:50-66, 119-123`): it imports
+`substrate.session.delegate.make_delegate` (`:32`), the program's delegation, which no substrate file
+may import after stage 5. `Dockerfile.arena` keeps running the script. Gate: `--help` on both exits 0;
+building blocks C11's script grep.
+
 **A25. The old packages go.** `substrate/models/`, `substrate/tools/`,
 `substrate/topologies/tool_loop/` are deleted once nothing imports them;
 `tests/substrate_ui_boundary_names.py` and `substrate_boundary.py` re-point to `substrate.agents`
-until O-16 deletes the latter. Gate: checks 1–9, the full suite.
+until O-16 deletes the latter. Needs A26 and building blocks R6, so no script imports the old packages. Gate: checks 1–9, the full suite, building blocks C11's script grep.
 
 ## 5. Needs and contradictions
 
 **From the building blocks.** A public accessor for the current runtime, its loop and the current
 record root (A11; today `kernel.runtime._CURRENT_RUNTIME`, `current_record_root`). `BlobStore`
 public (A6, `tools.py:360`). `read_record`, `read_first_envelope`, `RunStatus`, `RUN_STARTED`,
-`narrate`, `narration_summary`, `run_graph`, `first_divergence` public (A9). `substrate.record`
-takes `_extract_application_name` and `_extract_terminal_output` as public projections (A9). The
+`narrate`, `narration_summary`, `run_graph`, `first_divergence` public (A9). `record_views/summary.py`
+(building blocks target table) takes `_extract_application_name` and `_extract_terminal_output` as
+the public projections `run_name` and `terminal_output` (A9). The
 kernel drops the model types in A1's commit. `examples/` and `research/` exist (A8, A23).
 `canonical_bytes`, `describe_error`, `ViewName`, `PerEvent`, `Trigger`, `Producer`, `View`,
 `Topology`, `Initial`, `KindBuffer`, `any_of`, `quiescence`, `threshold_count` are public names
@@ -310,7 +343,15 @@ where it is and the suite takes it as an argument; the move to orchestration is 
 (A10, A11). Uses `astream_tools` and `achat_tools_metered` from `session/topology.py`; both stay
 public on `OllamaResponder`.
 
-**Order.** Stage 4: A1–A4, A6–A17, A19–A23 (A1 in stage 3's commit with B6). A25 in stage 4 deletes
+**From the building blocks and the substrate tests.** Building blocks E5 moves `best_of_n`,
+`code_review` and `coding_flow` into `agents/patterns/` after A2, with E2's gate rewrite and B3's
+`on_failure` move landed first so no pattern imports `substrate.cli` or `kernel.errors.on_failure`.
+Substrate tests 2-F1 creates `agents/testing/` after A1–A3, so its doubles import `model_call` and
+`tools/` at their final paths.
+
+**Order.** Stage 3: A1, carried out inside building blocks B6 as one card (B6 and A1 write the same
+`kernel/event.py` and `kernel/protocols.py`, and either alone fails CI). Stage 4: A2–A4, A6–A17,
+A19–A23, A26. A25 in stage 4 deletes
 only `substrate/topologies/tool_loop/`; `substrate/models/` and `substrate/tools/` keep the names
 orchestration takes (A5's two, A18's orchestration names, A24's six tools, the launch-variable set)
 until stage 5. Stage 5: A5, A18's orchestration half and A24, each with the orchestration card that
@@ -319,9 +360,11 @@ orchestration card that moves the session topology.
 
 **Contradictions with the master plan, from the full read.**
 
-1. Master §8 stage 4 lists A1–A21; this plan's A22–A25 and the stage-5 cards (A5, A18's
-   orchestration half, A24, A25's last deletion) are not in the master schedule. Recorded for the
-   master plan.
+1. Master §8 stage 4 now lists A1–A4, A6–A17, A19–A23, and A18 and A25 in part, with A5, A24 and
+   the rest of A18 and A25 in stage 5, as this plan's order does. Two differences remain, recorded
+   for the master plan: A1 is stage 3 inside building blocks B6, so stage 4 should not list it; and
+   A26 (the tool-loop scripts, stage 4, before A25) is in no stage row.
 2. The record extractors (`substrate_tools.py:248–265, 409–424`) are needed by both the agent
    library and orchestration. The master plan names no home; this plan places them in
-   `substrate.record` by what they are.
+   `substrate.record_views.summary` (a View over a record, building blocks target table) by what
+   they are.

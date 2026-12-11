@@ -13,8 +13,9 @@ Paths below are under `substrate-ui/orchestration/` unless they start with a rep
 
 ## 1. The target
 
-The package is the program's domain: sessions as Runs on records, the Inputs into them, the edge
-from a Run to the Run that started it, the topology a session runs, its prompts, tools, bundles and
+The package is the program's domain: sessions as RunRecords (master section 4: a record root
+holding a sequence of kernel runs), the Inputs into them, the edge from a RunRecord to the
+RunRecord that started it, the topology a session runs, its prompts, tools, bundles and
 skills, the runs a session holds, the applications, and the workspace's git rules. It imports
 `substrate` public names (building blocks, `substrate.agents`, `substrate.language`) and nothing
 from `daemon`, `server`, `web`, `electron` or `substrate_boundary`. Every `__init__.py` is empty.
@@ -33,20 +34,21 @@ Line estimates are at 100 columns, from the spans named in section 2.
 
 | Path | Noun | Decision hidden | State it alone writes | May import | Lines |
 |---|---|---|---|---|---|
-| `runs/run.py` | `Run`, `ParentLink`, `Starter` | what a Run is: record root, starter, whether a person may write, parent link | none (frozen values) | standard library | 100 |
-| `runs/run_sequence.py` | a record as a sequence of runs | how a record holding several `RunFinalised` is read and continued: the next run on the same record (ruling 6) | none; reads the record | building blocks, `runs/run.py` | 150 |
-| `runs/parent_links.py` | the tree of Runs | children, ancestors, descendants deepest first, tree size | none; reads the catalog it is given | `runs/run.py` | 110 |
+| `runs/run_record.py` | `RunRecord`, `ParentLink`, `Starter` | what a RunRecord is (master section 4): record root, starter, whether a person may write, parent link | none (frozen values) | standard library | 100 |
+| `runs/run_sequence.py` | a record as a sequence of runs | how a record holding several `RunFinalised` is read and continued: the next run on the same record (ruling 6) | none; reads the record | building blocks, `runs/run_record.py` | 150 |
+| `runs/parent_links.py` | the tree of RunRecords | children, ancestors, descendants deepest first, tree size | none; reads the catalog it is given | `runs/run_record.py` | 110 |
 
 ### 1.3 Registry: the catalog of sessions
 
 | Path | Noun | Decision hidden | State it alone writes | May import | Lines |
 |---|---|---|---|---|---|
-| `registry/manifest.py` | `SessionManifest`, `SessionStatus`, `WorkspaceShape` | the manifest's fields, its dict form, the control check | none | `runs/run.py`, `vocabulary/controls.py` | 250 |
+| `registry/manifest.py` | `SessionManifest`, `SessionStatus`, `WorkspaceShape` | the manifest's fields, its dict form, the control check | none | `runs/run_record.py`, `vocabulary/controls.py` | 250 |
 | `registry/manifest_file.py` | the manifest on disk | atomic JSON write and read of `<sessions>/<id>/manifest.json` | the manifest files | `registry/manifest.py` | 80 |
 | `registry/name_index.py` | the name index | the flocked `by-name.json`, collisions, rename | `<sessions>/by-name.json`, its lock file | `registry/manifest_file.py` | 180 |
 | `registry/record_status.py` | a record's status | empty, has envelopes or torn; parked, interrupted or ended from the tail; next turn index | none | building blocks, `registry/manifest.py`, `runs/run_sequence.py` | 150 |
 | `registry/catalog.py` | the catalog of sessions | boot scan, create, get, list, remove, the read-modify-write of one manifest | the in-memory manifest map and its write lock; session folders | `registry/manifest_file.py`, `registry/name_index.py`, `registry/record_status.py`, `workspace/git_rules.py` | 380 |
 | `registry/manifest_edits.py` | the settings a person may change | which fields change and each check (tools, per-turn, driver params, bundle, controls, language, driver) | the manifest, through `catalog.py` | `registry/catalog.py`, `bundles/bundles.py` | 240 |
+| `registry/status_buckets.py` | the session list by status | live, parked, ended, interrupted, each manifest's listed fields (`daemon/sessions/catalog.py` 15-41); `by_workspace(target, offset, limit)`, the list filtered by canonical Workspace with the per-session sandbox rule (`routes_catalog.py` 119-140); a View of the catalog, so it sits in `registry/`, not `runs/` | none | `registry/catalog.py`, `registry/manifest.py`, `workspace/recent_workspaces.py` (canonical form, sandbox rule) | 70 |
 | `registry/end_callbacks.py` | what stops when a session leaves | the ordered callbacks that stop a session's tasks and runs | the callback list | standard library | 40 |
 
 ### 1.4 Turns and Inputs
@@ -57,19 +59,23 @@ Line estimates are at 100 columns, from the spans named in section 2.
 | `turns/queue.py` | the turn queue | per-session lock, queue depth and cap, next turn index | lock, depth and turn-index maps | `registry/record_status.py` | 120 |
 | `turns/threads.py` | the worker thread of a turn | running `Runtime.run` or `resume` on its own loop; the timed-out stop | none beyond the handle it fills | building blocks, `turns/handles.py` | 150 |
 | `turns/dispatcher.py` | a turn on a session | first turn versus later, torn refusal, status flips, the topology factory; its four exceptions | the manifest's status, through `catalog.py` | `turns/*`, `registry/*`, `runs/run_sequence.py` | 240 |
-| `inputs/append.py` | an external event on a Run | at rest, live, the wait between; an ended Run starts its next run (O-18) | the record (external events) | building blocks, `turns/handles.py`, `turns/queue.py`, `registry/catalog.py` | 170 |
+| `inputs/append.py` | an external event on a RunRecord | at rest, live, the wait between; a RunRecord whose last run ended starts its next run (O-18); a save's id is appended once: a repeated id answers the first append's `{written, seq}`, found on the record, not refused (daemon DM25, hosts and workspace H-12) | the record (external events) | building blocks, `turns/handles.py`, `turns/queue.py`, `registry/catalog.py` | 170 |
 | `inputs/interrupt.py` | soft and hard interrupt | which live Producer is cancelled, the soft `InterruptRequested`, the pending interrupt | none beyond the record and the cancel | building blocks, `turns/handles.py`, `vocabulary/events.py` | 230 |
+| `inputs/attachments.py` | an Input's attachments | each kind resolved to the text the model reads or a reference line, the inline caps, `ATTACH_NOT_INLINED` and `ATTACH_NOT_FOUND` (`daemon/sessions/attachments.py`, 295 lines); a folder attachment's file list comes with the Input from the page, as a line range's text does (`attachments.py:113`, `given`), so this module lists no files itself; with `ATTACH_BINARY_SNIFF` and `decode_any` (`daemon/text_forms.py` 81-102) | none | `workspace/folder.py`, building blocks | 300 |
 | `inputs/manifest_edit.py` | a manifest edit as an Input | the order: the edit, then its `SessionChanged` on the record, as one step (O-17) | none of its own | `registry/manifest_edits.py`, `inputs/append.py` | 110 |
 
 ### 1.5 Drivers (ruling 4), bundles, prompts
 
 | Path | Noun | Decision hidden | State it alone writes | May import | Lines |
 |---|---|---|---|---|---|
-| `drivers/resolver.py` | a session's driver | which Responder a driver name, params, workspace and session select; the MCP flags and config file (today `daemon/drivers/resolver.py`) | the MCP config files it writes | agent library, `drivers/cli_versions.py` | estimate in O-13's read |
-| `drivers/cli_versions.py` | a CLI's pinned version | the CLI adapter table, version pins and probes, the cache-layout refusal (today `daemon/drivers/cli_versions.py`) | the probe cache | standard library | estimate in O-13's read |
+| `drivers/responders.py` | a session's Responder | which Responder a driver name, params, workspace and session select; the cache key; the MCP flags and config file (`daemon/drivers/resolver.py` 30-163) | the responder cache, the MCP config files, the MCP address (today `App.responder_cache`, `driver_context_cache`, `mcp_base`) | agent library, `drivers/cli_catalog.py`, `drivers/cli_versions.py`, `drivers/ollama_probe.py` | 150 |
+| `drivers/ollama_probe.py` | what an Ollama model can do | one `/api/show` request (today written three times, `resolver.py` 179-189, 204-215, 222-234), thinking support and reasoning levels (166-270) | the probe caches (today `App.model_thinking_cache`, `model_reasoning_cache`, module `_MODEL_CLASS_CACHE` at 166) | `drivers/model_class.py` | 90 |
+| `drivers/cli_catalog.py` | the CLI-adapter catalog | each CLI's argv, profile, and login, logout and status argv (`daemon/drivers/cli_adapters.py`, 226 lines) | none | standard library | 226 |
+| `drivers/cli_versions.py` | a CLI's pinned version | version pins and probes, the cache-layout refusal (`daemon/drivers/cli_versions.py`) | the version cache (today `App.version_cache`, `version_cache_at`) | `drivers/cli_catalog.py` | estimate in O-13's read |
+| `drivers/roster.py` | the model roster | the Ollama tags and installed CLI drivers a person can pick (`daemon/drivers/roster.py`, 99 lines); a View of drivers | none | `drivers/cli_catalog.py`, `drivers/ollama_probe.py` | 100 |
 | `drivers/context_window.py` | a driver's context window | the five sources in order, the documented table, the model id a command names, the 60 s cache | the cache entries | agent library | 240 |
 | `drivers/model_class.py` | a model's class | harness agent, large, medium, small from CLI-ness and parameter size; the `-small` variant | none | standard library | 70 |
-| `bundles/bundles.py` | a guidance bundle | the on-disk shape, the C3 `extends` chain, shipped versus user, legacy names | none | `names.py` | 330 |
+| `bundles/bundles.py` | a guidance bundle | the on-disk shape, the C3 `extends` chain, shipped versus user, legacy names, the bundle index (`bundles_index`, `daemon/runs/records.py` 107-130) | none | `names.py` | 330 |
 | `bundles/guidance_level.py` | a guidance level | which bundle carries each level and each class's default level | none | `drivers/model_class.py` (so `drivers` is a layer below `bundles`, check 3.1) | 50 |
 | `bundles/template.py` | a bundle template | `{{slot}}`, `{% if %}`, the slots header | none | standard library | 140 |
 | `prompts/fragments.py` | the session-open fragment sources | role, bundle style and methodology, controls, per-turn, memory, baseline, parent context, tool suite; each precedence | none | `bundles/*`, `prompts/roles.py`, `prompts/baseline.py`, `records/context_slice.py`, `vocabulary/*` | 300 |
@@ -88,12 +94,14 @@ Line estimates are at 100 columns, from the spans named in section 2.
 |---|---|---|---|---|---|
 | `skills.py` | a skill | the three-layer lookup, frontmatter, the `skill` tool, the fragment Producer | the Producer's Events | `names.py`, agent library, `vocabulary/*` | 170 |
 | `names.py` | a name that is one path component | the allowed characters | none | standard library | 25 |
+| `state_folders.py` | the program's folders under the state root | `runs_dir` and `sessions_base`, each resolved at use, never at import (`daemon/paths.py` 23-46) | none | `substrate` (`substrate_home`) | 30 |
 | `mcp_channel.py` | the MCP channel | JSON-RPC for four methods; a call waits for the model step | the channel map | agent library | 175 |
-| `workspace/git_rules.py` | the workspace's git rules | init with a first commit, worktrees, detached worktrees, the read-only diff, the per-path lock | the workspace's `.git` | standard library | 150 |
+| `workspace/git_rules.py` | the workspace's git rules | init with a first commit, worktrees, detached worktrees, the read-only diff, the per-path lock, and which worktrees may be diffed (`session_worktree_diff`, `daemon/runs/records.py` 21-33: only under the sessions folder's `wt/`) | the workspace's `.git` | standard library | 150 |
 | `workspace/folder.py` | Workspace | the folder a client names (`~/.substrate/sandbox` under the state root, other `~` to the user's home, absolute only; `daemon/workspace/target.py:12-27`) and holding a path inside it (`workspace_target`, 40-49; `WorkspaceEscapeError`, 36-37) | none | `substrate` (`substrate_home`) | 60 |
-| `workspace/walk.py` | Workspace walk | which files are in the Workspace for an Input's `@`-attachments (`daemon/sessions/attachments.py:116, 140`): the walk, its ignore rules and skipped folders, and the temp prefix it skips (`daemon/workspace/listing.py:36-216`, `target.py:54`); a named port of the service host's `ignore_rules.ts` and `listing.ts`, which are the reference | none | `workspace/folder.py` | 210 |
 | `records/session_record.py` | `SessionRecord`, `Turn` | the reply rule, turns, `turn_replies`, `turn_pairings` | none | building blocks, `vocabulary/*` | 210 |
 | `records/context_slice.py` | a text slice of a record | which events in a seq range, at what cap; the slice request's parse | none | building blocks, `records/session_record.py` | 130 |
+| `records/catalog.py` | the record catalog | which names are records (`SESSION_PREFIXES`, `SAFE_RECORD_NAME`), a name's path, a child's name, the segment fingerprint, each record's summary and the index (`daemon/runs/records.py` 36-104, 133-202) | the summary cache and its lock (today `App.record_summary_cache`, `record_summary_lock`) | building blocks, `state_folders.py` | 180 |
+| `records/views.py` | the record Views the daemon serves by name | `_io`, the topology graph, the run graph, `RAW_PROJECTIONS`, `PROJECTIONS` (`daemon/runs/records.py` 205-284), each requested by record root (controller card 18) | none | building blocks | 90 |
 | `records/handoff_measure.py` | the handoff measure | handoff calls per turn and position | none | `vocabulary/*` | 60 |
 | `language/lines.py` | language lines | which texts of a record are measured, canonical JSON | none | building blocks, `substrate.language`, `records/session_record.py` | 190 |
 | `language/producer.py` | the `language` Producer | a turn's profiles and drift alarms | the Producer's Events | `language/lines.py`, `substrate.language` | 140 |
@@ -119,11 +127,14 @@ Line estimates are at 100 columns, from the spans named in section 2.
 
 | Path | Noun | Decision hidden | State it alone writes | May import | Lines |
 |---|---|---|---|---|---|
-| `opening/tool_set.py` | a session's tools | the full suite narrowed to the allow-list, the bash companions, plus the toolkit, delegate, build, review, run and skill | none | agent library, `delegation/*`, `session_runs/*`, `skills.py`, the toolkit (5.1) | 150 |
+| `opening/tool_set.py` | a session's tools | the full suite narrowed to the allow-list, the bash companions, plus the program's tools, delegate, build, review, run and skill | none | agent library, `delegation/*`, `session_runs/*`, `skills.py`, `tools/*` | 150 |
+| `opening/claude_code_transcript.py` | a Claude Code transcript as a session's first turns | the transcript's JSON lines read into turns for `continue_from` (`daemon/sessions/continuation.py`, 123 lines) | none | standard library | 125 |
 | `opening/from_manifest.py` | a manifest as a `SessionConfig` | which manifest field feeds which setting; the workspace expansion; the continued session file | none | `registry/manifest.py`, `session/*`, `opening/tool_set.py`, `drivers/*`, `prompts/baseline.py` | 170 |
 | `opening/run_starters.py` | starting a held run for a session | the run's driver per worktree, its folders and ids | none | `session_runs/*`, `drivers/*` | 90 |
 | `delegation/child_session.py` | a delegate child | what a child inherits, its `ParentLink`, its first turn, failure classes, the cancel hook | a child's catalog entry, through `catalog.create` | `registry/catalog.py`, `turns/dispatcher.py`, `inputs/interrupt.py`, `records/*` | 160 |
 | `delegation/delegate_tool.py` | the `delegate` tool | arguments, caps, standing session, fan-out, schema | the per-tool spawn count | `delegation/child_session.py`, `runs/parent_links.py`, agent library | 360 |
+| `tools/run_topology.py` | the `run_topology` and `run_topology_poll` tools | arguments, schema, the `DaemonClient` protocol, the terminal output (`substrate_tools.py` 66-83, 117-140, 187-300; ruling 19) | none | agent library, building blocks | 240 |
+| `tools/listings.py` | `list_records`, `list_topologies`, `list_applications`, `list_sessions` | each tool's arguments, schema and listing (`substrate_tools.py` 154-175, 700-923; ruling 19); the application catalog and the registry come in as arguments from `opening/tool_set.py`, as `list_sessions` takes a registry-like protocol today (700) | none | agent library, `state_folders.py` | 200 |
 | `session_runs/run_table.py` | `RunTable`, `HeldRun` | a session's runs on worker threads, their start and end events, stop, events, replay | the held-run map | building blocks, `vocabulary/events.py` | 240 |
 | `session_runs/run_tool.py` | the `run` tool | its actions, schema and the started-next text | none | `session_runs/run_table.py` | 120 |
 | `session_runs/build.py` | a build run | the card, the branch, the build tool | none beyond the table | `session_runs/run_table.py`, `session/*`, `workspace/git_rules.py`, `drivers/model_class.py` | 220 |
@@ -134,12 +145,43 @@ Line estimates are at 100 columns, from the spans named in section 2.
 | `applications/fanout_review.py` | the fan-out review topology (wire name `code_review`) | its Producers and Triggers over `substrate.agents.patterns.code_review` | none | `substrate.agents.patterns`, building blocks | estimate in O-12's read |
 | `applications/best_of_n_verified.py` | the verified best-of-n topology | its Producers, Triggers and verifier | none | `substrate.agents.patterns`, building blocks | estimate in O-12's read |
 | `applications/research_sweep.py` | the research-sweep topology | its Producers and Triggers | none | `substrate.agents.patterns`, building blocks | estimate in O-12's read |
-| `applications/application_runs.py` | the one-shot application runs | the live-run map and its linger | the live-run map (today `App.topology_runs`) | standard library | 50 |
+| `applications/one_shot_runs.py` | `one_shot_runs`, the one-shot application runs | `start(name, inputs, await_completion)`, `start_composite`, `status(run_id)`, `is_live`: the role-model defaults (one loop, today twice at `routes_topology.py` 72-77, 261-266), the temp folder and record root, the worker thread (129-164), status from the tail (192-227), the composite (240-288); every run registered, synchronous or not (DM12); the linger (`applications.py` 143-160) | the live-run map (today `App.topology_runs`, `app_state.py` 37) | `applications/catalog.py`, `applications/builders.py`, `applications/pair_coding.py`, building blocks | 200 |
 | `sessions.py` | the composition root | the wiring: which owner gets which collaborator, built once; this is its decision, and it holds no state by design | none | everything below | 120 |
 | `session_removal.py` | deleting a session | the order: interrupt, take the turn lock, remove, run the end callbacks; any other order races a live turn | none of its own | `inputs/interrupt.py`, `turns/queue.py`, `registry/*` | 70 |
 
-**Module count: 76 code modules** (4 + 3 + 7 + 7 + 16 + 11 + 10 + 18), plus 17 empty `__init__.py`
-(the package root and its 16 folders).
+### 1.9 What the daemon calls (the seam with the daemon plan)
+
+The daemon plan's section 1 (App's fields) and section 6 name owners and calls it expects from
+this package. Each is placed here by what it is; the daemon plan's proposed paths
+(`runs/ending.py`, `sessions/initials.py`, `sessions/open.py`, `inputs/cancel.py`,
+`language/view_cache.py`) were proposals that this table settled; the daemon plan now uses these
+names, so `sessions.py` (the composition root) has no `sessions/` package beside it. Sources are in the modular-refactor worktree, `substrate-ui/` unless named.
+
+| Path | Noun | Decision hidden | State it alone writes | May import | Lines |
+|---|---|---|---|---|---|
+| `vocabulary/refusals.py` | the typed refusals a caller maps to a status | each refusal's class and fields: `UnknownSession`, `Stopping` (today `DaemonStopping`, `daemon/sessions/lifecycle.py` 87-88), `FieldRefused(field, reason)` and `CreateRefused(reason)` (today 400 strings in `routes_open.py` 40-166, `routes_edit.py` 71-232), `RootNotServed(reason)` (today 400/403/404 in `routes_events.py` 27-49), `Abandoned`, `Stopped` (the language View's outcomes); the registry's own (`NameCollision`, `SessionEndedMidTurn`, `SessionBusy`, `FreshSessionRequiresUserMessage`, `TornRecordOnResume`, `registry.py` 226-261) stay with their owners (O-5, O-7) | none | standard library | 70 |
+| `registry/initials.py` | `session_initials`, one table of a session's initial fields | each field's type, whether it is fixed at create (`workspace`, `workspace_shape`, `seed`), its error text; `parse(body, creating)` checks the whole body before any write (DM14, DM16); today two lists in `routes_open.py` 40-166 and `routes_edit.py` 71-232, held equal by `test_session_patch_fields_parity_162.py` reading source text | none | `registry/manifest.py`, `vocabulary/controls.py`, `vocabulary/refusals.py`, `bundles/bundles.py` | 230 |
+| `registry/catalog.py` (extended) | — | gains `resolve_record_root(session_id) -> Path`, raising `UnknownSession` (today `manifest.record_root` read at `routes_events.py` 90-92 and `routes_end.py` 143) | as above | as above | +10 |
+| `records/served_root.py` | which record roots may be served | `served_root(path)`: resolve, is a folder, lies under the runs folder or the sessions folder (`routes_events.py` 27-49); the two folders come in as arguments | none | `vocabulary/refusals.py` | 45 |
+| `inputs/turn.py` | the one turn Input | the context slice, the skill-name rule (`routes_turn.py` 29, 83-145), the driver-command rule, attachment resolution, the `UserMessage` build (170-201; the second copy at `routes_agent.py` 63-116 goes), queue admission and its release, the stopping check (`refuse_turn_while_stopping`, `lifecycle.py` 91-99) under the session lock | none beyond the record, through `turns/dispatcher.py` | `turns/*`, `records/context_slice.py`, `stopping.py` (passed in as a check, since `stopping` sits above), `vocabulary/*`, `inputs/attachments.py` | 200 |
+| `inputs/cancel_wait.py` | a cancel and its landing | `cancel_and_wait(session_id, tier, record_root, max_wait)`: the interrupt, then a cursor read (not a whole-record re-read every 50 ms, `routes_end.py` 146-184) until a `ProducerCancelled` naming the instance, or any after the request when pending; a soft tier counts as landed | none | building blocks (`attach`), `inputs/interrupt.py` | 90 |
+| `opening/open_session.py` | opening a session | `open(initials)`: validate through `registry/initials.py`, then mint the workspace last (DM15; today the folder is made at `routes_open.py` 76 before six checks), then `catalog.create` | the new session's folder, through `catalog.create` | `registry/*`, `workspace/folder.py`, `workspace/recent_workspaces.py` | 120 |
+| `workspace/recent_workspaces.py` | `recent_workspaces` | remember (canonical form, cap 64, `daemon/sessions/workspaces.py` 20-169), list (171-244); the shape classes and the temp and fixture exclusions. The by-workspace query is a query over the session list and lives in `registry/status_buckets.py`, so this module imports nothing from `registry/` (workspace sits below registry in check 3.1) | `~/.substrate/recent-workspaces.json` | `workspace/folder.py` | 250 |
+| `language/child_process.py` | the language child process | the child's command and entry (today `language_child.py`, 240 lines; `child_command` 72-74 names `Path(__file__)`, so it moves as a file), `LanguageChildren` (133) and its `stop_all` | the child table | `language/lines.py`, `substrate.language` | 240 |
+| `language/views_cache.py` | `language_views` | `view(record_root, abandoned)`: recompute only when the record grew, one flight per (record root, size); the caller resolves the root (`catalog.resolve_record_root`, O-31), because `language` and `registry` are independent siblings in check 3.1 and may not import each other (`daemon/sessions/language.py` 15-107); returns the view or raises `Abandoned` or `Stopped`; the 0.25 s hung-up poll stays the daemon's (`LANGUAGE_WAIT_S`, 95, 110-117) and comes in as `abandoned` | the size-keyed cache, the flight map (today `App.language_cache`, `language_flights`, `language_children`, `app_state.py` 41-46) | `language/view.py`, `language/child_process.py` | 130 |
+| `background_work.py` | `background_work` | a session's bash tasks and held runs by session id, their listing and stop, the children listing, and their stop at session end (`app_state.py` 31-32, 85-96; `routes_work.py` 10-74) | the task table and the run table (today `App.tasks`, `App.runs`) | agent library (`TaskTable`), `session_runs/run_table.py`, `registry/end_callbacks.py`, `runs/parent_links.py` | 90 |
+| `run_listing.py` | the RunRecords under a RunRecord | one listing: delegate children and pair reviewers (`runs/parent_links.py` over the catalog) and held runs (`session_runs/run_table.py`), each as a `RunRecord` with its `ParentLink`; it replaces the separate `/children` and `/runs` answers (`routes_work.py` 10-74) that the controller's `RunListing` polls twice (controller section 5) | none | `registry/catalog.py`, `runs/*`, `session_runs/run_table.py`, `background_work.py` | 60 |
+| `session_ending.py` | ending a session and its descendants | `end_with_descendants(session_id, source)`: descendants deepest first, each a hard interrupt then `SessionEndRequested` through `turn_sync` (`interrupt_then_end`, `lifecycle.py` 48-74), a fresh session marked ended without opening its record (`routes_end.py` 52-85); `delete_with_descendants` (`routes_edit.py` 31-41) calls `session_removal.py` for each; returns a result the route answers | none of its own | `inputs/interrupt.py`, `turns/dispatcher.py`, `registry/*`, `runs/parent_links.py`, `session_removal.py` | 130 |
+| `stopping.py` | the process's stop, as orchestration sees it | `begin_stopping() -> bool`, true for the first caller only (the claim at `daemon/process.py` 132-138, without the hard-exit timer, which stays in the daemon's `quit.py`); `is_stopping()`; `end_all_runs(per_session_timeout, deadline)` with today's seven counts and the 30 s sweep (`lifecycle.py` 81, 102-170), stopping the language children and background tasks first | the stopping flag and its lock (today `App.shutdown_started`, `app_state.py` 39) | `session_ending.py`, `background_work.py`, `language/views_cache.py`, `registry/catalog.py` | 120 |
+
+**Module count: 102 code modules** (4 + 3 + 8 + 8 + 19 + 16 + 10 + 21 + 13, counted row by row
+in 1.1 to 1.9, the extended `registry/catalog.py` row not counted; the earlier total of 88 did
+not match its own tables; one name per thing, agreed with the daemon plan's mapping: `drivers/responders.py` and
+`drivers/ollama_probe.py` (the resolver split by decision), `drivers/cli_catalog.py`,
+`drivers/roster.py`, `state_folders.py`, `records/catalog.py`, `records/views.py`,
+`inputs/attachments.py`, `registry/status_buckets.py`, `opening/claude_code_transcript.py`,
+`run_listing.py`, and `tools/run_topology.py` and `tools/listings.py` (ruling 19)), plus 18 empty
+`__init__.py` (the package root and its 17 folders; `tools/` is new).
 `sessions.py` replaces the 30-method `SessionRegistry` facade; the daemon calls each owner.
 
 Three things leave orchestration by what they are: `ci.py` and `demo_topologies.py` are fixture
@@ -165,7 +207,7 @@ topologies (test harness); `session_errors.py` holds HTTP wire tags (daemon).
 | `substrate/src/substrate/session/language_lines.py` | `language/lines.py` | move (O-14); measures from `substrate.language` (ruling 3) |
 | `substrate/src/substrate/session/language_producer.py` | `language/producer.py` | move (O-14); the late import (45) becomes a top import from `vocabulary/events.py` |
 | `substrate/src/substrate/session/language_view.py` | `language/view.py` | move (O-14); `_FINAL_STOPS` (29, 45–46) replaced in O-23 |
-| `substrate/src/substrate/session/mcp_channel.py` | `mcp_channel.py` | move (O-14); `SUBSTRATE_MCP_SERVER` from the agent library's public names |
+| `substrate/src/substrate/session/mcp_channel.py` | `mcp_channel.py` | move (O-14); `SUBSTRATE_MCP_SERVER` and `calls_substrate_mcp` are defined here, moved from the agent library's stream module by agent library A5 (master ruling 4) |
 | `substrate/src/substrate/session/model_class.py` | 29–34, 75–103 → `drivers/model_class.py`; 37–68 → `bundles/guidance_level.py` | move, split (O-13): classifying a model and picking a bundle are two decisions |
 | `substrate/src/substrate/session/naming.py` | `names.py` | move (O-14) |
 | `substrate/src/substrate/session/pair_coding_composite.py` | `applications/pair_coding.py` | move (O-12); `composite_of` (110) becomes `ParentLink` (O-9); docstring 11–23 history cut |
@@ -188,7 +230,7 @@ topologies (test harness); `session_errors.py` holds HTTP wire tags (daemon).
 | `substrate/src/substrate/session/views.py` | `session/views.py`, joined by `topology.py` 1029–1109 | move (O-10); `producer_kind_from_lifecycle_payload` (40–48) deleted (O-20); stale docstring 303–304 cut |
 | `substrate/src/substrate/session/vocabulary.py` | 39–135, 164–169, 459–566 → `vocabulary/kinds.py`; 217–252 → `vocabulary/events.py`; 140–161 → `vocabulary/events.py`; 254–326, 429–456, 558–560 → `vocabulary/prompt_sources.py`; 329–427 → `vocabulary/controls.py`; 172–187 → `records/session_record.py` | move, split (O-2); the late import block (190–215) goes because `events.py` no longer imports back |
 | `substrate/src/substrate/session/workspace.py` | `workspace/git_rules.py` | move (O-14); defect card O-24; `make_detached_worktree` joins `__all__` |
-| `substrate-ui/daemon/runs/applications.py` | 28–103, 129–140 → `applications/builders.py`; 106–126 → `applications/pair_coding.py`; 143–160 → `applications/application_runs.py`; 21–25 → `applications/catalog.py` | move (O-12); `App` and `resolver` arguments become a driver resolver passed in (5.2); comment 106–109 corrected in O-15 |
+| `substrate-ui/daemon/runs/applications.py` | 28–103, 129–140 → `applications/builders.py`; 106–126 → `applications/pair_coding.py`; 143–160 → `applications/one_shot_runs.py`; 21–25 → `applications/catalog.py` | move (O-12); `App` and `resolver` arguments become a driver resolver passed in (5.2); comment 106–109 corrected in O-15 |
 | `substrate-ui/daemon/sessions/build.py` | 41–65, 102–148 → `opening/tool_set.py`; 68–218 → `opening/from_manifest.py`; 221–284 → `opening/run_starters.py` | rewrite (O-11): the daemon stops assembling sessions; `daemon.paths`, `daemon.drivers`, `daemon.workspace.target` (31–35) become arguments (5.2) |
 | `substrate-ui/demo_topologies.py` | test harness: beside `gen_demo_records.py` | move: fixture topologies for demo records |
 | `substrate-ui/session_errors.py` | daemon: the module that writes `/api/session/*` errors | move: wire tags are HTTP's; the re-export of `SESSION_ENDED_MID_DELEGATE` (24–26) becomes an import from `delegation/delegate_tool.py` |
@@ -206,6 +248,7 @@ All run from `substrate-ui/`.
    [importlinter:contract:orchestration-below-daemon]
    name = orchestration imports no daemon, server or seam, and no substrate internals
    type = forbidden
+   allow_indirect_imports = true
    source_modules = orchestration
    forbidden_modules =
        daemon
@@ -223,9 +266,12 @@ All run from `substrate-ui/`.
    type = layers
    containers = orchestration
    layers =
-       applications | sessions | session_removal
+       applications | sessions | stopping
+       session_ending | run_listing
+       background_work
+       session_removal
        opening
-       delegation | session_runs
+       delegation | session_runs | tools
        session
        inputs
        turns
@@ -233,24 +279,29 @@ All run from `substrate-ui/`.
        bundles | records | workspace
        drivers
        runs
-       vocabulary | names
+       vocabulary | names | state_folders
    ```
 
-2. **Size and width**: `python ../scripts/check_file_size.py orchestration` exits 0 (no file at
+   The 1.9 owners sit at the top: `stopping` over `session_ending` and `run_listing`, which sit
+   over `background_work` and `session_removal`. `tools` sits beside `delegation` and
+   `session_runs`, below `opening`, which builds the tool set. `inputs/turn.py` gets the stopping check as a callable from `sessions.py`,
+   since `stopping` is above `inputs`. `vocabulary/refusals.py` is in the bottom layer.
+
+2. **Size and width**: `python scripts/check_file_size.py orchestration` exits 0 (no file at
    500 lines or more), and `ruff check --select E501 --line-length 100 orchestration`.
 3. **One parent link**: `! grep -rnE 'composite_of|child_root|owner: str' orchestration` after O-9,
    except `runs/parent_links.py` and the legacy read in `registry/manifest.py`.
-4. **No string or private loads**: `! grep -rnE 'import_module\(|importlib|__import__|from substrate[.a-z_]*\._|import _' orchestration`.
-5. **No seam**: `test ! -e substrate_boundary.py && ! grep -rln substrate_boundary --include=*.py .`
+4. **No string or private loads** (master section 7: `importlib.metadata` and `importlib.resources` are allowed): `! git ls-files -z 'orchestration/*.py' | xargs -0 grep -nE 'import_module\(|__import__|spec_from_file_location|from substrate[.a-z_]*\._|import _'` and `! git ls-files -z 'orchestration/*.py' | xargs -0 grep -nE 'importlib' | grep -vE 'importlib\.(metadata|resources)\b'`.
+5. **No seam**: `test ! -e substrate_boundary.py && ! git ls-files -z '*.py' | xargs -0 grep -ln substrate_boundary`. Both greps read `git ls-files`, so build output (`dist-electron/…/app.asar.unpacked/`) and `runs/` are never scanned.
 6. **No re-export hubs**: `! grep -lE '^(from|import) ' $(find orchestration -name __init__.py)`.
-7. **No resume past a terminal event**: `pytest tests/orchestration/test_run_sequence.py` (O-3): a
+7. **No resume past a terminal event**: `pytest tests/orchestration/session/test_run_sequence.py` (O-3): a
    session ended, then sent a message, gives a record whose runs each hold at most one
    `RunFinalised`.
-8. **Registration order**: `pytest tests/orchestration/test_session_topology_order.py` compares
+8. **Registration order**: `pytest tests/orchestration/session/test_session_topology_order.py` compares
    `producer_kinds` and `triggers` of the built manifest with today's lists, byte for byte.
-9. **Defect tests**: each of O-19 to O-27 adds `tests/orchestration/test_defect_<name>.py`, red
+9. **Defect tests**: each of O-19 to O-27 adds `tests/orchestration/<subject>/test_defect_<name>.py`, in the test folder of the module it fixes (`session/`, `session_runs/`, `background_work/`, `tools/`), red
    before its fix lands.
-10. **Coverage**: `python process/planning/2026-12-10-master-refactor/check_coverage.py`.
+10. **Coverage**: `python process/planning/2026-12-10-master-refactor/coverage/check_coverage.py`.
 
 ## 4. The cards, in order
 
@@ -263,7 +314,10 @@ the contracts of 3.1. First read the import-linter documentation on external pac
 `substrate.kernel`, `substrate.session`) may error or check nothing. If so, add `substrate` to
 `root_packages` or set `include_external_packages` as the docs require, and confirm that the
 public names `runs/run_sequence.py` and `registry/record_status.py` use resolve outside
-`substrate.kernel`. Gate: `lint-imports`, check 3.2.
+`substrate.kernel`. The forbidden contract carries `allow_indirect_imports = true` (import-linter
+`contracts/forbidden.py` 31, 47, 96 in the installed version): B16 makes `substrate/__init__.py`
+re-export kernel names, so every `import substrate` reaches `substrate.kernel` indirectly, and an
+indirect check would fail every module. Direct imports of `substrate.kernel` stay forbidden. Gate: `lint-imports`, check 3.2.
 
 **O-2. Vocabulary (fields).** `structs.py` → `vocabulary/events.py` with `Attachment`, `RunSession`;
 `vocabulary.py` → `kinds.py`, `prompt_sources.py`, `controls.py`. Every Struct and enum unchanged.
@@ -271,7 +325,7 @@ The `vocabulary.py`/`structs.py` cycle (`vocabulary.py` 190; `__init__.py` 12–
 `events.py` holds the two payload parts and the kind sets built from its classes (`SESSION_KINDS`, 217–252), so no module imports `events.py` back: `kinds.py` holds names only. Needs 5.1. Gate: `scripts/gen_kinds.py --check`, the
 session vocabulary tests.
 
-**O-3. `Run`, `ParentLink`, run sequence.** Fields: `runs/run.py` (`record_root`, `starter`,
+**O-3. `RunRecord`, `ParentLink`, run sequence.** Fields: `runs/run_record.py` (`record_root`, `starter`,
 `writable`, `parent: ParentLink | None`). Rewrite: `turn_sync`'s flip of an ended session to parked
 and its resume past `RunFinalised` (`registry.py` 1118–1123) becomes "start the next run on this
 record" through `runs/run_sequence.py`. Specs: ruling 6; the kernel's `RunFinalised` contract; the
@@ -310,7 +364,7 @@ append, end and delete tests; `lint-imports`.
 
 **O-9. One parent link (the tree stored three ways).** Rewrite. `composite_of` on the manifest,
 the owner key of `RunTable` (`hold.py` 88, 112), and `child_root`/`child_roots` in the delegate's
-result (`delegate.py` 306, 423) become one `ParentLink` on the child's `Run`. Old records keep
+result (`delegate.py` 306, 423) become one `ParentLink` on the child's `RunRecord`. Old records keep
 `child_root`; readers accept it. Specs: master plan noun `ParentLink`; the delegate, pair-coding,
 run-table and cascade tests. Gate: check 3.3.
 
@@ -321,10 +375,9 @@ become functions taking `SessionConfig` and View handles. Specs: check 3.8; the 
 replays to the same bytes; the session topology tests. Gate: those.
 
 **O-11. The daemon stops building sessions.** Rewrite of `daemon/sessions/build.py` into
-`opening/`. `build_session_topology_from_manifest` imports `drivers/resolver.py` and `drivers/cli_versions.py`
-directly (ruling 4), and takes the sessions folder, the run and task tables and the workspace
-expander as arguments (5.2); the expander stays an argument until the hosts-and-workspace plan
-gives it a home below orchestration; the `session_topology(**kw)`
+`opening/`. `build_session_topology_from_manifest` imports `drivers/responders.py` and `drivers/cli_versions.py`
+directly (ruling 4) and the workspace expander from `workspace/folder.py` (O-28), and takes the
+sessions folder and the run and task tables as arguments (5.2); the `session_topology(**kw)`
 call (153–217) builds `SessionConfig` directly. Specs: session-open, build, review, MCP tool-list
 tests. Gate: those; `! grep -rn session_topology daemon/sessions`.
 
@@ -332,10 +385,13 @@ tests. Gate: those; `! grep -rn session_topology daemon/sessions`.
 `best_of_n_verified.py`, `research_sweep.py` → `applications/` (ruling 2); the manifests and bundle folders
 (`code_review`, `best_of_n_verified`, `research_sweep`, `pair_coding`, `daily`) → 
 `applications/manifests/`; `daemon/runs/applications.py` → `builders.py`, `pair_coding.py`,
-`application_runs.py`, which owns the live-run map now on `App.topology_runs`. Gate: `GET
+`one_shot_runs.py`, which owns the live-run map now on `App.topology_runs` (its route-side half lands in O-29). Gate: `GET
 /api/applications`, `POST /api/topology/<name>/run`; check 3.4.
 
-**O-13. Prompts and drivers.** `daemon/drivers/resolver.py` and `cli_versions.py` → `drivers/` (ruling 4);
+**O-13. Prompts and drivers.** The daemon's drivers → `drivers/` (ruling 4): `cli_adapters.py` →
+`cli_catalog.py`, `cli_versions.py`, `roster.py`, and `resolver.py` split by decision into
+`responders.py` (30-163) and `ollama_probe.py` (166-270), with the three `/api/show` requests made
+one; the daemon plan's mapping rows name the same paths;
 `transcript.py`'s token count goes to the agent library (ruling 3), not here; `transcript.py`, `context_windows.py`, `model_class.py`,
 `session_prompt_producer.py`, `interrupt_fragment_producer.py` split as section 2 lists. Moves.
 Gate: prompt-composition golden tests, context-window tests.
@@ -352,7 +408,8 @@ states parent to child. Gate: diff review.
 **O-16. End of the seam.** Each of the 100 importers of `substrate_boundary.py` imports the owning
 module. The `session_topology(**settings)` wrapper (137–144) and the `api` namespace (147–219) go.
 The file is deleted, and `substrate/src/substrate/session/` with it. Waits on ruling 18's cards
-(T2A-3, T2A-10, H2b-8, F9, F11) and on the daemon's stage-6 rewiring (O-8), so it cannot close
+(T2A-3, T2A-10, H2b-8, F9, F11) and on the daemon's stage-6 rewiring (daemon DM9 to DM18, which repoint the daemon's callers to
+orchestration's owners), so it cannot close
 in stage 5 as master section 8 lists it. Gate: check 3.5,
 `lint-imports`, both suites.
 
@@ -364,11 +421,12 @@ writes it when the next `UserMessage` arrives and `_pending_changes` sees a diff
 recorded changes, not a comparison with the manifest. Specs: session vocabulary § V (K299); a new
 test reads the record between a `PATCH` and the next turn.
 
-**O-18. Defect: a save in an ended session misses the record.** `append_event` refuses an ended
+**O-18. Defect: a save in an ended session misses the record (stage 7).** `append_event` refuses an ended
 session (docstring at `registry.py` 963–964; the card locates the raise in its read). Rewrite of `inputs/append.py`: an external event on an ended Run
 starts its next run (O-3) and is that run's first event after `RunStarted`; the run pauses. Specs:
-ruling 6; the editor's save tests. Depends on O-3, and lands after T16 rewrites `editor_save.ts`
-(master section 8, defect table).
+ruling 6; the editor's save tests; `tests/orchestration/session/test_defect_ended_record_save.py`, red before the fix (check 9). O-18's commit removes `editor_save` (test harness 1 T16) and hosts and workspace H-13's case from `harness/gate_index.ts`'s `known_failing`. Depends on O-3, and lands after T16 rewrites `editor_save.ts`
+(master section 8, defect table), and after hosts and workspace H-13, which lands its parity
+case red first. O-18's commit removes H-13's `known_failing` entry.
 
 **O-19. Defect: `TurnStateView` misses the tool's completion.** `advance` returns the phase to
 `MODEL_STEP` on a tool's `ProducerCompleted` or `ProducerFailed` (`turn.py` 173–180), but the View
@@ -421,16 +479,74 @@ the `-32000` error. Test with a closed loop; catch and answer `_NO_RUNNING_STEP`
 `turns[-1]` when `turns` is empty (`ci.py` 94–97). Test, then name the empty case. Lands in the
 test harness after the move.
 
-**O-28. The Workspace package's folder and walk (stage 5, before hosts and workspace H-9).** Fields
-first: `WorkspaceEscapeError` (`daemon/workspace/target.py:36-37`) and `WRITE_TEMP_PREFIX` (54) move to
-`workspace/folder.py` and `workspace/walk.py`. Functions second: `resolve_workspace_arg` (12-27) and
-`workspace_target` (40-49) to `folder.py`; `_glob_regex`, `_Glob`, `_ignore_rules`, `_ignored`,
-`_globs`, `workspace_files` and the walk's constants (`listing.py:36-216`) to `walk.py`, with
-`SearchQueryError` (48-49) renamed `GlobError`. Callers follow: `daemon/sessions/build.py`,
+**O-28. The Workspace package's folder (stage 5, before hosts and workspace H-9).** Fields first:
+`WorkspaceEscapeError` (`daemon/workspace/target.py:36-37`) moves to `workspace/folder.py`. Functions
+second: `resolve_workspace_arg` (12-27) and `workspace_target` (40-49) to `folder.py`. The daemon's
+file listing (`listing.py:36-216`) does not move: it is a second copy of the service host's
+`listing.ts`, and one rule in two languages is a fault. Its one use, a folder attachment's file list
+(`attachments.py:134-150`), takes the list from the Input instead (window and editor W11 sends it),
+and hosts and workspace H-9 deletes `listing.py`. This card is the orchestration side of the
+workspace move (master stage 7 needs it); the hosts and workspace plan maps the two source files
+and cites these two homes. Callers follow: `daemon/sessions/build.py`,
 `routes_open.py`, `attachments.py:15-16`. The package sits beside `workspace/git_rules.py` (O-14).
 This card creates the homes; hosts and workspace H-9 then deletes the daemon's remaining Workspace
 copy. Gates: the attachment tests (`tests/test_turn_attachments_*.py`) and `editor_tree`, each alone;
-the walk's case table shared with `listing.ts` (hosts and workspace plan) equal on both sides.
+a folder attachment test that sends its file list with the Input.
+
+**O-29. App's tables to orchestration's owners (stage 5, before daemon DM9).** Fields first:
+`App.tasks` and `App.runs` (`app_state.py` 31-32) and the end cleanups (85-96) → `background_work.py`;
+`language_cache`, `language_flights`, `language_children` (41-46) → `language/views_cache.py`, with
+`language_child.py` moved whole to `language/child_process.py`; `topology_runs` (37) →
+`applications/one_shot_runs.py`; the recent-workspaces file → `workspace/recent_workspaces.py`.
+Functions second: `routes_work.py` 10-74's logic, `daemon/sessions/language.py` 15-107,
+`routes_topology.py` 72-77, 129-164, 192-227, 240-288 (one defaults loop), `workspaces.py` 20-244, and
+`routes_catalog.py` 119-140 → `registry/status_buckets.by_workspace`. The daemon keeps calling through App until DM9 and DM11 replace each
+field with the owner. Gates: `test_background_tasks_end_with_session.py`, the language route tests,
+`test_one_shot_run_route.py`, `test_one_shot_status_route.py`, `test_recent_workspaces_temp_paths.py`.
+
+**O-30. Stopping and ending (stage 5, before daemon DM10 and DM17).** Fields first: the stopping
+flag (`App.shutdown_started`, `app_state.py` 39) → `stopping.py`, with `begin_stopping() -> bool`
+(the claim at `process.py` 132-138 less its timer, which stays in the daemon's `quit.py`) and
+`is_stopping()`. Functions: `interrupt_then_end` (`lifecycle.py` 48-74) and the end and delete
+cascades (`routes_end.py` 52-85, `routes_edit.py` 31-41) → `session_ending.py`;
+`shutdown_all_sessions` (102-170) → `stopping.end_all_runs`, its seven counts unchanged; the cancel
+poll (`routes_end.py` 146-184) → `inputs/cancel_wait.py`, rewritten to read from a cursor. Specs:
+`test_quit_sweep_bounds.py`, `test_quit_sweep_fresh_sessions.py`, `test_quit_ends_sessions.py`,
+`test_stopping_refuses_queued_turn.py`, `test_end_cascades_to_children.py`,
+`test_delete_cascades_to_children.py`, `test_interrupt_while_session_loads.py`. Gate: those.
+
+**O-31. The daemon's call surface (stage 5, before daemon DM13 to DM18).** `vocabulary/refusals.py`
+first, with `DaemonStopping` renamed `Stopping`. Then `registry/initials.py` (one table for
+`routes_open.py` 40-166 and `routes_edit.py` 71-232, whole-body check before any write);
+`opening/open_session.py` (workspace made last); `inputs/turn.py` (the one `UserMessage` builder,
+from `routes_turn.py` 83-145, 170-201 and `routes_agent.py` 63-116); `catalog.resolve_record_root`;
+`records/served_root.py` (`routes_events.py` 27-49). Each raises a 1.9 refusal and no message the
+daemon must parse. Specs: the DM13, DM14, DM15, DM16 and DM18 spec lists in the daemon plan, which
+also hold the defect tests. Gate: those, and `test_session_initials_fields.py`.
+
+**O-32. The daemon's domain modules (stage 5, before daemon DM9.3 and DM13).** Moves, each to the
+home of 1.3 to 1.6 that the daemon plan's mapping row names: `daemon/paths.py` 23-46 →
+`state_folders.py`; `daemon/runs/records.py` 36-104, 133-202 → `records/catalog.py`, 205-284 →
+`records/views.py`, 107-130 → `bundles/bundles.py`, 21-33 → `workspace/git_rules.py`;
+`daemon/sessions/attachments.py` and `daemon/text_forms.py` 81-102 → `inputs/attachments.py`;
+`daemon/sessions/catalog.py` → `registry/status_buckets.py`; `daemon/sessions/continuation.py` →
+`opening/claude_code_transcript.py`. Fields first: the record-summary cache and its lock come with
+`records/catalog.py`. Callers in the daemon follow. Gates: `test_records_list_and_bundles.py`,
+`test_records_route_blobs.py`, `test_turn_attachments*.py`, `test_attachment_marks.py`,
+`test_session_list.py`, `test_continue_from_claude_code.py`, `test_session_worktree.py`.
+
+**O-33. The program's tools (stage 5, after agent library A24).** Agent library A24 moves the six
+tools to `tools/run_topology.py` and `tools/listings.py` (ruling 19). This card makes
+`opening/tool_set.py` import them, passes the application catalog and the registry in as arguments,
+and corrects `list_records`' docstring (`substrate_tools.py:731-733` says `payload.topology`; the
+code reads `payload.name`, 778). Gate: `lint-imports`; the three tool test files A24 moves.
+
+**O-34. One listing of the RunRecords under a RunRecord (stage 5, before daemon DM27).** Rewrite.
+`run_listing.py` lists a RunRecord's delegate children, pair reviewers and held runs as
+`RunRecord` values with their `ParentLink`, from `runs/parent_links.py` and
+`session_runs/run_table.py`. Bash tasks are not RunRecords and stay in `background_work.py`. Spec:
+`tests/orchestration/session_runs/test_run_listing.py`: a session with one delegate child and one held run lists
+both, each naming the session as parent. Needs O-9, O-29.
 
 ## 5. What this layer needs, and where the read contradicts the master plan
 
@@ -440,17 +556,17 @@ the walk's case table shared with `listing.ts` (hosts and workspace plan) equal 
    the tool Producer factory (today private `_tool_factory`, `topology.py` 51) and the named-to-
    positional argument mapping (today private `_named_to_positional`, `topology.py` 823);
    `StreamingResponder`, `ToolCallingResponder`, `VisionCapable`, `DeterministicResponder`,
-   `ModelIntrospection`, the stream item types, `joined_prompt`, `SUBSTRATE_MCP_SERVER`,
+   `ModelIntrospection`, the stream item types, `joined_prompt`,
    `CLAUDE_STREAM_JSON`, `full_suite`, `TaskTable`, `TaskStatus`, `suite_describe`,
    `ollama_tools`, `parse_tool_call`, the tool-name constants. The toolkit
-   (`topologies/tool_loop/substrate_tools.py`) is the program's: it comes to orchestration
-   (`opening/tool_set.py` imports it); the agent-library plan maps the file. Order: before O-2.
-2. **Daemon.** Nothing for drivers: by ruling 4 the resolver, MCP flags and config writer and
-   `cli_versions.py` (today imported at `build.py` 31–34) are orchestration's, and O-13 moves them
-   into `drivers/`; the daemon plan drops its rows for them. The workspace expander
-   (`daemon.workspace.target.resolve_workspace_arg`, `build.py` 35, 85–88) is a workspace rule and
-   should come to `workspace/`; the hosts-and-workspace plan decides. The sessions folder comes in
-   as a path. The daemon rewires its `SessionRegistry` calls to `sessions.py`'s owners (O-8) and
+   (`topologies/tool_loop/substrate_tools.py`) splits by ruling 19: `inspect_record` stays in the
+   agent library (`agents/tools/record_tools.py`); the six program tools come to `tools/`
+   (agent library A24 moves them; `opening/tool_set.py` imports them). Order: before O-2.
+2. **Daemon.** Nothing for drivers: by ruling 4 the CLI catalog, the resolver, MCP flags and
+   config writer, the Ollama probe, the roster and `cli_versions.py` are orchestration's, and O-13
+   moves them into `drivers/`; the daemon plan's mapping rows name the same paths. The workspace
+   expander (`daemon.workspace.target.resolve_workspace_arg`, `build.py` 35, 85–88) is a workspace
+   rule and comes to `workspace/folder.py` in O-28. The sessions folder is `state_folders.py`'s. The daemon rewires its `SessionRegistry` calls to `sessions.py`'s owners (O-8) and
    takes `session_errors.py`.
 3. **Building blocks.** `ExternalEvent`; `append_at_rest`, `Runtime`, `inject_event`,
    `current_record_root`, `read_record`, `read_range`, `read_first_envelope`, `has_torn_tail`,
@@ -465,7 +581,8 @@ the walk's case table shared with `listing.ts` (hosts and workspace plan) equal 
 6. **Test harness.** Homes for `ci.py` with the `session`/`daily` CI records, and for
    `demo_topologies.py`.
 7. **Surface.** `composite_of`, `childSid`, `runRoot` and `app.runs` keys become `ParentLink` and
-   `Run` fields on the wire after O-9.
+   `RunRecord` fields on the wire after O-9; `run_listing.py` (O-34) gives the controller one
+   listing of the RunRecords under a RunRecord.
 
 ### 5.2 Where the full read contradicts the master plan
 
@@ -475,8 +592,8 @@ the walk's case table shared with `listing.ts` (hosts and workspace plan) equal 
    topology run a session holds (`RunTable`, `HeldRun`, `TopologyRunStarted`, the `run` tool,
    `RunOutcome`, `hold.py` 51–64, `structs.py` 270–282), which has its own record root and an owner
    and so is a `Run` with a `ParentLink`. Under ruling 6 one `Run` (record root) holds many kernel
-   runs. The plan needs one of the two renamed before O-3; this layer plan uses "kernel run" for the
-   segment until the master plan rules.
+   runs. Settled by master section 4: `run` is the kernel's run and `RunRecord` is the record root;
+   this plan uses `RunRecord` (`runs/run_record.py`, O-3).
 2. **Ruling 6 changes behaviour the code already has by an earlier ruling.** `turn_sync` already
    accepts a turn on an ended session, by "Architect ruling 2026-09-25" (`registry.py` 1118–1123):
    it flips the manifest to parked and resumes past `RunFinalised`. Ruling 6 replaces that path, not
@@ -505,3 +622,14 @@ the walk's case table shared with `listing.ts` (hosts and workspace plan) equal 
    substrate can no longer regenerate those records, so they move with `ci.py` to substrate-ui's
    test harness; section 3 of the master plan keeps examples in substrate, but these two records
    are of the program's topology, not an example's.
+8. **Paths other plans give this package that this plan does not take.** Substrate tests part 1
+   (row for `test_context_window_chain_294.py`, card R5) sends the context-window tests to
+   `prompts/context_window.py`; ruling 4 and section 1.5 place the chain at
+   `drivers/context_window.py`, so that plan's row should read `drivers/`. The building-blocks plan
+   moves `topologies/applications/__init__.py` to `applications/__init__.py`; that file is a
+   re-export hub of three topology names (22-31), and check 3.6 keeps every `__init__.py` here
+   empty, so its imports go and each caller imports the module; its three CI factories
+   (`topologies/__init__.py` 95-160) are fixtures and follow `ci.py` to the test harness.
+   Substrate tests part 2's `support/registry_build.py` is a test module under
+   `substrate-ui/tests/orchestration/support/`, not part of this package; it imports `sessions.py`
+   and `registry/*` public names only.
