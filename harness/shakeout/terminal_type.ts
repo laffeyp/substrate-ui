@@ -25,7 +25,9 @@ import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import {
+  renderEveryTranscriptRow, settled, waitForApp, waitForExpression,
+} from "../library/window_reading";
 
 type Read = {
   fontSize: string; lineHeight: string; letterSpacing: string; wordSpacing: string; textAlign: string; fontWeight: string;
@@ -83,7 +85,7 @@ async function main(): Promise<void> {
     const { session_id: sid } = await (await post("/api/session", { driver: "deterministic", workspace: ws })).json() as { session_id: string };
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`);
     await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
-    await win.evaluate("window.__noTranscriptWindowing = true");
+    await renderEveryTranscriptRow(win);
     const r = await post(`/api/session/${sid}/turn`, { text: "hello" });
     if (!r.ok) throw new Error(`turn: HTTP ${r.status}`);
     await waitForExpression(win, "window.__vm.get(1).snapshot().transcript.some((x) => x.role === 'model')", { timeout: 60_000 });
