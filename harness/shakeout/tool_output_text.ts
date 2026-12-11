@@ -154,6 +154,22 @@ async function main(): Promise<void> {
     if (!(big.found && big.bounded && big.tail)) errs.push(`the long stream: found ${big.found}, ${big.len} chars, bounded under 20000: ${big.bounded}, holds the tail: ${big.tail}`);
     else seen.push(`the 9000-line stream bounded to ${big.len} chars, earlier lines dropped to a note and the tail held`);
 
+    const guarded = await win.evaluate(() => {
+      type Row = { toolName?: string; output?: string };
+      type Pane = { snapshot(): { resultByCallId: Record<string, Row> } };
+      const vm = (window as unknown as { __vm: { get(id: number): Pane } }).__vm;
+      const stub = /^\[bash output was \d+ bytes — too large to inline; narrow the request\]$/;
+      return Object.values(vm.get(1).snapshot().resultByCallId)
+        .filter((row) => row.toolName === "bash" && stub.test(row.output ?? ""))
+        .map((row) => row.output ?? "");
+    });
+    const guardedBytes = guarded.length === 1 ? Number(/\d+/.exec(guarded[0])![0]) : 0;
+    if (guarded.length !== 1 || guardedBytes <= 48_000) {
+      errs.push(`the stream's result: ${guarded.length} inline-guard stubs, ${guardedBytes} bytes`);
+    } else {
+      seen.push(`the kernel's inline guard stubs the stream's ${guardedBytes}-byte result`);
+    }
+
     // Open every card to read its output, as a person clicks one open. A completed tool defaults closed
     // (web/display_settings/tool_output_mode.ts defaultOpen: auto opens a card only while its tool runs), in the text
     // presentation as in the boxed one, so its body is hidden until opened — the same step

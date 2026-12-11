@@ -20,7 +20,11 @@ import { waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
 type Pane = {
-  snapshot(): { sessionId: string | null; transcript: { role: string; text: string }[] };
+  snapshot(): {
+    sessionId: string | null;
+    transcript: { role: string; text: string }[];
+    topologyGraph: { producers: unknown[] } | null;
+  };
   openSession(o: { driver: string }): Promise<void>;
   sendTurn(t: string): Promise<void>;
 };
@@ -53,6 +57,12 @@ async function main(): Promise<void> {
       return rows.some((r) => r.role === "model");
     }, undefined, { timeout: 15_000 });
 
+    await win.waitForFunction(() => {
+      const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
+      const graph = pane.snapshot().topologyGraph;
+      return !!graph && graph.producers.length > 0;
+    }, undefined, { timeout: 15_000 });
+
     await win.keyboard.press("Meta+m");
     await win.getByText("structure", { exact: true }).first().click();
     const heading = win.getByText(/^PRODUCERS \(\d+\)/).first();
@@ -67,7 +77,7 @@ async function main(): Promise<void> {
     const triggers = await read("data-topo-trigger");
     const views = await read("data-topo-view");
     // UI sprint 137: the page lists exactly what the record's RunStarted manifest declares.
-    const drawnGraph = await daemonOf(win).call("GET", `/api/records/s_${sid.replace(/^s_/, "")}/topology_graph`);
+    const drawnGraph = await daemonOf(win).call("GET", `/api/records/${encodeURIComponent(sid)}/topology_graph`);
     const graph = drawnGraph.ok ? drawnGraph.data as { producers: { kind: string; emits: string[] }[]; triggers: { id: string; on: string[] }[]; views: string[]; routes: unknown[]; termination: string[]; outside: string[] } : null;
     if (!graph) throw new Error(`no topology_graph for ${sid}`);
     const same = (a: string[], b: string[]) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
