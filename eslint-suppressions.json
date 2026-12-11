@@ -249,6 +249,11 @@
       "count": 2
     }
   },
+  "harness/library/scripted_cli_fixture.ts": {
+    "max-len": {
+      "count": 2
+    }
+  },
   "harness/library/step_verdicts.ts": {
     "max-len": {
       "count": 1
@@ -2903,12 +2908,17 @@
       "count": 17
     }
   },
+  "harness/shakeout/signin_card.ts": {
+    "max-len": {
+      "count": 25
+    }
+  },
   "harness/shakeout/signin_load.ts": {
     "id-length": {
-      "count": 7
+      "count": 2
     },
     "max-len": {
-      "count": 156
+      "count": 106
     }
   },
   "harness/shakeout/slash_choice_keys.ts": {
@@ -3004,6 +3014,11 @@
     },
     "max-len": {
       "count": 30
+    }
+  },
+  "harness/shakeout/stream_panes.ts": {
+    "max-len": {
+      "count": 7
     }
   },
   "harness/shakeout/stream_reconnect.ts": {
