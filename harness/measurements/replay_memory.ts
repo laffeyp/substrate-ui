@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/measurements/replay_memory.ts — measure the window while it replays a long session's record.
+// replay_memory.ts — measure the window while it replays a long session's record.
 //
 // The grey window of 2026-11-18: the page died (RENDERER_GONE, crashed, exit 5) twice while it held a
 // session of 28,513 envelopes. This launches the source-mode app on a fresh state root holding a copy
@@ -14,7 +14,7 @@
 // A measurement, not a gate: it prints numbers. The copy lives in the launch's scratch state and is
 // removed at exit.
 //
-// Usage: REPLAY_SESSION=~/.substrate-next/sessions/s_... npx tsx harness/measurements/replay_memory.ts
+// Usage: REPLAY_SESSION=<session folder> npx tsx harness/measurements/replay_memory.ts
 
 import { _electron as electron } from "playwright";
 import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";

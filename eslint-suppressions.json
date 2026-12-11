@@ -212,7 +212,7 @@
       "count": 2
     },
     "max-len": {
-      "count": 18
+      "count": 17
     }
   },
   "harness/measurements/quit_key_latency.ts": {
@@ -223,7 +223,7 @@
       "count": 6
     },
     "max-len": {
-      "count": 26
+      "count": 25
     }
   },
   "harness/measurements/replay_memory.ts": {
@@ -237,7 +237,7 @@
       "count": 40
     },
     "max-len": {
-      "count": 55
+      "count": 53
     }
   },
   "harness/pixel/capture.ts": {

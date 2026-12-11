@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/measurements/quit_key_latency.ts — does a real ⌘Q reach the app while its page is busy? (research
+// quit_key_latency.ts — does a real ⌘Q reach the app while its page is busy? (research
 // 2026-11-18-window-productionizing r3, § 0.2 "Not yet judged", § 6.)
 //
 // A measurement, not a gate. Launches the source build with a window that takes focus (the gates' isolation is

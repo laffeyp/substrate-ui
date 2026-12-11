@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/measurements/pool_table.ts — prints the table of sprint 675 from a folder of pool measurements.
+// pool_table.ts — prints the table of sprint 675 from a folder of pool measurements.
 //
 // Usage: npx tsx harness/measurements/pool_table.ts <folder>
 // The folder holds one subfolder per gate run. A gate run was started with SUBSTRATE_POOL_STATS_DIR=<folder>/<label>; each window

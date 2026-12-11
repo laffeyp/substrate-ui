@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 BASELINE = HERE / "baselines" / "names.json"
 NAME = "names"
 ABBREVIATIONS = frozenset(json.loads((HERE / "abbreviations.json").read_text(encoding="utf-8")))
+NAMES_SET_OUTSIDE = frozenset({"tmp_path", "tmp_path_factory"})
 WORD_BREAK = re.compile(r"[_$]|(?<=[a-z0-9])(?=[A-Z])")
 RETIRED_BREAK = re.compile(r"[_$]|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 IDENTIFIER = r"([A-Za-z_$][\w$]*)"
@@ -29,6 +30,8 @@ TYPESCRIPT_DECLARATION = re.compile(
 
 
 def abbreviated(name: str) -> bool:
+    if name in NAMES_SET_OUTSIDE:
+        return False
     return any(word.lower() in ABBREVIATIONS for word in WORD_BREAK.split(name) if word)
 
 
