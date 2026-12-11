@@ -5,7 +5,6 @@
   "substrate-ui/electron/window_host/main.ts": 995,
   "substrate-ui/electron/window_host/requests.ts": 754,
   "substrate-ui/harness/file_service_parity.ts": 3293,
-  "substrate-ui/harness/measurements/connection_baselines.ts": 721,
   "substrate-ui/harness/shakeout/close_and_cancel.ts": 960,
   "substrate-ui/harness/shakeout/controls_load.ts": 966,
   "substrate-ui/harness/shakeout/drawing_thread_free.ts": 885,

@@ -179,6 +179,11 @@
       "count": 11
     }
   },
+  "harness/library/long_record_build.ts": {
+    "max-len": {
+      "count": 5
+    }
+  },
   "harness/library/long_session_fixture.ts": {
     "id-length": {
       "count": 4
@@ -232,12 +237,28 @@
       "count": 10
     }
   },
-  "harness/measurements/connection_baselines.ts": {
+  "harness/measurements/baseline_long_record_open.ts": {
     "id-length": {
-      "count": 41
+      "count": 2
     },
     "max-len": {
-      "count": 137
+      "count": 40
+    }
+  },
+  "harness/measurements/baseline_quit_run.ts": {
+    "id-length": {
+      "count": 5
+    },
+    "max-len": {
+      "count": 37
+    }
+  },
+  "harness/measurements/connection_baselines.ts": {
+    "id-length": {
+      "count": 34
+    },
+    "max-len": {
+      "count": 55
     }
   },
   "harness/measurements/editor_colours_seen.ts": {
