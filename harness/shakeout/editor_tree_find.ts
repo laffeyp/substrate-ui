@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { activeTab, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
@@ -75,7 +75,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("ArrowDown");
     await untilSettled(win, "↓ reveals Cart.ts", () => win.evaluate(`document.querySelector("[data-tree-at]") && document.querySelector("[data-tree-at]").getAttribute("data-tree-row")`), (v) => v === "src/cart/Cart.ts", 10_000);
     await win.keyboard.press("Enter");
-    await untilSettled(win, "↵ opened Cart.ts", () => win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`), (v) => v === "src/cart/Cart.ts", 10_000);
+    await untilSettled(win, "↵ opened Cart.ts", () => activeTab(win), (v) => v === "src/cart/Cart.ts", 10_000);
 
     // Fuzzy, then continuous.
     await win.locator('[data-tree-find-toggle="filter"]').first().click();

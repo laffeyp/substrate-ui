@@ -25,7 +25,7 @@ import { decodePng } from "../pixel/png";
 import { accentPixelCount } from "../pixel/screenshot_colours";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { activeTab, editorSnapshot, settled, type EditorSnapshot, untilSettled, waitForApp } from "../library/window_reading";
 import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, openEditor, openFile } from "../library/pane_driving";
@@ -61,7 +61,6 @@ function workspace(): { root: string; guide: string; runbook: string; models: st
   return { root: A.root, guide, runbook, models };
 }
 
-const snap = (win: Page) => win.evaluate("(function () { var s = globalThis.__substrateEditor.getSnapshot(); return { active: s.active, tabs: s.tabs, caretLine: s.caretLine }; })()") as Promise<{ active: string | null; tabs: string[]; caretLine: number }>;
 
 /** The middle of a label's second letter in the code, found through the code's shadow root. */
 async function labelInCode(win: Page, label: string): Promise<{ x: number; y: number } | null> {
@@ -89,15 +88,13 @@ async function pick(win: Page, label: string): Promise<void> {
 
 async function showTab(win: Page, rel: string): Promise<void> {
   await win.locator(`[data-editor-tab="${rel}"]`).first().click();
-  await win.waitForFunction((r) => (globalThis as unknown as { __substrateEditor: { getSnapshot(): { active: string } } }).__substrateEditor.getSnapshot().active === r, rel, { timeout: 10_000 });
+    await untilSettled(win, `${rel} shown`, () => activeTab(win), (active) => active === rel, 10_000);
   await settled(win);
 }
 
 
-type EditorSnapshot = Awaited<ReturnType<typeof snap>>;
-
 const reached = (win: Page, test: (state: EditorSnapshot) => boolean) =>
-  untilSettled(win, "the editor's state", () => snap(win), test, 10_000).then(() => true, () => false);
+  untilSettled(win, "the editor's state", () => editorSnapshot(win), test, 10_000).then(() => true, () => false);
 
 async function main(): Promise<void> {
   const ws = workspace();
@@ -142,23 +139,23 @@ async function main(): Promise<void> {
       await settled(win);
     };
     await cmdClick("gate-models");
-    if (!(await reached(win, (s) => s.active === `alpha/${ws.models.split("/").slice(1).join("/")}` || s.active === ws.models))) errs.push(`source: the file link left ${String((await snap(win)).active)} shown`);
+    if (!(await reached(win, (s) => s.active === `alpha/${ws.models.split("/").slice(1).join("/")}` || s.active === ws.models))) errs.push(`source: the file link left ${String((await editorSnapshot(win)).active)} shown`);
     await cmdClick("gate-runbook");
-    if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) { const s = await snap(win); errs.push(`source: the runbook link shows ${String(s.active)} at line ${s.caretLine}; its heading is line ${lineRunbook}`); }
+    if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) { const s = await editorSnapshot(win); errs.push(`source: the runbook link shows ${String(s.active)} at line ${s.caretLine}; its heading is line ${lineRunbook}`); }
     // A tab comes back where it was left: the guide, last seen at its top, after the runbook at line 128.
     await showTab(win, guide);
     const back = await win.evaluate(`(function () { return document.querySelector("[data-editor-code]").shadowRoot.querySelector(".cm-scroller").scrollTop; })()`) as number;
     if (back > 40) errs.push(`source: the guide came back scrolled ${back} px down; it was left at its top`);
     seen.push(`guide back at scroll ${back}`);
     await cmdClick("gate-licensing");
-    if (!(await reached(win, (s) => s.active === guide && s.caretLine === lineLicensing))) errs.push(`source: #licensing-and-use left the caret on line ${(await snap(win)).caretLine}; the heading is line ${lineLicensing}`);
+    if (!(await reached(win, (s) => s.active === guide && s.caretLine === lineLicensing))) errs.push(`source: #licensing-and-use left the caret on line ${(await editorSnapshot(win)).caretLine}; the heading is line ${lineLicensing}`);
     await cmdClick("gate-install");
-    if (!(await reached(win, (s) => s.active === guide && s.caretLine === lineInstall1))) errs.push(`source: #install-1 left the caret on line ${(await snap(win)).caretLine}; the second Install is line ${lineInstall1}`);
+    if (!(await reached(win, (s) => s.active === guide && s.caretLine === lineInstall1))) errs.push(`source: #install-1 left the caret on line ${(await editorSnapshot(win)).caretLine}; the second Install is line ${lineInstall1}`);
     await cmdClick("gate-site");
     await settled(win);
-    const tabsBefore = (await snap(win)).tabs;
+    const tabsBefore = (await editorSnapshot(win)).tabs;
     await cmdClick("gate-gone");
-    const afterGone = await snap(win);
+    const afterGone = await editorSnapshot(win);
     if (JSON.stringify(afterGone.tabs) !== JSON.stringify(tabsBefore) || afterGone.active !== guide) errs.push(`source: the missing file changed the tabs to ${JSON.stringify(afterGone.tabs)}`);
     const sourceOpened = await openedExternally(app);
     if (JSON.stringify(sourceOpened) !== JSON.stringify([SITE])) errs.push(`source: openExternal was given ${JSON.stringify(sourceOpened)}`);
@@ -206,12 +203,12 @@ async function main(): Promise<void> {
     await win.screenshot({ path: join(shots, "rendered-install-1.png") });
     await clickLink(4);
     await clickLink(5);
-    const afterGone2 = await snap(win);
+    const afterGone2 = await editorSnapshot(win);
     if (afterGone2.active !== guide) errs.push(`rendered: the missing file showed ${String(afterGone2.active)}`);
     const renderedOpened = await openedExternally(app);
     if (JSON.stringify(renderedOpened) !== JSON.stringify([SITE, SITE])) errs.push(`rendered: openExternal was given ${JSON.stringify(renderedOpened)}`);
     await clickLink(1);
-    if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) errs.push(`rendered: the runbook link shows ${String((await snap(win)).active)} at line ${(await snap(win)).caretLine}`);
+    if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) errs.push(`rendered: the runbook link shows ${String((await editorSnapshot(win)).active)} at line ${(await editorSnapshot(win)).caretLine}`);
     seen.push(`rendered: licensing ${String(topL)} px and install-1 ${String(topI)} px from the top; site handed to the browser; gone opened nothing; runbook at line ${lineRunbook}`);
 
     // Back to the source.

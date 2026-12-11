@@ -25,7 +25,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { settled, unsavedBuffers, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
@@ -40,7 +40,6 @@ import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
-const unsaved = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved`) as Promise<string[]>;
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-425", buildKind());
@@ -86,11 +85,11 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     const saved1 = base.replace("export const line2", "// a export const line2");
     await untilSettled(win, "the disk after :w", () => disk(cart), (t) => t === saved1, 10_000);
-    await untilSettled(win, "unsaved after :w", () => unsaved(win), (u) => u.length === 0, 10_000);
+    await untilSettled(win, "unsaved after :w", () => unsavedBuffers(win), (u) => u.length === 0, 10_000);
     // `u` after the save still undoes.
     await win.keyboard.type("u");
     await untilSettled(win, "u after the save", () => lines(win), (l) => l[1] === "export const line2 = 2;", 10_000);
-    await untilSettled(win, "unsaved after u", () => unsaved(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]), 10_000);
+    await untilSettled(win, "unsaved after u", () => unsavedBuffers(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]), 10_000);
     // File ▸ Save writes the undone text back.
     await clickMenuItem(app, "menu-save");
     await untilSettled(win, "the disk after ⌘S", () => disk(cart), (t) => t === base, 10_000);
@@ -152,7 +151,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "unsaved after reload",
-      () => unsaved(win),
+      () => unsavedBuffers(win),
       (u) => u.length === 0,
       10_000,
     );

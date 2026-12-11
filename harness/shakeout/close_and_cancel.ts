@@ -29,7 +29,7 @@
 //     the request must end in the window's network events (Playwright requestfailed or finished: an abort) and Chromium's occupancy must
 //     fall by the stream and the request.
 //   part 2, only with DEADLINE_MS set (the probe's value: 5000): /language has no deadline in the table, so the gate gives its family one
-//     through `window.__routeDeadlines` (web/transport/route_family.ts), and the same request, with the pane left open, ends at the deadline
+//     through the page's route-deadline table (web/transport/route_family.ts), and the same request, with the pane left open, ends at the deadline
 //     with the typed timeout (REQUEST_TIMED_OUT for the pane with route_family language and deadline_ms equal to DEADLINE_MS, in the
 //     window's trace) and is not sent again in a loop. Unset, the gate says "deadline part skipped". What the pane draws for the
 //     failure is not named anywhere yet (loadLanguage drops a failed answer without a mark); the gate prints the pane's state at the
@@ -82,7 +82,7 @@ import { routeFamily } from "../../web/transport/route_family";
 import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
-import { waitForApp } from "../library/window_reading";
+import { setLanguageDeadline, waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { clickMenuItem, setHandleContentSize } from "../library/main_process_driving";
 import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
@@ -428,8 +428,8 @@ async function deadlineHolds(win: Page, api: Session, large: string, launch: Lau
   const deadline = DEADLINE_MS;
   await grow(api, large);
   const pane = (await paneCount(win)) + 1;
-  // /language has no deadline in the table: this part gives its family one, as the table is the page's own and on window.__routeDeadlines.
-  await win.evaluate(`window.__routeDeadlines.language = ${deadline}`);
+  // /language has no deadline in the table: this part gives its family one, as the table is the page's own.
+  await setLanguageDeadline(win, deadline);
   const entry = await attachAndHold(win, 1, pane, large, true);
   const sentAt = entry?.t0 ?? Date.now();
   const timedOut = () => tagged(traceOf(launch, windowId), Signal.REQUEST_TIMED_OUT, pane);
@@ -450,7 +450,7 @@ async function deadlineHolds(win: Page, api: Session, large: string, launch: Lau
     console.log(`close_and_cancel: part 2 — pane ${pane}'s state after the timeout: ${JSON.stringify(await paneState(win, pane))}; ${sent} /language request(s) seen from the window, ${timeouts} REQUEST_TIMED_OUT in the trace over ${Date.now() - sentAt} ms`);
     if (sent > 1 || timeouts > 1) throw new Error(`${sent} /language request(s) and ${timeouts} REQUEST_TIMED_OUT for pane ${pane} in ${Date.now() - sentAt} ms: the request is retried`);
   });
-  await win.evaluate("window.__routeDeadlines.language = null");
+  await setLanguageDeadline(win, null);
 }
 
 // ── the planted fault (CLOSE_PLANT=abort) ─────────────────────────────────────────────────────────

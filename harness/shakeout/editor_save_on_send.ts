@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { activeTab, settled, unsavedBuffers, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
@@ -42,8 +42,6 @@ type Row = { seq: number; role: string; text: string };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const transcript = (win: Page) => win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { transcript: { seq: number; role: string; text: string }[] } } } }).__vm.get(1).snapshot().transcript.map((r) => ({ seq: r.seq, role: r.role, text: r.text }))) as Promise<Row[]>;
-const active = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`) as Promise<string | null>;
-const unsaved = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved.slice()`) as Promise<string[]>;
 
 const tabDots = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-editor-tab-unsaved]")).map(function (e) { return e.getAttribute("data-editor-tab-unsaved"); }).sort()`) as Promise<string[]>;
 const lines = (win: Page) => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`) as Promise<string[]>;
@@ -97,7 +95,7 @@ const EDITS: Record<string, { run: (win: Page) => Promise<void>; has: string[]; 
 
 async function editIn(win: Page, rel: string): Promise<string[]> {
   await win.locator(`[data-tree-row="${rel}"]`).first().click();
-  await untilSettled(win, `${rel} shown`, () => active(win), (a) => a === rel);
+  await untilSettled(win, `${rel} shown`, () => activeTab(win), (a) => a === rel);
   await untilSettled(win, `${rel}'s text drawn`, () => lines(win), (l) => same(l, [...FILES[rel].lines, ""]));
   await win.locator("[data-editor-code] .cm-line").first().click();
   await EDITS[rel].run(win);
@@ -131,7 +129,7 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     const buffers: Record<string, string[]> = {};
     for (const rel of ["src/cart.ts", "src/menu.ts", "src/tax.ts"]) buffers[rel] = await editIn(win, rel);
-    await untilSettled(win, "three unsaved", () => unsaved(win), (u) => same([...u].sort(), ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
+    await untilSettled(win, "three unsaved", () => unsavedBuffers(win), (u) => same([...u].sort(), ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
     await win.mouse.move(700, 600);
     await untilSettled(win, "three tabs dotted", () => tabDots(win), (d) => same(d, ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
     writeFileSync(join(ws, "src/tax.ts"), ON_DISK);
@@ -151,7 +149,7 @@ async function main(): Promise<void> {
     }
     if (readFileSync(join(ws, "src/menu.ts"), "utf8").replace(/\r\n/g, "").includes("\n")) throw new Error("menu.ts lost its CRLF line ends");
     if (readFileSync(join(ws, "src/tax.ts"), "utf8") !== ON_DISK) throw new Error("tax.ts on disk is not its change on disk");
-    await untilSettled(win, "unsaved: tax.ts alone", () => unsaved(win), (u) => same(u, ["src/tax.ts"]));
+    await untilSettled(win, "unsaved: tax.ts alone", () => unsavedBuffers(win), (u) => same(u, ["src/tax.ts"]));
     await win.mouse.move(700, 600);
     await untilSettled(win, "tax.ts's tab alone dotted", () => tabDots(win), (d) => same(d, ["src/tax.ts"]));
     await win.locator('[data-editor-tab="src/tax.ts"]').first().hover();

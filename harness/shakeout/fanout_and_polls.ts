@@ -48,7 +48,7 @@ import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { TaskStatus } from "../../web/vocabulary/statuses.gen";
 import { windowRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
-import { waitForApp } from "../library/window_reading";
+import { vmTapeScript, waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
@@ -100,14 +100,14 @@ interface Sample { panes: PaneRead[]; tape: TapeRead[] }
 const TAGS = [Signal.DELEGATE_CHILD_STARTED, Signal.RUN_STARTED, Signal.STREAM_ATTACHED, Signal.PANE_OPENED, Signal.RECORD_OPENED];
 
 const sample = (win: Page, since: number) => win.evaluate<Sample>(`(function () {
-  var vm = window.__vm, keep = ${JSON.stringify(TAGS)}, out = { panes: [], tape: [] };
+  var vm = window.__vm, out = { panes: [], tape: [] };
   vm.paneIds().forEach(function (id) {
     var s = vm.get(id).snapshot();
     out.panes.push({ id: id, sessionId: s.sessionId, viewOnly: s.viewOnly, connection: s.connection, envelopes: s.rawEnvelopes.length,
       runs: s.runs.map(function (r) { return { run_id: r.run_id, running: !!r.running }; }),
       tasks: s.backgroundTasks.map(function (t) { return { task_id: t.task_id, running: t.status === ${JSON.stringify(TaskStatus.RUNNING)} }; }) });
   });
-  (window.__vmTape || []).forEach(function (e) { if (e.at >= ${since} && keep.indexOf(e.tag) >= 0) out.tape.push({ paneId: e.paneId, tag: e.tag, at: e.at, payload: e.payload }); });
+  ${vmTapeScript(since, TAGS)}
   return out;
 })()`);
 

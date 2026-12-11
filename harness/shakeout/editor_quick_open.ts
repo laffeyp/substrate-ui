@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { editorSnapshot, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
@@ -29,7 +29,6 @@ import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="${kind}"]')).map(function (e) { return e.getAttribute("data-path"); })`) as Promise<string[]>;
-const snap = (win: Page) => win.evaluate(`(function () { var s = globalThis.__substrateEditor.getSnapshot(); return { active: s.active, tabs: s.tabs }; })()`) as Promise<{ active: string | null; tabs: string[] }>;
 const boxOpen = (win: Page) => win.locator("[data-quick-open]").count();
 
 async function main(): Promise<void> {
@@ -82,7 +81,7 @@ async function main(): Promise<void> {
     // ↓ ↵: the second match opens, the code focused.
     await win.keyboard.press("ArrowDown");
     await win.keyboard.press("Enter");
-    await untilSettled(win, "tests/cart.test.ts shown", () => snap(win), (s) => s.active === "tests/cart.test.ts", 10_000);
+    await untilSettled(win, "tests/cart.test.ts shown", () => editorSnapshot(win), (s) => s.active === "tests/cart.test.ts", 10_000);
     await untilSettled(win, "the code focused", () => win.evaluate(`!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`) as Promise<boolean>, (v) => v, 10_000);
     if (await boxOpen(win)) throw new Error("the box stayed open after ↵");
 
@@ -93,7 +92,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "menu.ts shown",
-      () => snap(win),
+      () => editorSnapshot(win),
       (s) => s.active === "src/lib/menu.ts",
       10_000,
     );
@@ -116,7 +115,7 @@ async function main(): Promise<void> {
       10_000,
     );
     await win.keyboard.press("Meta+Enter");
-    await untilSettled(win, "the tab behind", () => snap(win), (s) => s.tabs.includes("src/ui/CartDrawer.tsx") && s.active === "src/lib/menu.ts", 10_000);
+    await untilSettled(win, "the tab behind", () => editorSnapshot(win), (s) => s.tabs.includes("src/ui/CartDrawer.tsx") && s.active === "src/lib/menu.ts", 10_000);
 
     // Escape closes the box and keeps the editor; Go ▸ Quick Open opens it.
     await win.keyboard.press("Meta+p");

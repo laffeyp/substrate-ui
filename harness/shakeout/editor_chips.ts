@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { activeTab, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="tests"]').first().click({ modifiers: ["Alt"] });
     await win.locator('[data-tree-row="src/lib/cart.ts"]').first().click({ modifiers: ["Alt"] });
     await untilSettled(win, "two chips", () => chips(win), (c) => same(c, [{ ref: "src/lib/cart.ts", title: "src/lib/cart.ts", label: "cart.ts" }, { ref: "tests", title: "tests", label: "tests/" }]), 10_000);
-    if (await win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`)) throw new Error("⌥-click opened the file");
+    if (await activeTab(win)) throw new Error("⌥-click opened the file");
     const shot = join(shots, "chips.png");
     await win.screenshot({ path: shot });
 

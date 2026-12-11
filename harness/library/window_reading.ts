@@ -91,3 +91,66 @@ export async function untilSettled<T>(
   if (!ok(value)) throw new Error(`${what}: ${JSON.stringify(value)}`);
   return value;
 }
+
+export interface EditorSnapshot {
+  active: string | null;
+  tabs: string[];
+  caretLine: number;
+  leftTab: string;
+  unsaved: string[];
+}
+
+export function editorSnapshot(win: Page): Promise<EditorSnapshot> {
+  return win.evaluate(
+    [
+      "(function () {",
+      "var s = globalThis.__substrateEditor.getSnapshot();",
+      "return { active: s.active, tabs: s.tabs, caretLine: s.caretLine,",
+      "leftTab: s.leftTab, unsaved: s.unsaved.slice() }; })()",
+    ].join(" "),
+  );
+}
+
+export async function activeTab(win: Page): Promise<string | null> {
+  return (await editorSnapshot(win)).active;
+}
+
+export async function unsavedBuffers(win: Page): Promise<string[]> {
+  return (await editorSnapshot(win)).unsaved;
+}
+
+export function findOpen(win: Page): Promise<boolean> {
+  return win.evaluate("globalThis.__substrateFind.getSnapshot().open");
+}
+
+export async function clearStreamState(win: Page): Promise<void> {
+  await win.evaluate(
+    "globalThis.__substrateStream.set({ envelopes: null, topology: null, language: null }); 0",
+  );
+}
+
+export async function setLanguageDeadline(win: Page, deadline: number | null): Promise<void> {
+  await win.evaluate(`window.__routeDeadlines.language = ${String(deadline)}`);
+}
+
+export function vmTapeScript(since: number, tags: string[]): string {
+  return [
+    `(window.__vmTape || []).forEach(function (e) { if (e.at >= ${since}`,
+    `&& ${JSON.stringify(tags)}.indexOf(e.tag) >= 0) out.tape.push({ paneId: e.paneId,`,
+    "tag: e.tag, at: e.at, payload: e.payload }); });",
+  ].join(" ");
+}
+
+export function vmTapeStartingWith(win: Page, prefix: string): Promise<{ tag: string }[]> {
+  return win.evaluate(
+    (start) =>
+      (window as unknown as { __vmTape: { tag: string }[] }).__vmTape.filter((entry) =>
+        entry.tag.startsWith(start),
+      ),
+    prefix,
+  );
+}
+
+export function windowLinkObserverOf(target: object): unknown {
+  return (target as { __windowLinkObserver?: unknown }).__windowLinkObserver;
+}

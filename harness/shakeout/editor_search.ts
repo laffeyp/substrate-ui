@@ -30,7 +30,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { editorSnapshot, unsavedBuffers, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
@@ -45,7 +45,6 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const rows = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-search-line]")).map(function (e) { return e.getAttribute("data-search-line"); })`) as Promise<string[]>;
 const litWords = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-search-line] span[style*='background']")).map(function (e) { return e.textContent; })`) as Promise<string[]>;
 const summary = (win: Page) => win.locator("[data-search-summary]").first().textContent();
-const snap = (win: Page) => win.evaluate(`(function () { var s = globalThis.__substrateEditor.getSnapshot(); return { active: s.active, caretLine: s.caretLine, leftTab: s.leftTab }; })()`) as Promise<{ active: string | null; caretLine: number; leftTab: string }>;
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
@@ -109,7 +108,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "the search tab",
-      () => snap(win),
+      () => editorSnapshot(win),
       (s) => s.leftTab === "search",
       10_000,
     );
@@ -124,7 +123,7 @@ async function main(): Promise<void> {
     await untilSettled(win, "lib, the folder first", () => names(), (n) => n[0] === "dir:src/lib" && n.includes("file:src/lib/cart.ts"), 10_000);
     await win.screenshot({ path: join(shots, "names.png") });
     await win.locator('[data-search-name="src/lib"]').first().click();
-    await untilSettled(win, "the folder opened in the tree", () => win.evaluate(`!!document.querySelector('[data-tree-row="src/lib/cart.ts"]') && globalThis.__substrateEditor.getSnapshot().leftTab === "files"`) as Promise<boolean>, (v) => v, 10_000);
+    await untilSettled(win, "the folder opened in the tree", () => win.locator('[data-tree-row="src/lib/cart.ts"]').count().then(async (count) => count > 0 && (await editorSnapshot(win)).leftTab === "files"), (v) => v, 10_000);
     await win.locator('[data-editor-left-tab="search"]').first().click();
     await win.locator('[data-search-input="query"]').first().fill("lib/cart");
     await untilSettled(
@@ -147,7 +146,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "↵ opened tax.ts",
-      () => snap(win),
+      () => editorSnapshot(win),
       (s) => s.active === "src/lib/tax.ts",
       10_000,
     );
@@ -220,11 +219,11 @@ async function main(): Promise<void> {
     // ↵: the first match, then the next; a click on another file's match.
     await win.locator('[data-search-input="query"]').first().focus();
     await win.keyboard.press("Enter");
-    await untilSettled(win, "the first match opened", () => snap(win), (s) => s.active === "src/lib/cart.ts" && s.caretLine === 2, 10_000);
+    await untilSettled(win, "the first match opened", () => editorSnapshot(win), (s) => s.active === "src/lib/cart.ts" && s.caretLine === 2, 10_000);
     await win.keyboard.press("Enter");
-    await untilSettled(win, "the next match opened", () => snap(win), (s) => s.active === "src/lib/cart.ts" && s.caretLine === 4, 10_000);
+    await untilSettled(win, "the next match opened", () => editorSnapshot(win), (s) => s.active === "src/lib/cart.ts" && s.caretLine === 4, 10_000);
     await win.locator('[data-search-line="src/lib/menu.ts:2"]').first().click();
-    await untilSettled(win, "the clicked match opened", () => snap(win), (s) => s.active === "src/lib/menu.ts" && s.caretLine === 2, 10_000);
+    await untilSettled(win, "the clicked match opened", () => editorSnapshot(win), (s) => s.active === "src/lib/menu.ts" && s.caretLine === 2, 10_000);
 
     // Sprint 436: an unsaved edit in cart.ts is searched in place of the disk.
     await win.locator('[data-editor-tab="src/lib/cart.ts"]').first().click();
@@ -246,7 +245,7 @@ async function main(): Promise<void> {
     await win.locator('[data-search-match="src/lib/cart.ts:4:0"]').first().hover();
     await win.locator('[data-search-replace-one="src/lib/cart.ts:4:0"]').first().click();
     await untilSettled(win, "cart.ts after one", () => disk("src/lib/cart.ts"), (t) => t.includes("return item.amountCents") && t.includes("  priceCents: number;") && t.startsWith("/* priceCents */ export class Cart {"), 10_000);
-    await untilSettled(win, "the buffer saved by the replace", () => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved`) as Promise<string[]>, (u) => u.length === 0, 10_000);
+    await untilSettled(win, "the buffer saved by the replace", () => unsavedBuffers(win), (u) => u.length === 0, 10_000);
     await untilSettled(win, "the rows after one", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2", "src/lib/menu.ts:2", "src/lib/menu.ts:3"]), 10_000);
     await win.locator('[data-search-file="src/lib/menu.ts"] > div').first().hover();
     await win.locator('[data-search-replace-file="src/lib/menu.ts"]').first().click();
@@ -280,7 +279,13 @@ async function main(): Promise<void> {
 
     // The files tab.
     await win.locator('[data-editor-left-tab="files"]').first().click();
-    await untilSettled(win, "the files tab", () => snap(win), (s) => s.leftTab === "files", 10_000);
+    await untilSettled(
+      win,
+      "the files tab",
+      () => editorSnapshot(win),
+      (s) => s.leftTab === "files",
+      10_000,
+    );
     await win.locator('[data-tree-row="src"]').first().waitFor({ timeout: 10_000 });
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;

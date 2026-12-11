@@ -24,7 +24,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { settled, unsavedBuffers, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
@@ -39,7 +39,6 @@ async function lines(win: Page): Promise<string[]> {
   // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
-const unsaved = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved`) as Promise<string[]>;
 const inEditor = (win: Page) => win.evaluate(() => !!document.querySelector("[data-editor-view]"));
 async function main(): Promise<void> {
   const shots = runFolder("sprint-423", buildKind());
@@ -98,7 +97,7 @@ async function main(): Promise<void> {
     await untilSettled(win, "after dd", () => lines(win), (l) => l.length === 12 && l[2] === "export const line4 = 4;", 10_000);
     await win.keyboard.type("u");
     const typed = await untilSettled(win, "after u", () => lines(win), (l) => l.length === 13 && l[2] === "// vim export const line3 = 3;", 10_000);
-    await untilSettled(win, "the unsaved buffers", () => unsaved(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]), 10_000);
+    await untilSettled(win, "the unsaved buffers", () => unsavedBuffers(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]), 10_000);
     if (sha(cart) !== before) throw new Error("the file on disk changed with no save");
     const shot = join(shots, "vim.png");
     const px = await readPixels(win, shot, 0);

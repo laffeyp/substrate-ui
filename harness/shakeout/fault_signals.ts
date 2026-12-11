@@ -30,7 +30,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { clearStreamState, settled, waitForApp } from "../library/window_reading";
 
 type Rec = { boot_id: string; proc_seq: number; name: string; window_id: number | null; payload: Record<string, unknown> };
 
@@ -112,7 +112,7 @@ async function first(): Promise<string> {
   // Meta's stream lens, then envelopes it cannot draw (streamRows reads .length of null).
   await win.keyboard.press("Meta+m");
   await win.locator('[data-lens-chip="stream"]').first().waitFor({ state: "visible", timeout: 10_000 });
-  await win.evaluate("globalThis.__substrateStream.set({ envelopes: null, topology: null, language: null }); 0");
+  await clearStreamState(win);
   await settled(win).catch(() => undefined);
 
   await app.evaluate(() => { Promise.reject(new RangeError("planted main rejection")); });

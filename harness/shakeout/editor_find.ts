@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { findOpen, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
@@ -176,7 +176,7 @@ async function main(): Promise<void> {
     // ⌘F with the focus in the terminal: the transcript's find.
     await win.locator('[data-editor-area="bottom"] textarea[data-input-bar], [data-editor-sill] textarea[data-input-bar]').first().click();
     await win.keyboard.press("Meta+f");
-    await untilSettled(win, "the transcript's find", () => win.evaluate(`globalThis.__substrateFind.getSnapshot().open`) as Promise<boolean>, (v) => v === true, 10_000);
+    await untilSettled(win, "the transcript's find", () => findOpen(win), (v) => v === true, 10_000);
     const frame = join(REPO_ROOT, "runs", "design", "sheet-v11", "24a.png");
     if (existsSync(frame)) copyFileSync(frame, join(shots, "24a.png"));
 

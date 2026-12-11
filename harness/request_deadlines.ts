@@ -34,6 +34,7 @@ import { RequestTimedOutRouteFamily, Signal } from "../web/vocabulary/signals.ge
 import { CONNECT_RETRY_BOUND_MS, DaemonRequests } from "../electron/window_host/requests";
 import { NO_DEADLINE_MS, attachPane, attachWindow, type DaemonLike, type HostPort } from "../electron/window_host/main";
 import { scratchDir } from "./library/scratch_folders";
+import { windowLinkObserverOf } from "./library/window_reading";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {
@@ -264,7 +265,7 @@ async function windowChecks(context: Context): Promise<void> {
   const original = { queued: windowLinkObserver.queued, dequeued: windowLinkObserver.dequeued };
   windowLinkObserver.queued = (id, op, method, path) => { calls.push(`queued ${op} ${method} ${path}`); original.queued(id, op, method, path); };
   windowLinkObserver.dequeued = (id, how) => { calls.push(`dequeued ${how}`); original.dequeued(id, how); };
-  check("window: the observer is on window.__windowLinkObserver for a tracker to wrap", fakeWindow.__windowLinkObserver === windowLinkObserver);
+  check("window: the observer is on the window for a tracker to wrap", windowLinkObserverOf(fakeWindow) === windowLinkObserver);
   ROUTE_DEADLINES_MS[Fam.FILES] = 250;
   const from = Date.now();
   const outcome = await windowFetch("/api/session/s_w/file?path=a").then(() => "resolved", (err: unknown) => err);

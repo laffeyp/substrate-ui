@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { activeTab, settled, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
@@ -41,7 +41,6 @@ async function turn(win: Page, text: string): Promise<void> {
   await settled(win);
 }
 const leftRows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-left-row="${kind}"]')).map(function (e) { return { path: e.getAttribute("data-path"), lit: e.getAttribute("data-lit") === "1" }; })`) as Promise<{ path: string; lit: boolean }[]>;
-const active = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`) as Promise<string | null>;
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-440", buildKind());
@@ -73,7 +72,7 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/menu.ts"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await untilSettled(win, "cart.ts shown", () => active(win), (a) => a === "src/cart.ts");
+    await untilSettled(win, "cart.ts shown", () => activeTab(win), (a) => a === "src/cart.ts");
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowRight");
     await win.keyboard.type(" // typed");
@@ -90,7 +89,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "menu.ts shown from open",
-      () => active(win),
+      () => activeTab(win),
       (a) => a === "src/menu.ts",
     );
 
@@ -99,7 +98,7 @@ async function main(): Promise<void> {
     await turn(win, "Use read_file on src/tax.ts. Then reply done.");
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await win.locator('[data-tree-row="README.md"]').first().click();
-    await untilSettled(win, "README.md shown", () => active(win), (a) => a === "README.md");
+    await untilSettled(win, "README.md shown", () => activeTab(win), (a) => a === "README.md");
     await untilSettled(win, "README.md's text drawn", () => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`) as Promise<string | null>, (t) => t === "# demo");
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowRight");
@@ -130,7 +129,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "tax.ts opened from activity",
-      () => active(win),
+      () => activeTab(win),
       (a) => a === "src/tax.ts",
     );
     await app.close();
