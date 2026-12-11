@@ -1367,6 +1367,4 @@ export const gateIndex: GateEntry[] = [
   },
 ];
 
-export const knownFailing: { gate: string; expiry: string }[] = [
-  { gate: "run_c_1", expiry: "test harness 1 T28" },
-];
+export const knownFailing: { gate: string; expiry: string }[] = [];
