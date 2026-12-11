@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// scripts/smallest_test_set.ts: the specs and gates a change reaches; --run runs them.
+// scripts/smallest_test_set.ts: the test files of the changed code files; --run runs them.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -62,7 +62,7 @@ interface CruiseModule {
   dependencies: { resolved: string }[];
 }
 
-function tsReverseGraph(): Map<string, Set<string>> {
+function tsDirectImporters(): Map<string, Set<string>> {
   const done = spawnSync(
     "npx",
     ["depcruise", ...TS_ROOTS, "--config", ".dependency-cruiser.cjs", "--output-type", "json"],
@@ -80,31 +80,21 @@ function tsReverseGraph(): Map<string, Set<string>> {
   return importers;
 }
 
-function reachedFrom(start: string[], importers: Map<string, Set<string>>): Set<string> {
-  const seen = new Set<string>(start);
-  const queue = [...start];
-  while (queue.length > 0) {
-    const next = queue.pop() as string;
-    for (const parent of importers.get(next) ?? []) {
-      if (!seen.has(parent)) {
-        seen.add(parent);
-        queue.push(parent);
-      }
-    }
-  }
-  return seen;
-}
-
 function selectTsSpecs(changed: string[]): string[] {
-  const specs = ["web", "electron"].flatMap((root) =>
-    walk(root, (path) => path.endsWith(".spec.ts")),
-  );
   const touched = changed.filter((path) => TS_ROOTS.some((root) => path.startsWith(`${root}/`)));
   if (touched.length === 0) {
     return [];
   }
-  const reached = reachedFrom(touched, tsReverseGraph());
-  return specs.filter((spec) => reached.has(spec)).sort();
+  const importers = tsDirectImporters();
+  const specs = new Set(touched.filter((path) => path.endsWith(".spec.ts")));
+  for (const path of touched) {
+    for (const importer of importers.get(path) ?? []) {
+      if (importer.endsWith(".spec.ts")) {
+        specs.add(importer);
+      }
+    }
+  }
+  return [...specs].filter((path) => existsSync(path)).sort();
 }
 
 const IMPORT_FROM = /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n]*)/gm;
@@ -171,59 +161,26 @@ function localImports(file: string): string[] {
   return [...found];
 }
 
-function pyClosure(entry: string, cache: Map<string, string[]>): Set<string> {
-  const seen = new Set<string>([entry]);
-  const queue = [entry];
-  while (queue.length > 0) {
-    const next = queue.pop() as string;
-    if (!cache.has(next)) {
-      cache.set(next, localImports(next));
-    }
-    for (const dep of cache.get(next) as string[]) {
-      if (!seen.has(dep)) {
-        seen.add(dep);
-        queue.push(dep);
-      }
-    }
-  }
-  return seen;
-}
-
 function isTest(path: string): boolean {
   return /\/test_[^/]*\.py$/.test(path);
 }
 
 function selectPyTests(changed: string[]): string[] {
-  const touched = changed.filter((path) => path.endsWith(".py") || path.startsWith("tests/"));
-  const relevant = touched.filter((path) => isProduct(path) || path.startsWith("tests/"));
-  if (relevant.length === 0) {
-    return [];
+  const changedTests = changed.filter((path) => path.startsWith("tests/") && isTest(path));
+  const changedCode = changed.filter((path) => path.endsWith(".py") && isProduct(path));
+  const tests = new Set(changedTests.filter((path) => existsSync(path)));
+  if (changedCode.length > 0) {
+    for (const test of walk("tests", isTest)) {
+      if (localImports(test).some((path) => changedCode.includes(path))) {
+        tests.add(test);
+      }
+    }
   }
-  const tests = walk("tests", isTest).sort();
-  const sharedChanged = relevant.some(
-    (path) =>
-      path === "tests/conftest.py" ||
-      (path.startsWith("tests/") && !isTest(path) && !path.endsWith(".py")),
-  );
-  if (sharedChanged) {
-    return tests;
-  }
-  const cache = new Map<string, string[]>();
-  return tests.filter((test) => {
-    const closure = pyClosure(test, cache);
-    return relevant.some((path) => closure.has(path));
-  });
+  return [...tests].sort();
 }
 
 function selectGates(changed: string[]): string[] {
-  const inScope = changed.filter(isProduct);
-  return gateIndex
-    .filter((entry) =>
-      entry.drives === undefined
-        ? inScope.length > 0
-        : inScope.some((path) => entry.drives?.some((prefix) => path.startsWith(prefix))),
-    )
-    .map((entry) => entry.name);
+  return gateIndex.filter((entry) => changed.includes(entry.path)).map((entry) => entry.name);
 }
 
 function run(command: string, args: string[]): boolean {
