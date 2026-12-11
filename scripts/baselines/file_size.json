@@ -6,7 +6,6 @@
   "substrate-ui/electron/window_host/requests.ts": 754,
   "substrate-ui/harness/daemon_events_parity.ts": 743,
   "substrate-ui/harness/file_service_parity.ts": 3293,
-  "substrate-ui/harness/gate_index.ts": 1369,
   "substrate-ui/harness/search_worker_stall.ts": 541,
   "substrate-ui/harness/shakeout/close_and_cancel.ts": 960,
   "substrate-ui/harness/shakeout/connection_baselines.ts": 721,

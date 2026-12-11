@@ -7,9 +7,11 @@ import math
 import sys
 from pathlib import Path
 
+from baselines.entries import merged
 from source_files import absolute, source_files
 
 BASELINE = Path(__file__).resolve().parent / "baselines" / "file_size.json"
+NAME = "file_size"
 LIMIT = 500
 COLUMNS = 100
 
@@ -29,7 +31,8 @@ def main(arguments: list[str]) -> int:
     current = oversized()
     if "--update" in arguments:
         BASELINE.write_text(json.dumps(current, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    held = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
+    shared = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
+    held = merged(NAME, shared)
     problems = []
     for path, size in sorted(current.items()):
         if path not in held:

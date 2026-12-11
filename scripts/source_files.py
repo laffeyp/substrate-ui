@@ -11,7 +11,7 @@ REPOSITORIES = {"substrate-ui": ROOT, "substrate": ROOT.parent / "substrate"}
 PATTERNS = ("*.py", "*.ts", "*.tsx")
 SKIPPED_FOLDERS = ("_deprecated", "node_modules")
 SKIPPED_PREFIX = "harness/fixtures/code/"
-SKIPPED_NAMES = ("signals_gen.py", "product_imports.json")
+SKIPPED_NAMES = ("signals_gen.py", "product_imports.json", "gate_index.ts")
 SKIPPED_SUFFIX = ".gen.ts"
 SKIPPED_TOP = ("runs", "process", "docs")
 

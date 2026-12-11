@@ -8,10 +8,12 @@ import re
 import sys
 from pathlib import Path
 
+from baselines.entries import merged
 from source_files import absolute, source_files
 
 HERE = Path(__file__).resolve().parent
 BASELINE = HERE / "baselines" / "names.json"
+NAME = "names"
 ABBREVIATIONS = frozenset(json.loads((HERE / "abbreviations.json").read_text(encoding="utf-8")))
 WORD_BREAK = re.compile(r"[_$]|(?<=[a-z0-9])(?=[A-Z])")
 IDENTIFIER = r"([A-Za-z_$][\w$]*)"
@@ -81,7 +83,8 @@ def main(arguments: list[str]) -> int:
     counts = {path: len(found) for path, found in current.items() if found}
     if "--update" in arguments:
         BASELINE.write_text(json.dumps(counts, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    held = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
+    shared = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
+    held = merged(NAME, shared)
     problems = []
     for path, count in sorted(counts.items()):
         if count > held.get(path, 0):
