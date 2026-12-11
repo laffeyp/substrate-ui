@@ -1,7 +1,7 @@
 ---
 id: 66
 card: test harness 2b H2b-9
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commit `40d6525c`: `repositoryScratchDir` makes the gate's folder under `harness/.scratch/`, removed on exit and ignored by git; a killed run leaves nothing in `git status`; four id-length suppressions gone. Checks pass on the merged tree.
