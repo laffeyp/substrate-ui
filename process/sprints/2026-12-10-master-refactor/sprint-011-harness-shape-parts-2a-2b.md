@@ -1,7 +1,7 @@
 ---
 id: 11
 card: test harness 2a T2A-1, test harness 2b H2b-1
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -64,3 +64,7 @@ Run from `substrate-ui/`.
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and output; every count that differs from its plan, with its files.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `b4b88aaa`, `83780a83`. Re-run by the supervisor: parts 2a and 2b map every file (16 and 23); `check_harness_shape.py` prints 24 counts and exits 0; the checkers exit 0. Seven counts differ from the plans' hand counts; each difference is the plan's, with the files the builder named, and the measured counts are the baseline later cards are graded against. For the card that renames the retired words (test harness 2a T2A-4): the plan's pattern `lens|fold|characterization` also matches `folder`, so the check should match the words, not the letters. Builder: Sonnet, high effort; no fault.
