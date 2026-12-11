@@ -6,6 +6,7 @@
 // real failure modes.
 
 import { spawn, ChildProcess } from "node:child_process";
+import * as fs from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
 import { scratchDir } from "./scratch";
@@ -21,19 +22,6 @@ const SERVER_PATH = join(REPO_ROOT, "server.py");
 // read it at call time, after start().
 let PORT = Number(process.env.SHAKEOUT_PORT || "0");
 export let BASE_URL = `http://127.0.0.1:${PORT}`;
-
-async function freePort(): Promise<number> {
-  const net = await import("node:net");
-  return new Promise<number>((resolve, reject) => {
-    const s = net.createServer();
-    s.once("error", reject);
-    s.listen(0, "127.0.0.1", () => {
-      const addr = s.address();
-      const port = typeof addr === "object" && addr ? addr.port : 0;
-      s.close(() => resolve(port));
-    });
-  });
-}
 
 /** A running app's backend names its launch's trace folder, boot id and own pid in these; a
  * session's `bash` inherits them (sprint 487). A test server that kept them would append to the
@@ -66,12 +54,7 @@ export class ServerHandle {
 
   async start(): Promise<void> {
     if (this.proc) return;
-    if (!PORT) {
-      PORT = await freePort();
-      BASE_URL = `http://127.0.0.1:${PORT}`;
-    }
-    await this.requirePortFree();
-    const fs = await import("node:fs");
+    if (PORT) await this.requirePortFree();
     fs.mkdirSync(shakeoutOutDir(), { recursive: true });
     const out = fs.openSync(this.logPath, "a");
     // detached:true puts the child in its own process group so we can
@@ -82,20 +65,57 @@ export class ServerHandle {
     // (Sprint 098; the parity gate Sprint 091 named and never built).
     // PYTHONDONTWRITEBYTECODE: a .pyc written inside a signed bundle breaks its seal.
     const app = process.env.SHAKEOUT_APP;
+    const portArg = String(PORT);
     const [exe, args, cwd] = app
       ? [
         join(app, "Contents", "Resources", "python", "bin", "python3"),
-        [join(app, "Contents", "Resources", "app.asar.unpacked", "server.py"), "--port", String(PORT)],
+        [join(app, "Contents", "Resources", "app.asar.unpacked", "server.py"), "--port", portArg],
         join(app, "Contents", "Resources"),
       ]
-      : ["uv", ["run", "python", SERVER_PATH, "--port", String(PORT)], SUBSTRATE_ROOT];
+      : ["uv", ["run", "python", SERVER_PATH, "--port", portArg], SUBSTRATE_ROOT];
     this.proc = spawn(exe as string, args as string[], {
       cwd: cwd as string,
       detached: true,
-      stdio: ["ignore", out, out],
+      stdio: ["ignore", "pipe", out],
       env: serverEnv(process.env, this.substrateHome, app),
     });
+    const bound = await this.readPort(this.proc, out, 30000);
+    if (!PORT) {
+      PORT = bound;
+      BASE_URL = `http://127.0.0.1:${PORT}`;
+    }
     await this.waitHealthy(30000);
+  }
+
+  private readPort(child: ChildProcess, log: number, timeoutMs: number): Promise<number> {
+    return new Promise<number>((resolve, reject) => {
+      let pending = "";
+      let found = false;
+      const timer = setTimeout(
+        () => reject(new Error(`server printed no port line within ${timeoutMs}ms`)),
+        timeoutMs,
+      );
+      child.stdout!.on("data", (chunk: Buffer) => {
+        fs.writeSync(log, chunk);
+        if (found) return;
+        pending += chunk.toString("utf8");
+        const lines = pending.split("\n");
+        pending = lines.pop() ?? "";
+        for (const line of lines) {
+          const match = /^substrate-ui port=(\d+)$/.exec(line);
+          if (match) {
+            found = true;
+            clearTimeout(timer);
+            resolve(Number(match[1]));
+            return;
+          }
+        }
+      });
+      child.once("exit", () => {
+        clearTimeout(timer);
+        reject(new Error("server exited before printing its port line"));
+      });
+    });
   }
 
   async stop(): Promise<void> {
