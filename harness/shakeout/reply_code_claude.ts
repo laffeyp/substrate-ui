@@ -4,12 +4,12 @@
 // Python function and a shell command, each in its own fenced block, with no tools. These agree: the reply holds a
 // python and a sh/bash block, each closed and parsed (data-tool-lang Python, Shell) with colour tokens; the screenshot
 // is kept for reading. SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { mkdtempSync, mkdirSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { scratchDir } from "../library/scratch_folders";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { revealByWheel } from "../library/transcript_reveal";
 
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
-    await bindPaneAsUser(win, "claude", { folder: mkdtempSync(join(tmpdir(), "reply-claude-")) });
+    await bindPaneAsUser(win, "claude", { folder: scratchDir("reply-claude-") });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill(ASK);
     await win.keyboard.press("Enter");
     const t0 = Date.now();
