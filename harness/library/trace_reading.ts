@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Signal, SignalPayloads } from "../../electron/signals.gen";
+import { Signal, type SignalPayloads } from "../../electron/signals.gen";
 
 /** Read a JSONL file line by line without building one giant string. A streaming window trace can
  *  exceed V8's ~512 MB string limit, so `readFileSync(file, "utf8").split("\n")` throws
@@ -137,4 +137,50 @@ export function mainRecords(launch: { state: string }): MainRec[] {
 }
 export function recordsOf<K extends Signal>(all: MainRec[], tag: K): MainRec<K>[] {
   return all.filter((rec): rec is MainRec<K> => rec.name === tag);
+}
+
+/** The `wall` times, in ms since the epoch, of the records named `tag` in one trace file; none
+ *  when the file is not written yet. */
+export function wallsOf(
+  launch: { state: string },
+  file: string,
+  tag: string,
+  windowId?: number,
+): number[] {
+  let text: string;
+  try {
+    text = readFileSync(join(traceFolder(launch.state), file), "utf8");
+  } catch {
+    return [];
+  }
+  const walls: number[] = [];
+  for (const line of text.split("\n")) {
+    if (!line.includes(`"${tag}"`)) continue;
+    const record = JSON.parse(line) as { name: string; wall: string; window_id: number | null };
+    if (record.name === tag && (windowId === undefined || record.window_id === windowId)) {
+      walls.push(Date.parse(record.wall));
+    }
+  }
+  return walls;
+}
+
+/** main.jsonl's WINDOW_OPENED records, in the order main wrote them: the window id and the wall
+ *  time of each. */
+export function openedWindows(launch: { state: string }): { id: number; wall: number }[] {
+  let text: string;
+  try {
+    text = readFileSync(join(traceFolder(launch.state), "main.jsonl"), "utf8");
+  } catch {
+    return [];
+  }
+  const opened = String(Signal.WINDOW_OPENED);
+  const found: { id: number; wall: number }[] = [];
+  for (const line of text.split("\n")) {
+    if (!line.includes(`"${opened}"`)) continue;
+    const record = JSON.parse(line) as { name: string; wall: string; window_id: number };
+    if (record.name === opened) {
+      found.push({ id: record.window_id, wall: Date.parse(record.wall) });
+    }
+  }
+  return found;
 }

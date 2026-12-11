@@ -56,17 +56,21 @@
 // socket. One screenshot per window is written when its boot is measured, one when its search has settled (editor open),
 // and one when the run ends. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type JSHandle, type Page } from "playwright";
-import { Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "../library/launch";
+import { openedWindows } from "../library/trace_reading";
 import { waitForApp } from "../library/window_reading";
 import {
-  ATTACH_BOUND, QUIT_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, extraSession, fileServiceRecords, isTurnPost,
-  paneState, plantHang, quit, reportTracker, sessionApi, sleep, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
+  ATTACH_BOUND, QUIT_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, extraSession, fileServiceRecords,
+  paneState, plantHang, quit, reportTracker, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
 } from "./lib/window_load";
-import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
+import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
+import { FourWindowsReport } from "./four_windows_report";
+import {
+  BOOT_BOUND, bootedWalls, measureBoot, type BootProbe, type BootWindow,
+} from "./window_boot_measure";
 
 const WINDOWS = Number(process.env.WINDOWS ?? 4);
 const PANES = Number(process.env.PANES ?? 3);
@@ -75,30 +79,14 @@ const PANES = Number(process.env.PANES ?? 3);
  *  pane's stream until the turn parks (inventory row C17). Milestone 1 requires both. */
 const TURNS = (process.env.WINDOW_TURNS ?? "node") as TurnStart;
 const CLOSE_BOUND = 3_000;
-/** From WINDOW_OPENED (or the reload call) to WINDOW_BOOTED, and to the four boot loaders settled. */
-const BOOT_BOUND = 5_000;
-/** How long after the bound the files are read for a record that was written late; the times judged are the records'. */
-const BOOT_GRACE = 1_000;
-/** The requests web/reveal.ts makes at boot (`loadDriverRoster`, `loadLiveSessions`, `loadRecentWorkspaces`, `loadBundleRoster`). */
-const BOOT_LOADERS = ["/api/models", "/api/session", "/api/workspaces", "/api/bundles"];
-const TOP_SLOWEST = 20;
-const MAX_PENDING_LINES = 40;
 
-interface Win {
-  no: number;
-  /** The BrowserWindow id main gave it: the number in the window's trace file name. */
-  id: number;
-  /** The page Playwright reports for the window. A window whose page is held in the connection queue has none yet:
-   *  Playwright reports a window once its document is loaded, so a starved window is known by main's trace alone. */
-  page: Page | null;
+interface Win extends BootWindow {
   bw: JSHandle | null;
   ctx: Ctx | null;
   sessions: string[];
   extra: string | null;
   /** WINDOW_BOOTED and the four boot loaders came within BOOT_BOUND, so the window can be driven. */
   booted: boolean;
-  /** What main says of a window whose boot missed: its page still loading, and the connections the daemon holds then. */
-  note: string;
 }
 
 /** A window that is booted and drawn: the gate can act in it. */
@@ -107,64 +95,16 @@ const isDrawn = (host: Win): host is Drawn => host.booted && host.page !== null 
 
 const net = new Network();
 let plant: HangPlant | null = null;
-const steps = new Steps(() => streamLine(), () => pendingNames());
-const verdicts = steps.verdicts;
 const wins: Win[] = [];
 const owner = new Map<string, { win: number; pane: number }>();
 let port = "";
 let origin = "";
-
-// ── what the report says ──────────────────────────────────────────────────────────────────────────
-
-/** Streams open now, per window and in total, as one line. */
-function streamLine(): string {
-  const per = wins.filter((host) => !host.page?.isClosed()).map((host) => `w${host.no} ${net.streamsOpen(host.no).length}`).join(", ");
-  return `streams open: ${per}; total ${net.streamsOpen().length}`;
-}
-
-/** The window and pane a request belongs to. A path that names a session (`/api/session/<id>/...`,
- *  `/api/records/<id>/...`) names its pane. A request with no session in its path (`/api/models`, `/api/bundles`,
- *  `/api/workspaces`) is the window's own; when the same window sent a pane's session read (`GET /api/session/<id>`,
- *  which the controller makes when it attaches) within ATTACH_WINDOW_MS of it, the pane's attach is named. */
-const ATTACH_WINDOW_MS = 500;
-function whose(entry: { win: number; path: string; t0: number }): string {
-  const named = /^\/api\/(?:session|records)\/([^/?]+)/.exec(entry.path);
-  const found = named ? owner.get(decodeURIComponent(named[1])) : undefined;
-  if (found && found.win === entry.win) return `w${found.win} pane ${found.pane}`;
-  const attach = net.tracked.find((other) => other.win === entry.win && /^\/api\/session\/[^/?]+$/.test(other.path) && Math.abs(other.t0 - entry.t0) <= ATTACH_WINDOW_MS);
-  const attached = attach ? owner.get(decodeURIComponent(attach.path.slice("/api/session/".length))) : undefined;
-  if (attached && attached.win === entry.win) return `w${entry.win} app-level, sent with pane ${attached.pane}'s attach`;
-  return `w${entry.win} app-level (no session in the path)`;
-}
-
-/** The requests without a response now, each named by window and pane; the held turn POSTs are not among them (a running turn's
- *  POST is answered when the turn parks, so it is held by design, and the report counts them apart). */
-function pendingNames(): string[] {
-  const unloaded = wins.filter((host) => !host.booted && host.note).map((host) => `w${host.no} app-level: the window's own page (its document, module script and stylesheet, requested from the daemon's origin) is ${host.note}`);
-  const requests = net.pendingNow().filter((entry) => !isTurnPost(entry)).map((entry) => `${whose(entry)}: ${entry.method} ${entry.path} (${entry.type}), pending ${Date.now() - entry.t0} ms; streams open when sent: window ${entry.streamsInWindow}, total ${entry.streamsTotal}`);
-  return [...unloaded, ...requests];
-}
-
-function printVerdicts(): void {
-  console.log("four_windows_load: step | bound ms | took ms | streams open when it started | verdict");
-  for (const verdict of verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.streams || "-"} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
-}
-
-/** How long each request that was answered waited for its response, by window, and the slowest of all. */
-function printQueueTimes(): void {
-  const answered = net.tracked.filter((entry) => entry.tResponse !== null && entry.type !== "eventsource");
-  console.log(`four_windows_load: queue time (request sent to first byte), ${answered.length} answered requests that are not streams`);
-  for (const host of wins) {
-    const mine = answered.filter((entry) => entry.win === host.no).map((entry) => (entry.tResponse as number) - entry.t0);
-    const max = mine.length ? Math.max(...mine) : 0;
-    const slow = mine.filter((ms) => ms > 1_000).length;
-    console.log(`  w${host.no}: ${mine.length} requests, slowest ${max} ms, ${slow} over 1000 ms`);
-  }
-  const slowest = [...answered].sort((a, b) => ((b.tResponse as number) - b.t0) - ((a.tResponse as number) - a.t0)).slice(0, TOP_SLOWEST);
-  for (const entry of slowest) {
-    console.log(`  slowest: ${(entry.tResponse as number) - entry.t0} ms | ${whose(entry)} | ${entry.method} ${entry.path} (${entry.type}) | streams open when sent: window ${entry.streamsInWindow}, total ${entry.streamsTotal}`);
-  }
-}
+const report = new FourWindowsReport(net, wins, owner, {
+  windows: WINDOWS, panes: PANES, turns: TURNS,
+});
+const steps = new Steps(() => report.streamLine(), () => report.pendingNames());
+const verdicts = steps.verdicts;
+const probe: BootProbe = { net, port: () => port, streamLine: () => report.streamLine() };
 
 // ── the windows ───────────────────────────────────────────────────────────────────────────────────
 
@@ -218,132 +158,23 @@ async function openWindow(app: ElectronApplication, launch: Launch, no: number):
     port = new URL(origin).port;
     watchWindow(first, 1);
     app.on("window", onWindow);
-    const opened = await until("window 1's WINDOW_OPENED in main.jsonl", 5_000, () => Promise.resolve(openedRecords(launch)), (records) => records.length >= 1);
+    const opened = await until("window 1's WINDOW_OPENED in main.jsonl", 5_000, () => Promise.resolve(openedWindows(launch)), (records) => records.length >= 1);
     return { host: { no, id: opened[0].id, page: first, bw: null, ctx: null, sessions: [], extra: null, booted: false, note: "" }, openedAt: opened[0].wall };
   }
   const host: Win = { no, id: -1, page: null, bw: null, ctx: null, sessions: [], extra: null, booted: false, note: "" };
   awaitingPage.push(host);
   await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-new-window")?.click(); });
-  const opened = await until(`w${no}'s WINDOW_OPENED in main.jsonl`, 5_000, () => Promise.resolve(openedRecords(launch)), (records) => records.length >= no);
+  const opened = await until(`w${no}'s WINDOW_OPENED in main.jsonl`, 5_000, () => Promise.resolve(openedWindows(launch)), (records) => records.length >= no);
   host.id = opened[no - 1].id;
   return { host, openedAt: opened[no - 1].wall };
 }
 
-// ── a window's own load ───────────────────────────────────────────────────────────────────────────
-
-function tracesDir(launch: Launch): string {
-  const traces = join(launch.state, "electron", "logs", "traces");
-  return join(traces, readdirSync(traces).sort().pop() as string);
-}
-
-/** The `wall` times, in ms since the epoch, of the records named `tag` in one trace file; none when the file is not written yet. */
-function wallsOf(launch: Launch, file: string, tag: Signal, windowId?: number): number[] {
-  let text: string;
-  try { text = readFileSync(join(tracesDir(launch), file), "utf8"); } catch { return []; }
-  const walls: number[] = [];
-  for (const line of text.split("\n")) {
-    if (!line.includes(`"${String(tag)}"`)) continue;
-    const record = JSON.parse(line) as { name: string; wall: string; window_id: number | null };
-    if (record.name === String(tag) && (windowId === undefined || record.window_id === windowId)) walls.push(Date.parse(record.wall));
-  }
-  return walls;
-}
-
-/** main.jsonl's WINDOW_OPENED records, in the order main wrote them: the window id and the wall time of each. */
-function openedRecords(launch: Launch): { id: number; wall: number }[] {
-  let text: string;
-  try { text = readFileSync(join(tracesDir(launch), "main.jsonl"), "utf8"); } catch { return []; }
-  const found: { id: number; wall: number }[] = [];
-  for (const line of text.split("\n")) {
-    if (!line.includes(`"${String(Signal.WINDOW_OPENED)}"`)) continue;
-    const record = JSON.parse(line) as { name: string; wall: string; window_id: number };
-    if (record.name === String(Signal.WINDOW_OPENED)) found.push({ id: record.window_id, wall: Date.parse(record.wall) });
-  }
-  return found;
-}
-
-const bootedWalls = (launch: Launch, host: Win) => wallsOf(launch, `window-${host.id}.jsonl`, Signal.WINDOW_BOOTED);
-
-/** The signal the controller writes when each boot loader's answer is handled (web/controller/run_controller.ts `loadDriverRoster`,
- *  `loadLiveSessions`, `loadRecentWorkspaces`, `loadBundleRoster`). */
-const LOADER_SIGNAL: Record<string, Signal> = {
-  "/api/models": Signal.DRIVER_ROSTER_LOADED, "/api/session": Signal.SESSIONS_LOADED, "/api/workspaces": Signal.WORKSPACES_LOADED, "/api/bundles": Signal.BUNDLE_ROSTER_LOADED,
-};
-
-/** The boot loaders the window has finished since `ref`, by path, as the time each was answered, in ms since the epoch: the earliest of the
- *  page's resource timing (a request the page itself sent), the client boundary (the tracker, when it was in place before the loader ran)
- *  and the controller's signal for it in the window's trace. Each loader runs once per document, so the first reading at or after `ref`
- *  is the document's. */
-async function loadersDone(launch: Launch, host: Win, ref: number): Promise<Map<string, number>> {
-  const done = new Map<string, number>();
-  const note = (path: string, at: number) => { if (at >= ref && at < (done.get(path) ?? Infinity)) done.set(path, at); };
-  for (const entry of await resourceEnds(host.page)) note(entry.path, entry.end);
-  for (const entry of net.tracked) {
-    if (entry.win === host.no && entry.via !== "network" && entry.method === "GET" && BOOT_LOADERS.includes(entry.path) && entry.tResponse !== null) note(entry.path, entry.tResponse);
-  }
-  for (const path of BOOT_LOADERS) {
-    for (const wall of wallsOf(launch, `window-${host.id}.jsonl`, LOADER_SIGNAL[path])) note(path, wall);
-  }
-  return done;
-}
-
-/** The boot loaders' paths the page's own resource timing holds, each with the end of its response. */
-async function resourceEnds(page: Page | null): Promise<{ path: string; end: number }[]> {
-  if (!page) return [];
-  const entries = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map((entry) => ({ name: entry.name, end: performance.timeOrigin + entry.responseEnd }))).catch(() => []);
-  return entries.map((entry) => ({ path: new URL(entry.name).pathname, end: entry.end })).filter((entry) => BOOT_LOADERS.includes(entry.path));
-}
-
-interface BootRead { bootedMs: number | null; loadersMs: number | null; each: string; missing: string[] }
-
-/** One look at a boot: the `nth` WINDOW_BOOTED record of the window's file and the four boot loaders, as ms after `ref`. */
-async function readBoot(launch: Launch, host: Win, ref: number, nth: number): Promise<BootRead> {
-  const booted = bootedWalls(launch, host)[nth];
-  const done = await loadersDone(launch, host, ref);
-  const bootedMs = booted === undefined ? null : Math.round(booted - ref);
-  const loadersMs = done.size === BOOT_LOADERS.length ? Math.round(Math.max(...done.values()) - ref) : null;
-  const each = BOOT_LOADERS.map((path) => `${path} ${done.has(path) ? `${Math.round((done.get(path) as number) - ref)} ms` : "not settled"}`).join(", ");
-  const missing = [...(bootedMs === null ? ["WINDOW_BOOTED not recorded"] : []), ...BOOT_LOADERS.filter((path) => !done.has(path)).map((path) => `${path} not settled`)];
-  return { bootedMs, loadersMs, each, missing };
-}
-
-/** The boot's misses: a record or a loader absent, or later than BOOT_BOUND. */
-function bootMisses(read: BootRead): string[] {
-  const late = [];
-  if (read.bootedMs !== null && read.bootedMs > BOOT_BOUND) late.push(`WINDOW_BOOTED ${read.bootedMs} ms`);
-  if (read.loadersMs !== null && read.loadersMs > BOOT_BOUND) late.push(`boot loaders ${read.loadersMs} ms`);
-  return [...read.missing, ...late];
-}
-
-/** One boot, measured from `ref` (ms since the epoch): the `nth` WINDOW_BOOTED record of the window's file, and the four boot
- *  loaders. Both must be at most BOOT_BOUND after `ref`; a miss names which, and the window's requests still without a response. */
-async function measureBoot(app: ElectronApplication, launch: Launch, host: Win, what: string, ref: number, nth: number, shot: string): Promise<void> {
-  let read = await readBoot(launch, host, ref, nth);
-  while (read.missing.length > 0 && Date.now() <= ref + BOOT_BOUND + BOOT_GRACE) {
-    await sleep(100);
-    read = await readBoot(launch, host, ref, nth);
-  }
-  console.log(`four_windows_load: ${what}: WINDOW_BOOTED ${read.bootedMs === null ? "not recorded" : `${read.bootedMs} ms`}; boot loaders settled ${read.loadersMs === null ? "no" : `${read.loadersMs} ms`} (${read.each}); bound ${BOOT_BOUND} ms; streams open then: ${streamLine()}`);
-  await host.page?.screenshot({ path: shot, timeout: 5_000 }).catch(() => undefined);
-  const misses = bootMisses(read);
-  if (misses.length > 0) throw new Error(await bootMissMessage(app, host, what, ref, misses));
-}
-
-/** What a missed boot says: which parts, the window's requests without a response, and what main and the operating system
- *  show of the connections. A window whose page never loaded is known by main alone, and its note is kept for the report. */
-async function bootMissMessage(app: ElectronApplication, host: Win, what: string, ref: number, misses: string[]): Promise<string> {
-  const waiting = net.pendingNow(host.no).filter((entry) => !isTurnPost(entry)).map((entry) => `${entry.method} ${entry.path} (${entry.type}) pending ${Date.now() - entry.t0} ms`);
-  const state = await app.evaluate(({ BrowserWindow }, id) => { const win = BrowserWindow.fromId(id); return win ? { loading: win.webContents.isLoading() } : null; }, host.id).catch(() => null);
-  host.note = host.page ? "" : `not loaded after ${Date.now() - ref} ms: webContents.isLoading() ${String(state?.loading)}, Playwright reports no page for it, Chromium holds ${chromiumConnections(port)} connections to the daemon, ${net.streamsOpen().length} streams and ${net.heldTurns().length} held turn POSTs are open in the other windows`;
-  const own = host.page ? `${waiting.length} request(s) of the window still without a response${waiting.length ? `: ${waiting.join("; ")}` : ""}` : "no page reported for the window, so its own document is not loaded";
-  return `${what}: ${misses.join("; ")} within ${BOOT_BOUND} ms; ${own}; Chromium connections to the daemon ${chromiumConnections(port)}`;
-}
 
 /** The run opens window `no`, and times its boot from main's WINDOW_OPENED. */
 async function bootNew(app: ElectronApplication, launch: Launch, shots: string, no: number): Promise<Win> {
   const { host, openedAt } = await openWindow(app, launch, no);
   wins.push(host);
-  host.booted = await steps.step(`w${no} first paint and boot loaders within ${BOOT_BOUND} ms of WINDOW_OPENED`, BOOT_BOUND, () => measureBoot(app, launch, host, `w${no} open`, openedAt, 0, join(shots, `window-${no}-boot.png`)));
+  host.booted = await steps.step(`w${no} first paint and boot loaders within ${BOOT_BOUND} ms of WINDOW_OPENED`, BOOT_BOUND, () => measureBoot(probe, app, launch, host, `w${no} open`, openedAt, 0, join(shots, `window-${no}-boot.png`)));
   return host;
 }
 
@@ -353,7 +184,7 @@ async function reload(app: ElectronApplication, launch: Launch, host: Win, shots
   const before = bootedWalls(launch, host).length;
   const ref = Date.now();
   await app.evaluate(({ BrowserWindow }, id) => { BrowserWindow.fromId(id)?.webContents.reload(); }, host.id);
-  const up = await steps.step(`w${host.no} reload: WINDOW_BOOTED and boot loaders within ${BOOT_BOUND} ms`, BOOT_BOUND, () => measureBoot(app, launch, host, `w${host.no} reload`, ref, before, join(shots, `window-${host.no}-reload.png`)));
+  const up = await steps.step(`w${host.no} reload: WINDOW_BOOTED and boot loaders within ${BOOT_BOUND} ms`, BOOT_BOUND, () => measureBoot(probe, app, launch, host, `w${host.no} reload`, ref, before, join(shots, `window-${host.no}-reload.png`)));
   if (!up || !isDrawn(host)) return;
   await steps.step(`w${host.no} reload: pane 1 attaches again`, ATTACH_BOUND, async () => {
     await waitForApp(host.page);
@@ -413,47 +244,6 @@ async function closeOne(launch: Launch, target: Drawn): Promise<void> {
   if (!settled) throw new Error(`${conns} Chromium connections to the daemon ${CLOSE_BOUND} ms after w${target.no} closed; the other windows account for at most ${accountable()}`);
 }
 
-// ── the run's trace ───────────────────────────────────────────────────────────────────────────────
-
-function printTrace(launch: Launch): void {
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
-  const names = (file: string) => {
-    // A window that never loaded its page wrote no file.
-    try { return readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((line) => (JSON.parse(line) as { name: string }).name); } catch { return []; }
-  };
-  const count = (list: string[], tag: Signal) => list.filter((name) => name === String(tag)).length;
-  const bootedCounts = wins.map((host) => `w${host.no} ${count(names(`window-${host.id}.jsonl`), Signal.WINDOW_BOOTED)}`).join(", ");
-  const attached = wins.map((host) => `w${host.no} (id ${host.id}) ${count(names(`window-${host.id}.jsonl`), Signal.STREAM_ATTACHED)}`).join(", ");
-  const main = names("main.jsonl");
-  const server = fileServiceRecords(launch, [Signal.FILES_LISTED, Signal.FILE_READ, Signal.FILES_SEARCHED, Signal.FILE_WRITTEN, Signal.FILE_LINES_READ, Signal.FILE_BYTES_READ, Signal.FILES_WATCH_OPENED, Signal.FILES_WATCH_CLOSED]).map((record) => record.name);
-  const quits = count(main, Signal.APP_QUIT_REQUESTED);
-  console.log(`four_windows_load: trace — STREAM_ATTACHED ${attached}; WINDOW_BOOTED ${bootedCounts}; main: WINDOW_OPENED ${count(main, Signal.WINDOW_OPENED)}, WINDOW_CLOSED ${count(main, Signal.WINDOW_CLOSED)}, APP_QUIT_REQUESTED ${quits}`);
-  console.log(`four_windows_load: trace — file service: FILES_LISTED ${count(server, Signal.FILES_LISTED)}, FILE_READ ${count(server, Signal.FILE_READ)}, FILES_SEARCHED ${count(server, Signal.FILES_SEARCHED)}, FILE_WRITTEN ${count(server, Signal.FILE_WRITTEN)}, FILE_LINES_READ ${count(server, Signal.FILE_LINES_READ)}, FILE_BYTES_READ ${count(server, Signal.FILE_BYTES_READ)}, FILES_WATCH_OPENED ${count(server, Signal.FILES_WATCH_OPENED)}, FILES_WATCH_CLOSED ${count(server, Signal.FILES_WATCH_CLOSED)}`);
-  verdicts.push({ name: "APP_QUIT_REQUESTED recorded once", bound: 1, ms: 0, ok: quits === 1, why: `main.jsonl holds ${quits} APP_QUIT_REQUESTED`, streams: "" });
-  verdicts.push({ name: `WINDOW_OPENED recorded ${WINDOWS} times`, bound: WINDOWS, ms: 0, ok: count(main, Signal.WINDOW_OPENED) === WINDOWS, why: `main.jsonl holds ${count(main, Signal.WINDOW_OPENED)} WINDOW_OPENED`, streams: "" });
-}
-
-/** The exit code and what is printed for it. `pending` is what was without a response at the end; each missed step also holds
- *  what was without a response when it missed, read then, since a later step (the reload, the close) ends some of them. */
-function verdict(pending: string[], endStreams: string): number {
-  const missed = verdicts.filter((entry) => !entry.ok);
-  if (missed.length === 0) {
-    console.log(`four_windows_load: ok — ${WINDOWS} window(s) of ${PANES} streaming panes, turns started from the ${TURNS} (peak ${net.peakTotal} streams open in all), each window up within ${BOOT_BOUND} ms, each editor read, searched, saved and watched, the extra session replied, the last window reloaded, quit in ${verdicts.find((entry) => entry.name === "quit")?.ms} ms`);
-    return 0;
-  }
-  // A request seen pending at several steps is one request: keep its last reading, which has the greatest age.
-  const byRequest = new Map<string, string>();
-  for (const line of [...missed.flatMap((entry) => entry.pending ?? []), ...pending]) byRequest.set(line.split(", pending ")[0], line);
-  const waiting = [...byRequest.values()];
-  const budget = waiting.length > 0 && missed.some((entry) => entry.name !== "quit");
-  console.error(`four_windows_load: FAIL (${budget ? "budget" : "not the budget"}) — ${missed.length} step(s) missed; turns started from the ${TURNS}; ${endStreams}; ${waiting.length} request(s) pending (${pending.length} at the end)`);
-  for (const line of waiting.slice(0, MAX_PENDING_LINES)) console.error(`  pending: ${line}`);
-  if (waiting.length > MAX_PENDING_LINES) console.error(`  pending: and ${waiting.length - MAX_PENDING_LINES} more`);
-  for (const entry of missed) console.error(`  missed: ${entry.name} (bound ${entry.bound} ms): ${entry.why}`);
-  return budget ? 1 : 2;
-}
-
 // ── the run ───────────────────────────────────────────────────────────────────────────────────────
 
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
@@ -471,15 +261,15 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
     const drawn = await ready(app, host, shots);
     await createSessions(api as Session, drawn);
     await startStreams(drawn.page, api as Session, steps, drawn.sessions, `w${drawn.no} `, TURNS);
-    console.log(`four_windows_load: w${no} holds ${drawn.sessions.length} streaming panes; ${streamLine()} (peak ${net.peakTotal}); turn POSTs held ${net.heldTurns().length}; Chromium connections to the daemon ${chromiumConnections(port)}`);
+    console.log(`four_windows_load: w${no} holds ${drawn.sessions.length} streaming panes; ${report.streamLine()} (peak ${net.peakTotal}); turn POSTs held ${net.heldTurns().length}; Chromium connections to the daemon ${chromiumConnections(port)}`);
   }
   const up = wins.filter(isDrawn);
-  console.log(`four_windows_load: ${up.length} of ${WINDOWS} window(s) booted within ${BOOT_BOUND} ms; ${PANES} session panes each; ${streamLine()} (peak ${net.peakTotal}); turn POSTs held ${net.heldTurns().length}; Chromium connections to the daemon ${chromiumConnections(port)}`);
+  console.log(`four_windows_load: ${up.length} of ${WINDOWS} window(s) booted within ${BOOT_BOUND} ms; ${PANES} session panes each; ${report.streamLine()} (peak ${net.peakTotal}); turn POSTs held ${net.heldTurns().length}; Chromium connections to the daemon ${chromiumConnections(port)}`);
   await Promise.all(up.map((host) => host.page.screenshot({ path: join(shots, `window-${host.no}-panes.png`) })));
 
   const spaces = await Promise.all(up.map((host) => workspaceOf(host).catch(() => "")));
   await Promise.all(up.map((host, index) => exercise(host.ctx, { root: spaces[index], session: host.sessions[0], pane: 1, label: `w${host.no}` })));
-  console.log(`four_windows_load: after the editors ${streamLine()} (peak ${net.peakTotal}); Chromium connections to the daemon ${chromiumConnections(port)}`);
+  console.log(`four_windows_load: after the editors ${report.streamLine()} (peak ${net.peakTotal}); Chromium connections to the daemon ${chromiumConnections(port)}`);
 
   const last = up[up.length - 1];
   await extraSession(last.page, steps, last.extra as string, PANES + 1, `w${last.no} `);
@@ -491,19 +281,22 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   const closing = up.find((host) => host.no >= 2);
   if (closing) await steps.step(`close w${closing.no} releases its streams`, CLOSE_BOUND, () => closeOne(launch, closing));
   else console.log("four_windows_load: no second window came up: the close step is skipped");
-  const pending = pendingNames();
+
+  const pending = report.pendingNames();
   const held = net.heldTurns();
-  const endStreams = streamLine();
+  const endStreams = report.streamLine();
   const peaks = wins.map((host) => `w${host.no} ${net.peakByWindow.get(host.no) ?? 0}`).join(", ");
   console.log(`four_windows_load: at the end ${endStreams}; peak streams open: ${peaks}; total ${net.peakTotal}; turn POSTs held ${held.length} (answered when the turn parks)`);
-  for (const entry of net.streamsOpen()) console.log(`  stream open: ${whose(entry)} ${entry.path}`);
-  printQueueTimes();
+  for (const entry of net.streamsOpen()) {
+    console.log(`  stream open: ${report.whose(entry)} ${entry.path}`);
+  }
+  report.printQueueTimes();
   // Before the quit, while the requests can still answer (sprint 707); the pending list above is the gate's own, read before the reload and the close.
   await reportTracker("four_windows_load", net, steps, wins.filter((host) => host.page !== null).map((host) => host.no), plant);
   await quit(app, launch, steps, QUIT_BOUND, "four_windows_load");
-  printTrace(launch);
-  printVerdicts();
-  return verdict(pending, endStreams);
+  report.printTrace(launch, verdicts);
+  report.printVerdicts(verdicts);
+  return report.verdict(verdicts, pending, endStreams);
 }
 
 async function main(): Promise<void> {
@@ -521,7 +314,7 @@ async function main(): Promise<void> {
     code = await run(app, launch, shots);
   } catch (err) {
     console.error(`four_windows_load: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    report.printVerdicts(verdicts);
   } finally {
     await app.close().catch(() => undefined);
     plant?.stop();

@@ -1789,11 +1789,16 @@
     }
   },
   "harness/shakeout/four_windows_load.ts": {
+    "max-len": {
+      "count": 112
+    }
+  },
+  "harness/shakeout/four_windows_report.ts": {
     "id-length": {
       "count": 2
     },
     "max-len": {
-      "count": 192
+      "count": 38
     }
   },
   "harness/shakeout/git_workspace_label.ts": {
@@ -3414,6 +3419,11 @@
     },
     "max-len": {
       "count": 16
+    }
+  },
+  "harness/shakeout/window_boot_measure.ts": {
+    "max-len": {
+      "count": 37
     }
   },
   "harness/shakeout/window_host_isolation.ts": {
