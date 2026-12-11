@@ -80,6 +80,8 @@ Each runs from `substrate-ui/`. Counts are today's; each reaches the stated valu
 
 ## 5. The cards, in order
 
+Before stage 10 a card here edits each gate at today's path and under today's name, and a file it splits off sits beside its source (part 1, section 1.4, "Where a gate stands before stage 10"); a `harness/gates/<layer>/` path below is where the stage-10 move puts the file. Gates that pin today's behaviour and must assert the fixed one land red in `gate_index.ts`'s `known_failing` set with their expiry card (part 1, T21).
+
 **T2c.1 The checks.** Add check 1 to `scripts/check_layer_plan_rows.py`'s list and checks 3 and 4 to `scripts/check_harness_shape.py` in report mode. Graded by the counts of section 4.
 
 **T2c.2 `window_load.ts` split (rewrite of placement, bodies moved).** Owners of state first: `daemon_relay.ts` and `http_framing.ts`, then `request_tracker.ts` and its page script, then `step_verdicts.ts`'s additions, `pane_driving.ts`, `streaming_sessions.ts`, `editor_load_exercise.ts`, `editor_load_families.ts`, `service_host_route_checks.ts`; one module per commit, each a moved-lines diff with `window_load.ts` re-exporting the moved names until T2c.3. Needs part 2's H4 (`harness/library/` by move). Spec: each block's own comment (the header's paragraphs, 3-39). Gates: `connection_budget`, `four_windows_load`, `close_and_cancel_pane`, `editor_save_on_send`, `main_free`, each alone; with `GATE_PLANT_NO_STUB=<gate>` each of the five stub gates fails (header, 38-39); with `LOAD_PLANT_HANG=1` `connection_budget` fails naming the held route.

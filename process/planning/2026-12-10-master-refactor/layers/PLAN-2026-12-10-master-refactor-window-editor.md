@@ -242,7 +242,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/__tests__/activity_files.spec.ts` | `views/__tests__/activity_view.spec.ts` | merge with its module's target |
 | `substrate-ui/web/app/__tests__/anchor.spec.ts` | `editor/instrumentation/__tests__/pixel_anchor.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/app_inputs.spec.ts` | none | delete with W2: it tests `appInputs`, a memo over the snapshot copy W2 removes; W2's own spec (one render per focused-pane batch, none per other-pane batch) replaces it |
-| `substrate-ui/web/app/__tests__/build_commits.spec.ts` | Electron main's tests (`electron/__tests__/`) | other layer: it tests `electron/build_commits.ts` (13) |
+| `substrate-ui/web/app/__tests__/build_commits.spec.ts` | `electron/main/__tests__/build_commits.spec.ts` (Electron main plan, rows 6 and 16; its M10 writes it) | other layer: it tests `electron/build_commits.ts` (13), which moves to `electron/main/build_commits.ts` |
 | `substrate-ui/web/app/__tests__/bytes.spec.ts` | `editor/__tests__/bytes_rows.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/driver_label.spec.ts` | `window/run_initials/__tests__/model_rows.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/editor_groups.spec.ts` | `editor/__tests__/editor_groups.spec.ts` | move |
@@ -252,7 +252,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/__tests__/footer.spec.ts` | `window/__tests__/footer.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/input_chips.spec.ts` | `surface/input/__tests__/input_draft.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/inspector.spec.ts` | `views/__tests__/file_history_view.spec.ts` | move; its `lineDelta` case imports `views/line_diff` |
-| `substrate-ui/web/app/__tests__/invariants.spec.ts` | Electron main's tests | other layer: it tests `electron/invariants.ts` (18) |
+| `substrate-ui/web/app/__tests__/invariants.spec.ts` | `electron/main/__tests__/invariants.spec.ts` (Electron main M10) | other layer: it tests `electron/invariants.ts` (18), which moves to `electron/main/invariants/` |
 | `substrate-ui/web/app/__tests__/io_scene.spec.ts` | `views/__tests__/input_output_and_scene_view.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/keymap.spec.ts` | `window/__tests__/window_keys.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/language_keys.spec.ts` | `views/__tests__/language_keys.spec.ts` | move |
@@ -264,7 +264,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/__tests__/picker.spec.ts` | `window/run_initials/__tests__/workspace_rows.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/preserve_case.spec.ts` | `editor/codemirror/__tests__/preserve_case.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/quick_open.spec.ts` | `editor/__tests__/quick_open_match.spec.ts` | move |
-| `substrate-ui/web/app/__tests__/record_folds.spec.ts` | `views/__tests__/record_folds.spec.ts` | move: it checks three folds against their oracles; one spec stays one spec |
+| `substrate-ui/web/app/__tests__/record_folds.spec.ts` | `views/__tests__/record_folds.spec.ts` | move: it checks three folds and the record index against their oracles (imports 15-21: `activity_fold`, `follow_fold`, `inspector_fold`, `record_index`, all Views), and takes only `RecordEnvelope` from the controller as a type; a Views spec, so it sits with the Views. Controller cards 9, 11, 14 and 18 run it as a downstream check |
 | `substrate-ui/web/app/__tests__/records.spec.ts` | `window/pages/__tests__/records_page.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/reveal_settings.spec.ts` | `surface/__tests__/viewer_settings.spec.ts` | move; its `revealRateFor` cases (43-53) move to `views/transcript/__tests__/text_reveal.spec.ts` |
 | `substrate-ui/web/app/__tests__/sdd_send_loss.spec.ts` | the controller layer's tests (`web/controller/__tests__/`) | other layer: it tests `vm/instrumentation/sdd.ts` (32) |
@@ -467,27 +467,30 @@ All run from `substrate-ui/`. Each prints nothing when the target holds.
    list shrinks when a rewrite card (W1-W3) deletes a store.
 6. **No pane hard-coded.** `grep -rnE '\.get\(1\)|spawn\(1\)' web/window web/editor | grep -v
    '^web/window/boot.ts:.*spawn\(1\)'` prints nothing.
-7. **Views named as Views.** `ls web/app web/reveal 2>/dev/null` prints nothing, and
-   `python3 tools/check_names.py --retired lens,fold web/window web/editor web/views web/surface`
+7. **Views named as Views.** `git ls-files web/app web/reveal` prints nothing, and
+   `python3 scripts/check_names.py --retired lens,fold web/window web/editor web/views web/surface`
    prints nothing: no identifier contains the word "lens" or "fold" in any case (the class names
    `ActivityFold`, `FollowFold`, `InspectorFold`, `StreamLens` become `ActivityView`, `FollowView`,
    `FileHistoryView`, `StreamView`; the types `LensCell`, `LensRow`, `LensLane`, `Lens` become
    `LanguageCell`, `LanguageRow`, `LanguageLane`, `LanguageLayout`). The editor's column "fold"
    (`editor_layout.ts`) is renamed `collapse` with it. Comments are read by the comment check.
-8. **Size and width.** `python3 tools/check_file_size.py web/window web/editor web/views web/surface`
-   (the master's stage 1 check) exits 0; until it exists, `for f in $(find web/window web/editor
-   web/views web/surface -name '*.ts*'); do [ $(wc -l <"$f") -lt 500 ] || echo "$f"; awk -v f="$f"
-   'length($0)>100{print f": "FNR; exit}' "$f"; done` prints nothing after Prettier.
-9. **Full-word names.** `python3 tools/check_names.py web/window web/editor web/views web/surface`
+8. **Size and width.** `python3 scripts/check_file_size.py web/window web/editor web/views
+   web/surface` (test harness part 1 T22, stage 1; it reads `git ls-files` and skips generated
+   files under the master's ruling) exits 0 after Prettier. W0 needs T22, so no second copy of
+   the checker and no fallback loop over the working tree exist.
+9. **Full-word names.** `python3 scripts/check_names.py web/window web/editor web/views web/surface`
    (master section 7) prints nothing. It reads identifiers only, so text the product shows ("vs
    main", `derive/status_line.ts:4, 7`) passes. Its list includes the identifiers today's
    `App.tsx`, `Centre.tsx` and `Search.tsx` use: `ws`, `wsQ`, `ctl`, `snap`, `fsnap`, `vs`, `dd`,
    `ddFor`, `wsFor`, `cw`, `rh`, `colW`, `rowW`, `winW`, `gut`, `offs`, `sid`, `st`, `mt`, `lg`,
    `fp`.
 10. **Tests run.** `package.json` `test:unit` globs become
-    `web/{window,editor,views,surface}/**/__tests__/*.spec.ts`; `npm run typecheck`, `npm run
-    test:unit`, the pixel captures (`npm run pixel:capture && npm run pixel:diff`) and `npm run
-    shakeout` pass after every card.
+    `web/{window,editor,views,surface,controller}/**/__tests__/*.spec.ts` and
+    `electron/main/**/__tests__/*.spec.ts`, so the specs this part hands to the controller and
+    Electron main still run. After every card: `npm run typecheck`, `npm run test:unit`, the pixel
+    captures (`npm run pixel:capture && npm run pixel:diff`) and the smallest gate set that covers
+    the files the card touched (test harness part 1 T24, master section 10). `npm run shakeout`
+    runs whole at each stage end, not per card.
 
 ## 4. The cards
 
@@ -499,6 +502,10 @@ typecheck`, `npm run test:unit`, the moved-lines diff, the pixel diff and the de
 rules its folder brings in, with no behaviour change.
 
 **W0. The checks.** Add checks 1-10 with baselines listing today's violations, which only shrink.
+The size and name checkers are test harness part 1 T22's `scripts/check_file_size.py` and
+`scripts/check_names.py`, with their baselines in `scripts/baselines/`; W0 needs T22 and adds this
+plan's paths to them through its per-card entry `scripts/baselines/entries/window-editor-W0.json`
+(T26), not a copy under `tools/`.
 Move the 19 "other layer" specs to the layers their rows name, in the same commit as those layers'
 plans take them. Amend section 6 of this plan against the master's rulings, as master section 6
 requires. Owner: none.
@@ -747,7 +754,7 @@ Depends on that card.
    holds without moving that meaning into ParentLink.
 4. **Master section 8, "a child opened from the picker gets a second pane: window card W5."**
    Confirmed and wider: the records page and the session deep link have the same gap (window-editor D4).
-5. **Master section 5, scope.** 19 specs in this part test other layers: two are Electron main's
+5. *Settled:* master ruling 14 now says sixteen (`PLAN-2026-12-10-master-refactor.md:91`). **Master section 5, scope.** 19 specs in this part test other layers: two are Electron main's
    (`build_commits`, `invariants`) and 17 are the controller's (`sdd_send_loss` and 16 of the 32 in
    `reveal/__tests__`, `before_turn` among them), plus `turn_state`'s controller half
    (section 2). Master ruling 14 says seventeen in `reveal/__tests__` plus `sdd_send_loss`; the

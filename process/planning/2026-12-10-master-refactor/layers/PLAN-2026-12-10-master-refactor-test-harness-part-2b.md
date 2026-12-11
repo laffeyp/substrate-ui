@@ -88,7 +88,7 @@ One row per listed file, 23 rows, paths exactly as listed. "Move" is checked as 
 | `substrate-ui/harness/shakeout/lib/long_session.ts` | `harness/library/long_session_fixture.ts` | move (H2b-2) | a fixture builder (lines 3-5); part 1's `long_record_build` imports it by this name |
 | `substrate-ui/harness/shakeout/lib/multipane.ts` | `library/code_fixture_workspace.ts` (17-39); `library/pane_driving.ts` (43-84); `harness/gates/editor/multiple_pane_steps.ts` (86-124) | split (H2b-3) | a fixture, a person's steps, and the editor gates' three-way step read are three things; its `focusPane` (61-65) is one of two (the other in `window_load.ts`), kept once in `pane_driving` |
 | `substrate-ui/harness/shakeout/lib/procs.ts` | `harness/library/process_lookup.ts` | move (H2b-2) | "procs" is not a word (lines 3-5) |
-| `substrate-ui/harness/shakeout/lib/prompt_after_change.py` | `harness/gates/orchestration/prompt_after_change.py` | move (H2b-4), then rewrite of its import (H2b-8) | run by one gate, `controls_mid_session` (part 1: `gates/orchestration/`); it imports `substrate_boundary` (line 24), which O-16 deletes, through a `parents[3]` path hack (line 22) |
+| `substrate-ui/harness/shakeout/lib/prompt_after_change.py` | `harness/gates/orchestration/prompt_after_change.py` | move to `harness/shakeout/prompt_after_change.py` (H2b-4, stage 2), rewrite of its import there (H2b-8), then move with `controls_mid_session` (T8, stage 10) | run by one gate, `controls_mid_session` (part 1: `gates/orchestration/`); it imports `substrate_boundary` (line 24), which O-16 deletes, through a `parents[3]` path hack (line 22) |
 | `substrate-ui/harness/shakeout/lib/report.ts` | `harness/flows/flow_report.ts` (1-105, 115-156); `library/run_folder.ts` (107-113, `shakeoutOutDir`) | split (H2b-4) | the flows' coverage grader (lines 3-8); the out folder is a run folder, and `server.ts:12` imports it from here only for that |
 | `substrate-ui/harness/shakeout/lib/scratch.ts` | `harness/library/scratch_folders.ts` | move (H2b-2) | one fixture for every temporary folder (lines 3-6); part 1's modules import it by this name |
 | `substrate-ui/harness/shakeout/lib/server.ts` | `harness/flows/test_server.ts` | move (H2b-4) | the flows' daemon child (lines 3-6); no gate imports it, the gates launch Electron |
@@ -116,6 +116,8 @@ Each runs from `substrate-ui/`.
 
 ## 5. The cards, in order
 
+Before stage 10 a card here edits each gate at today's path and under today's name, and a file it splits off sits beside its source (part 1, section 1.4, "Where a gate stands before stage 10"); a `harness/gates/<layer>/` path below is where the stage-10 move puts the file. Gates that pin today's behaviour and must assert the fixed one land red in `gate_index.ts`'s `known_failing` set with their expiry card (part 1, T21).
+
 Owners of data first, then the functions over them; each runs alone. Each move card updates every importer, `package.json` script and home-registry row in the same commit.
 
 **H2b-1. The checks.** Checks 1-6 written as report mode in part 1's `scripts/check_harness_shape.py`, printing today's counts. Gate: the counts in section 4.
@@ -124,7 +126,7 @@ Owners of data first, then the functions over them; each runs alone. Each move c
 
 **H2b-3. Split `electron.ts` and `multipane.ts` (split, moves by range).** Per their rows. `bindPaneAsUser` gains `{ length, tone }` options in a separate commit, which is a rewrite: `length_tone_rows.ts:19-32` then calls it (spec: `length_tone_rows.ts:3-9` and `electron.ts:195-201`). Gates: `lens_signals`, `language_rule_ellipsis`, `length_tone_rows`, and part 1's editor multi-pane gates (`editor_two_panes`, `editor_focus_switches`, `editor_unsaved_per_pane`), each alone.
 
-**H2b-4. The flow runner's parts to `harness/flows/` (move and split).** Per the rows of `client.ts`, `driver.ts`, `flow.ts`, `report.ts`, `server.ts`, `tool_flow.ts`, `prompt_after_change.py`; delete the empty `harness/shakeout/lib/`. Lands with part 1's T6 (flows to `harness/flows/`). Gate: `SHAKEOUT_RUNS=1 npm run shakeout`, same flows, same tags; `controls_mid_session` alone.
+**H2b-4. The flow runner's parts to `harness/flows/` (move and split).** Per the rows of `client.ts`, `driver.ts`, `flow.ts`, `report.ts`, `server.ts`, `tool_flow.ts`, `prompt_after_change.py`, which goes to `harness/shakeout/prompt_after_change.py` beside the one gate that runs it, since `gates/orchestration/` is made in stage 10 (T8 moves it there with `controls_mid_session`); delete the empty `harness/shakeout/lib/`. Lands with part 1's T6 (flows to `harness/flows/`). Gate: `SHAKEOUT_RUNS=1 npm run shakeout`, same flows, same tags; `controls_mid_session` alone.
 
 **H2b-5. Pixel anchor reading (move).** `editor_pixels.ts` → `pixel/editor_anchor_reading.ts`, with part 1's T5. Gates: `editor_two_panes`, `editor_tree`, `editor_folds`, each alone.
 

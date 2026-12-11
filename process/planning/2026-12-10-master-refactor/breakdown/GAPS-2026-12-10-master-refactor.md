@@ -1,0 +1,271 @@
+# GAPS — card fields the plans leave unknown
+
+*Written by `build_breakdown.py`. Each is settled when its card is written as a sprint card.*
+
+- test harness 1 T8, needs: test harness 1 T4,?
+- test harness 1 T9, needs: test harness 1 T8,test harness 1 T21,?
+- test harness 1 T14, needs: test harness 1 T8,?
+- test harness 2a T2A-3, needs: ?
+- test harness 2a T2A-4, needs: test harness 1 T8,?
+- test harness 2a T2A-8, needs: test harness 1 T9,?
+- test harness 2a T2A-10, needs: building blocks B17,?
+- test harness 2a T2A-12, checks: four_windows_load stays out of sets until controller 22 passes it; health gate pins six records; ?
+- test harness 2b H2b-2, needs: ?
+- test harness 2b H2b-8, needs: test harness 2b H2b-4,?
+- test harness 2c T2c.7, needs: ?
+- test harness 2c T2c.9, needs: test harness 1 T8,?
+- test harness 2d D7, needs: test harness 2b H2b-4,?
+- test harness 2e E9, writes: ?
+- test harness 2f F8, needs: ?
+- test harness 2f F9, needs: ?
+- test harness 2f F10, needs: test harness 1 T9,?
+- test harness 2f F14, needs: test harness 1 T8,?
+- orchestration O-27, needs: ?
+- building blocks L2, needs: building blocks L1,?
+- building blocks E1, needs: ?
+- building blocks E3, needs: building blocks E1,?
+- agent library A5, needs: agent library A4,?
+- agent library A8, needs: agent library A6,?
+- agent library A11, needs: agent library A10,?
+- agent library A24, needs: agent library A9,?
+- substrate tests 1-X6, needs: substrate tests 1-M6,?
+- substrate tests 1-M6, needs: substrate tests 1-P3,substrate tests 1-P4,?
+- substrate tests 2-D9, needs: ?
+- substrate tests 2-R1, needs: ?
+- substrate tests 2-R2, needs: building blocks E1,?
+- substrate tests 2-R6, needs: ?
+- substrate tests 2-M2, needs: ?
+- controller 18, needs: controller 3, ?
+- controller 20, needs: controller 19, ?
+- controller 21, needs: controller 11, ?
+- window-editor W3, needs: window-editor W1, ?
+- window-editor E1, needs: window-editor M6, ?
+- window-editor D1, needs: window-editor M6, ?
+- window-editor D7, checks: ?
+- electron-main M13, needs: electron-main M3, ?
+- building blocks S1, needs: building blocks E1,building blocks B7,?
+
+## Cards run one after the other because they write a common file
+
+- test harness 1 T2, then test harness 1 T27.1 (stage 1): both write `harness/library/product_imports.json`
+- test harness 2a T2A-1, then test harness 2b H2b-1 (stage 1): both write `scripts/check_harness_shape.py`
+- test harness 2a T2A-1, then test harness 2c T2c.1 (stage 1): both write `scripts/check_harness_shape.py`
+- test harness 2a T2A-1, then test harness 2d D1 (stage 1): both write `scripts/check_harness_shape.py`
+- test harness 2b H2b-1, then test harness 2c T2c.1 (stage 1): both write `scripts/check_harness_shape.py`
+- test harness 2b H2b-1, then test harness 2d D1 (stage 1): both write `scripts/check_harness_shape.py`
+- test harness 2c T2c.1, then test harness 2d D1 (stage 1): both write `scripts/check_harness_shape.py`
+- test harness 1 T4, then test harness 1 T6 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 1 T4, then test harness 1 T12 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T4, then test harness 1 T13 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T4, then test harness 2b H2b-6 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T4, then test harness 2c T2c.2 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T4, then test harness 2e E5 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 1 T4, then test harness 2e E6 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 1 T4, then test harness 2e E7 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 1 T6, then test harness 2a T2A-2 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 1 T6, then test harness 2e E5 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 1 T6, then test harness 2e E6 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 1 T6, then test harness 2e E7 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 1 T11, then test harness 1 T13 (stage 2): both write `harness/shakeout/close_and_cancel.ts`
+- test harness 1 T11, then test harness 1 T20 (stage 2): both write `harness/shakeout/controls_load.ts`
+- test harness 1 T11, then test harness 2b H2b-10 (stage 2): both write `harness/library/trace_reading.ts`
+- test harness 1 T11, then test harness 2c T2c.4 (stage 2): both write `harness/library/statistics.ts`
+- test harness 1 T12, then test harness 1 T13 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T12, then test harness 2b H2b-6 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T12, then test harness 2c T2c.2 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T12, then test harness 2f F6 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T13, then test harness 2a T2A-2 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T13, then test harness 2b H2b-6 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T13, then test harness 2c T2c.2 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T13, then test harness 2f F6 (stage 2): both write `harness/library/*.ts`
+- test harness 1 T20, then test harness 2a T2A-12 (stage 2): both write `harness/gate_index.ts`
+- test harness 2a T2A-2, then test harness 2b H2b-6 (stage 2): both write `harness/library/*.ts`
+- test harness 2a T2A-2, then test harness 2c T2c.2 (stage 2): both write `harness/library/*.ts`
+- test harness 2a T2A-2, then test harness 2d D2 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2a T2A-2, then test harness 2e E5 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2a T2A-2, then test harness 2e E6 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2a T2A-2, then test harness 2e E7 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2a T2A-2, then test harness 2f F5 (stage 2): both write `harness/library/*.ts`
+- test harness 2a T2A-2, then test harness 2f F6 (stage 2): both write `harness/library/*.ts`
+- test harness 2a T2A-5, then test harness 2a T2A-12 (stage 2): both write `harness/shakeout/four_windows_load.ts`
+- test harness 2a T2A-5, then controller 22 (stage 2): both write `harness/shakeout/four_windows_load.ts`
+- test harness 2a T2A-6, then test harness 2b H2b-10 (stage 2): both write `harness/library/trace_reading.ts`
+- test harness 2a T2A-12, then controller 22 (stage 2): both write `harness/shakeout/four_windows_load.ts`
+- test harness 2b H2b-6, then test harness 2c T2c.2 (stage 2): both write `harness/library/*.ts`
+- test harness 2b H2b-6, then test harness 2f F5 (stage 2): both write `harness/library/*.ts`
+- test harness 2b H2b-6, then test harness 2f F6 (stage 2): both write `harness/library/*.ts`
+- test harness 2c T2c.2, then test harness 2f F5 (stage 2): both write `harness/library/*.ts`
+- test harness 2c T2c.2, then test harness 2f F6 (stage 2): both write `harness/library/*.ts`
+- test harness 2c T2c.3, then test harness 2c T2c.5 (stage 2): both write `harness/shakeout/lib/window_load.ts`
+- test harness 2d D2, then test harness 2e E5 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2d D2, then test harness 2e E6 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2d D2, then test harness 2e E7 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2e E2, then test harness 2f F3 (stage 2): both write `harness/pixel/screenshot_colours.ts`
+- test harness 2e E3, then test harness 2f F5 (stage 2): both write `harness/library/*.ts`
+- test harness 2e E3, then test harness 2f F6 (stage 2): both write `harness/library/*.ts`
+- test harness 2e E5, then test harness 2e E6 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2e E5, then test harness 2e E7 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2e E6, then test harness 2e E7 (stage 2): both write `harness/shakeout/*.ts`
+- test harness 2f F5, then test harness 2f F6 (stage 2): both write `harness/library/*.ts`
+- controller 3, then controller 14 (stage 2): both write `web/controller/record_view/record_types.ts`
+- controller 5, then controller 7 (stage 2): both write `web/controller/run/session_lifecycle.ts`
+- controller 5, then controller 8 (stage 2): both write `run/run_listing.ts`
+- controller 6, then controller 11 (stage 2): both write `web/controller/input/manifest_edit.ts`
+- controller 8, then controller 11 (stage 2): both write `web/controller/run_controller.ts`
+- controller 12, then controller 14 (stage 2): both write `web/controller/record_view/record_types.ts`
+- controller 13, then controller 14 (stage 2): both write `web/controller/record_view/turn_rows.ts`
+- electron-main M10, then test harness 1 T27.2 (stage 2): both write `harness/library/product_imports.json`
+- electron-main M12, then electron-main D1 (stage 2): both write `electron/main/channels/sender.ts`
+- test harness 1 T9, then test harness 2c T2c.7 (stage 10): both write `harness/gate_index.ts`
+- test harness 2a T2A-8, then test harness 2c T2c.7 (stage 10): both write `harness/gate_index.ts`
+- test harness 2a T2A-8, then test harness 2e E1 (stage 10): both write `harness/gate_index.ts`
+- test harness 2a T2A-8, then test harness 2f F10 (stage 10): both write `harness/gate_index.ts`
+- test harness 2b H2b-7, then test harness 2e E1 (stage 10): both write `harness/gates/*/*.ts`
+- test harness 2c T2c.7, then test harness 2e E1 (stage 10): both write `harness/gate_index.ts`
+- test harness 2c T2c.7, then test harness 2f F10 (stage 10): both write `harness/gate_index.ts`
+- test harness 2d D3, then test harness 2d D4 (stage 10): both write `harness/shakeout/*.ts`
+- test harness 2d D3, then test harness 2d D5 (stage 10): both write `harness/shakeout/*.ts`
+- test harness 2d D4, then test harness 2d D5 (stage 10): both write `harness/shakeout/*.ts`
+- test harness 2e E1, then test harness 2f F10 (stage 10): both write `harness/gate_index.ts`
+- test harness 1 T15, then controller 2a (stage 8): both write `harness/golden_master.ts`
+- controller 16, then controller 17 (stage 8): both write `web/controller/pane_view.ts`
+- controller 16, then controller 18 (stage 8): both write `web/controller/pane_view.ts`
+- controller 16, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
+- controller 17, then controller 18 (stage 8): both write `web/controller/pane_view.ts`
+- controller 17, then controller 19 (stage 8): both write `web/controller/binding/pane_registry.ts`
+- controller 17, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
+- controller 18, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
+- orchestration O-2, then orchestration O-12 (stage 5): both write `substrate/session/*.py`
+- orchestration O-6, then orchestration O-7 (stage 5): both write `substrate/session/registry.py`
+- orchestration O-9, then orchestration O-15 (stage 5): both write `orchestration/applications/pair_coding.py`
+- orchestration O-10, then orchestration O-12 (stage 5): both write `substrate/session/*.py`
+- orchestration O-13, then agent library A5 (stage 5): both write `daemon/drivers/resolver.py`
+- orchestration O-17, then orchestration O-19 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-17, then orchestration O-21 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-17, then orchestration O-22 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-17, then orchestration O-23 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-17, then orchestration O-24 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-17, then orchestration O-25 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-17, then orchestration O-26 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-17, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-19, then orchestration O-20 (stage 5): both write `orchestration/session/views.py`
+- orchestration O-19, then orchestration O-21 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-19, then orchestration O-22 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-19, then orchestration O-23 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-19, then orchestration O-24 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-19, then orchestration O-25 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-19, then orchestration O-26 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-19, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-20, then orchestration O-21 (stage 5): both write `orchestration/session/*.py`
+- orchestration O-20, then orchestration O-32 (stage 5): both write `orchestration/bundles/bundles.py`
+- orchestration O-21, then orchestration O-22 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-21, then orchestration O-23 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-21, then orchestration O-24 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-21, then orchestration O-25 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-21, then orchestration O-26 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-21, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-22, then orchestration O-23 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-22, then orchestration O-24 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-22, then orchestration O-25 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-22, then orchestration O-26 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-22, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-23, then orchestration O-24 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-23, then orchestration O-25 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-23, then orchestration O-26 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-23, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-24, then orchestration O-25 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-24, then orchestration O-26 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-24, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-24, then orchestration O-32 (stage 5): both write `orchestration/workspace/git_rules.py`
+- orchestration O-25, then orchestration O-26 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-25, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-26, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-26, then agent library A5 (stage 5): both write `orchestration/mcp_channel.py`
+- building blocks E3, then substrate tests 1-M5 (stage 5): both write `substrate/tests/kernel/*`
+- substrate tests 1-M5, then substrate tests 2-M1 (stage 5): both write `substrate/examples/tests/*`
+- substrate tests 1-M6, then substrate tests 2-M2 (stage 5): both write `substrate/tests/session/*`
+- daemon DM7, then daemon DM8 (stage 6): both write `daemon/process/trace.py`
+- daemon DM9.1, then daemon DM9.2 (stage 6): both write `daemon/application.py`
+- daemon DM9.1, then daemon DM9.3 (stage 6): both write `daemon/application.py`
+- daemon DM9.1, then daemon DM9.4 (stage 6): both write `daemon/application.py`
+- daemon DM9.1, then daemon DM9.5 (stage 6): both write `daemon/application.py`
+- daemon DM9.1, then daemon DM9.6 (stage 6): both write `daemon/application.py`
+- daemon DM9.1, then daemon DM9.7 (stage 6): both write `daemon/application.py`
+- daemon DM9.1, then daemon DM9.8 (stage 6): both write `daemon/app_state.py`
+- daemon DM9.2, then daemon DM9.3 (stage 6): both write `daemon/application.py`
+- daemon DM9.2, then daemon DM9.4 (stage 6): both write `daemon/application.py`
+- daemon DM9.2, then daemon DM9.5 (stage 6): both write `daemon/application.py`
+- daemon DM9.2, then daemon DM9.6 (stage 6): both write `daemon/application.py`
+- daemon DM9.2, then daemon DM9.7 (stage 6): both write `daemon/application.py`
+- daemon DM9.2, then daemon DM9.8 (stage 6): both write `daemon/application.py`
+- daemon DM9.3, then daemon DM9.4 (stage 6): both write `daemon/application.py`
+- daemon DM9.3, then daemon DM9.5 (stage 6): both write `daemon/application.py`
+- daemon DM9.3, then daemon DM9.6 (stage 6): both write `daemon/application.py`
+- daemon DM9.3, then daemon DM9.7 (stage 6): both write `daemon/application.py`
+- daemon DM9.3, then daemon DM9.8 (stage 6): both write `daemon/application.py`
+- daemon DM9.4, then daemon DM9.5 (stage 6): both write `daemon/application.py`
+- daemon DM9.4, then daemon DM9.6 (stage 6): both write `daemon/application.py`
+- daemon DM9.4, then daemon DM9.7 (stage 6): both write `daemon/application.py`
+- daemon DM9.4, then daemon DM9.8 (stage 6): both write `daemon/application.py`
+- daemon DM9.5, then daemon DM9.6 (stage 6): both write `daemon/application.py`
+- daemon DM9.5, then daemon DM9.7 (stage 6): both write `daemon/application.py`
+- daemon DM9.5, then daemon DM9.8 (stage 6): both write `daemon/application.py`
+- daemon DM9.6, then daemon DM9.7 (stage 6): both write `daemon/application.py`
+- daemon DM9.6, then daemon DM9.8 (stage 6): both write `daemon/application.py`
+- daemon DM9.7, then daemon DM9.8 (stage 6): both write `daemon/application.py`
+- daemon DM13, then daemon DM17 (stage 6): both write `daemon/http/routes/session_inputs.py`
+- daemon DM14, then daemon DM17 (stage 6): both write `daemon/http/routes/sessions.py`
+- test harness 2a T2A-11, then test harness 2d D12 (stage 3): both write `harness/gate_index.ts`
+- building blocks B1, then building blocks B7 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
+- building blocks B1, then building blocks B9 (stage 3): both write `substrate/kernel/kinds.py`
+- building blocks B1, then building blocks B14 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
+- building blocks B2, then building blocks B5 (stage 3): both write `substrate/kernel/bus.py`
+- building blocks B2, then building blocks B6 (stage 3): both write `substrate/kernel/event.py`
+- building blocks B4, then building blocks B6 (stage 3): both write `substrate/kernel/protocols.py`
+- building blocks B4, then building blocks B12 (stage 3): both write `substrate/kernel/topology.py`
+- building blocks B4, then building blocks B15 (stage 3): both write `substrate/composition.py`
+- building blocks B6, then building blocks B15 (stage 3): both write `substrate/kernel/protocols.py`
+- building blocks B7, then building blocks B14 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
+- orchestration O-18, then daemon DM25 (stage 7): both write `orchestration/inputs/append.py`
+- daemon DM20, then daemon DM22 (stage 7): both write `tests/daemon/*.py`
+- hosts workspace H-6, then hosts workspace H-7 (stage 7): both write `electron/service_host/file_service.ts`
+- hosts workspace H-6, then hosts workspace H-8 (stage 7): both write `electron/service_host/workspace/*.ts`
+- hosts workspace H-6, then hosts workspace H-12 (stage 7): both write `electron/service_host/file_service.ts`
+- hosts workspace H-7, then hosts workspace H-8 (stage 7): both write `electron/service_host/workspace/*.ts`
+- hosts workspace H-7, then hosts workspace H-12 (stage 7): both write `electron/service_host/file_service.ts`
+- hosts workspace H-9, then hosts workspace H-12 (stage 7): both write `harness/file_service_parity.ts`
+- hosts workspace H-9, then hosts workspace H-13 (stage 7): both write `harness/file_service_parity.ts`
+- hosts workspace H-14, then hosts workspace H-15 (stage 7): both write `electron/window_host/service_link.ts`
+- hosts workspace H-15, then hosts workspace H-16 (stage 7): both write `electron/service_host/**/*.ts`
+- building blocks R2, then building blocks R3 (stage 4): both write `substrate/assay/swebench.py`
+- building blocks R3, then building blocks R4 (stage 4): both write `substrate/assay/swebench_suite.py`
+- agent library A2, then agent library A7 (stage 4): both write `substrate/topologies/tool_loop/__init__.py`
+- agent library A2, then agent library A8 (stage 4): both write `substrate/topologies/tool_loop/__init__.py`
+- agent library A7, then agent library A8 (stage 4): both write `substrate/tools/tools.py`
+- agent library A7, then agent library A17 (stage 4): both write `substrate/agents/tools/suite.py`
+- agent library A7, then agent library A18 (stage 4): both write `substrate/tools/tools.py`
+- agent library A8, then agent library A18 (stage 4): both write `substrate/tools/tools.py`
+- agent library A11, then agent library A21 (stage 4): both write `substrate/agents/tool_loop/tool_runner.py`
+- agent library A13, then agent library A14 (stage 4): both write `substrate/agents/command_line/responder.py`
+- agent library A13, then agent library A16 (stage 4): both write `substrate/agents/command_line/responder.py`
+- agent library A14, then agent library A16 (stage 4): both write `substrate/agents/command_line/responder.py`
+- window-editor W2, then window-editor W3 (stage 9): both write `web/app/App.tsx`
+- window-editor W2, then window-editor W4 (stage 9): both write `web/app/App.tsx`
+- window-editor W2, then window-editor W7 (stage 9): both write `web/app/App.tsx`
+- window-editor W2, then window-editor W9 (stage 9): both write `web/app/App.tsx`
+- window-editor W3, then window-editor W4 (stage 9): both write `web/app/App.tsx`
+- window-editor W3, then window-editor W6 (stage 9): both write `web/app/App.tsx`
+- window-editor W3, then window-editor W7 (stage 9): both write `web/app/App.tsx`
+- window-editor W3, then window-editor W9 (stage 9): both write `web/app/App.tsx`
+- window-editor W4, then window-editor W6 (stage 9): both write `web/app/App.tsx`
+- window-editor W4, then window-editor W7 (stage 9): both write `web/app/App.tsx`
+- window-editor W4, then window-editor W9 (stage 9): both write `web/app/App.tsx`
+- window-editor W5, then window-editor W6 (stage 9): both write `web/app/App.tsx`
+- window-editor W5, then window-editor W7 (stage 9): both write `web/app/App.tsx`
+- window-editor W5, then window-editor W9 (stage 9): both write `web/app/App.tsx`
+- window-editor W6, then window-editor W7 (stage 9): both write `web/app/App.tsx`
+- window-editor W6, then window-editor W9 (stage 9): both write `web/app/App.tsx`
+- window-editor W7, then window-editor W9 (stage 9): both write `web/app/App.tsx`
+- window-editor E2, then window-editor E3 (stage 9): both write `web/editor/document.ts`
+- window-editor E3, then window-editor D7 (stage 9): both write `web/editor/document.ts`
+- window-editor D3, then window-editor D4 (stage 9): both write `web/window/binding.ts`

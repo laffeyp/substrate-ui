@@ -150,6 +150,8 @@ Each runs from `substrate-ui/`. Counts are today's; each must reach the stated v
 
 ## 5. The cards, in order
 
+Before stage 10 a card here edits each gate at today's path and under today's name, and a file it splits off sits beside its source (part 1, section 1.4, "Where a gate stands before stage 10"); a `harness/gates/<layer>/` path below is where the stage-10 move puts the file. Gates that pin today's behaviour and must assert the fixed one land red in `gate_index.ts`'s `known_failing` set with their expiry card (part 1, T21).
+
 Owners of data first, then the functions that use them. Each card runs alone against the checks it names. Part 1's T4 (helpers), T5 (pixel), T7 (measurements), T8 (skeleton onto the runner) and T14 (names) carry this part's files as well; the cards below are the work those cards do not already state.
 
 **F1. `committed_records` (move).** Move `window_host_requests.ts:49-63` to `harness/library/committed_records.ts`; `golden_master.ts`'s `installRecords` calls it. Owner of data: the installed session folders. Specs: both copies. Gates: `npm run test:window-host`, `npm run golden-master -- --compare`. Check 5's last line reaches 0.
@@ -180,7 +182,7 @@ Owners of data first, then the functions that use them. Each card runs alone aga
 
 **F13. The icon's source lies outside the repository.** `make_icon.py:26` reads `../substrate-art/MASCOT-canonical-oref.png`. The output is committed (lines 10-11), so builds do not break, but the tool fails on a machine without the sibling folder. Fix as part 1's T17: the source from an argument, the usage line saying so. Gate: run without the argument exits 1 with the usage line.
 
-**F14. Names.** `gen_kinds.py` to `generate_kinds.py`, `gen_signals.py` to `generate_signals.py`, `vm_smoke.ts` to `session_controller_smoke.ts`, `ws_*` to `workspace_*`, `topologies_live.ts` to `applications_live.ts`, `trace_inherit.ts` to `harness_server_keeps_own_trace.ts`. Each lands in its move card; the generated files' notes (`gen_signals.py:31-34`, `gen_kinds.py:113-115`) and the tests and pre-commit hooks that name a script change in the same commit. The `.gen.ts` suffix of the generated files is a file kind, not a word in a name, and stays. Gate: `scripts/check_names.py` (part 1, T22) names no file of this part.
+**F14. Names.** `gen_kinds.py` to `generate_kinds.py`, `gen_signals.py` to `generate_signals.py`, `vm_smoke.ts` to `session_controller_smoke.ts`, `ws_*` to `workspace_*`, `topologies_live.ts` to `applications_live.ts`, `trace_inherit.ts` to `harness_server_keeps_own_trace.ts`. Each lands in its move card; the generated files' notes (`gen_signals.py:31-34`, `gen_kinds.py:113-115`) and the tests and pre-commit hooks that name a script change in the same commit, among them `tests/tooling/test_signals_generated.py` (moved there by daemon DM0), which names `gen_signals.py`. The `.gen.ts` suffix of the generated files is a file kind, not a word in a name, and stays. Gate: `scripts/check_names.py` (part 1, T22) names no file of this part.
 
 **F15. Comments state what the code does.** `vite.config.ts:6-15` and the sprint histories in `vm_smoke.ts:70-71` and `transcript_follow.ts:14-15, 40-43` become statements or go. Gate: `check_code_unchanged.py` passes the commit.
 

@@ -74,7 +74,7 @@ No new library module. This part's files put code into part 1's modules and fold
 | `substrate-ui/harness/shakeout/split_returns_to_panes.ts` | `harness/gates/window/split_returns_to_panes.ts` | move (T8) | a split from meta or a page returns to the panes (3-6) |
 | `substrate-ui/harness/shakeout/stream_follows_bottom.ts` | `harness/gates/window/stream_follows_bottom.ts` | move (T8), then E6 | the meta view's stream follows the bottom (3-9); "lens" in its header (3, 21) is a retired word for a View |
 | `substrate-ui/harness/shakeout/stream_reconnect.ts` | `harness/flows/stream_reconnect.ts` | move (T6), then T15 | a flow (32-97); it pins `STREAM_RECONNECTING` and a second `STREAM_ATTACHED` (63-84), which the one attach changes |
-| `substrate-ui/harness/shakeout/stream_resume.ts` | `harness/gates/daemon/stream_resume_daemon.ts` (Part A: 1-14, 43-83, 163-178); `harness/gates/controller/stream_resume_controller.ts` (Part B: 15-22, 85-161); `readSse` (44-83) to `library/daemon_client.ts` | rewrite (E4) | two claims on two layers (10-22); a Node gate with its own server |
+| `substrate-ui/harness/shakeout/stream_resume.ts` | `harness/shakeout/stream_resume_daemon.ts` (Part A: 1-14, 43-83, 163-178) and `harness/shakeout/stream_resume_controller.ts` (Part B: 15-22, 85-161) in stage 2, moved to `harness/gates/daemon/` and `harness/gates/controller/` by T8 in stage 10; `readSse` (44-83) to `library/daemon_client.ts` | rewrite (E4) | two claims on two layers (10-22); a Node gate with its own server |
 | `substrate-ui/harness/shakeout/structure_lists_producers.ts` | `harness/gates/window/structure_lists_producers.ts` | move (T8), then E6 | the structure View against the record's `topology_graph` (3-14, 67-74); "lens" at line 12 |
 | `substrate-ui/harness/shakeout/studio_page.ts` | `harness/gates/window/studio_page.ts` | move (T8) | the Studio page (3-10) |
 | `substrate-ui/harness/shakeout/tasks_gate.ts` | `harness/gates/orchestration/background_task_stop.ts` | move (T8), then E5 | the stop reaches the daemon and the process ends (5-7); its own launch (33-39) is the defect of E5 |
@@ -106,13 +106,15 @@ From `substrate-ui/`.
 
 ## 5. Cards, in order
 
-**E1. Rows into part 1's cards.** The moves of section 3 land in T6 (four flows) and T8 (window, controller, orchestration folders); T9 enters each in `gate_index.ts`; T14 checks the renames (`signin` to `sign_in`, `tasks_gate` to `background_task_stop`, `tools_index` to `tool_flows`). Gate: check 1, check 6, check 7.
+Before stage 10 a card here edits each gate at today's path and under today's name, and a file it splits off sits beside its source (part 1, section 1.4, "Where a gate stands before stage 10"); a `harness/gates/<layer>/` path below is where the stage-10 move puts the file. Gates that pin today's behaviour and must assert the fixed one land red in `gate_index.ts`'s `known_failing` set with their expiry card (part 1, T21).
+
+**E1. Rows into part 1's cards.** The moves of section 3 land in T6 (four flows) and T8 (window, controller, orchestration and daemon folders); T9 enters each in `gate_index.ts`; T14 checks the renames (`signin` to `sign_in`, `tasks_gate` to `background_task_stop`, `tools_index` to `tool_flows`). Gate: check 1, check 6, check 7.
 
 **E2. Pixel and tool-output set-up (rewrite of call sites, after T5).** `screenshot_colours.ts` gains `inkOf`, `hexColour`, `cssColour`, `cornerAverage` by moving `tool_output_formatted.ts:35-50` and `tool_output_text.ts:51-62`; the other copies call them. `gates/window/tool_output_session.ts` is made from `tool_output_formatted.ts:87-104`; `window_reading` writes the three page globals. Specs: the five tool-output gates' headers. Gates: those five, each alone; checks 3 and 4.
 
 **E3. `sign_in_load` under 500 (rewrite, after T4 and T11).** Its copies go to `trace_reading`, `pane_count_sweep`, `step_verdicts`, `statistics` per its row. Keeps exit codes 0, 1, 2 and `SIGNIN_SWEEP`, `SIGNIN_TURNS`, `PANES` (35-42). Spec: its header (3-46). Gates: `npm run gate:signin-load` in `node` and `window` turn modes; check 2.
 
-**E4. `stream_resume` split by layer (rewrite).** Part A becomes `stream_resume_daemon.ts` and Part B `stream_resume_controller.ts`; each starts its own `ServerHandle`. Spec: its header (5-22). Gates: both pass; Part A against a server that drops `id:` still fails.
+**E4. `stream_resume` split by layer (rewrite).** Part A becomes `harness/shakeout/stream_resume_daemon.ts` and Part B `harness/shakeout/stream_resume_controller.ts`, beside the file they come from; T8 moves them to `gates/daemon/` and `gates/controller/` in stage 10. Each starts its own `ServerHandle`. Spec: its header (5-22). Gates: both pass; Part A against a server that drops `id:` still fails.
 
 ### Defects, each its own card
 

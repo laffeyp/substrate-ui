@@ -1,10 +1,31 @@
 # REVIEW — the master refactor plan, whole folder
 
-*2026-12-10. Reviews the folder against the code on the `modular-refactor` branches of both repositories (substrate `7bc985ca`, substrate-ui `1ae4fce8`) and against general practice. Read in full: `README.md`, `PLAN-2026-12-10-master-refactor.md`, `review/REVIEW-…-cross-layer.md`, `breakdown/build_breakdown.py`, `coverage/check_coverage.py`, both `GAPS` files cited. The four card lists were checked by script over all 344 rows. The 17 layer plans were read only at the cards cited below.*
+*2026-12-10. Reviews the folder against the code on the `modular-refactor` branches of both repositories (substrate `7bc985ca`, substrate-ui `1ae4fce8`) and against general practice. Read in full: `README.md`, `PLAN-2026-12-10-master-refactor.md`, `review/REVIEW-…-cross-layer.md`, `breakdown/build_breakdown.py`, `coverage/check_coverage.py`, both `GAPS` files cited. The four card lists were checked by script over all 344 rows. All 17 layer plans were then read whole (section "The layer plans, each read in full"), after the other session's 18:00–18:41 edits to them.*
 
 ## Verdict
 
-The frame holds. The master plan's citations match the code, both of its scripts exit 0, and the cross-layer review's fourteen findings are applied in the current text. The card order does not hold. Four cards write files that a later stage creates. One red gate stands across two stage ends that the plan says run the full suite. The scheduler that section 10 relies on reads a `writes` column that is not a list of paths. The coverage check passes because its inventory leaves out 36 substrate scripts, 26 of which import modules the plan moves.
+The frame holds; the card order does not. All 17 layer plans and the master plan were read whole, and their citations checked against the code on the `modular-refactor` branches match, with the few slips listed under each plan. What breaks is the sequence. Eleven cards write gate files into `harness/gates/<layer>/` stages before T8 creates those folders in stage 10 (finding 1, grown in 2A-1, 2B-1, 2D-2, 2F-1). Gates that pin today's behaviour are rewritten in their fix's commit instead of landing red first (findings 2 and 4, 2A-2, 2D-3); substrate tests X5 shows the right shape. Cards that must share a commit are separate cards (finding 3). Two plans name the same harness modules differently, so D2 imports files no card makes (2D-1), and E4's gates import a module part 2b bars them from (2E-1). Ruling 3, 8 and 19 placements did not reach the tests plans (ST1-1, ST1-2, ST2-1) or the agent library (AL-1). Since 18:43 `build_breakdown.py` folds the `CHANGES-*.tsv` rows in and checks each written path: it now reports 369 cards and 48 problems, 9 of them needs on orchestration O-29, O-30 and O-31, which are in the orchestration plan but in no card list (OR-5). The coverage check passes on an inventory that leaves out 36 substrate scripts the moves break (finding 6).
+
+## State of each finding at 18:48
+
+Rechecked against the plan text and the card lists after the other session's 18:41–18:44 edits (`DISPOSITION-…-full-substrate.md`, the rewritten `build_breakdown.py`). Findings not named here stand as written.
+
+Fixed:
+- Finding 5, in part: the builder now rejects a written path that no inventory entry or plan names. 39 of its 48 problems are such paths: 33 are the three `scripts/baselines/*.json` files written by T22 and T27.1–T27.10, which no plan's mapping lists; the others are `orchestration/{inputs,turns,vocabulary}/*.py`, `reset/empty` (controller 11), a new spec of controller 16, and H-0's plan path, which names the folder root instead of `layers/`.
+- Finding 7 and BB-7: B9 now bumps 0.4 to 0.8 in `substrate/process/signals/` and states that committed records are not regenerated. The vocabulary card ahead of B9 is still not written (disposition item 15).
+- BB-3: B8's gate now runs `test_attach.py`.
+- BB-5 and finding 6, in the plan: building blocks §2a maps all 40 `substrate/scripts/` files, and B1, B7, B14 and E1 write the scripts that import what they move. `coverage/inventory.txt` still lists none of them, so `check_coverage.py` still does not cover them.
+- TH1-1: the stage-1 cards T21–T27 now reach the breakdown through `CHANGES-…-harness.tsv`.
+
+Still open after the recheck, with the line that shows it:
+- BB-1: building blocks line 481 still puts B6 with A1 and L2 in stage 4.
+- BB-2: building blocks lines 3, 185, 557 and 559 still say "eighteen rulings" and send `score` to the research.
+- AL-1: agent library lines 38, 91, 193, 320 and 355 still name `substrate.record`.
+- AL-2: agent library line 350 still says master §8 lists "A1–A21".
+- AL-4: agent library check 3 (line 123) still greps `SUBSTRATE_[A-Z]` over code that keeps `_SUBSTRATE_LAUNCH_VARS` through stage 4.
+- ST1-1 to ST1-5: substrate tests part 1 lines 114 and 341 (score to research), 211 (token count under `tests/language/`), 32 (`substrate.record`), 250 (check path) and 325 (card T19).
+- ST2-1, ST2-2, ST2-4: substrate tests part 2 lines 197 (`inspect_record` to orchestration), 224 (`$P/reading/`) and 311 (C4 open).
+- OR-5: O-29, O-30, O-31 are in no card list; the builder reports 9 needs on them.
 
 ## What was checked and holds
 
@@ -147,3 +168,19 @@ Checked and holding: DM1's `int(...)` outside every `try` (`exchange.py:180`); D
 - **TH1-3. T16 names the wrong owner of `check_gate_index.py`.** It says "part 2c's `check_gate_index.py`". T21 in this plan creates it.
 - **TH1-4. T27's need list cannot say what it means.** T27.n "needs every card of its stage". The builder has no stage-wide need, so T27.n needs only T27.(n−1). The wave script can then schedule an integrator fold beside the stage's last cards. The builder needs a "last in stage" marker, or T27 must list its stage's cards.
 - **TH1-5. T25's gate cannot pass on today's card lists.** "It exits 0 over the four card lists once their `writes` hold paths". Finding 5 above shows they do not, and no card makes them. T25's gate needs a card that cleans the `writes` column, or T25 does it.
+
+### substrate's tests part 1 (`layers/PLAN-…-substrate-tests-part-1.md`, 347 lines, read whole)
+
+- **ST1-1. `score`'s test goes to the research, against ruling 8.** Row `test_score_command.py`, card M4 and section 5 item 3 all say "ruling 8 sends `score` to the research". Ruling 8 now says examples (`examples/conversation/score.py`), as does building blocks B17. This test would land in `research/tests/` while its code is in `examples/`, and research tests may not import examples under the master's "examples and research are imported only by their own tests".
+- **ST1-2. The token-count test goes to the measures, against ruling 3.** Row `test_count_claude_tokens_352.py` sends `:39-43` to `substrate/tests/language/test_token_count.py` and cites `substrate.language.token_count`. Ruling 3 and B6 move `token_count` to the agent library; the test belongs in `substrate/tests/agents/`. (The cross-layer review's finding 4; the plan text was not amended.)
+- **ST1-3. P3 gives `testing.py` an import of a module B14 deletes.** The target row says the frame pin "may import `substrate.record`". After B14 the record Views are `substrate.record_views.*`, and there is no `substrate/record.py`. Same fault as AL-1.
+- **ST1-4. Check 1 runs a script that is not there.** `python3 substrate-ui/process/planning/2026-12-10-master-refactor/check_coverage.py`. The script is in `coverage/`. The other session fixed this in the harness plans' checks (its finding 8) but not here.
+- **ST1-5. M6 cites "card T19 of the master plan"**, which section 2's own note says maps to no card (GAPS substrate item 16).
+- **ST1-6. X5 is the right shape, and the harness should copy it.** X5 lands the ruling-6 tests as `xfail(strict=True)` in stage 2, removed by B9 and O-18, so CI passes in between and a fix that forgets the marker fails. The harness gates that pin today's behaviour (T16, T2A-11, TH2d-D12, TH2d-D13; findings 2, 4, 2A-2, 2D-3) need the same: land red in `known_failing` with an expiry card, not rewritten in the fix's commit.
+
+### substrate's tests part 2 (`layers/PLAN-…-substrate-tests-part-2.md`, 325 lines, read whole)
+
+- **ST2-1. `inspect_record`'s tests go to orchestration, against ruling 19.** Row `test_substrate_tools_inspect_record_227.py` sends the test to `substrate-ui/tests/orchestration/substrate_tools/test_inspect_record.py`. Ruling 19 and agent library A9 put `inspect_record` in `substrate/agents/tools/record_tools.py`. Its test belongs in `substrate/tests/agents/tools/`. The folder name `substrate_tools/` also matches no orchestration module; the six program tools live in `orchestration/tools/`.
+- **ST2-2. Check 1 reads two paths that do not exist.** `$P/reading/part-substrate-tests-2.txt` and `$P/PLAN-…-substrate-tests-part-2.md`; the files are in `$P/coverage/reading/` and `$P/layers/`. The check fails on its first run.
+- **ST2-3. Three test folders are named for modules that orchestration renamed.** `…/background_tasks/` (orchestration's module is `background_work.py`), `…/substrate_tools/` (`tools/`), `…/sessions/` (the composition root is `sessions.py`, the session topology `session/`). The other session sent this as a request; the plan text still has the old names.
+- **ST2-4. C4 is answered.** It leaves `agency.py`'s home to the agent library; agent library A23 sends it to `research/assay/agency.py` and drops the loop test's import.

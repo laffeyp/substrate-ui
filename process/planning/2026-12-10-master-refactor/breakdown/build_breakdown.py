@@ -13,6 +13,11 @@ for part in sorted(FOLDER.glob("BREAKDOWN-2026-12-10-master-refactor-*.tsv")) + 
 ):
     for row in csv.DictReader(part.open(), delimiter="\t"):
         cards[row["id"].strip()] = row  # a CHANGES row replaces the card of the same id
+for card_id in [c for c, r in cards.items() if r["kind"].strip() in ("merged", "pointer")]:
+    target = cards[card_id]["needs"].strip()  # a merged card names the card it joined
+    for row in cards.values():
+        row["needs"] = ",".join(target if n.strip() == card_id else n for n in row["needs"].split(","))
+    del cards[card_id]
 
 INVENTORY = (FOLDER.parent / "coverage" / "inventory.txt").read_text().split()
 PLANS = "\n".join(p.read_text() for p in (FOLDER.parent / "layers").glob("*.md"))
@@ -28,7 +33,9 @@ def known(path):
     tail = "/".join(bare.split("/")[-2:])
     name = bare.split("/")[-1]
     named = "." in name and len(name) > 8 and f"`{name}`" in PLANS
-    return any(bare in item for item in INVENTORY) or bare in PLANS or tail in PLANS or named
+    folder = f"{name}/" in PLANS if "." not in name and len(name) > 3 else False
+    planning = bare.startswith("process/planning/")
+    return any(bare in item for item in INVENTORY) or bare in PLANS or tail in PLANS or named or folder or planning
 
 
 def stage_of(row):
@@ -47,9 +54,38 @@ for card_id, row in cards.items():
             edges[card_id].add(need)
 
 for card_id, row in cards.items():
+    for entry in re.split(r"[,;]\s*|\s*->\s*", row["writes"]):
+        entry = entry.strip()
+        if entry and entry not in ("-", "?") and not re.fullmatch(r"\.?[\w.*{}/-]*[\w*}/]", entry.split(" ")[0]):
+            problems.append(f"{card_id}: writes {entry!r}, which is not a path")
     for path in PATH.findall(re.sub(r"\{[^}]*\}", "*", row["writes"])):
         if not known(path):
             problems.append(f"{card_id}: writes {path}, which no inventory entry or layer plan names")
+
+written = {}
+for card_id, row in cards.items():
+    written[card_id] = {re.sub(r"^(substrate-ui/|substrate/src/)", "", p) for p in PATH.findall(re.sub(r"\{[^}]*\}", "*", row["writes"]))}
+shared = []
+by_stage = collections.defaultdict(list)
+for card_id, row in cards.items():
+    by_stage[stage_of(row)].append(card_id)
+
+
+def reaches(card_id, other, seen=None):
+    seen = seen if seen is not None else set()
+    if other in edges[card_id]:
+        return True
+    seen.add(card_id)
+    return any(reaches(n, other, seen) for n in edges[card_id] if n not in seen)
+
+
+for stage, ids in by_stage.items():
+    for i, first in enumerate(ids):
+        for second in ids[i + 1:]:
+            common = written[first] & written[second]
+            if common and not reaches(first, second) and not reaches(second, first):
+                edges[second].add(first)  # one after the other, in list order (section 10)
+                shared.append(f"- {first}, then {second} (stage {stage}): both write `{sorted(common)[0]}`")
 
 level = {}
 
@@ -72,8 +108,15 @@ with (FOLDER.parent / "BREAKDOWN-2026-12-10-master-refactor.md").open("w") as ou
     for card_id, row in sorted(cards.items(), key=lambda kv: (stage_of(kv[1]), depth(kv[0]), kv[0])):
         fields = [row["stage"], str(depth(card_id)), card_id, row["kind"], row["title"], row["needs"], row["writes"], row["checks"]]
         out.write("| " + " | ".join(cell(field) for field in fields) + " |\n")
+with (FOLDER / "GAPS-2026-12-10-master-refactor.md").open("w") as gaps:
+    gaps.write("# GAPS — card fields the plans leave unknown\n\n*Written by `build_breakdown.py`. Each is settled when its card is written as a sprint card.*\n\n")
+    for card_id, row in cards.items():
+        for field in ("needs", "writes", "checks"):
+            if "?" in row[field]:
+                gaps.write(f"- {card_id}, {field}: {row[field]}\n")
+    gaps.write("\n## Cards run one after the other because they write a common file\n\n" + "\n".join(shared) + "\n")
 unknown = sum(1 for row in cards.values() for field in ("needs", "writes", "checks") if "?" in row[field])
-print(f"cards {len(cards)}; fields with '?' {unknown}; problems {len(problems)}")
+print(f"cards {len(cards)}; fields with '?' {unknown}; ordered by a shared file {len(shared)}; problems {len(problems)}")
 for problem in problems:
     print(problem)
 sys.exit(1 if problems else 0)
