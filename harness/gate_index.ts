@@ -1043,7 +1043,7 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "connection_baselines",
-    path: "harness/shakeout/connection_baselines.ts",
+    path: "harness/measurements/connection_baselines.ts",
     kind: "gate",
     sets: ["baselines"],
   },
@@ -1091,7 +1091,7 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "measure_window",
-    path: "harness/measure_window.ts",
+    path: "harness/measurements/measure_window.ts",
     kind: "measurement",
     sets: [],
   },
@@ -1115,19 +1115,19 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "pool_table",
-    path: "harness/pool_table.ts",
+    path: "harness/measurements/pool_table.ts",
     kind: "measurement",
     sets: [],
   },
   {
-    name: "quit_key",
-    path: "harness/quit_key.ts",
+    name: "quit_key_latency",
+    path: "harness/measurements/quit_key_latency.ts",
     kind: "measurement",
     sets: [],
   },
   {
     name: "replay_memory",
-    path: "harness/replay_memory.ts",
+    path: "harness/measurements/replay_memory.ts",
     kind: "measurement",
     sets: [],
   },
@@ -1187,13 +1187,13 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "editor_colours_seen",
-    path: "harness/shakeout/editor_colours_seen.ts",
+    path: "harness/measurements/editor_colours_seen.ts",
     kind: "measurement",
     sets: [],
   },
   {
     name: "editor_open_frames",
-    path: "harness/shakeout/editor_open_frames.ts",
+    path: "harness/measurements/editor_open_frames.ts",
     kind: "measurement",
     sets: [],
   },

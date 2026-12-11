@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/measure_window.ts — the window measured as it is used (plan 2026-11-18-window-productionizing
+// harness/measurements/measure_window.ts — the window measured as it is used (plan 2026-11-18-window-productionizing
 // PLAN-2026-11-19-measurements-r2.md, step 2; research r2 § 7 for the measures and their sources).
 //
 // A measurement, not a gate: it prints numbers, one JSON line per sample and a summary line. Every session is made
@@ -23,8 +23,8 @@ import { _electron as electron, type Page } from "playwright";
 import { mkdirSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { join } from "node:path";
-import { launchArgs, waitForApp, waitForExpression } from "./shakeout/lib/electron";
-import { backendPids } from "./shakeout/lib/procs";
+import { launchArgs, waitForApp, waitForExpression } from "../shakeout/lib/electron";
+import { backendPids } from "../shakeout/lib/procs";
 
 const SCENARIO = process.env.MEASURE_SCENARIO || "stream";
 const LINES = Number(process.env.MEASURE_LINES || 20_000);

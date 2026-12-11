@@ -163,19 +163,19 @@
       "note": "no importer until a later card puts runGate in a gate (sprint 3, commit 2)"
     },
     {
-      "file": "harness/measure_window.ts",
+      "file": "harness/measurements/measure_window.ts",
       "kind": "binaries",
       "symbol": "footprint",
       "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
     },
     {
-      "file": "harness/measure_window.ts",
+      "file": "harness/measurements/measure_window.ts",
       "kind": "binaries",
       "symbol": "sample",
       "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
     },
     {
-      "file": "harness/replay_memory.ts",
+      "file": "harness/measurements/replay_memory.ts",
       "kind": "binaries",
       "symbol": "footprint",
       "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"

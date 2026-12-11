@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/pool_table.ts — prints the table of sprint 675 from a folder of pool measurements.
+// harness/measurements/pool_table.ts — prints the table of sprint 675 from a folder of pool measurements.
 //
-// Usage: npx tsx harness/pool_table.ts <folder>
+// Usage: npx tsx harness/measurements/pool_table.ts <folder>
 // The folder holds one subfolder per gate run. A gate run was started with SUBSTRATE_POOL_STATS_DIR=<folder>/<label>; each window
 // host wrote `host-<pid>.json` there (electron/window_host/requests.ts `PoolStats`) and the daemon relay wrote `daemon.json`
 // (harness/shakeout/lib/window_load.ts `watchDaemon`). One row per host per run, hosts in the order they started (window 1 first),
@@ -10,12 +10,12 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { PoolStats } from "../electron/window_host/requests";
+import type { PoolStats } from "../../electron/window_host/requests";
 
 interface DaemonPeaks { connections: number; requests: number; connectionsTotal: number; requestsTotal: number }
 
 const folder = process.argv[2];
-if (!folder || !existsSync(folder)) { console.error("usage: npx tsx harness/pool_table.ts <folder>"); process.exit(2); }
+if (!folder || !existsSync(folder)) { console.error("usage: npx tsx harness/measurements/pool_table.ts <folder>"); process.exit(2); }
 
 const fmt = (value: number | null): string => value === null ? "-" : value < 10 ? value.toFixed(2) : value.toFixed(1);
 const columns = ["run", "host", "short peak", "short wait p50", "p99", "max (ms)", "held peak", "streams peak", "refused", "retries", "resets", "short sockets peak"];

@@ -36,13 +36,13 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { createChecker, type CheckedRecord } from "../../electron/invariants";
 import { Signal } from "../../web/vm/signals.gen";
-import { launchArgs, waitForApp, forEachJsonlLine, type Launch, waitForExpression } from "./lib/electron";
-import { buildToolScript, writeSessionFile } from "./lib/long_session";
-import { backendPids } from "./lib/procs";
+import { launchArgs, waitForApp, forEachJsonlLine, type Launch, waitForExpression } from "../shakeout/lib/electron";
+import { buildToolScript, writeSessionFile } from "../shakeout/lib/long_session";
+import { backendPids } from "../shakeout/lib/procs";
 import {
   Network, Steps, createSession, editorWorkspace, exercise, extraSession, focusPane, setEditor, sessionApi, sleep, smallWorkspace, startStreams,
   type Ctx, type Session,
-} from "./lib/window_load";
+} from "../shakeout/lib/window_load";
 
 const RUNS = Number(process.env.RUNS ?? 10);
 const PANES = Number(process.env.PANES ?? 3);
