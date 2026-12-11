@@ -56,6 +56,7 @@
 // Emits (reads): SERVER_SPAWNED, SERVER_BOUND, WINDOW_OPENED, NAVIGATION_BLOCKED, APP_QUIT_REQUESTED, SERVER_EXITED, INVARIANT_BROKEN.
 // No tag is added. Run from substrate-ui/: npm run gate:health-nav. Exit 0 held; 1 not held.
 
+
 import { healthNeverUp, healthOnlyOn200 } from "../gates/electron_main/startup_health_probe";
 import { realApp } from "../gates/electron_main/navigation_filter_and_content_policy";
 import { plantedApp } from "../library/planted_host";
