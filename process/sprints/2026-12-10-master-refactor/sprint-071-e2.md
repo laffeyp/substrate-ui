@@ -1,7 +1,7 @@
 ---
 id: 71
 card: test harness 2e E2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commit `6653b400`: the pixel and tool-output set-up the five tool-output gates and `terminal_type` copied now sits in `screenshot_colours.ts`, `tool_output_session.ts` and `window_reading.ts`; six gates pass alone with ΔE readings unchanged. `tool_output_claude` was already failing (it counted cards that had dropped out of the DOM); it now renders every row first and passes. Checks pass on the merged tree.
