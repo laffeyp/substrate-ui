@@ -3544,11 +3544,8 @@
     }
   },
   "harness/shakeout/write_rate.ts": {
-    "id-length": {
-      "count": 3
-    },
     "max-len": {
-      "count": 119
+      "count": 93
     }
   },
   "harness/shakeout/ws_column_opens_down.ts": {

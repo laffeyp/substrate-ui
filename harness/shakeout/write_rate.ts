@@ -35,17 +35,20 @@
 // window host (the window link, cards 690 and 691) and the controller's in the pane's, so the gate reads them at the client boundary
 // (`Network.watchClient`) beside the page's network; the rates below count the requests there.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
+import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { daemonOf } from "../library/daemon_client";
-import { forEachJsonlLine, windowRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
+import { runFolder } from "../library/run_folder";
+import { type BreakJudgement, byRoute, judgeBreaks, printFailure, printVerdicts } from "../library/step_verdicts";
+import { printTrace, rates, type Storm } from "./write_rate_report";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import {
-  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, createSession, fileServiceRecords, focusPane, isTurnPost, paneState, pendingLine, plantHang, quit, reportTracker, sessionApi, sleep,
+  ATTACH_BOUND, QUIT_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, quit, reportTracker, sessionApi, sleep,
   smallWorkspace, splitPane, startAttach, setEditor, until, type HangPlant, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
 
@@ -58,7 +61,6 @@ const SECOND_READ_BOUND = 5_000;
 /** How long past the bound the final state is still waited for, so the report says how late it was. */
 const FINAL_GRACE = 8_000;
 const POLL = 20;
-const MAX_LISTED = 20;
 /** Who starts the writing turn: `node` this process, so the turn's POST is outside the window's pool (with the default pane count the pool is
  *  full of streams before the writes start, and a POST sent from the window would wait behind them and no write would land); `window`
  *  the editor's input bar, as a person does, which holds one connection for the whole turn (inventory row C17). */
@@ -121,8 +123,6 @@ async function setUpEditor(win: Page): Promise<void> {
 
 const lastText = (root: string) => { try { return readFileSync(join(root, "last.txt"), "utf8").trim(); } catch { return ""; } };
 
-interface Storm { tStart: number; tEnd: number; peakWaiting: number; atQuarter: number }
-
 /** The editor's requests (not streams, not the held turn POST) seen waiting longer than a second, by request, with the longest
  *  wait seen. A request that is answered once the writes end leaves no pending line to name; this keeps it. */
 const STUCK_MS = 1_000;
@@ -173,75 +173,6 @@ async function secondPane(win: Page, pane: number, session: string): Promise<Sec
   const read = answered.then((answer) => { if ("status" in answer && answer.status === 200) out.readMs = Date.now() - started; });
   await Promise.all([reply, read]);
   return out;
-}
-
-// ── the report ────────────────────────────────────────────────────────────────────────────────────
-
-const FAMILIES: [string, (entry: Tracked) => boolean][] = [
-  ["/files (tree folder reads)", (entry) => entry.method === "GET" && /\/files\?dir=/.test(entry.path)],
-  ["/diff (the tree's, whole workspace)", (entry) => entry.method === "GET" && /\/diff$/.test(entry.path)],
-  ["/diff?path= (the open file's)", (entry) => entry.method === "GET" && /\/diff\?path=/.test(entry.path)],
-  ["/file (the open file's read)", (entry) => entry.method === "GET" && /\/file\?path=/.test(entry.path)],
-  ["/search", (entry) => entry.method === "POST" && /\/search$/.test(entry.path)],
-];
-
-/** Requests per second by route family while the writes ran, and the total per write. Only the writing session's requests
- *  count: the second pane's file read is the same family and is not the editor's. */
-function rates(writer: string, storm: Storm): number {
-  const seconds = (storm.tEnd - storm.tStart) / 1000;
-  const mine = (entry: Tracked) => entry.win === 1 && entry.path.includes(encodeURIComponent(writer));
-  const inStorm = net.tracked.filter((entry) => mine(entry) && entry.t0 >= storm.tStart && entry.t0 <= storm.tEnd);
-  console.log(`write_rate: ${WRITES} writes in ${seconds.toFixed(1)} s (${(WRITES / seconds).toFixed(1)} per second); editor requests by route family while they ran:`);
-  let total = 0;
-  for (const [name, match] of FAMILIES) {
-    const hits = inStorm.filter(match);
-    total += hits.length;
-    const slowest = hits.reduce((worst, entry) => Math.max(worst, (entry.tResponse ?? Date.now()) - entry.t0), 0);
-    console.log(`  ${name}: ${hits.length} requests, ${(hits.length / seconds).toFixed(2)} per second, ${(hits.length / WRITES).toFixed(2)} per write, slowest answered in ${slowest} ms`);
-  }
-  console.log(`  total: ${total} requests, ${(total / seconds).toFixed(2)} per second, ${(total / WRITES).toFixed(2)} per write; peak ${storm.peakWaiting} request(s) sent and not answered at once`);
-  // The controller's own re-reads on the same writes (inventory row C11: one /tasks per bash ToolResult, no in-flight guard); not the editor's, so not in the total.
-  const tasks = inStorm.filter((entry) => entry.method === "GET" && /\/tasks$/.test(entry.path));
-  console.log(`  beside it, not the editor's: /tasks (the controller, one per bash result): ${tasks.length} requests, ${(tasks.length / seconds).toFixed(2)} per second, ${(tasks.length / WRITES).toFixed(2)} per write`);
-  return total;
-}
-
-/** The file service's tags and the window's, after the app has closed. The service host's tags are written by main (`main.jsonl`), the daemon's own in `server.jsonl`: both are read. */
-function printTrace(launch: Launch): void {
-  const records = windowRecords(launch);
-  const count = (tag: Signal) => records.filter((record) => record.name === String(tag)).length;
-  const names = fileServiceRecords(launch, [Signal.FILES_LISTED, Signal.FILE_READ, Signal.FILES_SEARCHED]).map((record) => record.name);
-  const served = (tag: Signal) => names.filter((name) => name === String(tag)).length;
-  console.log(`write_rate: trace — STREAM_ATTACHED ${count(Signal.STREAM_ATTACHED)}; EDITOR_SEARCH_QUERIED ${count(Signal.EDITOR_SEARCH_QUERIED)}; FILES_LISTED ${served(Signal.FILES_LISTED)}, FILE_READ ${served(Signal.FILE_READ)}, FILES_SEARCHED ${served(Signal.FILES_SEARCHED)}`);
-}
-
-interface Broken { rule: string; pane: number | null }
-
-/** Every INVARIANT_BROKEN in the launch's main.jsonl files. */
-function breaksOf(state: string): Broken[] {
-  const traces = join(state, "electron", "logs", "traces");
-  const out: Broken[] = [];
-  if (!existsSync(traces)) return out;
-  for (const boot of readdirSync(traces)) {
-    const file = join(traces, boot, "main.jsonl");
-    if (!existsSync(file)) continue;
-    forEachJsonlLine(file, (line) => {
-      if (!line.includes('"INVARIANT_BROKEN"')) return;
-      const payload = (JSON.parse(line) as { payload: { rule: string; context: { state: { pane_id?: number | null } } } }).payload;
-      out.push({ rule: payload.rule, pane: payload.context.state.pane_id ?? null });
-    });
-  }
-  return out;
-}
-
-/** T4 for a pane the editor hides while it folds is the scenario's own (card 667's gate counts it the same way); any other
- *  break is the app breaking a rule of its own vocabulary and fails a run that would have passed. */
-function judgeBreaks(state: string, code: number): number {
-  const broken = breaksOf(state);
-  const expected = broken.filter((entry) => entry.rule === "T4" && entry.pane !== 1);
-  const other = broken.filter((entry) => !expected.includes(entry));
-  console.log(`write_rate: INVARIANT_BROKEN in main.jsonl: ${expected.length} T4 for a pane behind the editor (panes 2 and up fold under it and draw nothing, by construction); ${other.length} other${other.length ? `: ${other.map((entry) => `${entry.rule} pane ${String(entry.pane)}`).join(", ")}` : ""}`);
-  return other.length > 0 && code === 0 ? 2 : code;
 }
 
 // ── the run ───────────────────────────────────────────────────────────────────────────────────────
@@ -322,7 +253,7 @@ async function drive(rig: Rig, shots: string): Promise<void> {
   await win.screenshot({ path: join(shots, "end-files.png") });
   await win.locator('[data-editor-left-tab="search"]').first().click();
   await win.screenshot({ path: join(shots, "end-search.png") });
-  const total = rates(writer, storm);
+  const total = rates(net, WRITES, writer, storm);
   console.log(`write_rate: turn started from the ${TURNS}; first write ${storm.tStart - sentAt} ms after it was sent; the second pane started at the quarter mark (write ${Math.ceil(WRITES / 4)})`);
   report(storm, settled, answered, total);
 }
@@ -342,20 +273,12 @@ function report(storm: Storm, settled: { tree: number | null; file: number | nul
   console.log(`write_rate: delays after the last write: tree ${String(settled.tree)} ms, file ${String(settled.file)} ms, search ${String(settled.search)} ms (bound ${FINAL_BOUND}); second pane: reply ${String(second.replyMs)} ms (bound ${REPLY_BOUND}), file read ${String(second.readMs)} ms (bound ${SECOND_READ_BOUND}); the reply settled ${second.replyDone === null ? "never" : during ? "inside the writes" : "after the writes ended"}; ${total} editor requests`);
 }
 
-function printVerdicts(): void {
-  console.log("write_rate: step | bound ms | took ms | verdict");
-  for (const verdict of steps.verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
-}
-
-/** "GET /api/session/<id>/tasks" counted, so a list of a hundred and seventy lines reads as a few. */
-function countByRoute(lines: string[]): string {
-  const by = new Map<string, number>();
-  for (const line of lines) {
-    const route = line.replace(/^HELD /, "").split(" (")[0].replace(/\/(session|records)\/[^/?]+/, "/$1/<id>");
-    by.set(route, (by.get(route) ?? 0) + 1);
-  }
-  return Array.from(by).sort((a, b) => b[1] - a[1]).map(([route, n]) => `${n} x ${route}`).join(", ");
-}
+const BREAKS: BreakJudgement = {
+  gate: "write_rate",
+  isExpected: (entry) => entry.rule === "T4" && entry.pane !== 1,
+  describe: (expected) => `${expected.length} T4 for a pane behind the editor (panes 2 and up fold under it and draw nothing, by construction)`,
+  failure: 2,
+};
 
 /** The pool's arithmetic at the end of the writes: six connections for the origin, shared by every window. */
 function verdict(pending: string[], open: string[], held: string[]): number {
@@ -366,12 +289,8 @@ function verdict(pending: string[], open: string[], held: string[]): number {
     return 0;
   }
   const waiting = pending.length > 0 || stuck.size > 0;
-  console.error(`write_rate: FAIL (${waiting ? "requests pending" : "nothing pending"}) — ${missed.length} step(s) missed with ${PANES} session panes; ${pool}; ${pending.length} request(s) still pending`);
-  console.error(`  pending at the end by route: ${countByRoute(pending)}`);
-  console.error(`  ${stuck.size} request(s) waited over ${STUCK_MS} ms during the run, longest ${Math.max(0, ...stuck.values())} ms: ${countByRoute(stuckLines())}`);
-  for (const line of pending.slice(0, MAX_LISTED)) console.error(`  pending: ${line}`);
-  if (pending.length > MAX_LISTED) console.error(`  ... and ${pending.length - MAX_LISTED} more pending`);
-  for (const entry of missed) console.error(`  missed: ${entry.name} (bound ${entry.bound} ms): ${entry.why}${entry.pending ? `; ${entry.pending.length} waiting then (${countByRoute(entry.pending)})` : ""}`);
+  printFailure("write_rate", waiting ? "requests pending" : "nothing pending", `${PANES} session panes; ${pool}`, pending, missed);
+  console.error(`  ${stuck.size} request(s) waited over ${STUCK_MS} ms during the run, longest ${Math.max(0, ...stuck.values())} ms: ${byRoute(stuckLines())}`);
   return waiting ? 1 : 2;
 }
 
@@ -383,7 +302,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   const pending = net.pendingNow().filter((entry) => !isTurnPost(entry) && entry.type !== "eventsource").map((entry) => pendingLine(entry));
   const held = net.heldTurns().map((entry) => pendingLine(entry));
   const open = net.streamsOpen().map((entry) => entry.path);
-  printVerdicts();
+  printVerdicts("write_rate", steps.verdicts);
   await quit(app, launch, steps, QUIT_BOUND, "write_rate");
   printTrace(launch);
   return verdict(pending, open, held);
@@ -393,9 +312,7 @@ async function main(): Promise<void> {
   if (TURNS !== "node" && TURNS !== "window") throw new Error(`WRITE_TURNS=${String(process.env.WRITE_TURNS)}: "node" or "window"`);
   if (!Number.isInteger(WRITES) || WRITES < 4) throw new Error(`WRITES=${String(process.env.WRITES)}: four writes at least`);
   if (!Number.isInteger(PANES) || PANES < 1) throw new Error(`PANES=${String(process.env.PANES)}: one session pane at least, the writing one`);
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-669-${stamp}-${PANES}-panes`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-669", `${PANES}-panes`);
   // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   plant = plantHang(launch);
@@ -405,11 +322,11 @@ async function main(): Promise<void> {
     code = await run(app, launch, shots);
   } catch (err) {
     console.error(`write_rate: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printVerdicts("write_rate", steps.verdicts);
   } finally {
     await app.close().catch(() => undefined);
     plant?.stop();
-    code = judgeBreaks(launch.state, code);
+    code = judgeBreaks(launch.state, code, BREAKS);
     launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);
