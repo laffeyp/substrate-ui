@@ -104,9 +104,9 @@ function plantedApp(from: string, to: string): string {
   const ui = join(root, "substrate-ui");
   mkdirSync(join(ui, "dist-main"), { recursive: true });
   cpSync(join(REPO_ROOT, "dist-main"), join(ui, "dist-main"), { recursive: true });
-  const main = join(ui, "dist-main", "main.js");
+  const main = join(ui, "dist-main", "main", "application.js");
   const src = readFileSync(main, "utf8");
-  if (src.split(from).length !== 2) throw new Error(`plant: ${JSON.stringify(from)} is not in dist-main/main.js exactly once`);
+  if (src.split(from).length !== 2) throw new Error(`plant: ${JSON.stringify(from)} is not in dist-main/main/application.js exactly once`);
   writeFileSync(main, src.replace(from, to));
   copyFileSync(join(REPO_ROOT, "package.json"), join(ui, "package.json"));
   const skip = new Set(["dist-main", "package.json", ".git", "runs", "dist-electron", "dist-electron-next", "coverage", "reports"]);
