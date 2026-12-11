@@ -28,7 +28,7 @@
 // aborts nothing (Node 24.22.0 `http`, see WORKING_AGREEMENT.md). A request ends as one of four typed
 // results; a deadline and a cancel are told apart by `error.cause`, which Node sets to the abort's reason.
 //
-// Nothing here emits a signal. REQUEST_TIMED_OUT and REQUEST_CANCELLED are written by the page (web/vm/electron_client.ts) from what
+// Nothing here emits a signal. REQUEST_TIMED_OUT and REQUEST_CANCELLED are written by the page (web/transport/pane_port_client.ts) from what
 // the host tells it (electron/window_host/main.ts, sprint 692): this module only produces the typed results they report.
 
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";

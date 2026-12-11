@@ -30,9 +30,10 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { MessageChannel, type MessagePort as NodePort } from "node:worker_threads";
 import { setTimeout as sleep } from "node:timers/promises";
-import { BrowserSubstrateClient, type FetchOpts, type FetchResult } from "../web/vm/client";
-import { ElectronSubstrateClient, releasePaneClient } from "../web/vm/electron_client";
-import { ROUTE_DEADLINES_MS, routeFamily } from "../web/vm/route_family";
+import { BrowserSubstrateClient, type FetchOpts,
+  type FetchResult } from "../web/transport/substrate_client";
+import { ElectronSubstrateClient, releasePaneClient } from "../web/transport/pane_port_client";
+import { ROUTE_DEADLINES_MS, routeFamily } from "../web/transport/route_family";
 import { NO_DEADLINE_MS, attachPane, type DaemonLike, type HostPort } from "../electron/window_host/main";
 import { DaemonRequests, daemonSocketPath } from "../electron/window_host/requests";
 import { scratchDir } from "./shakeout/lib/scratch";
@@ -112,7 +113,7 @@ interface Call { req: http.IncomingMessage; res: http.ServerResponse; url: URL; 
 
 const slowRoute = ({ url, send }: Call): void => { setTimeout(() => send(200, JSON.stringify({ who: url.searchParams.get("who") })), Number(url.searchParams.get("ms") ?? "0")); };
 
-/** A path whose route family has no deadline: a turn's POST (web/vm/route_family.ts `ROUTE_DEADLINES_MS`, family `turn`). The stub answers it
+/** A path whose route family has no deadline: a turn's POST (web/transport/route_family.ts `ROUTE_DEADLINES_MS`, family `turn`). The stub answers it
  *  as it answers `/slow`, after `ms`, so the request is held the way the daemon holds a turn until it parks. */
 const TURN_PATH = "/api/session/s_stub/turn";
 const turnHasNoDeadline = (): boolean => ROUTE_DEADLINES_MS[routeFamily(TURN_PATH)] === null;

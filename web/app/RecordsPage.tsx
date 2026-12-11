@@ -10,8 +10,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { chrome } from "./state/chrome";
 import { addWorkspace, canAddWorkspace, currentRecords, loadMore, openSession, recordsState, toggleWorkspace } from "./state/records";
 import { shell } from "./state/shell";
-import { emit as emitSignal } from "../vm/instrumentation/sdd";
-import { PageDrawnPage, Signal } from "../vm/signals.gen";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
+import { PageDrawnPage, Signal } from "../vocabulary/signals.gen";
 import "./hover.css";
 
 /** The relative times ("12s ago") read the clock; the page redraws every 500 ms while open, as the

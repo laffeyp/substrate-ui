@@ -6,10 +6,10 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { GraphDirection, GraphMode, RevealLevel } from "../../vm/kinds";
+import { GraphDirection, GraphMode, RevealLevel } from "../state/meta";
 import { meta, pickSeq, selectSeq, setDir, setLevel, setMode, splitAfterDrag, SPLIT_MAX, SPLIT_MIN } from "../state/meta";
-import { clearBuffer, snapshot } from "../../vm/instrumentation/sdd";
-import { SeqSelectedHow, Signal } from "../../vm/signals.gen";
+import { clearBuffer, bufferedSignals } from "../../instrumentation/signal_emitter";
+import { SeqSelectedHow, Signal } from "../../vocabulary/signals.gen";
 
 test("leaving the stream resets the direction to down; the stream keeps it", () => {
   setMode(GraphMode.Stream, 1, null);
@@ -44,7 +44,7 @@ test("each change of direction, level or lit seq is written once, in its pane; a
   pickSeq(9, 2, SeqSelectedHow.SIDE_GRAPH);
   pickSeq(9, 2, SeqSelectedHow.SIDE_GRAPH);
   selectSeq(null, 2, SeqSelectedHow.LANGUAGE_KEY);
-  const got = snapshot().map((r) => [r.name, r.pane_id, r.payload]);
+  const got = bufferedSignals().map((r) => [r.name, r.pane_id, r.payload]);
   assert.deepStrictEqual(got, [
     [Signal.STREAM_DIRECTION_SET, 2, { direction: "side" }],
     [Signal.STREAM_LEVEL_SET, 2, { level: "app" }],

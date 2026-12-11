@@ -11,7 +11,7 @@ import { useSyncExternalStore } from "react";
 import { INPUT_HINT } from "./derive/control_notes";
 import { slashHint } from "./derive/slash";
 import { barKey, catalogFor, inputBar, paneInput, pickRow, removeChip, rowsFor, setText } from "./state/input_bar";
-import { InputChipRemovedHow } from "../vm/signals.gen";
+import { InputChipRemovedHow } from "../vocabulary/signals.gen";
 import { shell } from "./state/shell";
 import { carriesChip, dropChip } from "./editor/chips";
 import "./hover.css";

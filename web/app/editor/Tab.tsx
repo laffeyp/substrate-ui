@@ -4,7 +4,7 @@
 
 import * as React from "react";
 import { editorFor, groupEditor } from "../state/editor";
-import { ContextMenuOpenedSource, EditorGroupOpenedHow } from "../../vm/signals.gen";
+import { ContextMenuOpenedSource, EditorGroupOpenedHow } from "../../vocabulary/signals.gen";
 import { ACCENT } from "./cm/look";
 import { openMenu, type MenuItem } from "../state/context_menu";
 import { addItem, dragChip, fileChip } from "./chips";

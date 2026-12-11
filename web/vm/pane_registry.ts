@@ -9,10 +9,10 @@
 // working: those calls now go to the ACTIVE pane's controller.
 
 import { SessionController } from "./session_controller";
-import type { SubstrateClient } from "./client";
+import type { SubstrateClient } from "../transport/substrate_client";
 import type { ControllerEvent, OpenSessionRequest } from "./session_controller";
 import type { AssayReport, AssayRow, Snapshot } from "./types";
-import { TurnInterruptedTier, type RecordOpenedHow } from "./signals.gen";
+import { TurnInterruptedTier, type RecordOpenedHow } from "../vocabulary/signals.gen";
 
 /** Sprint 685: tells Electron's main a pane opened or closed, so main makes or ends the pane's port to its window host.
  *  Absent outside the app (vm_smoke, the browser harness), where it does nothing. */

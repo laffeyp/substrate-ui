@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // How the transcript treats each envelope kind (drawn or hidden), and the reason strings old records carry.
 
-import { EnvelopeKind } from "../kinds";
-import type { EnvelopeKindValue } from "../kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import type { EnvelopeKindValue } from "../../vocabulary/envelope_kinds.gen";
 
 // Park.reason values on records before vocabulary v0.3, read as Returned.reason (§ K.3).
 export const LEGACY_PARK_REASONS: Record<string, string> = { final_answer: "replied", interrupt: "interrupted" };

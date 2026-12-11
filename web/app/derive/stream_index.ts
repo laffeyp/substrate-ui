@@ -17,7 +17,7 @@
 // No DOM, no state beyond the record. web/app/__tests__/stream_index.spec.ts checks every answer against the whole-record
 // functions.
 
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { TimeFold, type EventTime } from "../../reveal/timeline";
 import {
   connector, findText, isReturnProducer, isTurnEnd, lensRow, LANES, laneOf, PLUMBING, str, streamRow,

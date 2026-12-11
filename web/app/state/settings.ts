@@ -9,7 +9,7 @@
 
 import { createStore } from "../store";
 import { LOOKS, SCHEMES, type Look, type Scheme } from "../derive/look";
-import { setToolView, TOOL_VIEWS, type ToolView } from "../../vm/tool_view";
+import { setToolView, TOOL_VIEWS, type ToolView } from "../../display_settings/tool_view";
 import { DEFAULT_TERMINAL_TYPE, DENSE_PRESET, sanitizeTerminalType, type TerminalType } from "../derive/terminal_type";
 
 export type Theme = "dark" | "light" | "system";
@@ -44,7 +44,7 @@ export interface SettingsState {
   scheme: Scheme;
   /** Sprint 517: how a tool call draws its output — `cards` (the boxed card), `text` (plain, on the inset's
    *  ground), or `raw` (sprint 538: the plain terminal column, no box, on the pane's ground). Mirrored into
-   *  `web/vm/tool_view.ts` for the transcript, which imports no web/app. */
+   *  `web/display_settings/tool_view.ts` for the transcript, which imports no web/app. */
   toolView: ToolView;
   /** Sprint 539: the terminal window's typography (DESIGN-2026-11-21-terminal-typography-r1). Each of
    *  the nine parameters is null until the viewer moves its control; `transcriptVars` writes the
@@ -125,8 +125,9 @@ export function pickScheme(scheme: Scheme): void {
   save();
 }
 
-/** Sprint 517: the tool output's presentation. Mirrored into `web/vm/tool_view.ts`, which the
- *  transcript reads (it imports no web/app module). */
+/** Sprint 517: the tool output's presentation. Mirrored into
+ *  `web/display_settings/tool_view.ts`, which the transcript reads (it imports no web/app
+ *  module). */
 export function pickToolView(toolView: ToolView): void {
   settings.set({ toolView });
   setToolView(toolView);

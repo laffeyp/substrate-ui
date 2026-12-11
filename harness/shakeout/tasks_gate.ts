@@ -16,7 +16,7 @@ import { _electron as electron, type ElectronApplication } from "playwright";
 import { join, resolve } from "node:path";
 import { scratchDir } from "./lib/scratch";
 import { backendPids, descendantsMatching } from "./lib/procs";
-import { TaskStatus } from "../../web/vm/statuses.gen";
+import { TaskStatus } from "../../web/vocabulary/statuses.gen";
 import { daemonOf } from "./lib/daemon_api";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");

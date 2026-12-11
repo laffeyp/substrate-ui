@@ -6,7 +6,7 @@
 // A Node script, no Electron. The page's ends (`ElectronSubstrateClient`, `windowFetch`) run over real `MessageChannel`s against the window
 // host's own handler (`attachPane`, `attachWindow`, electron/window_host/main.ts) and a real `DaemonRequests` (Node `http` on a Unix socket),
 // and the daemon is a stub that holds the routes this test names. The signals the page writes are read from the page's own buffer.
-//   1. the route table (web/vm/route_family.ts): every family the vocabulary names has a deadline entry, the held turn POST and /language
+//   1. the route table (web/transport/route_family.ts): every family the vocabulary names has a deadline entry, the held turn POST and /language
 //      have none, paths classify as the daemon routes them, and a request completes on close exactly when it can change state;
 //   2. a deadline ends a held request as a typed timeout at its time and writes REQUEST_TIMED_OUT (pane_id, route_family, deadline_ms); the
 //      host's socket to the daemon is cut;
@@ -28,9 +28,9 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { MessageChannel, type MessagePort as NodePort } from "node:worker_threads";
 import { setTimeout as sleep } from "node:timers/promises";
-import { ElectronSubstrateClient, releasePaneClient } from "../web/vm/electron_client";
-import { completesOnClose, deadlineOf, routeFamily, ROUTE_DEADLINES_MS } from "../web/vm/route_family";
-import { RequestTimedOutRouteFamily, Signal } from "../web/vm/signals.gen";
+import { ElectronSubstrateClient, releasePaneClient } from "../web/transport/pane_port_client";
+import { completesOnClose, deadlineOf, routeFamily, ROUTE_DEADLINES_MS } from "../web/transport/route_family";
+import { RequestTimedOutRouteFamily, Signal } from "../web/vocabulary/signals.gen";
 import { CONNECT_RETRY_BOUND_MS, DaemonRequests } from "../electron/window_host/requests";
 import { NO_DEADLINE_MS, attachPane, attachWindow, type DaemonLike, type HostPort } from "../electron/window_host/main";
 import { scratchDir } from "./shakeout/lib/scratch";
@@ -258,7 +258,7 @@ const isAbortError = (err: unknown): boolean => err instanceof DOMException && e
 // 6. the window's link ─────────────────────────────────────────────────────────────────────────
 
 async function windowChecks(context: Context): Promise<void> {
-  const { windowFetch, windowLinkObserver } = await import("../web/vm/window_link");
+  const { windowFetch, windowLinkObserver } = await import("../web/transport/window_link");
   const calls: string[] = [];
   const timedBefore = written(Signal.REQUEST_TIMED_OUT).length;
   const original = { queued: windowLinkObserver.queued, dequeued: windowLinkObserver.dequeued };

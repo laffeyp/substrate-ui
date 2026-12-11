@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { describeEventTime, eventTimes, formatClock, formatElapsed } from "../timeline";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
 const T0 = 1_791_688_700;
 

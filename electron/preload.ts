@@ -95,7 +95,8 @@ contextBridge.exposeInMainWorld("native", {
   // The window's vocabulary records; main writes them to this launch's trace folder (window-<id>.jsonl).
   signal: (record: unknown) => ipcRenderer.send("native:signal", record),
   // Sprint 532: one frame's records in one IPC. The window buffers records and flushes once per
-  // animation frame (web/vm/instrumentation/sdd.ts), so the per-record IPC during a streaming flood
+  // animation frame (web/instrumentation/signal_emitter.ts), so the per-record IPC during a
+  // streaming flood
   // becomes one send per frame; main writes each in order (native:signals).
   signalBatch: (records: unknown[]) => ipcRenderer.send("native:signals", records),
   // Sprint 685: the pane registry tells main where it opens or closes a pane, so main makes or ends that pane's port to

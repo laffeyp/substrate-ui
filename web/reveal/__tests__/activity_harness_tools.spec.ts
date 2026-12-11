@@ -5,7 +5,7 @@
 // Sprint 530: the activity strip reads from indexed snapshot fields, not rawEnvelopes.
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { liveActivity } from "../activity";
 import { formatClock } from "../timeline";
 

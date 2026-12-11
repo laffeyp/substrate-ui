@@ -17,7 +17,7 @@ import { HOOKS } from "../active_group";
 import { followLink } from "../links";
 import { MARKDOWN } from "../tabs";
 import { BASES, DISK, noteBufferEdit } from "../buffers";
-import { EditorLinkFollowedView } from "../../../vm/signals.gen";
+import { EditorLinkFollowedView } from "../../../vocabulary/signals.gen";
 import type { CentreContext } from "./context";
 
 export function centreExtensions(ctx: CentreContext, recount: React.MutableRefObject<boolean>, outlineTimer: React.MutableRefObject<number | null>) {

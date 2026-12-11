@@ -28,11 +28,11 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 const editor = shownEditor;
 import { openFile } from "./tabs";
 import { filterRows, matchesBelow, nameHits } from "../derive/tree_find";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { ContextMenuOpenedSource, EditorChipAddedHow, EditorTreeFoundMode, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { ContextMenuOpenedSource, EditorChipAddedHow, EditorTreeFoundMode, Signal } from "../../vocabulary/signals.gen";
 import { addFrom, addItem, dragChip, fileChip, folderChip } from "./chips";
 import { openMenu } from "../state/context_menu";
-import { daemonEvents, daemonFetch } from "../../vm/daemon";
+import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
 
 interface Entry { name: string; kind: "dir" | "file" | "link"; size: number; modified: number }
 type Listing = { entries: Entry[] } | { error: string };

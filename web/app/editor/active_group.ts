@@ -5,8 +5,8 @@
 import type { FindChange, FindSpec } from "./cm/find";
 import { editor } from "../state/editor";
 import { sendCommand } from "../state/shell";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorFileSavedCommand, EditorKeyRefusedReason, Signal, UndoRoutedTo } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorFileSavedCommand, EditorKeyRefusedReason, Signal, UndoRoutedTo } from "../../vocabulary/signals.gen";
 import type { BindingHooks } from "./bindings";
 import type { BufferHandle } from "./buffers";
 

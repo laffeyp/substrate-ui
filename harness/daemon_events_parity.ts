@@ -6,7 +6,7 @@
 // (undici's; `node --experimental-eventsource`, which `npm run test:daemon-events-parity` runs) for every scenario, and
 // Chrome's, driven by Playwright (`chromium.launch({ channel: "chrome" })`), for the two where undici departs from the standard
 // (see "Where undici departs", below). Chromium is the engine the Electron window runs. The object under test is what `daemonEvents` returns in the Electron shell, a
-// `WindowEventSource` (web/vm/daemon.ts) over a real `MessageChannel` whose other end is the window host's own handler
+// `WindowEventSource` (web/transport/daemon_requests.ts) over a real `MessageChannel` whose other end is the window host's own handler
 // (`attachWindow`, electron/window_host/main.ts) over a real `DaemonRequests` (Node `http` on a Unix socket).
 //
 // One stub answers each route as a script, on a TCP port (the reference reads it) and on a Unix socket (the host reads it),
@@ -454,7 +454,7 @@ async function surface(c: Clients): Promise<void> {
   real.close(); mine.close();
   check("surface: close() sets readyState 2, and calling it again changes nothing", mine.readyState === 2 && (mine.close(), mine.readyState === 2));
   let refused: unknown;
-  try { await (async () => { const { daemonEvents } = await import("../web/vm/daemon"); daemonEvents("http://elsewhere.invalid/x"); })(); } catch (err) { refused = err; }
+  try { await (async () => { const { daemonEvents } = await import("../web/transport/daemon_requests"); daemonEvents("http://elsewhere.invalid/x"); })(); } catch (err) { refused = err; }
   check("surface: a URL on another origin is refused with a TypeError", refused instanceof TypeError, show(String(refused)));
 }
 
@@ -565,7 +565,7 @@ async function main(): Promise<number> {
   let browser: Browser | null = null;
   try {
     // `window` and `location` exist before the module loads, as in the page.
-    const { daemonEvents } = await import("../web/vm/daemon");
+    const { daemonEvents } = await import("../web/transport/daemon_requests");
     await beforeThePort(daemonEvents, stub.socketPath, hosts);
     browser = await startChrome();
     const clients: Clients = { browser, tcp: stub.tcp, real: (route) => new EventSource(`${stub.tcp}${route}`), mine: (route) => daemonEvents(route) };

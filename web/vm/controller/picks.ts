@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // What the person picks before a session opens: the model and its version, the login card, controls, bundle and folder.
 
-import { Signal } from "../signals.gen";
+import { Signal } from "../../vocabulary/signals.gen";
 import type { PicksHost } from "./host";
 
 export class Picks {

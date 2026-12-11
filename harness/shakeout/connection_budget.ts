@@ -44,7 +44,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
+import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, isTurnPost, pendingLine, plantHang, reportTracker, Steps, addFamilyFiles, createSession, editorWorkspace, exercise, exerciseFamilies, extraSession,

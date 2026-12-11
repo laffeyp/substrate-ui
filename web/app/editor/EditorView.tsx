@@ -34,8 +34,8 @@ import { editor as shownEditor, editorFor, focusGroup, groupLayout, showEditorFo
 const editor = shownEditor;
 import { settings } from "../state/settings";
 import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./sizes";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorColumnFoldedCause, EditorColumnResizedColumn, EditorColumnResizedEnded, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorColumnFoldedCause, EditorColumnResizedColumn, EditorColumnResizedEnded, Signal } from "../../vocabulary/signals.gen";
 import { shell } from "../state/shell";
 
 const RAIL = 26;

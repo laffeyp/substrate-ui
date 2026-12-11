@@ -18,7 +18,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { Signal, SessionRenamedOutcome, WorkspaceAddedOutcome } from "../../web/vm/signals.gen";
+import { Signal, SessionRenamedOutcome,
+  WorkspaceAddedOutcome } from "../../web/vocabulary/signals.gen";
 import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { sessionApi, watchDaemon } from "./lib/window_load";
 

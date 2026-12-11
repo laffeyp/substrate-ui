@@ -15,7 +15,7 @@
 // then CLI_LOGIN_FINISHED signed_in, failed, dismissed, all in pane 1's context.
 
 import { _electron as electron, type Page } from "playwright";
-import { CliLoginFinishedOutcome, Signal } from "../../web/vm/signals.gen";
+import { CliLoginFinishedOutcome, Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { watchDaemon } from "./lib/window_load";
 

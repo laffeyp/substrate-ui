@@ -296,7 +296,7 @@ The list is `.pre-commit-config.yaml`: thirteen hooks. CI job `web` runs the sam
 | Hook id | What it checks | Baseline | Command | Pinned |
 | --- | --- | --- | --- | --- |
 | `typecheck` | `tsc --noEmit` over the TypeScript project | none | `npm run --silent typecheck` | `typescript` `^5`, resolved by `package-lock.json` |
-| `signals` | every `emit` names a tag of the locked signal vocabulary (`web/vm/tools/check-vocabulary-parity.ts`) | none | `npm run --silent signals` | `tsx` `^4.23.12`, by `package-lock.json` |
+| `signals` | every `emit` names a tag of the locked signal vocabulary (`tools/check_vocabulary_parity.ts`) | none | `npm run --silent signals` | `tsx` `^4.23.12`, by `package-lock.json` |
 | `status-literals` | no status compared to a string literal; the gate is the kernel's script and the hook fails, naming it, when `../substrate/scripts/check_status_literals.sh` is missing | none | `bash ../substrate/scripts/check_status_literals.sh *.py scripts web` | the kernel checkout beside this repo |
 | `eslint` | `eslint web/ harness/`: `complexity` at 10, `id-length`, typescript-eslint `recommended-type-checked`, `rules-of-hooks`, `exhaustive-deps` | `eslint-suppressions.json` (bulk suppressions, matched by file path and rule; an unused one fails lint until `npx eslint web/ --prune-suppressions`, the form `eslint.config.mjs` gives) | `npm run --silent lint` | `eslint` `^10.11.0`, `typescript-eslint` 8.70.1, `eslint-plugin-react-hooks` 7.1.1 |
 | `eslint-directive-reasons` | every `eslint-disable` comment in `web/`, `harness/`, `electron/` states its reason after `--` | none | `uvx pre-commit@4.7.0 run eslint-directive-reasons --all-files` | grep, no tool |

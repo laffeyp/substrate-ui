@@ -5,7 +5,7 @@
 // measure answers to, as its short name and ↑/↓ in that group's colour. More than two in one group
 // collapse to a count. `/language clear` hides the shifts so far; `/language off` hides them all.
 
-import { LANGUAGE_MEASURES, LanguageGroup } from "../vm/language_measures.gen";
+import { LANGUAGE_MEASURES, LanguageGroup } from "../vocabulary/language_measures.gen";
 import type { LanguageView } from "../vm/types";
 import { GROUP_COLOR, LanguageStreamId, shiftNote } from "./language_lens";
 

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Vocabulary loader for the window. Reads the locked vocabulary at
-// web/vm/signals/versions/current.json and builds a typed dictionary keyed by tag name. (The classic
+// web/vocabulary/signals/versions/current.json and builds a typed dictionary keyed by tag name. (The classic
 // shell's loader and its signals/versions/ tree are in _deprecated/classic-tree/; sprint 341, F348.)
 
-import vocab from "../signals/versions/current.json";
+import vocab from "../vocabulary/signals/versions/current.json";
 
 export type TagSpec = {
   category: string;

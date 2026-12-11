@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The window's send-loss path (web/vm/instrumentation/sdd.ts, sprint 354). In the app, contextBridge
+// The window's send-loss path (web/instrumentation/signal_emitter.ts, sprint 354). In the app, contextBridge
 // freezes window.native, so no gate can make native.signal throw; here a stand-in window holds a
 // native.signal that refuses the first two records. Sprint 532: the records are buffered and flushed to
 // main on a microtask, not one send per emit, and this stand-in has no native.signalBatch, so the
@@ -29,8 +29,8 @@ test("refused sends are counted and reported as one TRACE_LOST after the next go
       },
     },
   };
-  const { emit, snapshot } = await import("../../vm/instrumentation/sdd");
-  const { Signal, TraceOpenedProcess } = await import("../../vm/signals.gen");
+  const { emit, bufferedSignals } = await import("../../instrumentation/signal_emitter");
+  const { Signal, TraceOpenedProcess } = await import("../../vocabulary/signals.gen");
   emit(Signal.TRACE_OPENED, { process: TraceOpenedProcess.WINDOW });
   emit(Signal.TRACE_OPENED, { process: TraceOpenedProcess.WINDOW });
   assert.strictEqual(sent.length, 0, "both refused sends stay unsent");
@@ -40,7 +40,8 @@ test("refused sends are counted and reported as one TRACE_LOST after the next go
   // lands, then TRACE_LOST (count 2) lands on the next flush.
   assert.deepStrictEqual(sent.map((r) => [r.name, r.proc_seq]), [["TRACE_OPENED", 2], ["TRACE_LOST", 3]]);
   assert.deepStrictEqual(sent[1].payload, { process: "window", count: 2 });
-  assert.strictEqual(snapshot().length, 4, "the buffer keeps every record, the refused ones too");
+  assert.strictEqual(
+    bufferedSignals().length, 4, "the buffer keeps every record, the refused ones too");
   emit(Signal.TRACE_OPENED, { process: TraceOpenedProcess.WINDOW });
   await drain();
   assert.strictEqual(sent.filter((r) => r.name === "TRACE_LOST").length, 1, "a loss is reported once");

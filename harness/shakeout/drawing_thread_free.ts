@@ -59,7 +59,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vm/signals.gen";
+import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
 import { buildToolScript, writeSessionFile } from "./lib/long_session";
 import { closeView, openView, VIEWS, type View } from "./lib/long_pane_views";
@@ -655,7 +655,7 @@ async function measure(rec: Built, shots: string): Promise<number> {
     if (!viewed.ok && code === 0) code = 1;
     // The view switch is the run's last step; the quit follows in `finally`, so this is the last moment a request can still answer (sprint 707).
     // Pane 2 opens a 37,606-envelope record, and each time its envelopes change the view asks the daemon for `/language`, which re-profiles the
-    // record and has no deadline by design (web/vm/route_family.ts: 128.5 s on a 370 MB record). Those requests are still computing when the
+    // record and has no deadline by design (web/transport/route_family.ts: 128.5 s on a 370 MB record). Those requests are still computing when the
     // view switch ends: they are what loads the daemon in this gate, and the drawing thread is what it judges (gate:language-load judges
     // the language request itself). They are named here, not hidden: only a `/language` request of the long session still without an answer.
     const computing = (entry: Tracked): boolean => entry.tEnd === null && entry.method === "GET" && entry.path === `/api/session/${rec.sessionId}/language`;

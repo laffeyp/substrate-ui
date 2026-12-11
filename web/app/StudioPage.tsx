@@ -10,8 +10,8 @@
 import * as React from "react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { doBuild, doValidate, dragCard, rmItem, studio, updItem, type StudioState } from "./state/studio";
-import { emit as emitSignal } from "../vm/instrumentation/sdd";
-import { PageDrawnPage, Signal } from "../vm/signals.gen";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
+import { PageDrawnPage, Signal } from "../vocabulary/signals.gen";
 
 const input: React.CSSProperties = { background: "#1a1c20", border: "1px solid rgba(255,255,255,.07)", borderRadius: 5, padding: "5px 11px", color: "#e2e5e9", fontFamily: "inherit", fontSize: 12, outline: "none" };
 const heading: React.CSSProperties = { fontSize: 10, letterSpacing: ".12em", color: "#62676f", margin: "16px 0 6px" };

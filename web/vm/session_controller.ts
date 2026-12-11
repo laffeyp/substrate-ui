@@ -17,9 +17,10 @@ import type {
   Snapshot,
   SessionRow,
 } from "./types";
-import type { SubstrateClient, Unsubscribe } from "./client";
-import { emit as sddEmit } from "./instrumentation/sdd";
-import { RecordOpenedHow, Signal, TurnInterruptedTier, type SignalPayloads } from "./signals.gen";
+import type { SubstrateClient, Unsubscribe } from "../transport/substrate_client";
+import { emit as sddEmit } from "../instrumentation/signal_emitter";
+import { RecordOpenedHow, Signal, TurnInterruptedTier,
+  type SignalPayloads } from "../vocabulary/signals.gen";
 import { EMPTY_SNAPSHOT } from "./controller/empty_snapshot";
 import { RowState } from "./controller/host";
 import type { RowHost, SendTurnOptions, SnapshotHost, TurnAttachment } from "./controller/host";
@@ -187,7 +188,7 @@ export class SessionController {
   }
 
   private emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void {
-    // The tag and payload are typed from the vocabulary (web/vm/signals.gen.ts).
+    // The tag and payload are typed from the vocabulary (web/vocabulary/signals.gen.ts).
     sddEmit(tag, payload, { pane_id: this.paneId });
     const event: ControllerEvent = { tag, payload, at: Date.now() };
     for (const listener of this.eventListeners) listener(event);

@@ -5,9 +5,20 @@
 // The window (web/app/App.tsx and its areas) reads its render input from `Snapshot` and calls the
 // SessionController's actions. No DOM, no framework. (Sprint 341, plan row F6, F348: this comment named
 // the classic shell, now in _deprecated/classic-tree/, and dc-runtime, now in _deprecated/dc-runtime/.)
-import type { TaskStatusValue } from "./statuses.gen";
-import { EnvelopeKind } from "./envelope_kinds.gen";
-import { PaneDrawnConnection } from "./signals.gen";
+import type { TaskStatusValue } from "../vocabulary/statuses.gen";
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
+import { PaneDrawnConnection } from "../vocabulary/signals.gen";
+
+export const TranscriptRole = {
+  User: "user",
+  Model: "model",
+  Tool: "tool",
+  Park: "park",
+  Ended: "ended",
+  Warning: "warning",
+} as const;
+
+export type TranscriptRoleValue = typeof TranscriptRole[keyof typeof TranscriptRole];
 
 /** One envelope on the SSE record stream, mirrored from substrate-side. */
 export interface RecordEnvelope {

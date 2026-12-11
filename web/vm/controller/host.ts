@@ -3,8 +3,8 @@
 // What the controller's collaborators may do to it: the snapshot, a tag, the transport; and the state the row folds keep.
 
 import type { RecordEnvelope, Snapshot, TranscriptRow } from "../types";
-import type { Signal, SignalPayloads } from "../signals.gen";
-import type { SubstrateClient, Unsubscribe } from "../client";
+import type { Signal, SignalPayloads } from "../../vocabulary/signals.gen";
+import type { SubstrateClient, Unsubscribe } from "../../transport/substrate_client";
 
 export interface SnapshotHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */

@@ -16,7 +16,7 @@
 // substrate/topologies/tool_loop/tools.py `_read_file`): only a whole read is the file's text.
 // The kernel's tool names come from the record itself; kinds come from envelope_kinds.gen.ts.
 
-import { EnvelopeKind } from "../../vm/envelope_kinds.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../vm/types";
 
 export interface ActivityRow { seq: number; turn: number | null; tool: string; gist: string }

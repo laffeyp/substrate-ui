@@ -82,7 +82,7 @@ async function main(): Promise<void> {
     await settled(win);
 
     // Open every card to read its output, as a person expands one. A completed tool defaults closed
-    // (web/vm/tool_output_mode.ts defaultOpen), in the raw presentation as in the boxed and inset ones.
+    // (web/display_settings/tool_output_mode.ts defaultOpen), in the raw presentation as in the boxed and inset ones.
     await win.evaluate(`(function () { var s = window.__substrateToolOutputMode; if (s) { s.state = { mode: "expanded", generation: (s.state.generation || 0) + 1 }; s.listeners.forEach(function (f) { f(); }); } })()`);
     await settled(win);
 

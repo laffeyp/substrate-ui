@@ -33,15 +33,15 @@ type Mods = {
   React: typeof import("react");
   client: typeof import("react-dom/client");
   anchor: typeof import("../transcript/useScrollAnchor");
-  sdd: typeof import("../../vm/instrumentation/sdd");
-  gen: typeof import("../../vm/signals.gen");
+  sdd: typeof import("../../instrumentation/signal_emitter");
+  gen: typeof import("../../vocabulary/signals.gen");
 };
 let m: Mods;
 before(async () => {
   m = {
     React: await import("react"), client: await import("react-dom/client"),
-    anchor: await import("../transcript/useScrollAnchor"), sdd: await import("../../vm/instrumentation/sdd"),
-    gen: await import("../../vm/signals.gen"),
+    anchor: await import("../transcript/useScrollAnchor"), sdd: await import("../../instrumentation/signal_emitter"),
+    gen: await import("../../vocabulary/signals.gen"),
   };
 });
 
@@ -49,7 +49,7 @@ const CLIENT_HEIGHT = 200;
 const frames = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 60));
 let serial = 0;
 
-interface Scrolled { at_bottom: boolean; following: boolean; pinned: boolean; cause: import("../../vm/signals.gen").TranscriptScrolledCause }
+interface Scrolled { at_bottom: boolean; following: boolean; pinned: boolean; cause: import("../../vocabulary/signals.gen").TranscriptScrolledCause }
 interface Rig {
   scroller: HTMLElement;
   summary: HTMLElement;
@@ -101,7 +101,7 @@ async function rig(height: number): Promise<Rig> {
     async layoutMove(t: number) { top = t; fire(); await frames(); },
     scrollTo(t: number) { top = t; fire(); },
     top: () => top,
-    records: () => sdd.snapshot().filter((r) => r.name === String(gen.Signal.TRANSCRIPT_SCROLLED)).map((r) => r.payload as unknown as Scrolled),
+    records: () => sdd.bufferedSignals().filter((r) => r.name === String(gen.Signal.TRANSCRIPT_SCROLLED)).map((r) => r.payload as unknown as Scrolled),
   };
 }
 

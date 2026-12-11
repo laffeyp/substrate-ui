@@ -17,9 +17,9 @@ import { BYTE_TEXT, CONF, READ_ONLY, THEME, languageOf, lookTheme, matchesFor } 
 import { bindingExtension } from "../bindings";
 import { HOOKS } from "../active_group";
 import { BASES, BUFFERS, CODECS, DIFFS, DISK, ENDS, NO_DIFF, SHAS, SHOWN, WRITES, WRITE_CODEC, lineEnd, normal, type FileFacts } from "../buffers";
-import { daemonFetch } from "../../../vm/daemon";
-import { emit as emitSignal } from "../../../vm/instrumentation/sdd";
-import { DiffReadBase, Signal } from "../../../vm/signals.gen";
+import { daemonFetch } from "../../../transport/daemon_requests";
+import { emit as emitSignal } from "../../../instrumentation/signal_emitter";
+import { DiffReadBase, Signal } from "../../../vocabulary/signals.gen";
 import type { CentreContext } from "./context";
 
 export function useShownFile(ctx: CentreContext, st: EditorStoreState, writes: number, reloads: number, listener: Extension, configured: () => Extension[]) {

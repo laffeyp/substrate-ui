@@ -8,7 +8,7 @@
 
 import * as React from "react";
 import { closeMenu, contextMenu, lightMenu, pickMenu } from "./state/context_menu";
-import { ContextMenuClosedOutcome } from "../vm/signals.gen";
+import { ContextMenuClosedOutcome } from "../vocabulary/signals.gen";
 
 const EDGE = 4;
 

@@ -13,11 +13,11 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { quickMatches, type QuickMatch } from "../derive/quick_open";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorFileOpenedHow, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorFileOpenedHow, Signal } from "../../vocabulary/signals.gen";
 import { find } from "./active_group";
 import { openFile } from "./tabs";
-import { daemonFetch } from "../../vm/daemon";
+import { daemonFetch } from "../../transport/daemon_requests";
 
 const BOX = "#26292e";
 const SELECT = "#2e3138";

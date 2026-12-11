@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { TopologyGraph } from "../../vm/types";
 import { isLifecycleKind, kindLabel, structureView } from "../derive/structure";
 

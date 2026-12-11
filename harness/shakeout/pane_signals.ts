@@ -24,7 +24,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
 
 type Rec = { proc_seq: number; pane_id: number | null; name: string; payload: Record<string, unknown> };
-const VOCAB = JSON.parse(readFileSync(join(__dirname, "..", "..", "web", "vm", "signals", "versions", "current.json"), "utf8")) as { vocabulary_version: string };
+const VOCAB = JSON.parse(readFileSync(join(__dirname, "..", "..", "web", "vocabulary", "signals", "versions", "current.json"), "utf8")) as { vocabulary_version: string };
 
 const panes = (win: Page): Promise<number> => win.evaluate(() => document.querySelectorAll("[data-pane]").length);
 

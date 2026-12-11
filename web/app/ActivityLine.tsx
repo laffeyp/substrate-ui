@@ -9,8 +9,8 @@
 
 import * as React from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { HANDOFF_DEFAULT, LENGTH_DEFAULT, TONE_DEFAULT } from "../vm/controls.gen";
-import { TaskStatus } from "../vm/statuses.gen";
+import { HANDOFF_DEFAULT, LENGTH_DEFAULT, TONE_DEFAULT } from "../vocabulary/controls.gen";
+import { TaskStatus } from "../vocabulary/statuses.gen";
 import type { Snapshot } from "../vm/types";
 import { liveActivity } from "../reveal/activity";
 import { settingsTail, TAIL_SEPARATOR, type TailSeg } from "../reveal/settings_tail";

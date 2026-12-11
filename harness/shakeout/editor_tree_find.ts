@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
-import { Signal } from "../../web/vm/signals.gen";
+import { Signal } from "../../web/vocabulary/signals.gen";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {

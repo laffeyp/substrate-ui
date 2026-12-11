@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { footerText, type FooterInput } from "../derive/footer";
-import { PaneDrawnConnection } from "../../vm/signals.gen";
+import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 const base: FooterInput = { unbound: false, title: "pane-1", surfaceOpen: false, snapshot: { sessionId: "s_1", endedReason: null, connection: PaneDrawnConnection.CONNECTED } };
 

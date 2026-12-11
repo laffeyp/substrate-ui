@@ -13,12 +13,13 @@
 
 import * as React from "react";
 import { flushSync } from "react-dom";
-import { Surface, GraphMode } from "../vm/kinds";
+import { Surface } from "./derive/open_view";
+import { GraphMode } from "./state/meta";
 import type { PaneRegistry } from "../vm/pane_registry";
 import type { SessionController } from "../vm/session_controller";
 import type { SessionRow, Snapshot, WorkspaceRow } from "../vm/types";
-import { toggleToolOutputMode } from "../vm/tool_output_mode";
-import { GUIDANCE_LEVEL_BUNDLES, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "../vm/controls.gen";
+import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
+import { GUIDANCE_LEVEL_BUNDLES, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "../vocabulary/controls.gen";
 import { buildLanguageLens, type Lens } from "../reveal/language_lens";
 import { Transcript } from "../reveal/transcript";
 import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
@@ -50,7 +51,7 @@ import { ARROWS, windowKey, type KeyAction } from "./keymap";
 import { streamIndexFor } from "./derive/stream_index";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { onCommand, shell } from "./state/shell";
-import { emit as emitSignal } from "../vm/instrumentation/sdd";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import { closePage, editorBase, metaBase, pageOf, show, START, toggleEditor, toggleMeta, togglePage, type Page, type ViewState } from "./derive/open_view";
 import { ActivityLine, TaskRows } from "./ActivityLine";
 import { AssayPage } from "./AssayPage";
@@ -75,12 +76,13 @@ import { ContextMenu } from "./ContextMenu";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { closeMenu, menuKey, menuOpen } from "./state/context_menu";
 import "./window.css";
-import { Signal, EditorGroupClosedHow, EditorGroupOpenedHow, UndoRoutedDirection, UndoRoutedTo, EditorColumnFoldedCause, EditorDrawnBinding, EditorDrawnMode, EditorOpenedBinding, EditorDrawnDock, EditorDrawnLeftTab, EditorDrawnShowing, EditorKeyRefusedReason, SeqSelectedHow, ToolOutputModeSetCause, TopBarCardSetCard, TopBarCardSetCause, DialogClosedOutcome, ContextMenuClosedOutcome, KeyRoutedTarget, RecordOpenedHow, ViewChangedCause, PaneBoundBinding, PaneBoundHow, PaneDrawnConnection, PaneDrawnPickerLine, PaneDrawnState, PaneDrawnTurnState, PaneFocusedCause, PaneOpenedCause, PickerFolderArmedSource, PickerFolderDisarmedCause, PickerLineEnteredCause, PickerLineEnteredLine, WindowFaultedSource, type SignalPayloads } from "../vm/signals.gen";
+import { Signal, EditorGroupClosedHow, EditorGroupOpenedHow, UndoRoutedDirection, UndoRoutedTo, EditorColumnFoldedCause, EditorDrawnBinding, EditorDrawnMode, EditorOpenedBinding, EditorDrawnDock, EditorDrawnLeftTab, EditorDrawnShowing, EditorKeyRefusedReason, SeqSelectedHow, ToolOutputModeSetCause, TopBarCardSetCard, TopBarCardSetCause, DialogClosedOutcome, ContextMenuClosedOutcome, KeyRoutedTarget, RecordOpenedHow, ViewChangedCause, PaneBoundBinding, PaneBoundHow, PaneDrawnConnection, PaneDrawnPickerLine, PaneDrawnState, PaneDrawnTurnState, PaneFocusedCause, PaneOpenedCause, PickerFolderArmedSource, PickerFolderDisarmedCause, PickerLineEnteredCause, PickerLineEnteredLine, WindowFaultedSource, type SignalPayloads } from "../vocabulary/signals.gen";
 import type { Activity } from "../reveal/activity";
 
 // UI sprint 132 (kernel K288, session vocabulary § R): the guidance levels the bar offers, each with
 // the bundle that carries it. `auto` names none, so the daemon picks the model's default. UI sprint
-// 161: the levels and their bundles are generated from the kernel (vm/controls.gen.ts); the notes
+// 161: the levels and their bundles are generated from the kernel (vocabulary/controls.gen.ts);
+// the notes
 // are web/app/derive/control_notes.ts (sprint 261), which the slash menu reads too.
 interface ChoiceOption { label: string; meta: string }
 interface GuidanceOption extends ChoiceOption { level: string | null; bundle: string | null }

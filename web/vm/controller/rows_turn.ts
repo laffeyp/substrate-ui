@@ -3,8 +3,8 @@
 // The rows and state changes of a session's turns: start, message, reply, thinking, park, end.
 
 import type { RecordEnvelope, TranscriptRow } from "../types";
-import { EnvelopeKind } from "../kinds";
-import { Signal } from "../signals.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { Signal } from "../../vocabulary/signals.gen";
 import { LEGACY_PARK_REASONS, LEGACY_SESSION_END_REASONS } from "./kind_disposition";
 import { summariseModelError } from "./model_error";
 import type { RowHost, RowState } from "./host";

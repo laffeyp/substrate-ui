@@ -12,8 +12,8 @@ import { closeDialog, dialogs } from "./state/dialogs";
 import { BINDINGS as EDITOR_BINDINGS, denseTerminalType, fontSize, pickBinding, pickLook, pickRevealPolicy, pickRevealUnit, pickScheme, pickSelectionMatches, pickTheme, pickToolView, resetTerminalType, REVEAL_OFFSET_CAP_MAX, REVEAL_POLICIES, REVEAL_RATE_MAX, REVEAL_UNITS, setRevealOffsetCap, setRevealRate, setRevealRateThinking, setTerminalType, settings, stepFont, THEMES } from "./state/settings";
 import { LOOKS, SCHEMES } from "./derive/look";
 import { TERM_ALIGNS, TERM_SLIDERS } from "./derive/terminal_type";
-import { TOOL_VIEWS } from "../vm/tool_view";
-import { DialogClosedOutcome, PaneDrawnConnection } from "../vm/signals.gen";
+import { TOOL_VIEWS } from "../display_settings/tool_view";
+import { DialogClosedOutcome, PaneDrawnConnection } from "../vocabulary/signals.gen";
 
 interface VmLike {
   snapshot?(): { sessionId: string | null; connection: string; parkReason: unknown; endedReason: unknown } | null;

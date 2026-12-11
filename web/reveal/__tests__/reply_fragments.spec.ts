@@ -3,9 +3,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { SessionController } from "../../vm/session_controller";
-import type { SubstrateClient } from "../../vm/client";
+import type { SubstrateClient } from "../../transport/substrate_client";
 
 const client = { fetchJson: () => Promise.resolve({ ok: true, data: null }), streamRecord: () => () => undefined, streamRecordByPath: () => () => undefined } as unknown as SubstrateClient;
 type Handle = { handleEnvelope(sessionId: string, env: unknown): void };

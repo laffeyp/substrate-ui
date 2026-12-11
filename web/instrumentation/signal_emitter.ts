@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Signal emitter for the window. The tag and its payload are typed from the vocabulary
-// (web/vm/signals.gen.ts, generated from current.json; sprint 363), so the compiler rejects an
+// (web/vocabulary/signals.gen.ts, generated from current.json; sprint 363), so the compiler
+// rejects an
 // unknown tag, a missing or extra field, or a value outside its enum. Buffer exposed as
 // window.__vmSignals for the gates to read.
 //
@@ -9,8 +10,8 @@
 // the two share no runtime state (sprint 341, plan row F6, F348: this comment named a
 // web/instrumentation/ that no longer exists).
 
-import { VOCABULARY, VOCAB_VERSION } from "./vocabulary";
-import { Signal, TraceLostProcess, type SignalPayloads } from "../signals.gen";
+import { VOCABULARY, VOCAB_VERSION } from "./vocabulary_loader";
+import { Signal, TraceLostProcess, type SignalPayloads } from "../vocabulary/signals.gen";
 
 export type SignalRecord = {
   ts: number;
@@ -128,7 +129,7 @@ export function emit<K extends Signal>(name: K, payload: SignalPayloads[K], cont
   return record;
 }
 
-export function snapshot(): SignalRecord[] {
+export function bufferedSignals(): SignalRecord[] {
   return buffer.slice();
 }
 

@@ -18,7 +18,7 @@ import { LOOK, type Look, type Scheme } from "../derive/look";
 import { followRanges, setFollowMarks } from "./cm/follow_marks";
 import { CONF, languageOf, lookTheme, matchesFor } from "./cm/look";
 import { groupEditor, groupLayout } from "../state/editor";
-import { ContextMenuOpenedSource, EditorConflictResolvedChoice, EditorFileSavedCommand } from "../../vm/signals.gen";
+import { ContextMenuOpenedSource, EditorConflictResolvedChoice, EditorFileSavedCommand } from "../../vocabulary/signals.gen";
 import { isolateHistory } from "@codemirror/commands";
 import { shell } from "../state/shell";
 import { settings, type Binding } from "../state/settings";

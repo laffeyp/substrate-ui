@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Peter Laffey
 // The editor's layout actions: fold, dock, swap, the meta pane, and focus.
 
-import { GraphMode } from "../../vm/kinds";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorColumnFoldedCause, EditorColumnFoldedColumn, EditorDockSetDock, EditorInspectorSwappedShowing, Signal } from "../../vm/signals.gen";
+import { GraphMode } from "../state/meta";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorColumnFoldedCause, EditorColumnFoldedColumn, EditorDockSetDock, EditorInspectorSwappedShowing, Signal } from "../../vocabulary/signals.gen";
 import { stopFollowing } from "../../reveal/follow_bottom";
 import { selectSeqFromEditor, setMode } from "../state/meta";
 import { editorFor } from "../state/editor";

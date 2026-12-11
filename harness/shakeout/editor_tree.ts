@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
-import { Signal } from "../../web/vm/signals.gen";
+import { Signal } from "../../web/vocabulary/signals.gen";
 import type { Anchor } from "../../web/app/derive/anchor";
 import { readPixels } from "./lib/editor_pixels";
 

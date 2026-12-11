@@ -59,13 +59,13 @@
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type JSHandle, type Page } from "playwright";
-import { Signal } from "../../web/vm/signals.gen";
+import { Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, waitForApp, type Launch } from "./lib/electron";
 import {
   ATTACH_BOUND, QUIT_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, extraSession, fileServiceRecords, isTurnPost,
   paneState, plantHang, quit, reportTracker, sessionApi, sleep, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
 } from "./lib/window_load";
-import { PaneDrawnConnection } from "../../web/vm/signals.gen";
+import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 
 const WINDOWS = Number(process.env.WINDOWS ?? 4);
 const PANES = Number(process.env.PANES ?? 3);

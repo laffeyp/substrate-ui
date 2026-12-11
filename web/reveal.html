@@ -12,7 +12,7 @@
      inline <style> or <script> is left on the page.
      Sprint 693: connect-src is 'none'. The directive governs `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest` and
      `sendBeacon`, and the page calls none of them: its requests and streams go to its window host over a MessagePort
-     (web/vm/window_link.ts), which the directive does not govern. Scripts, styles and images still load from the app's own
+     (web/transport/window_link.ts), which the directive does not govern. Scripts, styles and images still load from the app's own
      origin under script-src, style-src and img-src. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'">
 <!-- One module (sprint 329; plan PLAN-2026-11-04-shell-to-react-r5.md, E4): web/reveal.ts boots the

@@ -49,7 +49,8 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
-import { CliLoginFinishedOutcome, PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
+import { CliLoginFinishedOutcome, PaneDrawnConnection,
+  Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
 import {

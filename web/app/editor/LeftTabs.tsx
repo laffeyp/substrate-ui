@@ -13,7 +13,7 @@ const editor = shownEditor;
 import { shell } from "../state/shell";
 import { ActivityFold } from "../derive/activity_fold";
 import type { RecordEnvelope } from "../../vm/types";
-import { EditorFileOpenedHow } from "../../vm/signals.gen";
+import { EditorFileOpenedHow } from "../../vocabulary/signals.gen";
 import { openFile } from "./tabs";
 
 const SELECT = "#2e3138";

@@ -66,7 +66,7 @@ export type RecordAppend =
 /** Puts an edit on the session's record. Not cancelled by the write's own signal: an ask that was sent is answered. */
 export type RecordAppender = (session: string, edit: RecordEdit) => Promise<RecordAppend>;
 
-/** How long the daemon has to answer the ask for the record: the files family's deadline (`web/vm/route_family.ts`, 120 s). The daemon's own wait for a busy
+/** How long the daemon has to answer the ask for the record: the files family's deadline (`web/transport/route_family.ts`, 120 s). The daemon's own wait for a busy
  *  record is 30 s (`SessionRegistry.append_event`), which it answers as a 503 before this passes. */
 export const APPEND_DEADLINE_MS = 120_000;
 

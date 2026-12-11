@@ -5649,7 +5649,7 @@
       "count": 1
     }
   },
-  "web/vm/client.ts": {
+  "web/transport/substrate_client.ts": {
     "@typescript-eslint/no-unsafe-argument": {
       "count": 1
     },
@@ -5837,12 +5837,12 @@
       "count": 11
     }
   },
-  "web/vm/daemon.ts": {
+  "web/transport/daemon_requests.ts": {
     "max-len": {
       "count": 27
     }
   },
-  "web/vm/electron_client.ts": {
+  "web/transport/pane_port_client.ts": {
     "id-length": {
       "count": 10
     },
@@ -5850,12 +5850,12 @@
       "count": 79
     }
   },
-  "web/vm/envelope_kinds.gen.ts": {
+  "web/vocabulary/envelope_kinds.gen.ts": {
     "max-len": {
       "count": 1
     }
   },
-  "web/vm/instrumentation/sdd.ts": {
+  "web/instrumentation/signal_emitter.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -5869,7 +5869,7 @@
       "count": 26
     }
   },
-  "web/vm/instrumentation/vocabulary.ts": {
+  "web/instrumentation/vocabulary_loader.ts": {
     "id-length": {
       "count": 1
     },
@@ -5877,7 +5877,7 @@
       "count": 2
     }
   },
-  "web/vm/language_measures.gen.ts": {
+  "web/vocabulary/language_measures.gen.ts": {
     "max-len": {
       "count": 85
     }
@@ -5890,7 +5890,7 @@
       "count": 12
     }
   },
-  "web/vm/route_family.ts": {
+  "web/transport/route_family.ts": {
     "max-len": {
       "count": 49
     }
@@ -5900,22 +5900,22 @@
       "count": 22
     }
   },
-  "web/vm/signals.gen.ts": {
+  "web/vocabulary/signals.gen.ts": {
     "max-len": {
       "count": 45
     }
   },
-  "web/vm/tool_output_mode.ts": {
+  "web/display_settings/tool_output_mode.ts": {
     "max-len": {
       "count": 5
     }
   },
-  "web/vm/tool_view.ts": {
+  "web/display_settings/tool_view.ts": {
     "max-len": {
       "count": 10
     }
   },
-  "web/vm/tools/check-vocabulary-parity.ts": {
+  "tools/check_vocabulary_parity.ts": {
     "complexity": {
       "count": 3
     },
@@ -5931,7 +5931,7 @@
       "count": 17
     }
   },
-  "web/vm/window_link.ts": {
+  "web/transport/window_link.ts": {
     "id-length": {
       "count": 10
     },

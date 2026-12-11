@@ -14,7 +14,7 @@ import { selectedTurn } from "./derive/language_keys";
 import { language, setLanguageStream, setLanguageView } from "./state/language";
 import { stream } from "./state/stream";
 import { meta, selectSeq } from "./state/meta";
-import { SeqSelectedHow } from "../vm/signals.gen";
+import { SeqSelectedHow } from "../vocabulary/signals.gen";
 import type { PaneRegistry } from "../vm/pane_registry";
 import type { SessionController } from "../vm/session_controller";
 

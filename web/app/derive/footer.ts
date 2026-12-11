@@ -9,7 +9,7 @@
 // made-up rate-limit line (F356, F328).
 
 import type { ConnectionState } from "../../vm/types";
-import { PaneDrawnConnection } from "../../vm/signals.gen";
+import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 export interface FooterInput {
   /** The focused pane has no workspace yet. */

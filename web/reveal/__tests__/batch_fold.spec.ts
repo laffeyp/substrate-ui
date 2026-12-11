@@ -7,9 +7,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { SessionController } from "../../vm/session_controller";
-import type { SubstrateClient } from "../../vm/client";
+import type { SubstrateClient } from "../../transport/substrate_client";
 
 // Stub requestAnimationFrame and cancelAnimationFrame for the node test environment.
 // The spec calls drainBatch directly; the stub prevents handleEnvelope from throwing.

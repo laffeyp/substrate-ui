@@ -4,14 +4,14 @@
 // `browserEvents` in client.ts, the one module that names them).
 //
 // Sprint 690: in the Electron shell `daemonFetch` runs in the window's host over the window-level port
-// (web/vm/window_link.ts) and returns a `Response` built from the host's answer; the 24 call sites read it as they read
+// (web/transport/window_link.ts) and returns a `Response` built from the host's answer; the 24 call sites read it as they read
 // `fetch`'s. Outside Electron (the browser harnesses, `vm_smoke`) it stays `fetch`.
 //
 // Sprint 691: in the Electron shell `daemonEvents` returns a `WindowEventSource`, an object that does what an
 // `EventSource` does for its callers (the two file watches and the sign-in card's pty stream), fed by a stream the window
 // host opens for it over the same port. Outside Electron it is `new EventSource`.
 
-import { browserEvents, browserFetch } from "./client";
+import { browserEvents, browserFetch } from "./substrate_client";
 import { inElectronShell, openWindowEvents, windowFetch, type WindowEvent } from "./window_link";
 
 export function daemonFetch(input: string, init?: RequestInit): Promise<Response> {

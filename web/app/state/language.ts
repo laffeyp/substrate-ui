@@ -7,8 +7,8 @@
 
 import { createStore } from "../store";
 import { LanguageStreamId, LanguageViewMode, type LanguageStreamIdValue, type LanguageViewModeValue } from "../../reveal/language_lens";
-import { emit } from "../../vm/instrumentation/sdd";
-import { LanguageStreamSetStream, LanguageViewSetView, Signal } from "../../vm/signals.gen";
+import { emit } from "../../instrumentation/signal_emitter";
+import { LanguageStreamSetStream, LanguageViewSetView, Signal } from "../../vocabulary/signals.gen";
 
 export interface LanguageState {
   stream: LanguageStreamIdValue;

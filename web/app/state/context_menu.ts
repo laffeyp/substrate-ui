@@ -9,8 +9,8 @@
 // each end one CONTEXT_MENU_CLOSED.
 
 import { createStore } from "../store";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { ContextMenuClosedOutcome, type ContextMenuOpenedSource, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { ContextMenuClosedOutcome, type ContextMenuOpenedSource, Signal } from "../../vocabulary/signals.gen";
 
 /** One item: its words, what it acts on (the chip's label, drawn dim beside it), and what it does. */
 export interface MenuItem { label: string; detail?: string; run(): void }

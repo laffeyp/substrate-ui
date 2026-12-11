@@ -15,7 +15,7 @@
 //
 // Sprint 681 (the walking skeleton): a pane's record stream runs here. The page posts `{ op: "stream", id, session,
 // since }` on its pane's port; the host opens the session's record stream with requests.ts (Node `http` over
-// daemon.sock) and posts back, for that id, the events `EventSource` gave the page's client (web/vm/client.ts
+// daemon.sock) and posts back, for that id, the events `EventSource` gave the page's client (web/transport/substrate_client.ts
 // `_openSse`) and harness/golden_master.ts records: `{ ev: "open" }`, `{ ev: "envelopes", envelopes }` (sprint 686: the envelopes of one socket read, in order, as one message), then one of
 // `{ ev: "close" }` or `{ ev: "error", reason }`. `{ op: "cancel", id }` ends the stream and nothing is posted for
 // it. A pane's port closing cancels every stream the pane holds.
@@ -29,7 +29,7 @@
 // method, path, headers?, body?, timeoutMs? }`; the host sends it to the daemon with requests.ts and posts back, for
 // that id, `{ ev: "response", status, text }` (the daemon's answer, body decoded as UTF-8 the way `Response.text()`
 // decodes it) or `{ ev: "failed", failure, detail }` (`failure` is "network" or "timeout"). The page maps either to the
-// `FetchResult` `BrowserSubstrateClient` returned (web/vm/electron_client.ts). A port closing leaves a request that can
+// `FetchResult` `BrowserSubstrateClient` returned (web/transport/pane_port_client.ts). A port closing leaves a request that can
 // change the daemon's state running, as a page dropping a pane did not cancel its `fetch`: `closePaneNow` posts `/end` and
 // drops the pane in the same tick, and the daemon must still get the end. The answer to a request whose port has closed goes
 // nowhere. Which requests a close cancels, route by route, is card 692's (below).
@@ -37,7 +37,7 @@
 // Sprint 692: every request has a deadline and a pane's close cancels what only reads. The page decides both and says so in the
 // message: `family` (the vocabulary's route family; a message without one is dropped), `timeoutMs` (what is left of the family's deadline
 // after the page's own queue, or none) and `survives` (the request can change the daemon's state, so the pane's close does not cancel
-// it: ⌘W posts `/end` and drops the pane in one tick, and the `/end` must reach the daemon). web/vm/route_family.ts holds the table and
+// it: ⌘W posts `/end` and drops the pane in one tick, and the `/end` must reach the daemon). web/transport/route_family.ts holds the table and
 // its grounds. A deadline answers `{ ev: "failed", failure: "timeout" }`, as before; the page writes REQUEST_TIMED_OUT from it.
 // A pane's close is `{ op: "close" }` on its port, sent before the page ends its side: the host aborts every held request that does not
 // survive, drops the pane's streams, and answers `{ ev: "closed", cancelled: [{ id, family }] }`, which the page writes as
@@ -54,14 +54,14 @@
 // are one set. The page tells the two kinds of port apart by the meta the preload hands over (`link: "window"` against
 // `link: "pane"`); the host tells them by the message that brought each.
 //
-// Sprint 690: `daemonFetch` (web/vm/daemon.ts), the page's `fetch` of the daemon, runs here over the window's link. It is
+// Sprint 690: `daemonFetch` (web/transport/daemon_requests.ts), the page's `fetch` of the daemon, runs here over the window's link. It is
 // the same `fetch` op with `raw: true`: the answer is `{ ev: "response", status, statusText, headers, bytes }`, the status
 // line's reason phrase, every header as a [name, value] pair, and the body as the bytes the daemon sent (an ArrayBuffer cut
 // to exactly those bytes), so the page builds a `Response` whose `text()`, `json()` and `arrayBuffer()` read what `fetch`'s
 // did. PUT joins the methods (the editor saves with it). `{ op: "cancel", id }` ends a request still in flight, as it ends
 // a stream: the caller's `AbortSignal` is how a page cancels one, and the host aborts the request to the daemon.
 //
-// Sprint 691: the window's event streams (`daemonEvents`, web/vm/daemon.ts: the two file watches and the sign-in card's pty
+// Sprint 691: the window's event streams (`daemonEvents`, web/transport/daemon_requests.ts: the two file watches and the sign-in card's pty
 // stream) run here, on the same link. The page posts `{ op: "events", id, path, lastEventId }`; the host opens `path` as an
 // `EventSource` does (requests.ts, `events`: `Accept: text/event-stream`, `Last-Event-ID` when the page has one, a 200 with a
 // `text/event-stream` content type or the stream fails for good) and posts back, for that id, `{ ev: "open" }`, then

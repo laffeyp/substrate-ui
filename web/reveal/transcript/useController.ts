@@ -11,7 +11,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import type { Snapshot } from "../../vm";
-import { PaneDrawnConnection } from "../../vm/signals.gen";
+import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 interface ControllerLike {
   snapshot(): Snapshot;

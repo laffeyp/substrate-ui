@@ -16,9 +16,9 @@ import { Row } from "./Row";
 import { useScrollAnchor } from "./useScrollAnchor";
 import { RowIndex, keyForRow, type VisibleRange } from "./row_index";
 import { liveTailOf, meteredRows, useTailReveal } from "./reveal_text";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import type { Snapshot, TranscriptRow } from "../../vm";
-import { Signal, TranscriptRowSkippedReason } from "../../vm/signals.gen";
+import { Signal, TranscriptRowSkippedReason } from "../../vocabulary/signals.gen";
 import { STICK_PX } from "../scroll_stick";
 
 export interface TranscriptProps {

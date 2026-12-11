@@ -6,12 +6,12 @@
 // workspace file in this pane, at its heading when it names one. `#heading` moves to that heading in this file. Each
 // writes EDITOR_LINK_FOLLOWED with its kind, the view and whether the target was found; no address (E1).
 
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { EditorFileOpenedHow, EditorLinkFollowedKind, EditorLinkFollowedView, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorFileOpenedHow, EditorLinkFollowedKind, EditorLinkFollowedView, Signal } from "../../vocabulary/signals.gen";
 import { headingLine, linkKind, resolveLink } from "../derive/md_links";
 import { editorFor } from "../state/editor";
 import { openFile } from "./tabs";
-import { daemonFetch } from "../../vm/daemon";
+import { daemonFetch } from "../../transport/daemon_requests";
 
 export interface FollowFrom {
   paneId: number;

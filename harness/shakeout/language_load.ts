@@ -60,8 +60,8 @@
 import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vm/signals.gen";
-import { GraphMode } from "../../web/vm/kinds";
+import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
+import { GraphMode } from "../../web/app/state/meta";
 import { launchArgs, waitForApp, type Launch } from "./lib/electron";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, Steps, createSession, editorWorkspace, exercise, focusPane, isTurnPost, paneState,

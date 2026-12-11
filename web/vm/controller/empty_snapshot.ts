@@ -3,7 +3,7 @@
 // The snapshot a controller starts from, before any session is bound.
 
 import type { Snapshot } from "../types";
-import { PaneDrawnConnection } from "../signals.gen";
+import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 export const EMPTY_SNAPSHOT: Snapshot = {
   sessionId: null,

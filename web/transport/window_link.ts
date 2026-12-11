@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// web/vm/window_link.ts — the page's end of its window's link to the window host (sprint 690).
+// web/transport/window_link.ts — the page's end of its window's link to the window host (sprint
+// 690).
 //
 // In the Electron shell the window's own requests (the editor's files, diffs and searches, the sign-in card, the bars:
 // the requests that belong to no pane) do not run in the page. The page posts each on the window-level port, which main
@@ -10,17 +11,17 @@
 // `arrayBuffer()` as it read `fetch`'s.
 //
 // The port can arrive after the page's first request: a request made before it waits in a queue and is sent when the
-// port arrives, as `ElectronSubstrateClient` queues before a pane's port (web/vm/electron_client.ts). The listener is
+// port arrives, as `ElectronSubstrateClient` queues before a pane's port (web/transport/pane_port_client.ts). The listener is
 // installed when this module loads, which is before the page's scripts finish, and main posts the port when the page has
 // loaded. As for a pane's port, the page takes it only from an event whose `source` is this window, that carries exactly
 // one port and names the window link.
 //
-// Sprint 691: the window's event streams (`daemonEvents`, web/vm/daemon.ts) run on the same port. `openWindowEvents` posts
+// Sprint 691: the window's event streams (`daemonEvents`, web/transport/daemon_requests.ts) run on the same port. `openWindowEvents` posts
 // `{ op: "events" }`; the host answers with `open`, batches of `events`, `retry`, `id` and a last `ended` (electron/window_host/
 // main.ts). It tells the caller each and holds no reconnect state: reconnecting is the caller's, as it is an `EventSource`'s own.
 // A port that closes under an open stream ends it as a stream that was cut ends: not fatal.
 //
-// Sprint 692: every request has a deadline, which starts at the call (web/vm/route_family.ts holds the table and its grounds). A
+// Sprint 692: every request has a deadline, which starts at the call (web/transport/route_family.ts holds the table and its grounds). A
 // request made before the port arrives waits in `queue` under a timer of its own and, when the port comes, the host is told what is
 // left of its deadline. One that passes it while queued leaves the queue unsent and rejects with a `TimeoutError`, as `fetch` does for
 // `AbortSignal.timeout`; one the host times out rejects the same way. An event stream's open waits under the stream family's open
@@ -39,9 +40,10 @@
 // `fetch`'s does. A request the host cannot answer, because its port closed or the daemon could not be reached, rejects
 // with `TypeError("Failed to fetch")`, which is what Chromium's `fetch` rejects with when it cannot reach the server.
 
-import { emit } from "./instrumentation/sdd";
+import { emit } from "../instrumentation/signal_emitter";
 import { cancelledFamily, completesOnClose, deadlineOf, routeFamily, type RouteFamily } from "./route_family";
-import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "./signals.gen";
+import { RequestCancelledReason, RequestTimedOutRouteFamily,
+  Signal } from "../vocabulary/signals.gen";
 
 /** The host's answer tags for a request and its timeout kind (electron/window_host/main.ts posts them). */
 const HostAnswer = { Failed: "failed" } as const;

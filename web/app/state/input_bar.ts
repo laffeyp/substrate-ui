@@ -18,8 +18,8 @@ import { createStore } from "../store";
 import { CHOICE_NOTES } from "../derive/control_notes";
 import { slashRows, tabComplete, type SlashRow } from "../derive/slash";
 import { openEndSession } from "./dialogs";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { InputChipRemovedHow, InputChipRemovedKind, Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { InputChipRemovedHow, InputChipRemovedKind, Signal } from "../../vocabulary/signals.gen";
 
 /** Sprint 443 (D94; 24k): a thing added to the message, sent with it as one of the turn's attachments
  *  (daemon/sessions/attachments.py `resolve_attachments`). Sprint 454: `lines`, an editor selection: its span ([first, last] lines, or

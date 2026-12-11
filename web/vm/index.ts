@@ -23,8 +23,8 @@ export type {
   StreamHandlers,
   SubstrateClient,
   Unsubscribe,
-} from "./client";
-export { BrowserSubstrateClient } from "./client";
+} from "../transport/substrate_client";
+export { BrowserSubstrateClient } from "../transport/substrate_client";
 export type { ControllerEvent, OpenSessionRequest } from "./session_controller";
 export { SessionController } from "./session_controller";
 export type { PaneEvent, PaneRegistryDeps } from "./pane_registry";

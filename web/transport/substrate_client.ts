@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// web/vm/client.ts — SubstrateClient port and the browser adapter.
+// web/transport/substrate_client.ts — SubstrateClient port and the browser adapter.
 //
 // The Presentation Model talks to substrate through this interface. A shell
 // running in a browser plugs in `BrowserSubstrateClient` (fetch + EventSource).
 // A different shell — Electron in-process, a test harness — plugs in its own
 // adapter without touching the controller.
 
-import type { RecordEnvelope } from "./types";
+import type { RecordEnvelope } from "../vm/types";
 
 export interface FetchOpts {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
@@ -39,14 +39,15 @@ export interface SubstrateClient {
   streamRecordByPath(recordRoot: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe;
 }
 
-/** The browser's own `fetch`, for web/vm/daemon.ts outside the Electron shell (the browser harnesses and `vm_smoke`).
+/** The browser's own `fetch`, for web/transport/daemon_requests.ts outside the Electron shell (the browser harnesses and `vm_smoke`).
  *  Sprint 693: this module is the one place under web/ that names `fetch` and `EventSource` (ESLint
  *  `no-restricted-globals`; the window's CSP, `connect-src 'none'`, refuses both at run time in the Electron shell). */
 export function browserFetch(input: string, init?: RequestInit): Promise<Response> {
   return fetch(input, init);
 }
 
-/** The browser's own `EventSource`, for web/vm/daemon.ts outside the Electron shell. */
+/** The browser's own `EventSource`, for web/transport/daemon_requests.ts outside the Electron
+ *  shell. */
 export function browserEvents(url: string): EventSource {
   return new EventSource(url);
 }

@@ -11,14 +11,15 @@
 import * as React from "react";
 import * as ReactDOMClient from "react-dom/client";
 import { BrowserSubstrateClient, PaneRegistry } from "./vm";
-import { ElectronSubstrateClient, releasePaneClient } from "./vm/electron_client";
+import { ElectronSubstrateClient, releasePaneClient } from "./transport/pane_port_client";
 import { mirrorSnapshot, sendCommand } from "./app/state/shell";
 import { openSession } from "./app/state/records";
 import { App } from "./app/App";
 import { installSaveBeforeSend } from "./app/editor/save_for_send";
-import { emit as emitSignal, VOCAB_VERSION } from "./vm/instrumentation/sdd";
-import { PaneOpenedCause, RecordOpenedHow, Signal, WindowFaultedSource } from "./vm/signals.gen";
-import { daemonFetch } from "./vm/daemon";
+import { emit as emitSignal, VOCAB_VERSION } from "./instrumentation/signal_emitter";
+import { PaneOpenedCause, RecordOpenedHow, Signal,
+  WindowFaultedSource } from "./vocabulary/signals.gen";
+import { daemonFetch } from "./transport/daemon_requests";
 
 /** The class of what was thrown: an Error's name, or non-error (a thrown string, a rejection with no Error). */
 function errorClass(err: unknown): string {

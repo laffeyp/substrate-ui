@@ -44,8 +44,8 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vm/signals.gen";
-import { TaskStatus } from "../../web/vm/statuses.gen";
+import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
+import { TaskStatus } from "../../web/vocabulary/statuses.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
 import { scratchDir } from "./lib/scratch";
 import {

@@ -8,8 +8,8 @@
 // entry); that page is in _deprecated/assay-page-b5/.
 
 import * as React from "react";
-import { emit as emitSignal } from "../vm/instrumentation/sdd";
-import { PageDrawnPage, Signal } from "../vm/signals.gen";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
+import { PageDrawnPage, Signal } from "../vocabulary/signals.gen";
 
 interface ArmRow {
   name: string; nameColor: string; barW: string; barColor: string; overall: string;

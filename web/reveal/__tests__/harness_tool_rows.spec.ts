@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { SessionController } from "../../vm/session_controller";
-import { EnvelopeKind } from "../../vm/kinds";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { isToolCallRow, isToolResultRow } from "../../vm";
 import type { RecordEnvelope, SubstrateClient } from "../../vm";
 

@@ -11,7 +11,7 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../web/vm/language_measures.gen";
+import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../web/vocabulary/language_measures.gen";
 import { fmt, fmtSigned, LANE_W, niceCeil } from "../../web/reveal/language_lens";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";

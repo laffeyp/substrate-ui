@@ -11,7 +11,7 @@
 // between turns shows. The selected event's line adds its time into its turn, measured from the
 // turn's UserMessage.
 
-import { EnvelopeKind } from "../vm/kinds";
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 
 export interface TimedEvent {
   seq: number;

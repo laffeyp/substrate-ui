@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate web/vm/envelope_kinds.gen.ts from the kernel (Sprint 096).
+"""Generate web/vocabulary/envelope_kinds.gen.ts from the kernel (Sprint 096).
 
 The client used to hand-copy envelope kind strings (`web/vm/kinds.ts`); the copy drifted
 (`"RunFinalised"` for the kernel's `"substrate.RunFinalised"`, Sep 23 to Oct 1) and the client
@@ -29,13 +29,15 @@ from pathlib import Path
 # repo root goes on the path for `substrate_boundary` (sprints 541-543 routed imports through it).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "envelope_kinds.gen.ts"
+OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "envelope_kinds.gen.ts"
 # UI sprint 107: the kernel's status enums, which the client retyped as string-literal unions.
-STATUS_OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "statuses.gen.ts"
+STATUS_OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "statuses.gen.ts"
 # Kernel K296 / UI sprint 143: the Length and Tone positions and their defaults (vocabulary § T).
-CONTROLS_OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "controls.gen.ts"
+CONTROLS_OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "controls.gen.ts"
 # Kernel K312 / UI sprint 168: the language measure catalog, the watched measures and the intents.
-LANGUAGE_OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "language_measures.gen.ts"
+LANGUAGE_OUT = (
+    Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "language_measures.gen.ts"
+)
 
 
 def session_kinds() -> set[str]:

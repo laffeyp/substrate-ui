@@ -27,7 +27,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
 import { daemonOf } from "./lib/daemon_api";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
-import { Signal } from "../../web/vm/signals.gen";
+import { Signal } from "../../web/vocabulary/signals.gen";
 import { revealByWheel } from "./lib/transcript_reveal";
 
 const REPO_ROOT = join(__dirname, "..", "..");

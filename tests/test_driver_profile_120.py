@@ -36,7 +36,14 @@ _ATTRIBUTION = re.compile(r"co-authored-by|generated with|noreply@anthropic|nore
 def _sources() -> list[Path]:
     files = [p for p in KERNEL.rglob("*") if p.suffix in {".py", ".md", ".toml"}]
     files.append(ROOT / "server.py")
-    for sub in ("web/vm", "web/reveal"):
+    for sub in (
+        "web/vm",
+        "web/transport",
+        "web/instrumentation",
+        "web/vocabulary",
+        "web/display_settings",
+        "web/reveal",
+    ):
         files += [p for p in (ROOT / sub).rglob("*.ts")]
     return [p for p in files if p.is_file() and "/records/" not in str(p)]
 

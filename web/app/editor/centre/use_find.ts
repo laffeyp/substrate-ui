@@ -5,8 +5,8 @@
 import * as React from "react";
 import { getSearchQuery, replaceAll, replaceNext, setSearchQuery } from "@codemirror/search";
 import { caseReplacement, findMatches, queryOf, scopeField, setFindScope, type FindChange, type FindSpec } from "../cm/find";
-import { emit as emitSignal } from "../../../vm/instrumentation/sdd";
-import { EditorReplacedScope, Signal } from "../../../vm/signals.gen";
+import { emit as emitSignal } from "../../../instrumentation/signal_emitter";
+import { EditorReplacedScope, Signal } from "../../../vocabulary/signals.gen";
 import type { CentreContext } from "./context";
 
 export function useFind(ctx: CentreContext) {

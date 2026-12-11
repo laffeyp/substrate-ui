@@ -347,7 +347,7 @@ ipcMain.on("native:signal", (event, record) => {
   writeWindowRecord(win ? win.id : null, record);
 });
 // Sprint 532: one frame's records, written in order. The window buffers its records and sends them
-// once per animation frame (web/vm/instrumentation/sdd.ts), so the per-record IPC during a streaming
+// once per animation frame (web/instrumentation/signal_emitter.ts), so the per-record IPC during a streaming
 // flood becomes one send per frame. Each record is stamped, written and checked exactly as a single
 // native:signal, in the order the array holds.
 ipcMain.on("native:signals", (event, records) => {
@@ -858,7 +858,7 @@ function mayRestartHost(who: string): boolean {
 
 /** Sprint 682: a window's host ended on its own. Main forks a new one for that window only and posts a new port to each
  *  pane that had one (the pane registry asked once; `windowLinks` holds which panes are linked). The page's end of each
- *  old port closed with the host, and its client takes the new one (`web/vm/electron_client.ts`). */
+ *  old port closed with the host, and its client takes the new one (`web/transport/pane_port_client.ts`). */
 function restartWindowHost(win: BrowserWindow, panes: number[], hadWindowLink: boolean) {
   forkWindowHost(win.id, WindowHostStartedReason.RESTARTED);
   openHostLink(win.id, PortOpenedReason.HOST_RESTARTED);

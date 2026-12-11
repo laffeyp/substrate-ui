@@ -8,7 +8,7 @@
 
 import * as React from "react";
 import { mdBlocks, renderInline, type InlineSegment, type ParsedBlock } from "../../reveal/markdown";
-import { EditorLinkFollowedView } from "../../vm/signals.gen";
+import { EditorLinkFollowedView } from "../../vocabulary/signals.gen";
 import { headingSlug, linkKind } from "../derive/md_links";
 import { LOOK } from "../derive/look";
 import { settings } from "../state/settings";

@@ -3,11 +3,11 @@
 // The save before a turn: the session's unsaved buffers written so the model reads the text on screen.
 
 import { editor as shownEditor, editorFor } from "../state/editor";
-import { emit as emitSignal } from "../../vm/instrumentation/sdd";
-import { Signal } from "../../vm/signals.gen";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { Signal } from "../../vocabulary/signals.gen";
 import { SEND_VIEW } from "../derive/inspector";
 import { setBeforeTurn, type BeforeTurnResult } from "../../vm/controller/turns";
-import { daemonFetch } from "../../vm/daemon";
+import { daemonFetch } from "../../transport/daemon_requests";
 import { BUFFERS, DISK, ENDS, MOUNTED, SHAS, bufferKey, codecOf, mountedBuffer, setUnsaved, storeSession, wrote } from "./buffers";
 import { activeBuffer } from "./active_group";
 
