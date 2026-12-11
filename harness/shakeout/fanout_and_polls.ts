@@ -45,17 +45,17 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
-import { TaskStatus } from "../../web/vocabulary/statuses.gen";
 import { windowRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
-import { vmTapeScript, waitForApp } from "../library/window_reading";
+import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
-import { median } from "../library/statistics";
+import { PoolOccupancy } from "./pool_occupancy";
+import { TICK, Timeline, allPollRequests, pollRates, type Born } from "./fan_out_timeline";
 import {
-  ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
+  ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
   pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,
 } from "./lib/window_load";
 
@@ -70,10 +70,10 @@ const CHILDREN = 3;
 const RUNS = Number(process.env.FANOUT_BUILDS ?? 2);
 const MAX_PANES = 8;
 const BACKGROUND_SECONDS = 30;
-const TICK = 50;
 const START_BOUND = 3 * REPLY_BOUND;
 
 const net = new Network();
+const pool = new PoolOccupancy(net, "fanout_and_polls");
 let plant: HangPlant | null = null;
 const waitingLines = () => net.pendingNow().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
@@ -88,148 +88,6 @@ const FAN_SCRIPT = [
   ["bash", [`sleep ${BACKGROUND_SECONDS}`, 120, true]],
 ];
 
-// ── what the window reports ───────────────────────────────────────────────────────────────────────
-
-interface PaneRead {
-  id: number; sessionId: string | null; viewOnly: string | null; connection: string; envelopes: number;
-  runs: { run_id: string; running: boolean }[]; tasks: { task_id: string; running: boolean }[];
-}
-interface TapeRead { paneId: number; tag: string; at: number; payload: Record<string, unknown> }
-interface Sample { panes: PaneRead[]; tape: TapeRead[] }
-
-const TAGS = [Signal.DELEGATE_CHILD_STARTED, Signal.RUN_STARTED, Signal.STREAM_ATTACHED, Signal.PANE_OPENED, Signal.RECORD_OPENED];
-
-const sample = (win: Page, since: number) => win.evaluate<Sample>(`(function () {
-  var vm = window.__vm, out = { panes: [], tape: [] };
-  vm.paneIds().forEach(function (id) {
-    var s = vm.get(id).snapshot();
-    out.panes.push({ id: id, sessionId: s.sessionId, viewOnly: s.viewOnly, connection: s.connection, envelopes: s.rawEnvelopes.length,
-      runs: s.runs.map(function (r) { return { run_id: r.run_id, running: !!r.running }; }),
-      tasks: s.backgroundTasks.map(function (t) { return { task_id: t.task_id, running: t.status === ${JSON.stringify(TaskStatus.RUNNING)} }; }) });
-  });
-  ${vmTapeScript(since, TAGS)}
-  return out;
-})()`);
-
-interface Born { startAt: number; paneSeen: number | null; attached: number | null; pane: number | null }
-
-/** What the window did, read from its panes and its event tape every 50 ms while the fan-out runs. */
-class Timeline {
-  readonly children = new Map<string, Born>();
-  readonly runs: { runId: string; born: Born }[] = [];
-  readonly paneOpened = new Map<number, string>();
-  /** When each pane's window wrote STREAM_ATTACHED: a stream that ends within a sample (a build that ends at once) is seen connected by no 50 ms read, and was attached all the same. */
-  private readonly attachedAt = new Map<number, number>();
-  last: Sample = { panes: [], tape: [] };
-  private readonly seen = new Set<string>();
-  private since = 0;
-  private running = false;
-  private loop: Promise<void> = Promise.resolve();
-
-  constructor(private readonly win: Page, private readonly fanPane: number, private readonly known: Set<number>) {}
-
-  begin(): void {
-    this.since = Date.now();
-    this.running = true;
-    this.loop = (async () => { while (this.running) { await this.tick().catch(() => undefined); await sleep(TICK); } })();
-  }
-
-  async end(): Promise<void> { this.running = false; await this.loop; }
-
-  fan(): PaneRead | undefined { return this.last.panes.find((pane) => pane.id === this.fanPane); }
-
-  private async tick(): Promise<void> {
-    const now = Date.now();
-    const read = await sample(this.win, this.since);
-    this.last = read;
-    for (const entry of read.tape) this.take(entry);
-    for (const pane of read.panes) this.bindChild(pane, now);
-    const runPanes = read.panes.filter((pane) => pane.viewOnly !== null && !this.known.has(pane.id) && ![...this.children.values()].some((child) => child.pane === pane.id));
-    runPanes.forEach((pane, index) => { if (this.runs[index]) this.mark(this.runs[index].born, pane, now); });
-  }
-
-  /** One window event, once: a child announced, a run started, a pane opened. */
-  private take(entry: TapeRead): void {
-    const key = `${entry.paneId}|${entry.tag}|${entry.at}|${JSON.stringify(entry.payload)}`;
-    if (this.seen.has(key)) return;
-    this.seen.add(key);
-    const born: Born = { startAt: entry.at, paneSeen: null, attached: null, pane: null };
-    if (entry.tag === String(Signal.DELEGATE_CHILD_STARTED)) this.children.set(String(entry.payload.session_id), born);
-    else if (entry.tag === String(Signal.RUN_STARTED)) this.runs.push({ runId: String(entry.payload.run_id), born });
-    else if (entry.tag === String(Signal.PANE_OPENED)) this.paneOpened.set(entry.paneId, String(entry.payload.cause));
-    else if (entry.tag === String(Signal.STREAM_ATTACHED) && !this.attachedAt.has(entry.paneId)) this.attachedAt.set(entry.paneId, entry.at);
-  }
-  private bindChild(pane: PaneRead, now: number): void {
-    const child = pane.sessionId ? this.children.get(pane.sessionId) : undefined;
-    if (child && pane.id !== this.fanPane) this.mark(child, pane, now);
-  }
-
-  /** The pane showing a child or a run: seen at its first sample, attached at the first sample that reads connected. */
-  private mark(born: Born, pane: PaneRead, now: number): void {
-    born.pane = pane.id;
-    born.paneSeen ??= now;
-    if (pane.connection === String(PaneDrawnConnection.CONNECTED)) born.attached ??= now;
-    const wrote = this.attachedAt.get(pane.id);
-    if (wrote !== undefined && wrote >= born.startAt) born.attached ??= wrote;
-  }
-}
-
-// ── the pool ──────────────────────────────────────────────────────────────────────────────────────
-
-let port = "";
-const occupancyLog: string[] = [];
-let peakOccupied = 0;
-
-/** The pool of six, as the window sees it and as the operating system does. */
-function occupancy(label: string): void {
-  const open = net.streamsOpen(1).length;
-  const waitingStreams = net.pendingNow(1).filter((entry) => entry.type === "eventsource").length;
-  const held = net.heldTurns(1).length;
-  const other = net.pendingNow(1).filter((entry) => entry.type !== "eventsource" && !isTurnPost(entry)).length;
-  const connections = chromiumConnections(port);
-  peakOccupied = Math.max(peakOccupied, connections);
-  const line = `${label}: ${open} streams open, ${waitingStreams} waiting for a connection, ${held} turn POST(s) held, ${other} other request(s) pending; Chromium holds ${connections} connection(s) to the daemon (the pool is six)`;
-  occupancyLog.push(line);
-  console.log(`fanout_and_polls: pool — ${line}`);
-}
-
-// ── poll rates ────────────────────────────────────────────────────────────────────────────────────
-
-const ROUTES: [string, RegExp][] = [["/children", /\/children$/], ["/runs", /\/runs$/], ["/tasks", /\/tasks$/]];
-
-
-/** The most requests of one list held open at once, each from its send to its answer (or to now). */
-function mostAtOnce(entries: Tracked[]): number {
-  const now = Date.now();
-  const edges = entries.flatMap((entry) => [[entry.t0, 1], [entry.tResponse ?? entry.tEnd ?? now, -1]] as [number, number][]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  let open = 0;
-  let peak = 0;
-  for (const [, delta] of edges) { open += delta; peak = Math.max(peak, open); }
-  return peak;
-}
-
-/** The poll routes' requests from the window: count, rate over the span first to last, median gap, slowest answer, most held open at once. */
-function pollRates(fan: string): number {
-  let total = 0;
-  console.log("fanout_and_polls: poll rates, GET requests the window sent by route (the fan-out session, then every other pane's attach-time reads):");
-  for (const [name, route] of ROUTES) {
-    for (const [who, mine] of [["fan-out session", (entry: Tracked) => entry.path.includes(encodeURIComponent(fan))], ["other panes", (entry: Tracked) => !entry.path.includes(encodeURIComponent(fan))]] as const) {
-      const hits = net.tracked.filter((entry) => entry.win === 1 && entry.method === "GET" && route.test(entry.path.split("?")[0]) && mine(entry)).sort((a, b) => a.t0 - b.t0);
-      total += who === "fan-out session" ? hits.length : 0;
-      const span = hits.length > 1 ? (hits[hits.length - 1].t0 - hits[0].t0) / 1000 : 0;
-      const gaps = hits.slice(1).map((entry, index) => entry.t0 - hits[index].t0);
-      const slowest = hits.reduce((worst, entry) => Math.max(worst, (entry.tResponse ?? Date.now()) - entry.t0), 0);
-      const unanswered = hits.filter((entry) => entry.tResponse === null).length;
-      console.log(`  ${name} (${who}): ${hits.length} requests${span > 0 ? `, ${(hits.length / span).toFixed(2)} per second over ${span.toFixed(1)} s, median gap ${median(gaps)} ms` : ""}, slowest answered in ${slowest} ms, most at once ${mostAtOnce(hits)}, ${unanswered} unanswered`);
-    }
-  }
-  return total;
-}
-
-function allPollRequests(): number {
-  return net.tracked.filter((entry) => entry.win === 1 && ROUTES.some(([, route]) => route.test(entry.path.split("?")[0]))).length;
-}
-
 // ── the run ───────────────────────────────────────────────────────────────────────────────────────
 
 interface Rig { win: Page; api: Session; fan: string; fanPane: number; timeline: Timeline; editorRoot: string; editorSession: string }
@@ -242,7 +100,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   win.setDefaultTimeout(10_000);
   await setContentSize(app);
   const origin = new URL(win.url()).origin;
-  port = new URL(origin).port;
+  pool.port = new URL(origin).port;
   net.watch(win, origin, 1);
   const api = sessionApi(origin);
   const editorRoot = editorWorkspace("fan");
@@ -278,14 +136,14 @@ const verdictOf = (name: string, bound: number, ms: number | null, what: string,
 async function fanOut(rig: Rig): Promise<void> {
   const { win, api, fan, fanPane, timeline } = rig;
   const room = capacity();
-  occupancy("before the fan-out message");
+  pool.record("before the fan-out message");
   timeline.begin();
   const sentAt = Date.now();
   if (TURNS === "node") void api.post(`/api/session/${fan}/turn`, { text: "fan out" }).catch(() => undefined);
   else await steps.step("the fan-out pane sends its message", READ_BOUND, () => sendFromPane(win, fanPane, "fan out"));
   const children = steps.step(`the delegate call starts its ${CHILDREN} children`, START_BOUND, async () => {
     await until("children announced", START_BOUND, () => Promise.resolve(timeline.children.size), (count) => count >= CHILDREN);
-    occupancy(`${CHILDREN} children announced, ${Date.now() - sentAt} ms after the message`);
+    pool.record(`${CHILDREN} children announced, ${Date.now() - sentAt} ms after the message`);
   });
   // The stop is asked for the moment the window lists a run as running: a deterministic build is short.
   const runs = RUNS > 0 ? steps.step(`the ${RUNS} builds start their runs`, START_BOUND, async () => {
@@ -298,7 +156,7 @@ async function fanOut(rig: Rig): Promise<void> {
   const expected = () => room.children + room.runs;
   const attachedNow = () => [...timeline.children.values()].filter((born) => born.attached !== null).length + timeline.runs.filter((run) => run.born.attached !== null).length;
   while (Date.now() < settleBy && attachedNow() < expected()) await sleep(TICK);
-  occupancy(`panes attached or past their bound, ${attachedNow()} of ${expected()} the app could open`);
+  pool.record(`panes attached or past their bound, ${attachedNow()} of ${expected()} the app could open`);
 }
 
 /** The panes the fan-out opened, each with its start event, as [name, born]. */
@@ -355,7 +213,7 @@ async function stopRun(rig: Rig): Promise<void> {
     .then((entry) => (entry as Tracked).tResponse as number - since, () => null);
   const sent = asked();
   verdictOf("/run stop settles within 5 s", STOP_BOUND, ms, `the stop of ${target} (${live ? "listed running; typed as /run stop" : "ended before it could be typed; sent by stopRun"}), from the start to the answer (${sent ? `request sent ${sent.t0 - since} ms after` : "request never sent"})`);
-  occupancy("after the run stop");
+  pool.record("after the run stop");
 }
 
 /** Waits for a background task to be listed as running, lets its 3 s chain run, then clicks the activity line's stop. */
@@ -365,7 +223,7 @@ async function stopTask(rig: Rig, shots: string): Promise<void> {
     await until("a running task", START_BOUND, () => Promise.resolve(timeline.fan()?.tasks.some((task) => task.running) ?? false), (shown) => shown);
   });
   await win.screenshot({ path: join(shots, "fan-out.png") });
-  occupancy("the task listed, every fan-out pane open");
+  pool.record("the task listed, every fan-out pane open");
   if (!listed) return;
   await sleep(OBSERVE_MS);
   const since = Date.now();
@@ -380,16 +238,16 @@ async function stopTask(rig: Rig, shots: string): Promise<void> {
   verdictOf("the task stop settles within 5 s", STOP_BOUND, ms, `the stop of task ${task || "(link gone)"}, from the click to the answer`);
   const gone = await until("the task no longer running", STOP_BOUND, () => Promise.resolve(timeline.fan()?.tasks.some((row) => row.running) ?? false), (still) => !still).then(() => true, () => false);
   console.log(`fanout_and_polls: the stopped task ${gone ? "left the activity line" : "was still listed as running 5 s after the answer"}`);
-  occupancy("after the task stop");
+  pool.record("after the task stop");
 }
 
 /** The editor in pane 1, as a person uses it while the fan-out's streams are open. */
 async function editorReads(rig: Rig, app: ElectronApplication): Promise<void> {
   const { win, editorRoot, editorSession } = rig;
   const ctx = { win, net, steps, save: () => clickMenuItem(app, "menu-save") };
-  occupancy("before the editor reads");
+  pool.record("before the editor reads");
   await exercise(ctx, { root: (await paneState(win, 1))?.workspacePath ?? editorRoot, session: editorSession, pane: 1, label: "editor" });
-  occupancy("after the editor reads");
+  pool.record("after the editor reads");
 }
 
 let rigRef: Rig & { t0: number };
@@ -424,7 +282,7 @@ function poolSum(): string {
   const room = capacity();
   const streams = PANES + 1 + room.children + room.runs;
   const held = TURNS === "window" ? `, and the window's turns hold ${PANES + 1} POSTs, ${streams + PANES + 1} connections in all` : "";
-  return `the fan-out needs ${PANES} streaming + 1 fan-out + ${room.children} child + ${room.runs} run = ${streams} streams${held}, against the pool of six (Chromium held at most ${peakOccupied})`;
+  return `the fan-out needs ${PANES} streaming + 1 fan-out + ${room.children} child + ${room.runs} run = ${streams} streams${held}, against the pool of six (Chromium held at most ${pool.peak})`;
 }
 
 /** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending. */
@@ -455,11 +313,11 @@ async function run(app: ElectronApplication, shots: string): Promise<{ code: num
   judgePanes();
   await guarded("the editor's reads", () => editorReads(rig, app));
   await rig.timeline.end();
-  const polls = pollRates(rig.fan);
-  console.log(`fanout_and_polls: ${polls} poll request(s) for the fan-out session, ${allPollRequests()} for every pane; the pool's occupancy at each step:`);
-  for (const line of occupancyLog) console.log(`  ${line}`);
+  const polls = pollRates(net, rig.fan);
+  console.log(`fanout_and_polls: ${polls} poll request(s) for the fan-out session, ${allPollRequests(net)} for every pane; the pool's occupancy at each step:`);
+  for (const line of pool.log) console.log(`  ${line}`);
   if (STAGE === "7") {
-    const leaving = allPollRequests();
+    const leaving = allPollRequests(net);
     steps.verdicts.push({ name: "no /tasks, /runs or /children request leaves the window (stage 7)", bound: 0, ms: leaving, ok: leaving === 0, why: `${leaving} poll request(s) left the window`, streams: "" });
   }
   // Before the pending list is read: it waits for a request in flight to answer, and a held one then fails the gate (sprint 707).

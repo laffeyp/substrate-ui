@@ -1698,12 +1698,20 @@
       "count": 14
     }
   },
-  "harness/shakeout/fanout_and_polls.ts": {
+  "harness/shakeout/fan_out_timeline.ts": {
     "id-length": {
-      "count": 7
+      "count": 2
     },
     "max-len": {
-      "count": 144
+      "count": 24
+    }
+  },
+  "harness/shakeout/fanout_and_polls.ts": {
+    "id-length": {
+      "count": 3
+    },
+    "max-len": {
+      "count": 113
     }
   },
   "harness/shakeout/fault_signals.ts": {
@@ -2501,6 +2509,14 @@
     },
     "max-len": {
       "count": 32
+    }
+  },
+  "harness/shakeout/pool_occupancy.ts": {
+    "id-length": {
+      "count": 2
+    },
+    "max-len": {
+      "count": 5
     }
   },
   "harness/shakeout/probes/choose_folder_live.ts": {

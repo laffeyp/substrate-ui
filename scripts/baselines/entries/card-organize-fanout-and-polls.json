@@ -1,0 +1,6 @@
+{
+  "reason": "Card 76 organizes harness/shakeout/fanout_and_polls.ts: the window timeline and the poll rates go to fan_out_timeline.ts, the pool's occupancy and mostAtOnce to pool_occupancy.ts. The file is under 500 lines at 100 columns.",
+  "file_size": {
+    "substrate-ui/harness/shakeout/fanout_and_polls.ts": null
+  }
+}
