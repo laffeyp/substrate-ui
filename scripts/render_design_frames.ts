@@ -3,7 +3,7 @@
 // The design sheet's frames as PNGs (sprint 403). Each editor card's Track 2 reads its window
 // screenshot beside the frame it answers to; this writes those frames from the sheet of record.
 //
-//   npx tsx harness/design/render_frames.ts 24a 24h 16c
+//   npx tsx scripts/render_design_frames.ts 24a 24h 16c
 //
 // writes runs/design/sheet-v11/<id>.png, one per frame card, at device scale 1 so a frame keeps the
 // size it is drawn at (1282 px wide for a window frame) and stays small enough to view (Addendum A6).
@@ -13,13 +13,13 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
-const REPO_ROOT = join(__dirname, "..", "..");
+const REPO_ROOT = join(__dirname, "..");
 const SHEET = join(REPO_ROOT, "..", "design", "received", "handoff 5", "sheets", "Substrate Shell Directions v11.dc.html");
 const OUT = join(REPO_ROOT, "runs", "design", "sheet-v11");
 
 async function main(ids: string[]): Promise<number> {
   if (!ids.length) {
-    console.error("usage: npx tsx harness/design/render_frames.ts <frame id>…  (e.g. 24a 24h 16c)");
+    console.error("usage: npx tsx scripts/render_design_frames.ts <frame id>…  (e.g. 24a 24h 16c)");
     return 1;
   }
   mkdirSync(OUT, { recursive: true });

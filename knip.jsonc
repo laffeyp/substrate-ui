@@ -64,7 +64,7 @@
     "harness/shakeout/session_hunks.ts",
     "harness/shakeout/trace_inherit.ts",
     // Design-sheet frame renderer (sprint 403), run by hand.
-    "harness/design/render_frames.ts",
+    "scripts/render_design_frames.ts",
     // Helpers and fixtures of the files above: lib/long_session.ts is imported only by long_session_open.ts; fixtures/code/bytes.ts is a sample file the colours gate reads by path.
     "harness/shakeout/lib/long_session.ts",
     "harness/fixtures/code/bytes.ts"

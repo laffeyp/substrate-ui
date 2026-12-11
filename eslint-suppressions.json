@@ -142,7 +142,7 @@
       "count": 77
     }
   },
-  "harness/design/render_frames.ts": {
+  "scripts/render_design_frames.ts": {
     "max-len": {
       "count": 4
     }
