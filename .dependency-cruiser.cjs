@@ -8,7 +8,16 @@
 // entries name module paths and move with the code they name. The forbidden-edge rules hold a split file's
 // layers: each names the import it forbids. `harness-imports-listed-product-only` holds the harness to the
 // product modules named in harness/library/product_imports.json, which the config reads with `require`.
-const productImports = require("./harness/library/product_imports.json");
+const { readdirSync, readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+const entriesFolder = join(__dirname, "scripts", "baselines", "entries");
+const entryNames = readdirSync(entriesFolder).filter((name) => name.endsWith(".json")).sort();
+const productImports = entryNames.reduce((listed, name) => {
+  const changes = JSON.parse(readFileSync(join(entriesFolder, name), "utf-8")).product_imports ?? {};
+  const removed = new Set(changes.remove ?? []);
+  return [...listed.filter((product) => !removed.has(product)), ...(changes.add ?? [])];
+}, require("./harness/library/product_imports.json"));
 const listedProductPaths = `^(${productImports.map((path) => path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`;
 
 /** @type {import('dependency-cruiser').IConfiguration} */
