@@ -20,7 +20,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
-import { ciede2000, lab } from "../pixel/ciede2000";
+import { ciede2000, lab } from "../pixel/colour_difference";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -140,7 +140,7 @@ async function main(): Promise<void> {
       if (f.name === "main.rs" && dist(seen.fn!, seen.total!) <= 60) throw new Error(`main.rs: the keyword and the bound name are ${Math.round(dist(seen.fn!, seen.total!))} apart`);
     };
     for (const f of FILES) await checkFile(f, "new");
-    // Sprint 481 (E20): every pair of coloured classes, as decoded, at least 8 ΔE2000 apart (CIEDE2000, `pixel/ciede2000.ts`).
+    // Sprint 481 (E20): every pair of coloured classes, as decoded, at least 8 ΔE2000 apart (CIEDE2000, `pixel/colour_difference.ts`).
     const classes = Object.keys(seenBy) as Cls[];
     for (let i = 0; i < classes.length; i++) for (let j = i + 1; j < classes.length; j++) {
       const d = ciede2000(seenBy[classes[i]]!, seenBy[classes[j]]!);

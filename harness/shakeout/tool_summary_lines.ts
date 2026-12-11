@@ -16,7 +16,7 @@
 //   trace  — no INVARIANT_BROKEN (library/launch.ts fails the launch on any).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { mkdirSync } from "node:fs";
-import { ciede2000 } from "../pixel/ciede2000";
+import { ciede2000 } from "../pixel/colour_difference";
 import { decodePng } from "../pixel/png";
 import { join } from "node:path";
 import { _electron as electron, type Locator } from "playwright";

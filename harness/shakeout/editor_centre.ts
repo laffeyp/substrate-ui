@@ -25,6 +25,7 @@ import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readPixels } from "./lib/editor_pixels";
 import { decodePng } from "../pixel/png";
+import { boxesHoldingColour } from "../pixel/screenshot_colours";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -40,20 +41,6 @@ async function code(win: Page): Promise<{ lines: string[]; added: number; remove
     var plus = Array.from(root.querySelectorAll(".cm-change-gutter .cm-gutterElement")).filter(function (e) { return e.textContent === "+"; });
     return { lines: lines, added: added.length, removed: removed.length, addedBoxes: added.map(box), removedBoxes: removed.map(box), plusBoxes: plus.map(box) };
   })()`);
-}
-
-function holds(file: string, dpr: number, boxes: number[][], rgb: [number, number, number], tol = 20): number {
-  const img = decodePng(readFileSync(file));
-  let n = 0;
-  for (const [x, y, w, h] of boxes) {
-    let hit = false;
-    for (let yy = Math.round(y * dpr); yy < Math.round((y + h) * dpr) && !hit; yy++) for (let xx = Math.round(x * dpr); xx < Math.round((x + w) * dpr); xx++) {
-      const i = (yy * img.width + xx) * 4;
-      if (Math.abs(img.data[i] - rgb[0]) < tol && Math.abs(img.data[i + 1] - rgb[1]) < tol && Math.abs(img.data[i + 2] - rgb[2]) < tol) { hit = true; break; }
-    }
-    if (hit) n++;
-  }
-  return n;
 }
 
 async function main(): Promise<void> {
@@ -107,7 +94,8 @@ async function main(): Promise<void> {
     const px = await readPixels(win, shot, 0);
     const dpr = await win.evaluate(() => window.devicePixelRatio);
     // Within 10, not 20: the keyword blue #7da3ca lies 16 and 18 from teal in green and blue.
-    const marked = holds(shot, dpr, got.plusBoxes, [0x7f, 0xb3, 0xb8]), tealText = holds(shot, dpr, got.addedBoxes, [0x7f, 0xb3, 0xb8], 10), red = holds(shot, dpr, got.removedBoxes, [0xc2, 0x60, 0x58]);
+    const image = decodePng(readFileSync(shot));
+    const marked = boxesHoldingColour(image, dpr, got.plusBoxes, [0x7f, 0xb3, 0xb8]), tealText = boxesHoldingColour(image, dpr, got.addedBoxes, [0x7f, 0xb3, 0xb8], 10), red = boxesHoldingColour(image, dpr, got.removedBoxes, [0xc2, 0x60, 0x58]);
     if (marked !== wantAdded || tealText !== 0 || red !== wantRemoved) throw new Error(`on screen ${marked} gutter marks hold teal, ${tealText} added lines' text holds teal, ${red} removed lines hold red; want ${wantAdded}, 0 and ${wantRemoved}`);
     if ("error" in px.anchor) throw new Error(`the pixel anchor does not decode: ${px.anchor.error}`);
 

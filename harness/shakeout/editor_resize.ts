@@ -24,6 +24,7 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { decodePng } from "../pixel/png";
+import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 type Col = "left" | "right" | "bottom";
@@ -46,17 +47,9 @@ async function dividers(win: Page, file: string): Promise<{ xs: number[]; y: num
     return { dpr: window.devicePixelRatio, top: v.top, midY: v.top + v.height * 0.4, cx: c.left + c.width / 2, vBottom: v.bottom };
   });
   await win.screenshot({ path: file });
-  const img = decodePng(readFileSync(file));
-  const isLine = (x: number, y: number) => {
-    const i = (y * img.width + x) * 4;
-    return Math.abs(img.data[i] - 0x2d) <= 2 && Math.abs(img.data[i + 1] - 0x2f) <= 2 && Math.abs(img.data[i + 2] - 0x33) <= 2;
-  };
-  const xs: number[] = [];
-  const row = Math.round(g.midY * g.dpr);
-  for (let x = 0; x < img.width; x++) if (isLine(x, row) && !isLine(x - 1, row)) xs.push(Math.round(x / g.dpr));
-  let y: number | null = null;
-  const col = Math.round(g.cx * g.dpr);
-  for (let yy = Math.round(g.vBottom * g.dpr) - 1; yy > Math.round(g.top * g.dpr); yy--) if (isLine(col, yy)) { y = Math.round(yy / g.dpr); break; }
+  const image = decodePng(readFileSync(file));
+  const xs = verticalDividerPositions(image, g.dpr, g.midY);
+  const y = lowestHorizontalDivider(image, g.dpr, g.cx, g.top, g.vBottom);
   return { xs, y };
 }
 

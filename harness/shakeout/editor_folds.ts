@@ -22,21 +22,10 @@ import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readPixels } from "./lib/editor_pixels";
 import { decodePng } from "../pixel/png";
+import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-
-/** Divider lines (#2d2f33) in a screenshot: x on the view's middle row, and the lowest y down the centre. */
-function lines(file: string, dpr: number, midY: number, cx: number, top: number, bottom: number): { xs: number[]; y: number | null } {
-  const img = decodePng(readFileSync(file));
-  const is = (x: number, y: number) => { const i = (y * img.width + x) * 4; return Math.abs(img.data[i] - 0x2d) <= 2 && Math.abs(img.data[i + 1] - 0x2f) <= 2 && Math.abs(img.data[i + 2] - 0x33) <= 2; };
-  const xs: number[] = [];
-  const row = Math.round(midY * dpr);
-  for (let x = 1; x < img.width; x++) if (is(x, row) && !is(x - 1, row)) xs.push(Math.round(x / dpr));
-  let y: number | null = null;
-  for (let yy = Math.round(bottom * dpr) - 1; yy > Math.round(top * dpr); yy--) if (is(Math.round(cx * dpr), yy)) { y = Math.round(yy / dpr); break; }
-  return { xs, y };
-}
 
 interface Step { what: string; folded: { left: boolean; right: boolean; bottom: boolean }; anchor: Anchor }
 
@@ -62,7 +51,11 @@ async function check(win: Page, shots: string, n: number, what: string, want: { 
   if (want.left ? !near(dom.railL, 27) || dom.left !== null : dom.railL !== null || dom.left === null) throw new Error(`${what}: files column ${JSON.stringify({ rail: dom.railL, column: dom.left })}`);
   if (want.right ? !near(dom.railR, 27) || dom.right !== null : dom.railR !== null || dom.right === null) throw new Error(`${what}: inspector ${JSON.stringify({ rail: dom.railR, column: dom.right })}`);
   if (want.bottom ? dom.sill === null || dom.sill > 40 || !dom.sillBar || dom.panel !== null : dom.sill !== null || dom.panel === null) throw new Error(`${what}: terminal ${JSON.stringify({ sill: dom.sill, panel: dom.panel, input: dom.sillBar })}`);
-  const ln = lines(file, dom.dpr, dom.v.top + dom.v.h * 0.4, dom.cx, dom.v.top, dom.v.bottom);
+  const image = decodePng(readFileSync(file));
+  const ln = {
+    xs: verticalDividerPositions(image, dom.dpr, dom.v.top + dom.v.h * 0.4),
+    y: lowestHorizontalDivider(image, dom.dpr, dom.cx, dom.v.top, dom.v.bottom),
+  };
   const wantL = dom.v.left + (want.left ? 26 : (dom.left ?? 0) - 1), wantR = dom.v.right - (want.right ? 27 : (dom.right ?? 0));
   if (!(ln.xs.length === 2 && near(ln.xs[0], wantL) && near(ln.xs[1], wantR))) throw new Error(`${what}: the screenshot's side lines at x ${JSON.stringify(ln.xs)}; the layout puts them at ${wantL}, ${wantR}`);
   const wantY = dom.v.bottom - (want.bottom ? dom.sill! : dom.panel!);

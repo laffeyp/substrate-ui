@@ -22,7 +22,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { ciede2000 } from "../pixel/ciede2000";
+import { ciede2000 } from "../pixel/colour_difference";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";

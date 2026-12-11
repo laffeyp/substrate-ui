@@ -22,6 +22,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { headingLine } from "../../web/app/derive/md_links";
 import { decodePng } from "../pixel/png";
+import { accentPixelCount } from "../pixel/screenshot_colours";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
@@ -97,15 +98,6 @@ async function until(win: Page, test: (s: { active: string | null; tabs: string[
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) { if (test(await snap(win))) return true; await settled(win); }
   return false;
-}
-
-/** Of a PNG, the pixels of the accent #82a5c8's hue. */
-function accentPixels(png: Buffer): number {
-  const img = decodePng(png);
-  let n = 0;
-  // Blue over red by 45 or more: the accent (130, 165, 200) stands 70 apart, the prose's greys about 7.
-  for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 2] - img.data[i] >= 45 && img.data[i + 2] > 140) n++;
-  return n;
 }
 
 async function main(): Promise<void> {
@@ -196,8 +188,8 @@ async function main(): Promise<void> {
     // The README opens with an image, twice over in the guide: each draws as one marked alt text, no stray "!".
     if (drawn.images !== 2 || drawn.strayBang) errs.push(`rendered: ${drawn.images} images drawn, a stray "!" before a link: ${String(drawn.strayBang)}`);
     await win.screenshot({ path: join(shots, "rendered.png") });
-    const linkPx = drawn.links.length ? accentPixels(await win.locator("[data-md-link]").first().screenshot({ path: join(shots, "link.png") })) : 0;
-    const textPx = accentPixels(await win.locator("[data-md-view] p:not(:has([data-md-link]))").first().screenshot({ path: join(shots, "paragraph.png") }));
+    const linkPx = drawn.links.length ? accentPixelCount(decodePng(await win.locator("[data-md-link]").first().screenshot({ path: join(shots, "link.png") }))) : 0;
+    const textPx = accentPixelCount(decodePng(await win.locator("[data-md-view] p:not(:has([data-md-link]))").first().screenshot({ path: join(shots, "paragraph.png") })));
     if (linkPx < 20 || textPx > 0) errs.push(`rendered pixels: ${linkPx} accent pixels in the link, ${textPx} in a paragraph`);
     seen.push(`rendered: ${drawn.headings} headings, ${drawn.links.length} links, code hidden; ${linkPx} accent pixels in a link, ${textPx} in prose`);
 

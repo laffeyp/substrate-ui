@@ -5,11 +5,11 @@
 // Launches the app from source on an offline roster, binds pane 1 on the deterministic driver in a
 // fixed repo-local folder, drives 14 screens, and writes each at 1440x900 and 900x380 to
 // captures/pixel/<label>/<screen>@<w>x<h>.png. Text that changes between runs is replaced with fixed
-// stand-ins before each screenshot (masks.ts).
+// stand-ins before each screenshot (volatile_text.ts).
 // The assay page is not captured: it had no opener when the baseline was taken, so it has no old
 // picture to hold; harness/shakeout/assay_page.ts gates it by behaviour (sprint 257).
 //
-// Usage: npx tsx harness/pixel/capture.ts <label>
+// Usage: npx tsx harness/pixel/screen_capture.ts <label>
 
 import { _electron as electron } from "playwright";
 import type { ElectronApplication, Page } from "playwright";
@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { VOLATILE_TEXT, normalizeVolatileText } from "./masks";
+import { VOLATILE_TEXT, normalizeVolatileText } from "./volatile_text";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const FOLDER = join(REPO_ROOT, "harness", "shakeout", ".scratch", "pixel");
@@ -74,7 +74,7 @@ async function clickText(win: Page, text: string): Promise<void> {
 
 async function main(): Promise<void> {
   const label = process.argv[2];
-  if (!label) throw new Error("usage: npx tsx harness/pixel/capture.ts <label>");
+  if (!label) throw new Error("usage: npx tsx harness/pixel/screen_capture.ts <label>");
   const dir = join(REPO_ROOT, "captures", "pixel", label);
   mkdirSync(dir, { recursive: true });
   mkdirSync(FOLDER, { recursive: true });
