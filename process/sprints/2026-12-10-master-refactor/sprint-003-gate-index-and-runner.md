@@ -1,7 +1,7 @@
 ---
 id: 3
 card: test harness 1 T21
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -91,3 +91,7 @@ Running the full `gates:electron` set is not required here; its file list must m
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and output; the number of index entries by kind; any file you could not classify, and why.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `0d8fc986`, `ecbe79d4`, `363d1c3d`, `2862f424`, `83be32b9`. Re-run by the supervisor: `check_gate_index.py` prints `223 entries, 0 files without an entry, 0 entries without a file`; `run_gates.ts --set electron --list` gives the 169 files of the old `gates:electron` chain (its `npm run gate:*` calls expanded) in the same order; lint, build and cycles exit 0. Index: 185 gates, 17 flows, 12 measurements, 9 Node harnesses. Beyond the card, accepted: a file the old chain ran under several environments has one entry per environment; `gates:lifecycle` and `gates:tasks` have sets; `knip.jsonc` takes `harness/*.ts` and `harness/shakeout/*.ts` as entries, so a top-level harness file that nothing runs is no longer reported dead (the gate index check covers it, since every such file must have an entry); `scripts/dead_code_baseline.json` holds the macOS tools `footprint`, `sample` and `screencapture`. Signal contract: no tag, as declared.
