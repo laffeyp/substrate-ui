@@ -115,7 +115,7 @@
       "count": 9
     },
     "max-len": {
-      "count": 219
+      "count": 218
     }
   },
   "electron/window_host/requests.ts": {
@@ -124,30 +124,6 @@
     },
     "max-len": {
       "count": 119
-    }
-  },
-  "harness/daemon_events_parity.ts": {
-    "id-length": {
-      "count": 74
-    },
-    "max-len": {
-      "count": 144
-    }
-  },
-  "harness/daemon_fetch_parity.ts": {
-    "id-length": {
-      "count": 35
-    },
-    "max-len": {
-      "count": 77
-    }
-  },
-  "harness/fetch_json_parity.ts": {
-    "id-length": {
-      "count": 2
-    },
-    "max-len": {
-      "count": 83
     }
   },
   "harness/file_service_parity.ts": {
@@ -160,7 +136,7 @@
   },
   "harness/golden_master.ts": {
     "max-len": {
-      "count": 69
+      "count": 68
     }
   },
   "harness/library/daemon_client.ts": {
@@ -5084,17 +5060,8 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
     "max-len": {
-      "count": 7
+      "count": 5
     }
   },
   "web/controller/__tests__/echo_identity.spec.ts": {
@@ -5478,7 +5445,7 @@
       "count": 2
     },
     "max-len": {
-      "count": 13
+      "count": 11
     }
   },
   "web/reveal/__tests__/activity_harness_tools.spec.ts": {
@@ -5852,7 +5819,7 @@
   },
   "web/transport/daemon_requests.ts": {
     "max-len": {
-      "count": 27
+      "count": 25
     }
   },
   "web/transport/pane_port_client.ts": {
@@ -5860,7 +5827,7 @@
       "count": 10
     },
     "max-len": {
-      "count": 79
+      "count": 75
     }
   },
   "web/transport/route_family.ts": {
@@ -5869,14 +5836,8 @@
     }
   },
   "web/transport/substrate_client.ts": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
     "max-len": {
-      "count": 10
+      "count": 1
     }
   },
   "web/transport/window_link.ts": {
@@ -5884,7 +5845,7 @@
       "count": 10
     },
     "max-len": {
-      "count": 74
+      "count": 73
     }
   },
   "web/vocabulary/envelope_kinds.gen.ts": {

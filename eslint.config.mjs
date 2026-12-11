@@ -94,12 +94,9 @@ export default [
     },
   },
   {
-    // The window reaches the daemon through one door. `fetch` and
-    // `EventSource` are allowed only in web/transport/substrate_client.ts (`BrowserSubstrateClient`, `browserFetch`, `browserEvents`,
-    // kept for vm_smoke and axis A, which run outside Electron); web/transport/daemon_requests.ts calls those outside the Electron shell.
+    // The window reaches the daemon through one door. `fetch` and `EventSource` are named nowhere under web/.
     // The window's CSP (`connect-src 'none'`) refuses them at run time.
     files: webFiles,
-    ignores: ["web/transport/substrate_client.ts"],
     rules: {
       "no-restricted-globals": [
         "error",

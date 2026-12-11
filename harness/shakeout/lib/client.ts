@@ -59,8 +59,7 @@ export class NodeSubstrateClient implements SubstrateClient {
     return this._openSse(`/api/session/${encodeURIComponent(sessionId)}/events?since_seq=${sinceSeq}`, handlers);
   }
 
-  /** Mirrors BrowserSubstrateClient.streamRecordByPath (delegate descent). UI sprint 107: this
-   * client lacked it, which no gate saw because no gate type-checked harness/. */
+  /** Streams a record given its filesystem path (delegate descent). */
   streamRecordByPath(recordRoot: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe {
     return this._openSse(`/api/records/by-path/events?path=${encodeURIComponent(recordRoot)}&since_seq=${sinceSeq}`, handlers);
   }
@@ -68,7 +67,7 @@ export class NodeSubstrateClient implements SubstrateClient {
   private _openSse(pathPart: string, handlers: StreamHandlers): Unsubscribe {
     const url = new URL(this.baseUrl + pathPart);
     // Track whether the stream reached its natural terminus (RunFinalised).
-    // The browser's BrowserSubstrateClient distinguishes onError (transient
+    // An EventSource distinguishes onError (transient
     // drop, controller will reconnect) from onClose (terminal, stop
     // reconnecting) via EventSource.readyState. Node's http.get has no such
     // state: a socket close fires `response.on("end")` whether the server

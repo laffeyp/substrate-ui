@@ -4,7 +4,7 @@
 //
 // In the Electron shell a pane's record stream does not run in the page. The page posts the request on the pane's
 // MessagePort; the window host (electron/window_host/main.ts) carries it to the daemon over daemon.sock and posts
-// back what EventSource gave `BrowserSubstrateClient`: open, each envelope, then close or error. The controller
+// back what an `EventSource` gives: open, each envelope, then close or error. The controller
 // sees the same StreamHandlers calls it saw before.
 //
 // How the port arrives: the pane registry tells main a pane opened (`native.paneLink`, sprint 685); main makes a
@@ -14,12 +14,9 @@
 // the port arrives; a stream cancelled before then is dropped from the queue and never sent.
 //
 // `streamRecord` moved in sprint 681 and `streamRecordByPath` in sprint 687: both run in the window host. `fetchJson`
-// moved in sprint 688: the page posts `{ op: "fetch", ... }` and reads the answer as `BrowserSubstrateClient.fetchJson`
-// read its `Response`, so the `FetchResult` it returns is the one the browser client returned for the same answer
-// (harness/fetch_json_parity.ts holds the two together). Differences, each the engine's and not the daemon's: the
+// moved in sprint 688: the page posts `{ op: "fetch", ... }` and reads the answer as a `Response` is read. The
 // `detail` of a failed connect is Chromium's own text, "Failed to fetch", which the host's failure carries; a
-// `timeoutMs` the browser client ignored is a deadline here, as `FetchOpts` documents it, and ends as
-// `failureClass: "timeout"`.
+// `timeoutMs` is a deadline, as `FetchOpts` documents it, and ends as `failureClass: "timeout"`.
 //
 // Sprint 692: every request has a deadline and a pane's close cancels what only reads (web/transport/route_family.ts holds the table
 // with its grounds). The deadline starts at the call: a request made before the port arrives waits in `queue` under a timer of its
@@ -63,8 +60,7 @@ export const CLOSE_ACK_BOUND_MS = 5_000;
 const FAILED_TO_FETCH_DETAIL = "Failed to fetch";
 const FAILED_TO_FETCH: FromHost = { ev: HostAnswer.Failed, failure: HostFailure.Network, detail: FAILED_TO_FETCH_DETAIL };
 
-/** The `FetchResult` for the host's answer: `BrowserSubstrateClient.fetchJson`'s reading of a `Response`, applied to
- *  the status and body text the host posted (web/transport/substrate_client.ts). */
+/** The `FetchResult` for the host's answer: the reading of a `Response`, applied to the status and body text the host posted. */
 function readAnswer<T>(m: FromHost): FetchResult<T> {
   if (m.ev === HostAnswer.Failed || typeof m.status !== "number" || typeof m.text !== "string") return unanswered(m);
   if (m.status < 200 || m.status > 299) return refusal(m.status, m.text);

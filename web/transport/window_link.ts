@@ -241,11 +241,6 @@ function listen(): void {
 
 listen();
 
-/** Whether the page runs in the Electron shell, where its requests go through the window host. */
-export function inElectronShell(): boolean {
-  return typeof window !== "undefined" && (window as unknown as { native?: { isElectron?: boolean } }).native?.isElectron === true;
-}
-
 /** The request's headers as the host reads them, or a `TypeError` for a name or value `fetch` refuses and the host would drop. A
  *  string body that names no `Content-Type` is sent as `fetch` sends it. */
 function readHeaders(init: RequestInit | undefined, hasStringBody: boolean): Record<string, string> {

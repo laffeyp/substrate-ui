@@ -1060,25 +1060,6 @@ export const gateIndex: GateEntry[] = [
     sets: ["language-load"],
   },
   {
-    name: "daemon_events_parity",
-    path: "harness/daemon_events_parity.ts",
-    kind: "node",
-    sets: [],
-    env: { NODE_OPTIONS: "--experimental-eventsource" },
-  },
-  {
-    name: "daemon_fetch_parity",
-    path: "harness/daemon_fetch_parity.ts",
-    kind: "node",
-    sets: [],
-  },
-  {
-    name: "fetch_json_parity",
-    path: "harness/fetch_json_parity.ts",
-    kind: "node",
-    sets: [],
-  },
-  {
     name: "file_service_parity",
     path: "harness/file_service_parity.ts",
     kind: "node",
