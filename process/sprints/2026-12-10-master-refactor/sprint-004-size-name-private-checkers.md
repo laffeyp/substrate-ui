@@ -1,7 +1,7 @@
 ---
 id: 4
 card: test harness 1 T22
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -87,3 +87,7 @@ Run from `substrate-ui/`. Each planted file is made, checked, and removed uncomm
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and output; each baseline's size (files and findings); the ten largest files by size at 100 columns.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `c0b2b05c`, `8b8705f6`, `4de646be`, `b1c67238`. Re-run by the supervisor: the three checkers exit 0 (54 files over 500; 2,700 names in 733 files; 198 private imports in 107 files), and each fails on its planted file. Accepted beyond the card: `source_files.py` holds `skipped()` and `absolute()` and prints its listing when run; a name starting `__` is not counted private; an `import` counts by its alias only. One fault, the card's: its skip list left out `runs/`, `process/` and `docs/`, which the master plan's inventory excludes, so 26 tracked files there are inside the scope and the baselines. Sprint 5 removes them. Signal contract: no tag, as declared. Builder: Sonnet, default effort; 74,765 tokens; 184 s.
