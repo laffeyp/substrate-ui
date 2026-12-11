@@ -1,7 +1,7 @@
 ---
 id: 6
 card: test harness 1 T23
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -66,3 +66,7 @@ The full `npm run gates:electron` in two worktrees at once is the stage's end ch
 ## signal report
 
 In your final message: each commit's hash; where main puts the trace folder by default, with the line; each command's exit code and the tail of its output.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commit `cd4159ae`. Re-run by the supervisor: the old port call is gone and lint passes. The trace folder needed no change: main puts it under the launch's own `SUBSTRATE_HOME` (`electron/main.ts:243`, the logs path, set under `SUBSTRATE_HOME` at `:398`). The two Electron gates pass alone and at once. `npx tsx harness/shakeout/run.ts` exits 1 with 9 bugs reported by its flows, 4 in `slash_router` and 5 in `cli_discovery`; the builder ran the same command on the code before this sprint and got the same 9, and neither flow touches the gate server's port. That failure is a defect already present, for its own card, not this sprint's. Departure accepted: `eslint-suppressions.json` lost two stale counts for `server.ts`, so lint could pass. Builder: Sonnet, medium effort. Compared with sprint 5 (Opus 5.5, low effort): neither made an error; this card alone needed judgement, and the builder settled it from the code. Sonnet at medium effort builds the sprints from here.
