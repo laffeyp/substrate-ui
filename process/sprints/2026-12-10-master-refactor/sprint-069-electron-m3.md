@@ -1,7 +1,7 @@
 ---
 id: 69
 card: electron-main M3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commit `17d9ab04`: the trace is four modules in `electron/main/trace/` (files, the trace, the previous boot, the server-record follower); outside writes are calls (`noteWindowOpened`, `noteServerLoss`, `noteServerExit`, and `noteServerSpawned` for the fourth write the card missed); `application.ts` 1,867 to 1,535 lines at 100 columns; the loss gate with both plants, `fault_signals`, `invariant_signals`, `main_signals`, `main_import_clean` and `test:unit` pass. Checks pass on the merged tree.
