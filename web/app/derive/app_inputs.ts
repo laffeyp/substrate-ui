@@ -14,9 +14,13 @@
 // changes when another session or pane's array stands in; the scalar binding fields compare by value.
 // No React import; no side effects.
 
-import type { Snapshot, RecordEnvelope, TopologyGraph, LanguageView, WorkspaceRow, ConnectionState } from "../../controller/types";
+import type { PaneView } from "../../controller/pane_view";
+import type { RecordEnvelope } from "../../controller/record_view/record_types";
+import type { TopologyGraph, LanguageView } from "../../controller/projections/projection_types";
+import type { WorkspaceRow } from "../../controller/catalog/catalog_wire";
+import type { ConnectionState } from "../../controller/record_view/record_follower";
 
-type Snapshots = Record<number, Snapshot>;
+type Snapshots = Record<number, PaneView>;
 
 /** The fields appInputs reads from a pane for showsBinding and paneDriver (App.tsx holds the rest of a
  *  pane's state — its picker typing, its armed folder — which changes through setState, not a snapshot). */
@@ -61,10 +65,10 @@ export interface FocusedInput {
   topologyGraph: TopologyGraph | null;
   language: LanguageView | null;
   recentWorkspaces: WorkspaceRow[] | null;
-  driverGroups: Snapshot["driverGroups"] | null;
-  driverRoster: Snapshot["driverRoster"] | null;
-  cliVersions: Snapshot["cliVersions"];
-  driverVersion: Snapshot["driverVersion"] | null;
+  driverGroups: PaneView["driverGroups"] | null;
+  driverRoster: PaneView["driverRoster"] | null;
+  cliVersions: PaneView["cliVersions"];
+  driverVersion: PaneView["driverVersion"] | null;
   bundleSlug: string | null;
   length: string | null;
   tone: string | null;
@@ -78,7 +82,7 @@ export interface AppInputs {
 }
 
 /** The driver App shows for a pane: a bound session's own driver, else the pane's picked one. */
-function paneDriverOf(pane: PaneRef, snap: Snapshot | undefined): string | null {
+function paneDriverOf(pane: PaneRef, snap: PaneView | undefined): string | null {
   if (snap && snap.sessionId && snap.driver) return snap.driver;
   return pane.driver || null;
 }

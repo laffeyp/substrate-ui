@@ -9,9 +9,9 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { RunController } from "../run_controller";
-import { setBeforeTurn } from "../turns";
+import { setBeforeTurn } from "../input/input";
 import type { FetchResult, SubstrateClient } from "../../transport/substrate_client";
-import type { RecordEnvelope } from "../types";
+import type { RecordEnvelope } from "../record_view/record_types";
 import { clearBuffer, bufferedSignals } from "../../instrumentation/signal_emitter";
 import { Signal } from "../../vocabulary/signals.gen";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";

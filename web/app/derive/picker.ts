@@ -5,7 +5,7 @@
 // (`_wsPickerRows`, the workspace half of `_wsKey`, the guidance, length and tone lines' keys; UI
 // sprints 124, 128, 143, 156) as functions of the pane's picker state and the server's lists.
 
-import type { SessionRow, WorkspaceRow } from "../../controller/types";
+import type { SessionRow, WorkspaceRow } from "../../controller/catalog/catalog_wire";
 import { sessionStatusLook } from "../../reveal/session_status";
 import type { TreeItem } from "./tree_key";
 import { PaneDrawnPickerLine } from "../../vocabulary/signals.gen";

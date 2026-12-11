@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Peter Laffey
 // The turns the person sends: the echo, the save before sending, the post and its acknowledgement, and the interrupt.
 
-import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
-import { Signal, TurnInterruptedTier } from "../vocabulary/signals.gen";
-import type { SendTurnOptions, TurnsHost } from "./host";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
+import type { SendTurnOptions, TurnsHost } from "../host";
 
 /** What the step before a turn did. Every unsaved buffer is saved when a message is sent, before the model starts.
  *  `saved` counts the files written; `refused` holds each file the server would not write, with the server's own
@@ -18,7 +18,7 @@ type BeforeTurn = (sessionId: string, paneId: number | null) => Promise<BeforeTu
 let beforeTurn: BeforeTurn | null = null;
 export function setBeforeTurn(fn: BeforeTurn | null): void { beforeTurn = fn; }
 
-export class Turns {
+export class Input {
   /** An echo's seq → the seq of its save warning, so the warning moves with the echo when the record's
    *  UserMessage replaces it. */
   readonly saveWarnings = new Map<number, number>();

@@ -2,21 +2,6 @@
 // Copyright (C) 2026 Peter Laffey
 // What the controller reads from the daemon's answers: their shapes, and the parse of each into the view model.
 
-import type { AssayArm, AssayReport, AssayRow, ProducerNode, SessionRow, TopologyGraph, TriggerEdge } from "./types";
-
-/** ACK shape POST /api/session returns; only fields the controller reads. */
-export interface OpenSessionAck {
-  session_id: string;
-  name?: string | null;
-  bundle?: string | null;
-  workspace?: string | null;
-  workspace_shape?: string | null;
-  driver_params?: Record<string, unknown> | null;
-  length?: string | null;
-  tone?: string | null;
-  handoff?: string | null;
-}
-
 export interface ModelsRoster {
   models: string[];
   default: string;
@@ -168,50 +153,79 @@ export function rosterFrom(data: ModelsRoster) {
   return { roster, defaultDriver, driverGroups, cliLoginSupported, cliVersions, reasoningLevels };
 }
 
-export function topologyGraphFrom(raw: Record<string, unknown>): TopologyGraph {
-  const producersRaw = Array.isArray((raw as { producers?: unknown[] }).producers)
-    ? ((raw as { producers: unknown[] }).producers) : [];
-  const triggersRaw = Array.isArray((raw as { triggers?: unknown[] }).triggers)
-    ? ((raw as { triggers: unknown[] }).triggers) : [];
-  const producers: ProducerNode[] = producersRaw.map((p) => {
-    const row = p as { kind?: string; emits?: string[]; initial?: boolean; is_initial?: boolean; deterministic?: boolean };
-    return {
-      kind: String(row.kind ?? "?"),
-      emits: Array.isArray(row.emits) ? row.emits.map((e) => String(e)) : [],
-      // The server sends `is_initial`; `initial` is also accepted.
-      initial: !!(row.is_initial ?? row.initial),
-      deterministic: !!row.deterministic,
-    };
-  });
-  const triggers: TriggerEdge[] = triggersRaw.map((t, idx) => {
-    const row = t as { id?: string; on?: string | string[]; on_kind?: string; kind?: string; starts?: string; policy?: string };
-    // The server sends `on` as an array of event kinds (`["substrate.RunStarted"]`);
-    // a scalar `on_kind` is also accepted.
-    let onKind: string;
-    if (Array.isArray(row.on)) onKind = row.on.join(", ");
-    else if (typeof row.on === "string") onKind = row.on;
-    else if (typeof row.on_kind === "string") onKind = row.on_kind;
-    else onKind = String(row.kind ?? "?");
-    return {
-      id: String(row.id ?? `trigger_${idx}`),
-      onKind,
-      on: Array.isArray(row.on) ? row.on.map((k) => String(k)) : onKind.split(", ").filter(Boolean),
-      starts: String(row.starts ?? "?"),
-      policy: String(row.policy ?? ""),
-    };
-  });
-  const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)) : []);
-  const views = strings((raw as { views?: unknown }).views);
-  const termination = strings((raw as { termination?: unknown }).termination);
-  const routesRaw = (raw as { routes?: unknown }).routes;
-  const routes = (Array.isArray(routesRaw) ? routesRaw : []).map((r) => {
-    const row = r as { id?: string; slot?: string };
-    return { id: String(row.id ?? "?"), slot: String(row.slot ?? "?") };
-  });
-  const outside = strings((raw as { outside?: unknown }).outside);
-  const exports = strings((raw as { exports?: unknown }).exports);
-  const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {});
-  const baseline = obj((raw as { baseline?: unknown }).baseline);
-  const config = obj((raw as { config?: unknown }).config);
-  return { producers, triggers, views, termination, routes, outside, exports, baseline, config };
+export interface SessionRow {
+  sessionId: string;
+  name: string;
+  driver: string;
+  status: "live" | "parked" | "interrupted" | "ended";
+  workspacePath: string | null;
+  workspaceShape: string | null;
+  createdAt: number;
+}
+
+/** One row a View renders in the workspace-picker list. */
+export interface WorkspaceRow {
+  path: string;
+  shape: string;
+}
+
+/** One assay on the machine: a cells file in the bench results folder and its provenance
+ *  (`/api/assays`, daemon/runs/routes_records.py `_assays_index`). Null fields were absent from the file's meta. */
+export interface AssayRow {
+  name: string;
+  fingerprint: string | null;
+  strongModel: string | null;
+  weakModels: string[];
+  margin: number | null;
+  trials: number | null;
+  nCells: number;
+  arms: string[];
+}
+
+/** One arm's line in an assay's report (substrate `assay/report.py` `ArmReport`). The delta, its
+ *  interval and the verdict are null for the control arm and whenever the control did not run. */
+export interface AssayArm {
+  arm: string;
+  role: string;
+  nCases: number;
+  passes: number;
+  /** pass^k: a case counts only if every trial passed. */
+  passRate: number;
+  passAt1: number;
+  complete: boolean;
+  deltaPassK: number | null;
+  ciLow: number | null;
+  ciHigh: number | null;
+  /** superior | equivalent | inferior | inconclusive, against the margin. */
+  equivalence: string | null;
+  fdrSignificant: boolean | null;
+  completionTokens: number;
+  elapsedMs: number;
+  modelCalls: number;
+  verdictCounts: Record<string, number>;
+}
+
+/** One assay's report (`/api/assay/<name>`, substrate `report_from_cells`). */
+export interface AssayReport {
+  name: string;
+  suite: string;
+  primaryMetric: string;
+  nullRule: string;
+  /** pass, fail or no-control-ran; with any but pass, no arm has a delta. */
+  controlCheck: { state: string; detail: string };
+  controlArm: string | null;
+  /** Arms whose graded rate fell below the pre-registered floor. */
+  unpublishable: { arm: string; gradedRate: number; threshold: number; reason: string }[];
+  /** verified, tampered or unverified: whether the recorded config matches the cells. */
+  provenance: string | null;
+  margin: number | null;
+  arms: AssayArm[];
+}
+
+/** One row a View renders in the bundle-picker list. `/api/bundles`
+ * returns these; the reveal shell's bundle picker binds to them. */
+export interface BundleRow {
+  name: string;
+  description: string;
+  slotCount: number;
 }

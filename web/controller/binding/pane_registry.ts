@@ -11,7 +11,8 @@
 import { RunController } from "../run_controller";
 import type { SubstrateClient } from "../../transport/substrate_client";
 import type { ControllerEvent, OpenSessionRequest } from "../run_controller";
-import type { AssayReport, AssayRow, Snapshot } from "../types";
+import type { AssayReport, AssayRow } from "../catalog/catalog_wire";
+import type { PaneView } from "../pane_view";
 import { TurnInterruptedTier, type RecordOpenedHow } from "../../vocabulary/signals.gen";
 
 /** Sprint 685: tells Electron's main a pane opened or closed, so main makes or ends the pane's port to its window host.
@@ -36,7 +37,7 @@ export interface PaneEvent extends ControllerEvent {
   paneId: number;
 }
 
-type PaneListener = (paneId: number, snap: Snapshot) => void;
+type PaneListener = (paneId: number, snap: PaneView) => void;
 type PaneEventListener = (ev: PaneEvent) => void;
 
 export class PaneRegistry {
@@ -122,7 +123,7 @@ export class PaneRegistry {
   // The shell and both harnesses (`parity`, `vm_smoke`) call these on
   // `window.__vm`. Each forwards to the active controller so callers
   // written before the pane split keep working.
-  snapshot(): Snapshot { return this.active().snapshot(); }
+  snapshot(): PaneView { return this.active().snapshot(); }
   loadDriverRoster(): Promise<void> { return this.active().loadDriverRoster(); }
   loadLiveSessions(): Promise<void> { return this.active().loadLiveSessions(); }
   loadRecentWorkspaces(): Promise<void> { return this.active().loadRecentWorkspaces(); }

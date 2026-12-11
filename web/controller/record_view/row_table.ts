@@ -4,7 +4,7 @@
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { EnvelopeKindValue } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../types";
+import type { RecordEnvelope } from "./record_types";
 import type { RowHost, RowState } from "../host";
 import { projectSessionStarted, projectUserMessage, projectModelReply, projectModelThinking, projectModelReplyFragment, projectFinalAnswer, projectPark, projectSessionEnded } from "./turn_rows";
 import { projectToolCall, projectHarnessToolCall, projectHarnessToolResult, projectToolProgress, projectToolResult } from "./tool_rows";

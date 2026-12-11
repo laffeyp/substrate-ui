@@ -117,12 +117,6 @@
     {
       "file": "web/controller/index.ts",
       "kind": "types",
-      "symbol": "SessionRow",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
       "symbol": "StreamHandlers",
       "note": "barrel re-export; views import each name from its own file"
     },
@@ -145,13 +139,7 @@
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "WorkspaceRow",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/types.ts",
+      "file": "web/controller/record_view/record_types.ts",
       "kind": "types",
       "symbol": "TranscriptRoleValue",
       "note": "defined beside TranscriptRole and read nowhere"

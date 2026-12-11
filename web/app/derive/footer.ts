@@ -8,7 +8,7 @@
 // nothing set, so it said "● live" in every state (open item 34), and a design-tool prop drew a
 // made-up rate-limit line (F356, F328).
 
-import type { ConnectionState } from "../../controller/types";
+import type { ConnectionState } from "../../controller/record_view/record_follower";
 import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 export interface FooterInput {

@@ -12,7 +12,7 @@ import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { LANGUAGE_LSM_MIN_WORDS, LANGUAGE_RELATION_LANES } from "../../web/vocabulary/language_measures.gen";
 import { LANE_W, niceCeil } from "../../web/reveal/language_lens";
-import type { LanguageView } from "../../web/controller/types";
+import type { LanguageView } from "../../web/controller/projections/projection_types";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { daemonOf } from "../library/daemon_client";
 

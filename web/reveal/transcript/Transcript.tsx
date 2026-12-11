@@ -17,7 +17,7 @@ import { useScrollAnchor } from "./useScrollAnchor";
 import { RowIndex, keyForRow, type VisibleRange } from "./row_index";
 import { liveTailOf, meteredRows, useTailReveal } from "./reveal_text";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
-import type { Snapshot, TranscriptRow } from "../../controller";
+import type { PaneView, TranscriptRow } from "../../controller";
 import { Signal, TranscriptRowSkippedReason } from "../../vocabulary/signals.gen";
 import { STICK_PX } from "../scroll_stick";
 
@@ -28,7 +28,7 @@ export interface TranscriptProps {
 
 // UI sprint 144: "session started with <model> at <workspace>", the transcript's first line, so an
 // empty pane shows where the conversation will appear. The home folder is written `~`.
-function startLine(snapshot: Snapshot): string | null {
+function startLine(snapshot: PaneView): string | null {
   if (!snapshot.driver) return null;
   const path = snapshot.workspacePath;
   // A per-session sandbox lives at <state>/sessions/<session id>/workspace; its path says nothing

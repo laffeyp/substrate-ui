@@ -4168,7 +4168,7 @@
       "count": 4
     },
     "max-len": {
-      "count": 18
+      "count": 17
     }
   },
   "web/app/derive/bytes.ts": {
@@ -5257,12 +5257,23 @@
       "count": 12
     }
   },
-  "web/controller/catalog_reads.ts": {
+  "web/controller/catalog/catalog.ts": {
     "id-length": {
       "count": 11
     },
     "max-len": {
-      "count": 14
+      "count": 11
+    }
+  },
+  "web/controller/catalog/catalog_wire.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 13
+    },
+    "max-len": {
+      "count": 8
     }
   },
   "web/controller/host.ts": {
@@ -5270,17 +5281,52 @@
       "count": 3
     }
   },
-  "web/controller/language.ts": {
+  "web/controller/input/input.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    },
+    "max-len": {
+      "count": 23
+    }
+  },
+  "web/controller/input/manifest_edit.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 11
+    }
+  },
+  "web/controller/input/slash_commands.ts": {
+    "id-length": {
+      "count": 7
+    },
+    "max-len": {
+      "count": 34
+    }
+  },
+  "web/controller/pane_view.ts": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "web/controller/projections/kernel_projections.ts": {
     "max-len": {
       "count": 1
     }
   },
-  "web/controller/picks.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
+  "web/controller/projections/projection_types.ts": {
+    "id-length": {
+      "count": 8
     },
     "max-len": {
-      "count": 4
+      "count": 5
     }
   },
   "web/controller/record_view/model_error_summary.ts": {
@@ -5303,6 +5349,11 @@
     },
     "max-len": {
       "count": 18
+    }
+  },
+  "web/controller/record_view/record_types.ts": {
+    "max-len": {
+      "count": 2
     }
   },
   "web/controller/record_view/row_table.ts": {
@@ -5340,10 +5391,10 @@
   },
   "web/controller/run_controller.ts": {
     "max-len": {
-      "count": 22
+      "count": 21
     }
   },
-  "web/controller/session_work.ts": {
+  "web/controller/run_record/run_listing.ts": {
     "complexity": {
       "count": 1
     },
@@ -5354,37 +5405,15 @@
       "count": 3
     }
   },
-  "web/controller/settings.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "id-length": {
+  "web/controller/run_record/session_form.ts": {
+    "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
     "max-len": {
-      "count": 11
+      "count": 4
     }
   },
-  "web/controller/slash.ts": {
-    "id-length": {
-      "count": 7
-    },
-    "max-len": {
-      "count": 34
-    }
-  },
-  "web/controller/stream_fold.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 36
-    }
-  },
-  "web/controller/studio.ts": {
+  "web/controller/run_record/session_lifecycle.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
     },
@@ -5398,31 +5427,15 @@
       "count": 4
     }
   },
-  "web/controller/turns.ts": {
+  "web/controller/stream_fold.ts": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 1
     },
     "max-len": {
-      "count": 23
-    }
-  },
-  "web/controller/types.ts": {
-    "max-len": {
-      "count": 16
-    }
-  },
-  "web/controller/wire.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 21
-    },
-    "max-len": {
-      "count": 11
+      "count": 36
     }
   },
   "web/display_settings/tool_output_mode.ts": {

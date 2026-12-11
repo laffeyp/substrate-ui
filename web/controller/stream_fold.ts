@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // The controller's record stream and its fold: attach, queue, per-frame drain, flush and the per-frame tags.
 
-import type { RecordEnvelope, Snapshot, TranscriptRow } from "./types";
+import type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
+import type { PaneView } from "./pane_view";
 import type { Unsubscribe } from "../transport/substrate_client";
 import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 import { PaneDrawnConnection, Signal,
@@ -309,7 +310,7 @@ export class StreamFold {
         this.host.snapshot().turnLiveToolName = last;
       }
     } else {
-      const activityPatch: Partial<Snapshot> = {};
+      const activityPatch: Partial<PaneView> = {};
       if (env.kind === EnvelopeKind.UserMessage) {
         activityPatch.lastUserMessage = env;
         activityPatch.turnToolCount = 0;

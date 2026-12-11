@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Peter Laffey
 // The snapshot a controller starts from, before any session is bound.
 
-import type { Snapshot } from "./types";
+import type { PaneView } from "./pane_view";
 import { PaneDrawnConnection } from "../vocabulary/signals.gen";
 
-export const EMPTY_SNAPSHOT: Snapshot = {
+export const EMPTY_SNAPSHOT: PaneView = {
   sessionId: null,
   sessionName: null,
   driver: null,

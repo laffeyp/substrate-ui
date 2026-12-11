@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The kernel's language view of the session's record: the debounced fetch and the kill switch.
+// The kernel's views of a session's record: the language view's fetch and the topology graph.
 
-import type { LanguageView } from "./types";
-import type { LanguageHost } from "./host";
+import { Signal } from "../../vocabulary/signals.gen";
+import type { SnapshotHost } from "../host";
+import { topologyGraphFrom } from "./projection_types";
+import type { LanguageView } from "./projection_types";
 
-export class Language {
+export class KernelProjections {
   private languageTimer: ReturnType<typeof setTimeout> | null = null;
   /** Numbers each language fetch; only the latest one's view is applied. */
   private languageRequest = 0;
 
-  constructor(private readonly host: LanguageHost) {}
+  constructor(private readonly host: SnapshotHost) {}
 
   /** Fetch the kernel's language view of this session's record. Calls within
    *  200 ms collapse to one (a record's backlog replays many Returned events at attach). */
@@ -35,18 +37,17 @@ export class Language {
     this.host.patch({ language: result.data });
   }
 
-  /** The language kill switch. PATCH /api/session/<id> {language}. The server's
-   *  flag stops the per-turn LanguageProfile write and makes /language answer empty; the next
-   *  turn's topology reads it. */
-  async setLanguage(on: boolean): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
-    if (!sessionId) return;
-    const result = await this.host.client.fetchJson<{ language?: boolean }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { language: on } },
+  /** Fetch the record's topology graph off /api/records/<name>/topology_graph.
+   * `recordName` is `s_<session_id>` for a session record. Silent 404
+   * leaves `topologyGraph` at its previous value. */
+  async loadTopologyGraph(recordName: string): Promise<void> {
+    if (!recordName) return;
+    const result = await this.host.client.fetchJson<Record<string, unknown>>(
+      `/api/records/${encodeURIComponent(recordName)}/topology_graph`,
     );
-    if (!result.ok) { this.host.controlRow(`language not changed: ${result.detail}`, true); return; }
-    this.host.patch({ languageEnabled: result.data.language ?? on });
-    this.host.controlRow(`language ${on ? "on" : "off"}; it applies from the next turn`, false);
+    if (!result.ok) { return; }
+    const graph = topologyGraphFrom(result.data ?? {});
+    this.host.patch({ topologyGraph: graph });
+    this.host.emit(Signal.TOPOLOGY_LOADED, { producer_count: graph.producers.length, trigger_count: graph.triggers.length });
   }
 }

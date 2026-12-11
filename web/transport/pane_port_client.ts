@@ -34,7 +34,7 @@ import { emit } from "../instrumentation/signal_emitter";
 import { cancelledFamily, completesOnClose, deadlineOf, routeFamily, type RouteFamily } from "./route_family";
 import { RequestCancelledReason, RequestTimedOutRouteFamily,
   Signal } from "../vocabulary/signals.gen";
-import type { RecordEnvelope } from "../controller/types";
+import type { RecordEnvelope } from "../controller/record_view/record_types";
 
 /** What the page posts to a pane's host. */
 type ToHost =

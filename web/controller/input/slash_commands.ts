@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Peter Laffey
 // The slash commands: the table the menu, /help and the dispatch share, and the routing of a prompt line.
 
-import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "../vocabulary/controls.gen";
-import { Signal, ToolOutputModeSetCause } from "../vocabulary/signals.gen";
-import { setToolOutputMode, toggleToolOutputMode } from "../display_settings/tool_output_mode";
-import type { SlashHost, TurnAttachment } from "./host";
+import { GUIDANCE_LEVEL_BUNDLES, HANDOFF_DEFAULT, HandoffPosition, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "../../vocabulary/controls.gen";
+import { Signal, ToolOutputModeSetCause } from "../../vocabulary/signals.gen";
+import { setToolOutputMode, toggleToolOutputMode } from "../../display_settings/tool_output_mode";
+import type { SlashHost, TurnAttachment } from "../host";
 
 /** One slash command. */
 interface SlashCommand {
@@ -27,7 +27,7 @@ export interface SlashCatalogEntry {
   current: string | null;
 }
 
-export class Slash {
+export class SlashCommands {
   constructor(private readonly host: SlashHost) {}
 
   /** Route a prompt line. `/foo` goes to a slash handler, plain text

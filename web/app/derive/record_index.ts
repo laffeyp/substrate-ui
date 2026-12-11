@@ -13,7 +13,7 @@
 // Seqs rise along the array, as the controller appends them in the record's order; both answers rest on that.
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../controller/types";
+import type { RecordEnvelope } from "../../controller/record_view/record_types";
 
 /** A call id as a key that is equal exactly when `===` says the ids are: a string, a number, a boolean, null or no id at all
  *  (`undefined === undefined`), and no key for an object (two objects are never `===`). */

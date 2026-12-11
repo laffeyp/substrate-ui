@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The rows and state changes of a session's turns: start, message, reply, thinking, park, end.
 
-import type { RecordEnvelope, TranscriptRow } from "../types";
+import type { RecordEnvelope, TranscriptRow } from "./record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import { summariseModelError } from "./model_error_summary";

@@ -8,11 +8,12 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { appInputs, sameAppInputs, type PaneRef } from "../derive/app_inputs";
-import type { Snapshot, RecordEnvelope } from "../../controller/types";
+import type { PaneView } from "../../controller/pane_view";
+import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
-const base: Snapshot = {
+const base: PaneView = {
   sessionId: null, sessionName: null, driver: null, bundleSlug: null, length: null, tone: null,
   handoff: null, think: null, reasoningEffort: null, workspacePath: null, workspaceShape: null, turnIndex: 0, transcript: [],
   parkReason: null, turnFailure: null, backgroundTasks: [], runs: [], viewOnly: null,
@@ -23,7 +24,7 @@ const base: Snapshot = {
   writeCount: 0, resultByCallId: {}, envelopesVersion: 0, transcriptVersion: 0, progressVersion: 0, resultsVersion: 0, lastUserMessage: null, lastTurnEnd: null, turnToolCount: 0,
   turnLiveToolName: "",
 };
-const mk = (p: Partial<Snapshot>): Snapshot => ({ ...base, ...p });
+const mk = (p: Partial<PaneView>): PaneView => ({ ...base, ...p });
 
 // Pane 1 is the focused, bound pane; pane 2 is a non-focused pane.
 const panes: PaneRef[] = [
