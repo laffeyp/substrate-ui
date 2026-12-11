@@ -1,6 +1,6 @@
 # PLAN: the master refactor, building blocks, examples and research
 
-*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, layers, nouns and the eighteen rulings of its section 6. Part read: `reading/part-building-blocks-1.txt`, 139 files under `substrate/src/substrate/`, 28,718 lines at 100 columns. This replaces the earlier draft, whose header described the test harness and whose rows rested on signature reads.*
+*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, layers, nouns and the eighteen rulings of its section 6. Part read: `../coverage/reading/part-building-blocks-1.txt`, 139 files under `substrate/src/substrate/`, 28,718 lines at 100 columns. This replaces the earlier draft, whose header described the test harness and whose rows rested on signature reads.*
 
 **Read in full: 139 of 139 files.** Every file in the part was read with `Read`, start to end, no ranges. Beside them: the master plan, the earlier draft of this file, `substrate/pyproject.toml` lines 160-250 (the import-linter block), and greps for callers named in section 5 and in the cards. No file in the part was skipped or read in part.
 

@@ -4,7 +4,7 @@
 layers, nouns and the rulings of its section 6. Replaces the earlier draft of this file, which was
 checked line by line against the code and corrected where noted ("draft said").*
 
-**Read in full: 5 of 5 files** of `reading/part-electron-main-1.txt`, each with one `Read` and no
+**Read in full: 5 of 5 files** of `../coverage/reading/part-electron-main-1.txt`, each with one `Read` and no
 range: `electron/build_commits.ts` (20 lines), `electron/invariants.ts` (395), `electron/main.ts`
 (1,727), `electron/menu.ts` (191), `electron/preload.ts` (106). Also read in full: the master plan
 (154 when first written; re-read at 189 lines with rulings 1-18 for the review amendments), the draft of this file (144), and the eight other layer plans (agent library 161, building

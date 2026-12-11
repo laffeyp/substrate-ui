@@ -3,7 +3,7 @@
 *2026-12-10. Layer 2 of `PLAN-2026-12-10-master-refactor.md`, whose section 6 rulings bind this
 plan. Replaces the earlier draft, which read `substrate_tools.py:346–615` by signature only.*
 
-**Read in full: 12 of 12 files** of `reading/part-agent-library-1.txt`, each with `Read` and no
+**Read in full: 12 of 12 files** of `../coverage/reading/part-agent-library-1.txt`, each with `Read` and no
 offset or limit. Also read in full: the master plan and the earlier draft of this file. Caller facts
 below come from a grep of `substrate/src`, `substrate/tests` and `substrate-ui` (the copies under
 `substrate-ui/build/` and `harness/fixtures/code/` are ignored as non-source).

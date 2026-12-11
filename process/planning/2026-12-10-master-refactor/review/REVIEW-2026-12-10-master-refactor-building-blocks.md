@@ -56,4 +56,4 @@ Eleven files over 500 at 100 columns, values exact (`swebench.py` 1,194; `record
 
 ## Not read
 
-The two SYNTHESIS files, the other layer plans, the glossary, `pyproject.toml`, the tests, `reading/part-building-blocks-1.txt`, and the code beyond the ranges cited above. Mapping rows for `assay/`, `topologies/`, `language/` were not checked against code. Line totals were computed with a 100-column wrap estimate, not `check_file_size.py`.
+The two SYNTHESIS files, the other layer plans, the glossary, `pyproject.toml`, the tests, `../coverage/reading/part-building-blocks-1.txt`, and the code beyond the ranges cited above. Mapping rows for `assay/`, `topologies/`, `language/` were not checked against code. Line totals were computed with a 100-column wrap estimate, not `check_file_size.py`.

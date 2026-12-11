@@ -1,7 +1,7 @@
 # PLAN — the master refactor, controller layer
 
 *2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md` (its section 6 rulings bind this
-plan). Part: `reading/part-controller-1.txt`, 38 files, 5,712 lines.*
+plan). Part: `../coverage/reading/part-controller-1.txt`, 38 files, 5,712 lines.*
 
 **Read in full: 38 of 38 files.** Each file was read whole with `Read`, with no offset, limit or
 grep excerpt standing in for it. The earlier draft of this plan was checked against that read and

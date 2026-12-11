@@ -1,6 +1,6 @@
 # PLAN — the master refactor: substrate's tests, part 2 of 2
 
-*2026-12-10. Layer plan under `PLAN-2026-12-10-master-refactor.md`, whose section 6 rulings bind it. Scope: the 157 paths in `reading/part-substrate-tests-2.txt` (58 under `tests/session/`, 83 under `tests/topologies/`, 14 under `tests/support/`, `tests/substrate_ui_boundary_names.py`, `tests/test_substrate_ui_boundary_contract.py`). Part 1 maps the rest of the layer. The earlier draft `PLAN-2026-12-10-master-refactor-substrate-tests.md` was checked against the code, not used as a source; where this plan differs from it, section 6 says so.*
+*2026-12-10. Layer plan under `PLAN-2026-12-10-master-refactor.md`, whose section 6 rulings bind it. Scope: the 157 paths in `../coverage/reading/part-substrate-tests-2.txt` (58 under `tests/session/`, 83 under `tests/topologies/`, 14 under `tests/support/`, `tests/substrate_ui_boundary_names.py`, `tests/test_substrate_ui_boundary_contract.py`). Part 1 maps the rest of the layer. The earlier draft `PLAN-2026-12-10-master-refactor-substrate-tests.md` was checked against the code, not used as a source; where this plan differs from it, section 6 says so.*
 
 **Read in full: 157 of 157 files.** Every file was read with `Read`, start to end; `test_tool_args_rest_of_suite_433.py` (853 lines), `test_tool_args_substrate_tools_436.py` (633) and `test_tool_loop_topology.py` (700) with `allow_large`. The master plan was read in full; the earlier draft in two reads (lines 1–323, 324–482).
 

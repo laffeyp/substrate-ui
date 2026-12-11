@@ -1,6 +1,6 @@
 # PLAN: the master refactor, test harness and tooling, part 2a
 
-*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 16 files of `reading/part-test-harness-2a.txt`, the gates from `first_run_footer.ts` to `language_lens_views.ts` and the Python fixture between them. Library modules, folders and card style follow `PLAN-2026-12-10-master-refactor-test-harness-part-1.md` ("part 1"); its cards are T1 to T20, so this part's cards are T2A-1 onward. The old test-harness draft was not read.*
+*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 16 files of `../coverage/reading/part-test-harness-2a.txt`, the gates from `first_run_footer.ts` to `language_lens_views.ts` and the Python fixture between them. Library modules, folders and card style follow `PLAN-2026-12-10-master-refactor-test-harness-part-1.md` ("part 1"); its cards are T1 to T20, so this part's cards are T2A-1 onward. The old test-harness draft was not read.*
 
 ## 1. Read in full: 16 of 16 files
 
@@ -83,7 +83,7 @@ Both gate names say the claim; "characterization" says how the gate was written,
 
 ## 3. The mapping
 
-One row per file of `reading/part-test-harness-2a.txt`, 16 rows, paths as listed. Targets are relative to `substrate-ui/`. "Move" is checked as a move: the body unchanged but for imports, the gate skeleton (part 1's T8) and the helper call sites part 1's T4 and this part's T2A-2 replace, each excluded by the card's stated diff.
+One row per file of `../coverage/reading/part-test-harness-2a.txt`, 16 rows, paths as listed. Targets are relative to `substrate-ui/`. "Move" is checked as a move: the body unchanged but for imports, the gate skeleton (part 1's T8) and the helper call sites part 1's T4 and this part's T2A-2 replace, each excluded by the card's stated diff.
 
 | Path | Goes to | Action | Reason |
 |---|---|---|---|

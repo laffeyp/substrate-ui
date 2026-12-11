@@ -1,6 +1,6 @@
 # PLAN: the master refactor, test harness and tooling, part 2f
 
-*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 32 files of `reading/part-test-harness-2f.txt`, the tail of part 2's list: the gates from `topologies_live.ts` to `ws_input_caret.ts`, three harness files at the top of `harness/`, ten scripts and `vite.config.ts`. Names of library modules follow `PLAN-2026-12-10-master-refactor-test-harness-part-1.md` (its section 1.1 and the part-2 modules it names: `launch`, `binding`, `scratch_folders`, `trace_reading`, `window_reading`, `step_verdicts`, `daemon_client`, `gate_runner`, `gate_index`). Cards are numbered F1 on, so they do not collide with part 1's T1 to T20.*
+*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 32 files of `../coverage/reading/part-test-harness-2f.txt`, the tail of part 2's list: the gates from `topologies_live.ts` to `ws_input_caret.ts`, three harness files at the top of `harness/`, ten scripts and `vite.config.ts`. Names of library modules follow `PLAN-2026-12-10-master-refactor-test-harness-part-1.md` (its section 1.1 and the part-2 modules it names: `launch`, `binding`, `scratch_folders`, `trace_reading`, `window_reading`, `step_verdicts`, `daemon_client`, `gate_runner`, `gate_index`). Cards are numbered F1 on, so they do not collide with part 1's T1 to T20.*
 
 ## 1. Read in full: 32 of 32 files
 
@@ -98,7 +98,7 @@ Split gates, each with noun, decision and state:
 
 ## 3. The mapping
 
-One row per file of `reading/part-test-harness-2f.txt`, 32 rows, paths as listed. Targets are relative to `substrate-ui/`. "Move" is checked as a move, with part 1's exclusions (imports, the skeleton T8 replaces, the call sites T4 rewrites). Lines are at 100 columns.
+One row per file of `../coverage/reading/part-test-harness-2f.txt`, 32 rows, paths as listed. Targets are relative to `substrate-ui/`. "Move" is checked as a move, with part 1's exclusions (imports, the skeleton T8 replaces, the call sites T4 rewrites). Lines are at 100 columns.
 
 | Path | Goes to | Action | Reason |
 |---|---|---|---|

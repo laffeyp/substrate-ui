@@ -1,6 +1,6 @@
 # PLAN: the master refactor, test harness and tooling, part 2c
 
-*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 13 files of `reading/part-test-harness-2c.txt`. Library modules, folders and card numbers of part 1 (`PLAN-2026-12-10-master-refactor-test-harness-part-1.md`) are reused by name; this part's cards are numbered T2c.1 on, after part 1's T1 to T20.*
+*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 13 files of `../coverage/reading/part-test-harness-2c.txt`. Library modules, folders and card numbers of part 1 (`PLAN-2026-12-10-master-refactor-test-harness-part-1.md`) are reused by name; this part's cards are numbered T2c.1 on, after part 1's T1 to T20.*
 
 ## 1. Read in full: 13 of 13 files
 
@@ -47,7 +47,7 @@ Added to part 1's modules: `step_verdicts.ts` gains `Verdict`, `Steps`, `READ_BO
 
 ## 3. The mapping
 
-One row per file of `reading/part-test-harness-2c.txt`, paths as listed. "Move" is checked as a move, with part 1's exclusions: import lines, the gate skeleton T8 replaces and the call sites T4 rewrites.
+One row per file of `../coverage/reading/part-test-harness-2c.txt`, paths as listed. "Move" is checked as a move, with part 1's exclusions: import lines, the gate skeleton T8 replaces and the call sites T4 rewrites.
 
 | Path | Goes to | Action | Reason |
 |---|---|---|---|
