@@ -79,3 +79,10 @@ export function judgeBreaks(state: string, code: number, judgement: BreakJudgeme
   console.log(`${heading}: ${judgement.describe(expected)}; ${otherText}`);
   return other.length > 0 && code === 0 ? judgement.failure : code;
 }
+
+/** A check and what to say when it fails; `failed` keeps the messages of those that did. */
+export type Finding = [boolean, string];
+export const failed = (findings: Finding[]): string[] => findings.filter(([ok]) => !ok).map(([, message]) => message);
+
+/** One step's verdict: what failed, and one line of what held. */
+export interface Step { problems: string[]; seen: string }
