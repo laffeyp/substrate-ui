@@ -5,30 +5,41 @@
 // process exits (Fixture Teardown); before this, 16 of 18 call sites left their directory behind and
 // $TMPDIR held 69 of them. SHAKEOUT_KEEP_SCRATCH=1 keeps them for a post-mortem.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const made: string[] = [];
 
 process.on("exit", () => {
   if (process.env.SHAKEOUT_KEEP_SCRATCH === "1") {
-    for (const d of made) process.stderr.write(`[scratch] kept ${d}\n`);
+    for (const folder of made) process.stderr.write(`[scratch] kept ${folder}\n`);
     return;
   }
-  for (const d of made) {
-    try { rmSync(d, { recursive: true, force: true }); } catch { /* a child still holds it open */ }
+  for (const folder of made) {
+    try {
+      rmSync(folder, { recursive: true, force: true });
+    } catch { /* a child still holds it open */ }
   }
 });
 
 /** Keep `dir` past the process's exit (a failed gate's trace): the exit handler leaves it. */
 export function keepScratch(dir: string): void {
-  const i = made.indexOf(dir);
-  if (i >= 0) made.splice(i, 1);
+  const index = made.indexOf(dir);
+  if (index >= 0) made.splice(index, 1);
 }
 
 export function scratchDir(prefix: string): string {
-  const d = mkdtempSync(join(tmpdir(), prefix));
-  made.push(d);
-  return d;
+  const folder = mkdtempSync(join(tmpdir(), prefix));
+  made.push(folder);
+  return folder;
+}
+
+const repositoryScratchRoot = resolve(__dirname, "..", ".scratch");
+
+export function repositoryScratchDir(prefix: string): string {
+  mkdirSync(repositoryScratchRoot, { recursive: true });
+  const folder = mkdtempSync(join(repositoryScratchRoot, prefix));
+  made.push(folder);
+  return folder;
 }

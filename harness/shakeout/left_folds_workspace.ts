@@ -6,13 +6,12 @@
 // paths); ↓ to the folder's row; ⇧↵ opens it; ↓ lights its first session; ← lights the folder's
 // row and folds it.
 
-import { mkdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
+import { repositoryScratchDir } from "../library/scratch_folders";
 
 // Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const STATE = `(() => {
@@ -32,8 +31,7 @@ async function press(win: Page, key: string): Promise<S> {
 }
 
 async function main(): Promise<void> {
-  const folder = join(__dirname, ".scratch", "ws-left-" + process.pid);
-  mkdirSync(folder, { recursive: true });
+  const folder = repositoryScratchDir("ws-left-");
   const leaf = folder.split("/").pop()!;
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -67,7 +65,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup();
-    rmSync(folder, { recursive: true, force: true });
   }
   process.exit(code);
 }
