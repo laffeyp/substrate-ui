@@ -21,7 +21,7 @@ The card's own grades, each gate alone. If the card changes a file under `web/co
 
 ## the rules
 
-- Write no comments.
+- Write no new comments. Moved code keeps its comments that state what the code does; only comments that tell history go.
 - If the commit hook refuses a commit, fix the cause.
 - A baseline never rises, and nothing is trimmed, moved to another file or deleted to hold one. If a count would rise, the file is badly organized: say so in the report and stop, rather than shave it.
 
