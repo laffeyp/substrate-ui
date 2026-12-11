@@ -1,6 +1,0 @@
-{
-  "reason": "Card 77 organizes harness/shakeout/four_windows_load.ts: the boot measure goes to window_boot_measure.ts, the report and the exit code to four_windows_report.ts, the trace readers to library/trace_reading.ts. The file is under 500 lines at 100 columns.",
-  "file_size": {
-    "substrate-ui/harness/shakeout/four_windows_load.ts": null
-  }
-}

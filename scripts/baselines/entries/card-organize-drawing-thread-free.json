@@ -1,9 +1,0 @@
-{
-  "reason": "Card 75 organizes harness/shakeout/drawing_thread_free.ts: the page samplers go to library/frame_sampler.ts, the views phase, the pool report and the window rig to drawing_thread_free_{views,pool,rig}.ts, and describeRecord to library/long_record_build.ts. The file is under 500 lines at 100 columns; the three abbreviated names it held (env, h, sid) are renamed.",
-  "file_size": {
-    "substrate-ui/harness/shakeout/drawing_thread_free.ts": null
-  },
-  "names": {
-    "substrate-ui/harness/shakeout/drawing_thread_free.ts": null
-  }
-}

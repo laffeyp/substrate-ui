@@ -38,7 +38,7 @@
   "substrate/src/substrate/topologies/r2_pipeline/__init__.py": 1,
   "substrate/src/substrate/topologies/tool_loop/__init__.py": 2,
   "substrate/src/substrate/topologies/walkthrough/__init__.py": 1,
-  "substrate/tests/assay/test_assay_report.py": 1,
+  "substrate/tests/assay/test_assay_report_reproduction.py": 1,
   "substrate/tests/assay/test_assay_swebench.py": 2,
   "substrate/tests/assay/test_assay_swebench_agent.py": 4,
   "substrate/tests/assay/test_assay_swebench_host.py": 1,

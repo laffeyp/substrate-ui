@@ -1,7 +1,0 @@
-{
-  "reason": "Card T5 renames harness/pixel/ciede2000.ts to colour_difference.ts; its baseline count follows the file.",
-  "names": {
-    "substrate-ui/harness/pixel/ciede2000.ts": null,
-    "substrate-ui/harness/pixel/colour_difference.ts": 1
-  }
-}

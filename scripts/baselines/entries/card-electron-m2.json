@@ -1,9 +1,0 @@
-{
-  "reason": "Electron main M2 moves the build commits, the login-shell PATH probe, the log file and the install identity out of electron/main/application.ts into four modules, so the file's counts fall to what it still holds.",
-  "names": {
-    "substrate-ui/electron/main/application.ts": 10
-  },
-  "file_size": {
-    "substrate-ui/electron/main/application.ts": 1867
-  }
-}

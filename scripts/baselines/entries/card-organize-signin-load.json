@@ -1,6 +1,0 @@
-{
-  "reason": "Card 78 organizes harness/shakeout/signin_load.ts: the stand-in CLI goes to library/scripted_cli_fixture.ts, the card's page watcher and picks to signin_card.ts, the session panes' set-up to stream_panes.ts; the breaks, sweep, verdicts, run folder and pool's occupancy are called from their library modules. The file is under 500 lines at 100 columns.",
-  "file_size": {
-    "substrate-ui/harness/shakeout/signin_load.ts": null
-  }
-}
