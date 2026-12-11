@@ -2,14 +2,16 @@
 // Copyright (C) 2026 Peter Laffey
 
 import { app, BrowserWindow, MessageChannelMain, shell, ipcMain, dialog, screen, utilityProcess } from "electron";
-import { spawn, spawnSync, type ChildProcessByStdio } from "node:child_process";
+import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
 import * as fs from "node:fs";
 import * as http from "node:http";
-import * as os from "node:os";
 import * as path from "node:path";
 import { installMenu } from "../menu";
-import { commitsFromPlist } from "../build_commits";
+import { buildCommits } from "./build_commits";
+import { keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
+import { setupLogFile } from "./log_file";
+import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
 import { createChecker, type Broken, type Checker, type CheckedRecord } from "./invariants/checker";
 import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, FileWrittenEncoding, FileWrittenWritten, FilesReplacePreparedScope, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "../signals.gen";
 const distMain = () => path.join(__dirname, "..");
@@ -199,34 +201,10 @@ function traceEmit<K extends Signal>(tag: K, payload: SignalPayloads[K], windowI
   if (!inMainRecord) { inMainRecord = true; reportLoss("main.jsonl", TraceLostProcess.MAIN, wrote); inMainRecord = false; }
 }
 
-// A commit with uncommitted changes in the paths the build ships is "<sha>+dirty", so a trace never
-// names code it was not built from. The paths are scripts/release.sh's clean-tree check.
-function gitHead(dir: string, paths: string[]) {
-  try {
-    const r = spawnSync("git", ["-C", dir, "rev-parse", "--short=12", "HEAD"], { encoding: "utf8", timeout: 2000 });
-    if (r.status !== 0) return "unrecorded";
-    const st = spawnSync("git", ["-C", dir, "status", "--porcelain", "--", ...paths], { encoding: "utf8", timeout: 5000 });
-    if (st.status !== 0) return r.stdout.trim() + "+unknown";
-    return r.stdout.trim() + (st.stdout.trim() ? "+dirty" : "");
-  } catch { return "unrecorded"; }
-}
-
-function buildCommits() {
-  if (app.isPackaged) {
-    try {
-      return commitsFromPlist(fs.readFileSync(path.join(process.resourcesPath, "..", "Info.plist"), "utf8"));
-    } catch { return { app_commit: "unrecorded", kernel_commit: "unrecorded" }; }
-  }
-  return {
-    app_commit: gitHead(path.join(distMain(), ".."), [".", ":!runs/packaged", ":!captures"]),
-    kernel_commit: gitHead(path.join(distMain(), "..", "..", "substrate"), ["src/", "pyproject.toml"]),
-  };
-}
-
 function openTrace() {
   // The commits first: buildCommits runs git, and nothing may be written between the folder and
   // APP_BOOTED.
-  const commits = buildCommits();
+  const commits = buildCommits(app.isPackaged);
   trace.opened = true;
   try {
     const root = path.join(app.getPath("logs"), "traces");
@@ -321,7 +299,6 @@ function writeWindowRecord(windowId: number | null, record: unknown) {
 // 488); the build writes the record's name into the packaged package.json as `productName`, and
 // Electron's first app.getName() returns it. In source mode package.json has no `productName`
 // (its `name` is `substrate-ui-e2e`), and the record is the working install's.
-type Identity = { productName: string; appId: string; executableName: string; store: string; scheme: string };
 let IDENTITY: Identity;
 
 /** The store this install's server uses: the record's, unless SUBSTRATE_HOME names one. The
@@ -348,86 +325,7 @@ const PORT_READBACK_RE = /^substrate-ui port=(\d+)$/m;
 const SERVER_LOSS_RE = /^substrate-ui trace_lost=(\d+)$/;
 
 
-// F2. GUI-launched apps on macOS get launchd's default PATH
-// (/usr/bin:/bin:/usr/sbin:/sbin) — not the user's shell PATH. That
-// makes `shutil.which("claude" | "codex" | "cursor-agent")` fail from
-// server.py and any bash tool the agent runs lose `uv`, `node`, `npm`
-// and Homebrew tools. Restore the shell PATH by asking the user's
-// login shell for it. Sync call, ~50ms, only runs when the shell
-// PATH looks longer than launchd's. Runs BEFORE spawnServer so the
-// child inherits it.
-// An interactive login shell can print anything from its rc files
-// (banners, prompt-plugin notices), so the PATH is bracketed by markers
-// and extracted — the method sindresorhus/shell-env uses.
-// DISABLE_AUTO_UPDATE stops oh-my-zsh from prompting during the probe.
-const PATH_MARK = "__SUBSTRATE_PATH__";
-// Sprint 094: the probe starts when main loads and runs while Electron initialises; spawnServer
-// awaits it. It used to be a spawnSync inside whenReady that blocked startup ~0.4 s (measured).
-function probeShellPath() {
-  return new Promise<{ shell: string; path: string | null; why: string }>((resolve) => {
-    const shell = process.env.SHELL || "/bin/zsh";
-    let out = "";
-    let child: ChildProcessByStdio<null, Readable, null>;
-    try {
-      child = spawn(shell, ["-ilc", `printf '${PATH_MARK}%s${PATH_MARK}' "$PATH"`], {
-        env: { ...process.env, DISABLE_AUTO_UPDATE: "true" },
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    } catch (err) { resolve({ shell, path: null, why: (err as Error).message }); return; }
-    const timer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } }, 5_000);
-    child.stdout.on("data", (chunk: Buffer) => { out += chunk.toString("utf8"); });
-    child.on("error", (err) => { clearTimeout(timer); resolve({ shell, path: null, why: err.message }); });
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      const m = out.match(new RegExp(PATH_MARK + "(.*)" + PATH_MARK));
-      resolve({ shell, path: m && m[1] ? m[1] : null, why: "shell exit " + code });
-    });
-  });
-}
-let shellPathProbe: ReturnType<typeof probeShellPath>;
-
-async function restoreShellPath() {
-  const { shell, path: shellPath, why } = await shellPathProbe;
-  if (shellPath && shellPath.length > (process.env.PATH || "").length) {
-    process.env.PATH = shellPath;
-    log("PATH restored from " + shell + " (" + shellPath.length + " chars)");
-  } else {
-    log("PATH not restored (" + why + ")");
-  }
-}
-
-// F7. Route stderr into a per-user log so a Finder-launched app leaves
-// a trace when it fails. Path: app.getPath('logs')/substrate.log,
-// which resolves to ~/Library/Logs/Substrate/. Runs in packaged mode
-// only — source-mode terminals keep their live console AND the
-// terminal still receives every line because the wrapper calls the
-// original write.
-function setupLogFile() {
-  if (!app.isPackaged) return null;
-  let logsDir, logPath;
-  try {
-    logsDir = app.getPath("logs");
-  } catch (err) {
-    process.stderr.write("[electron] setupLogFile: app.getPath('logs') threw: " + (err as Error).message + "\n");
-    return null;
-  }
-  try {
-    fs.mkdirSync(logsDir, { recursive: true });
-    logPath = path.join(logsDir, "substrate.log");
-    const stream = fs.createWriteStream(logPath, { flags: "a" });
-    stream.write("\n=== " + new Date().toISOString() + " app boot ===\n");
-    const origWrite = process.stderr.write.bind(process.stderr) as (chunk: string | Uint8Array, ...rest: unknown[]) => boolean;
-    process.stderr.write = (chunk, ...rest) => {
-      try { stream.write(chunk); } catch { /* stream closed */ }
-      return origWrite(chunk, ...rest);
-    };
-    process.stderr.write("[electron] log file: " + logPath + "\n");
-    return logPath;
-  } catch (err) {
-    process.stderr.write("[electron] setupLogFile: mkdir/stream failed at " + logsDir + ": " + (err as Error).message + "\n");
-    return null;
-  }
-}
+let shellPathProbe: ShellPathProbe;
 
 // Two launch paths — source and packaged — differ in every path.
 // Source: substrate-ui/ sits next to substrate/; `uv run python`
@@ -1537,41 +1435,10 @@ export function startApplication() {
     if (!Array.isArray(records)) return;
     for (const record of records) writeWindowRecord(windowId, record);
   });
-  const identities = JSON.parse(fs.readFileSync(path.join(distMain(), "..", "electron", "identity.json"), "utf8")) as Record<string, Identity>;
-  IDENTITY = Object.values(identities).find((r) => r.productName === app.getName()) ?? identities.substrate;
-  // F7. Name the app before any `app.getPath('logs' | 'userData' | ...)` call: the data folder, the
-  // single-instance lock and the logs all follow this name (measured, sprint 489), so the paths
-  // land under `~/Library/Logs/<name>/`, `~/Library/Application Support/<name>/`. A run that names
-  // its own SUBSTRATE_HOME (a gate, `npm run electron`) stays "Substrate Dev".
-  app.setName(process.env.SUBSTRATE_HOME ? "Substrate Dev" : IDENTITY.productName);
-  STORE_ENV =
-    process.env.SUBSTRATE_HOME || IDENTITY.store === ".substrate" ? {} : { SUBSTRATE_HOME: path.join(os.homedir(), IDENTITY.store) };
-  // UI sprint 107. A run that names its own SUBSTRATE_HOME (a test gate, `npm run electron`) keeps
-  // ALL of its state under that root: logs and the Chromium profile too. On macOS
-  // app.getPath('logs') is ~/Library/Logs/<name> regardless of --user-data-dir, so every gate run
-  // wrote the real ~/Library/Logs/Substrate Dev/substrate.log, and launchers without
-  // --user-data-dir wrote a profile into ~/Library/Application Support/Substrate Dev (Software
-  // Engineering at Google, ch. 14: hermetic tests). An explicit --user-data-dir still wins for the
-  // profile.
-  if (process.env.SUBSTRATE_HOME) {
-    let root = path.join(process.env.SUBSTRATE_HOME, "electron");
-    try {
-      fs.mkdirSync(path.join(root, "profile"), { recursive: true });
-    } catch (err) {
-      // An unusable SUBSTRATE_HOME (lifecycle gate F7 points it at a file). Throwing here killed
-      // the app before the backend could fail and show its dialog; keep the run off the real
-      // ~/Library with a temp root it removes at quit, and let the backend report the bad state.
-      process.stderr.write("[electron] SUBSTRATE_HOME unusable for app state: " + (err as Error).message + "\n");
-      root = fs.mkdtempSync(path.join(os.tmpdir(), "substrate-electron-"));
-      fs.mkdirSync(path.join(root, "profile"));
-      app.on("will-quit", () => { try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* best-effort */ } });
-    }
-    app.setAppLogsPath(path.join(root, "logs"));
-    if (!app.commandLine.hasSwitch("user-data-dir")) {
-      app.setPath("userData", path.join(root, "profile"));
-      app.setPath("sessionData", path.join(root, "profile"));
-    }
-  }
+  const install = nameInstall();
+  IDENTITY = install.identity;
+  STORE_ENV = install.storeEnvironment;
+  keepStateUnderHome();
   shellPathProbe = probeShellPath();
   readyWindows = new WeakSet();
   /** `native:pane-link`: the page asks main to open or close one pane's link. The sender is checked first
@@ -1625,7 +1492,7 @@ export function startApplication() {
     const logPath = setupLogFile();
     appLogPath = logPath;
     openTrace();
-    await restoreShellPath();
+    log(await restoreShellPath(shellPathProbe));
     // Sprint 678: the service host is forked after the login shell's PATH is restored, so it inherits the PATH the
     // daemon's child gets (the CLIs and ptys it will hold later need it), and before the daemon and the first window.
     forkServiceHost(ServiceHostStartedReason.BOOT);

@@ -1,7 +1,7 @@
 {
-  "electron/build_commits.ts": {
-    "id-length": {
-      "count": 1
+  "electron/main/__tests__/build_commits.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
     },
     "max-len": {
       "count": 3
@@ -23,10 +23,10 @@
       "count": 2
     },
     "id-length": {
-      "count": 35
+      "count": 32
     },
     "max-len": {
-      "count": 274
+      "count": 260
     }
   },
   "electron/menu.ts": {
@@ -3806,14 +3806,6 @@
     },
     "max-len": {
       "count": 20
-    }
-  },
-  "web/app/__tests__/build_commits.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "max-len": {
-      "count": 3
     }
   },
   "web/app/__tests__/bytes.spec.ts": {
