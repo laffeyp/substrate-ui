@@ -1,7 +1,7 @@
 ---
 id: 15
 card: daemon DM2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -52,3 +52,7 @@ Only the tests for the code that changed: the card's test file (`uv run --projec
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and pass count; the test-set script's chosen specs and gates.
+
+## close
+
+Closed 2026-12-10, merged as `bb9e8925`. Commits `3a1e37b1` (2 failed, 6 passed) and `e768d1f4` (8 passed). Both routes answer 400 to a body that is not JSON.

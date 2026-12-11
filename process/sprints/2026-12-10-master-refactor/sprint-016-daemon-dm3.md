@@ -1,7 +1,7 @@
 ---
 id: 16
 card: daemon DM3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -52,3 +52,7 @@ Only the tests for the code that changed: the card's test file (`uv run --projec
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and pass count; the test-set script's chosen specs and gates.
+
+## close
+
+Closed 2026-12-10, merged as `65ee072e`. Commits `e174ab74` (7 failed, 5 passed) and `0a5a068d` (12 passed). The builder copied the record-name pattern into `routes_agent.py`; the supervisor moved it to `daemon/paths.py` as `SAFE_RECORD_NAME`, imported by `records.py` and `routes_agent.py` (`6ef1f75e`), so the pattern exists once. `test_server_agent_compat.py` 12 passed, `test_server_records_bundles.py` 6 passed.

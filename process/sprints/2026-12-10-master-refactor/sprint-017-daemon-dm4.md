@@ -1,7 +1,7 @@
 ---
 id: 17
 card: daemon DM4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -52,3 +52,7 @@ Only the tests for the code that changed: the card's test file (`uv run --projec
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and pass count; the test-set script's chosen specs and gates.
+
+## close
+
+Closed 2026-12-10, merged as `23419ca8`. Commits `a570eea7` (7 failed, 7 passed) and `b9217d02` (14 passed). The drain waits for the child after end-of-file, so the exit frame carries the code.

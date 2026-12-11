@@ -1,7 +1,7 @@
 ---
 id: 14
 card: daemon DM1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -52,3 +52,7 @@ Only the tests for the code that changed: the card's test file (`uv run --projec
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and pass count; the test-set script's chosen specs and gates.
+
+## close
+
+Closed 2026-12-10, merged as `be581d13`. Commits `28a74934` (failing tests: 2 failed, 11 passed) and `811b256d` (13 passed). One parse, `Exchange.declared_length()`, answers 400 and closes the connection; `handler.py` needed no change. The test-set run was stopped: it picked far too much (see section 9 item 5 of the plan).
