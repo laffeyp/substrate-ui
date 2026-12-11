@@ -1,7 +1,7 @@
 ---
 id: 67
 card: test harness 2f F12
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commit `ba7c2f98`: `startup_timing.ts` waits on the input bar and reports the unbound and bound prompt; the gate passed (two runs). Checks pass on the merged tree.
