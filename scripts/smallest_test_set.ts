@@ -130,6 +130,16 @@ function relativeBase(file: string, dots: number): string {
   return dir;
 }
 
+function relativeCandidates(file: string, dots: number, module: string, names: string[]): string[] {
+  const dir = relativeBase(file, dots);
+  const modulePath = posix.join(dir, ...module.split(".").filter((part) => part !== ""));
+  const paths = [`${modulePath}.py`, posix.join(modulePath, "__init__.py")];
+  for (const name of names) {
+    paths.push(`${posix.join(modulePath, name)}.py`);
+  }
+  return paths.filter((path) => existsSync(path));
+}
+
 function localImports(file: string): string[] {
   const text = readFileSync(file, "utf8");
   const found = new Set<string>();
@@ -141,19 +151,7 @@ function localImports(file: string): string[] {
       .split(/[,\s]+/)
       .filter((name) => /^\w+$/.test(name) && name !== "as");
     if (dots > 0) {
-      const dir = relativeBase(file, dots);
-      const modulePath = posix.join(dir, ...module.split(".").filter((part) => part !== ""));
-      for (const path of [`${modulePath}.py`, posix.join(modulePath, "__init__.py")]) {
-        if (existsSync(path)) {
-          found.add(path);
-        }
-      }
-      for (const name of names) {
-        const sub = `${posix.join(modulePath, name)}.py`;
-        if (existsSync(sub)) {
-          found.add(sub);
-        }
-      }
+      relativeCandidates(file, dots, module, names).forEach((path) => found.add(path));
     } else {
       candidatesFor(module).forEach((path) => found.add(path));
       for (const name of names) {

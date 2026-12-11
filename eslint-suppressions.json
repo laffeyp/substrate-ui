@@ -142,11 +142,6 @@
       "count": 77
     }
   },
-  "scripts/render_design_frames.ts": {
-    "max-len": {
-      "count": 4
-    }
-  },
   "harness/fetch_json_parity.ts": {
     "id-length": {
       "count": 2
@@ -3523,6 +3518,11 @@
     },
     "max-len": {
       "count": 92
+    }
+  },
+  "scripts/render_design_frames.ts": {
+    "max-len": {
+      "count": 4
     }
   },
   "web/app/ActivityLine.tsx": {

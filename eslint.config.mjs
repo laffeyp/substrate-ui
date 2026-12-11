@@ -25,7 +25,7 @@ const webFiles = ["web/**/*.ts", "web/**/*.tsx"];
 // (a gate is code, and the observer is held to the bar of the observed). Not the hooks rules: harness/
 // holds no React component (no .tsx, no import of react). Not the envelope-kind ban: no gate imports
 // EnvelopeKind, and the gates compare against the raw wire strings (128 literal uses in 58 files).
-const harnessFiles = ["harness/**/*.ts"];
+const harnessFiles = ["harness/**/*.ts", "scripts/**/*.ts"];
 // electron/ (main, preload, menu, the invariant checker, the window host and the service host) takes the same
 // rules as web/ and harness/: `id-length`, `complexity`, `recommended-type-checked` against electron/tsconfig.json, and
 // the envelope-kind ban (no file in electron/ names a raw kind today, so it reports nothing there; a new one fails).
