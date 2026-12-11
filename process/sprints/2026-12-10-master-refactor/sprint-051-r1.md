@@ -1,7 +1,7 @@
 ---
 id: 51
 card: substrate tests 1-R1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -41,3 +41,7 @@ The kernel halves import nothing from `substrate.session` or the responders; eve
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `1502dd31`: kernel halves `test_append_at_rest.py` and `test_cancel_before_start.py` import no session code; the session halves are `tests/session/test_append_event.py` and `test_interrupt_during_bootstrap.py`; 10 passed before and after. The builder had copied the `cancel_on_creation` fault into both halves; the supervisor moved its body to `tests/support/runtime_faults.py` (one copy).

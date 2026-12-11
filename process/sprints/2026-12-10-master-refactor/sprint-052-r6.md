@@ -1,7 +1,7 @@
 ---
 id: 52
 card: substrate tests 1-R6
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -41,3 +41,7 @@ Every new file is under 500 lines at 100 columns; the collected count over the n
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `92c73dec`: six files of 107 to 285 lines; 45 passed before and after. The builder's baseline entry, `scripts/baselines/entries/substrate-tests-1-R6.json`, was committed in substrate-ui by the supervisor.

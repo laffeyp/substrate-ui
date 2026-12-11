@@ -1,7 +1,7 @@
 ---
 id: 47
 card: window-editor W10
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -35,3 +35,7 @@ None: the deleted spec tested only the deleted module.
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `e1ce93d8`: `widgets.ts` and its spec deleted with their baseline and registry rows; no importer remained.

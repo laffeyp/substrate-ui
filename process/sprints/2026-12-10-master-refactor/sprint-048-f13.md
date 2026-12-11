@@ -1,7 +1,7 @@
 ---
 id: 48
 card: test harness 2f F13
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -35,3 +35,7 @@ None beyond the artifact contract.
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `4e3554e7`: the mascot PNG is the first argument; without it the tool exits 1 with a usage line.

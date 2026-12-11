@@ -1,7 +1,7 @@
 ---
 id: 49
 card: test harness 2f F15
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -35,3 +35,7 @@ None: only comments change, so no test runs.
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `7082fa12`: the three files' history comments are now statements of what the code does; `check_code_unchanged.py` confirms no code changed; one suppression count pruned.

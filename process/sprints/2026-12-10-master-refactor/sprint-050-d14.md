@@ -1,7 +1,7 @@
 ---
 id: 50
 card: test harness 2d D14
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -35,3 +35,7 @@ The gate passes.
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commit `63095dd8`: the gate uses the offline roster, since it sends no message. Reading it in full found it could not pass on any machine: a stale selector, a crash call that never crashed the renderer (it now calls `forcefullyCrashRenderer()` from main, as `fault_signals.ts` does), and a page handle that stays dead after reload. All three are fixed; the gate passed three times; its 15 suppressions are gone.
