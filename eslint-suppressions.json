@@ -23,10 +23,10 @@
       "count": 2
     },
     "id-length": {
-      "count": 32
+      "count": 23
     },
     "max-len": {
-      "count": 260
+      "count": 215
     }
   },
   "electron/menu.ts": {

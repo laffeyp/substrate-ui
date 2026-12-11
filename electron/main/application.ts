@@ -4,31 +4,16 @@
 import { app, BrowserWindow, MessageChannelMain, shell, ipcMain, dialog, screen, utilityProcess } from "electron";
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
-import * as fs from "node:fs";
 import * as http from "node:http";
 import * as path from "node:path";
 import { installMenu } from "../menu";
-import { buildCommits } from "./build_commits";
 import { keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
 import { setupLogFile } from "./log_file";
 import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
-import { createChecker, type Broken, type Checker, type CheckedRecord } from "./invariants/checker";
-import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, FileWrittenEncoding, FileWrittenWritten, FilesReplacePreparedScope, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "../signals.gen";
+import { bootId, closeTrace, noteServerExit, noteServerLoss, noteServerSpawned, noteWindowOpened, openTrace, startTrace, traceEmit, traceFolder, writeWindowRecord } from "./trace/trace";
+import { Signal, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, FileWrittenEncoding, FileWrittenWritten, FilesReplacePreparedScope, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause } from "../signals.gen";
 const distMain = () => path.join(__dirname, "..");
 
-// ── The trace (vocabulary v0.7; plan process/planning/2026-11-05-sdd-signals, item 2) ─────────────
-// Each launch writes <logs>/traces/<boot_id>/: main.jsonl (main's records), window-<id>.jsonl (each
-// window's records, received over native:signal) and server.jsonl (written by server.py, which gets
-// the folder and the boot id in its environment). One JSON object per line. Every line carries the
-// record context: boot_id, process, proc_seq (the order key), wall (recorded, never used to order),
-// window_id. Writes are synchronous appends to an open descriptor, so lines stay in order and every
-// failure is seen: it is counted, and the next line that can be written is a TRACE_LOST with the
-// count. The server reports its own losses on stdout and main records them (TRACE_LOST, process
-// server). No file has a size cap and no launch folder is removed ("no cap on the trace",
-// 2026-11-05); SUBSTRATE_TRACE_CAP caps the window files and SUBSTRATE_SERVER_TRACE_CAP the
-// server's, for the loss gate only.
-// SUBSTRATE_TRACE_CAP (bytes) is a test seam: harness/shakeout/trace_files.ts sets it low to force losses.
-let TRACE_FILE_CAP = Infinity;
 /** Sprint 449: a gate's launch (harness/library/launch.ts `launchArgs` sets SUBSTRATE_GATE_ISOLATE=1). The gates
  *  run while a person works on the same machine, and their windows open on the screen in use: each window takes no
  *  focus, so the person's keys stay in their own app, and lets the OS's mouse through, since a buttonless move ends
@@ -37,236 +22,6 @@ const GATE_ISOLATED = process.env.SUBSTRATE_GATE_ISOLATE === "1";
 const RAPID_CRASH_GUARD_MS = 60_000;
 const lastReopenAt = new Map<number, number>();
 const unresponsiveDialogShown = new Set<number>();
-let BOOT_ID: string;
-/** One trace file's state: its descriptor, byte and loss counts, and the lines waiting to be written. */
-type TraceFile = { fd: number | null; bytes: number; lost: number; unreported: number; announced: boolean; capped: boolean; queue: string[]; draining: boolean };
-/** A record main held before its trace opened (sprint 374): written after APP_BOOTED and TRACE_OPENED. */
-type HeldRecord = { tag: Signal; payload: SignalPayloads[Signal]; windowId: number | null; wall: string };
-const trace: {
-  dir: string | null; opened: boolean; closed: boolean; held: HeldRecord[]; files: Map<string, TraceFile>;
-  written: number; lost: number; mainSeq: number; windowSeq: Map<string, number>; windowsOpened: number; serverLost: number;
-  serverExitCode?: number | null; sealing: boolean;
-} = { dir: null, opened: false, closed: false, held: [], files: new Map(), written: 0, lost: 0, mainSeq: 0, windowSeq: new Map(), windowsOpened: 0, serverLost: 0, sealing: false };
-
-function traceFile(name: string, dir: string) {
-  let f = trace.files.get(name);
-  if (f) return f;
-  f = { fd: null, bytes: 0, lost: 0, unreported: 0, announced: false, capped: false, queue: [], draining: false };
-  try { f.fd = fs.openSync(path.join(dir, name), "a"); } catch { f.fd = null; }
-  trace.files.set(name, f);
-  return f;
-}
-
-// Sprint 532: the hot path no longer blocks main's thread on each write. A line is accepted into the
-// file's queue synchronously — the cap, byte and loss accounting below stay synchronous, so the loss
-// gate (SUBSTRATE_TRACE_CAP) and the TRACE_LOST reporting are unchanged — and drained to disk with
-// async fs.write, one write in flight per file so lines keep their order. Electron's guidance is to
-// keep synchronous file I/O off the main thread; a 25,000-chunk streaming session stays responsive.
-// `trace.sealing` is set at the quit flush: the async drain stops continuing and flushTraceSync writes
-// what is left, so the trace is whole before the fds close.
-function drainTrace(f: TraceFile) {
-  if (trace.sealing) return;
-  if (f.fd === null) { f.queue.length = 0; f.draining = false; return; }
-  if (f.queue.length === 0) { f.draining = false; return; }
-  f.draining = true;
-  const line = f.queue.shift() as string;
-  fs.write(f.fd, line, (err) => {
-    if (err) { f.lost += 1; f.unreported += 1; trace.lost += 1; } else { trace.written += 1; }
-    drainTrace(f);
-  });
-}
-
-function traceWrite(name: string, record: unknown) {
-  if (!trace.dir) return false;
-  const f = traceFile(name, trace.dir);
-  let line: string;
-  try {
-    line = JSON.stringify(record) + "\n";
-  } catch {
-    // A record too large to serialize as one string (RangeError: Invalid string length) must not
-    // throw out of the writer and crash main; count it as a lost write, like a failed write.
-    f.lost += 1; f.unreported += 1; trace.lost += 1;
-    return false;
-  }
-  // The test cap binds window files only: main.jsonl must stay whole to report their losses.
-  const cap = name.startsWith("window-") ? TRACE_FILE_CAP : Infinity;
-  if (f.fd !== null && !f.capped && f.bytes + line.length <= cap) {
-    f.bytes += line.length;
-    f.queue.push(line);
-    if (!f.draining) drainTrace(f);
-    return true;
-  } else if (f.fd !== null && !f.capped) {
-    f.capped = true;
-  }
-  f.lost += 1; f.unreported += 1; trace.lost += 1;
-  return false;
-}
-
-// At quit, drain every file's queue synchronously so the trace is whole and the written/lost counts are
-// final before the closing record (S2) and the fd close. `trace.sealing` stops the async drain from
-// racing these writes; a single in-flight async write (already handed to libuv) completes on its own.
-function flushTraceSync() {
-  trace.sealing = true;
-  for (const f of trace.files.values()) {
-    if (f.fd === null) { f.queue.length = 0; continue; }
-    while (f.queue.length > 0) {
-      const line = f.queue.shift() as string;
-      try { fs.writeSync(f.fd, line); trace.written += 1; } catch { f.lost += 1; f.unreported += 1; trace.lost += 1; }
-    }
-  }
-}
-
-// A file's losses reach main.jsonl as TRACE_LOST: the first loss at once, later ones as one count
-// when that file next writes (a capped file never does; its total is on APP_QUIT_COMPLETED).
-function reportLoss(name: string, processName: TraceLostProcess, wrote: boolean) {
-  const f = trace.files.get(name);
-  if (!f || f.unreported === 0) return;
-  if (f.announced && !wrote) return;
-  const count = f.unreported;
-  f.unreported = 0; f.announced = true;
-  mainRecord(Signal.TRACE_LOST, { process: processName, count });
-}
-
-// The runtime checker (plan item 5, sprint 373; electron/main/invariants): every record main writes, its
-// own and each window's, goes past the vocabulary's rules in the order it is written, whether or not
-// the write succeeded; a record that breaks one is followed in main.jsonl by an INVARIANT_BROKEN.
-// The timing rules (sprint 375) are also checked on a timer, so a wait that no record ends still
-// breaks when its window passes; the timer does not hold the app open.
-let checker: Checker;
-function writeBroken(found: Broken[]) {
-  for (const b of found) mainRecord(Signal.INVARIANT_BROKEN, { rule: b.rule, context: b.context }, b.window_id);
-}
-// The server writes server.jsonl itself (daemon/trace.py _Trace). Its records reach the checker from that
-// file as it grows (sprint 376): read before each record main checks, on the timer, and at the close.
-// A line cut short by the read waits, as bytes, for the rest.
-let serverTail: { offset: number; rest: Buffer; reading: boolean };
-function readServerRecords() {
-  if (!trace.dir || serverTail.reading) return;
-  serverTail.reading = true;
-  let fd: number | null = null;
-  try {
-    fd = fs.openSync(path.join(trace.dir, "server.jsonl"), "r");
-    const size = fs.fstatSync(fd).size;
-    if (size <= serverTail.offset) return;
-    const chunk = Buffer.alloc(size - serverTail.offset);
-    fs.readSync(fd, chunk, 0, chunk.length, serverTail.offset);
-    serverTail.offset = size;
-    const bytes = Buffer.concat([serverTail.rest, chunk]);
-    const end = bytes.lastIndexOf(10);
-    serverTail.rest = bytes.subarray(end + 1);
-    for (const line of bytes.subarray(0, end + 1).toString("utf8").split("\n")) {
-      if (!line) continue;
-      let rec: CheckedRecord;
-      try { rec = JSON.parse(line) as CheckedRecord; } catch { continue; }
-      writeBroken(checker.see(rec));
-    }
-  } catch { /* no server.jsonl yet */ } finally {
-    if (fd !== null) fs.closeSync(fd);
-    serverTail.reading = false;
-  }
-}
-function checkRecord(rec: CheckedRecord) { readServerRecords(); writeBroken(checker.see(rec)); }
-
-let inMainRecord = false;
-// Main's records, typed by tag from the vocabulary (signals.gen.ts, sprint 363). windowId: the window a
-// record is about (WINDOW_*, NATIVE_DIALOG_CLOSED, MENU_COMMAND_SENT, ...), in the record context's
-// window_id; null for the app as a whole.
-function mainRecord<K extends Signal>(tag: K, payload: SignalPayloads[K], windowId: number | null = null) {
-  // After the closing record nothing can report a loss in the trace; say it on stderr (substrate.log).
-  if (trace.closed) { process.stderr.write("[electron] trace closed; " + tag + " not written\n"); return false; }
-  // Before the trace opens (an open-url on a cold launch comes before whenReady, sprint 374), a record
-  // is held, and openTrace writes it after APP_BOOTED and TRACE_OPENED, so APP_BOOTED stays first (S1).
-  if (!trace.opened) { trace.held.push({ tag, payload, windowId, wall: new Date().toISOString() }); return true; }
-  return writeMainRecord(tag, payload, windowId, new Date().toISOString());
-}
-
-function writeMainRecord(tag: Signal, payload: SignalPayloads[Signal], windowId: number | null, wall: string) {
-  const rec = { boot_id: BOOT_ID, process: "main", proc_seq: trace.mainSeq++, wall, window_id: windowId, name: tag, payload };
-  const wrote = traceWrite("main.jsonl", rec);
-  // The checker emits an INVARIANT_BROKEN through mainRecord when a record breaks a rule; that note
-  // must be written but NOT itself checked, or it recurses — checkRecord → writeBroken → mainRecord →
-  // writeMainRecord → checkRecord — and the nested contexts grow until JSON.stringify overflows and
-  // main crashes (RangeError: Invalid string length). inMainRecord breaks the cycle: only the
-  // top-level record is checked; notes written during that check are not re-checked.
-  if (!inMainRecord) {
-    inMainRecord = true;
-    try { checkRecord(rec); } finally { inMainRecord = false; }
-  }
-  return wrote;
-}
-
-// main's own records; a loss on main.jsonl is reported by the next main record that is written.
-function traceEmit<K extends Signal>(tag: K, payload: SignalPayloads[K], windowId: number | null = null) {
-  const wrote = mainRecord(tag, payload, windowId);
-  if (!inMainRecord) { inMainRecord = true; reportLoss("main.jsonl", TraceLostProcess.MAIN, wrote); inMainRecord = false; }
-}
-
-function openTrace() {
-  // The commits first: buildCommits runs git, and nothing may be written between the folder and
-  // APP_BOOTED.
-  const commits = buildCommits(app.isPackaged);
-  trace.opened = true;
-  try {
-    const root = path.join(app.getPath("logs"), "traces");
-    fs.mkdirSync(root, { recursive: true });
-    trace.dir = path.join(root, BOOT_ID);
-    fs.mkdirSync(trace.dir, { recursive: true });
-  } catch (err) {
-    trace.dir = null;
-    trace.lost += trace.held.length;
-    process.stderr.write("[electron] trace folder not created: " + (err as Error).message + "; " + trace.held.length + " held record(s) not written\n");
-    trace.held = [];
-    return;
-  }
-  traceEmit(Signal.APP_BOOTED, {
-    app_version: app.getVersion(), app_commit: commits.app_commit, kernel_commit: commits.kernel_commit,
-    vocab_version: VOCAB_VERSION, packaged: app.isPackaged, home_kind: process.env.SUBSTRATE_HOME ? AppBootedHomeKind.ENV : AppBootedHomeKind.DEFAULT,
-    gate_isolated: GATE_ISOLATED,
-    // v0.68: which install wrote this trace (its identity record's name, or "Substrate Dev").
-    app_name: app.getName(),
-  });
-  traceEmit(Signal.TRACE_OPENED, { process: TraceOpenedProcess.MAIN });
-  const held = trace.held;
-  trace.held = [];
-  for (const entry of held) writeMainRecord(entry.tag, entry.payload, entry.windowId, entry.wall);
-  checkLastBoot(path.dirname(trace.dir));
-  process.stderr.write("[electron] trace: " + trace.dir + "\n");
-}
-
-// S2 (vocabulary v0.24, P-0.24-S2-NEXT-BOOT): APP_QUIT_COMPLETED is main's last record of a boot.
-// main's writer refuses records after it (mainRecord), so the rule breaks only when a boot ends
-// without it, killed or crashed, and that boot cannot say so. One app runs per machine (the
-// single-instance lock), so when this boot opens its trace the boot before it in the same folder has
-// ended: read the end of its main.jsonl and report a missing closing record here.
-const S2_TAIL_BYTES = 64 * 1024;
-function checkLastBoot(root: string) {
-  let prior: string | undefined;
-  try {
-    prior = fs.readdirSync(root).filter((n) => n !== BOOT_ID && /^\d{8}-\d{6}-[0-9a-f]+$/.test(n)).sort().pop();
-  } catch { return; }
-  if (!prior) return;
-  let last: Record<string, unknown> | null = null;
-  try {
-    const fd = fs.openSync(path.join(root, prior, "main.jsonl"), "r");
-    try {
-      const size = fs.fstatSync(fd).size;
-      const len = Math.min(size, S2_TAIL_BYTES);
-      const buf = Buffer.alloc(len);
-      fs.readSync(fd, buf, 0, len, size - len);
-      // The last whole line; a line cut short by the kill is not a record.
-      for (const line of buf.toString("utf8").split("\n").reverse()) {
-        if (!line.trim()) continue;
-        try { last = JSON.parse(line) as Record<string, unknown>; break; } catch { continue; }
-      }
-    } finally { fs.closeSync(fd); }
-  } catch { /* no main.jsonl: a boot that never opened its trace wrote no record to close */ return; }
-  if (last && last.name === Signal.APP_QUIT_COMPLETED) return;
-  mainRecord(Signal.INVARIANT_BROKEN, {
-    rule: "S2",
-    context: { state: { boot_id: prior, last: last ? { name: last.name, proc_seq: last.proc_seq, wall: last.wall } : null, expected: Signal.APP_QUIT_COMPLETED }, recent: [] },
-  });
-}
-
 // Faults (vocabulary v0.24, P-0.24-FAULTS). Each hook observes and changes nothing: Node's
 // uncaughtExceptionMonitor runs before the default handler, so Electron still shows its dialog; an
 // unhandled rejection in Electron main is only a warning (measured on Electron 44, 2026-11-08), read
@@ -281,19 +36,6 @@ const asEnum = <E extends string>(values: Record<string, E>, raw: string, fallba
   const v = raw.toLowerCase().replace(/[- ]/g, "_");
   return (Object.values(values) as string[]).includes(v) ? (v as E) : fallback;
 };
-
-// A window's records. The window stamps proc_seq and pane_id (sprint 352); main adds the launch and
-// window. Until a window stamps its own proc_seq, main numbers what it receives from that window.
-function writeWindowRecord(windowId: number | null, record: unknown) {
-  const key = "window-" + windowId + ".jsonl";
-  const seq = trace.windowSeq.get(key) ?? 0;
-  trace.windowSeq.set(key, seq + 1);
-  const r: Partial<CheckedRecord> & { proc_seq?: unknown } = record && typeof record === "object" ? record : {};
-  const rec = { boot_id: BOOT_ID, process: "window", proc_seq: typeof r.proc_seq === "number" ? r.proc_seq : seq, wall: new Date().toISOString(), window_id: windowId, ...r };
-  const wrote = traceWrite(key, rec);
-  reportLoss(key, TraceLostProcess.WINDOW, wrote);
-  checkRecord(rec as CheckedRecord);
-}
 
 // Sprint 489: which install this is. electron/identity.json holds one record per install (sprint
 // 488); the build writes the record's name into the packaged package.json as `productName`, and
@@ -417,8 +159,9 @@ function spawnServer() {
   }
   log("spawning server: " + exe + " " + args.join(" ") + " (cwd=" + cwd + ")");
   // A new server process counts its trace losses from zero.
-  trace.serverLost = 0;
+  noteServerSpawned();
   serverLineBuf = "";
+  const traceDir = traceFolder();
   serverProc = spawn(exe, args, {
     cwd,
     stdio: ["ignore", "pipe", "pipe"],
@@ -438,8 +181,8 @@ function spawnServer() {
       SUBSTRATE_PARENT_PID: String(process.pid),
       ...STORE_ENV,
       // The trace (item 2): the server writes server.jsonl into this launch's folder.
-      SUBSTRATE_BOOT_ID: BOOT_ID,
-      ...(trace.dir ? { SUBSTRATE_TRACE_DIR: trace.dir } : {}),
+      SUBSTRATE_BOOT_ID: bootId(),
+      ...(traceDir ? { SUBSTRATE_TRACE_DIR: traceDir } : {}),
       ...(pythonHome ? { PYTHONHOME: pythonHome } : {}),
     },
   });
@@ -461,11 +204,7 @@ function spawnServer() {
       const m = SERVER_LOSS_RE.exec(line);
       if (!m) continue;
       const total = Number(m[1]);
-      if (total <= trace.serverLost) continue;
-      const count = total - trace.serverLost;
-      trace.serverLost = total;
-      trace.lost += count;
-      traceEmit(Signal.TRACE_LOST, { process: TraceLostProcess.SERVER, count });
+      noteServerLoss(total);
     }
     if (serverPort === null) {
       stdoutBuf += text;
@@ -485,7 +224,7 @@ function spawnServer() {
   });
   serverProc.on("exit", (code, signal) => {
     serverExited = true;
-    trace.serverExitCode = code;
+    noteServerExit(code);
     const lastLine = stderrTail.split("\n").map((l) => l.trim()).filter(Boolean).pop() ?? "";
     const died = /^(?:[A-Za-z_][\w.]*\.)?([A-Z]\w*(?:Error|Exception|Interrupt|Exit))(?::|$)/.exec(lastLine);
     // expected false is the incident: the backend stopped while the app still needed it.
@@ -1121,7 +860,7 @@ const hostLinkUses = (link: HostLink, host: WindowHost | ServiceHost): boolean =
 
 // cause: boot, menu (File ▸ New Window) or activate (the Dock with no window open); v0.10.
 function createWindow(cause: WindowOpenedCause) {
-  trace.windowsOpened += 1;
+  noteWindowOpened();
   // Sprint 088 — the reveal shell breaks below a certain floor. Lock
   // the MINIMUM to a third of the primary display's work area; the
   // user can grow the window from there, never shrink past it. Work
@@ -1321,27 +1060,6 @@ let serverUp = false; // set once the backend answered its health check
 let appLogPath: string | null = null;
 let singleInstanceLock: boolean;
 
-// The launch's closing record (S2) and the trace files' close. will-quit runs it; so does
-// onBackendDied, whose app.exit skips will-quit.
-function closeTrace() {
-  if (!trace.dir || trace.closed) return;
-  // A timing rule whose window passed before the close is written before the closing record (S2).
-  readServerRecords();
-  writeBroken(checker.tick());
-  // Drain the async write queues synchronously so written/lost are final before the closing record,
-  // and seal them so no later async drain races the quit-time writes (sprint 532).
-  flushTraceSync();
-  traceEmit(Signal.APP_QUIT_COMPLETED, {
-    server_exit_code: trace.serverExitCode ?? null, windows_opened: trace.windowsOpened,
-    signals_written: trace.written, signals_lost: trace.lost,
-  });
-  // The closing record was enqueued under the seal; write it (and any INVARIANT_BROKEN the checker
-  // emitted while checking it) before the fds close.
-  flushTraceSync();
-  trace.closed = true;
-  for (const f of trace.files.values()) { if (f.fd !== null) { try { fs.closeSync(f.fd); } catch { /* closing at exit */ } } }
-}
-
 async function onBackendDied(code: number | null, signal: NodeJS.Signals | null) {
   const how = signal ? "was killed (" + signal + ")" : "exited with code " + code;
   const where = appLogPath ? "\n\nLog: " + appLogPath : "\n\nSee the terminal output for the server's error.";
@@ -1401,11 +1119,7 @@ function holdQuitForHosts(event: Electron.Event) {
 }
 
 export function startApplication() {
-  TRACE_FILE_CAP = Number(process.env.SUBSTRATE_TRACE_CAP) > 0 ? Number(process.env.SUBSTRATE_TRACE_CAP) : Infinity;
-  BOOT_ID = new Date().toISOString().replace(/[-:.]/g, "").replace("T", "-").slice(0, 15) + "-" + Math.random().toString(16).slice(2, 8);
-  checker = createChecker();
-  serverTail = { offset: 0, rest: Buffer.alloc(0), reading: false };
-  setInterval(() => { if (trace.opened && !trace.closed) { readServerRecords(); writeBroken(checker.tick()); } }, 250).unref();
+  startTrace();
   process.on("uncaughtExceptionMonitor", (err, origin) => {
     traceEmit(Signal.MAIN_FAULTED, { error_type: errorClass(err), source: origin === "unhandledRejection" ? MainFaultedSource.REJECTION : MainFaultedSource.EXCEPTION });
   });
@@ -1491,7 +1205,7 @@ export function startApplication() {
     if (!singleInstanceLock) return;
     const logPath = setupLogFile();
     appLogPath = logPath;
-    openTrace();
+    openTrace(GATE_ISOLATED);
     log(await restoreShellPath(shellPathProbe));
     // Sprint 678: the service host is forked after the login shell's PATH is restored, so it inherits the PATH the
     // daemon's child gets (the CLIs and ptys it will hold later need it), and before the daemon and the first window.
