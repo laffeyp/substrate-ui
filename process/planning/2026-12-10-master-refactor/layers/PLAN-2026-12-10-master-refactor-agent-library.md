@@ -368,3 +368,5 @@ orchestration card that moves the session topology.
    library and orchestration. The master plan names no home; this plan places them in
    `substrate.record_views.summary` (a View over a record, building blocks target table) by what
    they are.
+
+**Seam rows (from the correctness review of 2026-12-11).** `substrate/agents/testing/` holds, beside `__init__.py`, the scripted responders `substrate/agents/testing/responders.py` and the tool-argument doubles `substrate/agents/testing/tool_arguments.py`, which substrate tests part 2 moves out of `tests/support/`.

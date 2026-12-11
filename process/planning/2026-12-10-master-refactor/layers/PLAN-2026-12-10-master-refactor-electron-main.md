@@ -353,3 +353,5 @@ measure in main. These contradict other text:
    or check 3 adds `electron/link/host_protocol.ts` (type-only) if the link names move there.
 8. **The draft's own errors**, corrected here: `app.on` ×7, not ×6; EM-D4's `null` port cannot occur;
    `id-length` follows the test-harness plan's ESLint rule, not the draft's `min: 3`.
+
+**Seam rows (from the correctness review of 2026-12-11).** Electron main's specs live in `electron/main/__tests__/`: `electron/main/__tests__/build_commits.spec.ts` and `electron/main/__tests__/invariants.spec.ts` (master ruling 14).
