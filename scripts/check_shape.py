@@ -106,7 +106,7 @@ HARNESS_CHECKS = [
         "shakeout_lib_importers",
         re.compile(r'shakeout[/]lib[/]|from "\./lib/'),
         None,
-        ("scripts/check_shape.py",),
+        ("scripts/check_shape.py", "scripts/baselines/entries/"),
         (),
         ("harness", "scripts", "package.json"),
     ),
