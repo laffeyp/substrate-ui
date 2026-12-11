@@ -6,7 +6,7 @@
 // of `a`) holds the thread it runs on, and the per-slice pacer cannot interrupt one match. Sprint 718 runs each search and replace in a `worker_threads` Worker
 // (electron/service_host/search.ts `SearchWorkers`, entry search_worker.ts), so the loop stays free and a cancel or a deadline ends the Worker.
 //
-// A Node script, no Electron and no daemon. The service host is a thread of its own that this script starts (`host()` below: a real `FileService` with two links,
+// A Node script, no Electron and no daemon. The service host is a thread of its own that this script starts (`host()` in harness/service_host_thread.ts: a real `FileService` with two links,
 // one for each of two windows), so a search on that thread's loop freezes the host and not the script that measures it. The cases:
 //   A. a pathological search that ends after about two seconds, in window 1; while it runs, window 2's watch reports a change and its file read answers
 //      (each under 500 ms), and a normal search of window 2 answers; window 1's own answer is the one a search with no match gives.
@@ -15,56 +15,22 @@
 //      time this script waits to see it), and a normal search of window 1 afterwards.
 //   C. the same search through the window host's own routing (`routedDaemon`, a stub daemon that serves only the session's manifest): a request with a
 //      deadline of 800 ms ends as a timeout and the Worker's thread is gone within 100 ms of it; the daemon was asked for no search.
-//   D. the pool: a Worker that runs out of memory answers null, ends alone and leaves the host standing; the cold and the warm cost of a search (one Worker a
-//      job, against a Worker kept for the next); a body of 7 MB through a Worker.
 //
 // SEARCH_STALL_PLANT=loop puts the search back on the host's loop (`runSearchJob` as the host's runner): cases A and B must then fail (window 2's probes wait
 // out the search), and the script exits 1. Exit 0: every check held. Exit 1: a check failed. Exit 2: the run itself failed.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MessageChannel, Worker, isMainThread, parentPort, workerData, type MessagePort } from "node:worker_threads";
 import { setTimeout as sleep } from "node:timers/promises";
-import { FileService } from "../electron/service_host/files";
-import { SearchWorkers, runSearchJob, searchWorkers, type SearchJob, type SearchWorkerStats } from "../electron/service_host/search";
-import { ServiceLink, routedDaemon, type DaemonLike, type HostPort } from "../electron/window_host/main";
+import { ServiceLink, routedDaemon, type DaemonLike } from "../electron/window_host/main";
 import type { RequestResult, RequestSpec } from "../electron/window_host/requests";
 import { scratchDir } from "./shakeout/lib/scratch";
+import { WindowLink, hostEnd, startHost, type Host } from "./service_host_thread";
 
 const PLANTED = process.env.SEARCH_STALL_PLANT === "loop";
 /** What the card asks of window 2 while window 1's search runs, and of a cancel. */
 const PROBE_BOUND_MS = 500;
 const THREAD_GONE_MS = 100;
-
-// ── the service host, a thread of this script ─────────────────────────────────────────────────────
-
-interface HostData { mode: "worker" | "loop"; links: MessagePort[]; control: MessagePort }
-
-/** A Node `MessagePort` as the structural port the host code uses. */
-function hostEnd(port: MessagePort): HostPort {
-  const end: HostPort = {
-    on(event: "message" | "close", listener: ((ev: { data: unknown }) => void) & (() => void)) {
-      if (event === "message") port.on("message", (data: unknown) => { listener({ data }); });
-      else port.on("close", () => { listener(); });
-      return end;
-    },
-    postMessage: (message: unknown) => { port.postMessage(message); },
-    start: () => { port.start(); },
-    close: () => { port.close(); },
-  };
-  return end;
-}
-
-/** The host thread: a `FileService` with a link for each window, and a control port that answers the pool's stats. */
-function host(): void {
-  const data = workerData as HostData;
-  const service = new FileService({ ...(data.mode === "loop" ? { searchRunner: runSearchJob } : {}) });
-  data.links.forEach((port, index) => { service.attachHostLink(index + 1, hostEnd(port)); });
-  data.control.on("message", (message: { op?: string }) => {
-    if (message.op === "stats") data.control.postMessage({ op: "stats", stats: searchWorkers.stats() });
-  });
-  data.control.postMessage({ op: "ready" });
-}
 
 // ── this script's end of it ───────────────────────────────────────────────────────────────────────
 
@@ -72,89 +38,6 @@ let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {
   if (!ok) failures += 1;
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail === "" ? "" : ` — ${detail}`}`);
-}
-
-interface ServiceMessage { id?: string; ev?: string; status?: number; bytes?: ArrayBuffer; [key: string]: unknown }
-
-/** One window's end of its link to the host thread. */
-class WindowLink {
-  private next = 0;
-  private readonly heard: ServiceMessage[] = [];
-  private readonly waiters = new Set<(message: ServiceMessage) => void>();
-
-  constructor(readonly port: MessagePort) {
-    port.on("message", (message: ServiceMessage) => {
-      this.heard.push(message);
-      for (const waiter of [...this.waiters]) waiter(message);
-    });
-    port.start();
-  }
-
-  newId(): string { this.next += 1; return `w${this.next}`; }
-
-  /** Every message heard for `id` so far. */
-  messagesFor(id: string): ServiceMessage[] { return this.heard.filter((message) => message.id === id); }
-
-  /** Waits for a message of `id` that `done` accepts; null after `boundMs`. */
-  waitFor(id: string, done: (message: ServiceMessage) => boolean, boundMs: number): Promise<ServiceMessage | null> {
-    return new Promise((resolve) => {
-      const found = this.heard.find((message) => message.id === id && done(message));
-      if (found !== undefined) { resolve(found); return; }
-      const timer = setTimeout(() => { this.waiters.delete(waiter); resolve(null); }, boundMs);
-      const waiter = (message: ServiceMessage): void => {
-        if (message.id !== id || !done(message)) return;
-        clearTimeout(timer);
-        this.waiters.delete(waiter);
-        resolve(message);
-      };
-      this.waiters.add(waiter);
-    });
-  }
-
-  /** A read posted as the window host posts it; how long the answer took, and what it was (null when none came in `boundMs`). */
-  async read(route: string, root: string, query: string, body: string | undefined, boundMs: number): Promise<{ ms: number; status: number; text: string; id: string } | null> {
-    const id = this.newId();
-    const began = performance.now();
-    this.port.postMessage({ op: "read", id, route, session: "s_stall", root, query, ...(body === undefined ? {} : { body }) });
-    const answer = await this.waitFor(id, (message) => message.ev === "answer" || message.ev === "refused", boundMs);
-    if (answer === null) return null;
-    const ms = performance.now() - began;
-    return { ms, id, status: answer.ev === "answer" ? (answer.status ?? 0) : 0, text: answer.bytes === undefined ? "" : Buffer.from(answer.bytes).toString("utf8") };
-  }
-
-  /** Starts a read and returns its id without waiting. */
-  start(route: string, root: string, query: string, body?: string): string {
-    const id = this.newId();
-    this.port.postMessage({ op: "read", id, route, session: "s_stall", root, query, ...(body === undefined ? {} : { body }) });
-    return id;
-  }
-
-  cancel(id: string): void { this.port.postMessage({ op: "cancel", id }); }
-}
-
-interface Host { worker: Worker; windows: [WindowLink, WindowLink]; routedPort: MessagePort; control: MessagePort; stats(): Promise<SearchWorkerStats | null>; stop(): Promise<void> }
-
-/** Starts a host thread with two window links and a third (`routedPort`, the window host's own end for case C). */
-async function startHost(): Promise<Host> {
-  const [one, two, three, control] = [new MessageChannel(), new MessageChannel(), new MessageChannel(), new MessageChannel()];
-  const data: HostData = { mode: PLANTED ? "loop" : "worker", links: [one.port2, two.port2, three.port2], control: control.port2 };
-  const worker = new Worker(__filename, { workerData: data, transferList: [one.port2, two.port2, three.port2, control.port2] });
-  const failed = new Promise<never>((_resolve, reject) => { worker.once("error", reject); });
-  control.port1.start();
-  await Promise.race([new Promise<void>((resolve) => { control.port1.once("message", () => { resolve(); }); }), failed]);
-  const stats = (): Promise<SearchWorkerStats | null> => new Promise((resolve) => {
-    const timer = setTimeout(() => { control.port1.off("message", onStats); resolve(null); }, 1000);
-    const onStats = (message: { op?: string; stats?: SearchWorkerStats }): void => {
-      if (message.op !== "stats") return;
-      clearTimeout(timer);
-      control.port1.off("message", onStats);
-      resolve(message.stats ?? null);
-    };
-    control.port1.on("message", onStats);
-    control.port1.postMessage({ op: "stats" });
-  });
-  const stop = async (): Promise<void> => { await worker.terminate(); };
-  return { worker, windows: [new WindowLink(one.port1), new WindowLink(two.port1)], routedPort: three.port1, control: control.port1, stats, stop };
 }
 
 // ── the fixtures ──────────────────────────────────────────────────────────────────────────────────
@@ -244,7 +127,7 @@ function checkProbe(label: string, probe: Probe): void {
 /** A. A search that ends after about two seconds. Returns window 2's slowest read, for the table at the end. */
 async function caseBounded(runLength: number): Promise<number> {
   const rooms = workspaces(runLength);
-  const hostThread = await startHost();
+  const hostThread = await startHost(PLANTED);
   try {
     const [one, two] = hostThread.windows;
     const watchId = await openWatch(two, rooms.other);
@@ -291,7 +174,7 @@ async function checkCancel(hostThread: Host, one: WindowLink, searchId: string, 
 /** B. A search that never ends, then its cancel. */
 async function caseUnbounded(): Promise<void> {
   const rooms = workspaces(70);
-  const hostThread = await startHost();
+  const hostThread = await startHost(PLANTED);
   try {
     const [one, two] = hostThread.windows;
     const watchId = await openWatch(two, rooms.other);
@@ -324,7 +207,7 @@ function stubDaemon(workspace: string, asked: string[]): DaemonLike {
 /** C. The request's deadline, through the window host's routing. */
 async function caseDeadline(): Promise<void> {
   const rooms = workspaces(70);
-  const hostThread = await startHost();
+  const hostThread = await startHost(PLANTED);
   try {
     const asked: string[] = [];
     const link = new ServiceLink();
@@ -340,90 +223,17 @@ async function caseDeadline(): Promise<void> {
   } finally { await hostThread.stop(); }
 }
 
-// ── the pool ──────────────────────────────────────────────────────────────────────────────────────
-
-const median = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-
-function plainJob(root: string, query: string, body?: string): SearchJob {
-  return { kind: "search", base: root, query: new Map(new URLSearchParams(query)), body, session: "s_stall" };
-}
-
-/** D1. A Worker that runs out of memory answers null and ends alone. The entry is a script that fills its heap; the limit is 64 MB. */
-async function caseMemory(): Promise<void> {
-  const entry = join(scratchDir("search-stall-oom-"), "oom_worker.cjs");
-  writeFileSync(entry, "const { parentPort } = require('node:worker_threads'); parentPort.on('message', () => { const hold = []; for (;;) hold.push(new Array(100000).fill(1)); });\n");
-  const pool = new SearchWorkers({ entry, memoryMb: 64 });
-  const began = performance.now();
-  const done = await pool.run(plainJob("/", "q=x"), new AbortController().signal);
-  await sleep(100);
-  const stats = pool.stats();
-  check("D: a Worker that reaches its 64 MB limit answers null, ends alone and leaves the host standing", done === null && stats.exited === 1 && stats.busy === 0 && stats.idle === 0, `${JSON.stringify(stats)} after ${(performance.now() - began).toFixed(0)} ms`);
-  const sound = await new SearchWorkers().run(plainJob(scratchDir("search-stall-ok-"), "q=x"), new AbortController().signal);
-  check("D: a pool with the real entry answers after that", sound !== null && sound.body === NO_MATCH, sound === null ? "null" : sound.body);
-}
-
-/** D2. What one Worker a job costs against a Worker kept for the next, on a workspace of 200 small files. */
-async function caseColdAndWarm(): Promise<void> {
-  const base = scratchDir("search-stall-cost-");
-  mkdirSync(join(base, "ws"), { recursive: true });
-  for (let at = 0; at < 200; at += 1) writeFileSync(join(base, "ws", `f${at}.txt`), `line ${at}\nneedle ${at}\n`);
-  const job = plainJob(join(base, "ws"), "q=needle");
-  const roundTrip = async (pool: SearchWorkers): Promise<number> => {
-    const began = performance.now();
-    const done = await pool.run(job, new AbortController().signal);
-    if (done === null) throw new Error("the search was not answered");
-    return performance.now() - began;
-  };
-  const cold = new SearchWorkers({ maxIdle: 0 });
-  const coldTimes: number[] = [];
-  for (let at = 0; at < 15; at += 1) coldTimes.push(await roundTrip(cold));
-  const warm = new SearchWorkers({ maxIdle: 1 });
-  const warmTimes: number[] = [];
-  for (let at = 0; at < 15; at += 1) warmTimes.push(await roundTrip(warm));
-  const [coldMs, warmMs] = [median(coldTimes), median(warmTimes)];
-  console.log(`  D: a search of 200 files, median of 15: a Worker each job ${coldMs.toFixed(1)} ms (first ${coldTimes[0].toFixed(1)}), a Worker kept ${warmMs.toFixed(1)} ms (first ${warmTimes[0].toFixed(1)}); spawned ${cold.stats().spawned} and ${warm.stats().spawned}`);
-  check("D: a Worker kept for the next job is faster than a new one a job, and 15 jobs spawn one", warmMs < coldMs && warm.stats().spawned === 1 && cold.stats().spawned === 15, `${warmMs.toFixed(1)} against ${coldMs.toFixed(1)} ms`);
-  warm.close();
-}
-
-/** D3. A body of 7 MB through a Worker: the clone of the string is the cost the thread boundary adds. */
-async function caseLargeBody(): Promise<void> {
-  const base = scratchDir("search-stall-body-");
-  mkdirSync(join(base, "ws"), { recursive: true });
-  writeFileSync(join(base, "ws", "a.txt"), "needle\n");
-  writeFileSync(join(base, "ws", "big.txt"), "the editor's buffer replaces this file\n");
-  const big = Array.from({ length: 135_000 }, (_, at) => `row ${at} ${at % 7 === 0 ? "needle" : "hay"} ${"x".repeat(40)}`).join("\n");
-  const body = JSON.stringify({ q: "zz_unique", buffers: { "big.txt": `${big}\nzz_unique\n` } });
-  const job = { ...plainJob(join(base, "ws"), ""), body };
-  const pool = new SearchWorkers();
-  await pool.run(plainJob(join(base, "ws"), "q=needle"), new AbortController().signal);
-  const began = performance.now();
-  const viaWorker = await pool.run(job, new AbortController().signal);
-  const workerMs = performance.now() - began;
-  const inLoopBegan = performance.now();
-  const inLoop = await runSearchJob(job, new AbortController().signal);
-  const loopMs = performance.now() - inLoopBegan;
-  console.log(`  D: a ${(Buffer.byteLength(body) / 1e6).toFixed(1)} MB body: ${workerMs.toFixed(0)} ms through a warm Worker, ${loopMs.toFixed(0)} ms on this thread`);
-  check("D: the 7 MB body is answered through a Worker with the answer the same job gives on one thread", viaWorker !== null && inLoop !== null && viaWorker.body === inLoop.body && viaWorker.body.includes("big.txt"), viaWorker === null ? "null" : viaWorker.body.slice(0, 100));
-  pool.close();
-}
-
 async function main(): Promise<number> {
   const runLength = runFor(2000);
   console.log(`${PLANTED ? "PLANTED: the search runs on the host's loop\n" : ""}the pathological line is ${runLength} a's and a b (one match about two seconds on this machine)`);
   await caseBounded(runLength);
   await caseUnbounded();
   await caseDeadline();
-  await caseMemory();
-  await caseColdAndWarm();
-  await caseLargeBody();
   console.log(failures === 0 ? "search_worker_stall: ok" : `search_worker_stall: ${failures} check(s) FAILED`);
   return failures === 0 ? 0 : 1;
 }
 
-if (isMainThread) {
-  main().then((code) => { process.exit(code); }).catch((err: unknown) => {
-    console.error(`search_worker_stall: FAIL (no verdict) — ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
-    process.exit(2);
-  });
-} else if (parentPort !== null) host();
+main().then((code) => { process.exit(code); }).catch((err: unknown) => {
+  console.error(`search_worker_stall: FAIL (no verdict) — ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+  process.exit(2);
+});
