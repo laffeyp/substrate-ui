@@ -1374,6 +1374,4 @@ export const gateIndex: GateEntry[] = [
   },
 ];
 
-export const knownFailing: { gate: string; expiry: string }[] = [
-  { gate: "golden_master", expiry: "controller G1" },
-];
+export const knownFailing: { gate: string; expiry: string }[] = [];
