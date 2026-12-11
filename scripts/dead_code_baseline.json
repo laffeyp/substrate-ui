@@ -155,6 +155,12 @@
       "kind": "types",
       "symbol": "TranscriptRoleValue",
       "note": "defined beside TranscriptRole and read nowhere"
+    },
+    {
+      "file": "harness/gate_index.ts",
+      "kind": "files",
+      "symbol": "harness/gate_index.ts",
+      "note": "no importer until harness/run_gates.ts lands (sprint 3, commit 3)"
     }
   ]
 }
