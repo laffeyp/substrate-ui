@@ -589,11 +589,8 @@
     }
   },
   "harness/shakeout/close_and_cancel.ts": {
-    "id-length": {
-      "count": 2
-    },
     "max-len": {
-      "count": 231
+      "count": 227
     }
   },
   "harness/shakeout/connection_budget.ts": {
@@ -603,10 +600,10 @@
   },
   "harness/shakeout/controls_load.ts": {
     "id-length": {
-      "count": 27
+      "count": 24
     },
     "max-len": {
-      "count": 189
+      "count": 185
     }
   },
   "harness/shakeout/controls_mid_session.ts": {
@@ -1642,10 +1639,10 @@
   },
   "harness/shakeout/fanout_and_polls.ts": {
     "id-length": {
-      "count": 12
+      "count": 9
     },
     "max-len": {
-      "count": 150
+      "count": 146
     }
   },
   "harness/shakeout/fault_signals.ts": {

@@ -60,7 +60,7 @@ import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
-import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
+import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
   sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
@@ -75,7 +75,6 @@ const CONTROL_PANE = 3;
 const FIRST_STREAM_PANE = 3;
 const BOUND = 5_000;
 const BUILD_BOUND = 10_000;
-const MAX_LISTED = 20;
 
 const net = new Network();
 let plant: HangPlant | null = null;
@@ -599,35 +598,17 @@ function printTrace(launch: Launch): void {
   console.log(`controls_load: trace — ${parts.join("; ")}`);
 }
 
-function printVerdicts(): void {
-  console.log("controls_load: step | bound ms | took ms | verdict");
-  for (const verdict of steps.verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
+function printReport(): void {
+  printVerdicts("controls_load", steps.verdicts);
   console.log("controls_load: the pool's occupancy:");
   for (const line of occupancyLog) console.log(`  ${line}`);
   const missing = ["C02", "C04", "C05", "C07", "C08", "C10", "C19", "C21", "C22", "C23", "C24", "C26", "C27", "C28", "C29", "D19"].filter((id) => !rowIds.has(id));
   console.log(`controls_load: ${rowIds.size} of the 16 inventory rows have a line above${missing.length ? `; no line for ${missing.join(", ")}` : ""}${notExercised.size ? `; not exercised: ${[...notExercised].map(([id, why]) => `${id} (${why})`).join("; ")}` : ""}`);
 }
 
-function countByRoute(lines: string[]): string {
-  const by = new Map<string, number>();
-  for (const line of lines) {
-    const route = line.replace(/^HELD /, "").split(" (")[0].replace(/\/(session|records)\/[^/?]+/, "/$1/<id>").replace(/\?.*$/, "");
-    by.set(route, (by.get(route) ?? 0) + 1);
-  }
-  return Array.from(by).sort((a, b) => b[1] - a[1]).map(([route, n]) => `${n} x ${route}`).join(", ");
-}
-
 function poolSum(): string {
   const held = TURNS === "window" ? `, and the window's turns hold ${PANES} POSTs` : "";
   return `${PANES} streaming pane(s) hold ${PANES} streams${held}, against the pool of six (Chromium held at most ${peakOccupied})`;
-}
-
-function printFailure(pending: string[], missed: Steps["verdicts"], waiting: boolean): void {
-  console.error(`controls_load: FAIL (${waiting ? "requests pending" : "nothing pending"}) — ${missed.length} step(s) missed with ${PANES} streaming pane(s), turns from the ${TURNS}; ${poolSum()}; ${pending.length} request(s) still pending`);
-  console.error(`  pending at the end by route: ${countByRoute(pending)}`);
-  for (const line of pending.slice(0, MAX_LISTED)) console.error(`  pending: ${line}`);
-  if (pending.length > MAX_LISTED) console.error(`  ... and ${pending.length - MAX_LISTED} more pending`);
-  for (const entry of missed) console.error(`  missed: ${entry.name} (bound ${entry.bound} ms): ${entry.why}${entry.pending?.length ? `; ${entry.pending.length} waiting then (${countByRoute(entry.pending)})` : ""}`);
 }
 
 /** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending. */
@@ -638,7 +619,8 @@ function finish(pending: string[]): number {
     return 0;
   }
   const waiting = pending.length > 0 || missed.some((entry) => (entry.pending ?? []).length > 0);
-  printFailure(pending, missed, waiting);
+  const kind = waiting ? "requests pending" : "nothing pending";
+  printFailure("controls_load", kind, `${PANES} streaming pane(s), turns from the ${TURNS}; ${poolSum()}`, pending, missed);
   return waiting ? 1 : 2;
 }
 
@@ -684,11 +666,11 @@ async function drive(launch: Launch, shots: string): Promise<number> {
   }
   try {
     printTrace(launch);
-    printVerdicts();
+    printReport();
     return finish(pending);
   } catch (err) {
     console.error(`controls_load: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printReport();
     return 2;
   }
 }

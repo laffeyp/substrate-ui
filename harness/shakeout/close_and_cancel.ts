@@ -86,7 +86,7 @@ import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { clickMenuItem, setHandleContentSize } from "../library/main_process_driving";
-import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
+import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
@@ -109,7 +109,6 @@ const TARGET_S = Math.max(15, DEADLINE_MS === null ? 0 : Math.ceil((DEADLINE_MS 
 const CAL_TURNS = 4;
 const CAL_CHARS = 250_000;
 const TURN_CHARS = 1_000_000;
-const MAX_LISTED = 20;
 
 const net = new Network();
 let relay: DaemonWatch;
@@ -531,32 +530,11 @@ async function run(app: ElectronApplication, launch: Launch): Promise<{ pending:
   return { pending: waiting(), closed, windowId };
 }
 
-function printVerdicts(): void {
-  console.log("close_and_cancel: step | bound ms | took ms | verdict");
-  for (const verdict of steps.verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
-}
-
-function byRoute(lines: string[]): string {
-  const counts = new Map<string, number>();
-  for (const line of lines) {
-    const route = line.split(" (")[0].replace(/\/(session|records)\/[^/?]+/, "/$1/<id>").replace(/\?.*$/, "");
-    counts.set(route, (counts.get(route) ?? 0) + 1);
-  }
-  return Array.from(counts).sort((a, b) => b[1] - a[1]).map(([route, count]) => `${count} x ${route}`).join(", ");
-}
-
 function passLine(): string {
   const what = WINDOWS >= 2
     ? `closing a pane cancelled its held request (REQUEST_CANCELLED from the host) and left its /end answered, within ${RELEASE_BOUND} ms, a reloaded window freed its connections within ${RELEASE_BOUND} ms, ${DEADLINE_MS === null ? "deadline part skipped" : `the request ended at the ${DEADLINE_MS} ms deadline with the typed timeout`}`
     : `closing a pane freed its stream within ${RELEASE_BOUND} ms, no request held (control)`;
   return `close_and_cancel: ok — ${what}; ${PANES} streaming pane(s), turns from the ${TURNS}.`;
-}
-
-function printFailure(pending: string[], missed: Steps["verdicts"], kind: string): void {
-  console.error(`close_and_cancel: FAIL (${kind}) — ${missed.length} step(s) missed with ${PANES} streaming pane(s), turns from the ${TURNS}; ${pending.length} request(s) still pending`);
-  if (pending.length) console.error(`  pending at the end by route: ${byRoute(pending)}`);
-  for (const line of pending.slice(0, MAX_LISTED)) console.error(`  pending: ${line}`);
-  for (const verdict of missed) console.error(`  missed: ${verdict.name} (bound ${verdict.bound} ms): ${verdict.why}${verdict.pending?.length ? `; ${verdict.pending.length} waiting then (${byRoute(verdict.pending)})` : ""}`);
 }
 
 /** 0 pass; 1 a part missed with a request pending; 2 a premise missed, or a failure with nothing pending. */
@@ -568,7 +546,8 @@ function finish(pending: string[]): number {
   }
   const premise = missed.some((verdict) => verdict.name.startsWith("premise"));
   const stuck = pending.length > 0 || missed.some((verdict) => (verdict.pending ?? []).length > 0 || verdict.name.includes("the daemon saw the connection"));
-  printFailure(pending, missed, premise ? "a premise did not hold" : stuck ? "requests pending" : "nothing pending");
+  const kind = premise ? "a premise did not hold" : stuck ? "requests pending" : "nothing pending";
+  printFailure("close_and_cancel", kind, `${PANES} streaming pane(s), turns from the ${TURNS}`, pending, missed);
   if (premise) return 2;
   return stuck ? 1 : 2;
 }
@@ -612,11 +591,11 @@ async function drive(launch: Launch): Promise<number> {
   }
   try {
     traceChecks(launch, outcome.windowId, outcome.closed);
-    printVerdicts();
+    printVerdicts("close_and_cancel", steps.verdicts);
     return finish(outcome.pending);
   } catch (err) {
     console.error(`close_and_cancel: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printVerdicts("close_and_cancel", steps.verdicts);
     return 2;
   }
 }

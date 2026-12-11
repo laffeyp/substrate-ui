@@ -52,7 +52,7 @@ import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
-import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
+import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
 import {
   ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
   pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,
@@ -69,7 +69,6 @@ const CHILDREN = 3;
 const RUNS = Number(process.env.FANOUT_BUILDS ?? 2);
 const MAX_PANES = 8;
 const BACKGROUND_SECONDS = 30;
-const MAX_LISTED = 20;
 const TICK = 50;
 const START_BOUND = 3 * REPLY_BOUND;
 
@@ -397,20 +396,6 @@ let rigRef: Rig & { t0: number };
 
 // ── the report ────────────────────────────────────────────────────────────────────────────────────
 
-function printVerdicts(): void {
-  console.log("fanout_and_polls: step | bound ms | took ms | verdict");
-  for (const verdict of steps.verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
-}
-
-function countByRoute(lines: string[]): string {
-  const by = new Map<string, number>();
-  for (const line of lines) {
-    const route = line.replace(/^HELD /, "").split(" (")[0].replace(/\/(session|records)\/[^/?]+/, "/$1/<id>");
-    by.set(route, (by.get(route) ?? 0) + 1);
-  }
-  return Array.from(by).sort((a, b) => b[1] - a[1]).map(([route, n]) => `${n} x ${route}`).join(", ");
-}
-
 /** What the window and the file service wrote, after the app has closed. The service host's tags are written by main (`main.jsonl`), the daemon's own in `server.jsonl`: both are read. */
 function printTrace(launch: Launch): void {
   const records = windowRecords(launch);
@@ -442,14 +427,6 @@ function poolSum(): string {
   return `the fan-out needs ${PANES} streaming + 1 fan-out + ${room.children} child + ${room.runs} run = ${streams} streams${held}, against the pool of six (Chromium held at most ${peakOccupied})`;
 }
 
-function printFailure(pending: string[], missed: Steps["verdicts"], waiting: boolean): void {
-  console.error(`fanout_and_polls: FAIL (${waiting ? "requests pending" : "nothing pending"}) — ${missed.length} step(s) missed with ${PANES} streaming pane(s), turns from the ${TURNS}; ${poolSum()}; ${pending.length} request(s) still pending`);
-  console.error(`  pending at the end by route: ${countByRoute(pending)}`);
-  for (const line of pending.slice(0, MAX_LISTED)) console.error(`  pending: ${line}`);
-  if (pending.length > MAX_LISTED) console.error(`  ... and ${pending.length - MAX_LISTED} more pending`);
-  for (const entry of missed) console.error(`  missed: ${entry.name} (bound ${entry.bound} ms): ${entry.why}${entry.pending?.length ? `; ${entry.pending.length} waiting then (${countByRoute(entry.pending)})` : ""}`);
-}
-
 /** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending. */
 function finish(pending: string[]): number {
   const missed = steps.verdicts.filter((entry) => !entry.ok);
@@ -458,7 +435,8 @@ function finish(pending: string[]): number {
     return 0;
   }
   const waiting = pending.length > 0 || missed.some((entry) => (entry.pending ?? []).length > 0);
-  printFailure(pending, missed, waiting);
+  const kind = waiting ? "requests pending" : "nothing pending";
+  printFailure("fanout_and_polls", kind, `${PANES} streaming pane(s), turns from the ${TURNS}; ${poolSum()}`, pending, missed);
   return waiting ? 1 : 2;
 }
 
@@ -512,11 +490,11 @@ async function main(): Promise<void> {
   }
   try {
     printTrace(launch);
-    printVerdicts();
+    printVerdicts("fanout_and_polls", steps.verdicts);
     code = finish(pending);
   } catch (err) {
     console.error(`fanout_and_polls: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printVerdicts("fanout_and_polls", steps.verdicts);
   }
   code = judgeBreaks(launch.state, code, BREAKS);
   launch.cleanup({ keep: code !== 0 });
