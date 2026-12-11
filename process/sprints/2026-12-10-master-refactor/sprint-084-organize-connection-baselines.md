@@ -1,7 +1,7 @@
 ---
 id: 84
 card: organize harness/measurements/connection_baselines.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: none: it is a measurement; `npx tsc -p harness --noEmit` p
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `4bc54dba`: the measurement keeps its driver and reports; the quit run and the long-record open are files of their own, as the plan's rows say; the record build is `harness/library/long_record_build.ts`; its local `median` and `p90`, copies of `library/statistics.ts`, are gone. Suppression totals unchanged (178); its size entry is removed. Checks pass on the merged tree.
