@@ -157,16 +157,22 @@
       "note": "defined beside TranscriptRole and read nowhere"
     },
     {
-      "file": "harness/gate_index.ts",
-      "kind": "files",
-      "symbol": "harness/gate_index.ts",
-      "note": "no importer until harness/run_gates.ts lands (sprint 3, commit 3)"
-    },
-    {
       "file": "harness/library/gate_runner.ts",
       "kind": "files",
       "symbol": "harness/library/gate_runner.ts",
       "note": "no importer until a later card puts runGate in a gate (sprint 3, commit 2)"
+    },
+    {
+      "file": "harness/run_gates.ts",
+      "kind": "files",
+      "symbol": "harness/run_gates.ts",
+      "note": "no package.json script runs it until sprint 3, commit 5"
+    },
+    {
+      "file": "harness/gate_index.ts",
+      "kind": "files",
+      "symbol": "harness/gate_index.ts",
+      "note": "reached only from harness/run_gates.ts until sprint 3, commit 5"
     }
   ]
 }
