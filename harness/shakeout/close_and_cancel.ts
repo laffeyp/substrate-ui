@@ -75,7 +75,6 @@
 //
 // Stage 4 note (done in sprint 692): the renderer shows no network event for a request the host owns; `seen` and `ended` read the
 // tracker's entry for the request and the trace tags (REQUEST_CANCELLED, REQUEST_TIMED_OUT).
-import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
@@ -87,6 +86,7 @@ import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { clickMenuItem, setHandleContentSize } from "../library/main_process_driving";
 import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
+import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
@@ -560,22 +560,13 @@ const BREAKS: BreakJudgement = {
   failure: 2,
 };
 
-/** This gate at `panes` in a child process, in the same turn mode; its exit code and the line that says why. */
-function runAt(panes: number): { code: number; tail: string } {
-  const child = spawnSync("npx", ["tsx", __filename], { env: { ...process.env, PANES: String(panes), CLOSE_CHILD: "1", CLOSE_SWEEP: "" }, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, timeout: 30 * 60_000 });
-  const lines = `${child.stdout}${child.stderr}`.split("\n").filter((line) => /close_and_cancel: (ok|FAIL)/.test(line));
-  return { code: child.status ?? 2, tail: lines[lines.length - 1] ?? "no verdict line" };
-}
-
-/** The smallest PANES from `from` to MAX_PANES at which the gate does not pass, or null. */
-function smallestFailing(from: number): number | null {
-  for (let panes = from; panes <= MAX_PANES; panes++) {
-    const result = runAt(panes);
-    console.log(`close_and_cancel: sweep — PANES=${panes}: exit ${result.code}; ${result.tail}`);
-    if (result.code !== 0) return panes;
-  }
-  return null;
-}
+const SWEEP: SweepGate = {
+  name: "close_and_cancel",
+  script: __filename,
+  childVariable: "CLOSE_CHILD",
+  sweepVariable: "CLOSE_SWEEP",
+  timeoutMinutes: 30,
+};
 
 async function drive(launch: Launch): Promise<number> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -608,7 +599,7 @@ function checkEnvironment(): void {
 }
 
 function sweep(): never {
-  const failing = smallestFailing(1);
+  const failing = smallestFailing(SWEEP, 1, MAX_PANES);
   console.log(`close_and_cancel: sweep — ${failing === null ? `the gate passes at every PANES from 1 to ${MAX_PANES}` : `the smallest PANES at which the gate does not pass is ${failing}`} (turns from the ${TURNS}, WINDOWS=${WINDOWS})`);
   process.exit(failing === null ? 0 : 1);
 }
@@ -639,7 +630,7 @@ async function main(): Promise<void> {
   launch.cleanup({ keep: code !== 0 });
   endPlantedRun(code);
   if (code === 0 && !process.env.CLOSE_CHILD) {
-    const failing = smallestFailing(PANES + 1);
+    const failing = smallestFailing(SWEEP, PANES + 1, MAX_PANES);
     console.log(`close_and_cancel: passes today at PANES=${PANES}; ${failing === null ? `it also passes at every larger PANES up to ${MAX_PANES}` : `the smallest PANES at which it fails is ${failing}`}`);
   }
   process.exit(code);

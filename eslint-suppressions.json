@@ -590,7 +590,7 @@
   },
   "harness/shakeout/close_and_cancel.ts": {
     "max-len": {
-      "count": 227
+      "count": 224
     }
   },
   "harness/shakeout/connection_budget.ts": {
@@ -603,7 +603,7 @@
       "count": 24
     },
     "max-len": {
-      "count": 185
+      "count": 181
     }
   },
   "harness/shakeout/controls_mid_session.ts": {

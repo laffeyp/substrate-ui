@@ -50,7 +50,6 @@
 // page's network. Sprint 695: the gate reads them with the tracker the other load gates share (lib/window_load.ts `Network.watchClient`:
 // the pane clients' methods and the window link's port), beside the page's network; the D19 row's request, which `daemonFetch` sends
 // over the window link, is read there too. A row's answer is the call's promise settling, which is when the controller has the answer.
-import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
@@ -61,6 +60,7 @@ import { waitForApp } from "../library/window_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
+import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
   sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
@@ -634,22 +634,13 @@ const BREAKS: BreakJudgement = {
 
 // ── running itself at other pane counts ───────────────────────────────────────────────────────────
 
-/** Runs this gate at `panes` in a child process, as the same turn mode; the exit code and the line that says why. */
-function runAt(panes: number): { code: number; tail: string } {
-  const child = spawnSync("npx", ["tsx", __filename], { env: { ...process.env, PANES: String(panes), CONTROLS_CHILD: "1", CONTROLS_SWEEP: "" }, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, timeout: 20 * 60_000 });
-  const lines = `${child.stdout}${child.stderr}`.split("\n").filter((line) => /controls_load: (ok|FAIL)/.test(line));
-  return { code: child.status ?? 2, tail: lines[lines.length - 1] ?? "no verdict line" };
-}
-
-/** The smallest PANES from `from` to the most the sweep tries at which the gate does not pass, or null. */
-function smallestFailing(from: number): number | null {
-  for (let panes = from; panes <= MAX_PANES - 2; panes++) {
-    const result = runAt(panes);
-    console.log(`controls_load: sweep — PANES=${panes}: exit ${result.code}; ${result.tail}`);
-    if (result.code !== 0) return panes;
-  }
-  return null;
-}
+const SWEEP: SweepGate = {
+  name: "controls_load",
+  script: __filename,
+  childVariable: "CONTROLS_CHILD",
+  sweepVariable: "CONTROLS_SWEEP",
+  timeoutMinutes: 20,
+};
 
 /** Drives the app to its end and closes it; the requests still pending, and the exit code of the verdicts. */
 async function drive(launch: Launch, shots: string): Promise<number> {
@@ -683,7 +674,7 @@ function checkEnvironment(): void {
 async function main(): Promise<void> {
   checkEnvironment();
   if (process.env.CONTROLS_SWEEP === "1") {
-    const failing = smallestFailing(1);
+    const failing = smallestFailing(SWEEP, 1, MAX_PANES - 2);
     console.log(`controls_load: sweep — ${failing === null ? `the gate passes at every PANES from 1 to ${MAX_PANES - 2}` : `the smallest PANES at which the gate does not pass is ${failing}`} (turns from the ${TURNS})`);
     process.exit(failing === null ? 0 : 1);
   }
@@ -696,7 +687,7 @@ async function main(): Promise<void> {
   rmSync(join(__dirname, ".scratch", `controls-ws-${process.pid}`), { recursive: true, force: true });
   launch.cleanup({ keep: code !== 0 });
   if (code === 0 && !process.env.CONTROLS_CHILD) {
-    const failing = smallestFailing(PANES + 1);
+    const failing = smallestFailing(SWEEP, PANES + 1, MAX_PANES - 2);
     console.log(`controls_load: passes today at PANES=${PANES}; ${failing === null ? `it also passes at every larger PANES up to ${MAX_PANES - 2}, the most the window holds, so no PANES fails` : `the smallest PANES at which it fails is ${failing}`}`);
   }
   process.exit(code);
