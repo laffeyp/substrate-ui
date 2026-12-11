@@ -37,17 +37,20 @@
 // window never opened). RAMP=1 raises WORKERS through RAMP_STEPS, STAGE_S seconds each, and reports each stage instead of
 // asserting (exit 0 when it ran): it is how the load at which a bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs
 // the bundle.
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync } from "node:fs";
-import * as http from "node:http";
+
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type JSHandle, type Page } from "playwright";
-import { forEachJsonlLine } from "../library/trace_reading";
+import { forEachJsonlLine, latestBoot } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
+import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
+import { distribution, distributionLine, formatRounded, round } from "../library/statistics";
 import { waitForApp } from "../library/window_reading";
+import { Flood, FrameProbe, HistProbe, LoopProbe, TraceCount, sizeOf, type Sample } from "./main_free_probes";
 import {
   Network, Steps, createSession, heldRequests, plantHang, quit, sessionApi, sleep, smallWorkspace, startStreams, type HangPlant, type Session,
 } from "./lib/window_load";
+
 const net = new Network();
 
 const WINDOWS = Number(process.env.WINDOWS ?? 4);
@@ -63,211 +66,11 @@ const STAGE_S = Number(process.env.STAGE_S ?? 20);
 const IDLE_S = Number(process.env.IDLE_S ?? 6);
 const STREAMS_S = Number(process.env.STREAMS_S ?? 12);
 
-const SAMPLE_MS = 100;
-const FRAME_MS = 500;
 const P99_BOUND = 50;
 const MAX_BOUND = 200;
 const QUIT_BOUND = 2507;
 const MAIN_QUIT_BOUND = Number(process.env.MAIN_QUIT_BOUND ?? 1000);
 const TRACE_BYTES = TRACE_MB * 1024 * 1024;
-
-// ── the flood: one child process of this script ───────────────────────────────────────────────────
-
-/** `--flood <origin> <session> <workers>`: GET /bytes in a loop on `workers` keep-alive connections until killed.
- *  Prints `FLOOD <answered> <refused>` every second; the parent reads the request rate from it. */
-function floodChild(origin: string, session: string, workers: number): void {
-  const url = new URL(origin);
-  const agent = new http.Agent({ keepAlive: true, maxSockets: workers });
-  const path = `/api/session/${session}/bytes?path=note.txt&offset=0&length=16`;
-  let answered = 0;
-  let refused = 0;
-  const one = () => new Promise<void>((resolve) => {
-    const req = http.get({ host: url.hostname, port: url.port, path, agent, headers: { Origin: origin } }, (res) => {
-      res.resume();
-      res.on("end", () => { if (res.statusCode === 200) answered++; else refused++; resolve(); });
-      res.on("error", () => { refused++; resolve(); });
-    });
-    req.on("error", () => { refused++; resolve(); });
-  });
-  for (let worker = 0; worker < workers; worker++) void (async () => { for (;;) await one(); })();
-  setInterval(() => console.log(`FLOOD ${answered} ${refused}`), 1000);
-  process.on("SIGTERM", () => process.exit(0));
-}
-
-class Flood {
-  answered = 0;
-  refused = 0;
-  private child: ChildProcess | null = null;
-  start(origin: string, session: string, workers: number): void {
-    this.child = spawn(process.execPath, ["--import", "tsx", __filename, "--flood", origin, session, String(workers)], { stdio: ["ignore", "pipe", "inherit"] });
-    let buffer = "";
-    this.child.stdout?.on("data", (chunk: Buffer) => {
-      buffer += chunk.toString("utf8");
-      const lines = buffer.split("\n");
-      buffer = lines.pop() as string;
-      for (const line of lines) {
-        const m = /^FLOOD (\d+) (\d+)$/.exec(line);
-        if (m) { this.answered = Number(m[1]); this.refused = Number(m[2]); }
-      }
-    });
-  }
-  async stop(): Promise<{ answered: number; refused: number }> {
-    const done = { answered: this.answered, refused: this.refused };
-    if (this.child) {
-      const gone = new Promise<void>((resolve) => this.child?.once("exit", () => resolve()));
-      this.child.kill("SIGTERM");
-      await gone;
-    }
-    this.child = null;
-    this.answered = 0;
-    this.refused = 0;
-    return done;
-  }
-}
-
-// ── statistics ────────────────────────────────────────────────────────────────────────────────────
-
-const nearest = (sorted: number[], q: number): number => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)] : NaN);
-const round = (value: number, places = 1): number => Math.round(value * 10 ** places) / 10 ** places;
-const fmt = (value: number, places = 1): string => (Number.isFinite(value) ? String(round(value, places)) : "n/a");
-
-interface Dist { n: number; p50: number; p99: number; max: number }
-function dist(values: number[]): Dist {
-  const sorted = [...values].sort((a, b) => a - b);
-  return { n: sorted.length, p50: nearest(sorted, 0.5), p99: nearest(sorted, 0.99), max: sorted.length ? sorted[sorted.length - 1] : NaN };
-}
-const showDist = (d: Dist): string => `n=${d.n} p50 ${fmt(d.p50)} p99 ${fmt(d.p99)} max ${fmt(d.max)} ms`;
-
-// ── the probes ────────────────────────────────────────────────────────────────────────────────────
-
-interface Sample { at: number; late: number; rtt: number; size: number; phase: string }
-
-/** The round trip of a no-op through the Electron app handle, every SAMPLE_MS. */
-class LoopProbe {
-  readonly samples: Sample[] = [];
-  phase = "idle";
-  private stopped = false;
-  private done: Promise<void> = Promise.resolve();
-  constructor(private readonly app: ElectronApplication, private readonly t0: number, private readonly serverSize: () => number) {}
-  start(): void {
-    this.done = (async () => {
-      let next = performance.now();
-      while (!this.stopped) {
-        const wait = next - performance.now();
-        if (wait > 0) await sleep(wait);
-        const started = performance.now();
-        const late = Math.max(0, started - next);
-        await this.app.evaluate(() => 0).catch(() => undefined);
-        const rtt = performance.now() - started;
-        this.samples.push({ at: started - this.t0, late, rtt, size: this.serverSize(), phase: this.phase });
-        next = Math.max(next + SAMPLE_MS, performance.now());
-      }
-    })();
-  }
-  async stop(): Promise<void> { this.stopped = true; await this.done; }
-}
-
-/** A `monitorEventLoopDelay` histogram made in main through the app handle, read and reset every second. */
-class HistProbe {
-  readonly reads: { phase: string; p99: number; max: number; mean: number }[] = [];
-  phase = "idle";
-  private timer: NodeJS.Timeout | null = null;
-  constructor(private readonly app: ElectronApplication) {}
-  async start(): Promise<boolean> {
-    const made = await this.app.evaluate(() => {
-      const scope = globalThis as unknown as { __mainFreeHist?: unknown; process: { mainModule?: { require(name: string): unknown } } };
-      const req = (typeof require === "function" ? require : scope.process.mainModule?.require.bind(scope.process.mainModule)) as ((name: string) => { monitorEventLoopDelay(o: { resolution: number }): { enable(): void } }) | undefined;
-      if (!req) return false;
-      const hist = req("node:perf_hooks").monitorEventLoopDelay({ resolution: 10 });
-      hist.enable();
-      scope.__mainFreeHist = hist;
-      return true;
-    }).catch(() => false);
-    if (!made) return false;
-    this.timer = setInterval(() => { void this.read(); }, 1000);
-    return true;
-  }
-  private async read(): Promise<void> {
-    const got = await this.app.evaluate(() => {
-      const hist = (globalThis as unknown as { __mainFreeHist?: { percentile(p: number): number; max: number; mean: number; reset(): void } }).__mainFreeHist;
-      if (!hist) return null;
-      const out = { p99: hist.percentile(99) / 1e6, max: hist.max / 1e6, mean: hist.mean / 1e6 };
-      hist.reset();
-      return out;
-    }).catch(() => null);
-    if (got) this.reads.push({ phase: this.phase, ...got });
-  }
-  stop(): void { if (this.timer) clearInterval(this.timer); this.timer = null; }
-}
-
-/** Moves the window by a point and waits for the page's next animation frame. */
-class FrameProbe {
-  readonly times: { ms: number; phase: string }[] = [];
-  phase = "idle";
-  private stopped = false;
-  private done: Promise<void> = Promise.resolve();
-  constructor(private readonly page: Page, private readonly bw: JSHandle) {}
-  start(): void {
-    this.done = (async () => {
-      let dx = 1;
-      while (!this.stopped) {
-        await sleep(FRAME_MS);
-        const started = performance.now();
-        const ok = await this.bw.evaluate((handle, step) => { const win = handle as unknown as { getPosition(): number[]; setPosition(x: number, y: number): void }; const [x, y] = win.getPosition(); win.setPosition(x + step, y); return true; }, dx)
-          .then(() => this.page.evaluate(() => new Promise<boolean>((resolve) => requestAnimationFrame(() => resolve(true)))))
-          .catch(() => false);
-        dx = -dx;
-        if (ok) this.times.push({ ms: performance.now() - started, phase: this.phase });
-      }
-    })();
-  }
-  async stop(): Promise<void> { this.stopped = true; await this.done; }
-}
-
-// ── the trace folder ──────────────────────────────────────────────────────────────────────────────
-
-function latestBoot(state: string): string {
-  const traces = join(state, "electron", "logs", "traces");
-  return join(traces, readdirSync(traces).sort().pop() as string);
-}
-
-/** Counts the records (newlines) appended to each trace file, reading only the new bytes. */
-class TraceCount {
-  readonly counts = { server: 0, window: 0, main: 0 };
-  private readonly offsets = new Map<string, number>();
-  constructor(private readonly boot: string) {}
-  poll(): void {
-    for (const name of readdirSync(this.boot).filter((file) => file.endsWith(".jsonl"))) {
-      const kind = name === "server.jsonl" ? "server" : name === "main.jsonl" ? "main" : "window";
-      this.counts[kind] += this.appended(name);
-    }
-  }
-
-  /** The newlines in the bytes `name` has gained since the last read. */
-  private appended(name: string): number {
-    const from = this.offsets.get(name) ?? 0;
-    let fd: number | null = null;
-    let lines = 0;
-    try {
-      fd = openSync(join(this.boot, name), "r");
-      const size = fstatSync(fd).size;
-      const buf = Buffer.alloc(Math.min(Math.max(size - from, 0), 8 * 1024 * 1024));
-      let at = from;
-      while (at < size) {
-        const read = readSync(fd, buf, 0, Math.min(buf.length, size - at), at);
-        if (read <= 0) break;
-        lines += buf.subarray(0, read).reduce((total, byte) => total + (byte === 0x0a ? 1 : 0), 0);
-        at += read;
-      }
-      this.offsets.set(name, at);
-    } catch { /* the file is not there yet */ } finally {
-      if (fd !== null) closeSync(fd);
-    }
-    return lines;
-  }
-}
-
-const sizeOf = (file: string): number => { try { return statSync(file).size; } catch { return 0; } };
 
 // ── the run ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -277,18 +80,14 @@ async function adopt(app: ElectronApplication, page: Page, no: number): Promise<
   await net.watchClient(page, no); // before the page's own scripts run where they can (sprint 707)
   await waitForApp(page);
   const bw = await app.browserWindow(page);
-  await bw.evaluate((handle) => (handle as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
+  await setHandleContentSize(bw);
   return { no, page, bw, sessions: [] };
 }
 
 async function openWindows(app: ElectronApplication, count: number): Promise<Win[]> {
   const wins = [await adopt(app, await app.firstWindow({ timeout: 30_000 }), 1)];
   for (let no = 2; no <= count; no++) {
-    const [page] = await Promise.all([
-      app.waitForEvent("window", { timeout: 20_000 }),
-      app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-new-window")?.click(); }),
-    ]);
-    wins.push(await adopt(app, page, no));
+    wins.push(await adopt(app, await openNewWindow(app), no));
   }
   return wins;
 }
@@ -418,8 +217,8 @@ async function finish(rig: Rig, flooded: { results: StageResult[]; target: boole
   const total = rig.steps.verdicts[rig.steps.verdicts.length - 1].ms;
   const split = quitSplit(rig.serverFile);
   const mainShare = split ? total - split.backendMs : NaN;
-  console.log(`main_free: quit to the app's exit ${total} ms (card 658's four-window p90 is ${QUIT_BOUND} ms, a total that includes the daemon's own shutdown); the backend's shutdown in it ${split ? split.backendMs : "n/a"} ms, the closing record ${split ? split.closeMs : "n/a"} ms after the backend's exit; main's share ${fmt(mainShare, 0)} ms (bound ${MAIN_QUIT_BOUND})`);
-  if (!(mainShare <= MAIN_QUIT_BOUND)) { console.log(`main_free: FAIL main's share of the quit, ${fmt(mainShare, 0)} ms, is over ${MAIN_QUIT_BOUND} ms`); code = code === 2 ? 2 : 1; }
+  console.log(`main_free: quit to the app's exit ${total} ms (card 658's four-window p90 is ${QUIT_BOUND} ms, a total that includes the daemon's own shutdown); the backend's shutdown in it ${split ? split.backendMs : "n/a"} ms, the closing record ${split ? split.closeMs : "n/a"} ms after the backend's exit; main's share ${formatRounded(mainShare, 0)} ms (bound ${MAIN_QUIT_BOUND})`);
+  if (!(mainShare <= MAIN_QUIT_BOUND)) { console.log(`main_free: FAIL main's share of the quit, ${formatRounded(mainShare, 0)} ms, is over ${MAIN_QUIT_BOUND} ms`); code = code === 2 ? 2 : 1; }
   console.log(`main_free: server.jsonl ${round(sizeOf(rig.serverFile) / 2 ** 20, 1)} MB at the end`);
   return code;
 }
@@ -460,39 +259,37 @@ function report(samples: Sample[], reads: { phase: string; p99: number; max: num
     const lateMax = Math.max(...mine.map((s) => s.late));
     const hs = reads.filter((read) => read.phase === phase);
     const fs = frames.filter((f) => f.phase === phase).map((f) => f.ms);
-    console.log(`  ${phase.padEnd(22)} round trip ${showDist(dist(mine.map((s) => s.rtt)))}; this process's start lateness max ${fmt(lateMax)}; main's own loop histogram: p99 max ${fmt(Math.max(...hs.map((read) => read.p99)))}, max ${fmt(Math.max(...hs.map((read) => read.max)))} ms (${hs.length} reads); move to next frame ${fs.length ? showDist(dist(fs)) : "no reads"}`);
+    console.log(`  ${phase.padEnd(22)} round trip ${distributionLine(distribution(mine.map((s) => s.rtt)))}; this process's start lateness max ${formatRounded(lateMax)}; main's own loop histogram: p99 max ${formatRounded(Math.max(...hs.map((read) => read.p99)))}, max ${formatRounded(Math.max(...hs.map((read) => read.max)))} ms (${hs.length} reads); move to next frame ${fs.length ? distributionLine(distribution(fs)) : "no reads"}`);
   }
   console.log("\n== main's round trip, ms, by server.jsonl size ==");
   const edges = [0, 1, 10, 25, 50, 1e9].map((mb) => mb * 1024 * 1024);
   for (let i = 0; i + 1 < edges.length; i++) {
     const mine = samples.filter((s) => s.size >= edges[i] && s.size < edges[i + 1] && /^flood|^after/.test(s.phase));
     if (!mine.length) continue;
-    console.log(`  ${String(round(edges[i] / 2 ** 20)).padStart(3)} to ${edges[i + 1] > 1e8 ? "  up" : String(round(edges[i + 1] / 2 ** 20)).padStart(4)} MB   ${showDist(dist(mine.map((s) => s.rtt)))}`);
+    console.log(`  ${String(round(edges[i] / 2 ** 20)).padStart(3)} to ${edges[i + 1] > 1e8 ? "  up" : String(round(edges[i + 1] / 2 ** 20)).padStart(4)} MB   ${distributionLine(distribution(mine.map((s) => s.rtt)))}`);
   }
   console.log("\n== the flood, per stage ==");
   for (const s of stages) {
-    console.log(`  ${s.label.padEnd(10)} ${s.workers} workers, ${fmt(s.seconds)} s: ${fmt(s.answered / s.seconds, 0)} requests/s answered (${s.refused} refused); server.jsonl ${fmt(s.serverFrom / 2 ** 20)} -> ${fmt(s.serverTo / 2 ** 20)} MB, ${fmt(s.serverRecs / s.seconds, 0)} server records/s; window records ${fmt(s.windowRecs / s.seconds, 0)}/s; main's own ${fmt(s.mainRecs / s.seconds, 0)}/s`);
+    console.log(`  ${s.label.padEnd(10)} ${s.workers} workers, ${formatRounded(s.seconds)} s: ${formatRounded(s.answered / s.seconds, 0)} requests/s answered (${s.refused} refused); server.jsonl ${formatRounded(s.serverFrom / 2 ** 20)} -> ${formatRounded(s.serverTo / 2 ** 20)} MB, ${formatRounded(s.serverRecs / s.seconds, 0)} server records/s; window records ${formatRounded(s.windowRecs / s.seconds, 0)}/s; main's own ${formatRounded(s.mainRecs / s.seconds, 0)}/s`);
   }
   if (!target && !RAMP) console.log(`  server.jsonl did not reach ${TRACE_MB} MB`);
 }
 
 function judge(samples: Sample[], target: boolean): { code: number } {
   const loaded = samples.filter((s) => /^flood|^after/.test(s.phase));
-  const d = dist(loaded.map((s) => s.rtt));
+  const d = distribution(loaded.map((s) => s.rtt));
   const sizeAtEnd = Math.max(0, ...samples.map((s) => s.size));
-  console.log(`\nmain_free: over the ${loaded.length} samples from the flood's start: p50 ${fmt(d.p50)} ms, p99 ${fmt(d.p99)} ms (bound ${P99_BOUND}), max ${fmt(d.max)} ms (bound ${MAX_BOUND}); server.jsonl peak ${fmt(sizeAtEnd / 2 ** 20)} MB`);
+  console.log(`\nmain_free: over the ${loaded.length} samples from the flood's start: p50 ${formatRounded(d.p50)} ms, p99 ${formatRounded(d.p99)} ms (bound ${P99_BOUND}), max ${formatRounded(d.max)} ms (bound ${MAX_BOUND}); server.jsonl peak ${formatRounded(sizeAtEnd / 2 ** 20)} MB`);
   if (RAMP) return { code: 0 };
   if (!target) { console.log(`main_free: NOT MEASURED server.jsonl did not reach ${TRACE_MB} MB in ${FLOOD_MAX_S} s`); return { code: 2 }; }
   const broken: string[] = [];
-  if (!(d.p99 < P99_BOUND)) broken.push(`p99 ${fmt(d.p99)} ms is not under ${P99_BOUND}`);
-  if (!(d.max <= MAX_BOUND)) broken.push(`a sample took ${fmt(d.max)} ms, over ${MAX_BOUND}`);
+  if (!(d.p99 < P99_BOUND)) broken.push(`p99 ${formatRounded(d.p99)} ms is not under ${P99_BOUND}`);
+  if (!(d.max <= MAX_BOUND)) broken.push(`a sample took ${formatRounded(d.max)} ms, over ${MAX_BOUND}`);
   if (broken.length) { console.log(`main_free: FAIL ${broken.join("; ")}`); return { code: 1 }; }
   return { code: 0 };
 }
 
 async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  if (args[0] === "--flood") { floodChild(args[1], args[2], Number(args[3])); return; }
   process.exit(await run());
 }
 
