@@ -1,7 +1,7 @@
 ---
 id: 13
 card: test harness 1 T27.1
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -70,3 +70,7 @@ The worktree `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/w
 ## signal report
 
 In your final message: each commit's hash; each command's exit code, duration and pass counts; every failure with its output and whether it fails the same way at `53c7e2ff`.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `70e09978` (entries folded; `entries/` holds `.gitkeep` only), `583dbdec` (four checks in the commit hook, so in CI), `908b932f` (lint covers `scripts/`), `291d3aa8` and `8b08ca96` (the flows' nine bugs held, then released: `run_c_1` passes when run as `gates:electron` runs it, `SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1`). Re-run by the supervisor: the four checkers, lint, cycles and build exit 0. Item 4, the full suite, was stopped part-way and is dropped: the plan now runs tests only for the code that changed (`scripts/smallest_test_set.ts`, section 9 item 5 and section 10). For this sprint's changes that set is empty: no spec, no gate. The builder was stopped before its report; its two scratch worktrees were removed.
