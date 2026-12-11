@@ -244,7 +244,11 @@ def session_mcp(h: Exchange, session_id: str) -> None:
     if h.app.registry is None or h.app.registry.get(session_id) is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
-    message = h.read_json_body()
+    try:
+        message = h.read_json_body()
+    except ValueError as exc:
+        h.error(400, str(exc))
+        return
     reply = h.app.registry.channels.handle_jsonrpc(session_id, message)
     if reply is None:
         h.send(202, b"", "application/json")

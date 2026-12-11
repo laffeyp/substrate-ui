@@ -82,7 +82,11 @@ def workspace_add(h: Exchange) -> None:
     """A folder picked in the OS dialog is added to ~/.substrate/recent-workspaces.json,
     which the Records surface offers.
     """
-    body = h.read_json_body()
+    try:
+        body = h.read_json_body()
+    except ValueError as exc:
+        h.error(400, str(exc))
+        return
     ws_path = body.get("path")
     if not isinstance(ws_path, str) or not ws_path:
         h.error(400, "workspace add: {path: string} required")
