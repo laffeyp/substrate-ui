@@ -1,7 +1,7 @@
 ---
 id: 60
 card: test harness 2b H2b-3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-11. Commits `d104999b` (the split: six library modules and `multiple_pane_steps.ts`, 186 importers) and `8763af66` (`bindPaneAsUser` takes length and tone; `length_tone_rows.ts` drops its copy). The six named gates, `tsc -p harness` and the picked 89 specs and 29 gates pass; the supervisor reran the golden master (3 records identical) and every check on the merged tree. No baseline rose, but in 12 files over 500 lines the builder held the size count by deleting blank lines around the import block, which the split had grown by 1 or 2 lines; those files are still due their own splits.
