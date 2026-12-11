@@ -10,6 +10,7 @@ requests to /api/session/<id>/turn."
 from __future__ import annotations
 
 import threading
+import uuid
 from pathlib import Path
 from urllib.parse import quote
 
@@ -112,8 +113,9 @@ def test_session_name_must_be_one_path_component(base: tuple[str, Path], name: s
 
 def test_traversal_name_makes_no_folder_outside_the_base(base: tuple[str, Path]) -> None:
     url, _ = base
-    escaped = (paths.sessions_base() / "../../x").resolve()
-    status, body = call("POST", url + "/api/agent?session=../../x&task=hi")
+    leaf = f"escape-{uuid.uuid4().hex[:8]}"
+    escaped = (paths.sessions_base() / f"../../{leaf}").resolve()
+    status, body = call("POST", url + f"/api/agent?session=../../{leaf}&task=hi")
     assert status == 400, body
     assert not escaped.exists()
 

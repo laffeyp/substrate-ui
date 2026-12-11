@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from pathlib import Path
 from typing import Any, cast
@@ -15,7 +16,40 @@ from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 from daemon.exchange import Exchange
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
+from daemon.workspace.target import resolve_workspace_arg
 from daemon.trace import TRACE
+
+
+SESSION_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def _new_workspace(exchange: Exchange, session_name: str, named_workspace: str) -> str | None:
+    if not named_workspace:
+        return str(paths.sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}"))
+    try:
+        return resolve_workspace_arg(named_workspace)
+    except ValueError as exc:
+        exchange.error(400, str(exc))
+        return None
+
+
+def _driver_for(exchange: Exchange, q: dict[str, list[str]], model: str) -> str | None:
+    # `model=ollama` with `name=X` sets driver=X, the form PATCH of the driver uses.
+    if model == "ollama":
+        driver = q.get("name", [""])[0]
+        if not driver:
+            # No default tag: it would be a third model default beside `agent_models`'
+            # preference list and the manifests'.
+            exchange.error(400, "model=ollama needs name=<ollama tag>")
+            return None
+        return driver
+    if model == "deterministic" or model in KNOWN_CLI_ADAPTERS:
+        return model
+    # Any other value is a 400: a real adapter missing from the known list (codex,
+    # cursor-agent) would otherwise get the deterministic stub's canned replies.
+    choices = ", ".join(["deterministic", "ollama", *sorted(KNOWN_CLI_ADAPTERS)])
+    exchange.error(400, f"unknown model {model!r}; one of: {choices}")
+    return None
 
 
 def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
@@ -43,21 +77,11 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
     task = q.get("task", [""])[0] or "Use the available tools to help."
     model = (q.get("model", ["deterministic"])[0] or "deterministic").lower()
     ws_arg = q.get("workspace", [""])[0]
-    # `model=ollama` with `name=X` sets driver=X, the form PATCH of the driver uses.
-    if model == "ollama":
-        driver = q.get("name", [""])[0]
-        if not driver:
-            # No default tag: it would be a third model default beside `agent_models`'
-            # preference list and the manifests'.
-            h.error(400, "model=ollama needs name=<ollama tag>")
-            return
-    elif model == "deterministic" or model in KNOWN_CLI_ADAPTERS:
-        driver = model
-    else:
-        # Any other value is a 400: a real adapter missing from the known list (codex,
-        # cursor-agent) would otherwise get the deterministic stub's canned replies.
-        choices = ", ".join(["deterministic", "ollama", *sorted(KNOWN_CLI_ADAPTERS)])
-        h.error(400, f"unknown model {model!r}; one of: {choices}")
+    if session_name and not SESSION_NAME.match(session_name):
+        h.error(400, f"session must be one path component, got {session_name!r}")
+        return
+    driver = _driver_for(h, q, model)
+    if driver is None:
         return
 
     # Find or create by name: a free name creates, a hit resumes.
@@ -67,11 +91,9 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
 
     if session_id is None:
         session_id = f"s_{uuid.uuid4().hex[:24]}"
-        workspace = (
-            str(Path(ws_arg).expanduser().resolve())
-            if ws_arg and Path(ws_arg).expanduser().is_absolute()
-            else str(paths.sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}"))
-        )
+        workspace = _new_workspace(h, session_name, ws_arg)
+        if workspace is None:
+            return
         Path(workspace).mkdir(parents=True, exist_ok=True)
         try:
             h.app.registry.create(
