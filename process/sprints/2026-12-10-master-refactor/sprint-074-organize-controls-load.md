@@ -1,7 +1,7 @@
 ---
 id: 74
 card: organize harness/shakeout/controls_load.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:controls-load` (or the gate file run alone).
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `2b384b1a`: the gate keeps its rig, run, sweep and plant; the row machinery every row shares is `harness/shakeout/request_rows.ts`; the bar rows and page rows are files of their own. 907 to 321 lines; the gate passes at six panes. Checks pass on the merged tree.
