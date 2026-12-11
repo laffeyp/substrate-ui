@@ -1,7 +1,7 @@
 ---
 id: 35
 card: substrate tests 1-X5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -42,3 +42,7 @@ Both files run with every new test reported as `xfailed` (not `xpassed`, not fai
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-10. Commit `7df3b732`: three kernel tests and one session test, each `xfail(strict=True)` and each failing for the reason it pins (checked with `--runxfail`). 4 passed, 4 xfailed. The kernel file imports `pause_resume_topology` from `tests.kernel.test_resume`, as `test_append_at_rest_k340.py` does; card 1-P4 moves that topology to `tests/support/`.

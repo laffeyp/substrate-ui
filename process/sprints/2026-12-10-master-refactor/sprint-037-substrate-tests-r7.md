@@ -1,7 +1,7 @@
 ---
 id: 37
 card: substrate tests 1-R7
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ Only the card's own test files: `uv run pytest tests/assay/test_coding_problems.
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-10. Commit `3d852a6e`: the references in `tests/assay/coding_references.toml`. 73 passed in 217s: the bank has 71 problems, not the plan's 58.

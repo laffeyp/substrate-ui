@@ -1,7 +1,7 @@
 ---
 id: 39
 card: test harness 1 T7
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ No test file covers these files and no gate drives them; the checks in the artif
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-10. Commit `59d35b99`: seven renames into `harness/measurements/`; `knip.jsonc` gains the folder as an entry. The supervisor shortened four header lines the longer paths had pushed past 100 columns (counts back to 17, 25, 53), named the new path in `WORKING_AGREEMENT.md`, and let `check_names.py` accept pytest's `tmp_path` (`47278a79`). The remaining old-path mentions are in `BLACKBOARD.md` and `runs/` logs, which are records.

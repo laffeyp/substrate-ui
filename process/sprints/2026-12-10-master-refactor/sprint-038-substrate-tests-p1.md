@@ -1,7 +1,7 @@
 ---
 id: 38
 card: substrate tests 1-P1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file exists; its line count less one equals the count pytest prints.
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-10. Commit `ed45f3c0`: `baseline-substrate-tests.txt`, 2,543 collected ids at substrate `4543a7f5`. Ids only: the plan's pass-or-fail column would need the whole suite run, which section 9 item 5 rules out.

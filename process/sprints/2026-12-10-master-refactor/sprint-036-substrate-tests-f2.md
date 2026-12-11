@@ -1,7 +1,7 @@
 ---
 id: 36
 card: substrate tests 2-F2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The five test files pass with their assertions unchanged; the collected count dr
 ## signal report
 
 In your final message: each commit's hash, and each command's exit code and count.
+
+## close
+
+Closed 2026-12-10. Commit `e0d0561b`: `tests/support/registry_build.py` replaces five copies; one duplicate deleted (16 to 15 tests). The supervisor renamed `sid` and `reg` in `run_turn` to full words for the name check (`substrate` commit after the merge). Found, not in this card: `test_handoff_control_334.py` imports another test module.
