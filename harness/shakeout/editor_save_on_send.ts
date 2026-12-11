@@ -20,21 +20,21 @@
 //   EDITOR_SAVE_CONFLICTED once; the server's FILE_WRITTEN twice and one API_REFUSED files 409.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { revealByWheel } from "../library/transcript_reveal";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 type Row = { seq: number; role: string; text: string };
@@ -104,10 +104,7 @@ async function editIn(win: Page, rel: string): Promise<string[]> {
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-444-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-444", buildKind());
   const repo = scratchRepository("editor-save-on-send", {
     files: Object.fromEntries(Object.keys(FILES).map((rel) => [rel, fileText(rel)])),
   });

@@ -7,15 +7,15 @@
 // the scroll offsets at each frame. Writes runs/packaged/open-frames-<stamp>-<source|packaged>/ and prints, per frame,
 // what was on screen. A capture, not a gate: it reports, it asserts nothing.
 
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { buildKind } from "../library/trace_reading";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const state = (win: Page) => win.evaluate(`(function () {
   var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot;
   var line = r && r.querySelector(".cm-line"); var sc = r && r.querySelector(".cm-scroller");
@@ -29,10 +29,7 @@ const state = (win: Page) => win.evaluate(`(function () {
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `open-frames-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("open-frames", buildKind());
   const repo = scratchRepository("editor-open-frames", {
     files: {
       "Cargo.toml": '# the package\n[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nserde = "1"\n',

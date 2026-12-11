@@ -18,19 +18,19 @@
 //            third row from a screenshot after the turns reads 0.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, resultOf } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const CART = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1};`).join("\n") + "\n";
 type Env = { seq: number; kind: string; payload: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any -- payload shape differs per envelope kind (ToolCall tool and args, ToolResult call_id and ok); each read below coerces with String() or Number()
@@ -50,10 +50,7 @@ async function turn(win: Page, text: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-431-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-431", buildKind());
   const repo = scratchRepository("editor-follow", {
     files: {
       "src/cart.ts": CART,

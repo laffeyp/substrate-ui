@@ -20,12 +20,12 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="${kind}"]')).map(function (e) { return e.getAttribute("data-path"); })`) as Promise<string[]>;
 const snap = (win: Page) => win.evaluate(`(function () { var s = globalThis.__substrateEditor.getSnapshot(); return { active: s.active, tabs: s.tabs }; })()`) as Promise<{ active: string | null; tabs: string[] }>;
@@ -33,10 +33,7 @@ const boxOpen = (win: Page) => win.locator("[data-quick-open]").count();
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-441-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-441", buildKind());
   const repo = scratchRepository("editor-quick-open", {
     files: {
       ".gitignore": "build/\n",

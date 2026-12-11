@@ -19,18 +19,18 @@
 // Screenshots go to runs/packaged/sprint-467-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const WORDS = "café crème";
 const BLOB = Buffer.from(Array.from({ length: 256 }, (_, k) => k));
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
@@ -47,10 +47,7 @@ const statusPos = (win: Page) => win.evaluate(`(function () { var e = document.q
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-467-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-467", buildKind());
   const MARK = Buffer.from([0xff, 0xfe]);
   const repo = scratchRepository("editor-edit-any-file", {
     files: {

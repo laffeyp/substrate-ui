@@ -22,9 +22,10 @@ import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { git, scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 
@@ -40,10 +41,7 @@ async function buffer(win: Page): Promise<string> {
   return lines.join("\n");
 }
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-424-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-424", buildKind());
   const base = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1};`);
   const repo = scratchRepository("editor-status", {
     files: {

@@ -23,17 +23,18 @@
 //             server.jsonl carries git's hunk count.
 // The inspector's column is written beside frame 24a for reading. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { git, scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -88,10 +89,7 @@ async function drawn(win: Page): Promise<Drawn> {
 interface Env { seq: number; kind: string; payload: Record<string, any> } // eslint-disable-line @typescript-eslint/no-explicit-any -- payload shape differs per envelope kind (ToolCall args, ToolResult ok and output, FileWritten path); each read below coerces with String() or Number()
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-422-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-422", buildKind());
   const repo = scratchRepository("editor-inspector", {
     files: {
       [FILE]: BASE,

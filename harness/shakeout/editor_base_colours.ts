@@ -9,16 +9,16 @@
 //   The status line's `vs` and the inspector's changes header name the base: none and "no base" for (a), "vs head" for (b).
 // Screenshots go to runs/packaged/sprint-450-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
-import { bootedPayload } from "../library/trace_reading";
+import { bootedPayload, buildKind } from "../library/trace_reading";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const TEXT = "rgb(215, 218, 222)";
 const TEAL = "rgb(127, 179, 184)";
 type Line = { text: string; added: boolean; colour: string };
@@ -68,10 +68,8 @@ async function look(repo: string, file: string, shot: string, packaged: boolean,
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-450-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const packaged = buildKind() === "packaged";
+  const shots = runFolder("sprint-450", buildKind());
   let status = 1;
   try {
     // (a) No commit.

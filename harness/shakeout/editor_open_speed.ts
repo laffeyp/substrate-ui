@@ -23,10 +23,10 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const FIRST: Record<string, string> = { "a.ts": "export const a = 22;", "b.toml": 'name = "b"' };
 const seen = (win: Page) => win.evaluate(`(function () {
   var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; var line = r && r.querySelector(".cm-line");
@@ -36,10 +36,7 @@ const seen = (win: Page) => win.evaluate(`(function () {
 const hunkCards = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-hunk-card]")).length`) as Promise<number>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-473-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-473", buildKind());
   const repo = scratchRepository("editor-open-speed", {
     files: {
       "a.ts": "export const a = 1;\n",

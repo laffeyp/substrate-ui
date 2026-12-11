@@ -12,7 +12,6 @@
 // order: type, string, number, keyword, meta. Prints each token's decoded colour.
 // Screenshots go to runs/packaged/sprint-475-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -21,9 +20,9 @@ import { untilSettled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 import { ciede2000, lab } from "../pixel/colour_difference";
 import { scratchRepository } from "../library/scratch_repository";
-import { bootedPayload } from "../library/trace_reading";
+import { bootedPayload, buildKind } from "../library/trace_reading";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 type Rgb = [number, number, number];
 const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -69,10 +68,7 @@ const boxOf = (win: Page, token: string) => win.evaluate(`(function (token) {
 const statusLanguage = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-language]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-481-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-481", buildKind());
   const repo = scratchRepository("editor-highlight-seen", {
     files: Object.fromEntries(FILES.map((file) => [file.name, file.text])),
   });

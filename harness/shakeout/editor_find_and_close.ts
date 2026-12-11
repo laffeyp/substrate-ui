@@ -5,15 +5,15 @@
 // pane 1's editor as it was, and a pane opened after it starts with an empty editor. Large fixtures
 // (code workspace); each step read from the DOM, the pixel anchor and its EDITOR_DRAWN record.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { runFolder } from "../library/run_folder";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -47,7 +47,7 @@ async function main(): Promise<void> {
   const A = bigWorkspace("alpha"), B = bigWorkspace("beta");
   const fileA = A.files.find((f) => f.endsWith("models.py"))!, fileB = B.files.find((f) => f.endsWith("bytes.ts"))!;
   const launch = launchArgs();
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-500-find-close-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
+  const shots = runFolder("sprint-500-find-close", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const steps: Step[] = [];
   const errs: string[] = [];
@@ -125,7 +125,7 @@ async function main(): Promise<void> {
 
     errs.push(...report("editor_find_and_close", steps, windowRecords(launch)));
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
-    console.log(`editor_find_and_close: ok — ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_find_and_close: ok — ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_find_and_close: FAIL at "${at}" — ${(e as Error).message.split("\n")[0]}`);

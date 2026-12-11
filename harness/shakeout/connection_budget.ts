@@ -41,13 +41,13 @@
 // 1, naming the held turn POSTs. It joins gates:electron at milestone 1, when the renderer holds no long-lived socket,
 // in both modes. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
+import { runFolder } from "../library/run_folder";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, isTurnPost, pendingLine, plantHang, reportTracker, Steps, addFamilyFiles, createSession, editorWorkspace, exercise, exerciseFamilies, extraSession,
   fileServiceRecords, paneState, quit, saveBeforeSend, sendFromPane, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
@@ -187,9 +187,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
 async function main(): Promise<void> {
   if (TURNS !== "node" && TURNS !== "window") throw new Error(`BUDGET_TURNS=${String(process.env.BUDGET_TURNS)}: "node" or "window"`);
   if (!Number.isInteger(PANES) || PANES < 2) throw new Error(`BUDGET_PANES=${String(process.env.BUDGET_PANES)}: two session panes at least, one for each editor`);
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-657-${stamp}-${PANES}-panes-${TURNS}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-657", `${PANES}-panes-${TURNS}`);
   const launch = launchArgs();
   plant = plantHang(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });

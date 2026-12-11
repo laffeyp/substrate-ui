@@ -10,17 +10,17 @@
 // The hunks are the service host's since sprint 715: a relay in front of the daemon's socket must have seen no `/diff` request.
 // Screenshots of the three states go to runs/packaged/sprint-455-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const CART = ["export const a = 1;", "export const b = 2;", "export const c = 3;", "export const d = 4;", "export const e = 5;", "export const f = 6;"].join("\n") + "\n";
 type Card = { at: string; plusMinus: string; author: string };
 const cards = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-hunk-card]")).map(function (e) { var spans = e.querySelectorAll("span"); return { at: e.getAttribute("data-hunk-card"), plusMinus: spans[1] ? spans[1].textContent : "", author: (e.querySelector("[data-hunk-author]") || {}).textContent || "" }; })`) as Promise<Card[]>;
@@ -38,10 +38,7 @@ async function agree(win: Page, what: string, ok: (cs: Card[]) => boolean): Prom
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-455-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-455", buildKind());
   const repo = scratchRepository("editor-changes-unsaved", {
     files: {
       "src/cart.ts": CART,

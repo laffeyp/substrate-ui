@@ -12,19 +12,19 @@
 //   TRANSCRIPT_CHIPS_DRAWN chips 3, by_reference 0.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { revealByWheel } from "../library/transcript_reveal";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const CART = "export const total = 1;\nexport function add(a, b) {\n  return a + b;\n}\n";
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 const chips = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll('[data-editor-area="bottom"] [data-chip]')).map(function (e) { return e.firstChild && e.firstChild.textContent; })`) as Promise<string[]>;
@@ -33,10 +33,7 @@ const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm
 async function press(win: Page, key: string, times = 1): Promise<void> { for (let i = 0; i < times; i++) await win.keyboard.press(key); }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-454-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-454", buildKind());
   const repo = scratchRepository("editor-selection-chips", {
     files: {
       "src/cart.ts": CART,

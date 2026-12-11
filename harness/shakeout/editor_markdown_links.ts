@@ -26,9 +26,10 @@ import { accentPixelCount } from "../pixel/screenshot_colours";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, openEditor, openFile } from "../library/pane_driving";
+import { runFolder } from "../library/run_folder";
 
 const REPO = join(__dirname, "..", "..");
 const SITE = "https://example.org/substrate-gate-503";
@@ -105,8 +106,7 @@ async function main(): Promise<void> {
   const lineLicensing = headingLine(ws.guide, "licensing-and-use")!;
   const lineInstall1 = headingLine(ws.guide, "install-1")!;
   const launch = launchArgs();
-  const shots = join(REPO, "runs", "packaged", `sprint-503-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-503", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const errs: string[] = [];
   const seen: string[] = [];
@@ -244,7 +244,7 @@ async function main(): Promise<void> {
     }
     seen.push(`EDITOR_LINK_FOLLOWED ${follows.length}, EDITOR_MARKDOWN_SHOWN ${JSON.stringify(shown)}, FILE_OPENED how link ${viaLink}, NAVIGATION_BLOCKED external ${blocked}`);
     if (errs.length) throw new Error(errs.slice(0, 8).join("; "));
-    console.log(`editor_markdown_links: ok — ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_markdown_links: ok — ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_markdown_links: FAIL — ${(e as Error).message.split("\n")[0]}; ${seen.join("; ")}`);

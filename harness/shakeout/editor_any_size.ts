@@ -12,7 +12,7 @@
 // The time each file takes to open and to save is printed. Screenshots go to
 // runs/packaged/sprint-471-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -20,9 +20,9 @@ import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
-import { bootedPayload } from "../library/trace_reading";
+import { bootedPayload, buildKind } from "../library/trace_reading";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const LINES = 1_000_000;
 const BIG = 12 * 1024 * 1024;
 const numbered = (k: number) => `line ${String(k).padStart(7, "0")} of the million`;
@@ -37,10 +37,7 @@ const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, i
 interface Slices { lines: { ok: boolean; data: { from: number; total: number; lines: { text: string }[] } }; bytes: { ok: boolean; data: { size: number; length: number; data: string } } }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-471-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-471", buildKind());
   const million = Buffer.from(Array.from({ length: LINES }, (_, k) => numbered(k) + "\n").join(""));
   const big = Buffer.alloc(BIG); for (let k = 1; k < BIG; k++) big[k] = k % 251;
   const repo = scratchRepository("editor-any-size", {

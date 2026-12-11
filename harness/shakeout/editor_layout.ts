@@ -14,20 +14,20 @@
 // EDITOR_COLUMN_FOLDED in order with their values and causes, VIEW_CHANGED cause menu, and the
 // EDITOR_DRAWN each anchor names holding the same flags. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 
 interface Want { dock: "bottom" | "right"; swapped: boolean; focus: boolean; left: boolean; right: boolean; bottom: boolean }
 interface Step { what: string; want: Want; anchor: Anchor }
@@ -68,10 +68,7 @@ async function check(win: Page, shots: string, n: number, what: string, want: Wa
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-416-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-416", buildKind());
   const folder = mkdtempSync(join(tmpdir(), "editor-layout-"));
   writeFileSync(join(folder, "a.txt"), "a\n");
   const launch = launchArgs();

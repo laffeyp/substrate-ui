@@ -22,13 +22,14 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { scratchDir } from "../library/scratch_folders";
 import { commitAll, initRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
 
 function repo(at: string, from: string): void {
@@ -67,8 +68,7 @@ async function main(): Promise<void> {
 
   const launch = launchArgs();
   const relay = watchDaemon(launch, "editor_dots_repositories");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-502-dots-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-502-dots", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const seen: string[] = [];
   let code = 1;
@@ -124,7 +124,7 @@ async function main(): Promise<void> {
     const drawnRecs = windowRecords(launch).filter((r) => r.name === "EDITOR_DRAWN");
     if (!drawnRecs.some((r) => r.payload.modified_dots === files.length)) errs.push(`no EDITOR_DRAWN with modified_dots ${files.length}`);
     if (errs.length) throw new Error(errs.join("; "));
-    console.log(`editor_dots_repositories: ok — ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_dots_repositories: ok — ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_dots_repositories: FAIL — ${(e as Error).message.split("\n")[0]}; ${seen.join("; ")}`);

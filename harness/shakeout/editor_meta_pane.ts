@@ -15,17 +15,18 @@
 //            KEY_ROUTED Meta+m → toggle-meta; no VIEW_CHANGED (the editor stays).
 // The column is screenshotted beside 24b. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -45,10 +46,7 @@ async function column(win: Page): Promise<Column> {
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-430-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-430", buildKind());
   const repo = scratchRepository("editor-meta-pane", {
     files: {
       [FILE]: "export const a = 1;\nexport const b = 2;\nexport const c = 3;\n",

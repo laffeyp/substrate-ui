@@ -8,7 +8,7 @@
 // of each class. Then clicks back through the tabs quickly and does it again, since the Architect saw it while clicking.
 // A capture: it prints, it asserts nothing. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -16,8 +16,8 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 const FILES = (process.env.TONE_FILES ?? "models.py,tools.py,strings.go,adler32.c,Strings.java,memchr.rs,aws4.js,bytes.ts,package.json,pyproject.toml,ci.yml,fetch-python-runtime.sh,README-substrate-ui.md,reveal.html").split(",");
 /** The colour sprint 4xx paints a line the comparison calls added (`Centre.tsx` ADDED), over the syntax colours. */
@@ -53,8 +53,7 @@ async function census(win: Page, label: string, shot: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const shots = join(REPO_ROOT, "runs", "packaged", "colours-seen-" + process.pid);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("colours-seen", String(process.pid));
   const repo = scratchRepository("colours-seen", {
     files: Object.fromEntries(FILES.map((f) => [basename(f), readFileSync(join(FIXTURES, f))])),
     uncommitted: { "new_tools.py": readFileSync(join(FIXTURES, "tools.py")) },

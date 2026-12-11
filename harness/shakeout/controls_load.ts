@@ -58,6 +58,7 @@ import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, windowRecords, type WindowRecord } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
+import { runFolder } from "../library/run_folder";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
   sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
@@ -721,9 +722,7 @@ async function main(): Promise<void> {
     console.log(`controls_load: sweep — ${failing === null ? `the gate passes at every PANES from 1 to ${MAX_PANES - 2}` : `the smallest PANES at which the gate does not pass is ${failing}`} (turns from the ${TURNS})`);
     process.exit(failing === null ? 0 : 1);
   }
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-672-${stamp}-${PANES}-panes-${TURNS}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-672", `${PANES}-panes-${TURNS}`);
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   plant = plantHang(launch);

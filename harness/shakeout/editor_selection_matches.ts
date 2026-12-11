@@ -12,7 +12,7 @@
 //   off    — with Settings › match highlight off, the same double-click in models.py marks nothing; on again, it marks.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -20,9 +20,9 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 import { scratchRepository } from "../library/scratch_repository";
-import { bootedPayload } from "../library/trace_reading";
+import { bootedPayload, buildKind } from "../library/trace_reading";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 
 /** The centre of the first on-screen occurrence of `word` that stands as a word, in CSS pixels. */
@@ -80,10 +80,7 @@ async function setMatches(win: Page, on: "on" | "off"): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-484-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-484", buildKind());
   const repo = scratchRepository("selection-matches", {
     files: Object.fromEntries(
       ["models.py", "README-substrate-ui.md"].map((f) => [f, readFileSync(join(FIXTURES, f))]),

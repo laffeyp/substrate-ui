@@ -7,7 +7,7 @@
 // and the folded sill read the gray #212327, and the rendered Markdown's code block reads the raised step
 // #1a1c20. The deterministic driver. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -16,8 +16,9 @@ import { settled, waitForApp } from "../library/window_reading";
 import { decodePng, type Image } from "../pixel/png";
 import { averageColour, type Rgb } from "../pixel/screenshot_colours";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { buildKind } from "../library/trace_reading";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -42,10 +43,8 @@ const scrollerOf = (win: Page) => win.evaluate(() => {
 }) as Promise<Rect | null>;
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-516-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const packaged = buildKind() === "packaged";
+  const shots = runFolder("sprint-516", buildKind());
   const repo = scratchRepository("editor-ground", {
     files: {
       "tiny.py": "x = 1\ny = 2\nz = x + y\n",

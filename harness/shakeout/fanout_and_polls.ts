@@ -41,7 +41,7 @@
 // reads them at the client boundary (`Network.watchClient`) beside the page's network, so the poll rates below count the requests there.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
 
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
@@ -50,6 +50,7 @@ import { forEachJsonlLine, windowRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
+import { runFolder } from "../library/run_folder";
 import {
   ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
   pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,
@@ -510,9 +511,7 @@ async function run(app: ElectronApplication, shots: string): Promise<{ code: num
 async function main(): Promise<void> {
   if (TURNS !== "node" && TURNS !== "window") throw new Error(`FANOUT_TURNS=${String(process.env.FANOUT_TURNS)}: "node" or "window"`);
   if (!Number.isInteger(PANES) || PANES < 1) throw new Error(`PANES=${String(process.env.PANES)}: one streaming pane at least, the editor's`);
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-670-${stamp}-${PANES}-panes-${TURNS}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-670", `${PANES}-panes-${TURNS}`);
   // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   plant = plantHang(launch);

@@ -20,20 +20,20 @@
 //            the group count the DOM drew after it; the pixel anchor names an EDITOR_DRAWN whose groups is the
 //            DOM's; no INVARIANT_BROKEN (S11 among them; launch.ts fails the launch on any).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { accentAt } from "../pixel/screenshot_colours";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, leaveEditor, openEditor, openFile } from "../library/pane_driving";
+import { runFolder } from "../library/run_folder";
 
-const REPO = join(__dirname, "..", "..");
 
 interface Group { id: number; focused: boolean; tabs: string[]; active: string | null; code: string; empty: boolean; left: number; top: number; right: number; bottom: number }
 
@@ -118,8 +118,7 @@ async function main(): Promise<void> {
   const pick = (end: string) => ws.files.find((f) => f.endsWith(end))!;
   const fileA = pick("models.py"), fileB = ws.files.find((f) => f.endsWith(".rs"))!, fileC = pick("long_one.txt"), fileD = ws.files.find((f) => f.endsWith(".go"))!;
   const launch = launchArgs();
-  const shots = join(REPO, "runs", "packaged", `sprint-504-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-504", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const errs: string[] = [];
   const seen: string[] = [];
@@ -253,7 +252,7 @@ async function main(): Promise<void> {
     if (!drawn || drawn.name !== "EDITOR_DRAWN" || Number(drawn.payload.groups) !== finalGroups) errs.push(`the anchor's seq ${String(anchorSeq)} names ${drawn ? `${drawn.name} groups ${String(drawn.payload.groups)}` : "nothing"}; the DOM ${finalGroups}`);
     seen.push(`records ${grouping.length} in step order; opened ${opened.join(",")}; closed ${closed.join(",")}; refused ${refused.join(",")}; anchor seq ${String(anchorSeq)} EDITOR_DRAWN groups ${finalGroups}`);
     if (errs.length) throw new Error(errs.slice(0, 8).join("; "));
-    console.log(`editor_groups: ok —\n  ${seen.join("\n  ")}\n  packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_groups: ok —\n  ${seen.join("\n  ")}\n  packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_groups: FAIL — ${(e as Error).message.split("\n").slice(0, 12).join("\n")}\n  ${seen.join("\n  ")}`);

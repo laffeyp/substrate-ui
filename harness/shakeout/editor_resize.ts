@@ -15,18 +15,18 @@
 // whose pointer capture is lost before its pointerup (sprint 448): it ends where it was, ended capture_lost. Sprint 464: the
 // window, shown, is not focused (a gate's window takes no keyboard). SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { decodePng } from "../pixel/png";
 import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 type Col = "left" | "right" | "bottom";
 
 async function boxes(win: Page): Promise<Record<Col, number>> {
@@ -79,10 +79,7 @@ async function drag(win: Page, col: Col, dx: number, dy: number): Promise<string
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-414-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-414", buildKind());
   const folder = mkdtempSync(join(tmpdir(), "editor-resize-"));
   writeFileSync(join(folder, "a.txt"), "a\n");
   const launch = launchArgs();

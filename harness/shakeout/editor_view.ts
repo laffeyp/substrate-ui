@@ -11,16 +11,16 @@
 // in order and main.jsonl no INVARIANT_BROKEN (launch.cleanup). SHAKEOUT_APP=<Substrate.app> runs the
 // bundle, and the gate then requires that launch's APP_BOOTED to read packaged: true.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords, type WindowRecord } from "../library/trace_reading";
+import { buildKind, type WindowRecord, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const shown = (win: Page, sel: string) => win.evaluate((q) => Array.from(document.querySelectorAll(q)).some((e) => (e as HTMLElement).offsetParent !== null), sel);
 
@@ -37,10 +37,8 @@ async function expectView(win: Page, editor: boolean, what: string): Promise<voi
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-407-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const packaged = buildKind() === "packaged";
+  const shots = runFolder("sprint-407", buildKind());
   const launch = launchArgs();
   // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it; the file reads are the service host's and must not be among them.
   const relay = watchDaemon(launch, "editor_view");

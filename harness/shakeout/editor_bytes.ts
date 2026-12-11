@@ -15,17 +15,17 @@
 //   server (no FILE_BYTES_READ).
 // Screenshots go to runs/packaged/sprint-463-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const BIG = 12 * 1024 * 1024;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const row = (win: Page, path: string, r: number) => win.evaluate(`(function () { var e = document.querySelector('[data-bytes-view="${path}"] [data-bytes-row="${r}"]'); return e ? e.textContent : null; })()`) as Promise<string | null>;
@@ -33,10 +33,7 @@ const codeLines = (win: Page) => win.evaluate(`(function () { var h = document.q
 const hexOf = (n: number) => n.toString(16).padStart(8, "0");
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-463-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-463", buildKind());
   const filler = Buffer.alloc(600 * 1024); for (let k = 0; k < filler.length; k++) filler[k] = k % 251;
   const wavHead = Buffer.concat([Buffer.from("RIFF"), Buffer.from([0x24, 0x08, 0x00, 0x00]), Buffer.from("WAVEfmt ")]);
   const big = Buffer.alloc(BIG); for (let off = 0; off < BIG; off += 16) big.writeUInt32BE(off, off + 12);

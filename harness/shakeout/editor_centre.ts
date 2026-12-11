@@ -15,19 +15,19 @@
 //            FILE_READ per open; no session end: ⌘W in the editor closes the tab, not the session.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { boxesHoldingColour } from "../pixel/screenshot_colours";
 import { git, scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 
 async function code(win: Page): Promise<{ lines: string[]; added: number; removed: number; addedBoxes: number[][]; removedBoxes: number[][]; plusBoxes: number[][] }> {
   // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
@@ -43,10 +43,7 @@ async function code(win: Page): Promise<{ lines: string[]; added: number; remove
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-419-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-419", buildKind());
   const base = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1}; // line ${i + 1}`);
   const repo = scratchRepository("editor-centre", {
     files: {

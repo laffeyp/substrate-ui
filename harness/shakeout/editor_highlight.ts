@@ -8,16 +8,15 @@
 //   notes.zz is plain text: no italic span, type ".zz file", no language in the status line.
 // Screenshots go to runs/packaged/sprint-472-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
-import { bootedPayload } from "../library/trace_reading";
+import { bootedPayload, buildKind } from "../library/trace_reading";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 /** Each file: its text, its language's name, and whether its mode marks the string. */
 const FILES: [string, string, string, boolean][] = [
   ["main.rs", '// a comment\nfn main() { let s = "text"; }\n', "Rust", true],
@@ -38,10 +37,7 @@ const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm
 // decodes the pixels.
 const DIM = "rgb(98, 103, 111)", GREY = "rgb(199, 173, 230)";
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-472-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-472", buildKind());
   const repo = scratchRepository("editor-highlight", {
     commit: false,
     files: {

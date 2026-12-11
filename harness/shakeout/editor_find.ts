@@ -15,14 +15,15 @@
 //            in_selection and preserve_case.
 // The inspector is screenshotted beside 24a. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const CART = [
@@ -44,10 +45,7 @@ const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, i
 const count = (text: string, re: RegExp) => (text.match(re) ?? []).length;
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-428-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-428", buildKind());
   const repo = scratchRepository("editor-find", {
     files: {
       "src/cart.ts": CART,

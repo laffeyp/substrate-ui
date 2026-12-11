@@ -57,8 +57,12 @@ export function bootedPayload(state: string): Record<string, unknown> {
     if (record.name === "APP_BOOTED") payload = record.payload;
   });
   if (payload === undefined) throw new Error("main.jsonl holds no APP_BOOTED");
-  if (process.env.SHAKEOUT_APP && payload.packaged !== true) {
+  if (buildKind() === "packaged" && payload.packaged !== true) {
     throw new Error(`APP_BOOTED packaged ${String(payload.packaged)}`);
   }
   return payload;
+}
+
+export function buildKind(): "packaged" | "source" {
+  return process.env.SHAKEOUT_APP ? "packaged" : "source";
 }

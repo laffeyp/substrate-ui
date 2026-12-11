@@ -54,7 +54,7 @@
 // see the gate fail. LONG_TURNS (default 2500, as long_session_open.ts) scales the
 // record: it is how the record size at which a bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { execFile } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
@@ -64,6 +64,7 @@ import { launchArgs } from "../library/launch";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
 import { closeView, openView, VIEWS, type View } from "../library/long_pane_views";
+import { runFolder } from "../library/run_folder";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";
@@ -674,9 +675,7 @@ async function measure(rec: Built, shots: string): Promise<number> {
 }
 
 async function main(): Promise<void> {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-667-${stamp}-turns-${LONG_TURNS}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-667", `turns-${LONG_TURNS}`);
   const reuse = process.env.DRAWFREE_RECORD;
   const rec = reuse ? describeRecord(reuse) : await buildRecord();
   console.log(`drawing_thread_free: record ${reuse ? `read from ${reuse}` : "built"}, ${rec.envelopes} envelopes`);

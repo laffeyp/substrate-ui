@@ -19,20 +19,20 @@
 // host's: main writes DIFF_READ (main.jsonl), and a relay in front of the daemon's socket must have seen no `/files` or `/diff` request.
 // A plain folder, bound the same way, must give DIFF_READ base none and no dot.
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels, type Pixels } from "../pixel/editor_anchor_reading";
 import { commitAll, git, scratchRepository } from "../library/scratch_repository";
 import { scratchDir } from "../library/scratch_folders";
+import { runFolder } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 
 function makeRepo(): string {
   const root = scratchRepository("editor-dots-repo", {
@@ -143,9 +143,7 @@ async function run(name: string, folder: string, shots: string, act: (win: Page,
 }
 
 async function main(): Promise<void> {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-413-${stamp}-${process.env.SHAKEOUT_APP ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-413", buildKind());
   // The plain folder lives outside every repository (a folder under this repository is inside its work tree).
   const repo = makeRepo(), plain = scratchDir("editor-dots-plain-");
   writeFileSync(join(plain, "a.txt"), "a\n");

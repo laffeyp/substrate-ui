@@ -14,11 +14,12 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { focusPane, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
 import { readEnvelopes, sessionRecord } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -59,7 +60,7 @@ async function main(): Promise<void> {
   const fileA = A.files.find((f) => f.endsWith("tools.py"))!, fileB = B.files.find((f) => f.endsWith("strings.go"))!;
   const lineA = "// session A's edit, sprint 500", lineB = "// session B's edit, sprint 500";
   const launch = launchArgs();
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-500-follow-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
+  const shots = runFolder("sprint-500-follow", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const steps: Step[] = [];
   const errs: string[] = [];
@@ -115,7 +116,7 @@ async function main(): Promise<void> {
     if (marked.length === 1 && Number(marked[0].payload.seq) !== callsB[callsB.length - 1]) errs.push(`pane 2's mark names seq ${String(marked[0].payload.seq)}; session B's last edit_file is seq ${String(callsB[callsB.length - 1])}`);
     errs.push(...report("editor_follow_per_pane", steps, recs));
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
-    console.log(`editor_follow_per_pane: ok — session A's edit written to disk, pane 2 unchanged; ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_follow_per_pane: ok — session A's edit written to disk, pane 2 unchanged; ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_follow_per_pane: FAIL at "${at}" — ${(e as Error).message.split("\n").slice(0, 4).join(" / ")}`);

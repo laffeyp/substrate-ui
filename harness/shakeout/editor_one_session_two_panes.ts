@@ -5,15 +5,15 @@
 // session's files and none of the first's. Large fixtures (library/code_fixture_workspace.ts); each step read from the
 // DOM, the pixel anchor and its EDITOR_DRAWN record.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { runFolder } from "../library/run_folder";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -32,7 +32,7 @@ async function main(): Promise<void> {
   const pane2 = [A.files[8], A.files[11]];
   const rebound = [B.files[3], B.files.find((f) => f.endsWith("long_two.txt"))!];
   const launch = launchArgs();
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-500-one-session-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
+  const shots = runFolder("sprint-500-one-session", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const steps: Step[] = [];
   const errs: string[] = [];
@@ -98,7 +98,7 @@ async function main(): Promise<void> {
 
     errs.push(...report("editor_one_session_two_panes", steps, windowRecords(launch)));
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
-    console.log(`editor_one_session_two_panes: ok — S2 one session, pane 1 ${pane1.length} tabs and pane 2 ${pane2.length}, each its own; S9 pane 2 rebound shows only the new session's files; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_one_session_two_panes: ok — S2 one session, pane 1 ${pane1.length} tabs and pane 2 ${pane2.length}, each its own; S9 pane 2 rebound shows only the new session's files; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_one_session_two_panes: FAIL at "${at}" — ${(e as Error).message.split("\n")[0]}`);
