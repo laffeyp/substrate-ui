@@ -191,6 +191,10 @@ function pyClosure(entry: string, cache: Map<string, string[]>): Set<string> {
   return seen;
 }
 
+function isTest(path: string): boolean {
+  return /\/test_[^/]*\.py$/.test(path);
+}
+
 function selectPyTests(changed: string[]): string[] {
   const touched = changed.filter((path) => path.endsWith(".py") || path.startsWith("tests/"));
   const relevant = touched.filter((path) => isProduct(path) || path.startsWith("tests/"));
@@ -198,7 +202,6 @@ function selectPyTests(changed: string[]): string[] {
     return [];
   }
   const tests = walk("tests", isTest).sort();
-  const isTest = (path: string): boolean => /\/test_[^/]*\.py$/.test(path);
   const sharedChanged = relevant.some(
     (path) =>
       path === "tests/conftest.py" ||
