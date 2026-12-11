@@ -664,7 +664,7 @@
   },
   "harness/shakeout/controls_load.ts": {
     "max-len": {
-      "count": 64
+      "count": 57
     }
   },
   "harness/shakeout/controls_load_bars.ts": {

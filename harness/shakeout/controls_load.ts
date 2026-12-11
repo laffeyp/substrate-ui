@@ -53,8 +53,7 @@
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
+import { _electron as electron, type ElectronApplication } from "playwright";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { runFolder } from "../library/run_folder";
@@ -62,9 +61,9 @@ import { setContentSize } from "../library/main_process_driving";
 import { judgeBreaks, printFailure, type BreakJudgement } from "../library/step_verdicts";
 import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
 import {
-  ATTACH_BOUND, READ_BOUND, createSession, isTurnPost, paneState, pendingLine, plantHang,
-  reportTracker, sendFromPane, sessionApi, smallWorkspace, splitLargest, startAttach, until,
-  type HangPlant, type Session,
+  ATTACH_BOUND, createSession, isTurnPost, pendingLine, plantHang,
+  reportTracker, sessionApi, smallWorkspace, splitLargest, until,
+  type HangPlant,
 } from "./lib/window_load";
 import { armFolder, controls, endSession, firstMessage, interrupt } from "./controls_load_bars";
 import { assayPage, deepLink, recordsPage, studioPage } from "./controls_load_pages";
@@ -72,6 +71,7 @@ import {
   BOUND, BUILD_BOUND, LINK_PANE, PANES, TURNS, allTracked, net, notExercised, occupancyLog,
   pendingAll, pool, poolLine, printReport, printTrace, steps, waitingLines, type Rig,
 } from "./request_rows";
+import { streamPanes } from "./stream_panes";
 
 const MAX_PANES = 8;
 const FIRST_STREAM_PANE = 3;
@@ -79,32 +79,6 @@ const FIRST_STREAM_PANE = 3;
 let plant: HangPlant | null = null;
 
 // ── the set-up ────────────────────────────────────────────────────────────────────────────────────
-
-/** The session panes, in panes FIRST_STREAM_PANE and up, one stream each, then every session's turn running. lib/window_load.ts
- *  startStreams numbers its panes from 1, and here panes 1 and 2 are the unbound ones, made before the pool fills. */
-async function streamPanes(win: Page, api: Session, sessions: string[]): Promise<void> {
-  for (let index = 0; index < sessions.length; index++) {
-    const pane = FIRST_STREAM_PANE + index;
-    await splitLargest(win, pane);
-    await startAttach(win, pane, sessions[index]);
-    await steps.step(`pane ${pane} stream attached`, ATTACH_BOUND, async () => {
-      await until(`pane ${pane} connected`, ATTACH_BOUND, () => paneState(win, pane), (state) => state?.sessionId === sessions[index] && state.connection === String(PaneDrawnConnection.CONNECTED));
-    });
-  }
-  const panes = sessions.map((_, index) => FIRST_STREAM_PANE + index);
-  const before = await Promise.all(panes.map((pane) => paneState(win, pane)));
-  if (TURNS === "node") {
-    // POST /turn answers when the turn parks, which is after the five minutes the script runs: not awaited.
-    for (const id of sessions) void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
-  } else {
-    for (const pane of panes) await steps.step(`pane ${pane} sends its message`, READ_BOUND, () => sendFromPane(win, pane, "run the script"));
-  }
-  for (const [index, pane] of panes.entries()) {
-    await steps.step(`pane ${pane} receives its streaming turn`, ATTACH_BOUND, async () => {
-      await until(`pane ${pane} envelopes grow`, ATTACH_BOUND, () => paneState(win, pane), (state) => (state?.envelopes ?? 0) >= (before[index]?.envelopes ?? 0) + 5);
-    });
-  }
-}
 
 /** How many times the window's GET of `route` has been answered since the network was watched. */
 const loadersSettled = (route: string) => Promise.resolve(allTracked().filter((entry) => entry.method === "GET" && entry.path.split("?")[0] === route && entry.tResponse !== null).length);
@@ -135,7 +109,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   const sessions = await Promise.all(Array.from({ length: PANES }, (_, index) => createSession(api, `controls-${index + 1}`, smallWorkspace(`controls${index + 1}`), true)));
   // The link's target: an idle session in the workspace pane 1 will arm, so the Records page lists it.
   const target = await createSession(api, "controls-link-target", workspace, false);
-  await streamPanes(win, api, sessions);
+  await streamPanes(win, api, sessions, FIRST_STREAM_PANE, TURNS, steps);
   return { app, win, api, sessions, target, workspace };
 }
 
