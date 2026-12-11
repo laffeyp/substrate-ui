@@ -1,0 +1,7 @@
+{
+  "reason": "Ruling 11: a test may import private names of the module it tests. test_prompt_fragment_role tests substrate.session.roles; test_tool_args_skill_and_runs_435 pins the schemas of the run tools and the skill tool it tests.",
+  "private_imports": {
+    "substrate/tests/session/test_prompt_fragment_role.py": 1,
+    "substrate/tests/topologies/tool_loop/test_tool_args_skill_and_runs_435.py": 4
+  }
+}
