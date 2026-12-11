@@ -111,7 +111,7 @@ async function main(): Promise<void> {
     console.error(`editor_two_panes: FAIL — ${(e as Error).message}; ${seen.join("; ")}`);
   } finally {
     await app.close().catch(() => undefined);
-    launch.cleanup({ keep: true });
+    launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);
 }
