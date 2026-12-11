@@ -96,6 +96,15 @@ def test_a_body_over_the_cap_is_413(base: str) -> None:
     assert status == 413
 
 
+@pytest.mark.parametrize(
+    "path", ["/api/session", "/api/cli/claude/pty/stdin/" + "0" * 32], ids=["session", "pty-stdin"]
+)
+def test_a_content_length_that_is_not_an_integer_is_400(base: str, path: str) -> None:
+    status, payload = call_raw("POST", base + path, None, headers={"Content-Length": "abc"})
+    assert status == 400, payload
+    assert b"Content-Length" in payload
+
+
 def _git(repo: Path, *args: str) -> str:
     return subprocess.run(
         ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
