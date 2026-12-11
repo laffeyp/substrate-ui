@@ -68,6 +68,7 @@ import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
 import { distribution, distributionLine, formatMilliseconds, type Distribution } from "../library/statistics";
+import { daemonOf } from "../library/daemon_client";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";
@@ -133,7 +134,7 @@ async function buildRecord(): Promise<Built> {
     const deadline = Date.now() + 300_000;
     for (;;) {
       await sleep(2000);
-      const body = await fetch(`${api.origin}/api/session/${sessionId}`, { headers: { Origin: api.origin } }).then((r) => r.json() as Promise<{ status?: string }>).catch(() => null);
+      const body = await daemonOf(win).json<{ status?: string }>(`/api/session/${sessionId}`).catch(() => null);
       if (body?.status === "parked" || body?.status === "ended") break;
       if (Date.now() > deadline) throw new Error("the build turn did not park in 300 s");
     }

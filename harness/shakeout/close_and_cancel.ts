@@ -87,6 +87,7 @@ import { scratchDir } from "../library/scratch_folders";
 import { clickMenuItem, setHandleContentSize } from "../library/main_process_driving";
 import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
 import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
+import { daemonAt } from "../library/daemon_client";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
@@ -142,9 +143,8 @@ const languagePath = (session: string) => `/api/session/${encodeURIComponent(ses
 /** The route's answer time for `session`, asked from this process (outside every window's pool). */
 async function languageMs(session: string): Promise<number> {
   const started = Date.now();
-  const response = await fetch(origin + languagePath(session), { headers: { Origin: origin } });
-  await response.text();
-  if (response.status !== 200) throw new Error(`GET /language answered ${response.status}`);
+  const answer = await daemonAt(origin).call("GET", languagePath(session));
+  if (answer.status !== 200) throw new Error(`GET /language answered ${answer.status}`);
   return Date.now() - started;
 }
 

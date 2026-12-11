@@ -28,6 +28,7 @@ import { waitForApp, waitForExpression } from "../library/window_reading";
 import { backendPids } from "../library/process_lookup";
 import { setContentSize } from "../library/main_process_driving";
 import { median, nearestRank, slope } from "../library/statistics";
+import { daemonOf } from "../library/daemon_client";
 
 const SCENARIO = process.env.MEASURE_SCENARIO || "stream";
 const LINES = Number(process.env.MEASURE_LINES || 20_000);
@@ -87,8 +88,9 @@ async function main(): Promise<void> {
     await setContentSize(app);
     const cdp = await app.context().newCDPSession(win);
     await cdp.send("Performance.enable");
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown, ms = 900_000) => within(fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) })), ms);
+    const daemon = daemonOf(win);
+    const post = (path: string, body: unknown, ms = 900_000) =>
+      within(daemon.call("POST", path, body).then((answer) => ({ status: answer.status, body: answer.data })), ms);
 
     const metrics = async () => {
       const m = await within(cdp.send("Performance.getMetrics") as Promise<{ metrics: { name: string; value: number }[] }>, 5_000);
@@ -182,7 +184,7 @@ async function main(): Promise<void> {
         // Each step timed, so a stall names its step; the server's own answer time beside the page's.
         const ta = Date.now(); const pr = await procs(); const procs_ms = Date.now() - ta;
         const tb = Date.now(); const progress = await page(`(() => { const s = window.__vm.get(1).snapshot(); return { envelopes: s.rawEnvelopes.length, longest: Object.values(s.progressByCallId).reduce((a, p) => Math.max(a, p.text.length), 0) }; })()`, 2_000); const page_ms = Date.now() - tb;
-        const tc = Date.now(); const srv = await within(fetch(`${base}/api/session/${sid}`).then((r) => r.json() as Promise<{ status?: string }>), 10_000); const server_ms = Date.now() - tc;
+        const tc = Date.now(); const srv = await within(daemon.json<{ status?: string }>(`/api/session/${sid}`), 10_000); const server_ms = Date.now() - tc;
         out({ s: Math.round((Date.now() - t0) / 1000), ...pr, heap_mb: await heap(), page_now: progress, server_status: srv?.status ?? null, procs_ms, page_ms, server_ms, typed, gone });
       }
       const result = await turn;

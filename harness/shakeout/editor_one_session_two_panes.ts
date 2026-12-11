@@ -15,6 +15,7 @@ import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../libr
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { daemonAt } from "../library/daemon_client";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -76,12 +77,8 @@ async function main(): Promise<void> {
     expect(back, pane1, pane1[2]);
     await leaveEditor(win);
 
-    const created = await fetch(`http://127.0.0.1:${port}/api/session`, {
-      method: "POST",
-      headers: { Origin: `http://127.0.0.1:${port}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ driver: "deterministic", workspace: B.root }),
-    }).then((r) => r.json()) as { session_id: string };
-    await attach(win, 2, created.session_id);
+    const created = await daemonAt(`http://127.0.0.1:${port}`).post("/api/session", { driver: "deterministic", workspace: B.root });
+    await attach(win, 2, created.session_id as string);
     await focusPane(win, 2);
     // A session's editor opens once its record exists: one turn first, as a person's first message does.
     await firstTurn(win, 2);

@@ -43,6 +43,7 @@ import { buildToolScript, writeSessionFile } from "../library/long_session_fixtu
 import { backendPids } from "../library/process_lookup";
 import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
 import { median, p90 } from "../library/statistics";
+import { daemonOf } from "../library/daemon_client";
 import {
   Network, Steps, createSession, editorWorkspace, exercise, extraSession, focusPane, setEditor, sessionApi, sleep, smallWorkspace, startStreams,
   type Ctx, type Session,
@@ -264,18 +265,16 @@ async function w1Build(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const made = await post("/api/session", { driver: "deterministic", workspace, make_repository: false, continue_from: { tool: "claude_code", path: file }, driver_params: { script } });
-    if (!made.ok) throw new Error(`POST /api/session: HTTP ${made.status} ${await made.text()}`);
-    sessionId = ((await made.json()) as { session_id: string }).session_id;
+    const daemon = daemonOf(win);
+    const made = await daemon.post("/api/session", { driver: "deterministic", workspace, make_repository: false, continue_from: { tool: "claude_code", path: file }, driver_params: { script } });
+    sessionId = made.session_id as string;
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`);
     await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, { timeout: 30_000 });
-    void post(`/api/session/${sessionId}/turn`, { text: "run the script" }).catch(() => undefined);
+    void daemon.post(`/api/session/${sessionId}/turn`, { text: "run the script" }).catch(() => undefined);
     const deadline = Date.now() + 300_000;
     for (;;) {
       await sleep(2000);
-      const body = await fetch(`${base}/api/session/${sessionId}`, { headers: { Origin: base } }).then((r) => r.json() as Promise<{ status?: string }>).catch(() => null);
+      const body = await daemon.json<{ status?: string }>(`/api/session/${sessionId}`).catch(() => null);
       if (body?.status === "parked" || body?.status === "ended") break;
       if (Date.now() > deadline) throw new Error("the build turn did not park in 300 s");
     }

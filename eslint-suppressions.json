@@ -234,7 +234,7 @@
   },
   "harness/measurements/connection_baselines.ts": {
     "id-length": {
-      "count": 42
+      "count": 41
     },
     "max-len": {
       "count": 137
@@ -263,14 +263,11 @@
     }
   },
   "harness/measurements/measure_window.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
     "complexity": {
       "count": 1
     },
     "id-length": {
-      "count": 30
+      "count": 28
     },
     "max-len": {
       "count": 53
@@ -289,10 +286,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 6
+      "count": 5
     },
     "max-len": {
-      "count": 25
+      "count": 24
     }
   },
   "harness/measurements/replay_memory.ts": {
@@ -730,7 +727,7 @@
   },
   "harness/shakeout/drawing_thread_free.ts": {
     "id-length": {
-      "count": 27
+      "count": 26
     },
     "max-len": {
       "count": 161
@@ -902,7 +899,7 @@
       "count": 26
     },
     "max-len": {
-      "count": 35
+      "count": 34
     }
   },
   "harness/shakeout/editor_drag_chips.ts": {
@@ -1083,7 +1080,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 15
+      "count": 12
     },
     "max-len": {
       "count": 26
@@ -1281,7 +1278,7 @@
       "count": 4
     },
     "id-length": {
-      "count": 13
+      "count": 12
     },
     "max-len": {
       "count": 14
@@ -1605,7 +1602,7 @@
       "count": 5
     },
     "max-len": {
-      "count": 21
+      "count": 20
     }
   },
   "harness/shakeout/escape_order.ts": {

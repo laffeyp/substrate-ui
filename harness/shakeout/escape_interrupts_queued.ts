@@ -16,6 +16,7 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readEnvelopes, returnedReasons, sessionRecord } from "../library/record_reading";
+import { daemonOf } from "../library/daemon_client";
 
 const SLEEP_S = 8;
 
@@ -34,18 +35,17 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const { session_id: sid } = await (await post("/api/session", { driver: "deterministic", driver_params: { script: [["bash", [`sleep ${SLEEP_S}`]]] } })).json() as { session_id: string };
+    const daemon = daemonOf(win);
+    const { session_id: sid } = await daemon.post("/api/session", { driver: "deterministic", driver_params: { script: [["bash", [`sleep ${SLEEP_S}`]]] } }) as { session_id: string };
     await attach(win, sid);
 
     // Turn 1, from outside the window; it parks.
-    await post(`/api/session/${sid}/turn`, { text: "first" });
+    await daemon.post(`/api/session/${sid}/turn`, { text: "first" });
     await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 30_000 });
     seen.push(`turn 1 parked (${String(await parked(win))})`);
 
     // Turn 2, from outside the window; the window learns of it from the record.
-    const t2 = post(`/api/session/${sid}/turn`, { text: "second" });
+    const t2 = daemon.post(`/api/session/${sid}/turn`, { text: "second" });
     const started = Date.now();
     await waitForExpression(win, "window.__vm.get(1).snapshot().transcript.filter(function (r) { return r.text === 'second'; }).length > 0", { timeout: 15_000 });
     await settled(win);

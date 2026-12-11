@@ -31,6 +31,7 @@ import { scratchDir } from "../library/scratch_folders";
 import { commitAll, initRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { daemonOf } from "../library/daemon_client";
 
 
 function repo(at: string, from: string): void {
@@ -77,10 +78,9 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await setContentSize(app);
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const made = await (await post("/api/session", { driver: "deterministic", workspace: plain, make_repository: false })).json() as { session_id: string };
-    await post(`/api/session/${made.session_id}/turn`, { text: "hello" });
+    const daemon = daemonOf(win);
+    const made = await daemon.post("/api/session", { driver: "deterministic", workspace: plain, make_repository: false }) as { session_id: string };
+    await daemon.post(`/api/session/${made.session_id}/turn`, { text: "hello" });
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(made.session_id)}); })()`);
     await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(made.session_id)}`, { timeout: 15_000 });
     await win.keyboard.press("Meta+Shift+E");

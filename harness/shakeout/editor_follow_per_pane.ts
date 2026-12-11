@@ -21,6 +21,7 @@ import { read as readStep, report, type Step } from "./multiple_pane_steps";
 import { readEnvelopes, sessionRecord } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { daemonAt } from "../library/daemon_client";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -31,16 +32,12 @@ async function scripted(base: string, root: string, rel: string, added: string, 
   writeFileSync(join(root, rel), `// ${MARK}\n` + readFileSync(join(root, rel), "utf8"));
   // A reads its file first, so its calls sit at other seqs than B's and a mark names whose call it is.
   const script = [...(readFirst ? [["read_file", [rel]]] : []), ["edit_file", [rel, `// ${MARK}`, `// ${MARK}\n${added}`]]];
-  const r = await fetch(`${base}/api/session`, {
-    method: "POST", headers: { Origin: base, "Content-Type": "application/json" },
-    body: JSON.stringify({ driver: "deterministic", workspace: root, driver_params: { script } }),
-  }).then((x) => x.json()) as { session_id: string };
-  return r.session_id;
+  const made = await daemonAt(base).post("/api/session", { driver: "deterministic", workspace: root, driver_params: { script } });
+  return made.session_id as string;
 }
 
 async function turn(base: string, sid: string): Promise<void> {
-  const r = await fetch(`${base}/api/session/${sid}/turn`, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify({ text: "go" }) });
-  if (!r.ok) throw new Error(`turn on ${sid}: HTTP ${r.status} ${await r.text()}`);
+  await daemonAt(base).post(`/api/session/${sid}/turn`, { text: "go" });
 }
 
 async function attach(win: Page, pane: number, sid: string): Promise<void> {

@@ -17,6 +17,7 @@
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL } from "./lib/server";
 import type { Flow, EmittedRecord, Defect } from "./lib/flow";
+import { daemonAt } from "../library/daemon_client";
 
 const PARK_TIMEOUT_MS = 90_000;
 
@@ -31,8 +32,8 @@ export const flow: Flow = {
     const emitted: EmittedRecord[] = [];
     const defects: Defect[] = [];
 
-    const res = await fetch(`${BASE_URL}/api/models`);
-    const roster = (await res.json()) as { cli?: string[]; cli_versions?: Record<string, CliVersionsEntry> };
+    const daemon = daemonAt(BASE_URL);
+    const roster = await daemon.json<{ cli?: string[]; cli_versions?: Record<string, CliVersionsEntry> }>("/api/models");
     const cli = Array.isArray(roster.cli) ? roster.cli : [];
     const versions = roster.cli_versions || {};
 
@@ -42,8 +43,7 @@ export const flow: Flow = {
 
       // Auth check — cli_discovery skips unauthed CLIs. Same rule here.
       try {
-        const statusRes = await fetch(`${BASE_URL}/api/cli/${driver}/status`);
-        const status = (await statusRes.json()) as { authed: boolean | null };
+        const status = await daemon.json<{ authed: boolean | null }>(`/api/cli/${driver}/status`);
         if (status.authed === false) {
           console.log(`    cli_version_picker: ${driver} is not authenticated; skipped`);
           continue;
