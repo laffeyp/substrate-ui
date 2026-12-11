@@ -3,7 +3,9 @@
 """Fail when a change touches code, not only comments and docstrings.
 
 The script compares every `.py`, `.ts` and `.tsx` file that differs between a git revision and the
-working tree (uncommitted changes included). A file passes when its code is identical in both texts:
+working tree (uncommitted changes included). A file passes when its code is identical in both
+texts. A renamed file (git's `-M` detection) is compared by the same rule, the base text at its old
+path against the working text at its new path:
 
   - `.py`: both texts are parsed with `ast.parse`, the docstring of the module and of every class
     and function is removed (a body left empty becomes `pass`), and the two `ast.dump()` strings
@@ -11,8 +13,9 @@ working tree (uncommitted changes included). A file passes when its code is iden
   - `.ts` and `.tsx`: both texts go through TypeScript's `transpileModule` with `removeComments`,
     and the two emitted JavaScript texts must be equal. One `node` process handles every pair.
 
-An added, deleted or renamed `.py`, `.ts` or `.tsx` file fails, since a comment-only change creates,
-removes and renames no file. Exit codes: 0 when no code changed (prints `code unchanged in N
+An added or deleted `.py`, `.ts` or `.tsx` file fails, since a comment-only change creates and
+removes no file. A renamed file whose code changed fails with `renamed with changed code`, and so
+does a rename between two suffixes. Exit codes: 0 when no code changed (prints `code unchanged in N
 file(s)`), 1 when any file failed (one line per path with the reason), 2 on a missing argument or a
 revision git does not know.
 
@@ -25,11 +28,13 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import subprocess
 import sys
 
 SUFFIXES = (".py", ".ts", ".tsx")
-STATUS_REASONS = {"A": "added", "D": "deleted", "R": "renamed", "C": "added"}
+STATUS_REASONS = {"A": "added", "D": "deleted", "C": "added"}
+RENAMED_CHANGED = "renamed with changed code"
 
 # Reads [{path, base, work}] on stdin, prints the JSON list of paths whose emitted code differs.
 NODE_PROGRAM = """
@@ -65,7 +70,7 @@ def revision_known(base: str) -> bool:
 
 def changed_entries(base: str) -> list[tuple[str, list[str]]]:
     """Return (status letter, paths) for each differing file with a kept suffix."""
-    out = git("diff", "--name-status", base).stdout
+    out = git("diff", "--name-status", "-M", base).stdout
     entries = []
     for line in out.splitlines():
         fields = line.split("\t")
@@ -106,19 +111,22 @@ def python_code_dump(text: str) -> str:
     return ast.dump(tree)
 
 
-def python_failure(base: str, path: str) -> str | None:
+def python_failure(base: str, old_path: str, path: str) -> str | None:
     try:
-        before = python_code_dump(base_text(base, path))
+        before = python_code_dump(base_text(base, old_path))
         after = python_code_dump(work_text(path))
     except SyntaxError as err:
         return f"parse error: {err}"
     return None if before == after else "code changed"
 
 
-def typescript_failures(base: str, paths: list[str]) -> dict[str, str]:
-    if not paths:
+def typescript_failures(base: str, moves: list[tuple[str, str]]) -> dict[str, str]:
+    if not moves:
         return {}
-    pairs = [{"path": p, "base": base_text(base, p), "work": work_text(p)} for p in paths]
+    paths = [new for _, new in moves]
+    pairs = [
+        {"path": new, "base": base_text(base, old), "work": work_text(new)} for old, new in moves
+    ]
     run = subprocess.run(
         ["node", "-e", NODE_PROGRAM],
         input=json.dumps(pairs),
@@ -131,21 +139,31 @@ def typescript_failures(base: str, paths: list[str]) -> dict[str, str]:
     return {p: "code changed" for p in json.loads(run.stdout)}
 
 
+def renamed_reason(status: str, reason: str) -> str:
+    return RENAMED_CHANGED if status == "R" and reason == "code changed" else reason
+
+
 def collect_failures(base: str, entries: list[tuple[str, list[str]]]) -> tuple[dict[str, str], int]:
     """Return (path -> reason, number of files checked)."""
     failures: dict[str, str] = {}
-    ts_paths: list[str] = []
+    ts_moves: list[tuple[str, str]] = []
     for status, paths in entries:
-        path = paths[-1]
+        old_path, path = paths[0], paths[-1]
         if status in STATUS_REASONS:
             failures[path] = STATUS_REASONS[status]
+        elif os.path.splitext(old_path)[1] != os.path.splitext(path)[1]:
+            failures[path] = RENAMED_CHANGED
         elif path.endswith(".py"):
-            reason = python_failure(base, path)
+            reason = python_failure(base, old_path, path)
             if reason:
-                failures[path] = reason
+                failures[path] = renamed_reason(status, reason)
         else:
-            ts_paths.append(path)
-    failures.update(typescript_failures(base, ts_paths))
+            ts_moves.append((old_path, path))
+    ts_failures = typescript_failures(base, ts_moves)
+    renamed = {new for (old, new) in ts_moves if old != new}
+    failures.update(
+        {p: renamed_reason("R" if p in renamed else "M", r) for p, r in ts_failures.items()}
+    )
     return failures, len(entries)
 
 
