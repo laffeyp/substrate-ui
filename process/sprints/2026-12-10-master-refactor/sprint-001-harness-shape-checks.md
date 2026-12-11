@@ -1,7 +1,7 @@
 ---
 id: 1
 card: test harness 1 T1
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -90,3 +90,7 @@ A count that differs from the plan's is reported with the files behind it, not f
 ## signal report
 
 Write the report in your final message: each commit's hash, each command's exit code and output, and any count that differs from the plan's, with its files.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `44b16788`, `699fa99c`. Every command re-run by the supervisor: `107 files 0 unmapped`, exit 0; ruff check and format pass; each script holds only its two SPDX comment lines. The full-harness row of the command table above mixed scopes: 39, 16 and 37 are this part's counts, and the whole harness holds 50, 18 and 43, as section 3 check 4 of the layer plan says. The plan's statistics count (5) and page-global count (14) were wrong; its own commands give 6 and 18 over `harness`, 4 and 15 over part 1, and the layer plan now records those. Signal contract: no tag, as declared.
