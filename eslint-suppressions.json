@@ -4156,17 +4156,6 @@
       "count": 1
     }
   },
-  "web/app/__tests__/widgets.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 8
-    }
-  },
   "web/app/__tests__/workspace_card.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
@@ -5073,14 +5062,6 @@
     },
     "max-len": {
       "count": 2
-    }
-  },
-  "web/app/widgets.ts": {
-    "max-len": {
-      "count": 5
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
     }
   },
   "web/display_settings/tool_output_mode.ts": {

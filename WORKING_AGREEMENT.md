@@ -65,7 +65,6 @@
 | Pure derivations the window draws from | `web/app/derive/*.ts` | No I/O, no state; each has a spec in `web/app/__tests__/`. |
 | Window stores | `web/app/state/*.ts` | `createStore` + `useSyncExternalStore`. |
 | Window-level key routing | `web/app/keymap.ts` | `windowKey(ev, ctx)` returns the action. |
-| Widgets that keep their own DOM | `web/app/widgets.ts` | Sprint 347. |
 | The editor view: shell, columns, file tree, tab row, inspector, search, quick open | `web/app/editor/` | Phase 1 from sprint 403 (roadmap r6); the first attempt, sprints 389–402, is in `_deprecated/editor-phase-1-2026-11-09/`. |
 | The editor's tab actions: open a file, split a group, move a tab, show a Markdown tab rendered or as source | `web/app/editor/tabs.ts` | Interface: `openFile`, `closeFile`, `splitGroup`, `closeFocusedGroup`, `moveTab`, `TAB_TYPE`, `MARKDOWN`, `showMarkdown`. No `.ts` module under `web/app/editor/` imports a component (dependency-cruiser `editor-module-imports-component`). |
 | The editor's layout actions: fold a column, dock the terminal, swap the sides, the meta pane, focus | `web/app/editor/layout.ts` | Interface: `Column`, `foldColumn`, `toggleDock`, `toggleSwap`, `toggleMetaPane`, `openSeq`, `toggleFocus`. |
