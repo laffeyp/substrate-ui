@@ -1,7 +1,7 @@
 ---
 id: 73
 card: organize harness/shakeout/close_and_cancel.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:close-cancel` (or the gate file run alone). 
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `0c9513a8` (sprint 73, rebased by sprint 86): the gate keeps its run, verdicts, sweep and plant launch; the held-request rig and the pane and window parts are modules in `harness/gates/hosts/`; the written-trace reader joined `library/trace_reading.ts`; record sizing is the one `library/language_record_sizing.ts`, which gained `languageMs`, `largeSession` and `smallSession`; the plant uses the one planted host. 903 to 360 lines; the gate passes at 4 and 5 panes; the abort plant fails by detection; `gate:language-load` passes. Checks pass on the merged tree.
