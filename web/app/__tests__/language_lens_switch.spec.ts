@@ -32,7 +32,8 @@ let m: Mods;
 before(async () => {
   m = {
     React: await import("react"), client: await import("react-dom/client"),
-    lens: await import("../LanguageLens"), controller: await import("../../controller/run_controller"),
+    lens: await import("../LanguageLens"),
+    controller: await import("../../controller/run_controller"),
   };
 });
 
