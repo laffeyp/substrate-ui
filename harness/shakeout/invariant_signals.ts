@@ -17,7 +17,7 @@
 //   answered (sprint 375; each breaks when its window in the vocabulary passes).
 // main.jsonl then holds exactly sixteen INVARIANT_BROKEN (panes 906 and 908 break a server pairing as well), in that order, each for window 1 and its
 // planted pane, its recent records ending with the planted record. S1 (a stream's first record) is
-// planted in web/app/__tests__/invariants.spec.ts: a window's first record is written before a gate
+// planted in invariants.spec.ts: a window's first record is written before a gate
 // can send one.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";

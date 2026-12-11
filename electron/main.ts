@@ -21,7 +21,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { installMenu } from "./menu";
 import { commitsFromPlist } from "./build_commits";
-import { createChecker, type Broken, type CheckedRecord } from "./invariants";
+import { createChecker, type Broken, type CheckedRecord } from "./main/invariants/checker";
 import { Signal, VOCAB_VERSION, AppBootedHomeKind, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, FileWrittenEncoding, FileWrittenWritten, FilesReplacePreparedScope, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, TraceLostProcess, TraceOpenedProcess, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause, type SignalPayloads } from "./signals.gen";
 
 // ── The trace (vocabulary v0.7; plan process/planning/2026-11-05-sdd-signals, item 2) ─────────────
@@ -135,7 +135,7 @@ function reportLoss(name: string, processName: TraceLostProcess, wrote: boolean)
   mainRecord(Signal.TRACE_LOST, { process: processName, count });
 }
 
-// The runtime checker (plan item 5, sprint 373; electron/invariants.ts): every record main writes, its
+// The runtime checker (plan item 5, sprint 373; electron/main/invariants): every record main writes, its
 // own and each window's, goes past the vocabulary's rules in the order it is written, whether or not
 // the write succeeded; a record that breaks one is followed in main.jsonl by an INVARIANT_BROKEN.
 // The timing rules (sprint 375) are also checked on a timer, so a wait that no record ends still

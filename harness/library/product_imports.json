@@ -1,5 +1,5 @@
 [
-  "electron/invariants.ts",
+  "electron/main/invariants/checker.ts",
   "electron/service_host/daemon_forms.ts",
   "electron/service_host/files.ts",
   "electron/service_host/git.ts",

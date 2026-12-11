@@ -119,7 +119,7 @@ export function Transcript(props: TranscriptProps): React.ReactElement | null {
   const rows: TranscriptRow[] = rowIndex.rows;
   // T4 (v0.12): a tool result is drawn inside its call's card, not as a row. Sprint 532: the newly
   // folded results of one snapshot change are one TRANSCRIPT_ROWS_SKIPPED batch, not one record each;
-  // last_seq advances T4's answered high-water (electron/invariants.ts).
+  // last_seq advances T4's answered high-water (electron/main/invariants).
   const foldedRef = React.useRef<Set<number>>(new Set());
   React.useEffect(() => {
     let count = 0;

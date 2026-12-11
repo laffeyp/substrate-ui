@@ -7,17 +7,6 @@
       "count": 3
     }
   },
-  "electron/invariants.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 22
-    },
-    "max-len": {
-      "count": 78
-    }
-  },
   "electron/main.ts": {
     "complexity": {
       "count": 2
@@ -27,6 +16,17 @@
     },
     "max-len": {
       "count": 275
+    }
+  },
+  "electron/main/__tests__/invariants.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 19
+    },
+    "id-length": {
+      "count": 48
+    },
+    "max-len": {
+      "count": 87
     }
   },
   "electron/menu.ts": {
@@ -3897,17 +3897,6 @@
     },
     "max-len": {
       "count": 37
-    }
-  },
-  "web/app/__tests__/invariants.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 19
-    },
-    "id-length": {
-      "count": 48
-    },
-    "max-len": {
-      "count": 87
     }
   },
   "web/app/__tests__/io_scene.spec.ts": {
