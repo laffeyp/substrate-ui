@@ -1,7 +1,7 @@
 ---
 id: 5
 card: test harness 1 T22, correction
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -55,3 +55,7 @@ Run from `substrate-ui/`.
 ## signal report
 
 In your final message: the commit's hash; each command's exit code and output; each baseline's counts before and after.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commit `928aeff8`. Re-run by the supervisor: no listed path under `runs/`, `process/` or `docs/`; the checkers exit 0 at 53 files over 500, 2,668 names in 722 files and 193 private imports in 106 files, each lower than before. The diff is the card: `SKIPPED_TOP` and its test in `skipped()`, and three baselines. Builder: Opus 5.5, low effort; 54,310 tokens; 38 s; 5 tool calls.
