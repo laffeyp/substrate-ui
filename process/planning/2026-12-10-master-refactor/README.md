@@ -7,7 +7,7 @@ This folder holds the plan for refactoring both repositories, so that the code s
 The code the plan cites, with its line numbers, is the code on the `modular-refactor` branch of both repositories, substrate and substrate-ui, where the earlier modular refactor's moves landed. The cards run against that code.
 
 1. Read `PLAN-2026-12-10-master-refactor.md` in full. It gives the goal, the principles, the layers, the nouns, the rulings between layers, the contracts, the order of stages, how each card is checked, and how cards run in parallel.
-2. Open `BREAKDOWN-2026-12-10-master-refactor.md`. It lists all 344 cards in the order to run them, by stage and then by wave. Take the first card that has not landed.
+2. Open `BREAKDOWN-2026-12-10-master-refactor.md`. It lists all 375 cards in the order to run them, by stage and then by wave. Take the first card that has not landed.
 3. Read that card in its layer plan in `layers/`, then read in full the files the card touches. If the code has changed since the plan was written, the plan is amended before the card runs.
 4. Run the card. Run its checks. Commit and push.
 
