@@ -28,7 +28,7 @@
 // Round 2 (sprint 657 r2; inventory 2026-12-05, gaps C17, D03-D05, D10-D18, P02) adds what the window's own code holds
 // open, with no round-1 step changed:
 //   BUDGET_TURNS=node (default) starts each streaming turn from this process, as round 1 did: the turn's POST is outside
-//   the window's pool. BUDGET_TURNS=window starts it from the pane's input bar, so SessionController.sendTurn posts it and
+//   the window's pool. BUDGET_TURNS=window starts it from the pane's input bar, so RunController.sendTurn posts it and
 //   the request stays open until the turn parks (POST /api/session/<id>/turn, server.py turn_sync): each running turn
 //   holds a connection beside its stream. In that mode a second message is queued behind pane 1's running turn.
 //   In each editor, after the search: replace on a file on disk and on an unsaved buffer, each undone; the tree's find;

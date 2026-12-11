@@ -8,7 +8,7 @@
 // sessions fetched for it, in pages of 50. `flat` is the same rows in the order the keys walk them:
 // a group, then its open sessions.
 
-import type { SessionRow, WorkspaceRow } from "../../vm/types";
+import type { SessionRow, WorkspaceRow } from "../../controller/types";
 import { sessionStatusLook } from "../../reveal/session_status";
 
 export const PAGE = 50;

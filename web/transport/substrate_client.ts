@@ -7,7 +7,7 @@
 // A different shell — Electron in-process, a test harness — plugs in its own
 // adapter without touching the controller.
 
-import type { RecordEnvelope } from "../vm/types";
+import type { RecordEnvelope } from "../controller/types";
 
 export interface FetchOpts {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
@@ -102,7 +102,7 @@ export class BrowserSubstrateClient implements SubstrateClient {
   }
 
   /** Phase 8 item 4: stream a record given its filesystem path.
-   * Backs `SessionController.attachRecordRoot` for delegate descent. */
+   * Backs `RunController.attachRecordRoot` for delegate descent. */
   streamRecordByPath(recordRoot: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe {
     const url = `${this.baseUrl}/api/records/by-path/events?path=${encodeURIComponent(recordRoot)}&since_seq=${sinceSeq}`;
     return this._openSse(url, handlers);
@@ -114,7 +114,7 @@ export class BrowserSubstrateClient implements SubstrateClient {
     // instance), the browser replays the last id it saw as the `Last-Event-ID` request header, and
     // the server resumes past it — no client code sets the header, and the constructor cannot set an
     // initial one. The controller's explicit reconnect builds a fresh EventSource and resumes through
-    // the `since_seq` query parameter instead (SessionController.attachStream).
+    // the `since_seq` query parameter instead (RunController.attachStream).
     const source = new EventSource(url);
     source.onopen = () => { handlers.onOpen?.(); };
     source.onmessage = (ev) => {

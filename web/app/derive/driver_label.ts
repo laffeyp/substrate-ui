@@ -5,7 +5,7 @@
 // `_buildDriverOpts`; sprints 087b, 087c, UI sprint 124) as functions of the controller's roster and
 // CLI version trees. A row's actions are data; the caller carries them out.
 
-import type { Snapshot } from "../../vm/types";
+import type { Snapshot } from "../../controller/types";
 
 type CliVersions = NonNullable<Snapshot["cliVersions"]>;
 

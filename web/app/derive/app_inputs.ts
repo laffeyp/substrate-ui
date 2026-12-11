@@ -14,7 +14,7 @@
 // changes when another session or pane's array stands in; the scalar binding fields compare by value.
 // No React import; no side effects.
 
-import type { Snapshot, RecordEnvelope, TopologyGraph, LanguageView, WorkspaceRow, ConnectionState } from "../../vm/types";
+import type { Snapshot, RecordEnvelope, TopologyGraph, LanguageView, WorkspaceRow, ConnectionState } from "../../controller/types";
 
 type Snapshots = Record<number, Snapshot>;
 

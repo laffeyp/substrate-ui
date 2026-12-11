@@ -4,8 +4,8 @@
 //
 // What it records: for each committed harness record (harness/fixtures/golden_master/records/<name>/),
 // everything the pane's SubstrateClient hands its StreamHandlers, in order, for the two calls the
-// controller makes: `streamRecord(sessionId, -1)` (SessionController.attachStream) and
-// `streamRecordByPath(recordRoot, -1)` (SessionController.attachRecordRoot). The client is the real
+// controller makes: `streamRecord(sessionId, -1)` (RunController.attachStream) and
+// `streamRecordByPath(recordRoot, -1)` (RunController.attachRecordRoot). The client is the real
 // BrowserSubstrateClient running in a real Electron window over Chromium's EventSource; a recording
 // wrapper sits between it and the controller and copies each callback: open, each envelope as the
 // client parsed it (seq, kind, payload, and the rest of the frame), then close or error. STREAM_ATTACHED

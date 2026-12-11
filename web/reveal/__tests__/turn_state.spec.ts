@@ -13,9 +13,9 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { liveActivity } from "../activity";
-import { SessionController } from "../../vm/session_controller";
+import { RunController } from "../../controller/run_controller";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope, SubstrateClient } from "../../vm";
+import type { RecordEnvelope, SubstrateClient } from "../../controller";
 
 const T0 = 1_790_000_000;
 
@@ -89,16 +89,16 @@ test("a parked turn is a recap regardless of an old failure", () => {
   assert.strictEqual(a.kind, "recap");
 });
 
-function controller(): SessionController {
+function controller(): RunController {
   const client = {
     fetchJson: async () => ({ ok: false, status: 500, failureClass: "http_error", detail: "TimeoutError" }),
     streamRecord: () => () => undefined,
     streamRecordByPath: () => () => undefined,
   } as unknown as SubstrateClient;
-  return new SessionController(client);
+  return new RunController(client);
 }
 
-function feed(c: SessionController, env: Partial<RecordEnvelope>): void {
+function feed(c: RunController, env: Partial<RecordEnvelope>): void {
   (c as unknown as { handleEnvelope(sid: string, e: RecordEnvelope): void }).handleEnvelope("s", env as RecordEnvelope);
 }
 
@@ -155,7 +155,7 @@ test("background tasks: refresh fills the snapshot; stop posts and refreshes", a
     streamRecord: () => () => undefined,
     streamRecordByPath: () => () => undefined,
   } as unknown as SubstrateClient;
-  const c = new SessionController(client);
+  const c = new RunController(client);
   (c as unknown as { snap: { sessionId: string } }).snap.sessionId = "s_1";
   await c.refreshTasks();
   assert.strictEqual(c.snapshot().backgroundTasks[0].status, "running");
@@ -190,7 +190,7 @@ test("an interrupted session says a message continues it (sprint 522)", async ()
     streamRecord: () => () => undefined,
     streamRecordByPath: () => () => undefined,
   } as unknown as SubstrateClient;
-  const c = new SessionController(client);
+  const c = new RunController(client);
   await c.attachExisting("s_int");
   const f = c.snapshot().turnFailure;
   assert.ok(f, "turnFailure set");

@@ -4,7 +4,7 @@
 // session and drives a real turn; second controller attaches by id
 // and reads the replayed history.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL } from "./lib/server";
 import { sessionDriver } from "./lib/driver";
@@ -23,7 +23,7 @@ export const flow: Flow = {
     const driver = await sessionDriver(BASE_URL);
 
     const openerClient = new NodeSubstrateClient(BASE_URL);
-    const opener = new SessionController(openerClient);
+    const opener = new RunController(openerClient);
     await opener.loadDriverRoster();
     await opener.openSession({ driver });
     const sessionId = opener.snapshot().sessionId;
@@ -49,7 +49,7 @@ export const flow: Flow = {
     }
 
     const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 

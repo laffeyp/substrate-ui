@@ -50,7 +50,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = join(__dirname, "..");
 const LOCK_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "versions", "current.json");
 const SCAN_PATHS = [
-  join(REPO_ROOT, "web", "vm"),
+  join(REPO_ROOT, "web", "controller"),
   join(REPO_ROOT, "web", "transport"),
   join(REPO_ROOT, "web", "instrumentation"),
   join(REPO_ROOT, "web", "vocabulary"),

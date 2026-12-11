@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { followItems } from "../derive/follow";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 
 const WS = "/work/crumb";
 let seq = 0;

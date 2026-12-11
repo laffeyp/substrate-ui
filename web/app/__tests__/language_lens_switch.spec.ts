@@ -4,7 +4,7 @@
 //
 // The header reads the switch from the pane's controller. Turning it off from the header patches the controller's
 // `languageEnabled`; nothing the stream store holds changes with it, so a header read during an unrelated render stayed
-// "language on". This pins two things in jsdom with React 18.3.1 and a real SessionController: the header draws the
+// "language on". This pins two things in jsdom with React 18.3.1 and a real RunController: the header draws the
 // flip with no other change, and a controller patch that leaves the switch alone renders the lens no more than once
 // (the lens does not follow every envelope of a streaming pane).
 //
@@ -26,13 +26,13 @@ type Mods = {
   React: typeof import("react");
   client: typeof import("react-dom/client");
   lens: typeof import("../LanguageLens");
-  controller: typeof import("../../vm/session_controller");
+  controller: typeof import("../../controller/run_controller");
 };
 let m: Mods;
 before(async () => {
   m = {
     React: await import("react"), client: await import("react-dom/client"),
-    lens: await import("../LanguageLens"), controller: await import("../../vm/session_controller"),
+    lens: await import("../LanguageLens"), controller: await import("../../controller/run_controller"),
   };
 });
 
@@ -41,20 +41,20 @@ const answer = (data: unknown): Promise<{ ok: true; data: unknown }> => Promise.
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 
 /** A controller bound to a session whose PATCH answers the switch the request asked for. */
-async function boundController(): Promise<InstanceType<Mods["controller"]["SessionController"]>> {
+async function boundController(): Promise<InstanceType<Mods["controller"]["RunController"]>> {
   const fetchJson: FetchJson = (path, opts) => {
     if (opts?.method === "PATCH") return answer({ language: (opts.body as { language: boolean }).language });
     if (path === "/api/session") return answer({ session_id: "s_lens" });
     return answer({});
   };
   const client = { fetchJson, streamRecord: () => () => undefined, streamRecordByPath: () => () => undefined };
-  const ctl = new m.controller.SessionController(client as unknown as ConstructorParameters<Mods["controller"]["SessionController"]>[0]);
+  const ctl = new m.controller.RunController(client as unknown as ConstructorParameters<Mods["controller"]["RunController"]>[0]);
   await ctl.openSession({ driver: "d" });
   assert.strictEqual(ctl.snapshot().sessionId, "s_lens");
   return ctl;
 }
 
-function mount(ctl: InstanceType<Mods["controller"]["SessionController"]>): { header: () => string; renders: () => number; click: () => void } {
+function mount(ctl: InstanceType<Mods["controller"]["RunController"]>): { header: () => string; renders: () => number; click: () => void } {
   const { React, client, lens } = m;
   (dom.window as unknown as { __vm: unknown }).__vm = { get: () => ctl };
   const box = dom.window.document.createElement("div");

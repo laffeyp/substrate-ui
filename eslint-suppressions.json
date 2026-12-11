@@ -3942,7 +3942,7 @@
       "count": 1
     },
     "max-len": {
-      "count": 16
+      "count": 17
     }
   },
   "web/app/__tests__/md_links.spec.ts": {
@@ -4032,17 +4032,6 @@
   "web/app/__tests__/reveal_settings.spec.ts": {
     "max-len": {
       "count": 5
-    }
-  },
-  "web/app/__tests__/sdd_send_loss.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 4
-    },
-    "max-len": {
-      "count": 6
     }
   },
   "web/app/__tests__/search.spec.ts": {
@@ -4260,7 +4249,7 @@
       "count": 1
     },
     "max-len": {
-      "count": 8
+      "count": 7
     }
   },
   "web/app/derive/inspector.ts": {
@@ -5049,9 +5038,407 @@
       "count": 2
     }
   },
-  "web/display_settings/tool_output_mode.ts": {
+  "web/controller/__tests__/assay_loads.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 7
+    },
+    "max-len": {
+      "count": 12
+    }
+  },
+  "web/controller/__tests__/attach_clears_tasks.spec.ts": {
     "max-len": {
       "count": 5
+    }
+  },
+  "web/controller/__tests__/batch_fold.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    },
+    "max-len": {
+      "count": 13
+    }
+  },
+  "web/controller/__tests__/before_turn.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 5
+    },
+    "@typescript-eslint/require-await": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 8
+    },
+    "max-len": {
+      "count": 15
+    }
+  },
+  "web/controller/__tests__/client_error.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 7
+    }
+  },
+  "web/controller/__tests__/echo_identity.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    },
+    "max-len": {
+      "count": 10
+    }
+  },
+  "web/controller/__tests__/envelope_append.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    },
+    "max-len": {
+      "count": 3
+    }
+  },
+  "web/controller/__tests__/fold_cost_flat.spec.ts": {
+    "id-length": {
+      "count": 7
+    },
+    "max-len": {
+      "count": 17
+    }
+  },
+  "web/controller/__tests__/harness_tool_rows.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 11
+    },
+    "max-len": {
+      "count": 12
+    }
+  },
+  "web/controller/__tests__/language_fetch_order.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "web/controller/__tests__/model_error.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 3
+    }
+  },
+  "web/controller/__tests__/reply_fragments.spec.ts": {
+    "id-length": {
+      "count": 7
+    },
+    "max-len": {
+      "count": 13
+    }
+  },
+  "web/controller/__tests__/reply_interleave.spec.ts": {
+    "id-length": {
+      "count": 5
+    },
+    "max-len": {
+      "count": 8
+    }
+  },
+  "web/controller/__tests__/sdd_send_loss.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    },
+    "max-len": {
+      "count": 6
+    }
+  },
+  "web/controller/__tests__/signal_cap.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 1
+    }
+  },
+  "web/controller/__tests__/think_switch.spec.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    },
+    "max-len": {
+      "count": 13
+    }
+  },
+  "web/controller/__tests__/tool_output_mode.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    },
+    "max-len": {
+      "count": 5
+    }
+  },
+  "web/controller/attach.ts": {
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 20
+    }
+  },
+  "web/controller/binding/pane_registry.ts": {
+    "id-length": {
+      "count": 3
+    },
+    "max-len": {
+      "count": 12
+    }
+  },
+  "web/controller/catalog_reads.ts": {
+    "id-length": {
+      "count": 11
+    },
+    "max-len": {
+      "count": 14
+    }
+  },
+  "web/controller/host.ts": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "web/controller/language.ts": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "web/controller/picks.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 4
+    }
+  },
+  "web/controller/record_view/model_error_summary.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 3
+    }
+  },
+  "web/controller/record_view/notice_rows.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 24
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    },
+    "max-len": {
+      "count": 18
+    }
+  },
+  "web/controller/record_view/row_table.ts": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "web/controller/record_view/tool_rows.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 9
+    },
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 3
+    },
+    "max-len": {
+      "count": 8
+    }
+  },
+  "web/controller/record_view/turn_rows.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 11
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    },
+    "max-len": {
+      "count": 24
+    }
+  },
+  "web/controller/run_controller.ts": {
+    "max-len": {
+      "count": 22
+    }
+  },
+  "web/controller/session_work.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    },
+    "max-len": {
+      "count": 3
+    }
+  },
+  "web/controller/settings.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 11
+    }
+  },
+  "web/controller/slash.ts": {
+    "id-length": {
+      "count": 7
+    },
+    "max-len": {
+      "count": 34
+    }
+  },
+  "web/controller/stream_fold.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-len": {
+      "count": 36
+    }
+  },
+  "web/controller/studio.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    },
+    "max-len": {
+      "count": 4
+    }
+  },
+  "web/controller/turns.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    },
+    "max-len": {
+      "count": 23
+    }
+  },
+  "web/controller/types.ts": {
+    "max-len": {
+      "count": 16
+    }
+  },
+  "web/controller/wire.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 21
+    },
+    "max-len": {
+      "count": 11
+    }
+  },
+  "web/display_settings/tool_output_mode.ts": {
+    "max-len": {
+      "count": 4
     }
   },
   "web/display_settings/tool_view.ts": {
@@ -5117,22 +5504,6 @@
       "count": 2
     }
   },
-  "web/reveal/__tests__/assay_loads.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 7
-    },
-    "max-len": {
-      "count": 12
-    }
-  },
-  "web/reveal/__tests__/attach_clears_tasks.spec.ts": {
-    "max-len": {
-      "count": 5
-    }
-  },
   "web/reveal/__tests__/attachments.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
@@ -5141,127 +5512,12 @@
       "count": 7
     }
   },
-  "web/reveal/__tests__/batch_fold.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 7
-    },
-    "max-len": {
-      "count": 13
-    }
-  },
-  "web/reveal/__tests__/before_turn.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 5
-    },
-    "@typescript-eslint/require-await": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 8
-    },
-    "max-len": {
-      "count": 15
-    }
-  },
-  "web/reveal/__tests__/client_error.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 7
-    }
-  },
-  "web/reveal/__tests__/echo_identity.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 4
-    },
-    "max-len": {
-      "count": 10
-    }
-  },
-  "web/reveal/__tests__/envelope_append.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    },
-    "max-len": {
-      "count": 3
-    }
-  },
-  "web/reveal/__tests__/fold_cost_flat.spec.ts": {
-    "id-length": {
-      "count": 7
-    },
-    "max-len": {
-      "count": 17
-    }
-  },
   "web/reveal/__tests__/follow_bottom_jump.spec.ts": {
     "id-length": {
       "count": 5
     },
     "max-len": {
       "count": 10
-    }
-  },
-  "web/reveal/__tests__/harness_tool_rows.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 11
-    },
-    "max-len": {
-      "count": 12
-    }
-  },
-  "web/reveal/__tests__/language_fetch_order.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
     }
   },
   "web/reveal/__tests__/language_lens.spec.ts": {
@@ -5281,30 +5537,6 @@
     },
     "max-len": {
       "count": 11
-    }
-  },
-  "web/reveal/__tests__/model_error.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 3
-    }
-  },
-  "web/reveal/__tests__/reply_fragments.spec.ts": {
-    "id-length": {
-      "count": 7
-    },
-    "max-len": {
-      "count": 13
-    }
-  },
-  "web/reveal/__tests__/reply_interleave.spec.ts": {
-    "id-length": {
-      "count": 5
-    },
-    "max-len": {
-      "count": 8
     }
   },
   "web/reveal/__tests__/reveal_cursor.spec.ts": {
@@ -5347,31 +5579,6 @@
       "count": 13
     }
   },
-  "web/reveal/__tests__/signal_cap.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 1
-    }
-  },
-  "web/reveal/__tests__/think_switch.spec.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 3
-    },
-    "max-len": {
-      "count": 13
-    }
-  },
   "web/reveal/__tests__/timeline.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
@@ -5386,23 +5593,6 @@
     },
     "max-len": {
       "count": 26
-    }
-  },
-  "web/reveal/__tests__/tool_output_mode.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    },
-    "max-len": {
-      "count": 5
     }
   },
   "web/reveal/__tests__/transcript_row_index.spec.ts": {
@@ -5693,201 +5883,6 @@
     },
     "max-len": {
       "count": 74
-    }
-  },
-  "web/vm/controller/attach.ts": {
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 20
-    }
-  },
-  "web/vm/controller/catalog_reads.ts": {
-    "id-length": {
-      "count": 11
-    },
-    "max-len": {
-      "count": 14
-    }
-  },
-  "web/vm/controller/host.ts": {
-    "max-len": {
-      "count": 3
-    }
-  },
-  "web/vm/controller/kind_disposition.ts": {
-    "max-len": {
-      "count": 5
-    }
-  },
-  "web/vm/controller/language.ts": {
-    "max-len": {
-      "count": 1
-    }
-  },
-  "web/vm/controller/model_error.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 3
-    }
-  },
-  "web/vm/controller/picks.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 4
-    }
-  },
-  "web/vm/controller/rows.ts": {
-    "max-len": {
-      "count": 4
-    }
-  },
-  "web/vm/controller/rows_notice.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 24
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    },
-    "max-len": {
-      "count": 18
-    }
-  },
-  "web/vm/controller/rows_tool.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 9
-    },
-    "complexity": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 3
-    },
-    "max-len": {
-      "count": 8
-    }
-  },
-  "web/vm/controller/rows_turn.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 11
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 6
-    },
-    "max-len": {
-      "count": 22
-    }
-  },
-  "web/vm/controller/session_work.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 3
-    },
-    "max-len": {
-      "count": 3
-    }
-  },
-  "web/vm/controller/settings.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 11
-    }
-  },
-  "web/vm/controller/slash.ts": {
-    "id-length": {
-      "count": 7
-    },
-    "max-len": {
-      "count": 34
-    }
-  },
-  "web/vm/controller/stream_fold.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 36
-    }
-  },
-  "web/vm/controller/studio.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 3
-    },
-    "max-len": {
-      "count": 4
-    }
-  },
-  "web/vm/controller/turns.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 2
-    },
-    "max-len": {
-      "count": 23
-    }
-  },
-  "web/vm/controller/wire.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 21
-    },
-    "max-len": {
-      "count": 11
-    }
-  },
-  "web/vm/pane_registry.ts": {
-    "id-length": {
-      "count": 3
-    },
-    "max-len": {
-      "count": 12
-    }
-  },
-  "web/vm/session_controller.ts": {
-    "max-len": {
-      "count": 22
-    }
-  },
-  "web/vm/types.ts": {
-    "max-len": {
-      "count": 17
     }
   },
   "web/vocabulary/envelope_kinds.gen.ts": {

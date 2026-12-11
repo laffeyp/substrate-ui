@@ -13,7 +13,7 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { scratchDir } from "./lib/scratch";
 
@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   try {
     await server.start();
     // BASE_URL is a live binding, set by start() (lib/server.ts).
-    const controller = new SessionController(new NodeSubstrateClient(srv.BASE_URL));
+    const controller = new RunController(new NodeSubstrateClient(srv.BASE_URL));
     await controller.loadDriverRoster();
     await controller.openSession({ driver: "deterministic" });
     const sid = controller.snapshot().sessionId;

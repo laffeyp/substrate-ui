@@ -6,7 +6,7 @@
 // `data-tool-card-body="1"` so the sprint 075 caret-pin harness can select it.
 
 import * as React from "react";
-import type { TranscriptRow } from "../../vm";
+import type { TranscriptRow } from "../../controller";
 import { ProgressStream, TERMINAL_MAX } from "./ProgressStream";
 import { defaultOpen } from "../../display_settings/tool_output_mode";
 import { useToolOutputMode } from "./useToolOutputMode";

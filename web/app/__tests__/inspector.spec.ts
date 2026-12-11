@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { authorLabel, fileActivity, fileAuthors, fileHistory, fileHistoryState, fileType, hunkAuthor, lineDelta, linesText, litRow, readResult, relPath, stepText } from "../derive/inspector";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
 const WS = "/work/crumb";

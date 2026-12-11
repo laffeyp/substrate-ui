@@ -13,8 +13,8 @@
 //               (Sprint 074).
 
 import * as React from "react";
-import type { TranscriptRow } from "../../vm";
-import { isToolCallRow } from "../../vm";
+import type { TranscriptRow } from "../../controller";
+import { isToolCallRow } from "../../controller";
 import { ModelReply } from "./ModelReply";
 import { ThinkingCard } from "./ThinkingCard";
 import { ToolCard } from "./ToolCard";

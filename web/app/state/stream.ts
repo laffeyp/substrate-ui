@@ -8,7 +8,7 @@
 
 import { createStore } from "../store";
 import type { RawEnvelope } from "../derive/stream";
-import type { LanguageView, TopologyGraph } from "../../vm/types";
+import type { LanguageView, TopologyGraph } from "../../controller/types";
 
 export interface StreamState {
   /** The focused session's envelopes, the snapshot's own array, so a render that changes nothing

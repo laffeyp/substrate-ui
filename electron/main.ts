@@ -1078,7 +1078,7 @@ async function stopAllHosts() {
 // inside one, is given nothing.
 //
 // How main learns of a pane (card 685). The page's pane registry asks for it: `native.paneLink(paneId, op)`, sent on
-// its own channel, `native:pane-link`, where it opens or closes a pane (`web/vm/pane_registry.ts`). Card 679 read
+// its own channel, `native:pane-link`, where it opens or closes a pane (`web/controller/binding/pane_registry.ts`). Card 679 read
 // PANE_OPENED and PANE_CLOSED off the window's trace instead, which made observation records a control channel: a
 // change to how a pane's signals are written, batched or sampled would have broken its port. A signal reports what
 // happened and does not cause it (sdd-kit-3 foundations/02, "Signal Is Not Log"), so the trace records are written

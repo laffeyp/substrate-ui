@@ -24,7 +24,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -94,7 +94,7 @@ async function main(): Promise<void> {
     try { lockHeld = lstatSync(join(NEXT.data, "SingletonLock")).isSymbolicLink(); } catch { /* absent */ }
     report.push(`next pid ${String(nextPid())}, data folder lock ${lockHeld ? "held" : "missing"}`);
     if (!lockHeld) throw new Error(`no SingletonLock in ${NEXT.data}`);
-    const controller = new SessionController(new NodeSubstrateClient(`http://127.0.0.1:${port}`));
+    const controller = new RunController(new NodeSubstrateClient(`http://127.0.0.1:${port}`));
     await controller.loadDriverRoster();
     await controller.openSession({ driver: "deterministic" });
     const sid = controller.snapshot().sessionId;

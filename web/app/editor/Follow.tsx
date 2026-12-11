@@ -4,7 +4,7 @@
 
 import * as React from "react";
 import { FollowFold } from "../derive/follow_fold";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 import { editorFor } from "../state/editor";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { Signal } from "../../vocabulary/signals.gen";

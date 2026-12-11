@@ -137,7 +137,7 @@ async function main(): Promise<void> {
     if (counts.footer) errs.push("a plain block holds the call_id footer");
 
     // A 9000-line stream is bounded, not drawn whole: the live stream keeps its last 1000 lines
-    // (session_controller.ts STREAM_LINE_LIMIT), writes "N earlier lines not shown", and holds the tail.
+    // (run_controller.ts STREAM_LINE_LIMIT), writes "N earlier lines not shown", and holds the tail.
     // The kernel's own stdout-cut note is a different note, on the model's copy: since kernel cbf54b3e
     // raised the bash cap to 48,000 bytes, a 43,893-byte stream no longer trips it, and its JSON-encoded
     // result trips the 48,000-byte inline guard instead ("too large to inline; narrow the request" — the

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The harness's one NodeSubstrateClient (vm_smoke.ts imports it; UI sprint 107 removed its copy):
-// HTTP fetch + a tiny SSE reader over Node's http module. Lets each flow build a SessionController and drive it
+// HTTP fetch + a tiny SSE reader over Node's http module. Lets each flow build a RunController and drive it
 // without a browser in the loop.
 
 import http from "node:http";
@@ -75,7 +75,7 @@ export class NodeSubstrateClient implements SubstrateClient {
     // said its piece or died mid-stream. Mirror the browser semantic by
     // watching the envelope payload — anything ending BEFORE RunFinalised
     // is onError; after, onClose. Matches what handleStreamError vs
-    // handleStreamClose in session_controller.ts expect.
+    // handleStreamClose in run_controller.ts expect.
     let sawRunFinalised = false;
     let unsubscribed = false;
     const request = http.get({

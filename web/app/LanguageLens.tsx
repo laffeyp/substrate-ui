@@ -15,8 +15,8 @@ import { language, setLanguageStream, setLanguageView } from "./state/language";
 import { stream } from "./state/stream";
 import { meta, selectSeq } from "./state/meta";
 import { SeqSelectedHow } from "../vocabulary/signals.gen";
-import type { PaneRegistry } from "../vm/pane_registry";
-import type { SessionController } from "../vm/session_controller";
+import type { PaneRegistry } from "../controller/binding/pane_registry";
+import type { RunController } from "../controller/run_controller";
 
 const ON = "#d7dade";
 const OFF = "#62676f";
@@ -29,7 +29,7 @@ const line = (left: number, color: string): React.CSSProperties => ({ position: 
  *  only a flip of the switch redraws this lens. Sprint 703: the header stayed "language on" after the switch was turned off,
  *  because it was read from `snapshot()` during a render that only a change to the stream store caused, and a flip of the
  *  switch changes none of the fields that store holds. */
-function useLanguageEnabled(ctl: SessionController | undefined): boolean {
+function useLanguageEnabled(ctl: RunController | undefined): boolean {
   const subscribe = useCallback((onChange: () => void) => (ctl ? ctl.subscribe(onChange) : () => undefined), [ctl]);
   const read = useCallback(() => ctl?.snapshot().languageEnabled ?? true, [ctl]);
   return useSyncExternalStore(subscribe, read);

@@ -18,7 +18,7 @@ import { shell } from "../state/shell";
 import { authorLabel, fileType, hunkAuthor, linesText, litRow, stepText, type ActivityRow } from "../derive/inspector";
 import { InspectorFold } from "../derive/inspector_fold";
 import { envelopeBySeq } from "../derive/record_index";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorHunkDrawnAuthor, Signal } from "../../vocabulary/signals.gen";
 import { find, setHistoryStep } from "./active_group";

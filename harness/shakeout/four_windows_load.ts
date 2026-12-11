@@ -263,7 +263,7 @@ function openedRecords(launch: Launch): { id: number; wall: number }[] {
 
 const bootedWalls = (launch: Launch, host: Win) => wallsOf(launch, `window-${host.id}.jsonl`, Signal.WINDOW_BOOTED);
 
-/** The signal the controller writes when each boot loader's answer is handled (web/vm/session_controller.ts `loadDriverRoster`,
+/** The signal the controller writes when each boot loader's answer is handled (web/controller/run_controller.ts `loadDriverRoster`,
  *  `loadLiveSessions`, `loadRecentWorkspaces`, `loadBundleRoster`). */
 const LOADER_SIGNAL: Record<string, Signal> = {
   "/api/models": Signal.DRIVER_ROSTER_LOADED, "/api/session": Signal.SESSIONS_LOADED, "/api/workspaces": Signal.WORKSPACES_LOADED, "/api/bundles": Signal.BUNDLE_ROSTER_LOADED,

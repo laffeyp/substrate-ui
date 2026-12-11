@@ -10,7 +10,7 @@
 
 import * as React from "react";
 import * as ReactDOMClient from "react-dom/client";
-import { BrowserSubstrateClient, PaneRegistry } from "./vm";
+import { BrowserSubstrateClient, PaneRegistry } from "./controller";
 import { ElectronSubstrateClient, releasePaneClient } from "./transport/pane_port_client";
 import { mirrorSnapshot, sendCommand } from "./app/state/shell";
 import { openSession } from "./app/state/records";

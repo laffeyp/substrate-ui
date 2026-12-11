@@ -20,6 +20,7 @@
     "electron/service_host/search_worker.ts",
     "web/reveal/__tests__/*.spec.ts",
     "web/app/__tests__/*.spec.ts",
+    "web/controller/__tests__/*.spec.ts",
     "harness/*.ts",
     "harness/measurements/*.ts",
     "harness/shakeout/*.ts"

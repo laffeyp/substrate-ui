@@ -8,7 +8,7 @@
 // Substrate is self-describing: the model sees every tool's schema at
 // boot, so a one-line prompt is enough to induce the call.
 
-import { SessionController } from "../../../web/vm/session_controller";
+import { RunController } from "../../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./client";
 import { BASE_URL } from "./server";
 import { pickRealDriver } from "./driver";
@@ -35,7 +35,7 @@ export function makeToolFlow(cfg: ToolFlowConfig): Flow {
     ],
     async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
       const client = new NodeSubstrateClient(BASE_URL);
-      const controller = new SessionController(client);
+      const controller = new RunController(client);
       const emitted: EmittedRecord[] = [];
       controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 

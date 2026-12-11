@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { advanceTail, liveTailOf, meteredRows, policyCursor, tailVisible, type TailRow } from "../transcript/reveal_text";
 import { Row } from "../transcript/Row";
-import type { TranscriptRow } from "../../vm";
+import type { TranscriptRow } from "../../controller";
 
 const REASONING = "weigh the two options";
 const REPLY = "use the second option";

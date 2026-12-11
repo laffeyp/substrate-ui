@@ -5,7 +5,7 @@
 // functions of the bar's text and the pane controller's `slashCatalog()`, the table `submitLine` runs
 // and `/help` prints.
 
-import type { SlashCatalogEntry } from "../../vm/controller/slash";
+import type { SlashCatalogEntry } from "../../controller/slash";
 
 /** A pick sends the line, or, for a command that takes free text, fills the bar with it. */
 export type SlashAction = { send: string } | { fill: string };

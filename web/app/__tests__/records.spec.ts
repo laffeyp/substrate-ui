@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import type { SessionRow } from "../../vm/types";
+import type { SessionRow } from "../../controller/types";
 import { records, relTime, type RecordsInput } from "../derive/records";
 
 const session = (id: string, ws: string, createdAt = 1000): SessionRow => ({ sessionId: id, name: "", driver: "deterministic", status: "parked", workspacePath: ws, workspaceShape: "flat", createdAt });

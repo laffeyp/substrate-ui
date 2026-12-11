@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { appInputs, sameAppInputs, type PaneRef } from "../derive/app_inputs";
-import type { Snapshot, RecordEnvelope } from "../../vm/types";
+import type { Snapshot, RecordEnvelope } from "../../controller/types";
 import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 

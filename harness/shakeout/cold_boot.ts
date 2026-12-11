@@ -3,7 +3,7 @@
 // Cold boot flow: build a controller, run the four bootloaders, read
 // the tag trace. No session opened. No turn submitted.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL } from "./lib/server";
 import type { Flow, EmittedRecord, Defect } from "./lib/flow";
@@ -18,7 +18,7 @@ export const flow: Flow = {
   ],
   async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 

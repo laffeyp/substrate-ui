@@ -10,7 +10,7 @@
 // the whole array (web/app/__tests__/record_folds.spec.ts checks it after every batch of a growing record).
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 import type { ActivityFile } from "./activity_files";
 import { harnessFiles, insideWorkspace } from "./follow";
 import { FILE_TOOLS, HISTORY_VIEW, SEND_VIEW, relPath } from "./inspector";

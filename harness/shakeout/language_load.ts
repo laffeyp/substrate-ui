@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The language-load gate (sprint 663 and its round 2; connection-architecture refactor, stage 1). The window asks
-// `GET /api/session/<id>/language` on every attach and after every `Returned` (session_controller.ts refreshLanguage);
+// `GET /api/session/<id>/language` on every attach and after every `Returned` (run_controller.ts refreshLanguage);
 // on a large record the daemon re-profiles every text, composed prompts first (TARGET-2026-12-02-connection-architecture-
 // language-stage.md, the cost table: 128.5 s on a 370 MB record). Each such request holds one of Chromium's six
 // connections to the daemon for its whole duration, which is how the 2026-11-29 freeze came about. Sprints 550-552 added a
