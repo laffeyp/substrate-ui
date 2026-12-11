@@ -8,7 +8,7 @@
 // (web/app/__tests__/record_folds.spec.ts). It starts over when the controller replaces the array.
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../controller/types";
+import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { EDIT_TOOLS, harnessFiles, insideWorkspace, type FollowFile, type FollowItem } from "./follow";
 import { relPath } from "./inspector";
 import { recordIndexFor, resultKey, textOf, type RecordIndex } from "./record_index";

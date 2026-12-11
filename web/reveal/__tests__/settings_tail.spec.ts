@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { settingsTail } from "../settings_tail";
-import type { LanguageView } from "../../controller/types";
+import type { LanguageView } from "../../controller/projections/projection_types";
 
 type Shift = LanguageView["shifts"][number];
 const shift = (seq: number, measure: string, direction = "up", stream = "model"): Shift => ({ seq, turn: seq / 10, stream, measure, direction, source_seq: seq - 1 });

@@ -5,7 +5,7 @@
 // topology in its own section, each heading defined on hover. Events lead: what emits each kind, and
 // what it fires.
 
-import type { TopologyGraph } from "../../controller/types";
+import type { TopologyGraph } from "../../controller/projections/projection_types";
 
 /** One or two sentences per heading and tag, from Substrate's docs (docs/api.md, docs/tutorial.md,
  *  docs/adding-a-topology.md, kernel/topology.py). */

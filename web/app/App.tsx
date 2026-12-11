@@ -17,7 +17,7 @@ import { Surface } from "./derive/open_view";
 import { GraphMode } from "./state/meta";
 import type { PaneRegistry } from "../controller/binding/pane_registry";
 import type { RunController } from "../controller/run_controller";
-import type { SessionRow, Snapshot, WorkspaceRow } from "../controller/types";
+import type { PaneView, SessionRow, WorkspaceRow } from "../controller";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
 import { GUIDANCE_LEVEL_BUNDLES, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "../vocabulary/controls.gen";
 import { buildLanguageLens, type Lens } from "../reveal/language_lens";
@@ -132,7 +132,7 @@ export interface AppPane extends Cell {
   childSid?: string;
 }
 
-type Snapshots = Record<number, Snapshot>;
+type Snapshots = Record<number, PaneView>;
 
 /** The design tool's tweak props, as the dc-runtime template (`web/reveal.html` at `d4322e1`)
  *  declared them on its script tag (`data-props`; restored in sprint 334). dc-runtime's tweak
@@ -275,7 +275,7 @@ export class App extends React.Component<AppProps, AppState> {
    *  that changes no drawn field (a non-focused pane's streaming envelope) skips the render and publish. */
   private lastAppInputs: AppInputs | null = null;
 
-  private snap(paneId: number): Snapshot | undefined { return this.state.controllerSnapshots[paneId]; }
+  private snap(paneId: number): PaneView | undefined { return this.state.controllerSnapshots[paneId]; }
   private setPane(paneId: number, patch: Partial<AppPane>): void {
     this.setState((s) => ({ panes: s.panes.map((x) => (x.id === paneId ? { ...x, ...patch } : x)) }));
   }
@@ -414,12 +414,12 @@ export class App extends React.Component<AppProps, AppState> {
     if (snap && snap.sessionId && snap.driver) return snap.driver;
     return pane.driver || null;
   }
-  private driverLabelOf(driver: string | null, snap: Snapshot | undefined): string {
+  private driverLabelOf(driver: string | null, snap: PaneView | undefined): string {
     return driverLabel(driver, snap?.cliVersions ?? null, snap?.driverVersion ?? {});
   }
 
   // The model column's rows (web/app/derive/driver_label.ts, sprint 281); their actions run here.
-  private modelHalfRows(p: AppPane, fsnap: Snapshot | undefined): (ModelRowView & { isGroup: boolean; expanded: boolean; expandable: boolean; current: boolean; notHeader: boolean })[] {
+  private modelHalfRows(p: AppPane, fsnap: PaneView | undefined): (ModelRowView & { isGroup: boolean; expanded: boolean; expandable: boolean; current: boolean; notHeader: boolean })[] {
     const s = this.state;
     const rows = modelRows({
       groups: fsnap?.driverGroups ?? [], roster: fsnap?.driverRoster ?? [], cliVersions: fsnap?.cliVersions ?? null,
@@ -1143,7 +1143,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
 
   /** A pane's picker view (web/app/PanePicker.tsx, sprint 286). */
-  private pickerView(p: AppPane, fsnap: Snapshot | undefined, paneW: number): PickerView {
+  private pickerView(p: AppPane, fsnap: PaneView | undefined, paneW: number): PickerView {
     const wsRows = this.wsPickerRows(p, fsnap?.recentWorkspaces ?? []);
     const rows = this.modelHalfRows(p, fsnap);
     const sel = p.pickerHalf === PaneDrawnPickerLine.MODEL && p.armed ? this.modelSelIdx(p, rows) : -1;
@@ -1339,7 +1339,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
 
   /** The top bar's fields for the focused pane (web/app/state/top_bar.ts, sprint 231). */
-  private topBarView(fp: AppPane, fsnap: Snapshot | undefined): TopBarState {
+  private topBarView(fp: AppPane, fsnap: PaneView | undefined): TopBarState {
     const state = this.state;
     const surf = pageOf(state.vs);
     const title = this.paneTitle(fp);

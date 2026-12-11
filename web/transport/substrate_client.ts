@@ -7,7 +7,7 @@
 // A different shell — Electron in-process, a test harness — plugs in its own
 // adapter without touching the controller.
 
-import type { RecordEnvelope } from "../controller/types";
+import type { RecordEnvelope } from "../controller/record_view/record_types";
 
 export interface FetchOpts {
   method?: "GET" | "POST" | "PATCH" | "DELETE";

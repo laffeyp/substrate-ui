@@ -6,7 +6,7 @@ import { SessionStatus } from "../vocabulary/statuses.gen";
 import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome,
   Signal } from "../vocabulary/signals.gen";
 import type { AttachHost } from "./host";
-import type { OpenSessionAck } from "./wire";
+import type { OpenSessionAck } from "./run_record/run_record_types";
 
 /** Session-create body per POST /api/session (piece B). */
 export interface OpenSessionRequest {

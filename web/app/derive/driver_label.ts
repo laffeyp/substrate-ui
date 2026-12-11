@@ -5,9 +5,9 @@
 // `_buildDriverOpts`; sprints 087b, 087c, UI sprint 124) as functions of the controller's roster and
 // CLI version trees. A row's actions are data; the caller carries them out.
 
-import type { Snapshot } from "../../controller/types";
+import type { PaneView } from "../../controller/pane_view";
 
-type CliVersions = NonNullable<Snapshot["cliVersions"]>;
+type CliVersions = NonNullable<PaneView["cliVersions"]>;
 
 /** The model a driver runs, lowercase: a CLI with versions reads "<cli> <family> <pin>" for the pick
  *  (an explicit version, else the CLI's default family and its default pin); anything else reads as

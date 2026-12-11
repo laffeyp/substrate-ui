@@ -9,7 +9,8 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { RunController } from "../run_controller";
 import type { FetchResult, SubstrateClient } from "../../transport/substrate_client";
-import type { BackgroundTaskRow, Snapshot } from "../types";
+import type { BackgroundTaskRow } from "../run_record/run_record_types";
+import type { PaneView } from "../pane_view";
 
 void test("attaching another session leaves no background task of the session before it", async () => {
   const client = {
@@ -22,7 +23,7 @@ void test("attaching another session leaves no background task of the session be
   const ctl = new RunController(client);
   ctl.paneId = 1;
   const task = { task_id: "t_1" } as unknown as BackgroundTaskRow;
-  (ctl as unknown as { patch(d: Partial<Snapshot>): void }).patch({ sessionId: "s_first", backgroundTasks: [task] });
+  (ctl as unknown as { patch(d: Partial<PaneView>): void }).patch({ sessionId: "s_first", backgroundTasks: [task] });
   await ctl.attachExisting("s_second");
   assert.strictEqual(ctl.snapshot().sessionId, "s_second");
   assert.deepStrictEqual(ctl.snapshot().backgroundTasks, []);

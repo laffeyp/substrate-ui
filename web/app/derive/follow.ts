@@ -17,7 +17,7 @@
 // The text a call replaces is kept where the call names it (search, old_string); else the whole file.
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../controller/types";
+import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { relPath } from "./inspector";
 
 /** The kernel tools that change a file (substrate topologies/tool_loop/tools.py `_edit_file`, `_write_file`). */

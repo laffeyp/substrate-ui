@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Peter Laffey
 // The session's name, controls and thinking switch: set before a session opens, changed by PATCH after, and the rows that say so.
 
-import type { Snapshot } from "./types";
-import { GUIDANCE_LEVEL_BUNDLES } from "../vocabulary/controls.gen";
-import { SessionRenamedOutcome, Signal } from "../vocabulary/signals.gen";
-import type { SettingsHost } from "./host";
+import type { PaneView } from "../pane_view";
+import { GUIDANCE_LEVEL_BUNDLES } from "../../vocabulary/controls.gen";
+import { SessionRenamedOutcome, Signal } from "../../vocabulary/signals.gen";
+import type { SettingsHost } from "../host";
 
-export class Settings {
+export class ManifestEdit {
   constructor(private readonly host: SettingsHost) {}
 
   /** A line in this pane's transcript from the shell (a run pane that could not open). */
@@ -33,7 +33,7 @@ export class Settings {
         if (bundle === undefined) { this.controlRow(`unknown guidance level ${value}`, true); return; }
         this.host.patch({ bundleSlug: bundle });
       } else {
-        this.host.patch({ [field]: value } as Partial<Snapshot>);
+        this.host.patch({ [field]: value } as Partial<PaneView>);
       }
       this.controlRow(`${field} ${value} for the session this pane opens`, false);
       return;
@@ -146,5 +146,20 @@ export class Settings {
       kind: "Renamed", role: "system",
       text: `session renamed to ${result.data.name ?? newName}`,
     });
+  }
+
+  /** The language kill switch. PATCH /api/session/<id> {language}. The server's
+   *  flag stops the per-turn LanguageProfile write and makes /language answer empty; the next
+   *  turn's topology reads it. */
+  async setLanguage(on: boolean): Promise<void> {
+    const sessionId = this.host.snapshot().sessionId;
+    if (!sessionId) return;
+    const result = await this.host.client.fetchJson<{ language?: boolean }>(
+      `/api/session/${encodeURIComponent(sessionId)}`,
+      { method: "PATCH", body: { language: on } },
+    );
+    if (!result.ok) { this.controlRow(`language not changed: ${result.detail}`, true); return; }
+    this.host.patch({ languageEnabled: result.data.language ?? on });
+    this.controlRow(`language ${on ? "on" : "off"}; it applies from the next turn`, false);
   }
 }

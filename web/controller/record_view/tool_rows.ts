@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The rows of a tool call: the call, its streamed progress and its result.
 
-import type { RecordEnvelope } from "../types";
+import type { RecordEnvelope } from "./record_types";
 import type { RowHost, RowState } from "../host";
 
 export function projectToolCall(host: RowHost, state: RowState, _sessionId: string, env: RecordEnvelope): void {

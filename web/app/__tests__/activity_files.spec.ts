@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { activityFiles } from "../derive/activity_files";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../controller/types";
+import type { RecordEnvelope } from "../../controller/record_view/record_types";
 
 const WS = "/work/crumb";
 let seq = 0;

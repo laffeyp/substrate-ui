@@ -2,15 +2,16 @@
 // Copyright (C) 2026 Peter Laffey
 // What the controller's collaborators may do to it: the snapshot, a tag, the transport; and the state the row folds keep.
 
-import type { RecordEnvelope, Snapshot, TranscriptRow } from "./types";
+import type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
+import type { PaneView } from "./pane_view";
 import type { Signal, SignalPayloads } from "../vocabulary/signals.gen";
 import type { SubstrateClient, Unsubscribe } from "../transport/substrate_client";
 
 export interface SnapshotHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
-  snapshot(): Snapshot;
+  snapshot(): PaneView;
   /** Merge `delta` into the snapshot; listeners run unless a batch drain is in progress. */
-  patch(delta: Partial<Snapshot>): void;
+  patch(delta: Partial<PaneView>): void;
   /** Emit one typed signal at the calling collaborator's site. */
   emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void;
   /** The transport the collaborator reads and writes through. */
@@ -22,11 +23,6 @@ export interface SnapshotHost {
 export interface SessionWorkHost extends SnapshotHost {
   /** The open delegate calls with their record time. */
   delegateCalls(): ReadonlyMap<string, number>;
-  /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
-  controlRow(text: string, refused: boolean): void;
-}
-
-export interface LanguageHost extends SnapshotHost {
   /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
   controlRow(text: string, refused: boolean): void;
 }
@@ -125,9 +121,9 @@ export interface SlashHost extends SnapshotHost {
 
 export interface RowHost {
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
-  snapshot(): Snapshot;
+  snapshot(): PaneView;
   /** Merge `delta` into the snapshot; listeners run unless a batch drain is in progress. */
-  patch(delta: Partial<Snapshot>): void;
+  patch(delta: Partial<PaneView>): void;
   /** Emit one typed signal at the calling fold's site. */
   emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void;
   /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
@@ -158,11 +154,11 @@ export interface RowHost {
 
 export interface FoldHost {
   /** The controller's live snapshot object, which a drain writes in place. */
-  snapshot(): Snapshot;
+  snapshot(): PaneView;
   /** Swap in the snapshot a flush built, with its versions raised; listeners are not told. */
-  replaceSnapshot(next: Snapshot): void;
+  replaceSnapshot(next: PaneView): void;
   /** Merge `delta` into the snapshot; listeners run unless a batch drain is in progress. */
-  patch(delta: Partial<Snapshot>): void;
+  patch(delta: Partial<PaneView>): void;
   /** Emit one typed signal at the calling fold's site. */
   emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void;
   /** Tell every snapshot listener. */

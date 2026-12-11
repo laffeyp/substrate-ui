@@ -10,13 +10,9 @@
 // Corresponds to Fowler's Presentation Model / MVVM's ViewModel / Cockburn's
 // hexagonal core. The `SubstrateClient` port keeps the transport swappable.
 
-import type {
-  AssayReport,
-  AssayRow,
-  RecordEnvelope,
-  Snapshot,
-  SessionRow,
-} from "./types";
+import type { AssayReport, AssayRow, SessionRow } from "./catalog/catalog_wire";
+import type { RecordEnvelope } from "./record_view/record_types";
+import type { PaneView } from "./pane_view";
 import type { SubstrateClient, Unsubscribe } from "../transport/substrate_client";
 import { emit as sddEmit } from "../instrumentation/signal_emitter";
 import { RecordOpenedHow, Signal, TurnInterruptedTier,
@@ -25,21 +21,21 @@ import { EMPTY_SNAPSHOT } from "./empty_snapshot";
 import { RowState } from "./host";
 import type { RowHost, SendTurnOptions, SnapshotHost, TurnAttachment } from "./host";
 import { StreamFold } from "./stream_fold";
-import { CatalogReads } from "./catalog_reads";
-import { SessionWork } from "./session_work";
-import { Language } from "./language";
-import { Turns } from "./turns";
+import { Catalog } from "./catalog/catalog";
+import { RunListing } from "./run_record/run_listing";
+import { KernelProjections } from "./projections/kernel_projections";
+import { Input } from "./input/input";
 import { Attach } from "./attach";
-import { Picks } from "./picks";
-import { Settings } from "./settings";
-import { Slash } from "./slash";
-import { Studio } from "./studio";
-import type { SlashCatalogEntry } from "./slash";
+import { SessionForm } from "./run_record/session_form";
+import { ManifestEdit } from "./input/manifest_edit";
+import { SlashCommands } from "./input/slash_commands";
+import { SessionLifecycle } from "./run_record/session_lifecycle";
+import type { SlashCatalogEntry } from "./input/slash_commands";
 import type { OpenSessionRequest } from "./attach";
 
 export type { OpenSessionRequest };
 
-type Listener = (snap: Snapshot) => void;
+type Listener = (snap: PaneView) => void;
 
 /** One typed signal the controller emits at a named call site. */
 export interface ControllerEvent {
@@ -53,7 +49,7 @@ type EventListener = (ev: ControllerEvent) => void;
 export class RunController {
   /** Each controller owns its collections. They grow in place (see `flushBatch`), so two controllers
    *  must never share the empty snapshot's arrays and maps. */
-  private snap: Snapshot = { ...EMPTY_SNAPSHOT, transcript: [], rawEnvelopes: [], progressByCallId: {}, resultByCallId: {} };
+  private snap: PaneView = { ...EMPTY_SNAPSHOT, transcript: [], rawEnvelopes: [], progressByCallId: {}, resultByCallId: {} };
   private readonly listeners = new Set<Listener>();
   private readonly eventListeners = new Set<EventListener>();
   /** What the row folds keep between envelopes. */
@@ -62,15 +58,15 @@ export class RunController {
   private readonly rowHost: RowHost;
   /** The record stream and its fold. */
   private readonly fold: StreamFold;
-  private readonly catalog: CatalogReads;
-  private readonly work: SessionWork;
-  private readonly language: Language;
-  private readonly turns: Turns;
+  private readonly catalog: Catalog;
+  private readonly work: RunListing;
+  private readonly language: KernelProjections;
+  private readonly turns: Input;
   private readonly attach: Attach;
-  private readonly picks: Picks;
-  private readonly settings: Settings;
-  private readonly slash: Slash;
-  private readonly studio: Studio;
+  private readonly picks: SessionForm;
+  private readonly settings: ManifestEdit;
+  private readonly slash: SlashCommands;
+  private readonly studio: SessionLifecycle;
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
    *  (vocabulary v0.7 record context). Null for a controller no registry spawned (tests, vm_smoke). */
@@ -84,22 +80,22 @@ export class RunController {
       client: this.client,
       paneId: () => this.paneId,
     };
-    this.catalog = new CatalogReads(base);
-    this.work = new SessionWork({
+    this.catalog = new Catalog(base);
+    this.work = new RunListing({
       ...base,
       delegateCalls: () => this.rowState.delegateCalls,
       controlRow: (text, refused) => this.settings.controlRow(text, refused),
     });
-    this.language = new Language({ ...base, controlRow: (text, refused) => this.settings.controlRow(text, refused) });
-    this.turns = new Turns({
+    this.language = new KernelProjections(base);
+    this.turns = new Input({
       ...base,
       controlRow: (text, refused) => this.settings.controlRow(text, refused),
       openSession: () => this.openSession(),
       attachStream: (sessionId) => this.fold.attachStream(sessionId),
       appendTranscript: (row) => this.fold.appendTranscript(row),
     });
-    this.studio = new Studio(base);
-    this.slash = new Slash({
+    this.studio = new SessionLifecycle(base);
+    this.slash = new SlashCommands({
       ...base,
       appendTranscript: (row) => this.fold.appendTranscript(row),
       controlRow: (text, refused) => this.settings.controlRow(text, refused),
@@ -117,8 +113,8 @@ export class RunController {
       refreshRuns: () => this.work.refreshRuns(),
       stopRun: (runId) => this.work.stopRun(runId),
     });
-    this.settings = new Settings({ ...base, appendTranscript: (row) => this.fold.appendTranscript(row) });
-    this.picks = new Picks({
+    this.settings = new ManifestEdit({ ...base, appendTranscript: (row) => this.fold.appendTranscript(row) });
+    this.picks = new SessionForm({
       ...base,
       cliLoginSupported: () => this.catalog.cliLoginSupported,
       appendTranscript: (row) => this.fold.appendTranscript(row),
@@ -171,7 +167,7 @@ export class RunController {
   }
 
   // ── read side ────────────────────────────────────────────────────────
-  snapshot(): Snapshot { return this.snap; }
+  snapshot(): PaneView { return this.snap; }
 
   subscribe(listener: Listener): Unsubscribe {
     this.listeners.add(listener);
@@ -196,7 +192,7 @@ export class RunController {
 
   loadDriverRoster(): Promise<void> { return this.catalog.loadDriverRoster(); }
   loadLiveSessions(): Promise<void> { return this.catalog.loadLiveSessions(); }
-  loadTopologyGraph(recordName: string): Promise<void> { return this.catalog.loadTopologyGraph(recordName); }
+  loadTopologyGraph(recordName: string): Promise<void> { return this.language.loadTopologyGraph(recordName); }
   loadAssays(): Promise<AssayRow[]> { return this.catalog.loadAssays(); }
   loadAssayReport(name: string): Promise<AssayReport | null> { return this.catalog.loadAssayReport(name); }
   loadRecentWorkspaces(): Promise<void> { return this.catalog.loadRecentWorkspaces(); }
@@ -231,7 +227,7 @@ export class RunController {
   slashCatalog(): SlashCatalogEntry[] { return this.slash.slashCatalog(); }
   nameSession(newName: string): Promise<void> { return this.settings.nameSession(newName); }
   setControl(field: "guidance" | "length" | "tone" | "handoff", value: string): Promise<void> { return this.settings.setControl(field, value); }
-  setLanguage(on: boolean): Promise<void> { return this.language.setLanguage(on); }
+  setLanguage(on: boolean): Promise<void> { return this.settings.setLanguage(on); }
   setThink(value: "on" | "off" | "auto"): Promise<void> { return this.settings.setThink(value); }
   setReasoningEffort(level: string): Promise<void> { return this.settings.setReasoningEffort(level); }
   guidanceLevel(): string | null { return this.settings.guidanceLevel(); }
@@ -249,7 +245,7 @@ export class RunController {
   /** Drain the envelope queue in one pass, then fire listeners once (see `StreamFold.drainBatch`). */
   drainBatch(): void | Promise<void> { return this.fold.drainBatch(); }
 
-  private patch(delta: Partial<Snapshot>): void {
+  private patch(delta: Partial<PaneView>): void {
     const next = { ...this.snap, ...delta };
     // A patch that replaces a collection raises its version, as a batch's append does at its flush.
     if (delta.rawEnvelopes !== undefined) next.envelopesVersion = this.snap.envelopesVersion + 1;

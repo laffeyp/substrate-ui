@@ -5,18 +5,14 @@
 // Views import from `./vm` and never need to know which file holds
 // which piece.
 
+export type { ConnectionState } from "./record_view/record_follower";
 export type {
-  ConnectionState,
-  ProducerNode,
-  RecordEnvelope,
-  SessionRow,
-  Snapshot,
-  TopologyGraph,
-  TranscriptRow,
-  TriggerEdge,
-  WorkspaceRow,
-} from "./types";
-export { isToolCallRow, isToolResultRow } from "./types";
+  LanguageLane, LanguageLine, LanguageView, ProducerNode, TopologyGraph, TriggerEdge,
+} from "./projections/projection_types";
+export type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
+export type { SessionRow, WorkspaceRow } from "./catalog/catalog_wire";
+export type { PaneView } from "./pane_view";
+export { isToolCallRow, isToolResultRow } from "./record_view/record_types";
 export type {
   FetchOpts,
   FetchResult,

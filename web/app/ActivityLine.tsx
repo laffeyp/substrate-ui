@@ -11,7 +11,7 @@ import * as React from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HANDOFF_DEFAULT, LENGTH_DEFAULT, TONE_DEFAULT } from "../vocabulary/controls.gen";
 import { TaskStatus } from "../vocabulary/statuses.gen";
-import type { Snapshot } from "../controller/types";
+import type { PaneView as ControllerPaneView } from "../controller/pane_view";
 import { liveActivity } from "../reveal/activity";
 import { settingsTail, TAIL_SEPARATOR, type TailSeg } from "../reveal/settings_tail";
 import { formatClock } from "../reveal/timeline";
@@ -25,7 +25,7 @@ const controller = (paneId: number): Controller | null => {
   return vm && typeof vm.get === "function" ? vm.get(paneId) : null;
 };
 
-function useSnapshot(paneId: number): Snapshot | null {
+function useSnapshot(paneId: number): ControllerPaneView | null {
   const snaps = useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot);
   return snaps.snapshots[paneId] ?? null;
 }

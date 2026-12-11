@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { RunController } from "../run_controller";
 import type { FetchResult, SubstrateClient } from "../../transport/substrate_client";
-import type { LanguageView } from "../types";
+import type { LanguageView } from "../projections/projection_types";
 
 function view(last_seq: number): LanguageView {
   return { lines: [], lanes: { model: {}, user: {} }, shifts: [], changes: [], last_seq };

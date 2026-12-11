@@ -9,12 +9,12 @@
 // The store and the channel live on the window, made by whichever copy of this module loads first.
 // The page loaded two copies while dc-runtime ran (sprint 212); Vite now bundles one.
 
-import type { Snapshot } from "../../controller/types";
+import type { PaneView } from "../../controller/pane_view";
 import { createStore } from "../store";
 
 export interface ShellState {
   /** Each pane's latest controller snapshot, by pane id. */
-  snapshots: Record<number, Snapshot>;
+  snapshots: Record<number, PaneView>;
   /** The pane whose snapshot changed last; null before the first. */
   changedPane: number | null;
 }
@@ -31,7 +31,7 @@ const shared: Shared = scope[KEY] ?? (scope[KEY] = {
 
 export const shell = shared.store;
 
-export function mirrorSnapshot(paneId: number, snap: Snapshot): void {
+export function mirrorSnapshot(paneId: number, snap: PaneView): void {
   shell.set((st) => ({ snapshots: { ...st.snapshots, [paneId]: snap }, changedPane: paneId }));
 }
 

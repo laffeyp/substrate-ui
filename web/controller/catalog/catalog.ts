@@ -2,13 +2,15 @@
 // Copyright (C) 2026 Peter Laffey
 // The controller's reads of the daemon's catalogs: drivers, sessions, topology, assays, workspaces and bundles.
 
-import type { AssayReport, AssayRow, BundleRow, SessionRow, WorkspaceRow } from "./types";
-import { Signal, WorkspaceAddedOutcome } from "../vocabulary/signals.gen";
-import type { SnapshotHost } from "./host";
-import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom, topologyGraphFrom } from "./wire";
-import type { ModelsRoster, RawBundleRow, RawSession, RecentWorkspaceRow, SessionBuckets } from "./wire";
+import { Signal, WorkspaceAddedOutcome } from "../../vocabulary/signals.gen";
+import type { SnapshotHost } from "../host";
+import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom } from "./catalog_wire";
+import type {
+  AssayReport, AssayRow, BundleRow, ModelsRoster, RawBundleRow, RawSession, RecentWorkspaceRow,
+  SessionBuckets, SessionRow, WorkspaceRow,
+} from "./catalog_wire";
 
-export class CatalogReads {
+export class Catalog {
   /** The subset of driverGroups.cli that the AuthPromptCard supports (the server sends
    *  cli_login_supported). pickDriver opens the card only for names in this list. */
   cliLoginSupported: string[] = [];
@@ -34,20 +36,6 @@ export class CatalogReads {
     for (const s of result.data.ended ?? []) rows.push(rowFrom(s, "ended"));
     this.host.patch({ liveSessions: rows });
     this.host.emit(Signal.SESSIONS_LOADED, { count: rows.length });
-  }
-
-  /** Fetch the record's topology graph off /api/records/<name>/topology_graph.
-   * `recordName` is `s_<session_id>` for a session record. Silent 404
-   * leaves `topologyGraph` at its previous value. */
-  async loadTopologyGraph(recordName: string): Promise<void> {
-    if (!recordName) return;
-    const result = await this.host.client.fetchJson<Record<string, unknown>>(
-      `/api/records/${encodeURIComponent(recordName)}/topology_graph`,
-    );
-    if (!result.ok) { return; }
-    const graph = topologyGraphFrom(result.data ?? {});
-    this.host.patch({ topologyGraph: graph });
-    this.host.emit(Signal.TOPOLOGY_LOADED, { producer_count: graph.producers.length, trigger_count: graph.triggers.length });
   }
 
   /** The machine's assays, from /api/assays. Returned to the page that asked; the listing is the

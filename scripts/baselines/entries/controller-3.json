@@ -1,0 +1,22 @@
+{
+  "reason": "Controller card 3 splits types.ts and wire.ts by owner and moves picks, settings, slash, studio and turns whole, so each baselined count follows the file that holds its names, and the harness's one import of the Language types follows them to projection_types.ts.",
+  "names": {
+    "substrate-ui/web/controller/picks.ts": null,
+    "substrate-ui/web/controller/settings.ts": null,
+    "substrate-ui/web/controller/slash.ts": null,
+    "substrate-ui/web/controller/studio.ts": null,
+    "substrate-ui/web/controller/turns.ts": null,
+    "substrate-ui/web/controller/wire.ts": null,
+    "substrate-ui/web/controller/catalog/catalog_wire.ts": 2,
+    "substrate-ui/web/controller/input/input.ts": 1,
+    "substrate-ui/web/controller/input/manifest_edit.ts": 2,
+    "substrate-ui/web/controller/input/slash_commands.ts": 3,
+    "substrate-ui/web/controller/projections/projection_types.ts": 1,
+    "substrate-ui/web/controller/run_record/session_form.ts": 1,
+    "substrate-ui/web/controller/run_record/session_lifecycle.ts": 3
+  },
+  "product_imports": {
+    "remove": ["web/controller/types.ts"],
+    "add": ["web/controller/projections/projection_types.ts"]
+  }
+}

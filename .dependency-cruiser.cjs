@@ -36,7 +36,7 @@ module.exports = {
       name: "controller-module-imports-controller",
       comment: "A module under web/controller/ is a collaborator the controller holds; it never imports the controller.",
       severity: "error",
-      from: { path: "^web/controller/", pathNot: "^web/controller/(run_controller|index|types)\\.ts$|^web/controller/(binding|__tests__)/" },
+      from: { path: "^web/controller/", pathNot: "^web/controller/(run_controller|index)\\.ts$|^web/controller/(binding|__tests__)/" },
       to: { path: "^web/controller/run_controller\\.ts$" },
     },
     {
@@ -92,6 +92,28 @@ module.exports = {
       severity: "error",
       from: { path: "^web/controller/" },
       to: { path: "^web/(window|editor|views|surface)/" },
+    },
+    {
+      name: "window-reads-controller-through-index",
+      comment:
+        "A module under web/window/, web/editor/, web/views/ or web/surface/ reads the controller " +
+        "through web/controller/index.ts and no other module of it.",
+      severity: "error",
+      from: { path: "^web/(window|editor|views|surface)/" },
+      to: { path: "^web/controller/", pathNot: "^web/controller/index\\.ts$" },
+    },
+    {
+      name: "below-controller-imports-no-controller",
+      comment:
+        "A module under web/transport/, web/instrumentation/, web/vocabulary/, web/display_settings/ " +
+        "or web/workspace/ sits below the controller; the one controller module it may import is " +
+        "web/controller/record_view/record_types.ts.",
+      severity: "error",
+      from: { path: "^web/(transport|instrumentation|vocabulary|display_settings|workspace)/" },
+      to: {
+        path: "^web/(controller|window|editor|views|surface)/",
+        pathNot: "^web/controller/record_view/record_types\\.ts$",
+      },
     },
     {
       name: "window-only-from-entry",

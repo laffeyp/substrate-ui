@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import type { SessionRow } from "../../controller/types";
+import type { SessionRow } from "../../controller/catalog/catalog_wire";
 import { lineStep, paneShape, SHARED_SANDBOX, shapeLabel, tabFill, workspaceRows, type PickerInput } from "../derive/picker";
 import { PaneDrawnPickerLine } from "../../vocabulary/signals.gen";
 

@@ -10,18 +10,18 @@
 // concurrent rendering.
 
 import { useCallback, useSyncExternalStore } from "react";
-import type { Snapshot } from "../../controller";
+import type { PaneView } from "../../controller";
 import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 interface ControllerLike {
-  snapshot(): Snapshot;
+  snapshot(): PaneView;
 }
 interface RegistryLike {
   get(paneId: number): ControllerLike | null;
-  subscribe(listener: (paneId: number, snap: Snapshot) => void): () => void;
+  subscribe(listener: (paneId: number, snap: PaneView) => void): () => void;
 }
 
-const EMPTY_SNAPSHOT: Snapshot = {
+const EMPTY_SNAPSHOT: PaneView = {
   sessionId: null,
   sessionName: null,
   driver: null,
@@ -73,7 +73,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   turnLiveToolName: "",
 };
 
-export function useController(paneId: number): Snapshot {
+export function useController(paneId: number): PaneView {
   // Subscribe at the registry level, filter by pane id. Reading
   // controller fresh in getSnapshot means a late-arriving spawn is
   // picked up on the next fire; a controller-level subscription

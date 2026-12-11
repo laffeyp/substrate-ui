@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Peter Laffey
 // The session's background tasks, runs and delegate children: polled reads, and the stops.
 
-import type { BackgroundTaskRow, RunRow } from "./types";
-import { TaskStatus } from "../vocabulary/statuses.gen";
-import { Signal } from "../vocabulary/signals.gen";
-import type { SessionWorkHost } from "./host";
+import type { BackgroundTaskRow, RunRow } from "./run_record_types";
+import { TaskStatus } from "../../vocabulary/statuses.gen";
+import { Signal } from "../../vocabulary/signals.gen";
+import type { SessionWorkHost } from "../host";
 
-export class SessionWork {
+export class RunListing {
   /** The refresh timer that runs while a background task is running. */
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;

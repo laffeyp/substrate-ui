@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Peter Laffey
 // The studio page's two posts: a topology spec to validate, and to build.
 
-import { Signal } from "../vocabulary/signals.gen";
-import type { SnapshotHost } from "./host";
+import { Signal } from "../../vocabulary/signals.gen";
+import type { SnapshotHost } from "../host";
 
-export class Studio {
+export class SessionLifecycle {
   constructor(private readonly host: SnapshotHost) {}
 
   /** Post an authored topology spec to /api/validate. Returns

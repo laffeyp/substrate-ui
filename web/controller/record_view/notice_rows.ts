@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The rows of the record's notices: background tasks, runs, reports, warnings, compaction.
 
-import type { RecordEnvelope } from "../types";
+import type { RecordEnvelope } from "./record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import { TaskStatus } from "../../vocabulary/statuses.gen";
