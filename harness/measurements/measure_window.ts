@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { launchArgs } from "../library/launch";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { backendPids } from "../library/process_lookup";
+import { setContentSize } from "../library/main_process_driving";
 
 const SCENARIO = process.env.MEASURE_SCENARIO || "stream";
 const LINES = Number(process.env.MEASURE_LINES || 20_000);
@@ -89,7 +90,7 @@ async function main(): Promise<void> {
     const win: Page = await app.firstWindow({ timeout: 30_000 });
     win.on("crash", () => { gone = "crash"; });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     const cdp = await app.context().newCDPSession(win);
     await cdp.send("Performance.enable");
     const base = `http://127.0.0.1:${new URL(win.url()).port}`;

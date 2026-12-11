@@ -22,6 +22,7 @@ import { decodePng } from "../pixel/png";
 import { scratchRepository } from "../library/scratch_repository";
 import { bootedPayload, buildKind } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 
@@ -92,7 +93,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");

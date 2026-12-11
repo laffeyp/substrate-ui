@@ -16,7 +16,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
@@ -25,12 +25,12 @@ import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="${kind}"]')).map(function (e) { return e.getAttribute("data-path"); })`) as Promise<string[]>;
 const snap = (win: Page) => win.evaluate(`(function () { var s = globalThis.__substrateEditor.getSnapshot(); return { active: s.active, tabs: s.tabs }; })()`) as Promise<{ active: string | null; tabs: string[] }>;
 const boxOpen = (win: Page) => win.locator("[data-quick-open]").count();
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-441", buildKind());
@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -124,7 +124,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Escape");
     await untilSettled(win, "the box closed", () => boxOpen(win), (n) => n === 0, 10_000);
     if (!(await win.locator("[data-editor-view]").count())) throw new Error("Escape in the box left the editor");
-    await menu(app, "menu-quick-open");
+    await clickMenuItem(app, "menu-quick-open");
     await untilSettled(win, "Go ▸ Quick Open", () => boxOpen(win), (n) => n === 1, 10_000);
     await app.close();
 

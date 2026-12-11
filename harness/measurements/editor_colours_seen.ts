@@ -17,6 +17,7 @@ import { settled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 const FILES = (process.env.TONE_FILES ?? "models.py,tools.py,strings.go,adler32.c,Strings.java,memchr.rs,aws4.js,bytes.ts,package.json,pyproject.toml,ci.yml,fetch-python-runtime.sh,README-substrate-ui.md,reveal.html").split(",");
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");

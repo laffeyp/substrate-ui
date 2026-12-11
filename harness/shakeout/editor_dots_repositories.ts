@@ -30,6 +30,7 @@ import { bigWorkspace } from "../library/code_fixture_workspace";
 import { scratchDir } from "../library/scratch_folders";
 import { commitAll, initRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 
 function repo(at: string, from: string): void {
@@ -75,7 +76,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     const base = `http://127.0.0.1:${new URL(win.url()).port}`;
     const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const made = await (await post("/api/session", { driver: "deterministic", workspace: plain, make_repository: false })).json() as { session_id: string };

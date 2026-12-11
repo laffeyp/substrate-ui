@@ -65,6 +65,7 @@ import { waitForApp, waitForExpression } from "../library/window_reading";
 import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
 import { closeView, openView, VIEWS, type View } from "../library/long_pane_views";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";
@@ -393,7 +394,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   await net.watchClient(win, 1); // before the page's own scripts run where they can (sprint 707)
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+  await setContentSize(app);
   const origin = new URL(win.url()).origin;
   net.watch(win, origin, 1);
   const api = sessionApi(origin);
@@ -463,7 +464,7 @@ async function checkText(app: ElectronApplication, rig: Rig, typed: string): Pro
   await sleep(500);
   const after = await codeText(rig.win);
   const expected = typed + rig.before;
-  await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); });
+  await clickMenuItem(app, "menu-save");
   const disk = await until("save_me.txt on disk", READ_BOUND, () => Promise.resolve(readFileSync(join(rig.root, "save_me.txt"), "utf8")), (text) => text.startsWith(typed));
   return { ok: after === expected, diskOk: disk === typed + rig.original, after, expected };
 }

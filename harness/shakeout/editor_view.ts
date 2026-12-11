@@ -20,12 +20,13 @@ import { settled, waitForApp } from "../library/window_reading";
 import { buildKind, type WindowRecord, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const shown = (win: Page, sel: string) => win.evaluate((q) => Array.from(document.querySelectorAll(q)).some((e) => (e as HTMLElement).offsetParent !== null), sel);
 
 async function size(app: ElectronApplication, win: Page, w: number, h: number): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, [cw, ch]) => { BrowserWindow.getAllWindows()[0].setContentSize(cw, ch); }, [w, h]);
+  await setContentSize(app, w, h);
   await win.waitForFunction((cw) => window.innerWidth === cw, w, { timeout: 10_000 });
   await settled(win);
 }

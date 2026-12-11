@@ -17,13 +17,14 @@
 
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const CART = [
@@ -41,7 +42,6 @@ async function buffer(win: Page): Promise<string> {
 async function drawn(win: Page): Promise<{ label: string; marks: number; current: number }> {
   return win.evaluate(`(() => { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; var c = document.querySelector("[data-find-count]"); return { label: c ? c.textContent : "", marks: r ? r.querySelectorAll("[data-find-match]").length : 0, current: r ? r.querySelectorAll("[data-find-current]").length : 0 }; })()`);
 }
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 const count = (text: string, re: RegExp) => (text.match(re) ?? []).length;
 
 async function main(): Promise<void> {
@@ -57,7 +57,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
     const all = text.replace(/Price/g, "Cost");
     await untilSettled(win, "after replace all", () => buffer(win), (t) => t === all, 10_000);
     await untilSettled(win, "no matches left", () => drawn(win), (d) => d.label === "no matches" && d.marks === 0, 10_000);
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     await untilSettled(win, "the disk after ⌘S", async () => readFileSync(join(ws, "src/cart.ts"), "utf8"), (t) => t === all + "\n" || t === all, 10_000);
 
     // Sprint 438: ab (whole word), sel (in the selection), AB (preserve case).

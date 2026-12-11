@@ -19,7 +19,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
@@ -28,6 +28,7 @@ import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const BLOB = Buffer.from(Array.from({ length: 256 }, (_, k) => k));
 const BIG = 3 * 1024 * 1024;
@@ -38,7 +39,6 @@ const count = (win: Page, sel: string) => win.evaluate(`document.querySelectorAl
 const statusPos = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-pos]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const codeLines = (win: Page) => win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`) as Promise<string[]>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 async function main(): Promise<void> {
   const shots = runFolder("sprint-468", buildKind());
   const big = Buffer.alloc(BIG); big[1] = 0x41;
@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -105,7 +105,7 @@ async function main(): Promise<void> {
     await win.keyboard.type("105");
     const octRow = await untilSettled(win, "octal row 4 typed", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("0000100   100 102 104 105 104"));
     await win.screenshot({ path: join(shots, "octal-typed.png") });
-    await menu(app, "menu-undo");
+    await clickMenuItem(app, "menu-undo");
     const undone = await untilSettled(win, "octal row 4 after Undo", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("0000100   100 102 104 103 104"));
     // 5. Text: the same buffer; then hex, "45" over 0x43.
     await pick("text");
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
     await win.keyboard.type("45");
     await untilSettled(win, "hex row 4 typed again", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("00000040  40 42 44 45 44 45"));
     // 6. ⌘S.
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     const want = Buffer.from(BLOB); want[0x41] = 0x42; want[0x42] = 0x44; want[0x43] = 0x45;
     await untilSettled(win, "blob.bin saved", async () => disk("blob.bin").toString("hex"), (h) => h === want.toString("hex"));
     await untilSettled(win, "no byte marked changed", () => count(win, `${view} [data-changed]`), (n) => n === 0);

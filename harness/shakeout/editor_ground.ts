@@ -18,6 +18,7 @@ import { averageColour, type Rgb } from "../pixel/screenshot_colours";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { buildKind } from "../library/trace_reading";
+import { setContentSize } from "../library/main_process_driving";
 
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -59,7 +60,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");

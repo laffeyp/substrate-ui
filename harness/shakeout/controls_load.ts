@@ -59,6 +59,7 @@ import { forEachJsonlLine, windowRecords, type WindowRecord } from "../library/t
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
   sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
@@ -277,7 +278,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+  await setContentSize(app);
   const origin = new URL(win.url()).origin;
   port = new URL(origin).port;
   net.watch(win, origin, 1);

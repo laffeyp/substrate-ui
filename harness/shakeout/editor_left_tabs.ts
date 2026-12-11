@@ -25,6 +25,7 @@ import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, relativeToWorkspace } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
@@ -58,7 +59,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, MODEL, { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("Reply with the single word ready. Use no tools.");
@@ -103,7 +104,7 @@ async function main(): Promise<void> {
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowRight");
     await win.keyboard.type(" app");
-    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); });
+    await clickMenuItem(app, "menu-save");
     await untilSettled(win, "README.md saved", async () => readFileSync(join(ws, "README.md"), "utf8"), (t) => t === "# demo app\n");
 
     // activity: the record's touched files, newest first; a click opens tax.ts.

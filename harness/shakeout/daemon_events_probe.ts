@@ -29,6 +29,7 @@ import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, splitPane, startAttach, watchDaemon, type DaemonWatch, type HangPlant } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
+import { setContentSize } from "../library/main_process_driving";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const CLI = "codex";
@@ -149,7 +150,7 @@ async function main(): Promise<number> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await net.watchClient(win, 1); // before the page's own scripts run where they can
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
 
     // Every request and every server-sent message the page's network sees, from here to the end.

@@ -13,19 +13,19 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { clickMenuItem } from "../library/main_process_driving";
 
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
   const repo = scratchRepository("editor-undo", {
@@ -58,7 +58,7 @@ async function main(): Promise<void> {
       (v) => v === "draft",
       10_000,
     );
-    await menu(app, "menu-undo");
+    await clickMenuItem(app, "menu-undo");
     await untilSettled(
       win,
       "the input bar after Undo",
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
       (l) => l[0] === "xy export const a = 1;",
       10_000,
     );
-    await menu(app, "menu-undo");
+    await clickMenuItem(app, "menu-undo");
     await untilSettled(
       win,
       "after Undo",
@@ -97,7 +97,7 @@ async function main(): Promise<void> {
       (l) => l[0] === "export const a = 1;",
       10_000,
     );
-    await menu(app, "menu-redo");
+    await clickMenuItem(app, "menu-redo");
     await untilSettled(
       win,
       "after Redo",
@@ -105,10 +105,10 @@ async function main(): Promise<void> {
       (l) => l[0] === "xy export const a = 1;",
       10_000,
     );
-    await menu(app, "menu-undo");
+    await clickMenuItem(app, "menu-undo");
     await untilSettled(win, "after the second Undo", () => lines(win), (l) => l[0] === "export const a = 1;", 10_000);
     // Clean: nowhere to go.
-    await menu(app, "menu-undo");
+    await clickMenuItem(app, "menu-undo");
     await settled(win);
     if ((await lines(win))[0] !== "export const a = 1;") throw new Error("Undo on a clean buffer changed it");
     if (sha(cart) !== before) throw new Error("an undo changed the file on disk");

@@ -19,7 +19,7 @@
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { headingLine } from "../../web/app/derive/md_links";
 import { decodePng } from "../pixel/png";
 import { accentPixelCount } from "../pixel/screenshot_colours";
@@ -30,6 +30,7 @@ import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, openEditor, openFile } from "../library/pane_driving";
 import { runFolder } from "../library/run_folder";
+import { openedExternally, setContentSize, stubOpenExternal } from "../library/main_process_driving";
 
 const REPO = join(__dirname, "..", "..");
 const SITE = "https://example.org/substrate-gate-503";
@@ -92,7 +93,6 @@ async function showTab(win: Page, rel: string): Promise<void> {
   await settled(win);
 }
 
-const opened = (app: ElectronApplication) => app.evaluate(() => (globalThis as unknown as { __opened?: string[] }).__opened ?? []);
 
 type EditorSnapshot = Awaited<ReturnType<typeof snap>>;
 
@@ -114,9 +114,9 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     // The browser is not opened: the address main would hand it is kept for the gate to read.
-    await app.evaluate(({ shell }) => { const g = globalThis as unknown as { __opened: string[] }; g.__opened = []; shell.openExternal = async (u: string) => { g.__opened.push(u); }; });
+    await stubOpenExternal(app);
     await bindPaneAsUser(win, "deterministic", { folder: ws.root });
     await firstTurn(win, 1);
     await openEditor(win);
@@ -160,7 +160,7 @@ async function main(): Promise<void> {
     await cmdClick("gate-gone");
     const afterGone = await snap(win);
     if (JSON.stringify(afterGone.tabs) !== JSON.stringify(tabsBefore) || afterGone.active !== guide) errs.push(`source: the missing file changed the tabs to ${JSON.stringify(afterGone.tabs)}`);
-    const sourceOpened = await opened(app);
+    const sourceOpened = await openedExternally(app);
     if (JSON.stringify(sourceOpened) !== JSON.stringify([SITE])) errs.push(`source: openExternal was given ${JSON.stringify(sourceOpened)}`);
     seen.push(`source: file, runbook line ${lineRunbook}, licensing line ${lineLicensing}, install-1 line ${lineInstall1}, site handed to the browser, gone opened nothing`);
 
@@ -208,7 +208,7 @@ async function main(): Promise<void> {
     await clickLink(5);
     const afterGone2 = await snap(win);
     if (afterGone2.active !== guide) errs.push(`rendered: the missing file showed ${String(afterGone2.active)}`);
-    const renderedOpened = await opened(app);
+    const renderedOpened = await openedExternally(app);
     if (JSON.stringify(renderedOpened) !== JSON.stringify([SITE, SITE])) errs.push(`rendered: openExternal was given ${JSON.stringify(renderedOpened)}`);
     await clickLink(1);
     if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) errs.push(`rendered: the runbook link shows ${String((await snap(win)).active)} at line ${(await snap(win)).caretLine}`);

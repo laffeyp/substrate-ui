@@ -32,6 +32,7 @@ import { Signal } from "../../web/vocabulary/signals.gen";
 import type { Anchor } from "../../web/app/derive/anchor";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 
 interface Want { rel: string; kind: string; depth: number }
@@ -75,7 +76,7 @@ async function domRows(win: Page): Promise<Want[]> {
 }
 
 async function size(app: ElectronApplication, win: Page, w: number, h: number): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, [cw, ch]) => { BrowserWindow.getAllWindows()[0].setContentSize(cw, ch); }, [w, h]);
+  await setContentSize(app, w, h);
   await win.waitForFunction((cw) => window.innerWidth === cw, w, { timeout: 10_000 });
   await settled(win);
 }

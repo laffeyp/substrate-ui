@@ -17,7 +17,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
@@ -27,15 +27,11 @@ import { decodePng } from "../pixel/png";
 import { verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 
 interface Want { dock: "bottom" | "right"; swapped: boolean; focus: boolean; left: boolean; right: boolean; bottom: boolean }
 interface Step { what: string; want: Want; anchor: Anchor }
-
-async function menu(app: ElectronApplication, id: string): Promise<void> {
-  const found = await app.evaluate(({ Menu }, itemId) => { const it = Menu.getApplicationMenu()?.getMenuItemById(itemId); if (!it) return false; it.click(); return true; }, id);
-  if (!found) throw new Error(`no menu item ${id}`);
-}
 
 async function check(win: Page, shots: string, n: number, what: string, want: Want): Promise<Step> {
   const file = join(shots, `layout-${n}.png`);
@@ -77,30 +73,30 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(() => !!(window as unknown as { __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } } }).__vm?.get(1)?.snapshot().parkReason, undefined, { timeout: 30_000 });
-    await menu(app, "menu-toggle-editor");
+    await clickMenuItem(app, "menu-toggle-editor");
     await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });
     const W = (p: Partial<Want>): Want => ({ dock: "bottom", swapped: false, focus: false, left: false, right: false, bottom: false, ...p });
     const steps: Step[] = [];
     let n = 0;
     steps.push(await check(win, shots, n++, "View ▸ Editor", W({})));
-    await menu(app, "menu-editor-dock"); steps.push(await check(win, shots, n++, "Dock Terminal Right", W({ dock: "right" })));
-    await menu(app, "menu-editor-dock"); steps.push(await check(win, shots, n++, "Dock Terminal Right again", W({})));
-    await menu(app, "menu-editor-swap"); steps.push(await check(win, shots, n++, "Swap Sides", W({ swapped: true })));
-    await menu(app, "menu-editor-swap"); steps.push(await check(win, shots, n++, "Swap Sides again", W({})));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus", W({ focus: true, left: true, right: true, bottom: true })));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus again", W({})));
+    await clickMenuItem(app, "menu-editor-dock"); steps.push(await check(win, shots, n++, "Dock Terminal Right", W({ dock: "right" })));
+    await clickMenuItem(app, "menu-editor-dock"); steps.push(await check(win, shots, n++, "Dock Terminal Right again", W({})));
+    await clickMenuItem(app, "menu-editor-swap"); steps.push(await check(win, shots, n++, "Swap Sides", W({ swapped: true })));
+    await clickMenuItem(app, "menu-editor-swap"); steps.push(await check(win, shots, n++, "Swap Sides again", W({})));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus", W({ focus: true, left: true, right: true, bottom: true })));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus again", W({})));
     await win.keyboard.press("Alt+Meta+KeyL"); steps.push(await check(win, shots, n++, "⌥⌘L before focus", W({ left: true })));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus over a folded column", W({ focus: true, left: true, right: true, bottom: true })));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus off leaves it folded", W({ left: true })));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus on again", W({ focus: true, left: true, right: true, bottom: true })));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus over a folded column", W({ focus: true, left: true, right: true, bottom: true })));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus off leaves it folded", W({ left: true })));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus on again", W({ focus: true, left: true, right: true, bottom: true })));
     await win.locator('[data-editor-rail="left"]').click(); steps.push(await check(win, shots, n++, "a click on the files rail ends focus", W({ right: true, bottom: true })));
-    await menu(app, "menu-toggle-editor");
+    await clickMenuItem(app, "menu-toggle-editor");
     await win.locator("[data-editor-view]").first().waitFor({ state: "detached", timeout: 10_000 });
 
     await app.close();

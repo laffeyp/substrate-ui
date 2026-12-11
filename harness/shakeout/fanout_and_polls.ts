@@ -51,6 +51,7 @@ import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 import {
   ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
   pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,
@@ -239,7 +240,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+  await setContentSize(app);
   const origin = new URL(win.url()).origin;
   port = new URL(origin).port;
   net.watch(win, origin, 1);
@@ -385,7 +386,7 @@ async function stopTask(rig: Rig, shots: string): Promise<void> {
 /** The editor in pane 1, as a person uses it while the fan-out's streams are open. */
 async function editorReads(rig: Rig, app: ElectronApplication): Promise<void> {
   const { win, editorRoot, editorSession } = rig;
-  const ctx = { win, net, steps, save: () => app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); }) };
+  const ctx = { win, net, steps, save: () => clickMenuItem(app, "menu-save") };
   occupancy("before the editor reads");
   await exercise(ctx, { root: (await paneState(win, 1))?.workspacePath ?? editorRoot, session: editorSession, pane: 1, label: "editor" });
   occupancy("after the editor reads");

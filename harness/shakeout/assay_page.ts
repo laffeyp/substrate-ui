@@ -6,19 +6,12 @@
 // Steps: ⌘3 opens the page, which shows the template's empty-state note; ⌘3 again returns to the
 // panes. View ▸ Assays opens it again and Escape closes it.
 
-import { _electron as electron, type ElectronApplication } from "playwright";
+import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
+import { clickMenuItem } from "../library/main_process_driving";
 
 const NOTE = "no assays on record. /api/assays returned an empty list. preregister a run with a `.preg.json` on disk to see the arm-by-arm delta report here.";
-
-async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => {
-    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
-    if (!item) throw new Error("menu item not found: " + itemId);
-    item.click();
-  }, id);
-}
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -37,7 +30,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+3");
     await page.waitFor({ state: "detached", timeout: 5_000 });
     seen.push("⌘3 again closes it");
-    await clickMenu(app, "menu-toggle-assays");
+    await clickMenuItem(app, "menu-toggle-assays");
     await win.locator("[data-assays-empty]").waitFor({ timeout: 10_000 });
     await win.keyboard.press("Escape");
     await page.waitFor({ state: "detached", timeout: 5_000 });

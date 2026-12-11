@@ -32,6 +32,7 @@ import { readPixels, type Pixels } from "../pixel/editor_anchor_reading";
 import { commitAll, git, scratchRepository } from "../library/scratch_repository";
 import { scratchDir } from "../library/scratch_folders";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 
 function makeRepo(): string {
@@ -53,7 +54,7 @@ function truth(ws: string): Set<string> {
 }
 
 async function size(app: ElectronApplication, win: Page): Promise<void> {
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+  await setContentSize(app);
   await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
 }
 

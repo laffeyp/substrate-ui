@@ -14,14 +14,14 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { Network, heldRequests, plantHang } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 /** The routes `daemonFetch` calls: the editor's tree, file, diff, bytes, lines and search, the sign-in card's pty and status,
  *  and a session read by the deep link. */
@@ -52,7 +52,7 @@ async function main(): Promise<number> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await net.watchClient(win, 1); // before the page's own scripts run where they can
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -76,7 +76,7 @@ async function main(): Promise<number> {
     await untilSettled(win, "the file's lines", () => shownLines(win), (l) => l.length === 7);
     await win.locator("[data-editor-code] .cm-line", { hasText: "line2 = 2" }).first().click();
     await win.keyboard.type("// probe ");                                         // typed into the buffer
-    await menu(app, "menu-save");                                                 // File > Save: a PUT
+    await clickMenuItem(app, "menu-save");                                                 // File > Save: a PUT
     // A click puts the caret at the end of the line it hit; the typed text lands there.
     const saved = base.replace("export const line2 = 2;", "export const line2 = 2;// probe ");
     await untilSettled(win, "the disk after the save", () => readFileSync(cart, "utf8"), (t) => t === saved);

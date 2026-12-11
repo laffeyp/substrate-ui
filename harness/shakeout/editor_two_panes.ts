@@ -16,6 +16,7 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { scratchDir } from "../library/scratch_folders";
+import { setContentSize } from "../library/main_process_driving";
 
 const FIX = join(__dirname, "..", "fixtures", "code");
 const A = ["models.py", "tools.py"];
@@ -73,7 +74,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: rootA });
     await firstTurn(win, 1);
     await openEditor(win);

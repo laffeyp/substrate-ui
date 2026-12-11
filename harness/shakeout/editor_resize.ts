@@ -26,6 +26,7 @@ import { bootedPayload, buildKind, windowRecords } from "../library/trace_readin
 import { decodePng } from "../pixel/png";
 import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 type Col = "left" | "right" | "bottom";
 
@@ -91,7 +92,7 @@ async function main(): Promise<void> {
     // Sprint 464: a gate's window never holds the keyboard; nothing typed or dictated on the machine reaches it.
     const focus = await app.evaluate(({ BrowserWindow }) => ({ focused: BrowserWindow.getFocusedWindow() !== null, any: BrowserWindow.getAllWindows().some((w) => w.isFocused()), visible: BrowserWindow.getAllWindows().every((w) => w.isVisible()) }));
     if (focus.focused || focus.any || !focus.visible) throw new Error(`the gate's window: ${JSON.stringify(focus)}`);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");

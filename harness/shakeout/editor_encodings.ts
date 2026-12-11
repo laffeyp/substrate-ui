@@ -14,7 +14,7 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
@@ -22,6 +22,7 @@ import { bootedPayload, buildKind, windowRecords } from "../library/trace_readin
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const WORDS = "café crème";
 // The code's lines joined: a file that ends in a newline draws an empty last line.
@@ -29,7 +30,6 @@ const SHOWN = `${WORDS}\n`;
 const codeText = (win: Page) => win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }).join("\\n") : ""; })()`) as Promise<string>;
 const infoEncoding = (win: Page) => win.evaluate(`(function () { var row = Array.from(document.querySelectorAll("[data-info-row]")).find(function (e) { return e.textContent.indexOf("encoding") === 0; }); return row ? row.textContent.replace(/^encoding/, "").trim() : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 async function main(): Promise<void> {
   const shots = runFolder("sprint-462", buildKind());
   const latin = Buffer.from(`${WORDS}\n`, "latin1");
@@ -50,7 +50,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("End");
     await win.keyboard.type("Z");
     await untilSettled(win, "plain.txt typed", () => codeText(win), (t) => t === `${WORDS}Z\n`);
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     await untilSettled(win, "plain.txt saved", async () => readFileSync(join(repo, "plain.txt"), "utf8"), (t) => t === `${WORDS}Z\n`);
     // img.bin: its line, as before.
     await open("img.bin");

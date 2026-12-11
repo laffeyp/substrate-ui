@@ -21,7 +21,7 @@
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
@@ -34,13 +34,13 @@ import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
 const unsaved = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved`) as Promise<string[]>;
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-425", buildKind());
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
     const disk = (f: string) => readFileSync(f, "utf8");
 
     // ⌘S outside the editor: refused.
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
@@ -92,7 +92,7 @@ async function main(): Promise<void> {
     await untilSettled(win, "u after the save", () => lines(win), (l) => l[1] === "export const line2 = 2;", 10_000);
     await untilSettled(win, "unsaved after u", () => unsaved(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]), 10_000);
     // File ▸ Save writes the undone text back.
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     await untilSettled(win, "the disk after ⌘S", () => disk(cart), (t) => t === base, 10_000);
 
     // CRLF kept.
@@ -170,9 +170,9 @@ async function main(): Promise<void> {
     const final = disk(cart);
 
     // ⌘W with no tab open: refused, the session lives.
-    for (let i = 0; i < 2; i++) await menu(app, "menu-close-pane");
+    for (let i = 0; i < 2; i++) await clickMenuItem(app, "menu-close-pane");
     await untilSettled(win, "the tabs closed", () => win.locator("[data-editor-tab]").count(), (n) => n === 0, 10_000);
-    await menu(app, "menu-close-pane");
+    await clickMenuItem(app, "menu-close-pane");
     await settled(win);
     const live = await win.evaluate(() => !!(window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string | null } } } }).__vm.get(1).snapshot().sessionId);
     if (!live) throw new Error("⌘W with no tab open ended the session");
@@ -185,7 +185,7 @@ async function main(): Promise<void> {
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.type("E ");
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     await untilSettled(win, "the disk after ⌘S in the ended session", () => disk(cart), (t) => t.startsWith("E N export const line1"), 10_000);
 
     // The kernel record: each save is a FileWritten whose text is what the disk held after it.

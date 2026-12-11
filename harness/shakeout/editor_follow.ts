@@ -20,7 +20,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
@@ -30,11 +30,11 @@ import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, resultOf } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const CART = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1};`).join("\n") + "\n";
 type Env = { seq: number; kind: string; payload: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any -- payload shape differs per envelope kind (ToolCall tool and args, ToolResult call_id and ok); each read below coerces with String() or Number()
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
@@ -63,7 +63,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, MODEL, { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("Reply with the single word ready. Use no tools.");
@@ -110,7 +110,7 @@ async function main(): Promise<void> {
     await settled(win);
     if (!disk("src/cart.ts").includes("export const line5 = 500;\nexport const line6 = 600;\nexport const line6b = 650;\n")) throw new Error(`turn 2: the model did not make the edit: ${JSON.stringify(disk("src/cart.ts"))}`);
     if (JSON.stringify(await lines(win)) !== JSON.stringify(typed)) throw new Error("turn 2: the unsaved buffer was replaced");
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     await win.locator("[data-save-conflict]").first().waitFor({ timeout: 10_000 });
     await win.locator('[data-conflict-choice="reload"]').first().click();
     await untilSettled(win, "reload after the conflict", () => lines(win), (l) => l.join("\n") === disk("src/cart.ts"));

@@ -25,6 +25,7 @@ import { decodePng } from "../pixel/png";
 import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 
 interface Step { what: string; folded: { left: boolean; right: boolean; bottom: boolean }; anchor: Anchor }
@@ -80,7 +81,7 @@ async function main(): Promise<void> {
     if (claimed.length) throw new Error(`the native menu claims a column key: ${claimed.join(", ")}`);
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");

@@ -21,7 +21,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
@@ -30,6 +30,7 @@ import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const WORDS = "café crème";
 const BLOB = Buffer.from(Array.from({ length: 256 }, (_, k) => k));
@@ -45,7 +46,6 @@ const noTemp = async (win: Page, when: string) => {
 };
 const statusPos = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-pos]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 async function main(): Promise<void> {
   const shots = runFolder("sprint-467", buildKind());
   const MARK = Buffer.from([0xff, 0xfe]);
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -93,7 +93,7 @@ async function main(): Promise<void> {
     await untilSettled(win, "latin.txt's text", () => codeLines(win), (l) => l[0] === WORDS);
     await typeAtEnd("ñ");
     await untilSettled(win, "latin.txt typed", () => codeLines(win), (l) => l[0] === `${WORDS}ñ`);
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     const latinWant = Buffer.from(`${WORDS}ñ\n`, "latin1");
     await untilSettled(win, "latin.txt saved in Latin-1", async () => disk("latin.txt").toString("hex"), (h) => h === latinWant.toString("hex"));
     await untilSettled(win, "latin.txt's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["1"]');
@@ -104,7 +104,7 @@ async function main(): Promise<void> {
     await untilSettled(win, "wide.txt's text", () => codeLines(win), (l) => l[0] === WORDS);
     await typeAtEnd("Z");
     await untilSettled(win, "wide.txt typed", () => codeLines(win), (l) => l[0] === `${WORDS}Z`);
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     const wideWant = Buffer.concat([MARK, Buffer.from(`${WORDS}Z\n`, "utf16le")]);
     await untilSettled(win, "wide.txt saved in UTF-16 LE with its mark", async () => disk("wide.txt").toString("hex"), (h) => h === wideWant.toString("hex"));
     await untilSettled(win, "wide.txt's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["1"]');
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
     await win.screenshot({ path: join(shots, "blob-text.png") });
     // Saved unchanged: the same bytes.
     await win.locator("[data-editor-code] .cm-line").first().click();
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     await untilSettled(win, "blob.bin's first save", writes, (n) => n === 3);
     if (sha(disk("blob.bin")) !== sha(BLOB)) throw new Error("blob.bin saved unchanged is not the same bytes");
     await untilSettled(win, "blob.bin unchanged against its base", () => hunkCards(win), (c) => c.length === 0);
@@ -132,7 +132,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Backspace");
     await win.keyboard.type("B");
     await untilSettled(win, "blob.bin typed", () => codeLines(win), (l) => l.length === 2 && l[1].includes("@BBCDEF"));
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     const blobWant = Buffer.from(BLOB); blobWant[0x41] = 0x42;
     await untilSettled(win, "blob.bin saved byte for byte", async () => disk("blob.bin").toString("hex"), (h) => h === blobWant.toString("hex"));
     const blobCards = await untilSettled(win, "blob.bin's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["2"]');

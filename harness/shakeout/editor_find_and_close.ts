@@ -14,6 +14,7 @@ import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -56,7 +57,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: A.root });
     await firstTurn(win, 1);
     await openEditor(win);
@@ -98,7 +99,7 @@ async function main(): Promise<void> {
     await leaveEditor(win);
 
     await focusPane(win, 2);
-    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-close-pane")?.click(); });
+    await clickMenuItem(app, "menu-close-pane");
     await win.waitForFunction(() => document.querySelectorAll("[data-pane]").length === 1, undefined, { timeout: 15_000 });
     await focusPane(win, 1);
     await openEditor(win);

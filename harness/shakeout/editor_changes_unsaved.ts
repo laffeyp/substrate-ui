@@ -12,7 +12,7 @@
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
@@ -20,6 +20,7 @@ import { bootedPayload, buildKind, windowRecords } from "../library/trace_readin
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const CART = ["export const a = 1;", "export const b = 2;", "export const c = 3;", "export const d = 4;", "export const e = 5;", "export const f = 6;"].join("\n") + "\n";
 type Card = { at: string; plusMinus: string; author: string };
@@ -35,7 +36,6 @@ async function agree(win: Page, what: string, ok: (cs: Card[]) => boolean): Prom
   void vs;
   return cs as Card[];
 }
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-455", buildKind());
@@ -52,7 +52,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -70,7 +70,7 @@ async function main(): Promise<void> {
     await win.keyboard.type("export const extra = 9;");
     const typed = await agree(win, "typed: two hunks, one unsaved", (c) => c.length === 2 && c.filter((x) => x.author === "by hand · unsaved").length === 1);
     await win.screenshot({ path: join(shots, "unsaved.png") });
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     const saved = await agree(win, "saved: two hunks, none unsaved, one by hand", (c) => c.length === 2 && !c.some((x) => x.author.includes("unsaved")) && c.some((x) => x.author === "by hand"));
     await win.screenshot({ path: join(shots, "saved.png") });
     await app.close();

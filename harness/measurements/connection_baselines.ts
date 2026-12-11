@@ -41,6 +41,7 @@ import { waitForApp, waitForExpression } from "../library/window_reading";
 import { forEachJsonlLine } from "../library/trace_reading";
 import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
 import { backendPids } from "../library/process_lookup";
+import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
 import {
   Network, Steps, createSession, editorWorkspace, exercise, extraSession, focusPane, setEditor, sessionApi, sleep, smallWorkspace, startStreams,
   type Ctx, type Session,
@@ -125,7 +126,7 @@ interface Win { no: number; page: Page; ctx: Ctx; sessions: string[]; extra: str
 async function adopt(app: ElectronApplication, page: Page, no: number, net: Network, steps: Steps): Promise<Win> {
   await waitForApp(page);
   const bw = await app.browserWindow(page);
-  await bw.evaluate((handle) => (handle as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
+  await setHandleContentSize(bw);
   net.watch(page, new URL(page.url()).origin, no);
   // The window's requests run in its window host (cards 681 to 691), so Chromium's network carries none of them. The editor's watch stream
   // is one of them, and the step that waits for it reads the client boundary (lib/window_load.ts `Network.watchClient`): without this the
@@ -139,11 +140,7 @@ async function adopt(app: ElectronApplication, page: Page, no: number, net: Netw
 async function openWindows(app: ElectronApplication, count: number, net: Network, steps: Steps): Promise<Win[]> {
   const wins = [await adopt(app, await app.firstWindow({ timeout: 30_000 }), 1, net, steps)];
   for (let no = 2; no <= count; no++) {
-    const [page] = await Promise.all([
-      app.waitForEvent("window", { timeout: 20_000 }),
-      app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-new-window")?.click(); }),
-    ]);
-    wins.push(await adopt(app, page, no, net, steps));
+    wins.push(await adopt(app, await openNewWindow(app), no, net, steps));
   }
   return wins;
 }

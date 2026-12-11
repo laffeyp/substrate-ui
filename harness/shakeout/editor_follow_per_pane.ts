@@ -20,6 +20,7 @@ import { focusPane, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
 import { readEnvelopes, sessionRecord } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -69,7 +70,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     const base = `http://127.0.0.1:${new URL(win.url()).port}`;
     const sidA = await scripted(base, A.root, fileA, lineA, true);
     const sidB = await scripted(base, B.root, fileB, lineB, false);

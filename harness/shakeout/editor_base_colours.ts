@@ -18,6 +18,7 @@ import { settled, waitForApp } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { bootedPayload, buildKind } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 const TEXT = "rgb(215, 218, 222)";
 const TEAL = "rgb(127, 179, 184)";
@@ -31,7 +32,7 @@ async function look(repo: string, file: string, shot: string, packaged: boolean,
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");

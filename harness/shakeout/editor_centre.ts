@@ -27,6 +27,7 @@ import { decodePng } from "../pixel/png";
 import { boxesHoldingColour } from "../pixel/screenshot_colours";
 import { git, scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 
 async function code(win: Page): Promise<{ lines: string[]; added: number; removed: number; addedBoxes: number[][]; removedBoxes: number[][]; plusBoxes: number[][] }> {
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -101,7 +102,7 @@ async function main(): Promise<void> {
     // Sprint 463 (roadmap r13 E14): a file that is not text opens as its bytes, in hex, where it drew "binary file".
     await win.locator('[data-bytes-view="img.bin"] [data-bytes-row="0"]').first().waitFor({ timeout: 10_000 });
     const unreadable = await win.locator('[data-bytes-view="img.bin"] [data-bytes-row="0"]').first().textContent();
-    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-close-pane")?.click(); });
+    await clickMenuItem(app, "menu-close-pane");
     await win.waitForFunction(() => document.querySelectorAll("[data-editor-tab]").length === 2, undefined, { timeout: 10_000 });
     await settled(win);
     const live = await win.evaluate(() => !!(window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string | null; endedReason: string | null } } } }).__vm.get(1).snapshot().sessionId);

@@ -85,6 +85,7 @@ import { forEachJsonlLine } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
+import { clickMenuItem, setHandleContentSize } from "../library/main_process_driving";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
@@ -244,10 +245,6 @@ const ended = (entry: Tracked | undefined) => entry === undefined || entry.tEnd 
 
 const requestLine = (entry: Tracked | undefined) => (entry ? `${entry.method} ${entry.path}` : "no /language request");
 
-async function menu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => { Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click(); }, id);
-}
-
 /** Attaches `session` in pane `pane` of `win` and waits for its /language request to be sent; held for HOLD_MS when `held`. */
 async function attachAndHold(win: Page, no: number, pane: number, session: string, held: boolean): Promise<Tracked | undefined> {
   const since = Date.now();
@@ -273,14 +270,14 @@ async function attachAndHold(win: Page, no: number, pane: number, session: strin
 
 async function openSecondWindow(app: ElectronApplication): Promise<{ page: Page; id: number }> {
   const arrived = new Promise<Page>((resolve) => app.once("window", resolve));
-  await menu(app, "menu-new-window");
+  await clickMenuItem(app, "menu-new-window");
   const page = await arrived;
   net.watch(page, origin, 2);
   await net.watchClient(page, 2);
   await waitForApp(page);
   const handle = await app.browserWindow(page);
   const id = await handle.evaluate((window) => (window as unknown as { id: number }).id);
-  await handle.evaluate((window) => (window as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
+  await setHandleContentSize(handle);
   return { page, id };
 }
 
@@ -382,7 +379,7 @@ async function closeReleases(app: ElectronApplication, win: Page, session: strin
   const ageAtClose = entry ? Date.now() - entry.t0 : 0;
   const daemonOpenAtClose = daemonOpen(session, attachedAt);
   const closedAt = Date.now();
-  await menu(app, "menu-close-pane");
+  await clickMenuItem(app, "menu-close-pane");
   const gone = await steps.step(`premise: ⌘W closes pane ${pane}`, RELEASE_BOUND, async () => { await until(`${pane - 1} panes drawn`, RELEASE_BOUND, () => paneCount(win), (shown) => shown === pane - 1); });
   const left = () => Math.max(0, closedAt + RELEASE_BOUND - Date.now());
   const detail = (now: Occupancy) => `${requestLine(entry)}, age at the close ${ageAtClose} ms, ${entry && entry.tEnd === null ? `still pending ${Date.now() - entry.t0} ms after the send` : "ended"}; occupancy before the close: ${occupancyText(before)}; after: ${occupancyText(now)}`;
@@ -509,7 +506,7 @@ async function run(app: ElectronApplication, launch: Launch): Promise<{ pending:
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   const handle = await app.browserWindow(win);
-  await handle.evaluate((window) => (window as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
+  await setHandleContentSize(handle);
   const windowId = await handle.evaluate((window) => (window as unknown as { id: number }).id);
   origin = new URL(win.url()).origin;
   port = new URL(origin).port;

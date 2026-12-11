@@ -14,7 +14,7 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
@@ -22,6 +22,7 @@ import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 import { bootedPayload, buildKind } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const LINES = 1_000_000;
 const BIG = 12 * 1024 * 1024;
@@ -32,7 +33,6 @@ const infoEncoding = (win: Page) => win.evaluate(`(function () { var row = Array
 const statusPos = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-pos]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const row = (win: Page, path: string, r: number) => win.evaluate(`(function () { var e = document.querySelector('[data-bytes-view="${path}"] [data-bytes-row="${r}"]'); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 /** What the pane's client answered for one `/lines` and one `/bytes` request. */
 interface Slices { lines: { ok: boolean; data: { from: number; total: number; lines: { text: string }[] } }; bytes: { ok: boolean; data: { size: number; length: number; data: string } } }
 
@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -86,7 +86,7 @@ async function main(): Promise<void> {
     );
     const pos = await untilSettled(win, "the status line", () => statusPos(win), (t) => !!t && t.startsWith("million.txt · 1:") && !t.includes("read-only"), 60_000);
     t0 = Date.now();
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     const wantText = Buffer.concat([Buffer.from(numbered(0) + "Z"), million.subarray(numbered(0).length)]);
     await untilSettled(win, "million.txt saved", async () => disk("million.txt").length, (n) => n === wantText.length, 60_000);
     const saveText = Date.now() - t0;
@@ -106,7 +106,7 @@ async function main(): Promise<void> {
     await win.keyboard.type("ff");
     await untilSettled(win, "big.bin row 1 typed", () => row(win, "big.bin", 1), (t) => !!t && t.startsWith("00000010  ff 11 12"), 60_000);
     t0 = Date.now();
-    await menu(app, "menu-save");
+    await clickMenuItem(app, "menu-save");
     await untilSettled(
       win,
       "big.bin saved",

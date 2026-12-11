@@ -48,6 +48,7 @@ import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 import {
   ATTACH_BOUND, QUIT_BOUND, READ_BOUND, Network, isTurnPost, pendingLine, plantHang, reportTracker, Steps, addFamilyFiles, createSession, editorWorkspace, exercise, exerciseFamilies, extraSession,
   fileServiceRecords, paneState, quit, saveBeforeSend, sendFromPane, sessionApi, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
@@ -147,11 +148,11 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   await waitForApp(win);
   // A click or fill on an element a queued request never drew fails in a step's bound, not in Playwright's 30 s.
   win.setDefaultTimeout(10_000);
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+  await setContentSize(app);
   const origin = new URL(win.url()).origin;
   net.watch(win, origin, 1);
   // ⌘S is the File ▸ Save menu item (menu-save): a native accelerator, which the page's key events do not reach.
-  const ctx: Ctx = { win, net, steps, save: () => app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); }) };
+  const ctx: Ctx = { win, net, steps, save: () => clickMenuItem(app, "menu-save") };
   ctx.after = (ws) => exerciseFamilies(ctx, ws);
   const api = sessionApi(origin);
   const editorRoots = [editorWorkspace("alpha"), editorWorkspace("beta")];

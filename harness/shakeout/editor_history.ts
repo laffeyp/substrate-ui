@@ -20,7 +20,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
 import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vocabulary/signals.gen";
 import { bindPaneAsUser } from "../library/binding";
@@ -31,9 +31,9 @@ import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const T0 = "export const a = 1;\nexport const b = 2;\n";
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 async function historyDrawn(win: Page): Promise<{ rows: string[]; lit: string | null; footer: string | null }> {
   return win.evaluate(`(() => { var rows = Array.from(document.querySelectorAll("[data-history-row]")); var lit = rows.filter(function (e) { return e.getAttribute("data-lit") === "1"; }); var f = document.querySelector("[data-history-footer]"); return { rows: rows.map(function (e) { return e.getAttribute("data-history-row"); }), lit: lit.length === 1 ? lit[0].getAttribute("data-history-row") : null, footer: f ? f.textContent : null }; })()`);
 }
@@ -99,7 +99,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
       await win.locator("[data-editor-code] .cm-line").first().click();
       await win.keyboard.press("Meta+ArrowLeft");
       await win.keyboard.type(mark);
-      await menu(app, "menu-save");
+      await clickMenuItem(app, "menu-save");
       const want = mark + texts[texts.length - 1];
       texts.push(want);
       await untilSettled(win, `the disk after saving ${mark.trim()}`, disk, (t) => t === want, 10_000);
@@ -143,24 +143,24 @@ async function main(): Promise<void> {
     // Back three, then nowhere.
     const back: [string, string][] = [[texts[2], r2], [texts[1], r1], [texts[0], "opened"]];
     for (const [want, lit] of back) {
-      await menu(app, "menu-undo");
+      await clickMenuItem(app, "menu-undo");
       await untilSettled(win, "the disk after a step back", disk, (t) => t === want, 10_000);
       const h = await untilSettled(win, "HISTORY after a step back", () => historyDrawn(win), (d) => d.lit === lit, 10_000);
       if (h.rows.length !== 4) throw new Error(`a step added a row: ${JSON.stringify(h.rows)}`);
     }
     const shot = join(shots, "history-opened.png");
     await win.locator('[data-editor-area="right"]').first().screenshot({ path: shot });
-    await menu(app, "menu-undo");
+    await clickMenuItem(app, "menu-undo");
     await settled(win);
     if (disk() !== texts[0]) throw new Error("a step back past the opening text changed the file");
     // Forward three, then nowhere.
     const forward: [string, string][] = [[texts[1], r1], [texts[2], r2], [texts[3], r3]];
     for (const [want, lit] of forward) {
-      await menu(app, "menu-redo");
+      await clickMenuItem(app, "menu-redo");
       await untilSettled(win, "the disk after a step forward", disk, (t) => t === want, 10_000);
       await untilSettled(win, "HISTORY after a step forward", () => historyDrawn(win), (d) => d.lit === lit && d.rows.length === 4, 10_000);
     }
-    await menu(app, "menu-redo");
+    await clickMenuItem(app, "menu-redo");
     await settled(win);
     if (disk() !== texts[3]) throw new Error("a step forward past the newest changed the file");
 

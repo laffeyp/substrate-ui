@@ -33,6 +33,7 @@ import { accentAt } from "../pixel/screenshot_colours";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 
 interface Group { id: number; focused: boolean; tabs: string[]; active: string | null; code: string; empty: boolean; left: number; top: number; right: number; bottom: number }
@@ -128,13 +129,13 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: ws.root });
     await firstTurn(win, 1);
     await openEditor(win);
     await openFile(win, ws.root, fileA);
     // ⌘W is the menu's accelerator, which a synthetic key press does not reach; the gate clicks the menu item it fires.
-    const closeKey = () => app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-close-pane")?.click(); });
+    const closeKey = () => clickMenuItem(app, "menu-close-pane");
     const step = async (label: string, name?: string) => {
       await settled(win);
       const gs = await groups(win);
