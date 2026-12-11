@@ -1,7 +1,7 @@
 ---
 id: 46
 card: controller 1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -43,3 +43,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and the picker's list.
+
+## close
+
+Closed 2026-12-11, merged as `25bdec9e`. Commit `68924e08`: 190 renames, 207 importers, `kinds.ts` split and deleted; build, lint, cycles, typecheck and the four checks pass; generators regenerate with no diff; the three named gates pass. The builder used the plan's section 2 names (`substrate_client.ts`, `pane_port_client.ts`, `daemon_requests.ts`, `signal_emitter.ts`, `vocabulary_loader.ts`, `bufferedSignals()`), which govern over the card's shorthand. The picker chose 50 test files and 57 gates, over the card's limit, so the builder stopped. The supervisor ran the 47 specs (257 passed in 3s) and 3 pytest files (13 passed, 5 skipped), and taught the picker to skip a gate whose only change is imports or comments (57 to 8 gates); the 8 pass. Follow-ups in `923e1324`: the parity check moved to `scripts/` so lint covers it (its 22 old long lines suppressed), and the events-parity gate carries its `--experimental-eventsource` flag in the index. Accepted: `App.tsx` +2 and `signin_load.ts` +1 lines at 100 columns, from longer import paths; both files are split by later cards.
