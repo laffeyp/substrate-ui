@@ -127,9 +127,9 @@ function plantedHost(): string {
   return plantedApp({
     variable: "HOST_PLANT",
     prefix: "host-isolation-plant-",
-    file: "main.js",
+    file: "main/application.js",
     edit: (src) => {
-      if ((src.match(RESTART_SITE) ?? []).length !== 1) throw new Error("plant: the window-host restart is not in dist-main/main.js exactly once; the plant needs its edit point updated");
+      if ((src.match(RESTART_SITE) ?? []).length !== 1) throw new Error("plant: the window-host restart is not in dist-main/main/application.js exactly once; the plant needs its edit point updated");
       return src.replace(RESTART_SITE, KILL_ALL);
     },
   });
