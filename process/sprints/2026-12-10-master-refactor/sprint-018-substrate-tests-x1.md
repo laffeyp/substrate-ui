@@ -1,7 +1,7 @@
 ---
 id: 18
 card: substrate tests 1-X1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ Each test passes when run alone with `-k`, and each file passes.
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `6d4e1032`. Commit `a3836131`: both tests import the module they scan; 6 passed, and each passes alone with `-k`.

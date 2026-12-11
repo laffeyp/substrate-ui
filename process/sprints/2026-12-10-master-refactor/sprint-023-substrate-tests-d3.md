@@ -1,7 +1,7 @@
 ---
 id: 23
 card: substrate tests 2-D3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file passes with the record present; with the record moved aside it fails, n
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `ef0ca634`. Commits `5607d0fc` and `32b34b5b`: a missing record fails instead of skipping; the first 12 envelopes are asserted. 4 passed.

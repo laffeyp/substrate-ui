@@ -1,7 +1,7 @@
 ---
 id: 22
 card: substrate tests 2-D2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file passes; changing one kind constant's string by hand makes the new test 
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `46f52243`. Commit `a93266ca`: the test holds the 23 kind names as literals against their Structs; a one-letter change fails it. 9 passed.

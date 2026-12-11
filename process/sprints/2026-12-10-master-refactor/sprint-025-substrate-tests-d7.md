@@ -1,7 +1,7 @@
 ---
 id: 25
 card: substrate tests 2-D7
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The five files pass, and none calls `mkdtemp`.
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `f8ef64ef`. Commit `e7d9e538`: the five fixtures take `tmp_path`; no `mkdtemp` remains. 33 passed.

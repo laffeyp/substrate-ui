@@ -1,7 +1,7 @@
 ---
 id: 24
 card: substrate tests 2-D4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file passes or skips as before (it may need a real model); the loop body ass
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `69b79253`. Commit `ba6cfb2d`: each escape call is paired with its result and asserted. 2 passed with the real model.

@@ -1,7 +1,7 @@
 ---
 id: 26
 card: substrate tests 2-D10
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,9 @@ The file passes, and it names no `/tmp` path.
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `c9e4bbea`. Commit `c84d262a`: `--root` under `tmp_path`. 40 passed, 1 skipped.
+
+All nine merged files run together: 180 passed, 1 skipped, in 29 seconds.

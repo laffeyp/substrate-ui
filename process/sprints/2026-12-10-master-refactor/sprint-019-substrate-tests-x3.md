@@ -1,7 +1,7 @@
 ---
 id: 19
 card: substrate tests 1-X3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file passes, and no path in it lies outside `tmp_path`.
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `d7f2229c`. Commit `5ac4aa17`: the workspace was `/tmp/session-test`, now `tmp_path / "ws"`; 4 passed.

@@ -1,7 +1,7 @@
 ---
 id: 20
 card: substrate tests 1-X4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ Every file under `tests/` opens with the header (`git ls-files 'tests/*.py' | xa
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `bfbe1e3b`. Commits `82e1a03a` (the eight named files) and `22e2dbb4` (the supervisor added the header to 18 more files the plan missed). No file under `tests/` lacks the header; the 18 files' tests pass (51).

@@ -1,7 +1,7 @@
 ---
 id: 21
 card: substrate tests 2-D1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The folder test fails at the first commit and the file passes at the last.
 ## signal report
 
 In your final message: each commit's hash, and the test command's exit code and pass count at each commit.
+
+## close
+
+Closed 2026-12-10, merged into substrate `modular-refactor` as `34f5fa50`. Commits `a8478969` (folder test: 1 failed) and `ae8a4cb3` (5 passed). The real package has no raw kind literal.
