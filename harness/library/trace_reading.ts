@@ -20,6 +20,19 @@ export function forEachJsonlLine(file: string, fn: (line: string) => void): void
   if (start < buf.length) fn(buf.toString("utf8", start, buf.length));
 }
 
+/** The folder of the launch's latest boot, under its state root. */
+export function traceFolder(state: string): string {
+  const traces = join(state, "electron", "logs", "traces");
+  return join(traces, readdirSync(traces).sort().pop() as string);
+}
+
+/** The records of one file of the launch's latest boot (`main.jsonl`, `window-1.jsonl`), in the
+ *  order written. */
+export function traceRecords<T>(state: string, file: string): T[] {
+  const text = readFileSync(join(traceFolder(state), file), "utf8");
+  return text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as T);
+}
+
 export interface InvariantBreak {
   rule: string;
   pane: number | null;
