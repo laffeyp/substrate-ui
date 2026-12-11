@@ -310,12 +310,12 @@
       "count": 2
     },
     "max-len": {
-      "count": 19
+      "count": 18
     }
   },
   "harness/search_worker_stall.ts": {
     "max-len": {
-      "count": 59
+      "count": 58
     }
   },
   "harness/service_host_thread.ts": {

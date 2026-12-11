@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { SearchWorkers, runSearchJob, type SearchJob } from "../electron/service_host/search";
 import { scratchDir } from "./shakeout/lib/scratch";
+import { NO_MATCH } from "./service_host_thread";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {
@@ -17,7 +18,6 @@ function check(label: string, ok: boolean, detail = ""): void {
 }
 
 /** What a search with no match answers. */
-const NO_MATCH = '{"names":[],"files":[],"lines":0,"matches":0,"truncated":false,"buffers":0,"unreadable":0}';
 
 const median = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 

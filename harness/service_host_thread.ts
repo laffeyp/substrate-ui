@@ -120,3 +120,6 @@ export async function startHost(planted: boolean): Promise<Host> {
 }
 
 if (!isMainThread && parentPort !== null) host();
+
+export const NO_MATCH =
+  '{"names":[],"files":[],"lines":0,"matches":0,"truncated":false,"buffers":0,"unreadable":0}';

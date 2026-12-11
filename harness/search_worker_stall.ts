@@ -25,7 +25,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { ServiceLink, routedDaemon, type DaemonLike } from "../electron/window_host/main";
 import type { RequestResult, RequestSpec } from "../electron/window_host/requests";
 import { scratchDir } from "./shakeout/lib/scratch";
-import { WindowLink, hostEnd, startHost, type Host } from "./service_host_thread";
+import { NO_MATCH, WindowLink, hostEnd, startHost, type Host } from "./service_host_thread";
 
 const PLANTED = process.env.SEARCH_STALL_PLANT === "loop";
 /** What the card asks of window 2 while window 1's search runs, and of a cancel. */
@@ -77,7 +77,6 @@ function workspaces(runLength: number): Workspaces {
 
 const BOMB_QUERY = `q=${encodeURIComponent("(a+)+$")}&regex=1`;
 /** What a search with no match answers. */
-const NO_MATCH = '{"names":[],"files":[],"lines":0,"matches":0,"truncated":false,"buffers":0,"unreadable":0}';
 
 // ── window 2's probes ─────────────────────────────────────────────────────────────────────────────
 
