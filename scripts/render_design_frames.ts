@@ -3,7 +3,7 @@
 // The design sheet's frames as PNGs (sprint 403). Each editor card's Track 2 reads its window
 // screenshot beside the frame it answers to; this writes those frames from the sheet of record.
 //
-//   npx tsx scripts/render_design_frames.ts 24a 24h 16c
+//   npx tsx scripts/render_design_frames.ts <sheet.html> 24a 24h 16c
 //
 // writes runs/design/sheet-v11/<id>.png, one per frame card, at device scale 1 so a frame keeps the
 // size it is drawn at (1282 px wide for a window frame) and stays small enough to view (Addendum A6).
