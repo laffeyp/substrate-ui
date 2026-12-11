@@ -20,11 +20,13 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { scratchDir } from "./library/scratch_folders";
 import { backendPids } from "./library/process_lookup";
+import { bindPaneAsUser } from "./library/binding";
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const STATE = process.env.STARTUP_STATE || scratchDir("startup-state-");
 const RUNS = Number(process.env.STARTUP_RUNS || 2);
-const PROMPT = '[placeholder^="type to talk"], input[data-ws-input]';
+const BAR = "[data-input-bar]";
+const PICKER = "input[data-ws-input]";
 
 function backendsFor(state: string): number[] {
   return backendPids(state);
@@ -59,8 +61,14 @@ async function launchOnce(userDataDir: string, checkSecondInstance: boolean): Pr
   mark("window_created");
   await win.waitForLoadState("load");
   mark("page_loaded");
-  await win.locator(PROMPT).first().waitFor({ state: "visible", timeout: 60_000 });
-  mark("prompt_visible");
+  await win.locator(`${BAR}, ${PICKER}`).first().waitFor({ state: "visible", timeout: 60_000 });
+  if (await win.locator(BAR).first().isVisible()) {
+    mark("prompt_visible_bound");
+  } else {
+    mark("prompt_visible_unbound");
+    await bindPaneAsUser(win);
+    mark("prompt_visible_bound");
+  }
   const deadline = Date.now() + 120_000;
   while (!("boot_scan_done" in marks) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
 
