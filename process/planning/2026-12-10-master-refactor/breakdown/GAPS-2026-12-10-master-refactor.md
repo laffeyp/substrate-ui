@@ -15,7 +15,6 @@
 - test harness 2c T2c.7, needs: ?
 - test harness 2c T2c.9, needs: test harness 1 T8,?
 - test harness 2d D7, needs: test harness 2b H2b-4,?
-- test harness 2e E9, writes: ?
 - test harness 2f F8, needs: ?
 - test harness 2f F9, needs: ?
 - test harness 2f F10, needs: test harness 1 T9,?

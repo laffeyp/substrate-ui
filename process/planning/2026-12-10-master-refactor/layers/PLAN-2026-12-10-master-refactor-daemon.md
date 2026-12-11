@@ -384,3 +384,5 @@ Items 1 to 5 are settled by the master plan as it stands (section 7 layers `daem
 **From the test harness:** a decision to retire `scripts/check_server_refs.py` or teach it the new tree; `scripts/check_dead_code.py` reading `scripts/vulture_whitelist.py` and `tests/fixtures/demo_records.py`; import-linter added to the gates.
 
 **DM25 now stands in section 4, stage D**, with its writes named in the daemon target.
+
+**Seam rows (from the correctness review of 2026-12-11).** The daemon's workspace package is deleted by hosts and workspace H-9 (master ruling 24), after window and editor W11: `daemon/workspace/__init__.py`, `daemon/workspace/listing.py`, `daemon/workspace/read.py`, `daemon/workspace/routes_read.py`, `daemon/workspace/routes_search.py`, `daemon/workspace/routes_write.py`, `daemon/workspace/search.py`, `daemon/workspace/target.py`. The service host's file operations are their one home.
