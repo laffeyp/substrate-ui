@@ -2071,9 +2071,6 @@
     },
     "id-length": {
       "count": 6
-    },
-    "max-len": {
-      "count": 2
     }
   },
   "harness/shakeout/lib/tool_flow.ts": {

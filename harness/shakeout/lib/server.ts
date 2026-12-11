@@ -26,11 +26,19 @@ export let BASE_URL = `http://127.0.0.1:${PORT}`;
 /** A running app's backend names its launch's trace folder, boot id and own pid in these; a
  * session's `bash` inherits them (sprint 487). A test server that kept them would append to the
  * running app's `server.jsonl` under its boot id and watch its pid, so they are dropped. */
-export const INHERITED_LAUNCH_VARS = ["SUBSTRATE_TRACE_DIR", "SUBSTRATE_BOOT_ID", "SUBSTRATE_PARENT_PID"] as const;
+export const INHERITED_LAUNCH_VARS = [
+  "SUBSTRATE_TRACE_DIR",
+  "SUBSTRATE_BOOT_ID",
+  "SUBSTRATE_PARENT_PID",
+] as const;
 
 /** The test server's environment: the parent's, less the running app's launch variables, with its
  * own store. */
-export function serverEnv(parent: NodeJS.ProcessEnv, substrateHome: string, app?: string): NodeJS.ProcessEnv {
+export function serverEnv(
+  parent: NodeJS.ProcessEnv,
+  substrateHome: string,
+  app?: string,
+): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...parent };
   for (const k of INHERITED_LAUNCH_VARS) delete env[k];
   return {
@@ -65,14 +73,18 @@ export class ServerHandle {
     // (Sprint 098; the parity gate Sprint 091 named and never built).
     // PYTHONDONTWRITEBYTECODE: a .pyc written inside a signed bundle breaks its seal.
     const app = process.env.SHAKEOUT_APP;
-    const portArg = String(PORT);
+    const portArgument = String(PORT);
     const [exe, args, cwd] = app
       ? [
         join(app, "Contents", "Resources", "python", "bin", "python3"),
-        [join(app, "Contents", "Resources", "app.asar.unpacked", "server.py"), "--port", portArg],
+        [
+          join(app, "Contents", "Resources", "app.asar.unpacked", "server.py"),
+          "--port",
+          portArgument,
+        ],
         join(app, "Contents", "Resources"),
       ]
-      : ["uv", ["run", "python", SERVER_PATH, "--port", portArg], SUBSTRATE_ROOT];
+      : ["uv", ["run", "python", SERVER_PATH, "--port", portArgument], SUBSTRATE_ROOT];
     this.proc = spawn(exe as string, args as string[], {
       cwd: cwd as string,
       detached: true,
