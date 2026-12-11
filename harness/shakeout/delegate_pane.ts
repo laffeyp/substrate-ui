@@ -14,7 +14,7 @@
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { waitForApp } from "../library/window_reading";
+import { vmTapeStartingWith, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchDir } from "../library/scratch_folders";
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
       const vm = (window as unknown as { __vm: Vm }).__vm;
       return vm.paneIds().find((id) => vm.get(id)?.snapshot().sessionId === c) ?? null;
     }, child, { timeout: 15_000 }).then((h) => h.jsonValue() as Promise<number>)
-      .catch(async () => { throw new Error(`no pane opened on ${child}; tape ${JSON.stringify(await win.evaluate(() => ((window as unknown as { __vmTape: { tag: string }[] }).__vmTape).filter((e) => e.tag.startsWith("DELEGATE"))))}`); });
+      .catch(async () => { throw new Error(`no pane opened on ${child}; tape ${JSON.stringify(await vmTapeStartingWith(win, "DELEGATE"))}`); });
     await win.waitForFunction(([n, task]) => {
       const t = (window as unknown as { __vm: Vm }).__vm.get(n as number)?.snapshot().transcript ?? [];
       return t.some((r) => r.role === "user" && r.text === task);

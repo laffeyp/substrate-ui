@@ -8,17 +8,17 @@
 // of each class. Then clicks back through the tabs quickly and does it again, since the Architect saw it while clicking.
 // A capture: it prints, it asserts nothing. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
+import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 const FILES = (process.env.TONE_FILES ?? "models.py,tools.py,strings.go,adler32.c,Strings.java,memchr.rs,aws4.js,bytes.ts,package.json,pyproject.toml,ci.yml,fetch-python-runtime.sh,README-substrate-ui.md,reveal.html").split(",");
 /** The colour sprint 4xx paints a line the comparison calls added (`Centre.tsx` ADDED), over the syntax colours. */
@@ -54,21 +54,18 @@ async function census(win: Page, label: string, shot: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const repo = join(__dirname, "..", "shakeout", ".scratch", "colours-seen-" + process.pid);
-  const shots = join(REPO_ROOT, "runs", "packaged", "colours-seen-" + process.pid);
-  mkdirSync(repo, { recursive: true }); mkdirSync(shots, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  for (const f of [...FILES]) copyFileSync(join(FIXTURES, f), join(repo, basename(f)));
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
-  // A file never committed, and a committed file edited since: as in a workspace being worked on.
-  copyFileSync(join(FIXTURES, "tools.py"), join(repo, "new_tools.py"));
+  const shots = runFolder("colours-seen", String(process.pid));
+  const repo = scratchRepository("colours-seen", {
+    files: Object.fromEntries(FILES.map((f) => [basename(f), readFileSync(join(FIXTURES, f))])),
+    uncommitted: { "new_tools.py": readFileSync(join(FIXTURES, "tools.py")) },
+  });
   FILES.push("new_tools.py");
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
@@ -90,7 +87,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: false });
-    rmSync(repo, { recursive: true, force: true });
   }
 }
 

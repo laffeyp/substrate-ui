@@ -18,6 +18,7 @@ import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
+import { stubOpenDialog } from "../library/main_process_driving";
 
 type Snap = { sessionId: string | null; driver: string | null; workspace?: string | null };
 
@@ -32,10 +33,7 @@ async function main(): Promise<void> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   try {
-    const picked = folder;
-    await app.evaluate(({ dialog }, picked) => {
-      (dialog as unknown as { showOpenDialog: unknown }).showOpenDialog = async () => ({ canceled: false, filePaths: [picked] });
-    }, folder);
+    await stubOpenDialog(app, folder);
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     const choose = win.getByText("choose folder…", { exact: true }).first();
@@ -45,7 +43,7 @@ async function main(): Promise<void> {
       .catch(() => { throw new Error("choose folder… did not arm the model half"); });
 
     const recents = await daemonOf(win).json<{ path: string }[]>("/api/workspaces");
-    if (!recents.some((r) => r.path === picked)) throw new Error(`the chosen folder is not in the recent workspaces: ${JSON.stringify(recents.map((r) => r.path))}`);
+    if (!recents.some((r) => r.path === folder)) throw new Error(`the chosen folder is not in the recent workspaces: ${JSON.stringify(recents.map((r) => r.path))}`);
 
     const model = win.locator('[data-model-row="deterministic"] > span').first();
     await model.click();

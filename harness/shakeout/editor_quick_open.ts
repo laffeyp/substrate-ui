@@ -14,46 +14,34 @@
 //   server.jsonl; a relay in front of the daemon's socket saw no `/files/list` request); KEY_ROUTED Meta+p quick-open.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { editorSnapshot, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
+import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="${kind}"]')).map(function (e) { return e.getAttribute("data-path"); })`) as Promise<string[]>;
-const snap = (win: Page) => win.evaluate(`(function () { var s = globalThis.__substrateEditor.getSnapshot(); return { active: s.active, tabs: s.tabs }; })()`) as Promise<{ active: string | null; tabs: string[] }>;
 const boxOpen = (win: Page) => win.locator("[data-quick-open]").count();
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-441-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-quick-open-" + process.pid);
-  for (const d of ["src/lib", "src/ui", "tests"]) mkdirSync(join(repo, d), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, ".gitignore"), "build/\n");
-  writeFileSync(join(repo, "src/lib/cart.ts"), "export const total = 1;\n");
-  writeFileSync(join(repo, "src/lib/menu.ts"), "export const tea = 450;\n");
-  writeFileSync(join(repo, "src/ui/CartDrawer.tsx"), "export const Drawer = 1;\n");
-  writeFileSync(join(repo, "tests/cart.test.ts"), "test();\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-441", buildKind());
+  const repo = scratchRepository("editor-quick-open", {
+    files: {
+      ".gitignore": "build/\n",
+      "src/lib/cart.ts": "export const total = 1;\n",
+      "src/lib/menu.ts": "export const tea = 450;\n",
+      "src/ui/CartDrawer.tsx": "export const Drawer = 1;\n",
+      "tests/cart.test.ts": "test();\n",
+    },
+  });
   // The kernel gives the session a worktree from the repository's HEAD (editor_dots). Sprint 483: the change is
   // compared with the branch's last commit, so it is written uncommitted into the session's workspace once it exists,
   // with the ignored copy.
@@ -64,7 +52,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -79,12 +67,12 @@ async function main(): Promise<void> {
 
     // ⌘P: the box, focused; `cart` in the expected order, lit, dotted, the ignored copy absent.
     await win.keyboard.press("Meta+p");
-    await until(win, "the box focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-quick-input")`), (v) => v === "1");
+    await untilSettled(win, "the box focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-quick-input")`), (v) => v === "1", 10_000);
     await win.keyboard.type("cart");
-    await until(win, "the matches", () => rows(win, "match"), (r) => same(r, ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx"]));
+    await untilSettled(win, "the matches", () => rows(win, "match"), (r) => same(r, ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx"]), 10_000);
     const lit = await win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="match"][data-path="src/lib/cart.ts"] span span')).map(function (e) { return e.textContent; }).join("")`);
     if (lit !== "cart") throw new Error(`lit letters ${JSON.stringify(lit)}`);
-    await until(win, "the dot on the changed file", () => win.evaluate(`Array.from(document.querySelectorAll("[data-quick-dot]")).map(function (e) { return e.getAttribute("data-quick-dot"); })`) as Promise<string[]>, (d) => same(d, ["src/lib/cart.ts"]));
+    await untilSettled(win, "the dot on the changed file", () => win.evaluate(`Array.from(document.querySelectorAll("[data-quick-dot]")).map(function (e) { return e.getAttribute("data-quick-dot"); })`) as Promise<string[]>, (d) => same(d, ["src/lib/cart.ts"]), 10_000);
     const inside = await win.evaluate(`(function () { var c = document.querySelector("[data-editor-centre-column]").getBoundingClientRect(), b = document.querySelector("[data-quick-open]").getBoundingClientRect(); return b.left >= c.left && b.right <= c.right && b.top >= c.top; })()`);
     if (!inside) throw new Error("the box is not inside the centre");
     const shot = join(shots, "quick-open.png");
@@ -93,32 +81,50 @@ async function main(): Promise<void> {
     // ↓ ↵: the second match opens, the code focused.
     await win.keyboard.press("ArrowDown");
     await win.keyboard.press("Enter");
-    await until(win, "tests/cart.test.ts shown", () => snap(win), (s) => s.active === "tests/cart.test.ts");
-    await until(win, "the code focused", () => win.evaluate(`!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`) as Promise<boolean>, (v) => v);
+    await untilSettled(win, "tests/cart.test.ts shown", () => editorSnapshot(win), (s) => s.active === "tests/cart.test.ts", 10_000);
+    await untilSettled(win, "the code focused", () => win.evaluate(`!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`) as Promise<boolean>, (v) => v, 10_000);
     if (await boxOpen(win)) throw new Error("the box stayed open after ↵");
 
     // RECENT, after menu.ts opens from the tree.
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/lib"]').first().click();
     await win.locator('[data-tree-row="src/lib/menu.ts"]').first().click();
-    await until(win, "menu.ts shown", () => snap(win), (s) => s.active === "src/lib/menu.ts");
+    await untilSettled(
+      win,
+      "menu.ts shown",
+      () => editorSnapshot(win),
+      (s) => s.active === "src/lib/menu.ts",
+      10_000,
+    );
     await win.keyboard.press("Meta+p");
-    await until(win, "RECENT", () => rows(win, "recent"), (r) => same(r, ["tests/cart.test.ts"]));
+    await untilSettled(
+      win,
+      "RECENT",
+      () => rows(win, "recent"),
+      (r) => same(r, ["tests/cart.test.ts"]),
+      10_000,
+    );
 
     // ⌘↵: CartDrawer's tab added, menu.ts stays shown.
     await win.keyboard.type("cartd");
-    await until(win, "cartd", () => rows(win, "match"), (r) => r[0] === "src/ui/CartDrawer.tsx");
+    await untilSettled(
+      win,
+      "cartd",
+      () => rows(win, "match"),
+      (r) => r[0] === "src/ui/CartDrawer.tsx",
+      10_000,
+    );
     await win.keyboard.press("Meta+Enter");
-    await until(win, "the tab behind", () => snap(win), (s) => s.tabs.includes("src/ui/CartDrawer.tsx") && s.active === "src/lib/menu.ts");
+    await untilSettled(win, "the tab behind", () => editorSnapshot(win), (s) => s.tabs.includes("src/ui/CartDrawer.tsx") && s.active === "src/lib/menu.ts", 10_000);
 
     // Escape closes the box and keeps the editor; Go ▸ Quick Open opens it.
     await win.keyboard.press("Meta+p");
-    await until(win, "the box again", () => boxOpen(win), (n) => n === 1);
+    await untilSettled(win, "the box again", () => boxOpen(win), (n) => n === 1, 10_000);
     await win.keyboard.press("Escape");
-    await until(win, "the box closed", () => boxOpen(win), (n) => n === 0);
+    await untilSettled(win, "the box closed", () => boxOpen(win), (n) => n === 0, 10_000);
     if (!(await win.locator("[data-editor-view]").count())) throw new Error("Escape in the box left the editor");
-    await menu(app, "menu-quick-open");
-    await until(win, "Go ▸ Quick Open", () => boxOpen(win), (n) => n === 1);
+    await clickMenuItem(app, "menu-quick-open");
+    await untilSettled(win, "Go ▸ Quick Open", () => boxOpen(win), (n) => n === 1, 10_000);
     await app.close();
 
     const recs = windowRecords(launch);
@@ -128,14 +134,11 @@ async function main(): Promise<void> {
     if (!same(opened, ["quick_open", "tree", "quick_open"])) throw new Error(`EDITOR_FILE_OPENED ${JSON.stringify(opened)}`);
     const routed = recs.filter((r) => r.name === "KEY_ROUTED" && r.payload.action === "quick-open").length;
     if (routed !== 3) throw new Error(`KEY_ROUTED quick-open ${routed}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const listed = fileServiceRecords(launch, [Signal.FILES_LISTED_ALL]).map((r) => Number(r.payload.files));
     if (listed.length !== 4 || listed.some((n) => n !== 5)) throw new Error(`FILES_LISTED_ALL ${JSON.stringify(listed)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_quick_open: ok — ⌘P focused the box; cart → cart.ts (lit, dotted), cart.test.ts, CartDrawer.tsx, build/ ignored; ↓↵ opened cart.test.ts with the code focused; RECENT cart.test.ts; ⌘↵ added CartDrawer.tsx behind menu.ts; Escape kept the editor; Go ▸ Quick Open opened it; EDITOR_QUICK_OPENED 4, FILES_LISTED_ALL 5 ×4; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {
@@ -144,7 +147,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

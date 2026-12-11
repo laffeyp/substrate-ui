@@ -23,21 +23,23 @@
 //             server.jsonl carries git's hunk count.
 // The inspector's column is written beside frame 24a for reading. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { git, scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const FILE = "src/cart.ts";
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 const BASE = `export interface Item { name: string; price: number; qty: number }
 
@@ -88,22 +90,19 @@ async function drawn(win: Page): Promise<Drawn> {
 interface Env { seq: number; kind: string; payload: Record<string, any> } // eslint-disable-line @typescript-eslint/no-explicit-any -- payload shape differs per envelope kind (ToolCall args, ToolResult ok and output, FileWritten path); each read below coerces with String() or Number()
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-422-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-inspector-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, FILE), BASE);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-422", buildKind());
+  const repo = scratchRepository("editor-inspector", {
+    files: {
+      [FILE]: BASE,
+    },
+  });
   const launch = launchArgs({ roster: "live" });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, MODEL, { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first()
@@ -162,10 +161,9 @@ async function main(): Promise<void> {
 
     // Truth, II: the kernel record on disk.
     const record = (await call(win, "GET", api)).data.record as string;
-    const envs: Env[] = readdirSync(record).filter((f) => f.startsWith("events-")).sort()
-      .flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
-    const rel = (p: unknown) => { let s = String(p ?? ""); if (s.startsWith(ws + "/")) s = s.slice(ws.length + 1); while (s.startsWith("./")) s = s.slice(2); return s; };
-    const result = (id: unknown) => envs.find((e) => e.kind === "ToolResult" && e.payload.call_id === id);
+    const envs: Env[] = readEnvelopes<Env>(record);
+    const rel = (path: unknown) => relativeToWorkspace(path, ws);
+    const result = (id: unknown) => resultOf(envs, id);
     const turnAt = (seq: number) => envs.filter((e) => e.kind === "UserMessage" && e.seq <= seq).map((e) => Number(e.payload.turn_index)).pop();
     const onFile = envs.filter((e) => e.kind === "ToolCall" && ["read_file", "edit_file", "write_file"].includes(String(e.payload.tool)) && rel(e.payload.args?.[0]) === FILE);
     const touching = envs.filter((e) => e.kind === "ToolCall" && (onFile.includes(e)
@@ -232,8 +230,7 @@ async function main(): Promise<void> {
     const read2 = (f: string) => readFileSync(join(traces, boot, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     // Sprint 715: DIFF_READ is the service host's, which reports it to main (main.jsonl); the daemon writes it for a read it answers itself (server.jsonl).
     if (![...read2("server.jsonl"), ...read2("main.jsonl")].some((r) => r.name === "DIFF_READ" && r.payload.hunks === hunks.length)) throw new Error(`no DIFF_READ in server.jsonl or main.jsonl carries ${hunks.length} hunks`);
-    const booted = read2("main.jsonl").find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_inspector: ok — ${model}; OUTLINE ${got.outline.join(", ")}; CHANGES ${wantCards.map((c) => `${c.head} ${c.counts} ${c.author}`).join(" | ")} = git and the record; ACTIVITY ${touching.length} rows, HISTORY ${edits.length} edits + opened = the record; INFO = the disk; anchor rows 1 and 2 name EDITOR_DRAWN seq ${at.proc_seq} with ${JSON.stringify(want2)}; EDITOR_HUNK_DRAWN ${drawnHunks.join(", ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status = 0;
   } catch (e) {
@@ -241,7 +238,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

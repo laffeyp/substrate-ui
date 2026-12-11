@@ -11,12 +11,12 @@
 //   window — TURN_INTERRUPTED in the window, the time from the key under 1.5 s;
 //   record — the session's record ends turn 2 with Returned reason interrupted, before the sleep's end.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
+import { readEnvelopes, returnedReasons, sessionRecord } from "../library/record_reading";
+import { daemonOf } from "../library/daemon_client";
 
 const SLEEP_S = 8;
 
@@ -27,19 +27,6 @@ async function attach(win: Page, sid: string): Promise<void> {
 
 const parked = (win: Page) => win.evaluate("window.__vm.get(1).snapshot().parkReason") as Promise<string | null>;
 
-function returned(state: string, sid: string): { seq: number; reason: string }[] {
-  const root = join(state, "sessions", sid, "record");
-  const out: { seq: number; reason: string }[] = [];
-  for (const f of readdirSync(root).filter((n) => n.startsWith("events-")).sort()) {
-    for (const line of readFileSync(join(root, f), "utf8").split("\n")) {
-      if (!line.trim()) continue;
-      const e = JSON.parse(line) as { seq: number; kind: string; payload?: { reason?: string } };
-      if (e.kind === "Returned") out.push({ seq: e.seq, reason: String(e.payload?.reason) });
-    }
-  }
-  return out;
-}
-
 async function main(): Promise<void> {
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -48,18 +35,17 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const { session_id: sid } = await (await post("/api/session", { driver: "deterministic", driver_params: { script: [["bash", [`sleep ${SLEEP_S}`]]] } })).json() as { session_id: string };
+    const daemon = daemonOf(win);
+    const { session_id: sid } = await daemon.post("/api/session", { driver: "deterministic", driver_params: { script: [["bash", [`sleep ${SLEEP_S}`]]] } }) as { session_id: string };
     await attach(win, sid);
 
     // Turn 1, from outside the window; it parks.
-    await post(`/api/session/${sid}/turn`, { text: "first" });
+    await daemon.post(`/api/session/${sid}/turn`, { text: "first" });
     await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 30_000 });
     seen.push(`turn 1 parked (${String(await parked(win))})`);
 
     // Turn 2, from outside the window; the window learns of it from the record.
-    const t2 = post(`/api/session/${sid}/turn`, { text: "second" });
+    const t2 = daemon.post(`/api/session/${sid}/turn`, { text: "second" });
     const started = Date.now();
     await waitForExpression(win, "window.__vm.get(1).snapshot().transcript.filter(function (r) { return r.text === 'second'; }).length > 0", { timeout: 15_000 });
     await settled(win);
@@ -77,7 +63,7 @@ async function main(): Promise<void> {
     const recs = windowRecords(launch);
     const esc = recs.filter((r) => r.name === "KEY_ROUTED" && r.payload.key === "Escape").pop();
     const ti = recs.filter((r) => r.name === "TURN_INTERRUPTED");
-    const ends = returned(launch.state, sid);
+    const ends = returnedReasons(readEnvelopes(sessionRecord(launch.state, sid)));
     seen.push(`KEY_ROUTED Escape action ${String(esc?.payload.action)}, target ${String(esc?.payload.target)}; TURN_INTERRUPTED ${ti.length}; parked interrupted ${tookMs} ms after the key; Returned ${JSON.stringify(ends.map((e) => e.reason))}`);
     const errs: string[] = [];
     if (esc?.payload.action !== "interrupt") errs.push(`Esc took action ${String(esc?.payload.action)}`);

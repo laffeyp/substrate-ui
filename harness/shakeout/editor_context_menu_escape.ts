@@ -11,35 +11,24 @@
 //   KEY_ROUTED Escape interrupt and TURN_INTERRUPTED hard, in that order; no EDITOR_CHIP_ADDED.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { scratchRepository } from "../library/scratch_repository";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 const envs = (win: Page) => win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: Env[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []) as Promise<Env[]>;
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms: number): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v).slice(0, 400)}`);
-  return v;
-}
 const menuSource = (win: Page) => win.evaluate(`(function () { var m = document.querySelector("[data-context-menu]"); return m ? m.getAttribute("data-context-menu") : null; })()`) as Promise<string | null>;
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const repo = join(__dirname, ".scratch", "editor-context-menu-escape-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), "export const total = 1;\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-context-menu-escape", {
+    files: {
+      "src/cart.ts": "export const total = 1;\n",
+    },
+  });
   const launch = launchArgs({ roster: "live" });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -60,7 +49,7 @@ async function main(): Promise<void> {
     await box.click();
     await box.fill(ask);
     await win.keyboard.press("Enter");
-    const running = await until(win, "the bash call on the record", () => envs(win), (es) => {
+    const running = await untilSettled(win, "the bash call on the record", () => envs(win), (es) => {
       const at = es.find((e) => e.kind === "UserMessage" && e.payload.text === ask);
       return !!at && es.some((e) => e.seq > at.seq && e.kind === "ToolCall" && e.payload.tool === "bash");
     }, 300_000);
@@ -69,9 +58,9 @@ async function main(): Promise<void> {
 
     // The menu over the code, then Escape: the menu closes, the turn goes on.
     await win.locator("[data-editor-code] .cm-line", { hasText: "export const total = 1;" }).first().click({ button: "right", position: { x: 30, y: 6 } });
-    await until(win, "the code's menu", () => menuSource(win), (m) => m === "code", 10_000);
+    await untilSettled(win, "the code's menu", () => menuSource(win), (m) => m === "code", 10_000);
     await win.keyboard.press("Escape");
-    await until(win, "the menu closed", () => menuSource(win), (m) => m === null, 10_000);
+    await untilSettled(win, "the menu closed", () => menuSource(win), (m) => m === null, 10_000);
     const inCode = await win.evaluate(`document.activeElement === document.querySelector("[data-editor-code]")`);
     if (!inCode) throw new Error("the focus did not go back to the code after Escape");
     const t0 = Date.now();
@@ -82,7 +71,7 @@ async function main(): Promise<void> {
     // The second Escape, from the code: the interrupt.
     const pressed = Date.now();
     await win.keyboard.press("Escape");
-    const ended = await until(win, "the turn's Returned", () => envs(win), (es) => es.some((e) => e.seq > asked.seq && e.kind === "Returned"), 10_000);
+    const ended = await untilSettled(win, "the turn's Returned", () => envs(win), (es) => es.some((e) => e.seq > asked.seq && e.kind === "Returned"), 10_000);
     const took = Date.now() - pressed;
     const returned = ended.find((e) => e.seq > asked.seq && e.kind === "Returned")!;
     if (returned.payload.reason !== "interrupted") throw new Error(`Returned reason ${String(returned.payload.reason)}`);
@@ -95,10 +84,7 @@ async function main(): Promise<void> {
       .map((r) => (r.name === "KEY_ROUTED" ? `Escape:${String(r.payload.action)}` : r.name === "CONTEXT_MENU_OPENED" ? `opened:${String(r.payload.source)}` : r.name === "CONTEXT_MENU_CLOSED" ? `closed:${String(r.payload.outcome)}` : `interrupted:${String(r.payload.tier)}`));
     if (JSON.stringify(order) !== JSON.stringify(["opened:code", "Escape:close-menu", "closed:escape", "Escape:interrupt", "interrupted:hard"])) throw new Error(`the order ${JSON.stringify(order)}`);
     if (recs.some((r) => r.name === "EDITOR_CHIP_ADDED")) throw new Error("a chip was added");
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_context_menu_escape: ok — with the bash sleep running, Escape on the code's menu closed the menu only (the focus back in the code, the turn still running 2 s on); the second Escape interrupted it, Returned interrupted at seq ${returned.seq} ${took} ms after the key; in order: ${order.join(", ")}; packaged=${String(booted.packaged)}`);
     status = 0;
   } catch (e) {
@@ -106,7 +92,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

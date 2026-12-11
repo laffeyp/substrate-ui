@@ -13,28 +13,22 @@
 //   anchor's third row reads activity.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { activeTab, settled, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes, relativeToWorkspace } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 async function turn(win: Page, text: string): Promise<void> {
@@ -43,32 +37,28 @@ async function turn(win: Page, text: string): Promise<void> {
   await box.click();
   await box.fill(text);
   await win.keyboard.press("Enter");
-  await until(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
+  await untilSettled(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
   await settled(win);
 }
 const leftRows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-left-row="${kind}"]')).map(function (e) { return { path: e.getAttribute("data-path"), lit: e.getAttribute("data-lit") === "1" }; })`) as Promise<{ path: string; lit: boolean }[]>;
-const active = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`) as Promise<string | null>;
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-440-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-left-tabs-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), "export const total = 1;\n");
-  writeFileSync(join(repo, "src/menu.ts"), "export const tea = 450;\n");
-  writeFileSync(join(repo, "src/tax.ts"), "export const rate = 0.2;\n");
-  writeFileSync(join(repo, "README.md"), "# demo\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-440", buildKind());
+  const repo = scratchRepository("editor-left-tabs", {
+    files: {
+      "src/cart.ts": "export const total = 1;\n",
+      "src/menu.ts": "export const tea = 450;\n",
+      "src/tax.ts": "export const rate = 0.2;\n",
+      "README.md": "# demo\n",
+    },
+  });
   const launch = launchArgs({ roster: "live" });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, MODEL, { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("Reply with the single word ready. Use no tools.");
@@ -82,7 +72,7 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/menu.ts"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await until(win, "cart.ts shown", () => active(win), (a) => a === "src/cart.ts");
+    await untilSettled(win, "cart.ts shown", () => activeTab(win), (a) => a === "src/cart.ts");
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowRight");
     await win.keyboard.type(" // typed");
@@ -93,29 +83,34 @@ async function main(): Promise<void> {
 
     // open: the tabs in tab order, cart.ts lit with its dot; a click shows menu.ts.
     await win.locator('[data-editor-left-tab="open"]').first().click();
-    await until(win, "the open rows", () => leftRows(win, "open"), (r) => same(r, [{ path: "src/menu.ts", lit: false }, { path: "src/cart.ts", lit: true }]));
+    await untilSettled(win, "the open rows", () => leftRows(win, "open"), (r) => same(r, [{ path: "src/menu.ts", lit: false }, { path: "src/cart.ts", lit: true }]));
     if (!(await win.locator('[data-open-unsaved="src/cart.ts"]').count()) || (await win.locator('[data-open-unsaved="src/menu.ts"]').count())) throw new Error("the unsaved dot is not on cart.ts alone");
     await win.locator('[data-left-row="open"][data-path="src/menu.ts"]').first().click();
-    await until(win, "menu.ts shown from open", () => active(win), (a) => a === "src/menu.ts");
+    await untilSettled(
+      win,
+      "menu.ts shown from open",
+      () => activeTab(win),
+      (a) => a === "src/menu.ts",
+    );
 
     // A turn that reads one file (one call: a live model asked for two in one turn once made only the first);
     // README.md saved by hand, which the activity tab lists too.
     await turn(win, "Use read_file on src/tax.ts. Then reply done.");
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await win.locator('[data-tree-row="README.md"]').first().click();
-    await until(win, "README.md shown", () => active(win), (a) => a === "README.md");
-    await until(win, "README.md's text drawn", () => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`) as Promise<string | null>, (t) => t === "# demo");
+    await untilSettled(win, "README.md shown", () => activeTab(win), (a) => a === "README.md");
+    await untilSettled(win, "README.md's text drawn", () => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`) as Promise<string | null>, (t) => t === "# demo");
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowRight");
     await win.keyboard.type(" app");
-    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); });
-    await until(win, "README.md saved", async () => readFileSync(join(ws, "README.md"), "utf8"), (t) => t === "# demo app\n");
+    await clickMenuItem(app, "menu-save");
+    await untilSettled(win, "README.md saved", async () => readFileSync(join(ws, "README.md"), "utf8"), (t) => t === "# demo app\n");
 
     // activity: the record's touched files, newest first; a click opens tax.ts.
     await win.locator('[data-editor-left-tab="activity"]').first().click();
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
-    const rel = (p: unknown) => { let s = String(p ?? ""); if (s.startsWith(ws + "/")) s = s.slice(ws.length + 1); while (s.startsWith("./")) s = s.slice(2); return s; };
+    const envs = readEnvelopes<Env>(record);
+    const rel = (path: unknown) => relativeToWorkspace(path, ws);
     const last = new Map<string, number>();
     for (const e of envs) {
       if (e.kind === "ToolCall" && ["read_file", "edit_file", "write_file"].includes(String(e.payload.tool))) last.set(rel((e.payload.args as unknown[])[0]), e.seq);
@@ -123,7 +118,7 @@ async function main(): Promise<void> {
     }
     const want = [...last.entries()].filter(([p]) => p && !p.startsWith("/") && !p.startsWith("..")).sort((a, b) => b[1] - a[1]).map(([p]) => p);
     if (!want.includes("src/tax.ts") || want[0] !== "README.md") throw new Error(`the record does not name the read of src/tax.ts and the save of README.md: ${JSON.stringify(want)}`);
-    await until(win, "the activity rows", async () => (await leftRows(win, "activity")).map((r) => r.path), (r) => same(r, want));
+    await untilSettled(win, "the activity rows", async () => (await leftRows(win, "activity")).map((r) => r.path), (r) => same(r, want));
     const outside = await win.evaluate(`(function () { var col = document.querySelector("[data-editor-area=left]").getBoundingClientRect(); return Array.from(document.querySelectorAll("[data-editor-left-tab], [data-left-row] > span, [data-editor-fold=left]")).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && (r.right > col.right + 0.5 || r.left < col.left - 0.5); }).map(function (e) { return e.outerHTML.slice(0, 70); }); })()`) as string[];
     if (outside.length) throw new Error(`outside the left column: ${JSON.stringify(outside)}`);
     const shot = join(shots, "activity.png");
@@ -131,7 +126,12 @@ async function main(): Promise<void> {
     if ("error" in px.anchor3 || px.anchor3.left_tab !== "activity") throw new Error(`the anchor's third row on the activity tab: ${JSON.stringify(px.anchor3)}`);
     const row3 = px.anchor3;
     await win.locator('[data-left-row="activity"][data-path="src/tax.ts"]').first().click();
-    await until(win, "tax.ts opened from activity", () => active(win), (a) => a === "src/tax.ts");
+    await untilSettled(
+      win,
+      "tax.ts opened from activity",
+      () => activeTab(win),
+      (a) => a === "src/tax.ts",
+    );
     await app.close();
 
     const recs = windowRecords(launch);
@@ -141,10 +141,7 @@ async function main(): Promise<void> {
     if (!same(tabs, ["files", "open", "files", "activity"])) throw new Error(`EDITOR_DRAWN.left_tab ${JSON.stringify(tabs)}`);
     const named = recs.find((r) => r.proc_seq === row3.seq);
     if (!named || named.name !== "EDITOR_DRAWN" || named.payload.left_tab !== "activity") throw new Error(`the third row names seq ${row3.seq}: ${named ? named.name : "missing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_left_tabs: ok — open: menu.ts, cart.ts (lit, dotted), a click showed menu.ts and opened nothing; activity: ${want.join(", ")} = the record, newest first; a click opened tax.ts (how=activity); every tab and row inside the column; left_tab ${tabs.join("→")}; anchor row 3 activity at seq ${row3.seq}; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {
@@ -152,7 +149,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

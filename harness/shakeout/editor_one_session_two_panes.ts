@@ -5,15 +5,17 @@
 // session's files and none of the first's. Large fixtures (library/code_fixture_workspace.ts); each step read from the
 // DOM, the pixel anchor and its EDITOR_DRAWN record.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
+import { daemonAt } from "../library/daemon_client";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -32,7 +34,7 @@ async function main(): Promise<void> {
   const pane2 = [A.files[8], A.files[11]];
   const rebound = [B.files[3], B.files.find((f) => f.endsWith("long_two.txt"))!];
   const launch = launchArgs();
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-500-one-session-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
+  const shots = runFolder("sprint-500-one-session", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const steps: Step[] = [];
   const errs: string[] = [];
@@ -44,7 +46,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     const port = new URL(win.url()).port;
     await bindPaneAsUser(win, "deterministic", { folder: A.root });
     await firstTurn(win, 1);
@@ -75,12 +77,8 @@ async function main(): Promise<void> {
     expect(back, pane1, pane1[2]);
     await leaveEditor(win);
 
-    const created = await fetch(`http://127.0.0.1:${port}/api/session`, {
-      method: "POST",
-      headers: { Origin: `http://127.0.0.1:${port}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ driver: "deterministic", workspace: B.root }),
-    }).then((r) => r.json()) as { session_id: string };
-    await attach(win, 2, created.session_id);
+    const created = await daemonAt(`http://127.0.0.1:${port}`).post("/api/session", { driver: "deterministic", workspace: B.root });
+    await attach(win, 2, created.session_id as string);
     await focusPane(win, 2);
     // A session's editor opens once its record exists: one turn first, as a person's first message does.
     await firstTurn(win, 2);
@@ -98,7 +96,7 @@ async function main(): Promise<void> {
 
     errs.push(...report("editor_one_session_two_panes", steps, windowRecords(launch)));
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
-    console.log(`editor_one_session_two_panes: ok — S2 one session, pane 1 ${pane1.length} tabs and pane 2 ${pane2.length}, each its own; S9 pane 2 rebound shows only the new session's files; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_one_session_two_panes: ok — S2 one session, pane 1 ${pane1.length} tabs and pane 2 ${pane2.length}, each its own; S9 pane 2 rebound shows only the new session's files; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_one_session_two_panes: FAIL at "${at}" — ${(e as Error).message.split("\n")[0]}`);

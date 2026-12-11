@@ -15,20 +15,20 @@
 //            FILE_READ per open; no session end: ⌘W in the editor closes the tab, not the session.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { boxesHoldingColour } from "../pixel/screenshot_colours";
+import { git, scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 async function code(win: Page): Promise<{ lines: string[]; added: number; removed: number; addedBoxes: number[][]; removedBoxes: number[][]; plusBoxes: number[][] }> {
   // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
@@ -44,18 +44,15 @@ async function code(win: Page): Promise<{ lines: string[]; added: number; remove
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-419-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-centre-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
+  const shots = runFolder("sprint-419", buildKind());
   const base = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1}; // line ${i + 1}`);
-  writeFileSync(join(repo, "src/cart.ts"), base.join("\n") + "\n");
-  writeFileSync(join(repo, "img.bin"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0xff, 0x00, 0x10]));
-  writeFileSync(join(repo, "app.py"), "def total(items):\n    return sum(items)\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-centre", {
+    files: {
+      "src/cart.ts": base.join("\n") + "\n",
+      "img.bin": Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0xff, 0x00, 0x10]),
+      "app.py": "def total(items):\n    return sum(items)\n",
+    },
+  });
   // Sprint 483: the changes are compared with the branch's own last commit, so the edit is written uncommitted into the
   // session's workspace once it exists, as the session or the person would make it.
   const changed = base.slice();
@@ -68,7 +65,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -105,7 +102,7 @@ async function main(): Promise<void> {
     // Sprint 463 (roadmap r13 E14): a file that is not text opens as its bytes, in hex, where it drew "binary file".
     await win.locator('[data-bytes-view="img.bin"] [data-bytes-row="0"]').first().waitFor({ timeout: 10_000 });
     const unreadable = await win.locator('[data-bytes-view="img.bin"] [data-bytes-row="0"]').first().textContent();
-    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-close-pane")?.click(); });
+    await clickMenuItem(app, "menu-close-pane");
     await win.waitForFunction(() => document.querySelectorAll("[data-editor-tab]").length === 2, undefined, { timeout: 10_000 });
     await settled(win);
     const live = await win.evaluate(() => !!(window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string | null; endedReason: string | null } } } }).__vm.get(1).snapshot().sessionId);
@@ -126,8 +123,7 @@ async function main(): Promise<void> {
     // The fourth: after ⌘W the next tab shows and its file is read again from disk.
     if (JSON.stringify(reads) !== JSON.stringify(["utf8", "utf8", "binary", "utf8"])) throw new Error(`FILE_READ encodings: ${JSON.stringify(reads)}`);
     if (lines("server.jsonl").some((r) => r.name === "SESSION_ENDED")) throw new Error("the server ended the session");
-    const booted = lines("main.jsonl").find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_centre: ok — src/cart.ts ${text.length} lines = the file; ${wantAdded} added and ${wantRemoved} removed = git, the added marked by the gutter's teal + in their syntax colours, the removed red; img.bin "${unreadable}"; ⌘W closed a tab, the session lives; ${files.join(", ")}; FILE_READ ${reads.join(" ")}; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {
@@ -135,7 +131,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

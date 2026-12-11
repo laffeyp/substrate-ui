@@ -5,15 +5,16 @@
 // in Substrate Next before sprint 499. Large fixtures (library/code_fixture_workspace.ts). Each switch is read from the
 // DOM, the pixel anchor and the trace (multiple_pane_steps.ts `report`).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 import { read, report, type Step } from "./multiple_pane_steps";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 const SWITCHES = 10;
 
@@ -22,14 +23,14 @@ async function main(): Promise<void> {
   const openA = [A.files[0], A.files[5], A.files[9], A.files.find((f) => f.endsWith("long_one.txt"))!];
   const openB = [B.files[2], B.files[7], B.files.find((f) => f.endsWith("long_two.txt"))!];
   const launch = launchArgs();
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-500-focus-switches-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
+  const shots = runFolder("sprint-500-focus-switches", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const steps: Step[] = [];
   let code = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: A.root });
     await firstTurn(win, 1);
     await openEditor(win);
@@ -65,7 +66,7 @@ async function main(): Promise<void> {
       if (s.folds !== w.folds) errs.push(`${s.label}: folds ${s.folds}; the pane left them ${w.folds}`);
     }
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
-    console.log(`editor_focus_switches: ok — ${SWITCHES} switches, each pane kept its ${openA.length} and ${openB.length} tabs, shown file and folds; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_focus_switches: ok — ${SWITCHES} switches, each pane kept its ${openA.length} and ${openB.length} tabs, shown file and folds; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_focus_switches: FAIL — ${(e as Error).message}`);

@@ -9,15 +9,19 @@
 //   own   — session B's turn marks pane 2's file: EDITOR_FOLLOW_MARKED for pane 2 naming the call's seq,
 //           then its CONFIRMED; pane 2's buffer holds the edit.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { focusPane, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { readEnvelopes, sessionRecord } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
+import { daemonAt } from "../library/daemon_client";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -28,16 +32,12 @@ async function scripted(base: string, root: string, rel: string, added: string, 
   writeFileSync(join(root, rel), `// ${MARK}\n` + readFileSync(join(root, rel), "utf8"));
   // A reads its file first, so its calls sit at other seqs than B's and a mark names whose call it is.
   const script = [...(readFirst ? [["read_file", [rel]]] : []), ["edit_file", [rel, `// ${MARK}`, `// ${MARK}\n${added}`]]];
-  const r = await fetch(`${base}/api/session`, {
-    method: "POST", headers: { Origin: base, "Content-Type": "application/json" },
-    body: JSON.stringify({ driver: "deterministic", workspace: root, driver_params: { script } }),
-  }).then((x) => x.json()) as { session_id: string };
-  return r.session_id;
+  const made = await daemonAt(base).post("/api/session", { driver: "deterministic", workspace: root, driver_params: { script } });
+  return made.session_id as string;
 }
 
 async function turn(base: string, sid: string): Promise<void> {
-  const r = await fetch(`${base}/api/session/${sid}/turn`, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify({ text: "go" }) });
-  if (!r.ok) throw new Error(`turn on ${sid}: HTTP ${r.status} ${await r.text()}`);
+  await daemonAt(base).post(`/api/session/${sid}/turn`, { text: "go" });
 }
 
 async function attach(win: Page, pane: number, sid: string): Promise<void> {
@@ -45,18 +45,10 @@ async function attach(win: Page, pane: number, sid: string): Promise<void> {
   await waitForExpression(win, `window.__vm.get(${pane}) && window.__vm.get(${pane}).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
 }
 
-/** The seqs of a session's edit_file calls, read from its record on disk, in order. */
 function editSeqs(state: string, sid: string): number[] {
-  const root = join(state, "sessions", sid, "record");
-  const out: number[] = [];
-  for (const f of readdirSync(root).filter((n) => n.startsWith("events-")).sort()) {
-    for (const line of readFileSync(join(root, f), "utf8").split("\n")) {
-      if (!line.trim()) continue;
-      const e = JSON.parse(line) as { seq: number; kind: string; payload?: { tool?: string } };
-      if (e.kind === "ToolCall" && e.payload?.tool === "edit_file") out.push(e.seq);
-    }
-  }
-  return out;
+  return readEnvelopes(sessionRecord(state, sid))
+    .filter((envelope) => envelope.kind === "ToolCall" && envelope.payload.tool === "edit_file")
+    .map((envelope) => envelope.seq);
 }
 
 const codeText = (win: Page) => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]"); var c = r && r.shadowRoot && r.shadowRoot.querySelector(".cm-content"); return c ? c.textContent : ""; })()`) as Promise<string>;
@@ -66,7 +58,7 @@ async function main(): Promise<void> {
   const fileA = A.files.find((f) => f.endsWith("tools.py"))!, fileB = B.files.find((f) => f.endsWith("strings.go"))!;
   const lineA = "// session A's edit, sprint 500", lineB = "// session B's edit, sprint 500";
   const launch = launchArgs();
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-500-follow-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
+  const shots = runFolder("sprint-500-follow", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const steps: Step[] = [];
   const errs: string[] = [];
@@ -75,7 +67,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     const base = `http://127.0.0.1:${new URL(win.url()).port}`;
     const sidA = await scripted(base, A.root, fileA, lineA, true);
     const sidB = await scripted(base, B.root, fileB, lineB, false);
@@ -122,7 +114,7 @@ async function main(): Promise<void> {
     if (marked.length === 1 && Number(marked[0].payload.seq) !== callsB[callsB.length - 1]) errs.push(`pane 2's mark names seq ${String(marked[0].payload.seq)}; session B's last edit_file is seq ${String(callsB[callsB.length - 1])}`);
     errs.push(...report("editor_follow_per_pane", steps, recs));
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
-    console.log(`editor_follow_per_pane: ok — session A's edit written to disk, pane 2 unchanged; ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_follow_per_pane: ok — session A's edit written to disk, pane 2 unchanged; ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_follow_per_pane: FAIL at "${at}" — ${(e as Error).message.split("\n").slice(0, 4).join(" / ")}`);

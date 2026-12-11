@@ -15,18 +15,19 @@
 // whose pointer capture is lost before its pointerup (sprint 448): it ends where it was, ended capture_lost. Sprint 464: the
 // window, shown, is not focused (a gate's window takes no keyboard). SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { decodePng } from "../pixel/png";
 import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 type Col = "left" | "right" | "bottom";
 
 async function boxes(win: Page): Promise<Record<Col, number>> {
@@ -79,10 +80,7 @@ async function drag(win: Page, col: Col, dx: number, dy: number): Promise<string
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-414-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-414", buildKind());
   const folder = mkdtempSync(join(tmpdir(), "editor-resize-"));
   writeFileSync(join(folder, "a.txt"), "a\n");
   const launch = launchArgs();
@@ -94,7 +92,7 @@ async function main(): Promise<void> {
     // Sprint 464: a gate's window never holds the keyboard; nothing typed or dictated on the machine reaches it.
     const focus = await app.evaluate(({ BrowserWindow }) => ({ focused: BrowserWindow.getFocusedWindow() !== null, any: BrowserWindow.getAllWindows().some((w) => w.isFocused()), visible: BrowserWindow.getAllWindows().every((w) => w.isVisible()) }));
     if (focus.focused || focus.any || !focus.visible) throw new Error(`the gate's window: ${JSON.stringify(focus)}`);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -157,10 +155,7 @@ async function main(): Promise<void> {
     // The record carries the stored size, which leaves out the area's 1 px divider line (24a: 210 px + the line).
     const wantRecs = [...drags.map(([col]) => `${col}=${want[col] - 1}:pointerup`), `left=${want.left + 30 - 1}:capture_lost`];
     if (JSON.stringify(recs) !== JSON.stringify(wantRecs)) throw new Error(`EDITOR_COLUMN_RESIZED: ${JSON.stringify(recs)}; want one per drag: ${JSON.stringify(wantRecs)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_resize: ok — ${lines.join("; ")}; kept after ⌘⇧E out and back; a drag whose capture was lost ended at ${want.left + 30} and a later hover left it; EDITOR_COLUMN_RESIZED ${recs.join(" ")}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     code = 0;
   } catch (e) {

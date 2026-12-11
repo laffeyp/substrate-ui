@@ -7,16 +7,16 @@
 // the scroll offsets at each frame. Writes runs/packaged/open-frames-<stamp>-<source|packaged>/ and prints, per frame,
 // what was on screen. A capture, not a gate: it reports, it asserts nothing.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
+import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { buildKind } from "../library/trace_reading";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const state = (win: Page) => win.evaluate(`(function () {
   var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot;
   var line = r && r.querySelector(".cm-line"); var sc = r && r.querySelector(".cm-scroller");
@@ -30,23 +30,20 @@ const state = (win: Page) => win.evaluate(`(function () {
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `open-frames-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, "..", "shakeout", ".scratch", "editor-open-frames-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "Cargo.toml"), '# the package\n[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nserde = "1"\n');
-  writeFileSync(join(repo, "main.c"), '/* a program */\n#include <stdio.h>\n\nint main(void) {\n  printf("hello\\n");\n  return 0;\n}\n');
-  writeFileSync(join(repo, "notes.md"), "# notes\n\nsome text\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("open-frames", buildKind());
+  const repo = scratchRepository("editor-open-frames", {
+    files: {
+      "Cargo.toml": '# the package\n[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nserde = "1"\n',
+      "main.c": '/* a program */\n#include <stdio.h>\n\nint main(void) {\n  printf("hello\\n");\n  return 0;\n}\n',
+      "notes.md": "# notes\n\nsome text\n",
+    },
+  });
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
@@ -73,7 +70,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: false });
-    rmSync(repo, { recursive: true, force: true });
   }
 }
 

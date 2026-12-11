@@ -29,7 +29,7 @@
 //     the request must end in the window's network events (Playwright requestfailed or finished: an abort) and Chromium's occupancy must
 //     fall by the stream and the request.
 //   part 2, only with DEADLINE_MS set (the probe's value: 5000): /language has no deadline in the table, so the gate gives its family one
-//     through `window.__routeDeadlines` (web/transport/route_family.ts), and the same request, with the pane left open, ends at the deadline
+//     through the page's route-deadline table (web/transport/route_family.ts), and the same request, with the pane left open, ends at the deadline
 //     with the typed timeout (REQUEST_TIMED_OUT for the pane with route_family language and deadline_ms equal to DEADLINE_MS, in the
 //     window's trace) and is not sent again in a loop. Unset, the gate says "deadline part skipped". What the pane draws for the
 //     failure is not named anywhere yet (loadLanguage drops a failed answer without a mark); the gate prints the pane's state at the
@@ -75,7 +75,6 @@
 //
 // Stage 4 note (done in sprint 692): the renderer shows no network event for a request the host owns; `seen` and `ended` read the
 // tracker's entry for the request and the trace tags (REQUEST_CANCELLED, REQUEST_TIMED_OUT).
-import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
@@ -83,8 +82,12 @@ import { routeFamily } from "../../web/transport/route_family";
 import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
-import { waitForApp } from "../library/window_reading";
+import { setLanguageDeadline, waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
+import { clickMenuItem, setHandleContentSize } from "../library/main_process_driving";
+import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
+import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
+import { daemonAt } from "../library/daemon_client";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
@@ -107,7 +110,6 @@ const TARGET_S = Math.max(15, DEADLINE_MS === null ? 0 : Math.ceil((DEADLINE_MS 
 const CAL_TURNS = 4;
 const CAL_CHARS = 250_000;
 const TURN_CHARS = 1_000_000;
-const MAX_LISTED = 20;
 
 const net = new Network();
 let relay: DaemonWatch;
@@ -141,9 +143,8 @@ const languagePath = (session: string) => `/api/session/${encodeURIComponent(ses
 /** The route's answer time for `session`, asked from this process (outside every window's pool). */
 async function languageMs(session: string): Promise<number> {
   const started = Date.now();
-  const response = await fetch(origin + languagePath(session), { headers: { Origin: origin } });
-  await response.text();
-  if (response.status !== 200) throw new Error(`GET /language answered ${response.status}`);
+  const answer = await daemonAt(origin).call("GET", languagePath(session));
+  if (answer.status !== 200) throw new Error(`GET /language answered ${answer.status}`);
   return Date.now() - started;
 }
 
@@ -244,10 +245,6 @@ const ended = (entry: Tracked | undefined) => entry === undefined || entry.tEnd 
 
 const requestLine = (entry: Tracked | undefined) => (entry ? `${entry.method} ${entry.path}` : "no /language request");
 
-async function menu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => { Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click(); }, id);
-}
-
 /** Attaches `session` in pane `pane` of `win` and waits for its /language request to be sent; held for HOLD_MS when `held`. */
 async function attachAndHold(win: Page, no: number, pane: number, session: string, held: boolean): Promise<Tracked | undefined> {
   const since = Date.now();
@@ -273,14 +270,14 @@ async function attachAndHold(win: Page, no: number, pane: number, session: strin
 
 async function openSecondWindow(app: ElectronApplication): Promise<{ page: Page; id: number }> {
   const arrived = new Promise<Page>((resolve) => app.once("window", resolve));
-  await menu(app, "menu-new-window");
+  await clickMenuItem(app, "menu-new-window");
   const page = await arrived;
   net.watch(page, origin, 2);
   await net.watchClient(page, 2);
   await waitForApp(page);
   const handle = await app.browserWindow(page);
   const id = await handle.evaluate((window) => (window as unknown as { id: number }).id);
-  await handle.evaluate((window) => (window as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
+  await setHandleContentSize(handle);
   return { page, id };
 }
 
@@ -382,7 +379,7 @@ async function closeReleases(app: ElectronApplication, win: Page, session: strin
   const ageAtClose = entry ? Date.now() - entry.t0 : 0;
   const daemonOpenAtClose = daemonOpen(session, attachedAt);
   const closedAt = Date.now();
-  await menu(app, "menu-close-pane");
+  await clickMenuItem(app, "menu-close-pane");
   const gone = await steps.step(`premise: ⌘W closes pane ${pane}`, RELEASE_BOUND, async () => { await until(`${pane - 1} panes drawn`, RELEASE_BOUND, () => paneCount(win), (shown) => shown === pane - 1); });
   const left = () => Math.max(0, closedAt + RELEASE_BOUND - Date.now());
   const detail = (now: Occupancy) => `${requestLine(entry)}, age at the close ${ageAtClose} ms, ${entry && entry.tEnd === null ? `still pending ${Date.now() - entry.t0} ms after the send` : "ended"}; occupancy before the close: ${occupancyText(before)}; after: ${occupancyText(now)}`;
@@ -431,8 +428,8 @@ async function deadlineHolds(win: Page, api: Session, large: string, launch: Lau
   const deadline = DEADLINE_MS;
   await grow(api, large);
   const pane = (await paneCount(win)) + 1;
-  // /language has no deadline in the table: this part gives its family one, as the table is the page's own and on window.__routeDeadlines.
-  await win.evaluate(`window.__routeDeadlines.language = ${deadline}`);
+  // /language has no deadline in the table: this part gives its family one, as the table is the page's own.
+  await setLanguageDeadline(win, deadline);
   const entry = await attachAndHold(win, 1, pane, large, true);
   const sentAt = entry?.t0 ?? Date.now();
   const timedOut = () => tagged(traceOf(launch, windowId), Signal.REQUEST_TIMED_OUT, pane);
@@ -453,7 +450,7 @@ async function deadlineHolds(win: Page, api: Session, large: string, launch: Lau
     console.log(`close_and_cancel: part 2 — pane ${pane}'s state after the timeout: ${JSON.stringify(await paneState(win, pane))}; ${sent} /language request(s) seen from the window, ${timeouts} REQUEST_TIMED_OUT in the trace over ${Date.now() - sentAt} ms`);
     if (sent > 1 || timeouts > 1) throw new Error(`${sent} /language request(s) and ${timeouts} REQUEST_TIMED_OUT for pane ${pane} in ${Date.now() - sentAt} ms: the request is retried`);
   });
-  await win.evaluate("window.__routeDeadlines.language = null");
+  await setLanguageDeadline(win, null);
 }
 
 // ── the planted fault (CLOSE_PLANT=abort) ─────────────────────────────────────────────────────────
@@ -509,7 +506,7 @@ async function run(app: ElectronApplication, launch: Launch): Promise<{ pending:
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   const handle = await app.browserWindow(win);
-  await handle.evaluate((window) => (window as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
+  await setHandleContentSize(handle);
   const windowId = await handle.evaluate((window) => (window as unknown as { id: number }).id);
   origin = new URL(win.url()).origin;
   port = new URL(origin).port;
@@ -533,32 +530,11 @@ async function run(app: ElectronApplication, launch: Launch): Promise<{ pending:
   return { pending: waiting(), closed, windowId };
 }
 
-function printVerdicts(): void {
-  console.log("close_and_cancel: step | bound ms | took ms | verdict");
-  for (const verdict of steps.verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
-}
-
-function byRoute(lines: string[]): string {
-  const counts = new Map<string, number>();
-  for (const line of lines) {
-    const route = line.split(" (")[0].replace(/\/(session|records)\/[^/?]+/, "/$1/<id>").replace(/\?.*$/, "");
-    counts.set(route, (counts.get(route) ?? 0) + 1);
-  }
-  return Array.from(counts).sort((a, b) => b[1] - a[1]).map(([route, count]) => `${count} x ${route}`).join(", ");
-}
-
 function passLine(): string {
   const what = WINDOWS >= 2
     ? `closing a pane cancelled its held request (REQUEST_CANCELLED from the host) and left its /end answered, within ${RELEASE_BOUND} ms, a reloaded window freed its connections within ${RELEASE_BOUND} ms, ${DEADLINE_MS === null ? "deadline part skipped" : `the request ended at the ${DEADLINE_MS} ms deadline with the typed timeout`}`
     : `closing a pane freed its stream within ${RELEASE_BOUND} ms, no request held (control)`;
   return `close_and_cancel: ok — ${what}; ${PANES} streaming pane(s), turns from the ${TURNS}.`;
-}
-
-function printFailure(pending: string[], missed: Steps["verdicts"], kind: string): void {
-  console.error(`close_and_cancel: FAIL (${kind}) — ${missed.length} step(s) missed with ${PANES} streaming pane(s), turns from the ${TURNS}; ${pending.length} request(s) still pending`);
-  if (pending.length) console.error(`  pending at the end by route: ${byRoute(pending)}`);
-  for (const line of pending.slice(0, MAX_LISTED)) console.error(`  pending: ${line}`);
-  for (const verdict of missed) console.error(`  missed: ${verdict.name} (bound ${verdict.bound} ms): ${verdict.why}${verdict.pending?.length ? `; ${verdict.pending.length} waiting then (${byRoute(verdict.pending)})` : ""}`);
 }
 
 /** 0 pass; 1 a part missed with a request pending; 2 a premise missed, or a failure with nothing pending. */
@@ -570,48 +546,27 @@ function finish(pending: string[]): number {
   }
   const premise = missed.some((verdict) => verdict.name.startsWith("premise"));
   const stuck = pending.length > 0 || missed.some((verdict) => (verdict.pending ?? []).length > 0 || verdict.name.includes("the daemon saw the connection"));
-  printFailure(pending, missed, premise ? "a premise did not hold" : stuck ? "requests pending" : "nothing pending");
+  const kind = premise ? "a premise did not hold" : stuck ? "requests pending" : "nothing pending";
+  printFailure("close_and_cancel", kind, `${PANES} streaming pane(s), turns from the ${TURNS}`, pending, missed);
   if (premise) return 2;
   return stuck ? 1 : 2;
 }
 
-/** T4 is counted and reported; any other break fails a run that otherwise passed. */
-function judgeBreaks(state: string, code: number): number {
-  const traces = join(state, "electron", "logs", "traces");
-  const broken: { rule: string; pane: number | null }[] = [];
-  if (existsSync(traces)) {
-    for (const boot of readdirSync(traces)) {
-      const file = join(traces, boot, "main.jsonl");
-      if (!existsSync(file)) continue;
-      forEachJsonlLine(file, (line) => {
-        if (!line.includes('"INVARIANT_BROKEN"')) return;
-        const payload = (JSON.parse(line) as { payload: { rule: string; context: { state: { pane_id?: number | null } } } }).payload;
-        broken.push({ rule: payload.rule, pane: payload.context.state.pane_id ?? null });
-      });
-    }
-  }
-  const t4 = broken.filter((entry) => entry.rule === "T4");
-  const other = broken.filter((entry) => entry.rule !== "T4");
-  console.log(`close_and_cancel: INVARIANT_BROKEN in main.jsonl: ${t4.length} T4${t4.length ? ` (panes ${t4.map((entry) => String(entry.pane)).join(", ")})` : ""}; ${other.length} other${other.length ? `: ${other.map((entry) => `${entry.rule} pane ${String(entry.pane)}`).join(", ")}` : ""}`);
-  return other.length > 0 && code === 0 ? 2 : code;
-}
+const BREAKS: BreakJudgement = {
+  gate: "close_and_cancel",
+  isExpected: (entry) => entry.rule === "T4",
+  describe: (expected) =>
+    `${expected.length} T4${expected.length ? ` (panes ${expected.map((entry) => String(entry.pane)).join(", ")})` : ""}`,
+  failure: 2,
+};
 
-/** This gate at `panes` in a child process, in the same turn mode; its exit code and the line that says why. */
-function runAt(panes: number): { code: number; tail: string } {
-  const child = spawnSync("npx", ["tsx", __filename], { env: { ...process.env, PANES: String(panes), CLOSE_CHILD: "1", CLOSE_SWEEP: "" }, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, timeout: 30 * 60_000 });
-  const lines = `${child.stdout}${child.stderr}`.split("\n").filter((line) => /close_and_cancel: (ok|FAIL)/.test(line));
-  return { code: child.status ?? 2, tail: lines[lines.length - 1] ?? "no verdict line" };
-}
-
-/** The smallest PANES from `from` to MAX_PANES at which the gate does not pass, or null. */
-function smallestFailing(from: number): number | null {
-  for (let panes = from; panes <= MAX_PANES; panes++) {
-    const result = runAt(panes);
-    console.log(`close_and_cancel: sweep — PANES=${panes}: exit ${result.code}; ${result.tail}`);
-    if (result.code !== 0) return panes;
-  }
-  return null;
-}
+const SWEEP: SweepGate = {
+  name: "close_and_cancel",
+  script: __filename,
+  childVariable: "CLOSE_CHILD",
+  sweepVariable: "CLOSE_SWEEP",
+  timeoutMinutes: 30,
+};
 
 async function drive(launch: Launch): Promise<number> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -627,11 +582,11 @@ async function drive(launch: Launch): Promise<number> {
   }
   try {
     traceChecks(launch, outcome.windowId, outcome.closed);
-    printVerdicts();
+    printVerdicts("close_and_cancel", steps.verdicts);
     return finish(outcome.pending);
   } catch (err) {
     console.error(`close_and_cancel: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printVerdicts("close_and_cancel", steps.verdicts);
     return 2;
   }
 }
@@ -644,7 +599,7 @@ function checkEnvironment(): void {
 }
 
 function sweep(): never {
-  const failing = smallestFailing(1);
+  const failing = smallestFailing(SWEEP, 1, MAX_PANES);
   console.log(`close_and_cancel: sweep — ${failing === null ? `the gate passes at every PANES from 1 to ${MAX_PANES}` : `the smallest PANES at which the gate does not pass is ${failing}`} (turns from the ${TURNS}, WINDOWS=${WINDOWS})`);
   process.exit(failing === null ? 0 : 1);
 }
@@ -670,12 +625,12 @@ async function main(): Promise<void> {
   const launch = launchArgs({ plantsBreaks: true });
   relay = watchDaemon(launch);
   plantLaunch(launch);
-  const code = judgeBreaks(launch.state, await drive(launch));
+  const code = judgeBreaks(launch.state, await drive(launch), BREAKS);
   relay.stop();
   launch.cleanup({ keep: code !== 0 });
   endPlantedRun(code);
   if (code === 0 && !process.env.CLOSE_CHILD) {
-    const failing = smallestFailing(PANES + 1);
+    const failing = smallestFailing(SWEEP, PANES + 1, MAX_PANES);
     console.log(`close_and_cancel: passes today at PANES=${PANES}; ${failing === null ? `it also passes at every larger PANES up to ${MAX_PANES}` : `the smallest PANES at which it fails is ${failing}`}`);
   }
   process.exit(code);

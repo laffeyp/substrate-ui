@@ -17,17 +17,17 @@
 // at the same size in the second it was committed (the app's launch puts its read seconds later), shows its hunk card.
 // Screenshots go to runs/packaged/sprint-473-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const FIRST: Record<string, string> = { "a.ts": "export const a = 22;", "b.toml": 'name = "b"' };
 const seen = (win: Page) => win.evaluate(`(function () {
   var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; var line = r && r.querySelector(".cm-line");
@@ -36,26 +36,15 @@ const seen = (win: Page) => win.evaluate(`(function () {
 })()`) as Promise<{ tab: string | null; line: string | null; status: string | null }>;
 const hunkCards = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-hunk-card]")).length`) as Promise<number>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 20_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-473-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-open-speed-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "a.ts"), "export const a = 1;\n");
-  writeFileSync(join(repo, "b.toml"), 'name = "b"\n');
-  writeFileSync(join(repo, "c.ts"), "export const c = 1;\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-473", buildKind());
+  const repo = scratchRepository("editor-open-speed", {
+    files: {
+      "a.ts": "export const a = 1;\n",
+      "b.toml": 'name = "b"\n',
+      "c.ts": "export const c = 1;\n",
+    },
+  });
   writeFileSync(join(repo, "a.ts"), `${FIRST["a.ts"]}\n`);
   writeFileSync(join(repo, "c.ts"), "export const c = 2;\n");
   for (let d = 0; d < 300; d++) {
@@ -77,14 +66,14 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
-    await until(win, "the tree", () => win.locator('[data-tree-row="b.toml"]').count(), (n) => n > 0, 30_000);
+    await untilSettled(win, "the tree", () => win.locator('[data-tree-row="b.toml"]').count(), (n) => n > 0, 30_000);
 
     const steps: [string, string][] = [["tree", "a.ts"], ["tree", "b.toml"], ["tab", "a.ts"], ["tab", "b.toml"]];
     const seenAt: string[] = [];
@@ -98,12 +87,12 @@ async function main(): Promise<void> {
       if (s.tab !== name || s.line !== FIRST[name] || !s.status || !s.status.startsWith(`${name} · `)) throw new Error(`${how === "tree" ? "100 ms" : "at once"} after ${how} ${name}: ${JSON.stringify(s)}`);
       if (how === "tab" && name === "b.toml") await win.screenshot({ path: join(shots, "b-toml-at-once.png") });
       // Each comparison lands before the next click, so every read is measured on its own.
-      await until(win, `${name}'s comparison`, compared, (n) => n > before, 30_000);
+      await untilSettled(win, `${name}'s comparison`, compared, (n) => n > before, 30_000);
     }
     await win.locator('[data-editor-tab="a.ts"]').first().click();
-    const cards = await until(win, "a.ts's hunk in CHANGES", () => hunkCards(win), (n) => n === 1, 20_000);
+    const cards = await untilSettled(win, "a.ts's hunk in CHANGES", () => hunkCards(win), (n) => n === 1, 20_000);
     await win.locator('[data-tree-row="c.ts"]').first().click();
-    const cCards = await until(win, "c.ts's same-second, same-size edit in CHANGES", () => hunkCards(win), (n) => n === 1, 20_000);
+    const cCards = await untilSettled(win, "c.ts's same-second, same-size edit in CHANGES", () => hunkCards(win), (n) => n === 1, 20_000);
     await app.close();
 
     const shown = windowRecords(launch).filter((r) => r.name === "EDITOR_FILE_SHOWN").map((r) => Number(r.payload.ms));
@@ -119,8 +108,7 @@ async function main(): Promise<void> {
       else if (r.name === "DIFF_READ" && "hunks" in r.payload && lastRead !== null) { gaps.push(Date.parse(r.wall) - lastRead); lastRead = null; }
     }
     if (gaps.length < 4 || gaps.some((ms) => !(ms < 300))) throw new Error(`per-file comparisons landed ${JSON.stringify(gaps)} ms after their reads`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_open_speed: ok — EDITOR_FILE_SHOWN ms ${JSON.stringify(shown)}; the per-file comparisons landed ${JSON.stringify(gaps)} ms after their reads; after each click: ${seenAt.join(" | ")}; a.ts's CHANGES ${cards} card; c.ts's (same second, same size) ${cCards} card; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {
@@ -128,7 +116,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

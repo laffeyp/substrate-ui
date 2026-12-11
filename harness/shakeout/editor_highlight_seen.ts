@@ -12,18 +12,18 @@
 // order: type, string, number, keyword, meta. Prints each token's decoded colour.
 // Screenshots go to runs/packaged/sprint-475-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 import { ciede2000, lab } from "../pixel/colour_difference";
+import { scratchRepository } from "../library/scratch_repository";
+import { bootedPayload, buildKind } from "../library/trace_reading";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Rgb = [number, number, number];
 const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -68,43 +68,30 @@ const boxOf = (win: Page, token: string) => win.evaluate(`(function (token) {
 })(${JSON.stringify(token)})`) as Promise<{ x: number; y: number; w: number; h: number } | null>;
 const statusLanguage = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-language]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 20_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-481-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-highlight-seen-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  for (const f of FILES) writeFileSync(join(repo, f.name), f.text);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-481", buildKind());
+  const repo = scratchRepository("editor-highlight-seen", {
+    files: Object.fromEntries(FILES.map((file) => [file.name, file.text])),
+  });
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
     const report: string[] = [];
     const seenBy: Partial<Record<Cls, Rgb>> = {};
     const seenGhost: Partial<Record<Cls, Rgb>> = {};
     const checkFile = async (f: (typeof FILES)[number], look: "new" | "original" | "ghost") => {
       await win.locator(`[data-tree-row="${f.name}"]`).first().click();
-      await until(win, `${f.name}'s language`, () => statusLanguage(win), (l) => l === f.language);
+      await untilSettled(win, `${f.name}'s language`, () => statusLanguage(win), (l) => l === f.language, 20_000);
       // The parser's tokens: the first token's colour leaves the text's white once the language has applied.
       const first = f.tokens[0];
       const decode = async () => {
@@ -129,7 +116,7 @@ async function main(): Promise<void> {
         }
         return out;
       };
-      const seen = await until(win, `${look} ${f.name} drawn in its colours`, decode, (o) => !!o[first[0]] && dist(o[first[0]]!, hex(PALETTE[look][first[1]])) < 40);
+      const seen = await untilSettled(win, `${look} ${f.name} drawn in its colours`, decode, (o) => !!o[first[0]] && dist(o[first[0]]!, hex(PALETTE[look][first[1]])) < 40, 20_000);
       for (const [token, cls] of f.tokens) {
         const got = seen[token], want = PALETTE[look][cls];
         report.push(`${look} ${f.name} ${token}=${got ? `rgb(${got.join(",")})` : "none"} want ${want}`);
@@ -164,10 +151,7 @@ async function main(): Promise<void> {
     report.push(`ghost L* ${order.map((c) => `${c} ${L(c).toFixed(1)}`).join(", ")}; chroma at most ${Math.max(...(Object.keys(seenGhost) as Cls[]).map(C)).toFixed(1)}`);
     for (let i = 1; i < order.length; i++) if (!(L(order[i - 1]) > L(order[i]) + 2)) throw new Error(`ghost: ${order[i - 1]} L* ${L(order[i - 1]).toFixed(1)} is not above ${order[i]} L* ${L(order[i]).toFixed(1)}`);
     await app.close();
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_highlight_seen: ok — decoded from the screenshots: ${report.join("; ")}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {
@@ -175,7 +159,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

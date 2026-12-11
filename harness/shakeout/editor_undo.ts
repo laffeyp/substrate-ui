@@ -11,37 +11,28 @@
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { scratchRepository } from "../library/scratch_repository";
+import { clickMenuItem } from "../library/main_process_driving";
 
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const repo = join(__dirname, ".scratch", "editor-undo-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), "export const a = 1;\nexport const b = 2;\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-undo", {
+    files: {
+      "src/cart.ts": "export const a = 1;\nexport const b = 2;\n",
+    },
+  });
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -60,28 +51,64 @@ async function main(): Promise<void> {
     // The page's undo: typing in the input bar, then Undo.
     await bar.click();
     await win.keyboard.type("draft");
-    await until(win, "the typed draft", () => bar.inputValue(), (v) => v === "draft");
-    await menu(app, "menu-undo");
-    await until(win, "the input bar after Undo", () => bar.inputValue(), (v) => v !== "draft");
+    await untilSettled(
+      win,
+      "the typed draft",
+      () => bar.inputValue(),
+      (v) => v === "draft",
+      10_000,
+    );
+    await clickMenuItem(app, "menu-undo");
+    await untilSettled(
+      win,
+      "the input bar after Undo",
+      () => bar.inputValue(),
+      (v) => v !== "draft",
+      10_000,
+    );
 
     // The buffer's undo and redo.
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await until(win, "the file", () => lines(win), (l) => l[0] === "export const a = 1;");
+    await untilSettled(
+      win,
+      "the file",
+      () => lines(win),
+      (l) => l[0] === "export const a = 1;",
+      10_000,
+    );
     await chooseKeyLayout(win, "vim"); // standard is the default (sprint 427); the keys below are vim's
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.type("0ixy ");
     await win.keyboard.press("Escape");
-    await until(win, "typed", () => lines(win), (l) => l[0] === "xy export const a = 1;");
-    await menu(app, "menu-undo");
-    await until(win, "after Undo", () => lines(win), (l) => l[0] === "export const a = 1;");
-    await menu(app, "menu-redo");
-    await until(win, "after Redo", () => lines(win), (l) => l[0] === "xy export const a = 1;");
-    await menu(app, "menu-undo");
-    await until(win, "after the second Undo", () => lines(win), (l) => l[0] === "export const a = 1;");
+    await untilSettled(
+      win,
+      "typed",
+      () => lines(win),
+      (l) => l[0] === "xy export const a = 1;",
+      10_000,
+    );
+    await clickMenuItem(app, "menu-undo");
+    await untilSettled(
+      win,
+      "after Undo",
+      () => lines(win),
+      (l) => l[0] === "export const a = 1;",
+      10_000,
+    );
+    await clickMenuItem(app, "menu-redo");
+    await untilSettled(
+      win,
+      "after Redo",
+      () => lines(win),
+      (l) => l[0] === "xy export const a = 1;",
+      10_000,
+    );
+    await clickMenuItem(app, "menu-undo");
+    await untilSettled(win, "after the second Undo", () => lines(win), (l) => l[0] === "export const a = 1;", 10_000);
     // Clean: nowhere to go.
-    await menu(app, "menu-undo");
+    await clickMenuItem(app, "menu-undo");
     await settled(win);
     if ((await lines(win))[0] !== "export const a = 1;") throw new Error("Undo on a clean buffer changed it");
     if (sha(cart) !== before) throw new Error("an undo changed the file on disk");
@@ -96,8 +123,7 @@ async function main(): Promise<void> {
     const main = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     const sent = main.filter((r) => r.name === "MENU_COMMAND_SENT" && (r.payload.command === "undo" || r.payload.command === "redo")).length;
     if (sent !== 5) throw new Error(`MENU_COMMAND_SENT undo/redo ${sent}`);
-    const booted = main.find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_undo: ok — UNDO_ROUTED ${routed.join(", ")}; MENU_COMMAND_SENT ${sent}; disk unchanged; packaged=${String(booted.packaged)}`);
     status = 0;
   } catch (e) {
@@ -105,7 +131,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

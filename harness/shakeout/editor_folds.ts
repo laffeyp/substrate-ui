@@ -12,20 +12,21 @@
 // EDITOR_DRAWN each anchor names holding the same flags. The typed character is in the panel's input
 // bar, which has the focus. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 
 interface Step { what: string; folded: { left: boolean; right: boolean; bottom: boolean }; anchor: Anchor }
 
@@ -64,10 +65,7 @@ async function check(win: Page, shots: string, n: number, what: string, want: { 
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-415-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-415", buildKind());
   const folder = mkdtempSync(join(tmpdir(), "editor-folds-"));
   writeFileSync(join(folder, "a.txt"), "a\n");
   const launch = launchArgs();
@@ -83,7 +81,7 @@ async function main(): Promise<void> {
     if (claimed.length) throw new Error(`the native menu claims a column key: ${claimed.join(", ")}`);
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -117,10 +115,7 @@ async function main(): Promise<void> {
       const rec = recs.find((r) => r.proc_seq === st.anchor.seq);
       if (!rec || rec.name !== "EDITOR_DRAWN" || rec.payload.left_folded !== st.folded.left || rec.payload.right_folded !== st.folded.right || rec.payload.bottom_folded !== st.folded.bottom) throw new Error(`${st.what}: the pixels name seq ${st.anchor.seq}; window-1.jsonl holds ${rec ? `${rec.name} ${JSON.stringify(rec.payload)}` : "nothing"}`);
     }
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_folds: ok — ${steps.map((st) => `${st.what}: seq ${st.anchor.seq}`).join("; ")}; EDITOR_COLUMN_FOLDED ${folds.join(", ")}; "x" kept in the focused input bar; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     code = 0;
   } catch (e) {

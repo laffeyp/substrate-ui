@@ -18,28 +18,27 @@
 //   disk   — the workspace holds no .git of its own after the run.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { scratchDir } from "../library/scratch_folders";
+import { commitAll, initRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
+import { daemonOf } from "../library/daemon_client";
 
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 function repo(at: string, from: string): void {
   mkdirSync(at, { recursive: true });
   cpSync(from, at, { recursive: true });
-  git(at, "init", "-q", "-b", "main");
-  git(at, "config", "user.email", "gate@example.invalid");
-  git(at, "config", "user.name", "gate");
-  git(at, "add", "-A");
-  git(at, "commit", "-q", "-m", "base");
+  initRepository(at);
+  commitAll(at);
 }
 
 const dotsOf = (win: Page, kind: string) => win.evaluate((k) => Array.from(document.querySelectorAll(`[data-tree-dot="${k}"]`)).map((d) => d.parentElement!.getAttribute("data-tree-row")!).sort(), kind);
@@ -71,19 +70,17 @@ async function main(): Promise<void> {
 
   const launch = launchArgs();
   const relay = watchDaemon(launch, "editor_dots_repositories");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-502-dots-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-502-dots", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const seen: string[] = [];
   let code = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const made = await (await post("/api/session", { driver: "deterministic", workspace: plain, make_repository: false })).json() as { session_id: string };
-    await post(`/api/session/${made.session_id}/turn`, { text: "hello" });
+    await setContentSize(app);
+    const daemon = daemonOf(win);
+    const made = await daemon.post("/api/session", { driver: "deterministic", workspace: plain, make_repository: false }) as { session_id: string };
+    await daemon.post(`/api/session/${made.session_id}/turn`, { text: "hello" });
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(made.session_id)}); })()`);
     await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(made.session_id)}`, { timeout: 15_000 });
     await win.keyboard.press("Meta+Shift+E");
@@ -128,7 +125,7 @@ async function main(): Promise<void> {
     const drawnRecs = windowRecords(launch).filter((r) => r.name === "EDITOR_DRAWN");
     if (!drawnRecs.some((r) => r.payload.modified_dots === files.length)) errs.push(`no EDITOR_DRAWN with modified_dots ${files.length}`);
     if (errs.length) throw new Error(errs.join("; "));
-    console.log(`editor_dots_repositories: ok — ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_dots_repositories: ok — ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_dots_repositories: FAIL — ${(e as Error).message.split("\n")[0]}; ${seen.join("; ")}`);

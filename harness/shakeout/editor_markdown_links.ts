@@ -19,16 +19,18 @@
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { headingLine } from "../../web/app/derive/md_links";
 import { decodePng } from "../pixel/png";
 import { accentPixelCount } from "../pixel/screenshot_colours";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { activeTab, editorSnapshot, settled, type EditorSnapshot, untilSettled, waitForApp } from "../library/window_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, openEditor, openFile } from "../library/pane_driving";
+import { runFolder } from "../library/run_folder";
+import { openedExternally, setContentSize, stubOpenExternal } from "../library/main_process_driving";
 
 const REPO = join(__dirname, "..", "..");
 const SITE = "https://example.org/substrate-gate-503";
@@ -59,7 +61,6 @@ function workspace(): { root: string; guide: string; runbook: string; models: st
   return { root: A.root, guide, runbook, models };
 }
 
-const snap = (win: Page) => win.evaluate("(function () { var s = globalThis.__substrateEditor.getSnapshot(); return { active: s.active, tabs: s.tabs, caretLine: s.caretLine }; })()") as Promise<{ active: string | null; tabs: string[]; caretLine: number }>;
 
 /** The middle of a label's second letter in the code, found through the code's shadow root. */
 async function labelInCode(win: Page, label: string): Promise<{ x: number; y: number } | null> {
@@ -87,18 +88,13 @@ async function pick(win: Page, label: string): Promise<void> {
 
 async function showTab(win: Page, rel: string): Promise<void> {
   await win.locator(`[data-editor-tab="${rel}"]`).first().click();
-  await win.waitForFunction((r) => (globalThis as unknown as { __substrateEditor: { getSnapshot(): { active: string } } }).__substrateEditor.getSnapshot().active === r, rel, { timeout: 10_000 });
+    await untilSettled(win, `${rel} shown`, () => activeTab(win), (active) => active === rel, 10_000);
   await settled(win);
 }
 
-const opened = (app: ElectronApplication) => app.evaluate(() => (globalThis as unknown as { __opened?: string[] }).__opened ?? []);
 
-/** Waits for `test` on the editor\'s state, up to 10 s; false on none. */
-async function until(win: Page, test: (s: { active: string | null; tabs: string[]; caretLine: number }) => boolean): Promise<boolean> {
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) { if (test(await snap(win))) return true; await settled(win); }
-  return false;
-}
+const reached = (win: Page, test: (state: EditorSnapshot) => boolean) =>
+  untilSettled(win, "the editor's state", () => editorSnapshot(win), test, 10_000).then(() => true, () => false);
 
 async function main(): Promise<void> {
   const ws = workspace();
@@ -107,8 +103,7 @@ async function main(): Promise<void> {
   const lineLicensing = headingLine(ws.guide, "licensing-and-use")!;
   const lineInstall1 = headingLine(ws.guide, "install-1")!;
   const launch = launchArgs();
-  const shots = join(REPO, "runs", "packaged", `sprint-503-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-503", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const errs: string[] = [];
   const seen: string[] = [];
@@ -116,9 +111,9 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     // The browser is not opened: the address main would hand it is kept for the gate to read.
-    await app.evaluate(({ shell }) => { const g = globalThis as unknown as { __opened: string[] }; g.__opened = []; shell.openExternal = async (u: string) => { g.__opened.push(u); }; });
+    await stubOpenExternal(app);
     await bindPaneAsUser(win, "deterministic", { folder: ws.root });
     await firstTurn(win, 1);
     await openEditor(win);
@@ -144,25 +139,25 @@ async function main(): Promise<void> {
       await settled(win);
     };
     await cmdClick("gate-models");
-    if (!(await until(win, (s) => s.active === `alpha/${ws.models.split("/").slice(1).join("/")}` || s.active === ws.models))) errs.push(`source: the file link left ${String((await snap(win)).active)} shown`);
+    if (!(await reached(win, (s) => s.active === `alpha/${ws.models.split("/").slice(1).join("/")}` || s.active === ws.models))) errs.push(`source: the file link left ${String((await editorSnapshot(win)).active)} shown`);
     await cmdClick("gate-runbook");
-    if (!(await until(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) { const s = await snap(win); errs.push(`source: the runbook link shows ${String(s.active)} at line ${s.caretLine}; its heading is line ${lineRunbook}`); }
+    if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) { const s = await editorSnapshot(win); errs.push(`source: the runbook link shows ${String(s.active)} at line ${s.caretLine}; its heading is line ${lineRunbook}`); }
     // A tab comes back where it was left: the guide, last seen at its top, after the runbook at line 128.
     await showTab(win, guide);
     const back = await win.evaluate(`(function () { return document.querySelector("[data-editor-code]").shadowRoot.querySelector(".cm-scroller").scrollTop; })()`) as number;
     if (back > 40) errs.push(`source: the guide came back scrolled ${back} px down; it was left at its top`);
     seen.push(`guide back at scroll ${back}`);
     await cmdClick("gate-licensing");
-    if (!(await until(win, (s) => s.active === guide && s.caretLine === lineLicensing))) errs.push(`source: #licensing-and-use left the caret on line ${(await snap(win)).caretLine}; the heading is line ${lineLicensing}`);
+    if (!(await reached(win, (s) => s.active === guide && s.caretLine === lineLicensing))) errs.push(`source: #licensing-and-use left the caret on line ${(await editorSnapshot(win)).caretLine}; the heading is line ${lineLicensing}`);
     await cmdClick("gate-install");
-    if (!(await until(win, (s) => s.active === guide && s.caretLine === lineInstall1))) errs.push(`source: #install-1 left the caret on line ${(await snap(win)).caretLine}; the second Install is line ${lineInstall1}`);
+    if (!(await reached(win, (s) => s.active === guide && s.caretLine === lineInstall1))) errs.push(`source: #install-1 left the caret on line ${(await editorSnapshot(win)).caretLine}; the second Install is line ${lineInstall1}`);
     await cmdClick("gate-site");
     await settled(win);
-    const tabsBefore = (await snap(win)).tabs;
+    const tabsBefore = (await editorSnapshot(win)).tabs;
     await cmdClick("gate-gone");
-    const afterGone = await snap(win);
+    const afterGone = await editorSnapshot(win);
     if (JSON.stringify(afterGone.tabs) !== JSON.stringify(tabsBefore) || afterGone.active !== guide) errs.push(`source: the missing file changed the tabs to ${JSON.stringify(afterGone.tabs)}`);
-    const sourceOpened = await opened(app);
+    const sourceOpened = await openedExternally(app);
     if (JSON.stringify(sourceOpened) !== JSON.stringify([SITE])) errs.push(`source: openExternal was given ${JSON.stringify(sourceOpened)}`);
     seen.push(`source: file, runbook line ${lineRunbook}, licensing line ${lineLicensing}, install-1 line ${lineInstall1}, site handed to the browser, gone opened nothing`);
 
@@ -208,12 +203,12 @@ async function main(): Promise<void> {
     await win.screenshot({ path: join(shots, "rendered-install-1.png") });
     await clickLink(4);
     await clickLink(5);
-    const afterGone2 = await snap(win);
+    const afterGone2 = await editorSnapshot(win);
     if (afterGone2.active !== guide) errs.push(`rendered: the missing file showed ${String(afterGone2.active)}`);
-    const renderedOpened = await opened(app);
+    const renderedOpened = await openedExternally(app);
     if (JSON.stringify(renderedOpened) !== JSON.stringify([SITE, SITE])) errs.push(`rendered: openExternal was given ${JSON.stringify(renderedOpened)}`);
     await clickLink(1);
-    if (!(await until(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) errs.push(`rendered: the runbook link shows ${String((await snap(win)).active)} at line ${(await snap(win)).caretLine}`);
+    if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) errs.push(`rendered: the runbook link shows ${String((await editorSnapshot(win)).active)} at line ${(await editorSnapshot(win)).caretLine}`);
     seen.push(`rendered: licensing ${String(topL)} px and install-1 ${String(topI)} px from the top; site handed to the browser; gone opened nothing; runbook at line ${lineRunbook}`);
 
     // Back to the source.
@@ -246,7 +241,7 @@ async function main(): Promise<void> {
     }
     seen.push(`EDITOR_LINK_FOLLOWED ${follows.length}, EDITOR_MARKDOWN_SHOWN ${JSON.stringify(shown)}, FILE_OPENED how link ${viaLink}, NAVIGATION_BLOCKED external ${blocked}`);
     if (errs.length) throw new Error(errs.slice(0, 8).join("; "));
-    console.log(`editor_markdown_links: ok — ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_markdown_links: ok — ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_markdown_links: FAIL — ${(e as Error).message.split("\n")[0]}; ${seen.join("; ")}`);

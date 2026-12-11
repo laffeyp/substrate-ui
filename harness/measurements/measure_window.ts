@@ -26,6 +26,9 @@ import { join } from "node:path";
 import { launchArgs } from "../library/launch";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { backendPids } from "../library/process_lookup";
+import { setContentSize } from "../library/main_process_driving";
+import { median, nearestRank, slope } from "../library/statistics";
+import { daemonOf } from "../library/daemon_client";
 
 const SCENARIO = process.env.MEASURE_SCENARIO || "stream";
 const LINES = Number(process.env.MEASURE_LINES || 20_000);
@@ -66,17 +69,10 @@ const PERF_NOW = `(() => { const p = window.__perf; if (!p) return null;
     longtask_n: p.longtask.n, longtask_ms: Math.round(p.longtask.total), longtask_max_ms: Math.round(p.longtask.max), keys: p.keys.length };
 })()`;
 
-function stats(xs: number[]): { n: number; median: number | null; p95: number | null; max: number | null } {
-  if (!xs.length) return { n: 0, median: null, p95: null, max: null };
-  const s = [...xs].sort((a, b) => a - b);
-  return { n: s.length, median: s[Math.floor(s.length / 2)], p95: s[Math.min(s.length - 1, Math.floor(s.length * 0.95))], max: s[s.length - 1] };
-}
-
-function slope(points: [number, number][]): number | null {
-  if (points.length < 2) return null;
-  const n = points.length, mx = points.reduce((a, p) => a + p[0], 0) / n, my = points.reduce((a, p) => a + p[1], 0) / n;
-  const den = points.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
-  return den ? points.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / den : null;
+function stats(values: number[]): { n: number; median: number | null; p95: number | null; max: number | null } {
+  if (!values.length) return { n: 0, median: null, p95: null, max: null };
+  const sorted = [...values].sort((first, second) => first - second);
+  return { n: sorted.length, median: median(sorted), p95: nearestRank(sorted, 0.95), max: sorted[sorted.length - 1] };
 }
 
 async function main(): Promise<void> {
@@ -89,11 +85,12 @@ async function main(): Promise<void> {
     const win: Page = await app.firstWindow({ timeout: 30_000 });
     win.on("crash", () => { gone = "crash"; });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     const cdp = await app.context().newCDPSession(win);
     await cdp.send("Performance.enable");
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown, ms = 900_000) => within(fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) })), ms);
+    const daemon = daemonOf(win);
+    const post = (path: string, body: unknown, ms = 900_000) =>
+      within(daemon.call("POST", path, body).then((answer) => ({ status: answer.status, body: answer.data })), ms);
 
     const metrics = async () => {
       const m = await within(cdp.send("Performance.getMetrics") as Promise<{ metrics: { name: string; value: number }[] }>, 5_000);
@@ -187,7 +184,7 @@ async function main(): Promise<void> {
         // Each step timed, so a stall names its step; the server's own answer time beside the page's.
         const ta = Date.now(); const pr = await procs(); const procs_ms = Date.now() - ta;
         const tb = Date.now(); const progress = await page(`(() => { const s = window.__vm.get(1).snapshot(); return { envelopes: s.rawEnvelopes.length, longest: Object.values(s.progressByCallId).reduce((a, p) => Math.max(a, p.text.length), 0) }; })()`, 2_000); const page_ms = Date.now() - tb;
-        const tc = Date.now(); const srv = await within(fetch(`${base}/api/session/${sid}`).then((r) => r.json() as Promise<{ status?: string }>), 10_000); const server_ms = Date.now() - tc;
+        const tc = Date.now(); const srv = await within(daemon.json<{ status?: string }>(`/api/session/${sid}`), 10_000); const server_ms = Date.now() - tc;
         out({ s: Math.round((Date.now() - t0) / 1000), ...pr, heap_mb: await heap(), page_now: progress, server_status: srv?.status ?? null, procs_ms, page_ms, server_ms, typed, gone });
       }
       const result = await turn;

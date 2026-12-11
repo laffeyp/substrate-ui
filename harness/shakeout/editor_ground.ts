@@ -7,8 +7,7 @@
 // and the folded sill read the gray #212327, and the rendered Markdown's code block reads the raised step
 // #1a1c20. The deterministic driver. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -16,9 +15,11 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng, type Image } from "../pixel/png";
 import { averageColour, type Rgb } from "../pixel/screenshot_colours";
+import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { buildKind } from "../library/trace_reading";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -43,17 +44,14 @@ const scrollerOf = (win: Page) => win.evaluate(() => {
 }) as Promise<Rect | null>;
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-516-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-ground-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  // Three lines, so the scroller below the text is all ground; the fixture README carries code fences.
-  writeFileSync(join(repo, "tiny.py"), "x = 1\ny = 2\nz = x + y\n");
-  copyFileSync(join(FIXTURES, "README-substrate-ui.md"), join(repo, "README-substrate-ui.md"));
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const packaged = buildKind() === "packaged";
+  const shots = runFolder("sprint-516", buildKind());
+  const repo = scratchRepository("editor-ground", {
+    files: {
+      "tiny.py": "x = 1\ny = 2\nz = x + y\n",
+      "README-substrate-ui.md": readFileSync(join(FIXTURES, "README-substrate-ui.md")),
+    },
+  });
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
@@ -62,7 +60,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
@@ -154,7 +152,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: code !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(code);
 }

@@ -8,21 +8,12 @@
 // No controller tags are declared: the menu drives the shell, not a session, so the checks are the
 // observations above and any failure is a defect.
 
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-
-async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate((m, itemId) => {
-    const menu = m.Menu.getApplicationMenu();
-    if (!menu) throw new Error("no application menu");
-    const item = menu.getMenuItemById(itemId);
-    if (!item) throw new Error("menu item not found: " + itemId);
-    item.click();
-  }, id);
-}
+import { clickMenuItem } from "../library/main_process_driving";
 
 const count = (win: Page, sel: string): Promise<number> =>
   win.evaluate((s) => document.querySelectorAll(s).length, sel);
@@ -41,10 +32,10 @@ export const flow: Flow = {
 
       const REVEAL = '[data-vm-transcript-mount="reveal"]';
       if ((await count(win, REVEAL)) !== 0) throw new Error("meta mount present before toggle-meta");
-      await clickMenu(app, "menu-toggle-meta");
+      await clickMenuItem(app, "menu-toggle-meta");
       await win.waitForFunction((s) => document.querySelectorAll(s).length === 1, REVEAL, { timeout: 10_000 })
         .catch(() => { throw new Error("menu-toggle-meta did not show the meta view"); });
-      await clickMenu(app, "menu-toggle-meta");
+      await clickMenuItem(app, "menu-toggle-meta");
       await win.waitForFunction((s) => document.querySelectorAll(s).length === 0, REVEAL, { timeout: 10_000 })
         .catch(() => { throw new Error("second menu-toggle-meta did not return to the panes view"); });
     } catch (err) {

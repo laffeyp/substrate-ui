@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright (C) 2026 Peter Laffey
+
+import { invariantBreaks, type InvariantBreak } from "./trace_reading";
+
+export interface StepVerdict {
+  name: string;
+  bound: number;
+  ms: number;
+  ok: boolean;
+  why?: string;
+  pending?: string[];
+}
+
+export interface BreakJudgement {
+  gate: string;
+  isExpected: (entry: InvariantBreak) => boolean;
+  describe: (expected: InvariantBreak[]) => string;
+  failure: number;
+}
+
+const MAX_LISTED = 20;
+
+export function printVerdicts(gate: string, verdicts: StepVerdict[]): void {
+  console.log(`${gate}: step | bound ms | took ms | verdict`);
+  for (const verdict of verdicts) {
+    const result = verdict.ok ? "ok" : `MISSED: ${String(verdict.why)}`;
+    console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${result}`);
+  }
+}
+
+export function byRoute(lines: string[]): string {
+  const counts = new Map<string, number>();
+  for (const line of lines) {
+    const route = line
+      .replace(/^HELD /, "")
+      .split(" (")[0]
+      .replace(/\/(session|records)\/[^/?]+/, "/$1/<id>")
+      .replace(/\?.*$/, "");
+    counts.set(route, (counts.get(route) ?? 0) + 1);
+  }
+  return Array.from(counts)
+    .sort((first, second) => second[1] - first[1])
+    .map(([route, count]) => `${count} x ${route}`)
+    .join(", ");
+}
+
+export function printFailure(
+  gate: string,
+  kind: string,
+  context: string,
+  pending: string[],
+  missed: StepVerdict[],
+): void {
+  const heading = `${gate}: FAIL (${kind}) — ${missed.length} step(s) missed with ${context}`;
+  console.error(`${heading}; ${pending.length} request(s) still pending`);
+  if (pending.length) console.error(`  pending at the end by route: ${byRoute(pending)}`);
+  for (const line of pending.slice(0, MAX_LISTED)) console.error(`  pending: ${line}`);
+  if (pending.length > MAX_LISTED) {
+    console.error(`  ... and ${pending.length - MAX_LISTED} more pending`);
+  }
+  for (const verdict of missed) {
+    const waiting = verdict.pending?.length
+      ? `; ${verdict.pending.length} waiting then (${byRoute(verdict.pending)})`
+      : "";
+    console.error(
+      `  missed: ${verdict.name} (bound ${verdict.bound} ms): ${String(verdict.why)}${waiting}`,
+    );
+  }
+}
+
+export function judgeBreaks(state: string, code: number, judgement: BreakJudgement): number {
+  const broken = invariantBreaks(state);
+  const expected = broken.filter(judgement.isExpected);
+  const other = broken.filter((entry) => !expected.includes(entry));
+  const named = other.map((entry) => `${entry.rule} pane ${String(entry.pane)}`).join(", ");
+  const otherText = `${other.length} other${other.length ? `: ${named}` : ""}`;
+  const heading = `${judgement.gate}: INVARIANT_BROKEN in main.jsonl`;
+  console.log(`${heading}: ${judgement.describe(expected)}; ${otherText}`);
+  return other.length > 0 && code === 0 ? judgement.failure : code;
+}

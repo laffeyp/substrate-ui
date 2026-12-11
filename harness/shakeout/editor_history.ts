@@ -18,29 +18,22 @@
 // `/file` or `/diff` request.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
 import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vocabulary/signals.gen";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
+import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const T0 = "export const a = 1;\nexport const b = 2;\n";
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
-async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 async function historyDrawn(win: Page): Promise<{ rows: string[]; lit: string | null; footer: string | null }> {
   return win.evaluate(`(() => { var rows = Array.from(document.querySelectorAll("[data-history-row]")); var lit = rows.filter(function (e) { return e.getAttribute("data-lit") === "1"; }); var f = document.querySelector("[data-history-footer]"); return { rows: rows.map(function (e) { return e.getAttribute("data-history-row"); }), lit: lit.length === 1 ? lit[0].getAttribute("data-history-row") : null, footer: f ? f.textContent : null }; })()`);
 }
@@ -93,15 +86,12 @@ const HOLD_SCRIPT = `(function () {
 })()`;
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-429-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-history-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), T0);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-429", buildKind());
+  const repo = scratchRepository("editor-history", {
+    files: {
+      "src/cart.ts": T0,
+    },
+  });
   const launch = launchArgs();
   const relay = watchDaemon(launch, "editor_history");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -109,7 +99,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -137,40 +127,40 @@ async function main(): Promise<void> {
       await win.locator("[data-editor-code] .cm-line").first().click();
       await win.keyboard.press("Meta+ArrowLeft");
       await win.keyboard.type(mark);
-      await menu(app, "menu-save");
+      await clickMenuItem(app, "menu-save");
       const want = mark + texts[texts.length - 1];
       texts.push(want);
-      await until(win, `the disk after saving ${mark.trim()}`, disk, (t) => t === want);
-      await until(win, `the FileWritten of ${mark.trim()} on the page`, fileWrittenOnPage, (n) => n === texts.length - 1);
+      await untilSettled(win, `the disk after saving ${mark.trim()}`, disk, (t) => t === want, 10_000);
+      await untilSettled(win, `the FileWritten of ${mark.trim()} on the page`, fileWrittenOnPage, (n) => n === texts.length - 1, 10_000);
     }
     // A hold that served no read is not a witness of the race (Addendum A4, B4): the gate fails the step it serves.
     const held = await win.evaluate<{ file: number; diff: number }>("({ file: window.__holds.file, diff: window.__holds.diff })");
     if (held.file === 0 || held.diff === 0) throw new Error(`the hold served no read: ${held.file} re-read(s) of the file and ${held.diff} of its diff were held on the window's port`);
-    const saved = await until(win, "HISTORY after three saves", () => historyDrawn(win), (h) => h.rows.length === 4 && h.lit === h.rows[0]);
+    const saved = await untilSettled(win, "HISTORY after three saves", () => historyDrawn(win), (h) => h.rows.length === 4 && h.lit === h.rows[0], 10_000);
     const [r3, r2, r1] = saved.rows;
     if (saved.footer !== "⌘Z steps back · ⌘⇧Z forward") throw new Error(`the footer reads ${JSON.stringify(saved.footer)}`);
 
     // Back three, then nowhere.
     const back: [string, string][] = [[texts[2], r2], [texts[1], r1], [texts[0], "opened"]];
     for (const [want, lit] of back) {
-      await menu(app, "menu-undo");
-      await until(win, "the disk after a step back", disk, (t) => t === want);
-      const h = await until(win, "HISTORY after a step back", () => historyDrawn(win), (d) => d.lit === lit);
+      await clickMenuItem(app, "menu-undo");
+      await untilSettled(win, "the disk after a step back", disk, (t) => t === want, 10_000);
+      const h = await untilSettled(win, "HISTORY after a step back", () => historyDrawn(win), (d) => d.lit === lit, 10_000);
       if (h.rows.length !== 4) throw new Error(`a step added a row: ${JSON.stringify(h.rows)}`);
     }
     const shot = join(shots, "history-opened.png");
     await win.locator('[data-editor-area="right"]').first().screenshot({ path: shot });
-    await menu(app, "menu-undo");
+    await clickMenuItem(app, "menu-undo");
     await settled(win);
     if (disk() !== texts[0]) throw new Error("a step back past the opening text changed the file");
     // Forward three, then nowhere.
     const forward: [string, string][] = [[texts[1], r1], [texts[2], r2], [texts[3], r3]];
     for (const [want, lit] of forward) {
-      await menu(app, "menu-redo");
-      await until(win, "the disk after a step forward", disk, (t) => t === want);
-      await until(win, "HISTORY after a step forward", () => historyDrawn(win), (d) => d.lit === lit && d.rows.length === 4);
+      await clickMenuItem(app, "menu-redo");
+      await untilSettled(win, "the disk after a step forward", disk, (t) => t === want, 10_000);
+      await untilSettled(win, "HISTORY after a step forward", () => historyDrawn(win), (d) => d.lit === lit && d.rows.length === 4, 10_000);
     }
-    await menu(app, "menu-redo");
+    await clickMenuItem(app, "menu-redo");
     await settled(win);
     if (disk() !== texts[3]) throw new Error("a step forward past the newest changed the file");
 
@@ -179,7 +169,7 @@ async function main(): Promise<void> {
     await app.close();
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
+    const envs = readEnvelopes(record);
     const written = envs.filter((e) => e.kind === EnvelopeKind.FileWritten).map((e) => [String(e.payload.view), String(e.payload.new_text)]);
     const wantWritten = [
       ...[1, 2, 3].map((i) => ["editor", texts[i]]),
@@ -196,10 +186,7 @@ async function main(): Promise<void> {
     if (JSON.stringify(routed) !== JSON.stringify(wantRouted)) throw new Error(`UNDO_ROUTED ${JSON.stringify(routed)}`);
     const saves = recs.filter((r) => r.name === String(Signal.EDITOR_FILE_SAVED)).length;
     if (saves !== 3) throw new Error(`EDITOR_FILE_SAVED ${saves}; a step is not a save`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === String(Signal.APP_BOOTED))!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_history: ok — 3 saves; ⌘Z ×3 to T2, T1, T0 (opened lit), a 4th nowhere; ⌘⇧Z ×3 to T3, a 4th nowhere; the disk each time; 3 rows throughout; record: 3 editor + 6 history FileWritten; UNDO_ROUTED ${routed.join(", ")}; EDITOR_FILE_SAVED 3; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {
@@ -208,7 +195,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

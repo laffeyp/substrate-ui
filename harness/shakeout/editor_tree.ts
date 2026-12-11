@@ -26,13 +26,14 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs, type Launch } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import type { Anchor } from "../../web/app/derive/anchor";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 
 interface Want { rel: string; kind: string; depth: number }
 
@@ -75,13 +76,13 @@ async function domRows(win: Page): Promise<Want[]> {
 }
 
 async function size(app: ElectronApplication, win: Page, w: number, h: number): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, [cw, ch]) => { BrowserWindow.getAllWindows()[0].setContentSize(cw, ch); }, [w, h]);
+  await setContentSize(app, w, h);
   await win.waitForFunction((cw) => window.innerWidth === cw, w, { timeout: 10_000 });
   await settled(win);
 }
 
 /** Run one folder: bind, open the editor, open each folder in turn, read every step. */
-async function runFolder(name: string, root: string, opens: string[], shots: string): Promise<{ readings: Reading[]; listed: number[]; launch: Launch; packagedOk: string }> {
+async function runTree(name: string, root: string, opens: string[], shots: string): Promise<{ readings: Reading[]; listed: number[]; launch: Launch; packagedOk: string }> {
   const launch = launchArgs();
   const relay = watchDaemon(launch, "editor_tree");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -151,10 +152,8 @@ async function runFolder(name: string, root: string, opens: string[], shots: str
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-411-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const packaged = buildKind() === "packaged";
+  const shots = runFolder("sprint-411", buildKind());
   const base = join(__dirname, ".scratch", "editor-tree-" + process.pid);
   const small = join(base, "small"), large = join(base, "large");
   mkdirSync(small, { recursive: true }); mkdirSync(large, { recursive: true });
@@ -166,7 +165,7 @@ async function main(): Promise<void> {
       ["large", large, ["d00", "big", "d39"]],
     ];
     for (const [name, root, opens] of plans) {
-      const { readings, listed, launch, packagedOk } = await runFolder(name, root, opens, shots);
+      const { readings, listed, launch, packagedOk } = await runTree(name, root, opens, shots);
       const wantListed = ["", ...opens].map((rel) => readdirSync(join(root, rel)).length);
       if (JSON.stringify(listed) !== JSON.stringify(wantListed)) { launch.cleanup({ keep: true }); throw new Error(`${name}: FILES_LISTED entries ${JSON.stringify(listed)}, the disk ${JSON.stringify(wantListed)}`); }
       if (packaged && !packagedOk.startsWith("packaged=true")) { launch.cleanup({ keep: true }); throw new Error(`${name}: APP_BOOTED ${packagedOk}`); }

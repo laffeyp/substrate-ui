@@ -20,36 +20,28 @@
 //   EDITOR_SAVE_CONFLICTED once; the server's FILE_WRITTEN twice and one API_REFUSED files 409.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { activeTab, settled, unsavedBuffers, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { revealByWheel } from "../library/transcript_reveal";
+import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 type Row = { seq: number; role: string; text: string };
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const transcript = (win: Page) => win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { transcript: { seq: number; role: string; text: string }[] } } } }).__vm.get(1).snapshot().transcript.map((r) => ({ seq: r.seq, role: r.role, text: r.text }))) as Promise<Row[]>;
-const active = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`) as Promise<string | null>;
-const unsaved = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved.slice()`) as Promise<string[]>;
 
 const tabDots = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-editor-tab-unsaved]")).map(function (e) { return e.getAttribute("data-editor-tab-unsaved"); }).sort()`) as Promise<string[]>;
 const lines = (win: Page) => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`) as Promise<string[]>;
@@ -103,23 +95,18 @@ const EDITS: Record<string, { run: (win: Page) => Promise<void>; has: string[]; 
 
 async function editIn(win: Page, rel: string): Promise<string[]> {
   await win.locator(`[data-tree-row="${rel}"]`).first().click();
-  await until(win, `${rel} shown`, () => active(win), (a) => a === rel);
-  await until(win, `${rel}'s text drawn`, () => lines(win), (l) => same(l, [...FILES[rel].lines, ""]));
+  await untilSettled(win, `${rel} shown`, () => activeTab(win), (a) => a === rel);
+  await untilSettled(win, `${rel}'s text drawn`, () => lines(win), (l) => same(l, [...FILES[rel].lines, ""]));
   await win.locator("[data-editor-code] .cm-line").first().click();
   await EDITS[rel].run(win);
-  return until(win, `${rel}'s edits drawn`, () => lines(win), (l) => EDITS[rel].has.every((h) => l.includes(h)) && EDITS[rel].gone.every((g) => !l.includes(g)));
+  return untilSettled(win, `${rel}'s edits drawn`, () => lines(win), (l) => EDITS[rel].has.every((h) => l.includes(h)) && EDITS[rel].gone.every((g) => !l.includes(g)));
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-444-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-save-on-send-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  for (const rel of Object.keys(FILES)) writeFileSync(join(repo, rel), fileText(rel));
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-444", buildKind());
+  const repo = scratchRepository("editor-save-on-send", {
+    files: Object.fromEntries(Object.keys(FILES).map((rel) => [rel, fileText(rel)])),
+  });
   const launch = launchArgs({ roster: "live" });
   // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_save_on_send");
@@ -128,7 +115,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, MODEL, { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("Reply with the single word ready. Use no tools.");
@@ -142,9 +129,9 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     const buffers: Record<string, string[]> = {};
     for (const rel of ["src/cart.ts", "src/menu.ts", "src/tax.ts"]) buffers[rel] = await editIn(win, rel);
-    await until(win, "three unsaved", () => unsaved(win), (u) => same([...u].sort(), ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
+    await untilSettled(win, "three unsaved", () => unsavedBuffers(win), (u) => same([...u].sort(), ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
     await win.mouse.move(700, 600);
-    await until(win, "three tabs dotted", () => tabDots(win), (d) => same(d, ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
+    await untilSettled(win, "three tabs dotted", () => tabDots(win), (d) => same(d, ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
     writeFileSync(join(ws, "src/tax.ts"), ON_DISK);
 
     // The message, from the editor's terminal.
@@ -153,7 +140,7 @@ async function main(): Promise<void> {
     await box.click();
     await box.fill(ASK);
     await win.keyboard.press("Enter");
-    await until(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
+    await untilSettled(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
     await settled(win);
 
     for (const rel of ["src/cart.ts", "src/menu.ts"]) {
@@ -162,15 +149,15 @@ async function main(): Promise<void> {
     }
     if (readFileSync(join(ws, "src/menu.ts"), "utf8").replace(/\r\n/g, "").includes("\n")) throw new Error("menu.ts lost its CRLF line ends");
     if (readFileSync(join(ws, "src/tax.ts"), "utf8") !== ON_DISK) throw new Error("tax.ts on disk is not its change on disk");
-    await until(win, "unsaved: tax.ts alone", () => unsaved(win), (u) => same(u, ["src/tax.ts"]));
+    await untilSettled(win, "unsaved: tax.ts alone", () => unsavedBuffers(win), (u) => same(u, ["src/tax.ts"]));
     await win.mouse.move(700, 600);
-    await until(win, "tax.ts's tab alone dotted", () => tabDots(win), (d) => same(d, ["src/tax.ts"]));
+    await untilSettled(win, "tax.ts's tab alone dotted", () => tabDots(win), (d) => same(d, ["src/tax.ts"]));
     await win.locator('[data-editor-tab="src/tax.ts"]').first().hover();
-    await until(win, "tax.ts's × on hover", async () => [await win.locator('[data-editor-tab-close="src/tax.ts"]').isVisible(), await tabDots(win)], ([x, d]) => x === true && same(d, []));
+    await untilSettled(win, "tax.ts's × on hover", async () => [await win.locator('[data-editor-tab-close="src/tax.ts"]').isVisible(), await tabDots(win)], ([x, d]) => x === true && same(d, []));
     const tabsShot = join(shots, "tabs-hover.png");
     await win.screenshot({ path: tabsShot, clip: { x: 0, y: 30, width: 1000, height: 60 } });
     await win.mouse.move(700, 600);
-    await until(win, "tax.ts's offer", () => win.locator('[data-save-conflict="src/tax.ts"]').count(), (n) => n === 1);
+    await untilSettled(win, "tax.ts's offer", () => win.locator('[data-save-conflict="src/tax.ts"]').count(), (n) => n === 1);
     const rows = await transcript(win);
     const at = rows.findIndex((r) => r.role === "user" && r.text === ASK);
     const warning = rows[at + 1];
@@ -183,12 +170,12 @@ async function main(): Promise<void> {
     const shot = join(shots, "warning.png");
     await win.screenshot({ path: shot });
     await win.locator('[data-editor-left-tab="activity"]').first().click();
-    const label = await until(win, "menu.ts in the activity tab", () => win.evaluate(`(function () { var e = document.querySelector('[data-activity-last="src/menu.ts"]'); return e ? e.getAttribute("title") : null; })()`) as Promise<string | null>, (t) => !!t);
+    const label = await untilSettled(win, "menu.ts in the activity tab", () => win.evaluate(`(function () { var e = document.querySelector('[data-activity-last="src/menu.ts"]'); return e ? e.getAttribute("title") : null; })()`) as Promise<string | null>, (t) => !!t);
     if (!label!.startsWith("saved with the message")) throw new Error(`menu.ts's activity label: ${label}`);
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Env));
+    const envs = readEnvelopes<Env>(record);
     const asked = envs.find((e) => e.kind === "UserMessage" && e.payload.text === ASK);
     if (!asked) throw new Error("no UserMessage for the message");
     const sends = envs.filter((e) => e.kind === "FileWritten" && e.payload.view === "send");
@@ -199,10 +186,10 @@ async function main(): Promise<void> {
       const rel = String(e.payload.path);
       if (e.payload.new_text !== buffers[rel].join(FILES[rel].eol) || e.payload.old_text !== fileText(rel)) throw new Error(`${rel}'s FileWritten texts: ${JSON.stringify([e.payload.old_text, e.payload.new_text])}`);
     }
-    const rel = (p: unknown) => { let s = String(p ?? ""); if (s.startsWith(ws + "/")) s = s.slice(ws.length + 1); while (s.startsWith("./")) s = s.slice(2); return s; };
+    const rel = (path: unknown) => relativeToWorkspace(path, ws);
     const read = envs.find((e) => e.kind === "ToolCall" && e.seq > asked.seq && e.payload.tool === "read_file" && rel((e.payload.args as unknown[])[0]) === "src/cart.ts");
     if (!read) throw new Error(`the model made no read_file of src/cart.ts after the message: ${JSON.stringify(envs.filter((e) => e.seq > asked.seq && e.kind === "ToolCall").map((e) => [e.payload.tool, e.payload.args]))}`);
-    const result = envs.find((e) => e.kind === "ToolResult" && e.seq > read.seq && e.payload.call_id === read.payload.call_id);
+    const result = resultOf(envs, read.payload.call_id, read.seq);
     const output = String(result?.payload.output ?? "");
     if (!result || !EDITS["src/cart.ts"].has.every((h) => output.includes(h.trim())) || EDITS["src/cart.ts"].gone.some((g) => output.includes(g.trim()))) throw new Error(`the read's output: ${JSON.stringify(output)}`);
 
@@ -223,8 +210,7 @@ async function main(): Promise<void> {
     if (written !== 2 || refused !== 1) throw new Error(`server: FILE_WRITTEN ×${written}, API_REFUSED 409 ×${refused}`);
     const atDaemon = writesNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_save_on_send: ok — cart.ts and menu.ts saved before the message (FileWritten send at ${sends.map((e) => e.seq).join(", ")}, the message at ${asked.seq}); the model's read_file of cart.ts at ${read.seq} returned its new lines (${buffers["src/cart.ts"].length} lines) without the deleted ones; menu.ts kept CRLF; tax.ts refused, its change on disk kept, one warning under the message, its offer drawn, unsaved [src/tax.ts]; tab dots on all three before, on tax.ts alone after, × on hover; activity: menu.ts "${label}"; EDITOR_SAVED_FOR_SEND 2/1 before TURN_SUBMITTED saved 2; FILE_WRITTEN ×2, API_REFUSED 409 ×1; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {
@@ -233,7 +219,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

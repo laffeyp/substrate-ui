@@ -20,22 +20,58 @@ export function forEachJsonlLine(file: string, fn: (line: string) => void): void
   if (start < buf.length) fn(buf.toString("utf8", start, buf.length));
 }
 
-/** Every INVARIANT_BROKEN in a launch's main.jsonl files, as "rule state" lines. */
-export function brokenRules(state: string): string[] {
+export interface InvariantBreak {
+  rule: string;
+  pane: number | null;
+}
+
+interface RecentRecord {
+  name: string;
+  process: string;
+  pane_id?: number | null;
+  payload?: Record<string, unknown>;
+}
+
+interface BrokenPayload {
+  rule: string;
+  context: { state: { pane_id?: number | null }; recent: RecentRecord[] };
+}
+
+function brokenPayloads(state: string): BrokenPayload[] {
   const traces = join(state, "electron", "logs", "traces");
   if (!existsSync(traces)) return [];
-  const out: string[] = [];
+  const out: BrokenPayload[] = [];
   for (const boot of readdirSync(traces)) {
     const file = join(traces, boot, "main.jsonl");
     if (!existsSync(file)) continue;
     forEachJsonlLine(file, (line) => {
       if (!line.includes('"INVARIANT_BROKEN"')) return;
-      const p = (JSON.parse(line) as { payload: { rule: string; context: { state: unknown; recent: { name: string; process: string; pane_id?: number | null; payload?: Record<string, unknown> }[] } } }).payload;
-      const last = p.context.recent.slice(-8).map((r) => `${r.process}${r.pane_id != null ? ":" + r.pane_id : ""} ${r.name}${r.payload?.seq !== undefined ? " seq=" + String(r.payload.seq) : ""}`).join(", ");
-      out.push(`${p.rule} ${JSON.stringify(p.context.state).slice(0, 300)}; last records: ${last}`);
+      out.push((JSON.parse(line) as { payload: BrokenPayload }).payload);
     });
   }
   return out;
+}
+
+export function invariantBreaks(state: string): InvariantBreak[] {
+  return brokenPayloads(state).map((payload) => ({
+    rule: payload.rule,
+    pane: payload.context.state.pane_id ?? null,
+  }));
+}
+
+function describeRecent(record: RecentRecord): string {
+  const pane = record.pane_id != null ? ":" + record.pane_id : "";
+  const seq = record.payload?.seq !== undefined ? " seq=" + String(record.payload.seq) : "";
+  return `${record.process}${pane} ${record.name}${seq}`;
+}
+
+/** Every INVARIANT_BROKEN in a launch's main.jsonl files, as "rule state" lines. */
+export function brokenRules(state: string): string[] {
+  return brokenPayloads(state).map((payload) => {
+    const last = payload.context.recent.slice(-8).map(describeRecent).join(", ");
+    const context = JSON.stringify(payload.context.state).slice(0, 300);
+    return `${payload.rule} ${context}; last records: ${last}`;
+  });
 }
 
 /** A window's records from the launch's latest boot (sprint 360). Read after the app has closed, so
@@ -45,4 +81,24 @@ export function windowRecords(launch: { state: string }, windowId = 1): WindowRe
   const traces = join(launch.state, "electron", "logs", "traces");
   const boot = readdirSync(traces).sort().pop()!;
   return readFileSync(join(traces, boot, `window-${windowId}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as WindowRecord);
+}
+
+export function bootedPayload(state: string): Record<string, unknown> {
+  const traces = join(state, "electron", "logs", "traces");
+  const boot = readdirSync(traces).sort().pop()!;
+  let payload: Record<string, unknown> | undefined;
+  forEachJsonlLine(join(traces, boot, "main.jsonl"), (line) => {
+    if (payload !== undefined || !line.includes("APP_BOOTED")) return;
+    const record = JSON.parse(line) as { name: string; payload: Record<string, unknown> };
+    if (record.name === "APP_BOOTED") payload = record.payload;
+  });
+  if (payload === undefined) throw new Error("main.jsonl holds no APP_BOOTED");
+  if (buildKind() === "packaged" && payload.packaged !== true) {
+    throw new Error(`APP_BOOTED packaged ${String(payload.packaged)}`);
+  }
+  return payload;
+}
+
+export function buildKind(): "packaged" | "source" {
+  return process.env.SHAKEOUT_APP ? "packaged" : "source";
 }

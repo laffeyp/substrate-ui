@@ -19,6 +19,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { VOLATILE_TEXT, normalizeVolatileText } from "./volatile_text";
+import { setContentSize } from "../library/main_process_driving";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const FOLDER = join(REPO_ROOT, "harness", "shakeout", ".scratch", "pixel");
@@ -31,9 +32,7 @@ export const SCREENS = [
 type Screen = (typeof SCREENS)[number];
 
 async function setSize(app: ElectronApplication, win: Page, w: number, h: number): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, size) => {
-    BrowserWindow.getAllWindows()[0].setContentSize(size[0], size[1]);
-  }, [w, h] as [number, number]);
+  await setContentSize(app, w, h);
   await win.waitForFunction((size) => window.innerWidth === size[0] && window.innerHeight === size[1], [w, h] as [number, number], { timeout: 5_000 });
   await settled(win);
 }

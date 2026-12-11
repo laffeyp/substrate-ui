@@ -50,14 +50,17 @@
 // page's network. Sprint 695: the gate reads them with the tracker the other load gates share (lib/window_load.ts `Network.watchClient`:
 // the pane clients' methods and the window link's port), beside the page's network; the D19 row's request, which `daemonFetch` sends
 // over the window link, is read there too. A row's answer is the call's promise settling, which is when the controller has the answer.
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, windowRecords, type WindowRecord } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
+import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
+import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
   sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,
@@ -72,7 +75,6 @@ const CONTROL_PANE = 3;
 const FIRST_STREAM_PANE = 3;
 const BOUND = 5_000;
 const BUILD_BOUND = 10_000;
-const MAX_LISTED = 20;
 
 const net = new Network();
 let plant: HangPlant | null = null;
@@ -276,7 +278,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+  await setContentSize(app);
   const origin = new URL(win.url()).origin;
   port = new URL(origin).port;
   net.watch(win, origin, 1);
@@ -596,35 +598,17 @@ function printTrace(launch: Launch): void {
   console.log(`controls_load: trace — ${parts.join("; ")}`);
 }
 
-function printVerdicts(): void {
-  console.log("controls_load: step | bound ms | took ms | verdict");
-  for (const verdict of steps.verdicts) console.log(`  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`);
+function printReport(): void {
+  printVerdicts("controls_load", steps.verdicts);
   console.log("controls_load: the pool's occupancy:");
   for (const line of occupancyLog) console.log(`  ${line}`);
   const missing = ["C02", "C04", "C05", "C07", "C08", "C10", "C19", "C21", "C22", "C23", "C24", "C26", "C27", "C28", "C29", "D19"].filter((id) => !rowIds.has(id));
   console.log(`controls_load: ${rowIds.size} of the 16 inventory rows have a line above${missing.length ? `; no line for ${missing.join(", ")}` : ""}${notExercised.size ? `; not exercised: ${[...notExercised].map(([id, why]) => `${id} (${why})`).join("; ")}` : ""}`);
 }
 
-function countByRoute(lines: string[]): string {
-  const by = new Map<string, number>();
-  for (const line of lines) {
-    const route = line.replace(/^HELD /, "").split(" (")[0].replace(/\/(session|records)\/[^/?]+/, "/$1/<id>").replace(/\?.*$/, "");
-    by.set(route, (by.get(route) ?? 0) + 1);
-  }
-  return Array.from(by).sort((a, b) => b[1] - a[1]).map(([route, n]) => `${n} x ${route}`).join(", ");
-}
-
 function poolSum(): string {
   const held = TURNS === "window" ? `, and the window's turns hold ${PANES} POSTs` : "";
   return `${PANES} streaming pane(s) hold ${PANES} streams${held}, against the pool of six (Chromium held at most ${peakOccupied})`;
-}
-
-function printFailure(pending: string[], missed: Steps["verdicts"], waiting: boolean): void {
-  console.error(`controls_load: FAIL (${waiting ? "requests pending" : "nothing pending"}) — ${missed.length} step(s) missed with ${PANES} streaming pane(s), turns from the ${TURNS}; ${poolSum()}; ${pending.length} request(s) still pending`);
-  console.error(`  pending at the end by route: ${countByRoute(pending)}`);
-  for (const line of pending.slice(0, MAX_LISTED)) console.error(`  pending: ${line}`);
-  if (pending.length > MAX_LISTED) console.error(`  ... and ${pending.length - MAX_LISTED} more pending`);
-  for (const entry of missed) console.error(`  missed: ${entry.name} (bound ${entry.bound} ms): ${entry.why}${entry.pending?.length ? `; ${entry.pending.length} waiting then (${countByRoute(entry.pending)})` : ""}`);
 }
 
 /** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending. */
@@ -635,55 +619,28 @@ function finish(pending: string[]): number {
     return 0;
   }
   const waiting = pending.length > 0 || missed.some((entry) => (entry.pending ?? []).length > 0);
-  printFailure(pending, missed, waiting);
+  const kind = waiting ? "requests pending" : "nothing pending";
+  printFailure("controls_load", kind, `${PANES} streaming pane(s), turns from the ${TURNS}; ${poolSum()}`, pending, missed);
   return waiting ? 1 : 2;
 }
 
-interface Broken { rule: string; pane: number | null }
-
-function breaksOf(state: string): Broken[] {
-  const traces = join(state, "electron", "logs", "traces");
-  const out: Broken[] = [];
-  if (!existsSync(traces)) return out;
-  for (const boot of readdirSync(traces)) {
-    const file = join(traces, boot, "main.jsonl");
-    if (!existsSync(file)) continue;
-    forEachJsonlLine(file, (line) => {
-      if (!line.includes('"INVARIANT_BROKEN"')) return;
-      const payload = (JSON.parse(line) as { payload: { rule: string; context: { state: { pane_id?: number | null } } } }).payload;
-      out.push({ rule: payload.rule, pane: payload.context.state.pane_id ?? null });
-    });
-  }
-  return out;
-}
-
-/** T4 is counted and reported; any other break fails a run that otherwise passed. */
-function judgeBreaks(state: string, code: number): number {
-  const broken = breaksOf(state);
-  const t4 = broken.filter((entry) => entry.rule === "T4");
-  const other = broken.filter((entry) => entry.rule !== "T4");
-  console.log(`controls_load: INVARIANT_BROKEN in main.jsonl: ${t4.length} T4${t4.length ? ` (panes ${t4.map((entry) => String(entry.pane)).join(", ")})` : ""}; ${other.length} other${other.length ? `: ${other.map((entry) => `${entry.rule} pane ${String(entry.pane)}`).join(", ")}` : ""}`);
-  return other.length > 0 && code === 0 ? 2 : code;
-}
+const BREAKS: BreakJudgement = {
+  gate: "controls_load",
+  isExpected: (entry) => entry.rule === "T4",
+  describe: (expected) =>
+    `${expected.length} T4${expected.length ? ` (panes ${expected.map((entry) => String(entry.pane)).join(", ")})` : ""}`,
+  failure: 2,
+};
 
 // ── running itself at other pane counts ───────────────────────────────────────────────────────────
 
-/** Runs this gate at `panes` in a child process, as the same turn mode; the exit code and the line that says why. */
-function runAt(panes: number): { code: number; tail: string } {
-  const child = spawnSync("npx", ["tsx", __filename], { env: { ...process.env, PANES: String(panes), CONTROLS_CHILD: "1", CONTROLS_SWEEP: "" }, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, timeout: 20 * 60_000 });
-  const lines = `${child.stdout}${child.stderr}`.split("\n").filter((line) => /controls_load: (ok|FAIL)/.test(line));
-  return { code: child.status ?? 2, tail: lines[lines.length - 1] ?? "no verdict line" };
-}
-
-/** The smallest PANES from `from` to the most the sweep tries at which the gate does not pass, or null. */
-function smallestFailing(from: number): number | null {
-  for (let panes = from; panes <= MAX_PANES - 2; panes++) {
-    const result = runAt(panes);
-    console.log(`controls_load: sweep — PANES=${panes}: exit ${result.code}; ${result.tail}`);
-    if (result.code !== 0) return panes;
-  }
-  return null;
-}
+const SWEEP: SweepGate = {
+  name: "controls_load",
+  script: __filename,
+  childVariable: "CONTROLS_CHILD",
+  sweepVariable: "CONTROLS_SWEEP",
+  timeoutMinutes: 20,
+};
 
 /** Drives the app to its end and closes it; the requests still pending, and the exit code of the verdicts. */
 async function drive(launch: Launch, shots: string): Promise<number> {
@@ -700,11 +657,11 @@ async function drive(launch: Launch, shots: string): Promise<number> {
   }
   try {
     printTrace(launch);
-    printVerdicts();
+    printReport();
     return finish(pending);
   } catch (err) {
     console.error(`controls_load: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printReport();
     return 2;
   }
 }
@@ -717,22 +674,20 @@ function checkEnvironment(): void {
 async function main(): Promise<void> {
   checkEnvironment();
   if (process.env.CONTROLS_SWEEP === "1") {
-    const failing = smallestFailing(1);
+    const failing = smallestFailing(SWEEP, 1, MAX_PANES - 2);
     console.log(`controls_load: sweep — ${failing === null ? `the gate passes at every PANES from 1 to ${MAX_PANES - 2}` : `the smallest PANES at which the gate does not pass is ${failing}`} (turns from the ${TURNS})`);
     process.exit(failing === null ? 0 : 1);
   }
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-672-${stamp}-${PANES}-panes-${TURNS}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-672", `${PANES}-panes-${TURNS}`);
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   plant = plantHang(launch);
-  const code = judgeBreaks(launch.state, await drive(launch, shots));
+  const code = judgeBreaks(launch.state, await drive(launch, shots), BREAKS);
   plant?.stop();
   rmSync(join(__dirname, ".scratch", `controls-ws-${process.pid}`), { recursive: true, force: true });
   launch.cleanup({ keep: code !== 0 });
   if (code === 0 && !process.env.CONTROLS_CHILD) {
-    const failing = smallestFailing(PANES + 1);
+    const failing = smallestFailing(SWEEP, PANES + 1, MAX_PANES - 2);
     console.log(`controls_load: passes today at PANES=${PANES}; ${failing === null ? `it also passes at every larger PANES up to ${MAX_PANES - 2}, the most the window holds, so no PANES fails` : `the smallest PANES at which it fails is ${failing}`}`);
   }
   process.exit(code);

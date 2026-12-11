@@ -15,18 +15,20 @@
 // The status line is screenshotted beside frame 24a. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { git, scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 interface Status { mode: string | null; pos: string | null; vs: string | null; binding: string | null; help: string | null }
 async function status(win: Page): Promise<Status> {
@@ -39,25 +41,14 @@ async function buffer(win: Page): Promise<string> {
   const lines: string[] = await win.evaluate(`(() => Array.from(document.querySelector("[data-editor-code]").shadowRoot.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }))()`);
   return lines.join("\n");
 }
-async function until(win: Page, what: string, ok: (s: Status) => boolean): Promise<Status> {
-  const deadline = Date.now() + 10_000;
-  let s = await status(win);
-  while (!ok(s) && Date.now() < deadline) { await settled(win); s = await status(win); }
-  if (!ok(s)) throw new Error(`${what}: the status line reads ${JSON.stringify(s)}`);
-  return s;
-}
-
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-424-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-status-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
+  const shots = runFolder("sprint-424", buildKind());
   const base = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1};`);
-  writeFileSync(join(repo, "src/cart.ts"), base.join("\n") + "\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-status", {
+    files: {
+      "src/cart.ts": base.join("\n") + "\n",
+    },
+  });
   // Sprint 483: the change is compared with the branch's own last commit; it is written uncommitted into the session's
   // workspace once that exists.
   const changed = base.slice();
@@ -71,7 +62,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -93,17 +84,23 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
     await chooseKeyLayout(win, "vim"); // standard is the default (sprint 427); this gate reads vim's modes
-    const opened = await until(win, "on opening", (s) => s.mode === "-- NORMAL --" && s.pos === "cart.ts · 1:1" && s.binding === "vim" && !!s.vs);
+    const opened = await untilSettled(win, "on opening", () => status(win), (s) => s.mode === "-- NORMAL --" && s.pos === "cart.ts · 1:1" && s.binding === "vim" && !!s.vs, 10_000);
     const wantOpened = vsTruth(await buffer(win));
     if (opened.vs !== wantOpened) throw new Error(`on opening the status line says "${opened.vs}"; git says "${wantOpened}"`);
 
     // The caret where vim's keys put it.
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.type("gg4j3l");
-    await until(win, "after gg 4j 3l", (s) => s.pos === "cart.ts · 5:4");
+    await untilSettled(
+      win,
+      "after gg 4j 3l",
+      () => status(win),
+      (s) => s.pos === "cart.ts · 5:4",
+      10_000,
+    );
     // Insert mode, typing, the anchor's third row in insert mode.
     await win.keyboard.type("i");
-    await until(win, "after i", (s) => s.mode === "-- INSERT --");
+    await untilSettled(win, "after i", () => status(win), (s) => s.mode === "-- INSERT --", 10_000);
     await win.keyboard.type("zz");
     await win.keyboard.press("Enter");
     const typed = await buffer(win);
@@ -121,24 +118,60 @@ async function main(): Promise<void> {
     if (row3.mode !== "insert" || row3.binding !== "vim" || row3.unsaved !== 1) throw new Error(`the third row reads ${JSON.stringify(row3)}`);
     await win.locator("[data-status-line]").first().screenshot({ path: join(shots, "status-line.png") });
     await win.keyboard.press("Escape");
-    await until(win, "after Escape", (s) => s.mode === "-- NORMAL --");
+    await untilSettled(
+      win,
+      "after Escape",
+      () => status(win),
+      (s) => s.mode === "-- NORMAL --",
+      10_000,
+    );
     await win.keyboard.type("v");
-    await until(win, "after v", (s) => s.mode === "-- VISUAL --");
+    await untilSettled(win, "after v", () => status(win), (s) => s.mode === "-- VISUAL --", 10_000);
     await win.keyboard.type("V");
-    await until(win, "after V", (s) => s.mode === "-- VISUAL LINE --");
+    await untilSettled(
+      win,
+      "after V",
+      () => status(win),
+      (s) => s.mode === "-- VISUAL LINE --",
+      10_000,
+    );
     await win.keyboard.press("Escape");
-    await until(win, "after the second Escape", (s) => s.mode === "-- NORMAL --");
+    await untilSettled(
+      win,
+      "after the second Escape",
+      () => status(win),
+      (s) => s.mode === "-- NORMAL --",
+      10_000,
+    );
 
     // nano: no mode field; ⌃G shows its keys until the next key.
     await win.keyboard.press("Meta+,");
     await win.locator('[data-setting-binding="nano"]').first().click();
     await win.keyboard.press("Escape");
-    await until(win, "under nano", (s) => s.mode === null && s.binding === "nano");
+    await untilSettled(
+      win,
+      "under nano",
+      () => status(win),
+      (s) => s.mode === null && s.binding === "nano",
+      10_000,
+    );
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Control+g");
-    await until(win, "after ⌃G", (s) => !!s.help && s.help.includes("^X leave"));
+    await untilSettled(
+      win,
+      "after ⌃G",
+      () => status(win),
+      (s) => !!s.help && s.help.includes("^X leave"),
+      10_000,
+    );
     await win.keyboard.press("ArrowDown");
-    await until(win, "after the next key", (s) => s.help === null && !!s.pos);
+    await untilSettled(
+      win,
+      "after the next key",
+      () => status(win),
+      (s) => s.help === null && !!s.pos,
+      10_000,
+    );
     const frame = join(REPO_ROOT, "runs", "design", "sheet-v11", "24a.png");
     if (existsSync(frame)) copyFileSync(frame, join(shots, "24a.png"));
 
@@ -153,10 +186,7 @@ async function main(): Promise<void> {
     if (!drawn.some((r) => r.payload.binding === "nano" && r.payload.mode === "none")) throw new Error("no EDITOR_DRAWN with binding nano and mode none");
     const named = recs.find((r) => r.proc_seq === row3.seq);
     if (!named || named.name !== "EDITOR_DRAWN" || named.payload.mode !== "insert" || named.payload.unsaved !== 1) throw new Error(`the third row names seq ${row3.seq}: ${named ? `${named.name} ${JSON.stringify(named.payload)}` : "missing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_status: ok — opened "${opened.mode} ${opened.pos} ${opened.vs}" (git ${wantOpened}); caret 5:4 from gg4j3l; INSERT, typed: ${wantTyped} = git; VISUAL, VISUAL LINE; nano: no mode, ⌃G keys, gone on the next key; anchor row 3 ${JSON.stringify(row3)} = EDITOR_DRAWN seq ${named.proc_seq}; modes ${modes.join(" → ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status1 = 0;
   } catch (e) {
@@ -164,8 +194,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status1 !== 0 });
-    rmSync(repo, { recursive: true, force: true });
-    rmSync(scratch, { recursive: true, force: true });
   }
   process.exit(status1);
 }

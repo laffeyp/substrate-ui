@@ -41,6 +41,9 @@ import { waitForApp, waitForExpression } from "../library/window_reading";
 import { forEachJsonlLine } from "../library/trace_reading";
 import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
 import { backendPids } from "../library/process_lookup";
+import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
+import { median, p90 } from "../library/statistics";
+import { daemonOf } from "../library/daemon_client";
 import {
   Network, Steps, createSession, editorWorkspace, exercise, extraSession, focusPane, setEditor, sessionApi, sleep, smallWorkspace, startStreams,
   type Ctx, type Session,
@@ -59,12 +62,6 @@ const RESULT_PREFIX = "RESULT ";
 
 // ── statistics ────────────────────────────────────────────────────────────────────────────────────
 
-const median = (values: number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-};
-const p90 = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.ceil(0.9 * values.length) - 1];
 const round = (value: number, places = 1): number => Math.round(value * 10 ** places) / 10 ** places;
 
 // ── trace files ───────────────────────────────────────────────────────────────────────────────────
@@ -125,7 +122,7 @@ interface Win { no: number; page: Page; ctx: Ctx; sessions: string[]; extra: str
 async function adopt(app: ElectronApplication, page: Page, no: number, net: Network, steps: Steps): Promise<Win> {
   await waitForApp(page);
   const bw = await app.browserWindow(page);
-  await bw.evaluate((handle) => (handle as unknown as { setContentSize(width: number, height: number): void }).setContentSize(1512, 945));
+  await setHandleContentSize(bw);
   net.watch(page, new URL(page.url()).origin, no);
   // The window's requests run in its window host (cards 681 to 691), so Chromium's network carries none of them. The editor's watch stream
   // is one of them, and the step that waits for it reads the client boundary (lib/window_load.ts `Network.watchClient`): without this the
@@ -139,11 +136,7 @@ async function adopt(app: ElectronApplication, page: Page, no: number, net: Netw
 async function openWindows(app: ElectronApplication, count: number, net: Network, steps: Steps): Promise<Win[]> {
   const wins = [await adopt(app, await app.firstWindow({ timeout: 30_000 }), 1, net, steps)];
   for (let no = 2; no <= count; no++) {
-    const [page] = await Promise.all([
-      app.waitForEvent("window", { timeout: 20_000 }),
-      app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-new-window")?.click(); }),
-    ]);
-    wins.push(await adopt(app, page, no, net, steps));
+    wins.push(await adopt(app, await openNewWindow(app), no, net, steps));
   }
   return wins;
 }
@@ -272,18 +265,16 @@ async function w1Build(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    const base = `http://127.0.0.1:${new URL(win.url()).port}`;
-    const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const made = await post("/api/session", { driver: "deterministic", workspace, make_repository: false, continue_from: { tool: "claude_code", path: file }, driver_params: { script } });
-    if (!made.ok) throw new Error(`POST /api/session: HTTP ${made.status} ${await made.text()}`);
-    sessionId = ((await made.json()) as { session_id: string }).session_id;
+    const daemon = daemonOf(win);
+    const made = await daemon.post("/api/session", { driver: "deterministic", workspace, make_repository: false, continue_from: { tool: "claude_code", path: file }, driver_params: { script } });
+    sessionId = made.session_id as string;
     await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`);
     await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, { timeout: 30_000 });
-    void post(`/api/session/${sessionId}/turn`, { text: "run the script" }).catch(() => undefined);
+    void daemon.post(`/api/session/${sessionId}/turn`, { text: "run the script" }).catch(() => undefined);
     const deadline = Date.now() + 300_000;
     for (;;) {
       await sleep(2000);
-      const body = await fetch(`${base}/api/session/${sessionId}`, { headers: { Origin: base } }).then((r) => r.json() as Promise<{ status?: string }>).catch(() => null);
+      const body = await daemon.json<{ status?: string }>(`/api/session/${sessionId}`).catch(() => null);
       if (body?.status === "parked" || body?.status === "ended") break;
       if (Date.now() > deadline) throw new Error("the build turn did not park in 300 s");
     }

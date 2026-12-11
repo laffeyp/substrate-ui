@@ -22,6 +22,7 @@
 import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
+import { openNewWindow } from "../library/main_process_driving";
 
 const WANT = { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true } as const;
 type Setting = keyof typeof WANT;
@@ -36,14 +37,7 @@ async function main(): Promise<void> {
   try {
     const one = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(one);
-    const [two] = await Promise.all([
-      app.waitForEvent("window", { timeout: 20_000 }),
-      app.evaluate(({ Menu }) => {
-        const item = Menu.getApplicationMenu()?.getMenuItemById("menu-new-window");
-        if (!item) throw new Error("menu item not found: menu-new-window");
-        (item as unknown as { click(): void }).click();
-      }),
-    ]);
+    const two = await openNewWindow(app);
     await waitForApp(two);
 
     const rows: Row[] = await app.evaluate(({ BrowserWindow }) =>

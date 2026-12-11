@@ -18,49 +18,37 @@
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { settled, unsavedBuffers, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
 
 async function lines(win: Page): Promise<string[]> {
   // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
-const unsaved = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved`) as Promise<string[]>;
 const inEditor = (win: Page) => win.evaluate(() => !!document.querySelector("[data-editor-view]"));
-async function until<T>(win: Page, read: () => Promise<T>, ok: (v: T) => boolean, what: string): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-423-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-editing-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
+  const shots = runFolder("sprint-423", buildKind());
   const base = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1};`);
-  writeFileSync(join(repo, "src/cart.ts"), base.join("\n") + "\n");
-  writeFileSync(join(repo, "app.py"), "def total(items):\n    return sum(items)\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("editor-editing", {
+    files: {
+      "src/cart.ts": base.join("\n") + "\n",
+      "app.py": "def total(items):\n    return sum(items)\n",
+    },
+  });
   const launch = launchArgs();
   // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_editing");
@@ -69,7 +57,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -82,17 +70,17 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await until(win, () => lines(win), (l) => l.length === 13, "the file's lines");
+    await untilSettled(win, "the file's lines", () => lines(win), (l) => l.length === 13, 10_000);
     const binding0 = await win.getAttribute("[data-editor-code]", "data-binding");
     if (binding0 !== "standard") throw new Error(`the default binding is ${binding0}`);
     // The default editor: click at a line's start and type.
     await win.locator("[data-editor-code] .cm-line", { hasText: "line1 = 1" }).first().click();
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.type("S ");
-    await until(win, () => lines(win), (l) => l[0] === "S export const line1 = 1;", "typing under the standard binding");
+    await untilSettled(win, "typing under the standard binding", () => lines(win), (l) => l[0] === "S export const line1 = 1;", 10_000);
     await win.keyboard.press("Backspace");
     await win.keyboard.press("Backspace");
-    await until(win, () => lines(win), (l) => l[0] === "export const line1 = 1;", "Backspace under the standard binding");
+    await untilSettled(win, "Backspace under the standard binding", () => lines(win), (l) => l[0] === "export const line1 = 1;", 10_000);
     await chooseKeyLayout(win, "vim");
 
     // vim. Escape in the code stays in the editor.
@@ -103,13 +91,13 @@ async function main(): Promise<void> {
     await win.keyboard.type("0i");
     await win.keyboard.type("// vim ");
     await win.keyboard.press("Escape");
-    await until(win, () => lines(win), (l) => l[2] === "// vim export const line3 = 3;", "line 3 after `0 i` and typing");
+    await untilSettled(win, "line 3 after `0 i` and typing", () => lines(win), (l) => l[2] === "// vim export const line3 = 3;", 10_000);
     if (!(await inEditor(win))) throw new Error("Escape after insert left the editor");
     await win.keyboard.type("dd");
-    await until(win, () => lines(win), (l) => l.length === 12 && l[2] === "export const line4 = 4;", "after dd");
+    await untilSettled(win, "after dd", () => lines(win), (l) => l.length === 12 && l[2] === "export const line4 = 4;", 10_000);
     await win.keyboard.type("u");
-    const typed = await until(win, () => lines(win), (l) => l.length === 13 && l[2] === "// vim export const line3 = 3;", "after u");
-    await until(win, () => unsaved(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]), "the unsaved buffers");
+    const typed = await untilSettled(win, "after u", () => lines(win), (l) => l.length === 13 && l[2] === "// vim export const line3 = 3;", 10_000);
+    await untilSettled(win, "the unsaved buffers", () => unsavedBuffers(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]), 10_000);
     if (sha(cart) !== before) throw new Error("the file on disk changed with no save");
     const shot = join(shots, "vim.png");
     const px = await readPixels(win, shot, 0);
@@ -124,27 +112,27 @@ async function main(): Promise<void> {
     if (JSON.stringify(await lines(win)) !== JSON.stringify(typed)) throw new Error("a write landing on the record replaced the unsaved buffer");
     // Another tab and back.
     await win.locator('[data-tree-row="app.py"]').first().click();
-    await until(win, () => lines(win), (l) => l[0] === "def total(items):", "app.py shown");
+    await untilSettled(win, "app.py shown", () => lines(win), (l) => l[0] === "def total(items):", 10_000);
     await win.locator('[data-editor-tab="src/cart.ts"]').first().click();
-    await until(win, () => lines(win), (l) => JSON.stringify(l) === JSON.stringify(typed), "the unsaved buffer after a trip to app.py");
+    await untilSettled(win, "the unsaved buffer after a trip to app.py", () => lines(win), (l) => JSON.stringify(l) === JSON.stringify(typed), 10_000);
 
     // nano, chosen in settings.
     await win.keyboard.press("Meta+,");
     await win.locator('[data-setting-binding="nano"]').first().click();
     await win.keyboard.press("Escape");
-    await until(win, () => win.getAttribute("[data-editor-code]", "data-binding"), (b) => b === "nano", "the binding after the setting");
+    await untilSettled(win, "the binding after the setting", () => win.getAttribute("[data-editor-code]", "data-binding"), (b) => b === "nano", 10_000);
     await win.locator("[data-editor-code] .cm-line", { hasText: "line5 = 5" }).first().click();
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.type("N ");
-    await until(win, () => lines(win), (l) => l[4] === "N export const line5 = 5;", "nano typing on line 5");
+    await untilSettled(win, "nano typing on line 5", () => lines(win), (l) => l[4] === "N export const line5 = 5;", 10_000);
     const beforeCut = await lines(win);
     await win.keyboard.press("Control+k");
     await win.keyboard.press("Control+k");
-    await until(win, () => lines(win), (l) => l.length === beforeCut.length - 2 && l[4] === beforeCut[6], "after ⌃K ⌃K");
+    await untilSettled(win, "after ⌃K ⌃K", () => lines(win), (l) => l.length === beforeCut.length - 2 && l[4] === beforeCut[6], 10_000);
     await win.keyboard.press("Control+u");
-    await until(win, () => lines(win), (l) => JSON.stringify(l) === JSON.stringify(beforeCut), "after ⌃U");
+    await untilSettled(win, "after ⌃U", () => lines(win), (l) => JSON.stringify(l) === JSON.stringify(beforeCut), 10_000);
     await win.keyboard.press("Control+x");
-    await until(win, () => inEditor(win), (v) => !v, "⌃X left the editor");
+    await untilSettled(win, "⌃X left the editor", () => inEditor(win), (v) => !v, 10_000);
     if (sha(cart) !== before) throw new Error("the file on disk changed with no save");
 
     // After the session ended: the editor still edits.
@@ -153,11 +141,11 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     if (!(await inEditor(win))) throw new Error("the editor did not open on the ended session");
     // The unsaved buffer came back with the editor: leaving it lost no typing.
-    await until(win, () => lines(win), (l) => JSON.stringify(l) === JSON.stringify(beforeCut), "the unsaved buffer after leaving and reopening the editor");
+    await untilSettled(win, "the unsaved buffer after leaving and reopening the editor", () => lines(win), (l) => JSON.stringify(l) === JSON.stringify(beforeCut), 10_000);
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.type("Z ");
-    await until(win, () => lines(win), (l) => l[0] === "Z export const line1 = 1;", "typing in the ended session");
+    await untilSettled(win, "typing in the ended session", () => lines(win), (l) => l[0] === "Z export const line1 = 1;", 10_000);
 
     await app.close();
     const recs = windowRecords(launch);
@@ -171,13 +159,10 @@ async function main(): Promise<void> {
     const anchor = px.anchor;
     const at = recs.find((r) => r.proc_seq === anchor.seq);
     if (!at || at.name !== "EDITOR_DRAWN" || at.payload.binding !== "vim") throw new Error(`the pixels name seq ${anchor.seq}: ${at ? `${at.name} ${JSON.stringify(at.payload)}` : "missing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
     // The editor saves nothing in this gate (truth: the bytes on disk are the commit's); its one hand save is the gate's own PUT to the daemon's TCP port, which the socket relay does not see. So no ask for the record is expected, and the daemon must have written no file on a host's behalf.
     const atDaemon = writesNotAtDaemon(relay, false);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_editing: ok — standard: click and type, Backspace; vim: Escape stayed, 0i inserted, dd and u, buffer unsaved and kept through a landed write and a tab trip; nano: typed, ⌃K ⌃K cut 2 lines, ⌃U restored, ⌃X left (VIEW_CHANGED cause ${leaves[0]}); ended session edits; disk unchanged (sha ${before.slice(0, 12)}); EDITOR_OPENED ${opened.join(", ")}; anchor seq ${anchor.seq} = EDITOR_DRAWN binding vim; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {
@@ -186,7 +171,6 @@ async function main(): Promise<void> {
     await app.close().catch(() => undefined);
     relay.stop();
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

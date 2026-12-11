@@ -11,48 +11,39 @@
 //   TURN_SUBMITTED and TURN_ACCEPTED count 1 attachment for the message.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { activeTab, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
+import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 10_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const chips = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll('[data-editor-area="bottom"] [data-chip]')).map(function (e) { return { ref: e.getAttribute("data-chip"), title: e.getAttribute("title"), label: e.firstChild && e.firstChild.textContent }; })`) as Promise<{ ref: string; title: string; label: string }[]>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const CART = "export const total = 1;\n";
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-443-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-chips-" + process.pid);
-  for (const d of ["src/lib", "tests"]) mkdirSync(join(repo, d), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/lib/cart.ts"), CART);
-  writeFileSync(join(repo, "tests/cart.test.ts"), "test();\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-443", buildKind());
+  const repo = scratchRepository("editor-chips", {
+    files: {
+      "src/lib/cart.ts": CART,
+      "tests/cart.test.ts": "test();\n",
+    },
+  });
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -67,8 +58,8 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src/lib/cart.ts"]').first().click({ modifiers: ["Alt"] });
     await win.locator('[data-tree-row="tests"]').first().click({ modifiers: ["Alt"] });
     await win.locator('[data-tree-row="src/lib/cart.ts"]').first().click({ modifiers: ["Alt"] });
-    await until(win, "two chips", () => chips(win), (c) => same(c, [{ ref: "src/lib/cart.ts", title: "src/lib/cart.ts", label: "cart.ts" }, { ref: "tests", title: "tests", label: "tests/" }]));
-    if (await win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`)) throw new Error("⌥-click opened the file");
+    await untilSettled(win, "two chips", () => chips(win), (c) => same(c, [{ ref: "src/lib/cart.ts", title: "src/lib/cart.ts", label: "cart.ts" }, { ref: "tests", title: "tests", label: "tests/" }]), 10_000);
+    if (await activeTab(win)) throw new Error("⌥-click opened the file");
     const shot = join(shots, "chips.png");
     await win.screenshot({ path: shot });
 
@@ -76,23 +67,23 @@ async function main(): Promise<void> {
     const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box.click();
     await win.keyboard.press("Backspace");
-    await until(win, "⌫ removed tests/", () => chips(win), (c) => same(c.map((x) => x.ref), ["src/lib/cart.ts"]));
+    await untilSettled(win, "⌫ removed tests/", () => chips(win), (c) => same(c.map((x) => x.ref), ["src/lib/cart.ts"]), 10_000);
     await win.locator('[data-editor-area="bottom"] [data-chip-x="src/lib/cart.ts"]').first().click();
-    await until(win, "× removed cart.ts", () => chips(win), (c) => c.length === 0);
+    await untilSettled(win, "× removed cart.ts", () => chips(win), (c) => c.length === 0, 10_000);
 
     // cart.ts again, and a message with it.
     await win.locator('[data-tree-row="src/lib/cart.ts"]').first().click({ modifiers: ["Alt"] });
-    await until(win, "cart.ts again", () => chips(win), (c) => c.length === 1);
+    await untilSettled(win, "cart.ts again", () => chips(win), (c) => c.length === 1, 10_000);
     const before = await returned(win);
     await box.click();
     await box.fill("what is the total?");
     await win.keyboard.press("Enter");
-    await until(win, "the turn's Returned", () => returned(win), (n) => n > before, 30_000);
-    await until(win, "the chips gone after sending", () => chips(win), (c) => c.length === 0);
+    await untilSettled(win, "the turn's Returned", () => returned(win), (n) => n > before, 30_000);
+    await untilSettled(win, "the chips gone after sending", () => chips(win), (c) => c.length === 0, 10_000);
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { kind: string; payload: Record<string, unknown> }));
+    const envs = readEnvelopes(record);
     const asked = envs.filter((e) => e.kind === "UserMessage").pop()!;
     const att = (asked.payload.attachments as { kind: string; label: string; ref: string; text: string }[] | undefined) ?? [];
     if (att.length !== 1 || att[0].kind !== "file" || att[0].label !== "cart.ts" || att[0].ref !== "src/lib/cart.ts" || att[0].text !== "(src/lib/cart.ts)\n" + CART) throw new Error(`the UserMessage's attachments: ${JSON.stringify(att)}`);
@@ -109,8 +100,7 @@ async function main(): Promise<void> {
     const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     const accepted = server.filter((r) => r.name === "TURN_ACCEPTED").map((r) => [Number(r.payload.attachments), Number(r.payload.by_reference)]);
     if (!same(accepted, [[0, 0], [1, 0]])) throw new Error(`TURN_ACCEPTED attachments, by_reference ${JSON.stringify(accepted)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_chips: ok — ⌥-click: cart.ts and tests/ with their paths on hover, cart.ts twice still two; ⌫ removed tests/, × cart.ts; cart.ts sent with a message: the UserMessage's attachment holds the file's text; EDITOR_CHIP_ADDED file, folder, file; INPUT_CHIP_REMOVED folder:backspace, file:x; TURN_SUBMITTED and TURN_ACCEPTED 0 then 1; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {
@@ -118,7 +108,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

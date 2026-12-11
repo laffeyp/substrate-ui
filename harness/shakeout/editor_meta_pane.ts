@@ -15,28 +15,23 @@
 //            KEY_ROUTED Meta+m → toggle-meta; no VIEW_CHANGED (the editor stays).
 // The column is screenshotted beside 24b. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
+import { runFolder } from "../library/run_folder";
+import { setContentSize } from "../library/main_process_driving";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const FILE = "src/cart.ts";
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 15_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 interface Column { showing: string | null; width: number; head: string | null; chip: string | null; label: string | null; lenses: number; rail: string | null; inspected: string | null; footer: string; inView: boolean; gap: number | null }
 async function column(win: Page): Promise<Column> {
   return win.evaluate(`(() => {
@@ -52,22 +47,19 @@ async function column(win: Page): Promise<Column> {
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-430-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-meta-pane-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, FILE), "export const a = 1;\nexport const b = 2;\nexport const c = 3;\n");
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-430", buildKind());
+  const repo = scratchRepository("editor-meta-pane", {
+    files: {
+      [FILE]: "export const a = 1;\nexport const b = 2;\nexport const c = 3;\n",
+    },
+  });
   const launch = launchArgs({ roster: "live" });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, MODEL, { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first()
@@ -79,7 +71,7 @@ async function main(): Promise<void> {
     if (!readFileSync(join(ws, FILE), "utf8").includes("export const b = 20;")) throw new Error("the model did not make the edit");
     // Truth: the kernel record on disk.
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
-    const envs = readdirSync(record).filter((f) => f.startsWith("events-")).sort().flatMap((f) => readFileSync(join(record, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { seq: number; kind: string; payload: Record<string, unknown> }));
+    const envs = readEnvelopes<{ seq: number; kind: string; payload: Record<string, unknown> }>(record);
     const editSeq = envs.filter((e) => e.kind === "ToolCall" && e.payload.tool === "edit_file").map((e) => e.seq).pop();
     if (editSeq === undefined) throw new Error("no edit_file ToolCall on the record");
 
@@ -92,7 +84,7 @@ async function main(): Promise<void> {
 
     // ⌘M: the meta pane, inside the editor.
     await win.keyboard.press("Meta+m");
-    const rec = await until(win, "the meta pane", () => column(win), (c) => c.showing === "meta" && c.lenses === 5);
+    const rec = await untilSettled(win, "the meta pane", () => column(win), (c) => c.showing === "meta" && c.lenses === 5);
     if (!(await win.evaluate(() => !!document.querySelector("[data-editor-view]")))) throw new Error("⌘M left the editor");
     const n = envs.length;
     const headN = Number((rec.head ?? "").match(/(\d+) events/)?.[1] ?? -1);
@@ -105,18 +97,18 @@ async function main(): Promise<void> {
     const row3 = px.anchor3;
     // ⌘M again: the inspector.
     await win.keyboard.press("Meta+m");
-    await until(win, "back to the inspector", () => column(win), (c) => c.showing === "inspector" && Math.abs(c.width - 300) <= 2);
+    await untilSettled(win, "back to the inspector", () => column(win), (c) => c.showing === "inspector" && Math.abs(c.width - 300) <= 2);
 
     // The arrow on the edit's ACTIVITY row: the call's payload under the row, as the record holds it; the
     // inspector stays.
     await win.locator(`[data-activity-open="${editSeq}"]`).first().click();
-    const shownPayload = await until(win, "the call's payload", () => win.evaluate(`(() => { var e = document.querySelector('[data-activity-payload="${editSeq}"] pre'); return e ? e.textContent : null; })()`) as Promise<string | null>, (t) => t !== null);
+    const shownPayload = await untilSettled(win, "the call's payload", () => win.evaluate(`(() => { var e = document.querySelector('[data-activity-payload="${editSeq}"] pre'); return e ? e.textContent : null; })()`) as Promise<string | null>, (t) => t !== null);
     const editCall = envs.find((e) => e.seq === editSeq)!;
     if (JSON.stringify(JSON.parse(shownPayload!)) !== JSON.stringify(editCall.payload)) throw new Error(`the payload shown is not the record's: ${shownPayload}`);
     if ((await column(win)).showing !== "inspector") throw new Error("the arrow left the inspector");
     // Its "meta ›" link: the meta pane, the stream lens, the seq lit, inspected and in view.
     await win.locator(`[data-activity-meta="${editSeq}"]`).first().click();
-    const opened = await until(win, "meta › opened the seq", () => column(win), (c) => c.showing === "meta" && c.inspected === String(editSeq) && c.inView);
+    const opened = await untilSettled(win, "meta › opened the seq", () => column(win), (c) => c.showing === "meta" && c.inspected === String(editSeq) && c.inView);
     if (!opened.footer.includes(`seq ${editSeq} selected`)) throw new Error(`the footer reads ${opened.footer}`);
     // Sprint 710: the jump holds. The record's stream is longer than the column, so it followed the bottom when the
     // pane opened, and the rows the inspector drew would carry the view back to the bottom after the jump; the jump
@@ -128,9 +120,9 @@ async function main(): Promise<void> {
     await win.locator('[data-editor-area="right"]').first().screenshot({ path: join(shots, "meta-pane-column.png") });
     // Folded, the rail says META; ⌘M unfolds the column.
     await win.keyboard.press("Meta+Alt+KeyR");
-    await until(win, "the meta pane folded", () => column(win), (c) => (c.rail ?? "").includes("META"));
+    await untilSettled(win, "the meta pane folded", () => column(win), (c) => (c.rail ?? "").includes("META"));
     await win.keyboard.press("Meta+m");
-    await until(win, "⌘M unfolded the column", () => column(win), (c) => c.showing !== null && c.rail === null);
+    await untilSettled(win, "⌘M unfolded the column", () => column(win), (c) => c.showing !== null && c.rail === null);
     const frame = join(REPO_ROOT, "runs", "design", "sheet-v11", "24b.png");
     if (existsSync(frame)) copyFileSync(frame, join(shots, "24b.png"));
 
@@ -145,10 +137,7 @@ async function main(): Promise<void> {
     if (recs.some((r) => r.name === "VIEW_CHANGED" && r.payload.from === "editor")) throw new Error("⌘M changed the view");
     const named = recs.find((r) => r.proc_seq === row3.seq);
     if (!named || named.name !== "EDITOR_DRAWN" || named.payload.showing !== "lenses") throw new Error(`the third row names seq ${row3.seq}: ${named ? `${named.name} ${JSON.stringify(named.payload)}` : "missing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_meta_pane: ok — inspector ${insp.width}px, ⌘M meta pane ${rec.width}px (${rec.head}; ${n} envelopes on disk); ◂ opened seq ${editSeq} (the edit_file call) inspected and held in view, ${stayed.gap}px above the stream's bottom, footer "seq ${editSeq} selected"; folded rail META, ⌘M unfolded; anchor row 3 meta = EDITOR_DRAWN showing lenses at seq ${row3.seq}; EDITOR_INSPECTOR_SWAPPED ${swapped.join(", ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status = 0;
   } catch (e) {
@@ -156,7 +145,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

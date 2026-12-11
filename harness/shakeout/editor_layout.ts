@@ -14,28 +14,24 @@
 // EDITOR_COLUMN_FOLDED in order with their values and causes, VIEW_CHANGED cause menu, and the
 // EDITOR_DRAWN each anchor names holding the same flags. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
+import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
-const REPO_ROOT = join(__dirname, "..", "..");
 
 interface Want { dock: "bottom" | "right"; swapped: boolean; focus: boolean; left: boolean; right: boolean; bottom: boolean }
 interface Step { what: string; want: Want; anchor: Anchor }
-
-async function menu(app: ElectronApplication, id: string): Promise<void> {
-  const found = await app.evaluate(({ Menu }, itemId) => { const it = Menu.getApplicationMenu()?.getMenuItemById(itemId); if (!it) return false; it.click(); return true; }, id);
-  if (!found) throw new Error(`no menu item ${id}`);
-}
 
 async function check(win: Page, shots: string, n: number, what: string, want: Want): Promise<Step> {
   const file = join(shots, `layout-${n}.png`);
@@ -68,10 +64,7 @@ async function check(win: Page, shots: string, n: number, what: string, want: Wa
 }
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-416-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
+  const shots = runFolder("sprint-416", buildKind());
   const folder = mkdtempSync(join(tmpdir(), "editor-layout-"));
   writeFileSync(join(folder, "a.txt"), "a\n");
   const launch = launchArgs();
@@ -80,30 +73,30 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(() => !!(window as unknown as { __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } } }).__vm?.get(1)?.snapshot().parkReason, undefined, { timeout: 30_000 });
-    await menu(app, "menu-toggle-editor");
+    await clickMenuItem(app, "menu-toggle-editor");
     await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });
     const W = (p: Partial<Want>): Want => ({ dock: "bottom", swapped: false, focus: false, left: false, right: false, bottom: false, ...p });
     const steps: Step[] = [];
     let n = 0;
     steps.push(await check(win, shots, n++, "View ▸ Editor", W({})));
-    await menu(app, "menu-editor-dock"); steps.push(await check(win, shots, n++, "Dock Terminal Right", W({ dock: "right" })));
-    await menu(app, "menu-editor-dock"); steps.push(await check(win, shots, n++, "Dock Terminal Right again", W({})));
-    await menu(app, "menu-editor-swap"); steps.push(await check(win, shots, n++, "Swap Sides", W({ swapped: true })));
-    await menu(app, "menu-editor-swap"); steps.push(await check(win, shots, n++, "Swap Sides again", W({})));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus", W({ focus: true, left: true, right: true, bottom: true })));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus again", W({})));
+    await clickMenuItem(app, "menu-editor-dock"); steps.push(await check(win, shots, n++, "Dock Terminal Right", W({ dock: "right" })));
+    await clickMenuItem(app, "menu-editor-dock"); steps.push(await check(win, shots, n++, "Dock Terminal Right again", W({})));
+    await clickMenuItem(app, "menu-editor-swap"); steps.push(await check(win, shots, n++, "Swap Sides", W({ swapped: true })));
+    await clickMenuItem(app, "menu-editor-swap"); steps.push(await check(win, shots, n++, "Swap Sides again", W({})));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus", W({ focus: true, left: true, right: true, bottom: true })));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus again", W({})));
     await win.keyboard.press("Alt+Meta+KeyL"); steps.push(await check(win, shots, n++, "⌥⌘L before focus", W({ left: true })));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus over a folded column", W({ focus: true, left: true, right: true, bottom: true })));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus off leaves it folded", W({ left: true })));
-    await menu(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus on again", W({ focus: true, left: true, right: true, bottom: true })));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus over a folded column", W({ focus: true, left: true, right: true, bottom: true })));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus off leaves it folded", W({ left: true })));
+    await clickMenuItem(app, "menu-editor-focus"); steps.push(await check(win, shots, n++, "Focus on again", W({ focus: true, left: true, right: true, bottom: true })));
     await win.locator('[data-editor-rail="left"]').click(); steps.push(await check(win, shots, n++, "a click on the files rail ends focus", W({ right: true, bottom: true })));
-    await menu(app, "menu-toggle-editor");
+    await clickMenuItem(app, "menu-toggle-editor");
     await win.locator("[data-editor-view]").first().waitFor({ state: "detached", timeout: 10_000 });
 
     await app.close();
@@ -131,10 +124,7 @@ async function main(): Promise<void> {
         throw new Error(`${st.what}: the pixels name seq ${st.anchor.seq}; window-1.jsonl holds ${rec ? `${rec.name} ${JSON.stringify(p)}` : "nothing"}`);
       }
     }
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_layout: ok — ${steps.length} steps through the View menu, each read in the DOM, the pixels and EDITOR_DRAWN; ${got.length} layout records in order; VIEW_CHANGED ${views.join(", ")}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     code = 0;
   } catch (e) {

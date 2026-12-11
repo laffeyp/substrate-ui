@@ -5,15 +5,16 @@
 // pane 1's editor as it was, and a pane opened after it starts with an empty editor. Large fixtures
 // (code workspace); each step read from the DOM, the pixel anchor and its EDITOR_DRAWN record.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
@@ -47,7 +48,7 @@ async function main(): Promise<void> {
   const A = bigWorkspace("alpha"), B = bigWorkspace("beta");
   const fileA = A.files.find((f) => f.endsWith("models.py"))!, fileB = B.files.find((f) => f.endsWith("bytes.ts"))!;
   const launch = launchArgs();
-  const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-500-find-close-${process.env.SHAKEOUT_APP ? "bundle" : "source"}-${Date.now()}`);
+  const shots = runFolder("sprint-500-find-close", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const steps: Step[] = [];
   const errs: string[] = [];
@@ -56,7 +57,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await bindPaneAsUser(win, "deterministic", { folder: A.root });
     await firstTurn(win, 1);
     await openEditor(win);
@@ -98,7 +99,7 @@ async function main(): Promise<void> {
     await leaveEditor(win);
 
     await focusPane(win, 2);
-    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-close-pane")?.click(); });
+    await clickMenuItem(app, "menu-close-pane");
     await win.waitForFunction(() => document.querySelectorAll("[data-pane]").length === 1, undefined, { timeout: 15_000 });
     await focusPane(win, 1);
     await openEditor(win);
@@ -125,7 +126,7 @@ async function main(): Promise<void> {
 
     errs.push(...report("editor_find_and_close", steps, windowRecords(launch)));
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
-    console.log(`editor_find_and_close: ok — ${seen.join("; ")}; packaged=${String(!!process.env.SHAKEOUT_APP)}; screenshots ${shots}`);
+    console.log(`editor_find_and_close: ok — ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
     code = 0;
   } catch (e) {
     console.error(`editor_find_and_close: FAIL at "${at}" — ${(e as Error).message.split("\n")[0]}`);

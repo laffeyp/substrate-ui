@@ -15,17 +15,18 @@
 //            in_selection and preserve_case.
 // The inspector is screenshotted beside 24a. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { findOpen, untilSettled, waitForApp } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import { scratchRepository } from "../library/scratch_repository";
+import { runFolder } from "../library/run_folder";
+import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const CART = [
   "export const price = 1;",
   "export const Price = 2;",
@@ -41,33 +42,22 @@ async function buffer(win: Page): Promise<string> {
 async function drawn(win: Page): Promise<{ label: string; marks: number; current: number }> {
   return win.evaluate(`(() => { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; var c = document.querySelector("[data-find-count]"); return { label: c ? c.textContent : "", marks: r ? r.querySelectorAll("[data-find-match]").length : 0, current: r ? r.querySelectorAll("[data-find-current]").length : 0 }; })()`);
 }
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 const count = (text: string, re: RegExp) => (text.match(re) ?? []).length;
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const shots = join(REPO_ROOT, "runs", "packaged", `sprint-428-${stamp}-${packaged ? "packaged" : "source"}`);
-  mkdirSync(shots, { recursive: true });
-  const repo = join(__dirname, ".scratch", "editor-find-" + process.pid);
-  mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "src/cart.ts"), CART);
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const shots = runFolder("sprint-428", buildKind());
+  const repo = scratchRepository("editor-find", {
+    files: {
+      "src/cart.ts": CART,
+    },
+  });
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setContentSize(1512, 945); });
+    await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
@@ -77,29 +67,47 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await until(win, "the file", () => buffer(win), (t) => t.startsWith("export const price = 1;"));
+    await untilSettled(
+      win,
+      "the file",
+      () => buffer(win),
+      (t) => t.startsWith("export const price = 1;"),
+      10_000,
+    );
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowUp"); // the caret at the top
 
     // ⌘F: the focus in the find field; a query, counted.
     await win.keyboard.press("Meta+f");
-    await until(win, "the focus after ⌘F", () => win.evaluate(() => document.activeElement?.getAttribute("data-find-input") ?? null), (v) => v === "query");
+    await untilSettled(win, "the focus after ⌘F", () => win.evaluate(() => document.activeElement?.getAttribute("data-find-input") ?? null), (v) => v === "query", 10_000);
     await win.keyboard.type("price");
     const text = await buffer(win);
     const n1 = count(text, /price/gi);
-    await until(win, "case-insensitive", () => drawn(win), (d) => d.label === `1 of ${n1}` && d.marks === n1 && d.current === 1);
+    await untilSettled(win, "case-insensitive", () => drawn(win), (d) => d.label === `1 of ${n1}` && d.marks === n1 && d.current === 1, 10_000);
     await win.keyboard.press("Enter");
-    await until(win, "after ↵", () => drawn(win), (d) => d.label === `2 of ${n1}`);
+    await untilSettled(win, "after ↵", () => drawn(win), (d) => d.label === `2 of ${n1}`, 10_000);
     await win.keyboard.press("Shift+Enter");
-    await until(win, "after ⇧↵", () => drawn(win), (d) => d.label === `1 of ${n1}`);
+    await untilSettled(win, "after ⇧↵", () => drawn(win), (d) => d.label === `1 of ${n1}`, 10_000);
     await win.locator('[data-find-toggle="case"]').first().click();
     const n2 = count(text, /price/g);
-    await until(win, "Aa", () => drawn(win), (d) => d.marks === n2 && d.label.endsWith(`of ${n2}`));
+    await untilSettled(
+      win,
+      "Aa",
+      () => drawn(win),
+      (d) => d.marks === n2 && d.label.endsWith(`of ${n2}`),
+      10_000,
+    );
     await win.locator('[data-find-toggle="case"]').first().click();
     await win.locator('[data-find-toggle="regexp"]').first().click();
     await win.locator('[data-find-input="query"]').first().fill("price\\w*");
     const n3 = count(text, /price\w*/gi);
-    await until(win, ".*", () => drawn(win), (d) => d.marks === n3 && d.label.endsWith(`of ${n3}`));
+    await untilSettled(
+      win,
+      ".*",
+      () => drawn(win),
+      (d) => d.marks === n3 && d.label.endsWith(`of ${n3}`),
+      10_000,
+    );
     await win.screenshot({ path: join(shots, "find.png") });
     await win.locator('[data-editor-area="right"]').first().screenshot({ path: join(shots, "inspector.png") });
 
@@ -108,26 +116,32 @@ async function main(): Promise<void> {
     await win.locator('[data-find-toggle="case"]').first().click();
     await win.locator('[data-find-input="query"]').first().fill("Price");
     const n4 = count(text, /Price/g);
-    await until(win, "Price, Aa", () => drawn(win), (d) => d.marks === n4);
+    await untilSettled(win, "Price, Aa", () => drawn(win), (d) => d.marks === n4, 10_000);
     await win.keyboard.press("Meta+Alt+f");
-    await until(win, "the focus after ⌥⌘F", () => win.evaluate(() => document.activeElement?.getAttribute("data-find-input") ?? null), (v) => v === "replace");
+    await untilSettled(win, "the focus after ⌥⌘F", () => win.evaluate(() => document.activeElement?.getAttribute("data-find-input") ?? null), (v) => v === "replace", 10_000);
     await win.keyboard.type("Cost");
     await win.keyboard.press("Enter");
     const one = text.replace("Price", "Cost");
-    await until(win, "after one replace", () => buffer(win), (t) => t === one);
+    await untilSettled(win, "after one replace", () => buffer(win), (t) => t === one, 10_000);
     await win.locator('[data-find-replace="all"]').first().click();
     const all = text.replace(/Price/g, "Cost");
-    await until(win, "after replace all", () => buffer(win), (t) => t === all);
-    await until(win, "no matches left", () => drawn(win), (d) => d.label === "no matches" && d.marks === 0);
-    await menu(app, "menu-save");
-    await until(win, "the disk after ⌘S", async () => readFileSync(join(ws, "src/cart.ts"), "utf8"), (t) => t === all + "\n" || t === all);
+    await untilSettled(win, "after replace all", () => buffer(win), (t) => t === all, 10_000);
+    await untilSettled(win, "no matches left", () => drawn(win), (d) => d.label === "no matches" && d.marks === 0, 10_000);
+    await clickMenuItem(app, "menu-save");
+    await untilSettled(win, "the disk after ⌘S", async () => readFileSync(join(ws, "src/cart.ts"), "utf8"), (t) => t === all + "\n" || t === all, 10_000);
 
     // Sprint 438: ab (whole word), sel (in the selection), AB (preserve case).
     await win.locator('[data-find-toggle="case"]').first().click(); // Aa off
     await win.locator('[data-find-toggle="word"]').first().click();
     await win.locator('[data-find-input="query"]').first().fill("price");
     const n5 = count(all, /\bprice\b/gi);
-    await until(win, "ab", () => drawn(win), (d) => d.marks === n5 && d.label.endsWith(`of ${n5}`));
+    await untilSettled(
+      win,
+      "ab",
+      () => drawn(win),
+      (d) => d.marks === n5 && d.label.endsWith(`of ${n5}`),
+      10_000,
+    );
     await win.locator("[data-editor-code] .cm-line", { hasText: "// price list" }).first().click();
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.press("Shift+ArrowDown");
@@ -135,28 +149,34 @@ async function main(): Promise<void> {
     await win.locator('[data-find-toggle="selection"]').first().click();
     const scoped = all.split("\n").slice(3, 5).join("\n");
     const n6 = count(scoped, /\bprice\b/gi);
-    await until(win, "sel", () => drawn(win), (d) => d.marks === n6 && d.label.endsWith(`of ${n6}`));
+    await untilSettled(win, "sel", () => drawn(win), (d) => d.marks === n6 && d.label.endsWith(`of ${n6}`), 10_000);
     if (!(await win.evaluate(`!!document.querySelector("[data-editor-code]").shadowRoot.querySelector("[data-find-scope]")`))) throw new Error("the scope is not drawn");
     await win.locator('[data-find-input="replace"]').first().fill("cost");
     await win.locator('[data-find-replace="all"]').first().click();
     const lines = all.split("\n");
     const inSel = lines.map((l, k) => (k === 3 || k === 4 ? l.replace(/\bprice\b/gi, "cost") : l)).join("\n");
-    await until(win, "the replace held to the selection", () => buffer(win), (t) => t === inSel);
+    await untilSettled(
+      win,
+      "the replace held to the selection",
+      () => buffer(win),
+      (t) => t === inSel,
+      10_000,
+    );
     await win.locator('[data-find-toggle="selection"]').first().click();
     await win.locator('[data-find-input="query"]').first().fill("cost");
     const n7 = count(inSel, /\bcost\b/gi);
-    await until(win, "cost, ab", () => drawn(win), (d) => d.marks === n7);
+    await untilSettled(win, "cost, ab", () => drawn(win), (d) => d.marks === n7, 10_000);
     await win.locator('[data-find-toggle="preserve"]').first().click();
     await win.locator('[data-find-input="replace"]').first().fill("amount");
     await win.locator('[data-find-replace="all"]').first().click();
     const kept = inSel.replace(/\bcost\b/gi, (m) => (m[0] === "C" ? "Amount" : "amount"));
-    await until(win, "preserve case", () => buffer(win), (t) => t === kept);
+    await untilSettled(win, "preserve case", () => buffer(win), (t) => t === kept, 10_000);
     await win.locator('[data-editor-area="right"]').first().screenshot({ path: join(shots, "inspector-438.png") });
 
     // ⌘F with the focus in the terminal: the transcript's find.
     await win.locator('[data-editor-area="bottom"] textarea[data-input-bar], [data-editor-sill] textarea[data-input-bar]').first().click();
     await win.keyboard.press("Meta+f");
-    await until(win, "the transcript's find", () => win.evaluate(`globalThis.__substrateFind.getSnapshot().open`) as Promise<boolean>, (v) => v === true);
+    await untilSettled(win, "the transcript's find", () => findOpen(win), (v) => v === true, 10_000);
     const frame = join(REPO_ROOT, "runs", "design", "sheet-v11", "24a.png");
     if (existsSync(frame)) copyFileSync(frame, join(shots, "24a.png"));
 
@@ -172,10 +192,7 @@ async function main(): Promise<void> {
     for (const want of [`true/false:${n5}`, `true/true:${n6}`, `true/false:${n7}`]) if (!options.includes(want)) throw new Error(`EDITOR_FIND_QUERIED lacks ${want}: ${JSON.stringify(options)}`);
     const routed = recs.filter((r) => r.name === "KEY_ROUTED" && r.payload.action === "editor-find").length;
     if (routed !== 2) throw new Error(`KEY_ROUTED editor-find ${routed}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_find: ok — ab ${n5}, sel ${n6} (replace held to it), AB cost→amount/Cost→Amount; ⌘F to the field; price ${n1} (1 of ${n1}, ↵ 2, ⇧↵ 1), Aa ${n2}, .* ${n3} = JS regex on the buffer; Price ${n4}: ↵ replaced 1, all the rest = String.replace; saved to disk; ⌘F in the terminal opened the transcript's find; EDITOR_FIND_QUERIED ${queried.join(", ")}; EDITOR_REPLACED ${replaced.join(", ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status = 0;
   } catch (e) {
@@ -183,7 +200,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }

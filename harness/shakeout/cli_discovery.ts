@@ -18,6 +18,7 @@ import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL } from "./lib/server";
 import type { Flow, EmittedRecord, Defect } from "./lib/flow";
+import { daemonAt } from "../library/daemon_client";
 
 const PARK_TIMEOUT_MS = 60_000;
 
@@ -29,8 +30,8 @@ export const flow: Flow = {
     const defects: Defect[] = [];
 
     // Read the CLI list the server just probed.
-    const res = await fetch(`${BASE_URL}/api/models`);
-    const roster = (await res.json()) as { cli?: string[] };
+    const daemon = daemonAt(BASE_URL);
+    const roster = await daemon.json<{ cli?: string[] }>("/api/models");
     const cli = Array.isArray(roster.cli) ? roster.cli : [];
 
     if (cli.length === 0) {
@@ -44,8 +45,7 @@ export const flow: Flow = {
       // A box with claude authed but codex/aider/cursor-agent/opencode
       // unauthed then reports honestly.
       try {
-        const statusRes = await fetch(`${BASE_URL}/api/cli/${driver}/status`);
-        const status = (await statusRes.json()) as { authed: boolean | null };
+        const status = await daemon.json<{ authed: boolean | null }>(`/api/cli/${driver}/status`);
         if (status.authed === false) {
           console.log(`    cli_discovery: ${driver} is not authenticated; skipped`);
           continue;

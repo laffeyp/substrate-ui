@@ -10,29 +10,27 @@
 //   server.jsonl's TURN_ACCEPTED counts 1 attachment, 1 by reference.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
+import { scratchRepository } from "../library/scratch_repository";
+import { readEnvelopes } from "../library/record_reading";
+import { bootedPayload } from "../library/trace_reading";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const MARKER = "the first line is marker 4471";
-const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-const entries = (root: string): Env[] => readdirSync(root).filter((f) => f.startsWith("events-")).sort()
-  .flatMap((f) => readFileSync(join(root, f), "utf8").split("\n").filter(Boolean)).map((l) => JSON.parse(l) as Env);
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
-  const repo = join(__dirname, ".scratch", "attachments-by-reference-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main"); git(repo, "config", "user.email", "gate@example.invalid"); git(repo, "config", "user.name", "gate");
-  writeFileSync(join(repo, "big.txt"), MARKER + "\n" + ("x".repeat(99) + "\n").repeat(700));
-  git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "base");
+  const repo = scratchRepository("attachments-by-reference", {
+    files: {
+      "big.txt": MARKER + "\n" + ("x".repeat(99) + "\n").repeat(700),
+    },
+  });
   const launch = launchArgs({ roster: "live" });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -49,9 +47,9 @@ async function main(): Promise<void> {
     if (sent.status !== 200) throw new Error(`the message with big.txt: ${sent.status} ${sent.text}`);
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     const deadline = Date.now() + 300_000;
-    let envs = entries(record);
+    let envs = readEnvelopes<Env>(record);
     const asked = () => envs.find((e) => e.kind === "UserMessage" && e.payload.text === ask);
-    while (Date.now() < deadline && !(asked() && envs.some((e) => e.kind === "Returned" && e.seq > asked()!.seq))) { await new Promise((r) => setTimeout(r, 500)); envs = entries(record); }
+    while (Date.now() < deadline && !(asked() && envs.some((e) => e.kind === "Returned" && e.seq > asked()!.seq))) { await new Promise((r) => setTimeout(r, 500)); envs = readEnvelopes<Env>(record); }
     await app.close();
     const msg = asked();
     if (!msg) throw new Error("no UserMessage for the message");
@@ -67,8 +65,7 @@ async function main(): Promise<void> {
     const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     const accepted = server.filter((r) => r.name === "TURN_ACCEPTED").map((r) => [r.payload.attachments, r.payload.by_reference]);
     if (JSON.stringify(accepted) !== JSON.stringify([[0, 0], [1, 1]])) throw new Error(`TURN_ACCEPTED ${JSON.stringify(accepted)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`attachments_by_reference_live: ok — big.txt went as its reference line; the model's read_file at ${read.seq} followed it and its reply holds the first line's marker; TURN_ACCEPTED 1 attachment, 1 by reference; packaged=${String(booted.packaged)}`);
     status = 0;
   } catch (e) {
@@ -76,7 +73,6 @@ async function main(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: status !== 0 });
-    rmSync(repo, { recursive: true, force: true });
   }
   process.exit(status);
 }
