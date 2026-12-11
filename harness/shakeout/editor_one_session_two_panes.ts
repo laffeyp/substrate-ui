@@ -2,13 +2,18 @@
 // Copyright (C) 2026 Peter Laffey
 // Scenarios S2 and S9 (sprint 500; SCENARIOS-2026-11-14-multi-pane.md). S2: two panes on one session,
 // each pane's editor keeps its own tabs and shown file. S9: pane 2 rebound to another session shows that
-// session's files and none of the first's. Large fixtures (lib/multipane.ts); each step read from the
+// session's files and none of the first's. Large fixtures (library/code_fixture_workspace.ts); each step read from the
 // DOM, the pixel anchor and its EDITOR_DRAWN record.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, windowRecords } from "./lib/electron";
-import { bigWorkspace, firstTurn, focusPane, leaveEditor, openEditor, openFile, read as readStep, report, type Step } from "./lib/multipane";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
+import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
+import { read as readStep, report, type Step } from "./multiple_pane_steps";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };

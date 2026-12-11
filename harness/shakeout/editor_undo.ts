@@ -15,7 +15,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { chooseKeyLayout } from "../library/pane_driving";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
@@ -65,7 +69,7 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
     await until(win, "the file", () => lines(win), (l) => l[0] === "export const a = 1;");
-    await chooseBinding(win, "vim"); // standard is the default (sprint 427); the keys below are vim's
+    await chooseKeyLayout(win, "vim"); // standard is the default (sprint 427); the keys below are vim's
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.type("0ixy ");
     await win.keyboard.press("Escape");

@@ -13,7 +13,9 @@
 // puts the stream at its top, to half its width puts the stream at half its height.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 // Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const STREAM = `Array.from(document.querySelectorAll("[data-stream-scroll]")).find((e) => e.offsetParent !== null)`;

@@ -11,7 +11,10 @@
 import { cpSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { scratchDir } from "../library/scratch_folders";
 
 const FIX = join(__dirname, "..", "fixtures", "code");

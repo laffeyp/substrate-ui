@@ -7,7 +7,9 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForExpression } from "../library/window_reading";
 
 async function panesView(win: Page): Promise<{ panes: number; focused: string | null; meta: boolean }> {
   return win.evaluate(() => {

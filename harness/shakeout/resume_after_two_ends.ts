@@ -14,7 +14,9 @@
 //   4. send "three" once; assert its reply arrives with no second send, after "three".
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForReattached } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
 type Row = { role: string; text: string; seq: number };

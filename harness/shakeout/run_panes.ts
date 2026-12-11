@@ -13,7 +13,10 @@
 // (tests/test_run_routes_182.py): a deterministic build here ends in about a second.
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchDir } from "../library/scratch_folders";
 

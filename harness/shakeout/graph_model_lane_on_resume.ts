@@ -14,7 +14,10 @@
 //   3. side view: the model lane holds three segments (two closed stretches and the open one).
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForReattached } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 
 type Pane = {

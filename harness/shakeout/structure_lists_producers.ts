@@ -14,7 +14,9 @@
 //   4. every TRIGGERS row except the session_started instrument's has the form <x>-on-<y>.
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
 type Pane = {

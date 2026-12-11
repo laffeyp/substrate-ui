@@ -11,7 +11,8 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
 // Plain-string evaluate: esbuild's __name helper does not exist in the page.

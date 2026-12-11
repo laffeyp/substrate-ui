@@ -12,7 +12,9 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "../shakeout/lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 
 const REPO_ROOT = join(__dirname, "..", "..");

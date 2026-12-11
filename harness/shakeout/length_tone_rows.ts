@@ -10,7 +10,8 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
 import { daemonOf } from "../library/daemon_client";
 

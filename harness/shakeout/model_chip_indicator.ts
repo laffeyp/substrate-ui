@@ -11,7 +11,9 @@
 // click closes it.
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 type Vm = { snapshot(): { driver: string | null } };
 

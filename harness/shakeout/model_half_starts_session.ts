@@ -18,7 +18,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 type Snap = { sessionId: string | null; driver: string | null };
 

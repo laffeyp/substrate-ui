@@ -31,12 +31,12 @@
 import { _electron as electron } from "playwright";
 import { join, resolve } from "node:path";
 import { scratchDir } from "../library/scratch_folders";
-import { bindPaneAsUser } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
 import { SessionStatus } from "../../web/vocabulary/statuses.gen";
 import { daemonOf } from "../library/daemon_client";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
-// Source unless a packaged app is named, as lib/electron.ts launchArgs does: in gates:electron this
+// Source unless a packaged app is named, as launch.ts launchArgs does: in gates:electron this
 // gate tested whatever bundle sat in dist-electron (2026-11-08: a clean build left none, ENOENT).
 const TARGET = process.env.SMOKE_TARGET === "packaged" || process.env.SMOKE_APP || process.env.SHAKEOUT_APP ? "packaged" : "source";
 const APP_ROOT =

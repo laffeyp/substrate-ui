@@ -10,7 +10,9 @@
 // restored in sprint 334), and a pick that closes it and fires DRIVER_PICKED.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 type Signal = { name: string; payload?: Record<string, unknown> };
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();

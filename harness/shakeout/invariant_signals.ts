@@ -23,7 +23,9 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 

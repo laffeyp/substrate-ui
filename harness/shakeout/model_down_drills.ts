@@ -10,7 +10,8 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 const CLOUD = "ollama · cloud";
 const LOCAL = "ollama · local";

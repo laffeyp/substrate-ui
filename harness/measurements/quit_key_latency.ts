@@ -16,7 +16,8 @@ import { _electron as electron } from "playwright";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { launchArgs, waitForApp, waitForExpression } from "../shakeout/lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForExpression } from "../library/window_reading";
 
 const MODE = process.env.QUIT_MODE || "idle";
 const LINES = Number(process.env.QUIT_LINES || 20_000);

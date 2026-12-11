@@ -12,7 +12,10 @@
 // steps drive them, with the outcome each close came from, and no pane in their context.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const signals = (win: Page) => win.evaluate(() =>

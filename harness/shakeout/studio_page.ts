@@ -10,7 +10,8 @@
 // button again opens it, and the button once more closes it.
 
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 const crumb = async (win: Page) => (await win.locator("[data-crumb]").first().innerText()).trim();
 

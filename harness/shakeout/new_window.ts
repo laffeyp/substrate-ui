@@ -9,7 +9,9 @@
 // Native menus draw outside the page, so the gate reads Electron's menu model, not pixels.
 
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 type Vm = { get(id: number): { snapshot(): { sessionId: string | null; transcript: { role: string }[] } } | null };
 type Item = { id: string; label: string; role: string; accelerator: string };

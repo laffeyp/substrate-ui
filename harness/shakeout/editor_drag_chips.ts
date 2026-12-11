@@ -16,7 +16,10 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 
 const REPO_ROOT = join(__dirname, "..", "..");

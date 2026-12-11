@@ -23,7 +23,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { chooseKeyLayout } from "../library/pane_driving";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
@@ -82,7 +86,7 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
     await until(win, "the file's lines", () => lines(win), (l) => l.length === 7);
-    await chooseBinding(win, "vim"); // standard is the default (sprint 427); `:w` is vim's
+    await chooseKeyLayout(win, "vim"); // standard is the default (sprint 427); `:w` is vim's
 
     // vim `:w`.
     await win.locator("[data-editor-code] .cm-line", { hasText: "line2 = 2" }).first().click();

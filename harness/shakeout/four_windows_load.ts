@@ -60,7 +60,8 @@ import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type JSHandle, type Page } from "playwright";
 import { Signal } from "../../web/vocabulary/signals.gen";
-import { launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import {
   ATTACH_BOUND, QUIT_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, extraSession, fileServiceRecords, isTurnPost,
   paneState, plantHang, quit, reportTracker, sessionApi, sleep, smallWorkspace, startAttach, startStreams, until, type Ctx, type HangPlant, type Session, type TurnStart,
@@ -490,7 +491,6 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   const closing = up.find((host) => host.no >= 2);
   if (closing) await steps.step(`close w${closing.no} releases its streams`, CLOSE_BOUND, () => closeOne(launch, closing));
   else console.log("four_windows_load: no second window came up: the close step is skipped");
-
   const pending = pendingNames();
   const held = net.heldTurns();
   const endStreams = streamLine();

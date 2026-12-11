@@ -75,20 +75,20 @@
 //
 // Stage 4 note (done in sprint 692): the renderer shows no network event for a request the host owns; `seen` and `ended` read the
 // tracker's entry for the request and the trace tags (REQUEST_CANCELLED, REQUEST_TIMED_OUT).
-
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { routeFamily } from "../../web/transport/route_family";
 import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "../../web/vocabulary/signals.gen";
-import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { forEachJsonlLine } from "../library/trace_reading";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,
 } from "./lib/window_load";
-
 const REPO_ROOT = join(__dirname, "..", "..");
 
 const PANES = Number(process.env.PANES ?? 4);

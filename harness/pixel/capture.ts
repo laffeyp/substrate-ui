@@ -15,7 +15,9 @@ import { _electron as electron } from "playwright";
 import type { ElectronApplication, Page } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "../shakeout/lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 import { VOLATILE_TEXT, normalizeVolatileText } from "./masks";
 
 const REPO_ROOT = join(__dirname, "..", "..");

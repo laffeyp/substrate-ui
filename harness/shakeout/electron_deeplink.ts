@@ -11,7 +11,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 const TEST_URL = "substrate://record/shakeout-deadbeef";
 

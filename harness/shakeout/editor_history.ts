@@ -24,7 +24,10 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
 import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vocabulary/signals.gen";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
 
 const REPO_ROOT = join(__dirname, "..", "..");

@@ -5,7 +5,7 @@
 // starts at the repository level always"). The workspace is a plain folder, created with make_repository
 // false (sprint 497), holding:
 //   loose.txt, notes/plan.md          — outside every repository;
-//   projects/alpha/                   — a repository: the large fixtures (lib/multipane.ts), committed, then one
+//   projects/alpha/                   — a repository: the large fixtures (library/code_fixture_workspace.ts), committed, then one
 //                                       file edited three folders down and one new file added;
 //   projects/beta/                    — a repository, committed, unchanged.
 // The tree is opened down to the edited file. These agree:
@@ -21,11 +21,13 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "./lib/editor_pixels";
-import { bigWorkspace } from "./lib/multipane";
+import { bigWorkspace } from "../library/code_fixture_workspace";
 import { scratchDir } from "../library/scratch_folders";
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });

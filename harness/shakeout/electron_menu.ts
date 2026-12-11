@@ -10,7 +10,9 @@
 
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
   await app.evaluate((m, itemId) => {

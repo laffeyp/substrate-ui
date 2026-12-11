@@ -16,7 +16,9 @@
 // since cards 681 to 691 the window host makes the request, so the page's `request` event never fired).
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 import { watchDaemon, type RequestMatch } from "./lib/window_load";
 
 const sid = (win: Page, pane: number) => win.evaluate((id) => (window as any).__vm.get(id).snapshot().sessionId as string, pane);

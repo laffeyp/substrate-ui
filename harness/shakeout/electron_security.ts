@@ -20,7 +20,8 @@
 // https://playwright.dev/docs/api/class-electronapplication (electronApplication.evaluate).
 
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 const WANT = { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true } as const;
 type Setting = keyof typeof WANT;

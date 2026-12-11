@@ -12,8 +12,12 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
-import { bigWorkspace, focusPane, openEditor, openFile, read as readStep, report, type Step } from "./lib/multipane";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
+import { focusPane, openEditor, openFile } from "../library/pane_driving";
+import { read as readStep, report, type Step } from "./multiple_pane_steps";
 
 let at = "start";
 const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };

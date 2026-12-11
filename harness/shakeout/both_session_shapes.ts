@@ -18,7 +18,9 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 type Row = { role: string; text: string };
 type Pane = { snapshot(): { sessionId: string | null; transcript: Row[] }; attachExisting(id: string): Promise<void> };

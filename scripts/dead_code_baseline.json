@@ -31,7 +31,7 @@
       "note": "re-exported here; report.ts defines it and every importer takes it from ./report"
     },
     {
-      "file": "harness/shakeout/lib/multipane.ts",
+      "file": "harness/library/code_fixture_workspace.ts",
       "kind": "exports",
       "symbol": "lineCount",
       "note": "no caller"

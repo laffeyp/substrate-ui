@@ -17,7 +17,7 @@
 //            the palette\'s keyword colour (CIEDE2000 under 12), a Python string\'s the string colour;
 //   once   — each closed block\'s text is parsed once, after the pane leaves for the editor and comes back twice;
 //            the open block\'s text is never parsed;
-//   trace  — no INVARIANT_BROKEN (lib/electron.ts fails the launch on any).
+//   trace  — no INVARIANT_BROKEN (library/launch.ts fails the launch on any).
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -26,8 +26,9 @@ import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { leaveEditor, openEditor } from "./lib/multipane";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { leaveEditor, openEditor } from "../library/pane_driving";
 import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");

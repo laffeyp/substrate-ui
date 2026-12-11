@@ -9,7 +9,9 @@
 
 import { _electron as electron } from "playwright";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
-import { bindPaneAsUser, launchArgs, observedSignals, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { observedSignals, waitForApp } from "../library/window_reading";
 
 export const flow: Flow = {
   name: "electron_smoke",

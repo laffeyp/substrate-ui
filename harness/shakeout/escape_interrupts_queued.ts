@@ -14,7 +14,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, windowRecords, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 
 const SLEEP_S = 8;
 

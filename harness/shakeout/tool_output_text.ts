@@ -5,7 +5,7 @@
 // that text just goes below … if there's a streaming output there shouldn't be a regular because they're always
 // the same"). The boxed card stays the default until the Architect judges the new shape in the installed build.
 //
-// The workspace is the large fixture set (lib/multipane.ts). One scripted deterministic turn makes five real tool
+// The workspace is the large fixture set (library/code_fixture_workspace.ts). One scripted deterministic turn makes five real tool
 // calls through the kernel's tools: read_file of the real models.py, write_file of a TypeScript body, bash cat of
 // a one-line JSON file, a bash loop printing a line a second (a stream), and `seq 1 9000` (43,893 bytes). The
 // kernel's bash caps moved from 8,000 to 48,000 bytes (tools.py _BASH_STDOUT_BYTES, kernel cbf54b3e), so this
@@ -24,8 +24,9 @@ import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { bigWorkspace } from "./lib/multipane";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
 import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");

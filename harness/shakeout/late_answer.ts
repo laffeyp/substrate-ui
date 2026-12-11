@@ -24,7 +24,9 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { backendPids } from "../library/process_lookup";
-import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { forEachJsonlLine } from "../library/trace_reading";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { ATTACH_BOUND, Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type HangPlant } from "./lib/window_load";
 
 const FROZEN_MS = 1_500;

@@ -23,7 +23,9 @@
 import { cpSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
+import { forEachJsonlLine } from "../library/trace_reading";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForExpression } from "../library/window_reading";
 import { openView, VIEWS, type View } from "../library/long_pane_views";
 
 const FRAMES = Number(process.env.PROFILE_FRAMES ?? 40);

@@ -50,13 +50,14 @@
 // page's network. Sprint 695: the gate reads them with the tracker the other load gates share (lib/window_load.ts `Network.watchClient`:
 // the pane clients' methods and the window link's port), beside the page's network; the D19 row's request, which `daemonFetch` sends
 // over the window link, is read there too. A row's answer is the call's promise settling, which is when the controller has the answer.
-
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
-import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch, type WindowRecord } from "./lib/electron";
+import { forEachJsonlLine, windowRecords, type WindowRecord } from "../library/trace_reading";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import {
   ATTACH_BOUND, POLL_MS, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneState, pendingLine, plantHang, reportTracker, sendFromPane,
   sessionApi, sleep, smallWorkspace, splitLargest, startAttach, until, type HangPlant, type Session, type Tracked, type TurnStart,

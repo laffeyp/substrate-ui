@@ -11,7 +11,8 @@
 // no row marked as the current model, and the lit row is the list's first, not the default.
 
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 type Vm = { snapshot(): { driver: string | null; driverDefault: string | null; sessionId: string | null } };
 

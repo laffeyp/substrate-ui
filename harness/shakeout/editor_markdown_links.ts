@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // A tab's menu, Markdown rendered, and links followed (sprint 503; roadmap 2026-11-14-editor-features r4 E5).
 //
-// The workspace is the large fixture set (lib/multipane.ts) and docs/: GUIDE.md, a links list over the real
+// The workspace is the large fixture set (library/code_fixture_workspace.ts) and docs/: GUIDE.md, a links list over the real
 // harness/fixtures/code/README-substrate-ui.md twice (so `## Install` repeats and the second is `#install-1`), and
 // RUNBOOK.md, a copy of this repository's runbook round 10 (363 lines). The links: a file three folders away, a file
 // at a heading, two headings of this file, an external address, and a file that is not there. Each is followed from
@@ -22,8 +22,12 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { headingLine } from "../../web/app/derive/md_links";
 import { decodePng } from "../pixel/png";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
-import { bigWorkspace, firstTurn, openEditor, openFile } from "./lib/multipane";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
+import { bigWorkspace } from "../library/code_fixture_workspace";
+import { firstTurn, openEditor, openFile } from "../library/pane_driving";
 
 const REPO = join(__dirname, "..", "..");
 const SITE = "https://example.org/substrate-gate-503";

@@ -14,7 +14,9 @@
 // pulse.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 const LINE = '[data-view="panes"] [data-session-bar-line]';
 const read = (win: Page) => win.evaluate((sel) => {

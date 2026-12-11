@@ -20,7 +20,9 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { Signal, SessionRenamedOutcome,
   WorkspaceAddedOutcome } from "../../web/vocabulary/signals.gen";
-import { launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
+import { windowRecords } from "../library/trace_reading";
 import { sessionApi, watchDaemon } from "./lib/window_load";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();

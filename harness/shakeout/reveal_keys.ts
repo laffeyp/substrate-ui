@@ -8,7 +8,9 @@
 // and opens its <details>, ⌘T again closes it.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 const RATE = `globalThis.__substrateSettings.getSnapshot().revealRate`;
 const RATE_T = `globalThis.__substrateSettings.getSnapshot().revealRateThinking`;

@@ -7,81 +7,13 @@
 // three to five deep, and two long files, each every fixture joined three times over (thousands of
 // lines). Each step is read three ways: the DOM (tab row, shown code), the pixel anchor (tab count,
 // folds), and after quit the EDITOR_DRAWN record whose proc_seq the anchor carries.
-import { cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
-import { settled, type WindowRecord, waitForExpression } from "./electron";
-import { readPixels } from "./editor_pixels";
-import { scratchDir } from "../../library/scratch_folders";
-
-const FIX = join(__dirname, "..", "..", "fixtures", "code");
-export const FIXTURES = readdirSync(FIX).filter((f) => !f.startsWith("README") && !f.startsWith(".") && statSync(join(FIX, f)).isFile());
-
-/** A workspace: the fixtures under `<tag>/a/b/c`, `<tag>/d/e`, `<tag>/f/g/h/i`, and two long files. */
-export function bigWorkspace(tag: string): { root: string; files: string[] } {
-  const root = scratchDir(`multipane-${tag}-`);
-  const dirs = [`${tag}/a/b/c`, `${tag}/d/e`, `${tag}/f/g/h/i`];
-  const files: string[] = [];
-  FIXTURES.forEach((f, i) => {
-    const rel = `${dirs[i % dirs.length]}/${f}`;
-    mkdirSync(join(root, rel, ".."), { recursive: true });
-    cpSync(join(FIX, f), join(root, rel));
-    files.push(rel);
-  });
-  const all = FIXTURES.map((f) => readFileSync(join(FIX, f), "utf8")).join("\n");
-  for (const name of [`${tag}/long_one.txt`, `${tag}/d/long_two.txt`]) {
-    writeFileSync(join(root, name), [all, all, all].join("\n"));
-    files.push(name);
-  }
-  return { root, files: files.sort() };
-}
-
-export const lineCount = (root: string, rel: string) => readFileSync(join(root, rel), "utf8").split("\n").length;
-
-const vm = (n: number) => `window.__vm.get(${n})`;
-
-export async function firstTurn(win: Page, pane: number): Promise<void> {
-  await win.locator("textarea[data-input-bar]").filter({ visible: true }).last().fill("hello");
-  await win.keyboard.press("Enter");
-  await waitForExpression(win, `!!${vm(pane)}?.snapshot().parkReason`, { timeout: 30_000 });
-}
-
-export async function openEditor(win: Page): Promise<void> {
-  await win.keyboard.press("Meta+Shift+E");
-  await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });
-  await settled(win);
-}
-
-export async function leaveEditor(win: Page): Promise<void> {
-  await win.keyboard.press("Meta+Shift+E");
-  await win.locator("[data-editor-view]").first().waitFor({ state: "hidden", timeout: 10_000 });
-  await settled(win);
-}
-
-export async function focusPane(win: Page, pane: number): Promise<void> {
-  await win.locator(`[data-pane="${pane}"]`).first().click({ position: { x: 40, y: 80 } });
-  await waitForExpression(win, `window.__vm.activePaneId === ${pane} || document.querySelector('[data-pane="${pane}"][data-focused="1"]') !== null`, { timeout: 5_000 }).catch(() => undefined);
-  await settled(win);
-}
-
-/** Opens each folder on the path in the tree, then the file; waits for its tab to be active and its
- *  code to hold its first long line. */
-export async function openFile(win: Page, root: string, rel: string): Promise<void> {
-  const parts = rel.split("/");
-  for (let i = 1; i < parts.length; i++) {
-    const dir = parts.slice(0, i).join("/");
-    const row = win.locator(`[data-tree-row="${dir}"]`).first();
-    await row.waitFor({ state: "visible", timeout: 10_000 });
-    if (!(await win.locator(`[data-tree-row^="${dir}/"]`).first().isVisible().catch(() => false))) await row.click();
-  }
-  await win.locator(`[data-tree-row="${rel}"]`).first().click();
-  const want = readFileSync(join(root, rel), "utf8").split("\n").find((l) => l.trim().length > 12)!.trim().slice(0, 40);
-  await win.waitForFunction(([w, r]) => {
-    const tab = document.querySelector(`[data-editor-tab="${r}"][data-active="1"]`);
-    const text = document.querySelector("[data-editor-code]")?.shadowRoot?.querySelector(".cm-content")?.textContent ?? "";
-    return !!tab && text.includes(w);
-  }, [want, rel], { timeout: 15_000 });
-}
+import { settled } from "../library/window_reading";
+import type { WindowRecord } from "../library/trace_reading";
+import { readPixels } from "./lib/editor_pixels";
 
 /** What one step shows, read from the DOM and the pixels. */
 export interface Step { label: string; pane: number; tabs: string[]; active: string | null; anchorSeq: number | null; anchorTabs: number | null; folds: string; shot: string }

@@ -12,7 +12,8 @@
 // leaves pane 2 the whole grid and no gutter.
 
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { dragCols } from "../../web/app/derive/panes";
 
 type Box = { x: number; y: number; w: number; h: number };

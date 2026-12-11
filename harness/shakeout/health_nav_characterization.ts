@@ -56,13 +56,13 @@
 // Emits (reads): SERVER_SPAWNED, SERVER_BOUND, WINDOW_OPENED, NAVIGATION_BLOCKED, APP_QUIT_REQUESTED, SERVER_EXITED, INVARIANT_BROKEN.
 // No tag is added. Run from substrate-ui/: npm run gate:health-nav. Exit 0 held; 1 not held.
 
-
 import { chmodSync, copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { AppQuitRequestedCause, NavigationBlockedTargetKind, Signal, WindowOpenedCause, type SignalPayloads } from "../../electron/signals.gen";
-import { launchArgs, waitForApp, type Launch } from "./lib/electron";
+import { launchArgs, type Launch } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { until } from "./lib/window_load";
 

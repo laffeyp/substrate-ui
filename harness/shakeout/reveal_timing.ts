@@ -15,7 +15,9 @@
 // arrived total at once.
 
 import { _electron as electron, type Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 const THINK_TEXT = Array.from({ length: 18 }, (_, i) => `k${i}`).join(" ");
 const REPLY_TEXT = Array.from({ length: 8 }, (_, i) => `v${i}`).join(" ");

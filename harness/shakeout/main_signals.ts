@@ -19,7 +19,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { waitForApp } from "../library/window_reading";
 
 type Rec = { proc_seq: number; window_id: number | null; name: string; payload: Record<string, unknown> };
 const read = (p: string): Rec[] => readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Rec);
