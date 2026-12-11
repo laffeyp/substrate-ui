@@ -1,7 +1,7 @@
 ---
 id: 57
 card: golden master regression (found at sprint 54)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -35,3 +35,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 In your final message: the first bad commit and its change; the fix's commit hash; each command's exit code; the list from step 3.
+
+## close
+
+Closed 2026-12-11 by the supervisor. Cause: `f44fa024` (2026-12-10, the record stream moved into `stream_fold.ts`) and `b64fd8da` handed the controller's client to helpers at construction; the gate swapped `ctrl.client` afterwards, so its recording wrap saw no stream and the gate timed out. The app was never wrong; the gate lost its view of it. Fix: the gate wraps `deps.makeClient` and rebuilds pane 1, so the recording client is there from construction. `golden_master --compare` passes on the tip: 3 records, every stream identical to its committed capture, no fixture changed. That covers every merge made while the gate was broken. Last pass before: `c55baad8` (2026-12-06), confirmed by a run.
