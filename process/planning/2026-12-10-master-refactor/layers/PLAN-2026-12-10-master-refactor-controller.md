@@ -100,8 +100,7 @@ is imported by the controller and by the window or the editor, and imports neith
 
 | Path | Noun | Decision hidden | State it alone writes | May import | Lines |
 |---|---|---|---|---|---|
-| `web/transport/substrate_client.ts` | `SubstrateClient`, the port; its browser adapter; `browserFetch`, `browserEvents` | the one place under `web/` that names `fetch` and `EventSource` | none | `daemon_answer.ts`, `controller/record_view/record_types.ts` (type only) | 135 |
-| `web/transport/daemon_answer.ts` | the reading of a daemon answer into a `FetchResult` | refusals are `{"error": …}`; an empty 2xx body is `null`; non-JSON is `json_parse` | none | nothing | 50 |
+| `web/transport/substrate_client.ts` | `SubstrateClient`, the port | what a pane's controller may ask of the daemon | none | `controller/record_view/record_types.ts` (type only) | 40 |
 | `web/transport/pane_port_client.ts` | the `SubstrateClient` over a pane's port to its window host | the queue before the port arrives; deadlines counted from the call; the close handshake | the per-pane client table, its queue, streams and held requests | `substrate_client.ts`, `daemon_answer.ts`, `route_family.ts`, `web/instrumentation/`, `web/vocabulary/`, `electron/link/host_protocol.ts` (type only) | 440 |
 | `web/transport/window_link.ts` | the page's end of the window-level port | the same, for requests that belong to no pane | port, window id, queue, pending requests, event streams | `route_family.ts`, `web/instrumentation/`, `web/vocabulary/`, `electron/link/host_protocol.ts` (type only) | 450 |
 | `web/transport/daemon_requests.ts` | `daemonFetch`, `daemonEvents`, `WindowEventSource` | which path a window-level request takes (the window host or the browser) | the event source's state | `substrate_client.ts`, `window_link.ts` | 160 |
@@ -116,9 +115,7 @@ is imported by the controller and by the window or the editor, and imports neith
 | `web/display_settings/tool_output_mode.ts` | the one setting that opens or closes every tool card | the flip's generation count | the shared store | `web/instrumentation/`, `web/vocabulary/` | 77 |
 | `web/display_settings/tool_view.ts` | how a tool call draws its output | none beyond the store | the shared store | nothing | 64 |
 
-There are 14 modules. `daemon_answer.ts` is new. It ends a duplication: `client.ts:75–95` and
-`electron_client.ts:67–103` read a daemon answer with the same rules, written twice, and
-`fetch_json_parity.ts` exists only to keep the two copies equal (`electron_client.ts:18–19`).
+There are 13 modules. The page reaches the daemon one way: over the window host's link (`pane_port_client.ts`, `window_link.ts`, `daemon_requests.ts`). The direct path, `BrowserSubstrateClient`, `browserFetch` and `browserEvents` (`client.ts`), is the path the page used before the window host existed (`fetch_json_parity.ts:4`). It is a second copy of the same job, and card 10 deletes it, with the three harnesses that hold the two copies equal (`fetch_json_parity.ts`, `daemon_fetch_parity.ts`, `daemon_events_parity.ts`).
 `pane_port_client.ts` and `window_link.ts` are the closest to the size cap: 477 and 448 lines at
 100 columns today. `signals.gen.ts` is not in the reading part but is mapped here (section 2):
 it is generated vocabulary that the controller, the window and the instrumentation read, so it moves
@@ -142,7 +139,7 @@ new path or under a new name, and is checked as a move.
 
 | Path | Goes to | Action and reason |
 |---|---|---|
-| `substrate-ui/web/vm/client.ts` | `web/transport/substrate_client.ts`, all but 75–95; lines 75–95 (the answer reading) go to `web/transport/daemon_answer.ts` | Move (card 1). Card 10 replaces 75–95 with the shared reader. Card 15 merges `streamRecord` and `streamRecordByPath` (38–39, 98–108) into `followRecord(recordRoot, sinceSeq)`. It is the page's transport, not the controller. |
+| `substrate-ui/web/vm/client.ts` | `web/transport/substrate_client.ts`, the `SubstrateClient` type only; `BrowserSubstrateClient`, `browserFetch`, `browserEvents` deleted | Move (card 1). Card 10 deletes the direct path, a second copy of the window host's link. Card 15 merges `streamRecord` and `streamRecordByPath` (38–39, 98–108) into `followRecord(recordRoot, sinceSeq)`. It is the page's transport, not the controller. |
 | `substrate-ui/web/vm/controller/attach.ts` | `OpenSessionRequest` (11–23) → `run_record/run_record_types.ts`; `openSession` (30–122), `attachRun` (126–135), `attachRecordRoot` (141–187), `attachExisting` (196–285), `endSession` (287–318), `closeStreamOnEnd` and `forceClose` (326–341) → `run_record/session_lifecycle.ts`; the resets (84–117, 144–172, 204, 229–278) and `resetRecord` (343–351) → `RecordView.reset()` and each part's `empty()`; `openRecord` (191) deleted in card 21 | Rewrite (cards 11, 15, 21). The bound RunRecord gets one owner, and the reset belongs to the record. Defects in cards 5 and 7. |
 | `substrate-ui/web/vm/controller/catalog_reads.ts` | `loadDriverRoster`, `loadLiveSessions`, the assay, workspace, by-workspace and bundle reads (12–37, 53–145) → `catalog/catalog.ts`; `loadTopologyGraph` (39–51) → `projections/kernel_projections.ts` | Move (card 3); card 17 rewrites its holder. The catalog is the machine's, not a pane's. The topology graph is a projection of one record. |
 | `substrate-ui/web/vm/controller/empty_snapshot.ts` | each part's `empty()`; `emptyPaneView()` in `pane_view.ts` joins them | Delete in card 11. It is a hand-kept copy of the field list, and its indentation at 24–27 shows it was pasted from an attach reset. |
@@ -237,7 +234,7 @@ All of these run from `substrate-ui/`. Each card adds a check in the card that f
 9. **One minter of local row seqs.**
    `test "$(grep -rn 'Math.round(Date.now())' web/controller | wc -l)" -eq 0` and
    `! grep -rnE 'seq - 0\.5|seq: -' web/controller`. The check tests minting, not the token `Date.now()`, which also ages a delegate call (`rows_tool.ts:35`) and stamps a failure (`turns.ts:106`).
-10. **One answer reader.** `test "$(grep -rln 'failure_class' web/transport)" = web/transport/daemon_answer.ts`.
+10. **One path to the daemon.** `! git ls-files web | xargs grep -lE '\bfetch\(|new EventSource|BrowserSubstrateClient'` prints nothing.
 11. **Types and tests.** `npm run typecheck`, `npm run lint`, `npx vitest run web/`,
     `npx tsx harness/vm_smoke.ts` and `npx tsx harness/golden_master.ts`.
 
@@ -364,10 +361,7 @@ envelope gets an explicit `before: seq` field instead of a fractional seq. Specs
 downstream check, see section 5 item 6), `golden_master.ts`, `input_bar.ts`, `naming_sessions.ts`,
 `cli_login_signals.ts`, `slash_menu.ts`. Check 9. The `before: seq` field changes the row's shape: the window layer's transcript sort must read it (a need in section 5, landing with this card, or the window's sort keeps fractional order until stage 9).
 
-**Card 10. Rewrite: one reader of a daemon answer.** Create `web/transport/daemon_answer.ts` from
-`electron_client.ts:65–103`. `BrowserSubstrateClient.fetchJson` (`client.ts:73–95`) and
-`ElectronSubstrateClient` both call it. The reading rules are equal today, and the card keeps
-them so. Gates: `gate:daemon-fetch` (it runs `fetch_json_parity.ts`), `vm_smoke.ts`. Check 10.
+**Card 10. Delete: the page's direct path to the daemon.** `web/reveal.ts:44-46` picks between two clients at boot. The direct one, `BrowserSubstrateClient` with `browserFetch` and `browserEvents` (`client.ts:43-51, 68-117`), is what the page used before the window host (`fetch_json_parity.ts:4`, `daemon_fetch_parity.ts:4`), a second copy of the window host's link. The card deletes it, the boot choice, and the three harnesses that keep the copies equal: `fetch_json_parity.ts`, `daemon_fetch_parity.ts`, `daemon_events_parity.ts`, with their `package.json` scripts. The answer reading stays in `pane_port_client.ts`, its one home. Gates: `vm_smoke.ts`, `stream_resume`, `golden_master`. Check 10.
 
 **Card 11. Rewrite: one reset.** Each owner gets `reset()` and `empty()`: `RecordView`,
 `Follower`, `FrameBatch`, `Input`, `RunListing`, `KernelProjections` and `ManifestEdit`.

@@ -61,7 +61,7 @@ Line estimates are at 100 columns, from the spans named in section 2.
 | `turns/dispatcher.py` | a turn on a session | first turn versus later, torn refusal, status flips, the topology factory; its four exceptions | the manifest's status, through `catalog.py` | `turns/*`, `registry/*`, `runs/run_sequence.py` | 240 |
 | `inputs/append.py` | an external event on a RunRecord | at rest, live, the wait between; a RunRecord whose last run ended starts its next run (O-18); a save's id is appended once: a repeated id answers the first append's `{written, seq}`, found on the record, not refused (daemon DM25, hosts and workspace H-12) | the record (external events) | building blocks, `turns/handles.py`, `turns/queue.py`, `registry/catalog.py` | 170 |
 | `inputs/interrupt.py` | soft and hard interrupt | which live Producer is cancelled, the soft `InterruptRequested`, the pending interrupt | none beyond the record and the cancel | building blocks, `turns/handles.py`, `vocabulary/events.py` | 230 |
-| `inputs/attachments.py` | an Input's attachments | each kind resolved to the text the model reads or a reference line, the inline caps, `ATTACH_NOT_INLINED` and `ATTACH_NOT_FOUND` (`daemon/sessions/attachments.py`, 295 lines), with `ATTACH_BINARY_SNIFF` and `decode_any` (`daemon/text_forms.py` 81-102) | none | `workspace/folder.py`, `workspace/walk.py`, building blocks | 300 |
+| `inputs/attachments.py` | an Input's attachments | each kind resolved to the text the model reads or a reference line, the inline caps, `ATTACH_NOT_INLINED` and `ATTACH_NOT_FOUND` (`daemon/sessions/attachments.py`, 295 lines); a folder attachment's file list comes with the Input from the page, as a line range's text does (`attachments.py:113`, `given`), so this module lists no files itself; with `ATTACH_BINARY_SNIFF` and `decode_any` (`daemon/text_forms.py` 81-102) | none | `workspace/folder.py`, building blocks | 300 |
 | `inputs/manifest_edit.py` | a manifest edit as an Input | the order: the edit, then its `SessionChanged` on the record, as one step (O-17) | none of its own | `registry/manifest_edits.py`, `inputs/append.py` | 110 |
 
 ### 1.5 Drivers (ruling 4), bundles, prompts
@@ -98,7 +98,6 @@ Line estimates are at 100 columns, from the spans named in section 2.
 | `mcp_channel.py` | the MCP channel | JSON-RPC for four methods; a call waits for the model step | the channel map | agent library | 175 |
 | `workspace/git_rules.py` | the workspace's git rules | init with a first commit, worktrees, detached worktrees, the read-only diff, the per-path lock, and which worktrees may be diffed (`session_worktree_diff`, `daemon/runs/records.py` 21-33: only under the sessions folder's `wt/`) | the workspace's `.git` | standard library | 150 |
 | `workspace/folder.py` | Workspace | the folder a client names (`~/.substrate/sandbox` under the state root, other `~` to the user's home, absolute only; `daemon/workspace/target.py:12-27`) and holding a path inside it (`workspace_target`, 40-49; `WorkspaceEscapeError`, 36-37) | none | `substrate` (`substrate_home`) | 60 |
-| `workspace/walk.py` | Workspace walk | which files are in the Workspace for an Input's `@`-attachments (`daemon/sessions/attachments.py:116, 140`): the walk, its ignore rules and skipped folders, and the temp prefix it skips (`daemon/workspace/listing.py:36-216`, `target.py:54`); a named port of the service host's `ignore_rules.ts` and `listing.ts`, which are the reference | none | `workspace/folder.py` | 210 |
 | `records/session_record.py` | `SessionRecord`, `Turn` | the reply rule, turns, `turn_replies`, `turn_pairings` | none | building blocks, `vocabulary/*` | 210 |
 | `records/context_slice.py` | a text slice of a record | which events in a seq range, at what cap; the slice request's parse | none | building blocks, `records/session_record.py` | 130 |
 | `records/catalog.py` | the record catalog | which names are records (`SESSION_PREFIXES`, `SAFE_RECORD_NAME`), a name's path, a child's name, the segment fingerprint, each record's summary and the index (`daemon/runs/records.py` 36-104, 133-202) | the summary cache and its lock (today `App.record_summary_cache`, `record_summary_lock`) | building blocks, `state_folders.py` | 180 |
@@ -480,18 +479,19 @@ the `-32000` error. Test with a closed loop; catch and answer `_NO_RUNNING_STEP`
 `turns[-1]` when `turns` is empty (`ci.py` 94–97). Test, then name the empty case. Lands in the
 test harness after the move.
 
-**O-28. The Workspace package's folder and walk (stage 5, before hosts and workspace H-9).** Fields
-first: `WorkspaceEscapeError` (`daemon/workspace/target.py:36-37`) and `WRITE_TEMP_PREFIX` (54) move to
-`workspace/folder.py` and `workspace/walk.py`. Functions second: `resolve_workspace_arg` (12-27) and
-`workspace_target` (40-49) to `folder.py`; `_glob_regex`, `_Glob`, `_ignore_rules`, `_ignored`,
-`_globs`, `workspace_files` and the walk's constants (`listing.py:36-216`) to `walk.py`, with
-`SearchQueryError` (48-49) renamed `GlobError`. This card is the orchestration side of the
+**O-28. The Workspace package's folder (stage 5, before hosts and workspace H-9).** Fields first:
+`WorkspaceEscapeError` (`daemon/workspace/target.py:36-37`) moves to `workspace/folder.py`. Functions
+second: `resolve_workspace_arg` (12-27) and `workspace_target` (40-49) to `folder.py`. The daemon's
+file listing (`listing.py:36-216`) does not move: it is a second copy of the service host's
+`listing.ts`, and one rule in two languages is a fault. Its one use, a folder attachment's file list
+(`attachments.py:134-150`), takes the list from the Input instead (window and editor W11 sends it),
+and hosts and workspace H-9 deletes `listing.py`. This card is the orchestration side of the
 workspace move (master stage 7 needs it); the hosts and workspace plan maps the two source files
 and cites these two homes. Callers follow: `daemon/sessions/build.py`,
 `routes_open.py`, `attachments.py:15-16`. The package sits beside `workspace/git_rules.py` (O-14).
 This card creates the homes; hosts and workspace H-9 then deletes the daemon's remaining Workspace
 copy. Gates: the attachment tests (`tests/test_turn_attachments_*.py`) and `editor_tree`, each alone;
-the walk's case table shared with `listing.ts` (hosts and workspace plan) equal on both sides.
+a folder attachment test that sends its file list with the Input.
 
 **O-29. App's tables to orchestration's owners (stage 5, before daemon DM9).** Fields first:
 `App.tasks` and `App.runs` (`app_state.py` 31-32) and the end cleanups (85-96) → `background_work.py`;

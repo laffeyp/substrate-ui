@@ -326,7 +326,7 @@ DM1 to DM4 are defects in today's files with no move: they run in master stage 2
   |---|---|---|
   | `__init__.py` | deleted | H-9 |
   | `target.py` | `resolve_workspace_arg`, `WorkspaceEscapeError`, `workspace_target` to orchestration `workspace/folder.py`; `WRITE_TEMP_PREFIX` to `workspace/walk.py`; then deleted | O-28 moves, H-9 deletes |
-  | `listing.py` | the walk (36-216) to `workspace/walk.py`, with `SearchQueryError` renamed `GlobError`; `workspace_list` and `workspace_find_names` deleted | O-28 moves, H-9 deletes |
+  | `listing.py` | deleted whole: a second copy of the service host's `listing.ts`; a folder attachment's file list comes from the page (window and editor W11) | H-9 deletes |
   | `read.py` | deleted (the service host's `files.ts` answers) | H-9 |
   | `routes_read.py` | its five routes leave the dispatch; the file is deleted | DM20, then H-9 (H-14 resolves `~` first) |
   | `routes_search.py` | its five routes leave the dispatch; the file is deleted | DM20, then H-9 |

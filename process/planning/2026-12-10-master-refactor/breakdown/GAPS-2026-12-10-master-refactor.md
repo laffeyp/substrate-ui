@@ -112,6 +112,7 @@
 - controller 5, then controller 8 (stage 2): both write `run/run_listing.ts`
 - controller 6, then controller 11 (stage 2): both write `web/controller/input/manifest_edit.ts`
 - controller 8, then controller 11 (stage 2): both write `web/controller/run_controller.ts`
+- controller 10, then window-editor M7 (stage 2): both write `web/reveal.ts`
 - controller 12, then controller 14 (stage 2): both write `web/controller/record_view/record_types.ts`
 - controller 13, then controller 14 (stage 2): both write `web/controller/record_view/turn_rows.ts`
 - electron-main M10, then test harness 1 T27.2 (stage 2): both write `harness/library/product_imports.json`
@@ -181,9 +182,11 @@
 - orchestration O-25, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
 - orchestration O-26, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
 - orchestration O-26, then agent library A5 (stage 5): both write `orchestration/mcp_channel.py`
+- orchestration O-28, then window-editor W11 (stage 5): both write `daemon/sessions/attachments.py`
 - building blocks E3, then substrate tests 1-M5 (stage 5): both write `substrate/tests/kernel/*`
 - substrate tests 1-M5, then substrate tests 2-M1 (stage 5): both write `substrate/examples/tests/*`
 - substrate tests 1-M6, then substrate tests 2-M2 (stage 5): both write `substrate/tests/session/*`
+- orchestration O-32, then window-editor W11 (stage 5): both write `daemon/sessions/attachments.py`
 - daemon DM7, then daemon DM8 (stage 6): both write `daemon/process/trace.py`
 - daemon DM9.1, then daemon DM9.2 (stage 6): both write `daemon/application.py`
 - daemon DM9.1, then daemon DM9.3 (stage 6): both write `daemon/application.py`

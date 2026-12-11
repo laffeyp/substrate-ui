@@ -376,7 +376,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/reveal/__tests__/attachments.spec.ts` | `views/transcript/__tests__/sent_attachments.spec.ts` | move |
 | `substrate-ui/web/reveal/__tests__/batch_fold.spec.ts` | the controller layer's tests | other layer: `SessionController.handleEnvelope`, `drainBatch` (11, 27-30) |
 | `substrate-ui/web/reveal/__tests__/before_turn.spec.ts` | the controller layer's tests | other layer: `setBeforeTurn` and `sendTurn` (11-12, 37-44); the editor's side is `save_before_turn.spec.ts`, new in E2 |
-| `substrate-ui/web/reveal/__tests__/client_error.spec.ts` | the controller layer's tests | other layer: `BrowserSubstrateClient` (9) |
+| `substrate-ui/web/reveal/__tests__/client_error.spec.ts` | the controller layer's tests, against `pane_port_client.ts` | other layer: it tested `BrowserSubstrateClient` (9), which controller card 10 deletes; its cases test the one client |
 | `substrate-ui/web/reveal/__tests__/echo_identity.spec.ts` | the controller layer's tests | other layer: the Input echo in `SessionController` (11, 34-72) |
 | `substrate-ui/web/reveal/__tests__/envelope_append.spec.ts` | the controller layer's tests | other layer (11, 17-25) |
 | `substrate-ui/web/reveal/__tests__/fold_cost_flat.spec.ts` | the controller layer's tests | other layer: the controller's fold versions (12, 55-151) |
@@ -771,3 +771,6 @@ Depends on that card.
    `vm/instrumentation/sdd.ts` and `vm/controller/turns.ts`), and `build_commits.spec` and
    `invariants.spec` to window state (they test `electron/`). It put `Hunk` in `editor/document.ts`,
    which `views/` could not import. It kept `widgets.ts`, which nothing uses.
+
+
+**W11. A folder attachment carries its file list (stage 5, before orchestration's attachment change in O-31 and before hosts and workspace H-9).** A chip already carries `text` for a line range (`web/app/state/input_bar.ts:27`, `Chip.text`), which the daemon uses in place of reading the file (`daemon/sessions/attachments.py:113`, `given`). A folder chip (`web/app/editor/chips.ts:18`, `folderChip`) now carries the folder's file list the same way, read from the service host's listing (`files/list`, the request quick open uses). The daemon's second copy of the file listing (`daemon/workspace/listing.py`) then has no use, and hosts and workspace H-9 deletes it. Spec: a folder chip's Input carries the list; the folder attachment test in `tests/test_turn_attachments_*.py` sends the list and gets the same text as today. Gate: `sent_message_chips`.
