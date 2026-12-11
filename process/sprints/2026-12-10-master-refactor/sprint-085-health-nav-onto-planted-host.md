@@ -1,7 +1,7 @@
 ---
 id: 85
 card: organize harness/shakeout/health_nav_characterization.ts, merged with the one planted host
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ In `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/m
 ## signal report
 
 Each commit's hash; each command's exit code; each plant variant's result and why it failed.
+
+## close
+
+Closed 2026-12-11 with sprint 83, landed together.
