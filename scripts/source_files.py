@@ -13,13 +13,15 @@ SKIPPED_FOLDERS = ("_deprecated", "node_modules")
 SKIPPED_PREFIX = "harness/fixtures/code/"
 SKIPPED_NAMES = ("signals_gen.py", "product_imports.json")
 SKIPPED_SUFFIX = ".gen.ts"
+SKIPPED_TOP = ("runs", "process", "docs")
 
 
 def skipped(relative: str) -> bool:
     """Whether a path inside a repository is generated, frozen or vendored."""
     path = Path(relative)
     return (
-        path.name in SKIPPED_NAMES
+        path.parts[0] in SKIPPED_TOP
+        or path.name in SKIPPED_NAMES
         or path.name.endswith(SKIPPED_SUFFIX)
         or any(folder in path.parts for folder in SKIPPED_FOLDERS)
         or f"/{SKIPPED_PREFIX}" in f"/{relative}"
