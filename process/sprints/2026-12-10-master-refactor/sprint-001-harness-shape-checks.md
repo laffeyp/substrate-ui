@@ -71,7 +71,7 @@ The worktree `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/w
 ### Content assertions
 
 - `check_harness_shape.py` calls `git ls-files`.
-- Neither file contains a `#` comment line.
+- Neither file contains a `#` comment line besides its two SPDX lines.
 
 ### Command exit codes
 
