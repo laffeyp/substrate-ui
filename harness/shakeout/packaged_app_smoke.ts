@@ -65,10 +65,10 @@ import { _electron as electron } from "playwright";
 import { spawnSync } from "node:child_process";
 import { existsSync, rmSync, statSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 import { bindPaneAsUser } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
-import { backendPids as backendPidsFor } from "./lib/procs";
+import { daemonOf } from "../library/daemon_client";
+import { backendPids as backendPidsFor } from "../library/process_lookup";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 // SMOKE_APP points the smoke at another copy of the bundle, e.g. the

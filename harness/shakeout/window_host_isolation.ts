@@ -52,7 +52,7 @@ import {
   Signal, WindowHostStartedReason, WindowHostStoppedReason, type SignalPayloads,
 } from "../../electron/signals.gen";
 import { launchArgs, waitForApp, type Launch } from "./lib/electron";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 import {
   Network, Steps, createSession, editorWorkspace, exercise, paneState, reportTracker, sessionApi, sleep, smallWorkspace, startStreams, until,
   type Ctx, type Session, type TurnStart, type Workspace,

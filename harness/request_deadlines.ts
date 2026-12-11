@@ -33,7 +33,7 @@ import { completesOnClose, deadlineOf, routeFamily, ROUTE_DEADLINES_MS } from ".
 import { RequestTimedOutRouteFamily, Signal } from "../web/vocabulary/signals.gen";
 import { CONNECT_RETRY_BOUND_MS, DaemonRequests } from "../electron/window_host/requests";
 import { NO_DEADLINE_MS, attachPane, attachWindow, type DaemonLike, type HostPort } from "../electron/window_host/main";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { scratchDir } from "./library/scratch_folders";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {

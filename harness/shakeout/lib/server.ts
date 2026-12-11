@@ -9,7 +9,7 @@ import { spawn, ChildProcess } from "node:child_process";
 import * as fs from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
-import { scratchDir } from "./scratch";
+import { scratchDir } from "../../library/scratch_folders";
 import { shakeoutOutDir } from "./report";
 
 const REPO_ROOT = join(__dirname, "..", "..", "..");

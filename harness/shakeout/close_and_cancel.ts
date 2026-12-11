@@ -83,7 +83,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { routeFamily } from "../../web/transport/route_family";
 import { RequestCancelledReason, RequestTimedOutRouteFamily, Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 import {
   ATTACH_BOUND, READ_BOUND, Network, Steps, chromiumConnections, createSession, focusPane, isTurnPost, paneCount, paneState, pendingLine, reportTracker, sessionApi, timedOut,
   sleep, smallWorkspace, splitPane, startAttach, startStreams, until, watchDaemon, type DaemonWatch, type RelayRequest, type Session, type Tracked, type TurnStart,

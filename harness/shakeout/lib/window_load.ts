@@ -46,10 +46,10 @@ import { join } from "node:path";
 import type { ElectronApplication, Page, Request } from "playwright";
 import { PaneDrawnConnection, type Signal } from "../../../web/vocabulary/signals.gen";
 import { POOL_STATS_DIR_ENV } from "../../../electron/window_host/requests";
-import { daemonAt, daemonOf } from "./daemon_api";
-import { backendPids } from "./procs";
+import { daemonAt, daemonOf } from "../../library/daemon_client";
+import { backendPids } from "../../library/process_lookup";
 import { bigWorkspace } from "./multipane";
-import { scratchDir } from "./scratch";
+import { scratchDir } from "../../library/scratch_folders";
 import type { Launch } from "./electron";
 
 export const READ_BOUND = 5_000;
@@ -866,7 +866,7 @@ export interface Session {
   get(path: string): Promise<Record<string, unknown>>;
 }
 
-/** The daemon at `origin` for a gate's own reads and writes: `lib/daemon_api.ts` (sprint 706), under the name sprint 704 gave it. */
+/** The daemon at `origin` for a gate's own reads and writes: `library/daemon_client.ts` (sprint 706), under the name sprint 704 gave it. */
 export function sessionApi(origin: string): Session {
   return daemonAt(origin);
 }

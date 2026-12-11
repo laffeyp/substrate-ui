@@ -10,7 +10,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { launchArgs, waitForApp, waitForExpression } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 // Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const READ = (leaf: string) => `(() => {

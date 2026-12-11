@@ -26,7 +26,7 @@ import { _electron as electron, type ElectronApplication } from "playwright";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 // SHAKEOUT_APP is the one variable every Electron gate reads (lib/electron.ts).

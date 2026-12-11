@@ -16,8 +16,8 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { launchArgs, waitForApp } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
-import { scratchDir } from "./lib/scratch";
+import { daemonOf } from "../library/daemon_client";
+import { scratchDir } from "../library/scratch_folders";
 
 // The live roster's default model, as `editor_follow` uses; HANDOFF_LIVE_MODEL overrides it.
 const MODEL_OVERRIDE = process.env.HANDOFF_LIVE_MODEL || "";

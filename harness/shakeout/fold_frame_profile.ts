@@ -10,7 +10,7 @@
 // draw, and the profile's functions by self time and by time on the stack.
 //
 // Sprint 724: PROFILE_VIEW=<view> opens one of the views that read the focused pane's whole record before the frames run, so a
-// frame includes that view's listeners and render (the views are named in lib/long_pane_views.ts). No PROFILE_VIEW is card 723's
+// frame includes that view's listeners and render (the views are named in library/long_pane_views.ts). No PROFILE_VIEW is card 723's
 // profile, the transcript alone.
 //
 // PROFILE_COLLECT=1 collects garbage before the frames and prints the heap before and after. After the frames the tool prints the
@@ -24,7 +24,7 @@ import { cpSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { forEachJsonlLine, launchArgs, waitForApp, waitForExpression } from "./lib/electron";
-import { openView, VIEWS, type View } from "./lib/long_pane_views";
+import { openView, VIEWS, type View } from "../library/long_pane_views";
 
 const FRAMES = Number(process.env.PROFILE_FRAMES ?? 40);
 const CHUNKS = Number(process.env.FRAME_CHUNKS ?? 50);

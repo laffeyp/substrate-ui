@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ServiceLink, routedDaemon, type DaemonLike } from "../electron/window_host/main";
 import type { RequestResult, RequestSpec } from "../electron/window_host/requests";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { scratchDir } from "./library/scratch_folders";
 import { NO_MATCH, WindowLink, hostEnd, startHost, type Host } from "./service_host_thread";
 
 const PLANTED = process.env.SEARCH_STALL_PLANT === "loop";

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { revealByWheel } from "./lib/transcript_reveal";
+import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");
 const ASK = "Use no tools. Reply with a Python function that reverses the words of a sentence, in a ```python fenced block, then a shell one-liner that counts lines in every .py file under the current folder, in a ```sh fenced block. One sentence of prose before each block.";

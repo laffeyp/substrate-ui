@@ -23,7 +23,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser, chooseBinding, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { readPixels } from "./lib/editor_pixels";
 

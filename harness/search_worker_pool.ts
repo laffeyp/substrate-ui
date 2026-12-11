@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { SearchWorkers, runSearchJob, type SearchJob } from "../electron/service_host/search";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { scratchDir } from "./library/scratch_folders";
 import { NO_MATCH } from "./service_host_thread";
 
 let failures = 0;

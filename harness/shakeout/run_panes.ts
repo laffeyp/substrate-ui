@@ -14,8 +14,8 @@
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, windowRecords } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
-import { scratchDir } from "./lib/scratch";
+import { daemonOf } from "../library/daemon_client";
+import { scratchDir } from "../library/scratch_folders";
 
 type Row = { role: string; text: string };
 type Snap = { sessionId: string | null; transcript: Row[]; viewOnly: string | null; runs: { run_id: string; running: boolean; outcome: string | null }[] };

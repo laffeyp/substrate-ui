@@ -21,7 +21,7 @@ import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from "no
 import { basename, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { launchArgs, waitForApp } from "../shakeout/lib/electron";
-import { backendPids } from "../shakeout/lib/procs";
+import { backendPids } from "../library/process_lookup";
 
 const SOURCE = process.env.REPLAY_SESSION || "";
 const EVERY_MS = Number(process.env.REPLAY_EVERY_MS || 5000);

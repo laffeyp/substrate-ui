@@ -28,7 +28,7 @@ import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
 import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { leaveEditor, openEditor } from "./lib/multipane";
-import { revealByWheel } from "./lib/transcript_reveal";
+import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");
 const FIX = join(REPO, "harness", "fixtures", "code");

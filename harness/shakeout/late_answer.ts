@@ -5,7 +5,7 @@
 // sent it").
 //
 // One Electron window from source, against the real daemon: pane 1 and pane 2 each hold a session, pane 1 has the focus. The
-// daemon this launch started (found by its state root, lib/procs.ts) is stopped with SIGSTOP, so a request made now is not
+// daemon this launch started (found by its state root, library/process_lookup.ts) is stopped with SIGSTOP, so a request made now is not
 // answered until it is continued. While it is stopped:
 //   pane 2's controller sends `/length terse` and pane 1's sends `/tone blunt` (the bar's own route, `submitLine`, so the focus
 //   stays where it is: typing goes to the focused pane). Each is a PATCH through `fetchJson`; each draws a ControlSet row in its
@@ -23,7 +23,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
-import { backendPids } from "./lib/procs";
+import { backendPids } from "../library/process_lookup";
 import { forEachJsonlLine, launchArgs, waitForApp, type Launch } from "./lib/electron";
 import { ATTACH_BOUND, Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, sleep, smallWorkspace, splitPane, startAttach, until, type HangPlant } from "./lib/window_load";
 

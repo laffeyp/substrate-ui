@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser, launchArgs, waitForApp } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const MARKER = "the first line is marker 4471";

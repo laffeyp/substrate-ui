@@ -26,7 +26,7 @@ import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "./lib/editor_pixels";
 import { bigWorkspace } from "./lib/multipane";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 

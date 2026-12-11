@@ -30,10 +30,10 @@
 
 import { _electron as electron } from "playwright";
 import { join, resolve } from "node:path";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 import { bindPaneAsUser } from "./lib/electron";
 import { SessionStatus } from "../../web/vocabulary/statuses.gen";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 // Source unless a packaged app is named, as lib/electron.ts launchArgs does: in gates:electron this

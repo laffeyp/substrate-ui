@@ -28,7 +28,7 @@ import { ciede2000 } from "../pixel/ciede2000";
 import { decodePng } from "../pixel/png";
 import { launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
 import { bigWorkspace } from "./lib/multipane";
-import { revealByWheel } from "./lib/transcript_reveal";
+import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO = join(__dirname, "..", "..");
 const KEYWORD = "#7da3ca", STRING = "#c7ade6", FAIL = "#c26058", GREY = "#9aa0a8", GHOST_KEYWORD = "#93969a";

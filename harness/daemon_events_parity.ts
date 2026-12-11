@@ -42,7 +42,7 @@ import { chromium, type Browser } from "playwright";
 import { setTimeout as sleep } from "node:timers/promises";
 import { attachWindow, type DaemonLike, type HostPort } from "../electron/window_host/main";
 import { DaemonRequests } from "../electron/window_host/requests";
-import { scratchDir } from "./shakeout/lib/scratch";
+import { scratchDir } from "./library/scratch_folders";
 
 /** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */
 const SOCKET_PATH_LIMIT = 104;

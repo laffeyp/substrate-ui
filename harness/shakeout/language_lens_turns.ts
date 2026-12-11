@@ -14,7 +14,7 @@ import { LANGUAGE_LSM_MIN_WORDS, LANGUAGE_RELATION_LANES } from "../../web/vocab
 import { LANE_W, niceCeil } from "../../web/reveal/language_lens";
 import type { LanguageView } from "../../web/controller/types";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 const HALF = (LANE_W - 14) / 2 - 1;

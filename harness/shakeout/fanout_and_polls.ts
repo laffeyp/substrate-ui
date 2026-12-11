@@ -47,7 +47,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { TaskStatus } from "../../web/vocabulary/statuses.gen";
 import { forEachJsonlLine, launchArgs, waitForApp, windowRecords, type Launch } from "./lib/electron";
-import { scratchDir } from "./lib/scratch";
+import { scratchDir } from "../library/scratch_folders";
 import {
   ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
   pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,

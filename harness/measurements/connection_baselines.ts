@@ -37,8 +37,8 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { createChecker, type CheckedRecord } from "../../electron/invariants";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, waitForApp, forEachJsonlLine, type Launch, waitForExpression } from "../shakeout/lib/electron";
-import { buildToolScript, writeSessionFile } from "../shakeout/lib/long_session";
-import { backendPids } from "../shakeout/lib/procs";
+import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
+import { backendPids } from "../library/process_lookup";
 import {
   Network, Steps, createSession, editorWorkspace, exercise, extraSession, focusPane, setEditor, sessionApi, sleep, smallWorkspace, startStreams,
   type Ctx, type Session,

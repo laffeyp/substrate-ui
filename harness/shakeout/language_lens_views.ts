@@ -14,7 +14,7 @@ import type { Page } from "playwright";
 import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../web/vocabulary/language_measures.gen";
 import { fmt, fmtSigned, LANE_W, niceCeil } from "../../web/reveal/language_lens";
 import { bindPaneAsUser, launchArgs, settled, waitForApp, waitForExpression } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { daemonOf } from "../library/daemon_client";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 
