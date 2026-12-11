@@ -1,7 +1,7 @@
 ---
 id: 80
 card: organize harness/shakeout/language_load.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:language-load` (or the gate file run alone).
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `79d7d8e3`: record sizing in `harness/library/language_record_sizing.ts` (calling the daemon through `daemon_client`), request reading in `harness/gates/hosts/language_request_reading.ts`, the verdict table through `printVerdicts`. 659 to 481 lines; the gate passes with the switch on and off; the hang plant fails by detection.
