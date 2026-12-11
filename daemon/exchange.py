@@ -34,6 +34,10 @@ class BodyTooLarge(ValueError):
     """A request body over _MAX_BODY_BYTES; answered 413."""
 
 
+class BadContentLength(ValueError):
+    """A Content-Length header that is not an integer; answered 400."""
+
+
 _CT = {
     ".html": "text/html",
     ".js": "text/javascript",
@@ -82,10 +86,19 @@ class Exchange(BaseHTTPRequestHandler):
         if self.headers.get("Transfer-Encoding"):
             return True
         try:
-            declared = int(self.headers.get("Content-Length", "0") or "0")
-        except ValueError:
+            declared = self.declared_length()
+        except BadContentLength:
             return True
         return declared > 0 and not self.body_read
+
+    def declared_length(self) -> int:
+        """The request's Content-Length (0 when absent or empty); raise BadContentLength when the
+        header is not an integer."""
+        raw = self.headers.get("Content-Length", "0") or "0"
+        try:
+            return int(raw)
+        except ValueError:
+            raise BadContentLength(f"Content-Length is not an integer: {raw!r}") from None
 
     def begin_stream(self) -> None:
         """Send the head of a Server-Sent Events answer. `Connection: close` makes the daemon close
@@ -164,7 +177,8 @@ class Exchange(BaseHTTPRequestHandler):
         """Send the refusal and return True when the request must not be served: a Host that is
         not this server's (403), a foreign Origin on any method (403; a GET with an Origin is a
         cross-origin read, e.g. a page subscribing to the login-pty stream), or a body over
-        _MAX_BODY_BYTES (413, before any of it is read)."""
+        _MAX_BODY_BYTES (413, before any of it is read), or a Content-Length that is not an integer
+        (400)."""
         if not self._host_ok():
             self.error(403, "unexpected Host header")
             return True
@@ -177,7 +191,13 @@ class Exchange(BaseHTTPRequestHandler):
         saving = (self.command == "PUT" and re.fullmatch(r"/api/session/[^/]+/file", route)) or (
             self.command == "POST" and re.fullmatch(r"/api/session/[^/]+/file/written", route)
         )
-        if not saving and int(self.headers.get("Content-Length", "0") or "0") > _MAX_BODY_BYTES:
+        try:
+            declared = self.declared_length()
+        except BadContentLength as exc:
+            self.close_connection = True
+            self.error(400, str(exc))
+            return True
+        if not saving and declared > _MAX_BODY_BYTES:
             self.close_connection = True
             self.error(413, f"request body over {_MAX_BODY_BYTES} bytes")
             return True
@@ -187,7 +207,7 @@ class Exchange(BaseHTTPRequestHandler):
         """Read the request's JSON body as a dict ({} when empty or not an object); raise ValueError
         when it is not JSON. A body over _MAX_BODY_BYTES raises BodyTooLarge (sent as 413) before
         any of it is read; `capped=False` lifts the cap, for a save (the body is the file)."""
-        length = int(self.headers.get("Content-Length", "0") or "0")
+        length = self.declared_length()
         if length <= 0:
             return {}
         if capped and length > _MAX_BODY_BYTES:

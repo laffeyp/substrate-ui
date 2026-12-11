@@ -68,7 +68,7 @@ def cli_pty_stdin_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
     if session is None or session["cli"] != cli_name:
         h.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
         return
-    length = int(h.headers.get("Content-Length", "0") or "0")
+    length = h.declared_length()
     data = h.rfile.read(length) if length > 0 else b""
     h.body_read = True
     ok = cli_pty_write(h.app, sid, data)
