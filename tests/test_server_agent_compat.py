@@ -10,10 +10,13 @@ requests to /api/session/<id>/turn."
 from __future__ import annotations
 
 import threading
+import uuid
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from _serving import call, serving  # noqa: E402
+from daemon import paths  # noqa: E402
 from substrate_boundary import api  # noqa: E402
 
 import server  # noqa: E402
@@ -98,3 +101,34 @@ def test_concurrent_same_session_serializes(app: server.App, base: tuple[str, Pa
     record_root = Path(app.registry.get(results[0]["session_id"]).record_root)
     ums = [e for e in api.read_record(record_root) if "UserMessage" in str(e.get("kind", ""))]
     assert len(ums) == 2
+
+
+@pytest.mark.parametrize("name", ["..", "a/b", "/abs", ".hidden", "a b"])
+def test_session_name_must_be_one_path_component(base: tuple[str, Path], name: str) -> None:
+    url, _ = base
+    status, body = call("POST", url + f"/api/agent?session={quote(name, safe='')}&task=hi")
+    assert status == 400, body
+    assert "session" in body.get("error", ""), body
+
+
+def test_traversal_name_makes_no_folder_outside_the_base(base: tuple[str, Path]) -> None:
+    url, _ = base
+    leaf = f"escape-{uuid.uuid4().hex[:8]}"
+    escaped = (paths.sessions_base() / f"../../{leaf}").resolve()
+    status, body = call("POST", url + f"/api/agent?session=../../{leaf}&task=hi")
+    assert status == 400, body
+    assert not escaped.exists()
+
+
+def test_refused_workspace_gets_the_create_routes_answer(base: tuple[str, Path]) -> None:
+    url, _ = base
+    created_status, created = call(
+        "POST", url + "/api/session", {"workspace": "relative/dir", "driver": "deterministic"}
+    )
+    assert created_status == 400, created
+    status, body = call(
+        "POST", url + "/api/agent?session=wsrefused&task=hi&workspace=relative%2Fdir"
+    )
+    assert status == 400, body
+    assert body == created
+    assert not (paths.sessions_base() / "wsrefused").exists()
