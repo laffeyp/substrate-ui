@@ -1,7 +1,7 @@
 ---
 id: 63
 card: test harness 1 T5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commit `5f9d706d`: four pixel modules renamed; `screenshot_colours.ts` holds the reads three editor gates copied, and four more call it. `pixel:diff` against a capture of the code before the card: 28 of 28 identical. The seven editor gates pass. The committed November pixel baselines differ from a fresh capture in all 28 frames; that is not this card's doing, and it is reported to the Architect. Checks pass on the merged tree.
