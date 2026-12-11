@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 072 — Transcript subscribes to a pane's SessionController
+// Sprint 072 — Transcript subscribes to a pane's RunController
 // and renders each transcript row as a <Row>, keyed by callId+seq.
 // ToolResult envelopes fold into their matching ToolCall, as the dc-runtime page folded them.
 //
@@ -17,7 +17,7 @@ import { useScrollAnchor } from "./useScrollAnchor";
 import { RowIndex, keyForRow, type VisibleRange } from "./row_index";
 import { liveTailOf, meteredRows, useTailReveal } from "./reveal_text";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
-import type { Snapshot, TranscriptRow } from "../../vm";
+import type { Snapshot, TranscriptRow } from "../../controller";
 import { Signal, TranscriptRowSkippedReason } from "../../vocabulary/signals.gen";
 import { STICK_PX } from "../scroll_stick";
 

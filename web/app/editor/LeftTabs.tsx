@@ -12,7 +12,7 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 const editor = shownEditor;
 import { shell } from "../state/shell";
 import { ActivityFold } from "../derive/activity_fold";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 import { EditorFileOpenedHow } from "../../vocabulary/signals.gen";
 import { openFile } from "./tabs";
 

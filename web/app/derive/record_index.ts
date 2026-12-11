@@ -5,7 +5,7 @@
 // `resultOf` and `resultFor` searched from the first envelope for a call's result, once per call (11 ms of a 193,605-envelope
 // frame in the inspector, runs/packaged/sprint-724/before_editor-inspector_193605.log).
 //
-// `RecordIndex` reads the pane's envelope array, which grows in place (web/vm/session_controller.ts), only from where it stopped,
+// `RecordIndex` reads the pane's envelope array, which grows in place (web/controller/run_controller.ts), only from where it stopped,
 // and starts over when the controller replaces the array. It holds
 //   - the turn each user message opened, by seq: `turnAt(seq)` is `turnOf(envs)(seq)`;
 //   - the results of calls, by result kind and call id, in order: `resultAfter(kind, id, seq)` is the first result of that kind
@@ -13,7 +13,7 @@
 // Seqs rise along the array, as the controller appends them in the record's order; both answers rest on that.
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 
 /** A call id as a key that is equal exactly when `===` says the ids are: a string, a number, a boolean, null or no id at all
  *  (`undefined === undefined`), and no key for an object (two objects are never `===`). */

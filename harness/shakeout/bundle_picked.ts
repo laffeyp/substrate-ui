@@ -5,7 +5,7 @@
 // UI sprint 107: the flow picked `roster[0].slug`, a field BundleRow does not have, so it picked
 // `undefined` and passed on the tag alone; no gate type-checked harness/ until UI sprint 107.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL } from "./lib/server";
 import type { Flow, EmittedRecord, Defect } from "./lib/flow";
@@ -15,7 +15,7 @@ export const flow: Flow = {
   declared: ["BUNDLE_ROSTER_LOADED", "BUNDLE_PICKED"],
   async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 

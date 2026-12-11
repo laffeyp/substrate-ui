@@ -4,7 +4,7 @@
 
 Fails when the kernel adds, renames or removes an envelope kind and nobody regenerated the
 client's list (regenerate: `python scripts/gen_kinds.py`). tsc then forces the new kind to be
-classified in session_controller.ts's KIND_DISPOSITION table.
+classified in run_controller.ts's KIND_DISPOSITION table.
 """
 
 from __future__ import annotations

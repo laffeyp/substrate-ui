@@ -17,7 +17,7 @@
 // The kernel's tool names come from the record itself; kinds come from envelope_kinds.gen.ts.
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 
 export interface ActivityRow { seq: number; turn: number | null; tool: string; gist: string }
 export interface HistoryRow {

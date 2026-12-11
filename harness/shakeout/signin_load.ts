@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The sign-in card under load (sprint 671; connection-architecture refactor, stage 1; inventory rows C20, D20, D21, D22,
 // D23, D24, E03). The sign-in card is the one place the window holds a long stream and sends a request per keystroke:
-//   - picking a CLI driver in an unbound pane asks GET /api/cli/<cli>/status (session_controller.ts maybeOpenAuthPrompt, C20);
+//   - picking a CLI driver in an unbound pane asks GET /api/cli/<cli>/status (run_controller.ts maybeOpenAuthPrompt, C20);
 //     a not-signed-in answer appends an AuthPrompt row, which the pane draws once the picks bind it (no session is open yet:
 //     the card holds no session stream, and openSession carries the row over when a message opens one);
 //   - AuthPromptCard POSTs .../pty/start (D20), opens GET .../pty/stream/<sid> (E03, open until the CLI exits), POSTs

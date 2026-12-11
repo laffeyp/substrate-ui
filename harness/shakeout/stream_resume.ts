@@ -12,7 +12,7 @@
 //     `since_seq=-1` query cursor. This is the cursor a browser EventSource replays on its own
 //     built-in auto-retry. These checks fail on a server that writes only `data:` or ignores the
 //     header.
-//   Part B — controller reconnect (SessionController through NodeSubstrateClient). A streaming turn
+//   Part B — controller reconnect (RunController through NodeSubstrateClient). A streaming turn
 //     parks; the server is SIGKILLed so the socket RSTs (onError → STREAM_RECONNECTING → the 1 s
 //     reconnect timer); the server restarts on the same port; the controller's fresh connection
 //     resumes through the `since_seq` query parameter (a new EventSource cannot set an initial
@@ -21,7 +21,7 @@
 //     last_seq, and no duplicate transcript rows — the resume drew the new envelopes once, not a
 //     replay leaning on seenSeqs.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import * as srv from "./lib/server";
 
@@ -88,7 +88,7 @@ async function main(): Promise<void> {
   const base = srv.BASE_URL;
 
   const client = new NodeSubstrateClient(base);
-  const controller = new SessionController(client);
+  const controller = new RunController(client);
   controller.paneId = 1;  // noteSkipped / batch-skip summaries only fire for a bound pane
   const emitted: Emitted[] = [];
   controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));

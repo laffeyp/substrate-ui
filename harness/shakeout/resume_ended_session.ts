@@ -6,7 +6,7 @@
 // its old transcript, type a line — the transcript vanishes and a new
 // session starts. Two causes, both fixed alongside this harness:
 //   - client: the replayed SessionEnded envelope cleared sessionId, so
-//     sendTurn opened a new session (session_controller.ts).
+//     sendTurn opened a new session (run_controller.ts).
 //   - server: session_topology finalises on threshold_count(SessionEnded, 1)
 //     and the runtime counts the whole record on resume, so a resumed
 //     ended session finalised before the model ran (server.py

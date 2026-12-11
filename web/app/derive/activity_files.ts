@@ -9,7 +9,7 @@
 // it is left out here. A path outside the workspace is left out. No I/O, no state.
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 import { HISTORY_VIEW, SEND_VIEW, relPath, resultOf, turnOf } from "./inspector";
 import { harnessFiles } from "./follow";
 

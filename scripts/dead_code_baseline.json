@@ -61,97 +61,97 @@
       "note": "barrel re-export; nothing imports it from the barrel"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "exports",
-      "symbol": "SessionController",
-      "note": "barrel re-export of SessionController; no file imports it through the barrel"
+      "symbol": "RunController",
+      "note": "barrel re-export of RunController; no file imports it through the barrel"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ConnectionState",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ControllerEvent",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "FetchOpts",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "FetchResult",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "OpenSessionRequest",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "PaneEvent",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "PaneRegistryDeps",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ProducerNode",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "SessionRow",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "StreamHandlers",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "TopologyGraph",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "TriggerEdge",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "Unsubscribe",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "WorkspaceRow",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/types.ts",
+      "file": "web/controller/types.ts",
       "kind": "types",
       "symbol": "TranscriptRoleValue",
       "note": "defined beside TranscriptRole and read nowhere"

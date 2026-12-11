@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 072 — useSyncExternalStore adapter for SessionController.
+// Sprint 072 — useSyncExternalStore adapter for RunController.
 //
-// SessionController exposes `subscribe(listener: (snap) => void):
+// RunController exposes `subscribe(listener: (snap) => void):
 // Unsubscribe` and `snapshot(): Snapshot`. React's
 // useSyncExternalStore wants `(subscribe: (onChange) => Unsub,
 // getSnapshot: () => T) => T`. This hook wires the two through
@@ -10,7 +10,7 @@
 // concurrent rendering.
 
 import { useCallback, useSyncExternalStore } from "react";
-import type { Snapshot } from "../../vm";
+import type { Snapshot } from "../../controller";
 import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 interface ControllerLike {

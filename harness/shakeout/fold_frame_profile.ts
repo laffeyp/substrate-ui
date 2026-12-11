@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // One frame of a long session's fold, profiled (sprint 723). The controller folds a live stream a frame at a time
-// (`SessionController.drainBatch`, web/vm/session_controller.ts); this tool opens the long session's record in pane 1 (the
+// (`RunController.drainBatch`, web/controller/run_controller.ts); this tool opens the long session's record in pane 1 (the
 // record harness/shakeout/drawing_thread_free.ts builds and keeps, DRAWFREE_RECORD=<folder>), waits for the whole record to be
 // folded, then feeds PROFILE_FRAMES frames of FRAME_CHUNKS live envelopes (a tool call, its streaming chunks, its result and a
 // reply) one frame at a time under Chromium's CPU profiler (the Profiler domain over Playwright's CDP session). The pane is

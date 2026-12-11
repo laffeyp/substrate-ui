@@ -34,10 +34,10 @@ module.exports = {
     },
     {
       name: "controller-module-imports-controller",
-      comment: "A module under web/vm/controller/ is a collaborator the controller holds; it never imports the controller.",
+      comment: "A module under web/controller/ is a collaborator the controller holds; it never imports the controller.",
       severity: "error",
-      from: { path: "^web/vm/controller/" },
-      to: { path: "^web/vm/session_controller\\.ts$" },
+      from: { path: "^web/controller/", pathNot: "^web/controller/(run_controller|index|types)\\.ts$|^web/controller/(binding|__tests__)/" },
+      to: { path: "^web/controller/run_controller\\.ts$" },
     },
     {
       name: "editor-module-imports-component",

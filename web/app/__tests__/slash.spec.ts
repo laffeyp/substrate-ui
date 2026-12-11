@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import type { SlashCatalogEntry } from "../../vm/controller/slash";
+import type { SlashCatalogEntry } from "../../controller/slash";
 import { CHOICE_NOTES } from "../derive/control_notes";
 import { slashHint, slashRows, tabComplete } from "../derive/slash";
 

@@ -5,7 +5,7 @@
 // seq-to-key map of every row and summed row heights from the top three times (`computeVisibleRange`): 186 ms of a
 // 174 ms frame's profile at 193,605 envelopes (runs/packaged/stage-7-fold-cost/profile_before_193605.log).
 //
-// `RowIndex` reads the controller's transcript array, which grows in place (web/vm/session_controller.ts), only from
+// `RowIndex` reads the controller's transcript array, which grows in place (web/controller/run_controller.ts), only from
 // where it stopped, and starts over when the controller replaces the array. It holds the rows that are drawn (a tool
 // result is drawn inside its call's card, not as a row), their keys, and a Fenwick tree of their heights, so the first
 // row at a scroll offset, the height above a row and the height below it are each found in O(log n).
@@ -17,8 +17,8 @@
 // its estimate without a lookup. `totalHeight()` is the sum of all heights, which the first mount reads instead of rebuilding it
 // from the last window.
 
-import type { TranscriptRow } from "../../vm";
-import { isToolResultRow } from "../../vm";
+import type { TranscriptRow } from "../../controller";
+import { isToolResultRow } from "../../controller";
 
 export interface VisibleRange {
   startIndex: number;

@@ -14,7 +14,7 @@
 // The dropdown IS the roster; the shakeout proves every entry in
 // the CLI section actually drives a turn end-to-end.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL } from "./lib/server";
 import type { Flow, EmittedRecord, Defect } from "./lib/flow";
@@ -52,7 +52,7 @@ export const flow: Flow = {
         }
       } catch { /* status probe unreachable — try the turn anyway */ }
       const client = new NodeSubstrateClient(BASE_URL);
-      const controller = new SessionController(client);
+      const controller = new RunController(client);
       controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
       try {
         await controller.loadDriverRoster();
@@ -76,7 +76,7 @@ export const flow: Flow = {
         }
         const modelRow = snap.transcript.find((r) => r.kind === "ModelReply");
         // A CLI that failed ends the turn with Returned model_error and a ModelError row naming its
-        // exception (session_controller.ts); that is the CLI's failure, not an empty reply.
+        // exception (run_controller.ts); that is the CLI's failure, not an empty reply.
         const failed = snap.parkReason === "model_error" ? snap.transcript.find((r) => r.kind === "ModelError") : undefined;
         if (failed) {
           defects.push({

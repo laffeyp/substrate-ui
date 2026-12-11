@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 import { activityFiles } from "../derive/activity_files";
 import { ActivityFold } from "../derive/activity_fold";
 import { followItems } from "../derive/follow";

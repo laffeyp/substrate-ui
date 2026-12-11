@@ -158,7 +158,7 @@ export const NO_DEADLINE_MS = 2 ** 31 - 1;
 
 /** The deadline on a stream's open: the connect, its retries and the response head. Once the stream is open it has
  *  none. `EventSource` has no such deadline, and a stream that cannot open ends as `error`, which the pane's
- *  controller answers by trying again after a second (`SessionController.handleStreamError`). */
+ *  controller answers by trying again after a second (`RunController.handleStreamError`). */
 const STREAM_OPEN_DEADLINE_MS = 30_000;
 
 // ── routes moved to the service host (sprint 712, connection refactor stage 5) ─────────────────────────────────────────

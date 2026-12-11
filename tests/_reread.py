@@ -3,7 +3,7 @@
 """What the four re-read endpoints answer today (sprint 654; connection refactor stage 1).
 
 The pane re-reads four things from the daemon after frames arrive: `GET /api/session/<id>/tasks`,
-`/runs`, `/children` and `/language` (`web/vm/session_controller.ts` `refreshTasks`, `refreshRuns`,
+`/runs`, `/children` and `/language` (`web/controller/run_controller.ts` `refreshTasks`, `refreshRuns`,
 `refreshChildren`, `loadLanguage`). Stage 7 replaces each re-read with a fold the window host keeps over
 the pane's frames, and proves the fold equal to the endpoint's answer. This file states each answer as
 `server.py` gives it now, so a fold that differs fails against a reference, not against a memory.

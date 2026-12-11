@@ -4,7 +4,7 @@
 // panes, the focus, the open view and page, and the pane pickers' state, with the actions that change
 // them; its `render` draws the window from the areas in web/app/. Moved from web/reveal_component.ts,
 // the class dc-runtime evaluated from a string (F344) under `@ts-nocheck` (F327); this one is
-// type-checked against the controllers' own types (web/vm/).
+// type-checked against the controllers' own types (web/controller/).
 //
 // The areas App does not draw from props read their stores (web/app/state/), which App writes after
 // each render: the pickers' views, the stream's record, the panes view, the top bar and the chrome.
@@ -15,9 +15,9 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { Surface } from "./derive/open_view";
 import { GraphMode } from "./state/meta";
-import type { PaneRegistry } from "../vm/pane_registry";
-import type { SessionController } from "../vm/session_controller";
-import type { SessionRow, Snapshot, WorkspaceRow } from "../vm/types";
+import type { PaneRegistry } from "../controller/binding/pane_registry";
+import type { RunController } from "../controller/run_controller";
+import type { SessionRow, Snapshot, WorkspaceRow } from "../controller/types";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
 import { GUIDANCE_LEVEL_BUNDLES, LENGTH_DEFAULT, LengthPosition, TONE_DEFAULT, TonePosition } from "../vocabulary/controls.gen";
 import { buildLanguageLens, type Lens } from "../reveal/language_lens";
@@ -180,7 +180,7 @@ interface AppState {
 }
 
 const vmOf = (): PaneRegistry | undefined => (window as unknown as { __vm?: PaneRegistry }).__vm;
-const ctlOf = (paneId: number): SessionController | undefined => vmOf()?.get(paneId);
+const ctlOf = (paneId: number): RunController | undefined => vmOf()?.get(paneId);
 
 const newPaneFields = (id: number): AppPane => ({
   id, col: 1, row: 1, cw: 1, rh: 1, name: "pane-" + id, driver: null, unbound: true, editing: false, nameVal: "",
@@ -283,7 +283,7 @@ export class App extends React.Component<AppProps, AppState> {
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
     this.nextId = id + 1;
-    // Each pane owns its own SessionController; a new one loads the rosters at once.
+    // Each pane owns its own RunController; a new one loads the rosters at once.
     const ctl = vmOf()?.spawn(id);
     if (ctl) {
       ctl.loadDriverRoster().catch(() => undefined);

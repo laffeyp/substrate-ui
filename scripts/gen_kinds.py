@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Generate web/vocabulary/envelope_kinds.gen.ts from the kernel (Sprint 096).
 
-The client used to hand-copy envelope kind strings (`web/vm/kinds.ts`); the copy drifted
+The client used to hand-copy envelope kind strings (the client's `kinds.ts`); the copy drifted
 (`"RunFinalised"` for the kernel's `"substrate.RunFinalised"`, Sep 23 to Oct 1) and the client
 handled a kind no producer emits (`RateLimitedWaiting`). Hunt & Thomas, DRY: one authoritative
 representation. The authority is the kernel's own registration of the session topology, read

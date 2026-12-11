@@ -6,7 +6,7 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { Signal } from "../../vocabulary/signals.gen";
 import { SEND_VIEW } from "../derive/inspector";
-import { setBeforeTurn, type BeforeTurnResult } from "../../vm/controller/turns";
+import { setBeforeTurn, type BeforeTurnResult } from "../../controller/turns";
 import { daemonFetch } from "../../transport/daemon_requests";
 import { BUFFERS, DISK, ENDS, MOUNTED, SHAS, bufferKey, codecOf, mountedBuffer, setUnsaved, storeSession, wrote } from "./buffers";
 import { activeBuffer } from "./active_group";

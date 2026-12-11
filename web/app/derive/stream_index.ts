@@ -5,7 +5,7 @@
 // row for the spans (`streamSpans`) and the times (`eventTimes`), rebuilt a seq map of every row, and drew a DOM row for each
 // (561 ms of one frame at 37,606 envelopes, 3,360 ms at 193,605: runs/packaged/sprint-724/before_meta-down_*.log).
 //
-// `StreamIndex` reads the focused pane's envelope array, which grows in place (web/vm/session_controller.ts), only from where it
+// `StreamIndex` reads the focused pane's envelope array, which grows in place (web/controller/run_controller.ts), only from where it
 // stopped, and starts over when the controller replaces the array. It holds, as the whole-record functions in stream.ts built
 // them on each call:
 //   - the rows, and each row's time (`TimeFold`, web/reveal/timeline.ts);

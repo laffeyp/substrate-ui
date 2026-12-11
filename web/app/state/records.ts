@@ -7,7 +7,7 @@
 // focused pane's snapshot. Opening a session binds the focused pane and closes the page; App owns the
 // panes, so it registers that action here.
 
-import type { SessionRow } from "../../vm/types";
+import type { SessionRow } from "../../controller/types";
 import { createStore } from "../store";
 import { PAGE, records, type Paged, type Records } from "../derive/records";
 import { treeKey } from "../derive/tree_key";

@@ -7,7 +7,7 @@
 // (RESEARCH-2026-11-20-tool-output-text-presentation-r2): the command line, then its output on the lines
 // below, flowed onto the pane's ground with no box, no inset, no label and no call_id footer — the shape a
 // terminal draws. `cards` and `text` are unchanged; the viewer cycles between the three in Settings. The
-// transcript imports web/vm, never web/app, so the setting lives here; web/app/state/settings.ts owns the
+// transcript imports web/controller, never web/app, so the setting lives here; web/app/state/settings.ts owns the
 // persisted pick and mirrors it into this store on load and on a pick. No signal: the pick emits nothing,
 // as the look and scheme picks do. The state lives on one global object that every copy of the module
 // shares, as tool_output_mode.ts does.

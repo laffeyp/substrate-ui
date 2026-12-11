@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { settings, type RevealPolicy, type RevealUnit, type SettingsState } from "../../app/state/settings";
-import type { TranscriptRow } from "../../vm";
+import type { TranscriptRow } from "../../controller";
 
 export interface RevealStep {
   cursor: number;

@@ -66,7 +66,7 @@ export const flow: Flow = {
       }
 
       // Open the session directly against the HTTP API — this is what
-      // the client does and it is what broke pre-fix. No SessionController
+      // the client does and it is what broke pre-fix. No RunController
       // here so we exercise the raw shape.
       const client = new NodeSubstrateClient(BASE_URL);
       try {

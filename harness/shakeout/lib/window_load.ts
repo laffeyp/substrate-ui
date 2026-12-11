@@ -919,7 +919,7 @@ export async function startStreams(win: Page, api: Session, steps: Steps, sessio
     // POST /turn answers when the turn parks, which is after the five minutes the script runs: not awaited.
     for (const id of sessions) void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
   } else {
-    // From the window, as a person sends it: the input bar of the pane, so SessionController.sendTurn posts the turn and
+    // From the window, as a person sends it: the input bar of the pane, so RunController.sendTurn posts the turn and
     // the request stays open until the turn parks.
     for (let pane = 1; pane <= sessions.length; pane++) await steps.step(`${prefix}pane ${pane} sends its message`, READ_BOUND, () => sendFromPane(win, pane, "run the script"));
   }

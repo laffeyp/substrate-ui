@@ -8,7 +8,7 @@
 // nothing set, so it said "● live" in every state (open item 34), and a design-tool prop drew a
 // made-up rate-limit line (F356, F328).
 
-import type { ConnectionState } from "../../vm/types";
+import type { ConnectionState } from "../../controller/types";
 import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 export interface FooterInput {
@@ -37,7 +37,7 @@ export function footerText(input: FooterInput): FooterText {
   const snap = input.snapshot;
   let status = "";
   let statusColor = QUIET;
-  // An explicit end unbinds the session (session_controller.ts forceClose: sessionId null) and keeps
+  // An explicit end unbinds the session (run_controller.ts forceClose: sessionId null) and keeps
   // endedReason until the next session opens, so the end is read before the session id.
   if (input.rateLimited) { status = "◌ rate-limited · retry 3/6 in 14s"; statusColor = "#7fb3b8"; }
   else if (snap && snap.endedReason) status = "● finalised";

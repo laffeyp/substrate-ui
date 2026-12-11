@@ -3,7 +3,7 @@
 // Refused open: stop the server, try to open a session, watch for
 // SESSION_OPEN_REFUSED with a non-empty failure_class and detail.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL, ServerHandle } from "./lib/server";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
@@ -13,7 +13,7 @@ export const flow: Flow = {
   declared: ["SESSION_OPEN_REQUESTED", "SESSION_OPEN_REFUSED"],
   async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Slash router. Opens one session, then drives every slash command the controller has
-// (session_controller.ts slashCommands: help, model, name, list, interrupt, clear, exit) and checks
+// (run_controller.ts slashCommands: help, model, name, list, interrupt, clear, exit) and checks
 // what each one did, not only that it was routed: SLASH_ROUTED fires before the lookup, so it alone
 // would pass for a command that does not exist. Unknown commands must fire SLASH_UNKNOWN; known
 // ones must not.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL } from "./lib/server";
 import { sessionDriver } from "./lib/driver";
@@ -19,7 +19,7 @@ export const flow: Flow = {
   declared: ["SLASH_ROUTED", "SLASH_UNKNOWN"],
   async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
     const defects: Defect[] = [];

@@ -14,7 +14,7 @@
 // browser EventSource fires onError under that shape. Killing the
 // process is the shape the reconnect code exists to handle.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL, ServerHandle } from "./lib/server";
 import { sessionDriver } from "./lib/driver";
@@ -34,7 +34,7 @@ export const flow: Flow = {
   declared: ["STREAM_RECONNECTING", "STREAM_ATTACHED"],
   async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 

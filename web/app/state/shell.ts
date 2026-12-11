@@ -9,7 +9,7 @@
 // The store and the channel live on the window, made by whichever copy of this module loads first.
 // The page loaded two copies while dc-runtime ran (sprint 212); Vite now bundles one.
 
-import type { Snapshot } from "../../vm/types";
+import type { Snapshot } from "../../controller/types";
 import { createStore } from "../store";
 
 export interface ShellState {

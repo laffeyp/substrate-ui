@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The fan-out and polls gate (sprint 670; connection-architecture refactor, stage 1; inventory rows C11, C12, C13, C14, C16,
 // S01, S02). A turn can start work that the window then watches by polling and by opening panes:
-//   - refreshTasks (session_controller.ts) runs on each `bash*` ToolResult and each BackgroundTaskEnded and re-arms every 3 s
+//   - refreshTasks (run_controller.ts) runs on each `bash*` ToolResult and each BackgroundTaskEnded and re-arms every 3 s
 //     while a task runs (C11); refreshRuns runs at attach and on TopologyRunStarted/Ended and re-arms every 2 s while a run
 //     runs (C12); refreshChildren runs when a `delegate` call is made and when it returns and re-arms every 500 ms while a call
 //     is open (C13). None has an in-flight guard.

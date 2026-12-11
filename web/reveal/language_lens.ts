@@ -16,7 +16,7 @@ import {
   LANGUAGE_WATCHED,
   LanguageGroup,
 } from "../vocabulary/language_measures.gen";
-import type { LanguageLane, LanguageLine, LanguageView } from "../vm/types";
+import type { LanguageLane, LanguageLine, LanguageView } from "../controller/types";
 
 export const LanguageStreamId = {
   Model: "model",

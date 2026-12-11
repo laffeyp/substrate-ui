@@ -4,7 +4,7 @@
 // controller sees a network failure and fires TURN_REFUSED. Restart
 // the server on exit so downstream flows have a live one.
 
-import { SessionController } from "../../web/vm/session_controller";
+import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
 import { BASE_URL, ServerHandle } from "./lib/server";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
@@ -14,7 +14,7 @@ export const flow: Flow = {
   declared: ["TURN_SUBMITTED", "TURN_REFUSED"],
   async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 

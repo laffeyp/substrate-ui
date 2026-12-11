@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/vm_smoke.ts — drives web/vm/SessionController against a real server.
+// harness/vm_smoke.ts — drives web/controller/RunController against a real server.
 //
 // Verifies the Presentation Model does what its public API says without any
 // shell in the loop. Runs in Node (fetch + a tiny SSE reader over http).
@@ -11,7 +11,7 @@
 // envelope stream carries UserMessage, ModelReply and Park, the slash commands
 // act, and endSession leaves the session ended on the server.
 
-import { SessionController } from "../web/vm/session_controller";
+import { RunController } from "../web/controller/run_controller";
 import { NodeSubstrateClient } from "./shakeout/lib/client";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
 
@@ -24,7 +24,7 @@ async function main() {
 
 async function smoke(BASE: string) {
   const client = new NodeSubstrateClient(BASE);
-  const controller = new SessionController(client);
+  const controller = new RunController(client);
 
   let steps = 0; let failed: string | null = null;
   function step(name: string, ok: boolean, detail?: string) {

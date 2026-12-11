@@ -37,7 +37,7 @@ def _sources() -> list[Path]:
     files = [p for p in KERNEL.rglob("*") if p.suffix in {".py", ".md", ".toml"}]
     files.append(ROOT / "server.py")
     for sub in (
-        "web/vm",
+        "web/controller",
         "web/transport",
         "web/instrumentation",
         "web/vocabulary",

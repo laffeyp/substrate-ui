@@ -12,7 +12,7 @@
 // `activity()` and `history()` are `fileActivity` and `fileHistoryState` over the whole array (web/app/__tests__/record_folds.spec.ts).
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../vm/types";
+import type { RecordEnvelope } from "../../controller/types";
 import { activityRow, FILE_TOOLS, relPath, walkEvents, type ActivityRow, type Authors, type HistoryRow } from "./inspector";
 import { recordIndexFor, resultKey, textOf, type RecordIndex } from "./record_index";
 
