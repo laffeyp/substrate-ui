@@ -342,3 +342,5 @@ Items 1, 2, 3 and 5 are settled by the master plan as it stands (section 7 layer
 **From Electron main:** nothing changes. These keep their meaning: the readback line `substrate-ui port=<n>`, `SUBSTRATE_PARENT_PID`, `SUBSTRATE_TRACE_DIR`, `SUBSTRATE_BOOT_ID`, the `substrate-ui trace_lost=<n>` line, and `KILL_GRACE_MS` above 40 s.
 
 **From the test harness:** a decision to retire `scripts/check_server_refs.py` or teach it the new tree; `scripts/check_dead_code.py` reading `scripts/vulture_whitelist.py` and `tests/fixtures/demo_records.py`; import-linter added to the gates.
+
+**DM25. Defect: the record-append route takes the save id.** Stage 7, after DM18. Hosts and workspace H-12 found that a record append that goes unanswered is appended twice when the service host retries. `POST /api/session/<id>/file/written` takes the save's id and refuses a second append of the same save. Checks: `tests/daemon/test_file_written_route.py` with a repeated save id; hosts and workspace H-12's spec. Added from the card index, which found H-12 waiting on a daemon card no plan had.
