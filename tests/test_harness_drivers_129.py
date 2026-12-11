@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 import pytest
 from _serving import call, serving
@@ -120,6 +122,18 @@ def test_the_mcp_endpoint(app: server.App, base: str) -> None:
         },
     )
     assert status == 200 and body["error"]["code"] == -32000
+
+
+def test_the_mcp_endpoint_answers_400_to_a_body_that_is_not_json(
+    app: server.App, base: str
+) -> None:
+    _s, created = call("POST", base + "/api/session", {"driver": "deterministic"})
+    session_id = created["session_id"]
+    with pytest.raises(HTTPError) as caught:
+        urlopen(Request(base + f"/api/session/{session_id}/mcp", data=b"not json", method="POST"))  # noqa: S310
+    with caught.value:
+        assert caught.value.code == 400
+        assert "not JSON" in json.loads(caught.value.read())["error"]
 
 
 def test_the_daemon_knows_its_address(app: server.App, base: str) -> None:
