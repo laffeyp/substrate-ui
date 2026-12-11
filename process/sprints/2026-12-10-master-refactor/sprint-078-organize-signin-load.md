@@ -1,7 +1,7 @@
 ---
 id: 78
 card: organize harness/shakeout/signin_load.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:signin-load` (or the gate file run alone). I
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `27d7d429`: the gate keeps its run and verdicts; it calls `pool_occupancy.ts` and the library's verdict, sweep and run-folder modules instead of its copies; the stand-in CLI is `harness/library/scripted_cli_fixture.ts`; the card observer is `harness/shakeout/signin_card.ts`; `streamPanes` is `harness/shakeout/stream_panes.ts`. 743 to 496 lines; the gate passes; a planted bound fails by verdict. Checks pass on the merged tree.
