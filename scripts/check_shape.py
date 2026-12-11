@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Report the test harness's shape: flow homes, helper copies, page-global readers."""
+"""Report the shape of each layer plan's target, one table of counts per layer."""
 
 import re
 import subprocess
@@ -26,7 +26,7 @@ class Check(NamedTuple):
     on_name: bool = False
 
 
-CHECKS = [
+HARNESS_CHECKS = [
     Check("flows_outside_flows", re.compile(r"export const flow"), None, ("harness/flows/",)),
     Check(
         "repository_helper_copies",
@@ -102,7 +102,7 @@ CHECKS = [
         "shakeout_lib_importers",
         re.compile(r'shakeout[/]lib[/]|from "\./lib/'),
         None,
-        ("scripts/check_harness_shape.py",),
+        ("scripts/check_shape.py",),
         (),
         ("harness", "scripts", "package.json"),
     ),
@@ -216,17 +216,42 @@ def files_with_abbreviated_names(part):
     return count
 
 
+def harness_extras(part):
+    return [
+        (f"harness_files_at_{LINES_AT_LIMIT}_lines", files_at_the_size_limit(part)),
+        ("abbreviated_names_files", files_with_abbreviated_names(part)),
+    ]
+
+
+LAYERS = {
+    "harness": (HARNESS_CHECKS, harness_extras),
+}
+
+
 def main(argv):
+    layer = None
     part = None
-    if len(argv) == 3 and argv[1] == "--part":
-        part = {line.removeprefix("substrate-ui/") for line in Path(argv[2]).read_text().split()}
-    elif len(argv) != 1:
-        print("usage: check_harness_shape.py [--part <reading list>]")
+    arguments = argv[1:]
+    while arguments:
+        if len(arguments) >= 2 and arguments[0] == "--layer":
+            layer = arguments[1]
+        elif len(arguments) >= 2 and arguments[0] == "--part":
+            part = {
+                line.removeprefix("substrate-ui/")
+                for line in Path(arguments[1]).read_text().split()
+            }
+        else:
+            break
+        arguments = arguments[2:]
+    if arguments or (layer is not None and layer not in LAYERS):
+        print(f"usage: check_shape.py [--layer {'|'.join(LAYERS)}] [--part <reading list>]")
         return 2
-    for check in CHECKS:
-        print(f"{check.name} {count_of(check, part)}")
-    print(f"harness_files_at_{LINES_AT_LIMIT}_lines {files_at_the_size_limit(part)}")
-    print(f"abbreviated_names_files {files_with_abbreviated_names(part)}")
+    for name in [layer] if layer else LAYERS:
+        checks, extras = LAYERS[name]
+        for check in checks:
+            print(f"{check.name} {count_of(check, part)}")
+        for label, count in extras(part):
+            print(f"{label} {count}")
     return 0
 
 
