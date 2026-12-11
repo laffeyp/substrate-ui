@@ -8,7 +8,7 @@ FOLDER = pathlib.Path(__file__).parent
 inventory = [line.strip() for line in (FOLDER / "inventory.txt").read_text().splitlines() if line.strip()]
 deprecated = set((FOLDER / "scope-deprecated.txt").read_text().split())
 mapped = collections.Counter()
-for plan in sorted(FOLDER.glob("PLAN-2026-12-10-master-refactor-*.md")):
+for plan in sorted((FOLDER.parent / "layers").glob("PLAN-2026-12-10-master-refactor-*.md")):
     text = plan.read_text()
     for path in inventory:
         if f"| `{path}`" in text or f"| {path} " in text:

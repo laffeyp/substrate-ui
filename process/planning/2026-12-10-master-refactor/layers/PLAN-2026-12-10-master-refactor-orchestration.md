@@ -3,7 +3,7 @@
 *2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its section 6
 rulings. Replaces the signature-read draft of the same name.*
 
-**Read in full: 42 of 42 files** in `reading/part-orchestration-1.txt`, each with `Read` and no
+**Read in full: 42 of 42 files** in `../coverage/reading/part-orchestration-1.txt`, each with `Read` and no
 range, except `substrate/src/substrate/session/topology.py` (2,031 lines), which the tool cut at
 line 1378 even with `allow_large`; lines 1379–2031 were read in a second call, so the file was read
 whole in two parts. Also read in full: the master plan and the earlier draft of this plan.

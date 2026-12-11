@@ -56,20 +56,20 @@ The orchestration package is not named `harness/`, because `substrate-ui/harness
 
 | Layer | Plan | Scope of current files |
 |---|---|---|
-| Building blocks, examples, research | `PLAN-2026-12-10-master-refactor-building-blocks.md` | `scope-building-blocks.txt` |
-| Agent library | `PLAN-2026-12-10-master-refactor-agent-library.md` | `scope-agent-library.txt` |
-| Orchestration | `PLAN-2026-12-10-master-refactor-orchestration.md` | `scope-orchestration.txt` |
-| Daemon | `PLAN-2026-12-10-master-refactor-daemon.md` | `scope-daemon.txt` |
-| Hosts and workspace | `PLAN-2026-12-10-master-refactor-hosts-workspace.md` | `scope-hosts-workspace.txt` |
-| Controller | `PLAN-2026-12-10-master-refactor-controller.md` | `scope-controller.txt` |
-| Window and editor | `PLAN-2026-12-10-master-refactor-window-editor.md` | `scope-window-editor.txt` |
-| Electron main | `PLAN-2026-12-10-master-refactor-electron-main.md` | `scope-electron-main.txt` |
-| Test harness and tooling | `PLAN-2026-12-10-master-refactor-test-harness-part-1.md`, `-part-2a.md` to `-part-2f.md` | `reading/part-test-harness-1.txt`, `-2a.txt` to `-2f.txt` |
-| substrate's tests | `PLAN-2026-12-10-master-refactor-substrate-tests-part-1.md`, `-part-2.md` | `reading/part-substrate-tests-1.txt`, `-2.txt` |
+| Building blocks, examples, research | `layers/PLAN-2026-12-10-master-refactor-building-blocks.md` | `coverage/scope-building-blocks.txt` |
+| Agent library | `layers/PLAN-2026-12-10-master-refactor-agent-library.md` | `coverage/scope-agent-library.txt` |
+| Orchestration | `layers/PLAN-2026-12-10-master-refactor-orchestration.md` | `coverage/scope-orchestration.txt` |
+| Daemon | `layers/PLAN-2026-12-10-master-refactor-daemon.md` | `coverage/scope-daemon.txt` |
+| Hosts and workspace | `layers/PLAN-2026-12-10-master-refactor-hosts-workspace.md` | `coverage/scope-hosts-workspace.txt` |
+| Controller | `layers/PLAN-2026-12-10-master-refactor-controller.md` | `coverage/scope-controller.txt` |
+| Window and editor | `layers/PLAN-2026-12-10-master-refactor-window-editor.md` | `coverage/scope-window-editor.txt` |
+| Electron main | `layers/PLAN-2026-12-10-master-refactor-electron-main.md` | `coverage/scope-electron-main.txt` |
+| Test harness and tooling | `layers/PLAN-2026-12-10-master-refactor-test-harness-part-1.md`, `-part-2a.md` to `-part-2f.md` | `coverage/reading/part-test-harness-1.txt`, `-2a.txt` to `-2f.txt` |
+| substrate's tests | `layers/PLAN-2026-12-10-master-refactor-substrate-tests-part-1.md`, `-part-2.md` | `coverage/reading/part-substrate-tests-1.txt`, `-2.txt` |
 
 Every layer plan rests on a full read of every file in its scope; each opens with its "Read in full: N of N files" line.
 
-`inventory.txt` lists every source file in both repositories: 1,306 files. A scope is only who reads a file. Where the file goes is decided by what it is, and may be another layer. The 93 files under `_deprecated/` (`scope-deprecated.txt`) are retired code. They leave the tree, and git keeps them.
+`coverage/inventory.txt` lists every source file in both repositories: 1,306 files. A scope is only who reads a file. Where the file goes is decided by what it is, and may be another layer. The 93 files under `_deprecated/` (`coverage/scope-deprecated.txt`) are retired code. They leave the tree, and git keeps them.
 
 ## 6. Rulings between the layers
 
@@ -127,7 +127,7 @@ Each contract runs in CI and in the commit hook. A card that breaks one does not
   - No `composite_of`, `childSid` or `runRoot` outside the `ParentLink` module.
   - The kernel holds no model type.
   - Each layer plan's section 3 gives the command for its share of these.
-- **Coverage.** `check_coverage.py` exits 0: every source file has exactly one home.
+- **Coverage.** `coverage/check_coverage.py` exits 0: every source file has exactly one home.
 
 ## 8. The order of work
 

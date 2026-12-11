@@ -1,6 +1,6 @@
 # PLAN: the master refactor, test harness and tooling, part 2d
 
-*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 33 files of `reading/part-test-harness-2d.txt`. Names of library modules, gate folders and card kinds follow `PLAN-2026-12-10-master-refactor-test-harness-part-1.md` (cited as "part 1"). Cards here are numbered `D1` to `D15`, with `D7a` so they do not collide with part 1's `T` cards or the master plan's `H` cards.*
+*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 33 files of `../coverage/reading/part-test-harness-2d.txt`. Names of library modules, gate folders and card kinds follow `PLAN-2026-12-10-master-refactor-test-harness-part-1.md` (cited as "part 1"). Cards here are numbered `D1` to `D15`, with `D7a` so they do not collide with part 1's `T` cards or the master plan's `H` cards.*
 
 ## 1. Read in full: 33 of 33 files
 
@@ -67,7 +67,7 @@ That is 27 gates; every target stays under 500 lines at 100 columns.
 
 ## 3. The mapping
 
-One row per file of `reading/part-test-harness-2d.txt`, 33 rows, paths exactly as listed. Targets are relative to `substrate-ui/`. "Move" is checked as a move (part 1, check 7): body unchanged but for imports, the skeleton T8 replaces, and the helper call sites T4 rewrites.
+One row per file of `../coverage/reading/part-test-harness-2d.txt`, 33 rows, paths exactly as listed. Targets are relative to `substrate-ui/`. "Move" is checked as a move (part 1, check 7): body unchanged but for imports, the skeleton T8 replaces, and the helper call sites T4 rewrites.
 
 | Path | Goes to | Action | Reason |
 |---|---|---|---|

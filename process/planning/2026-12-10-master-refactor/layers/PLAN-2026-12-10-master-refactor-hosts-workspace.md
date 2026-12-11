@@ -2,7 +2,7 @@
 
 *2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, whose section 6 rulings bind it. This plan replaces the earlier draft of the same name, which was written from signatures. This one was written from a full read.*
 
-**Read in full: 24 of 24 files** in `reading/part-hosts-workspace-1.txt`. Every file was read with Read. `harness/file_service_parity.ts` (2,352 lines) was over the single-call cap, so it was read in four consecutive ranges, lines 1–606, 607–1206, 1207–1786 and 1787–2352, with no line skipped. Also read in full: the master plan and the earlier draft. Callers were checked by grep: `daemon/handler.py:57–71,190`, `daemon/sessions/{build.py:35,87; routes_open.py:21,67; attachments.py:15–16,116,140}`, `electron/main.ts:1163–1185`, `electron/preload.ts:73`, `harness/shakeout/window_host_isolation.ts:185`, and the 18 files under `tests/` that import `daemon.workspace` (the draft said 19).
+**Read in full: 24 of 24 files** in `../coverage/reading/part-hosts-workspace-1.txt`. Every file was read with Read. `harness/file_service_parity.ts` (2,352 lines) was over the single-call cap, so it was read in four consecutive ranges, lines 1–606, 607–1206, 1207–1786 and 1787–2352, with no line skipped. Also read in full: the master plan and the earlier draft. Callers were checked by grep: `daemon/handler.py:57–71,190`, `daemon/sessions/{build.py:35,87; routes_open.py:21,67; attachments.py:15–16,116,140}`, `electron/main.ts:1163–1185`, `electron/preload.ts:73`, `harness/shakeout/window_host_isolation.ts:185`, and the 18 files under `tests/` that import `daemon.workspace` (the draft said 19).
 
 ## 0. What this layer is
 

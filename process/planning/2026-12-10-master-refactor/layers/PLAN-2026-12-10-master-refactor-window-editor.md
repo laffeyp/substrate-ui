@@ -1,7 +1,7 @@
 # PLAN — master refactor, layer 5b: the window and the editor
 
 *2026-12-10. One of the layer plans under `PLAN-2026-12-10-master-refactor.md`, bound by its goal,
-principles, layers, nouns and section 6 rulings. Scope: `reading/part-window-editor-1.txt`, 211 files.
+principles, layers, nouns and section 6 rulings. Scope: `../coverage/reading/part-window-editor-1.txt`, 211 files.
 This plan replaces the earlier draft of the same name, which rested on signature reads.*
 
 **Read in full: 211 of 211 files.** Every file was read with Read, end to end. `web/app/App.tsx`

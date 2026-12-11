@@ -1,0 +1,19 @@
+# The master refactor of substrate and substrate-ui
+
+This folder holds the plan for refactoring both repositories, so that the code states what the program is: substrate as building blocks; substrate-ui as orchestration, a daemon and a surface. The plan rests on the research in `../2026-12-10-what-substrate-ui-is/` and on a full read of every source file in both repositories.
+
+## To run the refactor
+
+1. Read `PLAN-2026-12-10-master-refactor.md` in full. It gives the goal, the principles, the layers, the nouns, the rulings between layers, the contracts, the order of stages, how each card is checked, and how cards run in parallel.
+2. Open `BREAKDOWN-2026-12-10-master-refactor.md`. It lists all 344 cards in the order to run them, by stage and then by wave. Take the first card that has not landed.
+3. Read that card in its layer plan in `layers/`, then read in full the files the card touches. If the code has changed since the plan was written, the plan is amended before the card runs.
+4. Run the card. Run its checks. Commit and push.
+
+## What else is here
+
+| Path | What it is | When to read it |
+|---|---|---|
+| `layers/` | 17 layer plans. Each one gives the target modules of a layer, a mapping of every current file into them, the layer's checks, and its cards in order. The test harness and substrate's tests are each split into parts. | For the card you are running |
+| `breakdown/` | The four card lists the breakdown is built from, `build_breakdown.py`, which regenerates it and checks every card's dependencies, and `GAPS-*` files listing the 56 card fields the plans leave unknown | When a card's needs, files or checks are unknown, or after changing a card list |
+| `review/` | Eleven reviews of the plan against the code, and ten dispositions recording each finding as applied or rejected, with the reason | When questioning a choice in the plan |
+| `coverage/` | `inventory.txt` (every source file in both repositories); the `scope-*.txt` and `reading/part-*.txt` lists that assigned the files to readers; `check_coverage.py`, which confirms every file has exactly one home in the layer plans | After changing a layer plan's mapping |

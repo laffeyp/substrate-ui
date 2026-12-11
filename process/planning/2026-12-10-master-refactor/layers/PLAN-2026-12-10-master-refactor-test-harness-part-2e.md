@@ -1,6 +1,6 @@
 # PLAN: the master refactor, test harness and tooling, part 2e
 
-*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and section 6 rulings. Scope: the 23 files of `reading/part-test-harness-2e.txt`, `signin_load.ts` to `tools_index.ts`. Library modules, gate folders, card names T4-T14 and checks are part 1's (`PLAN-2026-12-10-master-refactor-test-harness-part-1.md`); this part adds rows and cards numbered E1 onward. The old test-harness draft was not read.*
+*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and section 6 rulings. Scope: the 23 files of `../coverage/reading/part-test-harness-2e.txt`, `signin_load.ts` to `tools_index.ts`. Library modules, gate folders, card names T4-T14 and checks are part 1's (`PLAN-2026-12-10-master-refactor-test-harness-part-1.md`); this part adds rows and cards numbered E1 onward. The old test-harness draft was not read.*
 
 ## 1. Read in full: 23 of 23 files
 
