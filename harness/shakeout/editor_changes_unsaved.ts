@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
@@ -27,15 +27,8 @@ const cards = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll(
 const statusVs = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-vs]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const sums = (cs: Card[]) => cs.reduce((t, c) => { const m = /\+(\d+) −(\d+)/.exec(c.plusMinus); return m ? [t[0] + Number(m[1]), t[1] + Number(m[2])] : t; }, [0, 0]);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 async function agree(win: Page, what: string, ok: (cs: Card[]) => boolean): Promise<Card[]> {
-  const [cs, vs] = await until(win, what, async () => [await cards(win), await statusVs(win)] as const, ([c, v]) => {
+  const [cs, vs] = await untilSettled(win, what, async () => [await cards(win), await statusVs(win)] as const, ([c, v]) => {
     const [p, m] = sums(c as Card[]);
     return ok(c as Card[]) && v === `+${p} −${m} vs head`; // sprint 483: the branch's own last commit
   });
@@ -67,7 +60,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();

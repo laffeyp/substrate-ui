@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
@@ -46,14 +46,6 @@ const noTemp = async (win: Page, when: string) => {
 const statusPos = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-pos]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -87,7 +79,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
     const open = async (name: string) => { await win.locator(`[data-tree-row="${name}"]`).first().click(); };
     const typeAtEnd = async (text: string) => {
@@ -96,45 +88,45 @@ async function main(): Promise<void> {
       await win.keyboard.type(text);
     };
 
-    await until(win, "the tree", () => treeRows(win), (r) => ["blob.bin", "latin.txt", "wide.txt"].every((n) => r.includes(n)));
+    await untilSettled(win, "the tree", () => treeRows(win), (r) => ["blob.bin", "latin.txt", "wide.txt"].every((n) => r.includes(n)));
     await noTemp(win, "once loaded");
     // 1. latin.txt. The two text files hold the same words; INFO's encoding says which is placed.
     await open("latin.txt");
-    await until(win, "latin.txt placed", () => infoEncoding(win), (e) => e === "Latin-1");
-    await until(win, "latin.txt's text", () => codeLines(win), (l) => l[0] === WORDS);
+    await untilSettled(win, "latin.txt placed", () => infoEncoding(win), (e) => e === "Latin-1");
+    await untilSettled(win, "latin.txt's text", () => codeLines(win), (l) => l[0] === WORDS);
     await typeAtEnd("ñ");
-    await until(win, "latin.txt typed", () => codeLines(win), (l) => l[0] === `${WORDS}ñ`);
+    await untilSettled(win, "latin.txt typed", () => codeLines(win), (l) => l[0] === `${WORDS}ñ`);
     await menu(app, "menu-save");
     const latinWant = Buffer.from(`${WORDS}ñ\n`, "latin1");
-    await until(win, "latin.txt saved in Latin-1", async () => disk("latin.txt").toString("hex"), (h) => h === latinWant.toString("hex"));
-    await until(win, "latin.txt's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["1"]');
+    await untilSettled(win, "latin.txt saved in Latin-1", async () => disk("latin.txt").toString("hex"), (h) => h === latinWant.toString("hex"));
+    await untilSettled(win, "latin.txt's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["1"]');
     await noTemp(win, "after latin.txt's save");
     // 2. wide.txt.
     await open("wide.txt");
-    await until(win, "wide.txt placed", () => infoEncoding(win), (e) => e === "UTF-16");
-    await until(win, "wide.txt's text", () => codeLines(win), (l) => l[0] === WORDS);
+    await untilSettled(win, "wide.txt placed", () => infoEncoding(win), (e) => e === "UTF-16");
+    await untilSettled(win, "wide.txt's text", () => codeLines(win), (l) => l[0] === WORDS);
     await typeAtEnd("Z");
-    await until(win, "wide.txt typed", () => codeLines(win), (l) => l[0] === `${WORDS}Z`);
+    await untilSettled(win, "wide.txt typed", () => codeLines(win), (l) => l[0] === `${WORDS}Z`);
     await menu(app, "menu-save");
     const wideWant = Buffer.concat([MARK, Buffer.from(`${WORDS}Z\n`, "utf16le")]);
-    await until(win, "wide.txt saved in UTF-16 LE with its mark", async () => disk("wide.txt").toString("hex"), (h) => h === wideWant.toString("hex"));
-    await until(win, "wide.txt's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["1"]');
+    await untilSettled(win, "wide.txt saved in UTF-16 LE with its mark", async () => disk("wide.txt").toString("hex"), (h) => h === wideWant.toString("hex"));
+    await untilSettled(win, "wide.txt's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["1"]');
     await noTemp(win, "after wide.txt's save");
     // 3. blob.bin in its text form.
     await open("blob.bin");
-    await until(win, "blob.bin's bytes", () => win.locator('[data-bytes-view="blob.bin"]').count(), (n) => n === 1);
+    await untilSettled(win, "blob.bin's bytes", () => win.locator('[data-bytes-view="blob.bin"]').count(), (n) => n === 1);
     await win.locator('[data-bytes-form-pick="text"]').first().click();
-    await until(win, "blob.bin placed as text", () => infoEncoding(win), (e) => e === "binary");
-    const lines = await until(win, "blob.bin as two lines of characters", () => codeLines(win), (l) => l.length === 2 && l[1].includes("ABCDEFGHIJKLMNOPQRSTUVWXYZ") && l[1].endsWith("ýþÿ"));
-    const marks = await until(win, "blob.bin's control bytes as markers", () => specials(win), (n) => n > 0);
-    const pos = await until(win, "the status line in text form", () => statusPos(win), (t) => !!t && t.includes("256 bytes") && !t.includes("read-only"));
+    await untilSettled(win, "blob.bin placed as text", () => infoEncoding(win), (e) => e === "binary");
+    const lines = await untilSettled(win, "blob.bin as two lines of characters", () => codeLines(win), (l) => l.length === 2 && l[1].includes("ABCDEFGHIJKLMNOPQRSTUVWXYZ") && l[1].endsWith("ýþÿ"));
+    const marks = await untilSettled(win, "blob.bin's control bytes as markers", () => specials(win), (n) => n > 0);
+    const pos = await untilSettled(win, "the status line in text form", () => statusPos(win), (t) => !!t && t.includes("256 bytes") && !t.includes("read-only"));
     await win.screenshot({ path: join(shots, "blob-text.png") });
     // Saved unchanged: the same bytes.
     await win.locator("[data-editor-code] .cm-line").first().click();
     await menu(app, "menu-save");
-    await until(win, "blob.bin's first save", writes, (n) => n === 3);
+    await untilSettled(win, "blob.bin's first save", writes, (n) => n === 3);
     if (sha(disk("blob.bin")) !== sha(BLOB)) throw new Error("blob.bin saved unchanged is not the same bytes");
-    await until(win, "blob.bin unchanged against its base", () => hunkCards(win), (c) => c.length === 0);
+    await untilSettled(win, "blob.bin unchanged against its base", () => hunkCards(win), (c) => c.length === 0);
     await noTemp(win, "after blob.bin's unchanged save");
     // "A" (byte 0x41) to "B": from the start of the file each character is one byte, so 66 steps right puts the caret
     // after it.
@@ -142,11 +134,11 @@ async function main(): Promise<void> {
     for (let k = 0; k < 0x42; k++) await win.keyboard.press("ArrowRight");
     await win.keyboard.press("Backspace");
     await win.keyboard.type("B");
-    await until(win, "blob.bin typed", () => codeLines(win), (l) => l.length === 2 && l[1].includes("@BBCDEF"));
+    await untilSettled(win, "blob.bin typed", () => codeLines(win), (l) => l.length === 2 && l[1].includes("@BBCDEF"));
     await menu(app, "menu-save");
     const blobWant = Buffer.from(BLOB); blobWant[0x41] = 0x42;
-    await until(win, "blob.bin saved byte for byte", async () => disk("blob.bin").toString("hex"), (h) => h === blobWant.toString("hex"));
-    const blobCards = await until(win, "blob.bin's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["2"]');
+    await untilSettled(win, "blob.bin saved byte for byte", async () => disk("blob.bin").toString("hex"), (h) => h === blobWant.toString("hex"));
+    const blobCards = await untilSettled(win, "blob.bin's change against its base", () => hunkCards(win), (c) => JSON.stringify(c) === '["2"]');
     await noTemp(win, "after blob.bin's edit");
     await win.screenshot({ path: join(shots, "blob-edited.png") });
     await app.close();

@@ -17,20 +17,13 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
-}
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
 }
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
@@ -59,26 +52,62 @@ async function main(): Promise<void> {
     // The page's undo: typing in the input bar, then Undo.
     await bar.click();
     await win.keyboard.type("draft");
-    await until(win, "the typed draft", () => bar.inputValue(), (v) => v === "draft");
+    await untilSettled(
+      win,
+      "the typed draft",
+      () => bar.inputValue(),
+      (v) => v === "draft",
+      10_000,
+    );
     await menu(app, "menu-undo");
-    await until(win, "the input bar after Undo", () => bar.inputValue(), (v) => v !== "draft");
+    await untilSettled(
+      win,
+      "the input bar after Undo",
+      () => bar.inputValue(),
+      (v) => v !== "draft",
+      10_000,
+    );
 
     // The buffer's undo and redo.
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await until(win, "the file", () => lines(win), (l) => l[0] === "export const a = 1;");
+    await untilSettled(
+      win,
+      "the file",
+      () => lines(win),
+      (l) => l[0] === "export const a = 1;",
+      10_000,
+    );
     await chooseKeyLayout(win, "vim"); // standard is the default (sprint 427); the keys below are vim's
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.type("0ixy ");
     await win.keyboard.press("Escape");
-    await until(win, "typed", () => lines(win), (l) => l[0] === "xy export const a = 1;");
+    await untilSettled(
+      win,
+      "typed",
+      () => lines(win),
+      (l) => l[0] === "xy export const a = 1;",
+      10_000,
+    );
     await menu(app, "menu-undo");
-    await until(win, "after Undo", () => lines(win), (l) => l[0] === "export const a = 1;");
+    await untilSettled(
+      win,
+      "after Undo",
+      () => lines(win),
+      (l) => l[0] === "export const a = 1;",
+      10_000,
+    );
     await menu(app, "menu-redo");
-    await until(win, "after Redo", () => lines(win), (l) => l[0] === "xy export const a = 1;");
+    await untilSettled(
+      win,
+      "after Redo",
+      () => lines(win),
+      (l) => l[0] === "xy export const a = 1;",
+      10_000,
+    );
     await menu(app, "menu-undo");
-    await until(win, "after the second Undo", () => lines(win), (l) => l[0] === "export const a = 1;");
+    await untilSettled(win, "after the second Undo", () => lines(win), (l) => l[0] === "export const a = 1;", 10_000);
     // Clean: nowhere to go.
     await menu(app, "menu-undo");
     await settled(win);

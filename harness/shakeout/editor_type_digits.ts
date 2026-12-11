@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
@@ -39,14 +39,6 @@ const statusPos = (win: Page) => win.evaluate(`(function () { var e = document.q
 const codeLines = (win: Page) => win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`) as Promise<string[]>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -69,7 +61,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
     const view = '[data-bytes-view="blob.bin"]';
     /** A click on the left edge of a byte's cell: its first digit. */
@@ -79,55 +71,65 @@ async function main(): Promise<void> {
       const box = (await cell.boundingBox())!;
       await win.mouse.click(box.x + 2, box.y + box.height / 2);
     };
-    const pick = async (form: string) => { await win.locator(`[data-bytes-form-pick="${form}"]`).first().click(); await until(win, `${form} picked`, () => attr(win, view, "data-bytes-form"), (f) => f === form); };
+    const pick = async (form: string) => { await win.locator(`[data-bytes-form-pick="${form}"]`).first().click(); await untilSettled(win, `${form} picked`, () => attr(win, view, "data-bytes-form"), (f) => f === form); };
 
     // 1. blob.bin in hex, editable.
     await win.locator('[data-tree-row="blob.bin"]').first().click();
-    await until(win, "blob.bin editable in hex", () => attr(win, view, "data-bytes-editable"), (e) => e === "1");
-    const opened = await until(win, "the status line", () => statusPos(win), (t) => t === "blob.bin · 0x0 · 256 bytes");
+    await untilSettled(win, "blob.bin editable in hex", () => attr(win, view, "data-bytes-editable"), (e) => e === "1");
+    const opened = await untilSettled(win, "the status line", () => statusPos(win), (t) => t === "blob.bin · 0x0 · 256 bytes");
     // 2. Hex: "42" over 0x41.
     await clickByte(0x41);
-    await until(win, "the caret on 0x41", () => statusPos(win), (t) => !!t && t.includes("0x41"));
+    await untilSettled(
+      win,
+      "the caret on 0x41",
+      () => statusPos(win),
+      (t) => !!t && t.includes("0x41"),
+    );
     await win.keyboard.type("42");
-    const hexRow = await until(win, "hex row 4 typed", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("00000040  40 42 42 43"));
+    const hexRow = await untilSettled(win, "hex row 4 typed", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("00000040  40 42 42 43"));
     if ((await attr(win, `${view} [data-byte="65"]`, "data-changed")) !== "1") throw new Error("byte 0x41 is not marked changed");
-    await until(win, "the tab's dot", () => count(win, '[data-editor-tab-unsaved="blob.bin"]'), (n) => n === 1);
-    await until(win, "the caret moved on", () => statusPos(win), (t) => !!t && t.includes("0x42"));
+    await untilSettled(win, "the tab's dot", () => count(win, '[data-editor-tab-unsaved="blob.bin"]'), (n) => n === 1);
+    await untilSettled(
+      win,
+      "the caret moved on",
+      () => statusPos(win),
+      (t) => !!t && t.includes("0x42"),
+    );
     await win.screenshot({ path: join(shots, "hex-typed.png") });
     // 3. Binary: "01000100" over 0x42.
     await pick("binary");
     await clickByte(0x42);
     await win.keyboard.type("01000100");
-    const binRow = await until(win, "binary row 11 typed", () => row(win, "blob.bin", 11), (t) => !!t && t.startsWith("00000042: 01000100 01000011"));
+    const binRow = await untilSettled(win, "binary row 11 typed", () => row(win, "blob.bin", 11), (t) => !!t && t.startsWith("00000042: 01000100 01000011"));
     await win.screenshot({ path: join(shots, "binary-typed.png") });
     // 4. Octal: "105" over 0x43, then Undo.
     await pick("octal");
     await clickByte(0x43);
     await win.keyboard.type("105");
-    const octRow = await until(win, "octal row 4 typed", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("0000100   100 102 104 105 104"));
+    const octRow = await untilSettled(win, "octal row 4 typed", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("0000100   100 102 104 105 104"));
     await win.screenshot({ path: join(shots, "octal-typed.png") });
     await menu(app, "menu-undo");
-    const undone = await until(win, "octal row 4 after Undo", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("0000100   100 102 104 103 104"));
+    const undone = await untilSettled(win, "octal row 4 after Undo", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("0000100   100 102 104 103 104"));
     // 5. Text: the same buffer; then hex, "45" over 0x43.
     await pick("text");
-    const line2 = await until(win, "the code's line 2", () => codeLines(win), (l) => l.length === 2 && l[1].includes("@BDCDE"));
+    const line2 = await untilSettled(win, "the code's line 2", () => codeLines(win), (l) => l.length === 2 && l[1].includes("@BDCDE"));
     await pick("hex");
     await clickByte(0x43);
     await win.keyboard.type("45");
-    await until(win, "hex row 4 typed again", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("00000040  40 42 44 45 44 45"));
+    await untilSettled(win, "hex row 4 typed again", () => row(win, "blob.bin", 4), (t) => !!t && t.startsWith("00000040  40 42 44 45 44 45"));
     // 6. ⌘S.
     await menu(app, "menu-save");
     const want = Buffer.from(BLOB); want[0x41] = 0x42; want[0x42] = 0x44; want[0x43] = 0x45;
-    await until(win, "blob.bin saved", async () => disk("blob.bin").toString("hex"), (h) => h === want.toString("hex"));
-    await until(win, "no byte marked changed", () => count(win, `${view} [data-changed]`), (n) => n === 0);
-    await until(win, "the tab's dot gone", () => count(win, '[data-editor-tab-unsaved="blob.bin"]'), (n) => n === 0);
+    await untilSettled(win, "blob.bin saved", async () => disk("blob.bin").toString("hex"), (h) => h === want.toString("hex"));
+    await untilSettled(win, "no byte marked changed", () => count(win, `${view} [data-changed]`), (n) => n === 0);
+    await untilSettled(win, "the tab's dot gone", () => count(win, '[data-editor-tab-unsaved="blob.bin"]'), (n) => n === 0);
     await win.screenshot({ path: join(shots, "saved.png") });
     // 7. big.bin, 3 MB: editable as any file is (sprint 471).
     const bigSha = sha(disk("big.bin"));
     await win.locator('[data-tree-row="big.bin"]').first().click();
-    await until(win, "big.bin in hex", () => row(win, "big.bin", 0), (t) => !!t && t.startsWith("00000000  00 41 00 00"));
-    await until(win, "big.bin editable", () => attr(win, '[data-bytes-view="big.bin"]', "data-bytes-editable"), (e) => e === "1");
-    const bigStatus = await until(win, "big.bin's status line", () => statusPos(win), (t) => !!t && t.startsWith("big.bin · 0x0 · ") && !t.includes("read-only"));
+    await untilSettled(win, "big.bin in hex", () => row(win, "big.bin", 0), (t) => !!t && t.startsWith("00000000  00 41 00 00"));
+    await untilSettled(win, "big.bin editable", () => attr(win, '[data-bytes-view="big.bin"]', "data-bytes-editable"), (e) => e === "1");
+    const bigStatus = await untilSettled(win, "big.bin's status line", () => statusPos(win), (t) => !!t && t.startsWith("big.bin · 0x0 · ") && !t.includes("read-only"));
     if (sha(disk("big.bin")) !== bigSha) throw new Error("big.bin changed on disk");
     await app.close();
 

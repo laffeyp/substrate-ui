@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
@@ -30,14 +30,6 @@ const codeText = (win: Page) => win.evaluate(`(function () { var h = document.qu
 const infoEncoding = (win: Page) => win.evaluate(`(function () { var row = Array.from(document.querySelectorAll("[data-info-row]")).find(function (e) { return e.textContent.indexOf("encoding") === 0; }); return row ? row.textContent.replace(/^encoding/, "").trim() : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -66,33 +58,43 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
     const open = async (name: string) => { await win.locator(`[data-tree-row="${name}"]`).first().click(); };
 
     const seen: Record<string, string | null> = {};
     for (const [name, want] of [["latin.txt", "Latin-1"], ["wide.txt", "UTF-16"], ["bom.txt", "UTF-8 with BOM"], ["plain.txt", "UTF-8"]] as const) {
       await open(name);
-      seen[name] = await until(win, `${name}'s encoding`, () => infoEncoding(win), (e) => e === want);
-      await until(win, `${name}'s text`, () => codeText(win), (t) => t === SHOWN);
+      seen[name] = await untilSettled(win, `${name}'s encoding`, () => infoEncoding(win), (e) => e === want);
+      await untilSettled(win, `${name}'s text`, () => codeText(win), (t) => t === SHOWN);
     }
     await open("latin.txt");
-    await until(win, "latin.txt placed again", () => infoEncoding(win), (e) => e === "Latin-1");
+    await untilSettled(
+      win,
+      "latin.txt placed again",
+      () => infoEncoding(win),
+      (e) => e === "Latin-1",
+    );
     await win.screenshot({ path: join(shots, "latin.png") });
     // plain.txt: as before, typed and saved. The files hold the same words, so the text alone does not show which file
     // is placed; INFO names its encoding.
     await open("plain.txt");
-    await until(win, "plain.txt placed again", () => infoEncoding(win), (e) => e === "UTF-8");
-    await until(win, "plain.txt again", () => codeText(win), (t) => t === SHOWN);
+    await untilSettled(
+      win,
+      "plain.txt placed again",
+      () => infoEncoding(win),
+      (e) => e === "UTF-8",
+    );
+    await untilSettled(win, "plain.txt again", () => codeText(win), (t) => t === SHOWN);
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("End");
     await win.keyboard.type("Z");
-    await until(win, "plain.txt typed", () => codeText(win), (t) => t === `${WORDS}Z\n`);
+    await untilSettled(win, "plain.txt typed", () => codeText(win), (t) => t === `${WORDS}Z\n`);
     await menu(app, "menu-save");
-    await until(win, "plain.txt saved", async () => readFileSync(join(repo, "plain.txt"), "utf8"), (t) => t === `${WORDS}Z\n`);
+    await untilSettled(win, "plain.txt saved", async () => readFileSync(join(repo, "plain.txt"), "utf8"), (t) => t === `${WORDS}Z\n`);
     // img.bin: its line, as before.
     await open("img.bin");
-    await until(win, "img.bin's bytes", () => win.locator('[data-bytes-view="img.bin"]').count(), (n) => n === 1);
+    await untilSettled(win, "img.bin's bytes", () => win.locator('[data-bytes-view="img.bin"]').count(), (n) => n === 1);
     await app.close();
 
     if (!readFileSync(join(repo, "latin.txt")).equals(latin)) throw new Error("latin.txt changed on disk");

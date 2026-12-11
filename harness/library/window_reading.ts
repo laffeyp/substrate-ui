@@ -74,3 +74,20 @@ export async function expandEveryToolCard(win: Page): Promise<void> {
 export async function changeSettings(win: Page, patch: Record<string, unknown>): Promise<void> {
   await win.evaluate(`globalThis.__substrateSettings?.set(${JSON.stringify(patch)})`);
 }
+
+export async function untilSettled<T>(
+  win: Page,
+  what: string,
+  read: () => Promise<T> | T,
+  ok: (value: T) => boolean,
+  milliseconds = 15_000,
+): Promise<T> {
+  const deadline = Date.now() + milliseconds;
+  let value = await read();
+  while (!ok(value) && Date.now() < deadline) {
+    await settled(win);
+    value = await read();
+  }
+  if (!ok(value)) throw new Error(`${what}: ${JSON.stringify(value)}`);
+  return value;
+}

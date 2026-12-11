@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -36,14 +36,6 @@ const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm
 // Sprint 481: strings draw #c7ade6 under the default look (sprint 475's #b7a4d8 is the original look's); editor_highlight_seen
 // decodes the pixels.
 const DIM = "rgb(98, 103, 111)", GREY = "rgb(199, 173, 230)";
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 20_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -67,22 +59,46 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
 
     const seen: string[] = [];
     for (const [name, text, language, stringMarked] of FILES) {
       await win.locator(`[data-tree-row="${name}"]`).first().click();
-      await until(win, `${name} placed`, () => firstLine(win), (l) => l === text.split("\n")[0]);
-      const marks = await until(win, `${name} highlighted`, () => spans(win), (s) => s.some((x) => x.italic && x.color === DIM && x.text.includes("a comment")) && (!stringMarked || s.some((x) => x.color === GREY && x.text.includes("text"))));
-      await until(win, `${name}'s type in INFO`, () => infoType(win), (t) => t === language);
-      await until(win, `${name}'s language in the status line`, () => statusLanguage(win), (t) => t === language);
+      await untilSettled(
+        win,
+        `${name} placed`,
+        () => firstLine(win),
+        (l) => l === text.split("\n")[0],
+        20_000,
+      );
+      const marks = await untilSettled(win, `${name} highlighted`, () => spans(win), (s) => s.some((x) => x.italic && x.color === DIM && x.text.includes("a comment")) && (!stringMarked || s.some((x) => x.color === GREY && x.text.includes("text"))), 20_000);
+      await untilSettled(
+        win,
+        `${name}'s type in INFO`,
+        () => infoType(win),
+        (t) => t === language,
+        20_000,
+      );
+      await untilSettled(win, `${name}'s language in the status line`, () => statusLanguage(win), (t) => t === language, 20_000);
       seen.push(`${name}=${language}(${marks.length} spans)`);
       if (name === "main.rs" || name === "query.sql") await win.screenshot({ path: join(shots, `${name}.png`) });
     }
     await win.locator('[data-tree-row="notes.zz"]').first().click();
-    await until(win, "notes.zz placed", () => firstLine(win), (l) => l === "# not a comment here");
-    await until(win, "notes.zz's type", () => infoType(win), (t) => t === ".zz file");
+    await untilSettled(
+      win,
+      "notes.zz placed",
+      () => firstLine(win),
+      (l) => l === "# not a comment here",
+      20_000,
+    );
+    await untilSettled(
+      win,
+      "notes.zz's type",
+      () => infoType(win),
+      (t) => t === ".zz file",
+      20_000,
+    );
     if (await statusLanguage(win)) throw new Error(`notes.zz names a language: ${String(await statusLanguage(win))}`);
     const plain = await spans(win);
     if (plain.some((x) => x.italic)) throw new Error(`notes.zz has an italic span: ${JSON.stringify(plain)}`);

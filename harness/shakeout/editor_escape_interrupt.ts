@@ -14,21 +14,13 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 const envs = (win: Page) => win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: Env[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []) as Promise<Env[]>;
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms: number): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v).slice(0, 400)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const repo = scratchRepository("editor-escape-interrupt", {
@@ -54,7 +46,7 @@ async function main(): Promise<void> {
     await box.click();
     await box.fill(ask);
     await win.keyboard.press("Enter");
-    const running = await until(win, "the bash call on the record", () => envs(win), (es) => {
+    const running = await untilSettled(win, "the bash call on the record", () => envs(win), (es) => {
       const at = es.find((e) => e.kind === "UserMessage" && e.payload.text === ask);
       return !!at && es.some((e) => e.seq > at.seq && e.kind === "ToolCall" && e.payload.tool === "bash");
     }, 300_000);
@@ -64,7 +56,7 @@ async function main(): Promise<void> {
     await box.click();
     const pressed = Date.now();
     await win.keyboard.press("Escape");
-    const ended = await until(win, "the turn's Returned", () => envs(win), (es) => es.some((e) => e.seq > asked.seq && e.kind === "Returned"), 10_000);
+    const ended = await untilSettled(win, "the turn's Returned", () => envs(win), (es) => es.some((e) => e.seq > asked.seq && e.kind === "Returned"), 10_000);
     const took = Date.now() - pressed;
     const returned = ended.find((e) => e.seq > asked.seq && e.kind === "Returned")!;
     if (returned.payload.reason !== "interrupted") throw new Error(`Returned reason ${String(returned.payload.reason)}`);

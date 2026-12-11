@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
@@ -35,14 +35,6 @@ const seen = (win: Page) => win.evaluate(`(function () {
 })()`) as Promise<{ tab: string | null; line: string | null; status: string | null }>;
 const hunkCards = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-hunk-card]")).length`) as Promise<number>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 20_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -81,9 +73,9 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
-    await until(win, "the tree", () => win.locator('[data-tree-row="b.toml"]').count(), (n) => n > 0, 30_000);
+    await untilSettled(win, "the tree", () => win.locator('[data-tree-row="b.toml"]').count(), (n) => n > 0, 30_000);
 
     const steps: [string, string][] = [["tree", "a.ts"], ["tree", "b.toml"], ["tab", "a.ts"], ["tab", "b.toml"]];
     const seenAt: string[] = [];
@@ -97,12 +89,12 @@ async function main(): Promise<void> {
       if (s.tab !== name || s.line !== FIRST[name] || !s.status || !s.status.startsWith(`${name} · `)) throw new Error(`${how === "tree" ? "100 ms" : "at once"} after ${how} ${name}: ${JSON.stringify(s)}`);
       if (how === "tab" && name === "b.toml") await win.screenshot({ path: join(shots, "b-toml-at-once.png") });
       // Each comparison lands before the next click, so every read is measured on its own.
-      await until(win, `${name}'s comparison`, compared, (n) => n > before, 30_000);
+      await untilSettled(win, `${name}'s comparison`, compared, (n) => n > before, 30_000);
     }
     await win.locator('[data-editor-tab="a.ts"]').first().click();
-    const cards = await until(win, "a.ts's hunk in CHANGES", () => hunkCards(win), (n) => n === 1, 20_000);
+    const cards = await untilSettled(win, "a.ts's hunk in CHANGES", () => hunkCards(win), (n) => n === 1, 20_000);
     await win.locator('[data-tree-row="c.ts"]').first().click();
-    const cCards = await until(win, "c.ts's same-second, same-size edit in CHANGES", () => hunkCards(win), (n) => n === 1, 20_000);
+    const cCards = await untilSettled(win, "c.ts's same-second, same-size edit in CHANGES", () => hunkCards(win), (n) => n === 1, 20_000);
     await app.close();
 
     const shown = windowRecords(launch).filter((r) => r.name === "EDITOR_FILE_SHOWN").map((r) => Number(r.payload.ms));

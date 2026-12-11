@@ -25,7 +25,7 @@ import { decodePng } from "../pixel/png";
 import { accentPixelCount } from "../pixel/screenshot_colours";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, openEditor, openFile } from "../library/pane_driving";
@@ -93,12 +93,10 @@ async function showTab(win: Page, rel: string): Promise<void> {
 
 const opened = (app: ElectronApplication) => app.evaluate(() => (globalThis as unknown as { __opened?: string[] }).__opened ?? []);
 
-/** Waits for `test` on the editor\'s state, up to 10 s; false on none. */
-async function until(win: Page, test: (s: { active: string | null; tabs: string[]; caretLine: number }) => boolean): Promise<boolean> {
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) { if (test(await snap(win))) return true; await settled(win); }
-  return false;
-}
+type EditorSnapshot = Awaited<ReturnType<typeof snap>>;
+
+const reached = (win: Page, test: (state: EditorSnapshot) => boolean) =>
+  untilSettled(win, "the editor's state", () => snap(win), test, 10_000).then(() => true, () => false);
 
 async function main(): Promise<void> {
   const ws = workspace();
@@ -144,18 +142,18 @@ async function main(): Promise<void> {
       await settled(win);
     };
     await cmdClick("gate-models");
-    if (!(await until(win, (s) => s.active === `alpha/${ws.models.split("/").slice(1).join("/")}` || s.active === ws.models))) errs.push(`source: the file link left ${String((await snap(win)).active)} shown`);
+    if (!(await reached(win, (s) => s.active === `alpha/${ws.models.split("/").slice(1).join("/")}` || s.active === ws.models))) errs.push(`source: the file link left ${String((await snap(win)).active)} shown`);
     await cmdClick("gate-runbook");
-    if (!(await until(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) { const s = await snap(win); errs.push(`source: the runbook link shows ${String(s.active)} at line ${s.caretLine}; its heading is line ${lineRunbook}`); }
+    if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) { const s = await snap(win); errs.push(`source: the runbook link shows ${String(s.active)} at line ${s.caretLine}; its heading is line ${lineRunbook}`); }
     // A tab comes back where it was left: the guide, last seen at its top, after the runbook at line 128.
     await showTab(win, guide);
     const back = await win.evaluate(`(function () { return document.querySelector("[data-editor-code]").shadowRoot.querySelector(".cm-scroller").scrollTop; })()`) as number;
     if (back > 40) errs.push(`source: the guide came back scrolled ${back} px down; it was left at its top`);
     seen.push(`guide back at scroll ${back}`);
     await cmdClick("gate-licensing");
-    if (!(await until(win, (s) => s.active === guide && s.caretLine === lineLicensing))) errs.push(`source: #licensing-and-use left the caret on line ${(await snap(win)).caretLine}; the heading is line ${lineLicensing}`);
+    if (!(await reached(win, (s) => s.active === guide && s.caretLine === lineLicensing))) errs.push(`source: #licensing-and-use left the caret on line ${(await snap(win)).caretLine}; the heading is line ${lineLicensing}`);
     await cmdClick("gate-install");
-    if (!(await until(win, (s) => s.active === guide && s.caretLine === lineInstall1))) errs.push(`source: #install-1 left the caret on line ${(await snap(win)).caretLine}; the second Install is line ${lineInstall1}`);
+    if (!(await reached(win, (s) => s.active === guide && s.caretLine === lineInstall1))) errs.push(`source: #install-1 left the caret on line ${(await snap(win)).caretLine}; the second Install is line ${lineInstall1}`);
     await cmdClick("gate-site");
     await settled(win);
     const tabsBefore = (await snap(win)).tabs;
@@ -213,7 +211,7 @@ async function main(): Promise<void> {
     const renderedOpened = await opened(app);
     if (JSON.stringify(renderedOpened) !== JSON.stringify([SITE, SITE])) errs.push(`rendered: openExternal was given ${JSON.stringify(renderedOpened)}`);
     await clickLink(1);
-    if (!(await until(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) errs.push(`rendered: the runbook link shows ${String((await snap(win)).active)} at line ${(await snap(win)).caretLine}`);
+    if (!(await reached(win, (s) => s.active === runbook && s.caretLine === lineRunbook))) errs.push(`rendered: the runbook link shows ${String((await snap(win)).active)} at line ${(await snap(win)).caretLine}`);
     seen.push(`rendered: licensing ${String(topL)} px and install-1 ${String(topI)} px from the top; site handed to the browser; gone opened nothing; runbook at line ${lineRunbook}`);
 
     // Back to the source.

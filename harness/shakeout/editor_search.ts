@@ -30,7 +30,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
@@ -39,13 +39,6 @@ import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-search-line]")).map(function (e) { return e.getAttribute("data-search-line"); })`) as Promise<string[]>;
 const litWords = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-search-line] span[style*='background']")).map(function (e) { return e.textContent; })`) as Promise<string[]>;
@@ -114,36 +107,66 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await win.locator("[data-editor-area=left]").first().waitFor({ timeout: 10_000 });
     await win.keyboard.press("Meta+Shift+F");
-    await until(win, "the search tab", () => snap(win), (s) => s.leftTab === "search");
-    await until(win, "the query focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-search-input")`), (v) => v === "query");
+    await untilSettled(
+      win,
+      "the search tab",
+      () => snap(win),
+      (s) => s.leftTab === "search",
+      10_000,
+    );
+    await untilSettled(win, "the query focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-search-input")`), (v) => v === "query", 10_000);
 
     // Sprint 442, the one search bar: names, extensions, folders and paths as well as text.
     const names = () => win.evaluate(`Array.from(document.querySelectorAll("[data-search-name]")).map(function (e) { return e.getAttribute("data-kind") + ":" + e.getAttribute("data-search-name"); })`) as Promise<string[]>;
     await win.keyboard.type("jpeg");
-    await until(win, "jpeg by its extension", () => names(), (n) => same(n, ["file:assets/hero.jpeg"]));
-    await until(win, "jpeg's count", () => summary(win), (t) => t === "1 name");
+    await untilSettled(win, "jpeg by its extension", () => names(), (n) => same(n, ["file:assets/hero.jpeg"]), 10_000);
+    await untilSettled(win, "jpeg's count", () => summary(win), (t) => t === "1 name", 10_000);
     await win.locator('[data-search-input="query"]').first().fill("lib");
-    await until(win, "lib, the folder first", () => names(), (n) => n[0] === "dir:src/lib" && n.includes("file:src/lib/cart.ts"));
+    await untilSettled(win, "lib, the folder first", () => names(), (n) => n[0] === "dir:src/lib" && n.includes("file:src/lib/cart.ts"), 10_000);
     await win.screenshot({ path: join(shots, "names.png") });
     await win.locator('[data-search-name="src/lib"]').first().click();
-    await until(win, "the folder opened in the tree", () => win.evaluate(`!!document.querySelector('[data-tree-row="src/lib/cart.ts"]') && globalThis.__substrateEditor.getSnapshot().leftTab === "files"`) as Promise<boolean>, (v) => v);
+    await untilSettled(win, "the folder opened in the tree", () => win.evaluate(`!!document.querySelector('[data-tree-row="src/lib/cart.ts"]') && globalThis.__substrateEditor.getSnapshot().leftTab === "files"`) as Promise<boolean>, (v) => v, 10_000);
     await win.locator('[data-editor-left-tab="search"]').first().click();
     await win.locator('[data-search-input="query"]').first().fill("lib/cart");
-    await until(win, "a path fragment", () => names(), (n) => same(n, ["file:src/lib/cart.ts"]));
+    await untilSettled(
+      win,
+      "a path fragment",
+      () => names(),
+      (n) => same(n, ["file:src/lib/cart.ts"]),
+      10_000,
+    );
     await win.locator('[data-search-input="query"]').first().fill("tax");
-    await until(win, "tax by name first", () => names(), (n) => n[0] === "file:src/lib/tax.ts");
+    await untilSettled(
+      win,
+      "tax by name first",
+      () => names(),
+      (n) => n[0] === "file:src/lib/tax.ts",
+      10_000,
+    );
     await win.locator('[data-search-input="query"]').first().focus();
     await win.keyboard.press("Enter");
-    await until(win, "↵ opened tax.ts", () => snap(win), (s) => s.active === "src/lib/tax.ts");
-    await until(win, "the code focused", () => win.evaluate(`!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`) as Promise<boolean>, (v) => v);
+    await untilSettled(
+      win,
+      "↵ opened tax.ts",
+      () => snap(win),
+      (s) => s.active === "src/lib/tax.ts",
+      10_000,
+    );
+    await untilSettled(win, "the code focused", () => win.evaluate(`!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`) as Promise<boolean>, (v) => v, 10_000);
     await win.keyboard.press("Meta+Shift+F");
-    await until(win, "the query focused again", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-search-input")`), (v) => v === "query");
+    await untilSettled(win, "the query focused again", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-search-input")`), (v) => v === "query", 10_000);
     await win.keyboard.press("Backspace");
     await win.keyboard.type("priceCents");
 
     // Case folded: one row per match, every one lit, the ignored copy absent.
-    await until(win, "the folded rows", () => rows(win), (r) => same(r, folded));
-    await until(win, "the folded summary", () => summary(win), (t) => t === "7 matches in 5 files");
+    await untilSettled(win, "the folded rows", () => rows(win), (r) => same(r, folded), 10_000);
+    await untilSettled(
+      win,
+      "the folded summary",
+      () => summary(win),
+      (t) => t === "7 matches in 5 files",
+      10_000,
+    );
     const lit = await litWords(win);
     if (lit.length !== 7 || lit.some((w) => w.toLowerCase() !== "pricecents")) throw new Error(`lit ${JSON.stringify(lit)}`);
     const shot = join(shots, "search.png");
@@ -153,70 +176,100 @@ async function main(): Promise<void> {
 
     // Aa, then ab: the four whole words in the exact case.
     await win.locator('[data-search-toggle="case"]').first().click();
-    await until(win, "the exact-case rows", () => rows(win), (r) => same(r, [...exact, "src/lib/tax.ts:1"]));
+    await untilSettled(win, "the exact-case rows", () => rows(win), (r) => same(r, [...exact, "src/lib/tax.ts:1"]), 10_000);
     await win.locator('[data-search-toggle="word"]').first().click();
-    await until(win, "the whole-word rows", () => rows(win), (r) => same(r, exact));
+    await untilSettled(win, "the whole-word rows", () => rows(win), (r) => same(r, exact), 10_000);
     // .*: \s and \d.
     await win.locator('[data-search-toggle="word"]').first().click();
     await win.locator('[data-search-toggle="regexp"]').first().click();
     await win.locator('[data-search-input="query"]').first().fill("priceCents:\\s\\d+");
-    await until(win, "the pattern's rows", () => rows(win), (r) => same(r, ["src/lib/menu.ts:2", "src/lib/menu.ts:3"]));
+    await untilSettled(win, "the pattern's rows", () => rows(win), (r) => same(r, ["src/lib/menu.ts:2", "src/lib/menu.ts:3"]), 10_000);
     await win.locator('[data-search-toggle="regexp"]').first().click();
     await win.locator('[data-search-toggle="case"]').first().click();
     await win.locator('[data-search-input="query"]').first().fill("priceCents");
-    await until(win, "the folded rows again", () => rows(win), (r) => same(r, folded));
+    await untilSettled(
+      win,
+      "the folded rows again",
+      () => rows(win),
+      (r) => same(r, folded),
+      10_000,
+    );
     // …: exclude tests.
     await win.locator("[data-search-details]").first().click();
     await win.locator('[data-search-input="exclude"]').first().fill("tests");
-    await until(win, "the rows without tests", () => rows(win), (r) => same(r, folded.slice(0, 6)));
+    await untilSettled(
+      win,
+      "the rows without tests",
+      () => rows(win),
+      (r) => same(r, folded.slice(0, 6)),
+      10_000,
+    );
     const out = await outside(win);
     if (out.length) throw new Error(`outside the left column: ${JSON.stringify(out)}`);
     await win.locator('[data-search-input="exclude"]').first().fill("");
     await win.locator("[data-search-details]").first().click();
     await win.locator('[data-search-toggle="case"]').first().click();
     await win.locator('[data-search-toggle="word"]').first().click();
-    await until(win, "the whole-word rows again", () => rows(win), (r) => same(r, exact));
+    await untilSettled(
+      win,
+      "the whole-word rows again",
+      () => rows(win),
+      (r) => same(r, exact),
+      10_000,
+    );
 
     // ↵: the first match, then the next; a click on another file's match.
     await win.locator('[data-search-input="query"]').first().focus();
     await win.keyboard.press("Enter");
-    await until(win, "the first match opened", () => snap(win), (s) => s.active === "src/lib/cart.ts" && s.caretLine === 2);
+    await untilSettled(win, "the first match opened", () => snap(win), (s) => s.active === "src/lib/cart.ts" && s.caretLine === 2, 10_000);
     await win.keyboard.press("Enter");
-    await until(win, "the next match opened", () => snap(win), (s) => s.active === "src/lib/cart.ts" && s.caretLine === 4);
+    await untilSettled(win, "the next match opened", () => snap(win), (s) => s.active === "src/lib/cart.ts" && s.caretLine === 4, 10_000);
     await win.locator('[data-search-line="src/lib/menu.ts:2"]').first().click();
-    await until(win, "the clicked match opened", () => snap(win), (s) => s.active === "src/lib/menu.ts" && s.caretLine === 2);
+    await untilSettled(win, "the clicked match opened", () => snap(win), (s) => s.active === "src/lib/menu.ts" && s.caretLine === 2, 10_000);
 
     // Sprint 436: an unsaved edit in cart.ts is searched in place of the disk.
     await win.locator('[data-editor-tab="src/lib/cart.ts"]').first().click();
-    await until(win, "cart.ts shown", () => lines(win), (l) => l[0] === "export class Cart {");
+    await untilSettled(
+      win,
+      "cart.ts shown",
+      () => lines(win),
+      (l) => l[0] === "export class Cart {",
+      10_000,
+    );
     await win.locator("[data-editor-code] .cm-line", { hasText: "export class Cart" }).first().click();
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.type("/* priceCents */ ");
-    await until(win, "the rows with the unsaved edit", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", ...exact]));
+    await untilSettled(win, "the rows with the unsaved edit", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", ...exact]), 10_000);
     if (disk("src/lib/cart.ts").includes("/*")) throw new Error("the unsaved edit reached the disk before a save");
 
     // Replace one match (from the buffer, which is then saved), then one file, then the rest.
     await win.locator('[data-search-input="replace"]').first().fill("amountCents");
     await win.locator('[data-search-match="src/lib/cart.ts:4:0"]').first().hover();
     await win.locator('[data-search-replace-one="src/lib/cart.ts:4:0"]').first().click();
-    await until(win, "cart.ts after one", () => disk("src/lib/cart.ts"), (t) => t.includes("return item.amountCents") && t.includes("  priceCents: number;") && t.startsWith("/* priceCents */ export class Cart {"));
-    await until(win, "the buffer saved by the replace", () => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved`) as Promise<string[]>, (u) => u.length === 0);
-    await until(win, "the rows after one", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2", "src/lib/menu.ts:2", "src/lib/menu.ts:3"]));
+    await untilSettled(win, "cart.ts after one", () => disk("src/lib/cart.ts"), (t) => t.includes("return item.amountCents") && t.includes("  priceCents: number;") && t.startsWith("/* priceCents */ export class Cart {"), 10_000);
+    await untilSettled(win, "the buffer saved by the replace", () => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved`) as Promise<string[]>, (u) => u.length === 0, 10_000);
+    await untilSettled(win, "the rows after one", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2", "src/lib/menu.ts:2", "src/lib/menu.ts:3"]), 10_000);
     await win.locator('[data-search-file="src/lib/menu.ts"] > div').first().hover();
     await win.locator('[data-search-replace-file="src/lib/menu.ts"]').first().click();
-    await until(win, "menu.ts after its file", () => disk("src/lib/menu.ts"), (t) => !t.includes("priceCents") && t.split("amountCents").length === 3);
-    await until(win, "the rows after the file", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2"]));
+    await untilSettled(win, "menu.ts after its file", () => disk("src/lib/menu.ts"), (t) => !t.includes("priceCents") && t.split("amountCents").length === 3, 10_000);
+    await untilSettled(win, "the rows after the file", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2"]), 10_000);
     await win.locator('[data-search-input="replace"]').first().focus();
     await win.keyboard.press("Meta+Shift+Enter");
-    await until(win, "the search after replace all", () => summary(win), (t) => t === "no matches");
+    await untilSettled(
+      win,
+      "the search after replace all",
+      () => summary(win),
+      (t) => t === "no matches",
+      10_000,
+    );
     if (disk("src/lib/cart.ts").includes("priceCents")) throw new Error(`cart.ts after replace all: ${disk("src/lib/cart.ts")}`);
     if (!disk("src/lib/tax.ts").includes("priceCentsTotal") || !disk("src/lib/promo.ts").includes("promoPriceCents") || !disk("tests/cart.test.ts").includes("PriceCents")) throw new Error("replace all changed a match that is not a whole word in the exact case");
-    await until(win, "the shown buffer after the replaces", () => lines(win), (l) => l.some((x) => x.includes("amountCents")) && !l.some((x) => x.includes("priceCents")));
+    await untilSettled(win, "the shown buffer after the replaces", () => lines(win), (l) => l.some((x) => x.includes("amountCents")) && !l.some((x) => x.includes("priceCents")), 10_000);
     // Undo the last replace in one step.
     await win.locator("[data-search-undo]").first().click();
-    await until(win, "the rows after undo", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2"]));
-    await until(win, "cart.ts after undo", () => disk("src/lib/cart.ts"), (t) => t.startsWith("/* priceCents */ export class Cart {") && t.includes("  priceCents: number;") && t.includes("return item.amountCents"));
-    await until(win, "the shown buffer after undo", () => lines(win), (l) => l[0] === "/* priceCents */ export class Cart {");
+    await untilSettled(win, "the rows after undo", () => rows(win), (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2"]), 10_000);
+    await untilSettled(win, "cart.ts after undo", () => disk("src/lib/cart.ts"), (t) => t.startsWith("/* priceCents */ export class Cart {") && t.includes("  priceCents: number;") && t.includes("return item.amountCents"), 10_000);
+    await untilSettled(win, "the shown buffer after undo", () => lines(win), (l) => l[0] === "/* priceCents */ export class Cart {", 10_000);
     if (await win.locator("[data-search-undo]").count()) throw new Error("undo still offered after it ran");
 
     // A search with a 7 MB unsaved buffer: the daemon refuses a body over 4 MiB (413); the pane's request goes to the service host over the ports and is answered.
@@ -228,7 +281,7 @@ async function main(): Promise<void> {
 
     // The files tab.
     await win.locator('[data-editor-left-tab="files"]').first().click();
-    await until(win, "the files tab", () => snap(win), (s) => s.leftTab === "files");
+    await untilSettled(win, "the files tab", () => snap(win), (s) => s.leftTab === "files", 10_000);
     await win.locator('[data-tree-row="src"]').first().waitFor({ timeout: 10_000 });
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;

@@ -680,18 +680,18 @@
   },
   "harness/shakeout/daemon_events_probe.ts": {
     "id-length": {
-      "count": 2
+      "count": 1
     },
     "max-len": {
-      "count": 68
+      "count": 67
     }
   },
   "harness/shakeout/daemon_fetch_probe.ts": {
     "id-length": {
-      "count": 4
+      "count": 3
     },
     "max-len": {
-      "count": 35
+      "count": 34
     }
   },
   "harness/shakeout/delegate_pane.ts": {
@@ -770,10 +770,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 29
+      "count": 28
     },
     "max-len": {
-      "count": 45
+      "count": 44
     }
   },
   "harness/shakeout/editor_base_colours.ts": {
@@ -804,10 +804,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 22
+      "count": 21
     },
     "max-len": {
-      "count": 42
+      "count": 41
     }
   },
   "harness/shakeout/editor_centre.ts": {
@@ -832,10 +832,10 @@
       "count": 5
     },
     "id-length": {
-      "count": 23
+      "count": 22
     },
     "max-len": {
-      "count": 25
+      "count": 24
     }
   },
   "harness/shakeout/editor_chips.ts": {
@@ -849,7 +849,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 27
+      "count": 26
     },
     "max-len": {
       "count": 32
@@ -866,10 +866,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 30
+      "count": 29
     },
     "max-len": {
-      "count": 48
+      "count": 47
     }
   },
   "harness/shakeout/editor_context_menu_escape.ts": {
@@ -883,7 +883,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 17
+      "count": 16
     },
     "max-len": {
       "count": 25
@@ -928,7 +928,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 23
+      "count": 22
     },
     "max-len": {
       "count": 34
@@ -948,7 +948,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 40
+      "count": 39
     },
     "max-len": {
       "count": 51
@@ -965,7 +965,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 32
+      "count": 31
     },
     "max-len": {
       "count": 48
@@ -985,10 +985,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 21
+      "count": 20
     },
     "max-len": {
-      "count": 28
+      "count": 27
     }
   },
   "harness/shakeout/editor_escape_interrupt.ts": {
@@ -1002,7 +1002,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 15
+      "count": 14
     },
     "max-len": {
       "count": 19
@@ -1022,10 +1022,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 35
+      "count": 34
     },
     "max-len": {
-      "count": 39
+      "count": 38
     }
   },
   "harness/shakeout/editor_find_and_close.ts": {
@@ -1087,7 +1087,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 35
+      "count": 34
     },
     "max-len": {
       "count": 60
@@ -1149,10 +1149,10 @@
       "count": 4
     },
     "id-length": {
-      "count": 15
+      "count": 14
     },
     "max-len": {
-      "count": 22
+      "count": 21
     }
   },
   "harness/shakeout/editor_highlight_seen.ts": {
@@ -1166,7 +1166,7 @@
       "count": 2
     },
     "id-length": {
-      "count": 33
+      "count": 32
     },
     "max-len": {
       "count": 45
@@ -1180,7 +1180,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 23
+      "count": 22
     },
     "max-len": {
       "count": 53
@@ -1263,10 +1263,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 37
+      "count": 36
     },
     "max-len": {
-      "count": 41
+      "count": 40
     }
   },
   "harness/shakeout/editor_markdown_links.ts": {
@@ -1300,10 +1300,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 24
+      "count": 23
     },
     "max-len": {
-      "count": 58
+      "count": 57
     }
   },
   "harness/shakeout/editor_one_session_two_panes.ts": {
@@ -1334,10 +1334,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 21
+      "count": 20
     },
     "max-len": {
-      "count": 36
+      "count": 35
     }
   },
   "harness/shakeout/editor_quick_open.ts": {
@@ -1351,10 +1351,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 25
+      "count": 24
     },
     "max-len": {
-      "count": 34
+      "count": 33
     }
   },
   "harness/shakeout/editor_resize.ts": {
@@ -1382,10 +1382,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 39
+      "count": 38
     },
     "max-len": {
-      "count": 50
+      "count": 49
     }
   },
   "harness/shakeout/editor_save_on_send.ts": {
@@ -1402,7 +1402,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 55
+      "count": 54
     },
     "max-len": {
       "count": 72
@@ -1419,10 +1419,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 76
+      "count": 75
     },
     "max-len": {
-      "count": 94
+      "count": 93
     }
   },
   "harness/shakeout/editor_selection_chips.ts": {
@@ -1436,7 +1436,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 23
+      "count": 22
     },
     "max-len": {
       "count": 45
@@ -1473,7 +1473,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 23
+      "count": 22
     },
     "max-len": {
       "count": 34
@@ -1504,7 +1504,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 26
+      "count": 25
     },
     "max-len": {
       "count": 37
@@ -1535,10 +1535,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 33
+      "count": 32
     },
     "max-len": {
-      "count": 45
+      "count": 44
     }
   },
   "harness/shakeout/editor_undo.ts": {
@@ -1546,10 +1546,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 15
+      "count": 14
     },
     "max-len": {
-      "count": 17
+      "count": 16
     }
   },
   "harness/shakeout/editor_unsaved_per_pane.ts": {
@@ -1594,7 +1594,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 10
+      "count": 9
     },
     "max-len": {
       "count": 8

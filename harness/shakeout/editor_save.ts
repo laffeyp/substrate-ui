@@ -25,7 +25,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
@@ -39,13 +39,6 @@ async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
 const unsaved = (win: Page) => win.evaluate(`globalThis.__substrateEditor.getSnapshot().unsaved`) as Promise<string[]>;
-async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
@@ -84,7 +77,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await until(win, "the file's lines", () => lines(win), (l) => l.length === 7);
+    await untilSettled(win, "the file's lines", () => lines(win), (l) => l.length === 7, 10_000);
     await chooseKeyLayout(win, "vim"); // standard is the default (sprint 427); `:w` is vim's
 
     // vim `:w`.
@@ -94,29 +87,35 @@ async function main(): Promise<void> {
     await win.keyboard.type(":w");
     await win.keyboard.press("Enter");
     const saved1 = base.replace("export const line2", "// a export const line2");
-    await until(win, "the disk after :w", () => disk(cart), (t) => t === saved1);
-    await until(win, "unsaved after :w", () => unsaved(win), (u) => u.length === 0);
+    await untilSettled(win, "the disk after :w", () => disk(cart), (t) => t === saved1, 10_000);
+    await untilSettled(win, "unsaved after :w", () => unsaved(win), (u) => u.length === 0, 10_000);
     // `u` after the save still undoes.
     await win.keyboard.type("u");
-    await until(win, "u after the save", () => lines(win), (l) => l[1] === "export const line2 = 2;");
-    await until(win, "unsaved after u", () => unsaved(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]));
+    await untilSettled(win, "u after the save", () => lines(win), (l) => l[1] === "export const line2 = 2;", 10_000);
+    await untilSettled(win, "unsaved after u", () => unsaved(win), (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]), 10_000);
     // File ▸ Save writes the undone text back.
     await menu(app, "menu-save");
-    await until(win, "the disk after ⌘S", () => disk(cart), (t) => t === base);
+    await untilSettled(win, "the disk after ⌘S", () => disk(cart), (t) => t === base, 10_000);
 
     // CRLF kept.
     await win.locator('[data-tree-row="crlf.txt"]').first().click();
-    await until(win, "crlf.txt shown", () => lines(win), (l) => l[0] === "alpha");
+    await untilSettled(win, "crlf.txt shown", () => lines(win), (l) => l[0] === "alpha", 10_000);
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.type("A x");
     await win.keyboard.press("Escape");
     await win.keyboard.type(":w");
     await win.keyboard.press("Enter");
-    await until(win, "crlf.txt on disk", () => disk(join(ws, "crlf.txt")), (t) => t === "alpha x\r\nbeta\r\n");
+    await untilSettled(win, "crlf.txt on disk", () => disk(join(ws, "crlf.txt")), (t) => t === "alpha x\r\nbeta\r\n", 10_000);
 
     // Stale, then overwrite.
     await win.locator('[data-editor-tab="src/cart.ts"]').first().click();
-    await until(win, "cart.ts shown", () => lines(win), (l) => l[0] === "export const line1 = 1;");
+    await untilSettled(
+      win,
+      "cart.ts shown",
+      () => lines(win),
+      (l) => l[0] === "export const line1 = 1;",
+      10_000,
+    );
     await win.locator("[data-editor-code] .cm-line", { hasText: "line3 = 3" }).first().click();
     await win.keyboard.type("0iB ");
     await win.keyboard.press("Escape");
@@ -132,8 +131,14 @@ async function main(): Promise<void> {
     const row3 = px.anchor3;
     await win.locator('[data-conflict-choice="overwrite"]').first().click();
     const mine = base.replace("export const line3", "B export const line3");
-    await until(win, "the disk after overwrite", () => disk(cart), (t) => t === mine);
-    await until(win, "the offer after overwrite", () => win.locator("[data-save-conflict]").count(), (n) => n === 0);
+    await untilSettled(
+      win,
+      "the disk after overwrite",
+      () => disk(cart),
+      (t) => t === mine,
+      10_000,
+    );
+    await untilSettled(win, "the offer after overwrite", () => win.locator("[data-save-conflict]").count(), (n) => n === 0, 10_000);
 
     // Stale, then reload.
     await win.locator("[data-editor-code] .cm-line", { hasText: "line4 = 4" }).first().click();
@@ -145,8 +150,14 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     await win.locator("[data-save-conflict]").first().waitFor({ timeout: 10_000 });
     await win.locator('[data-conflict-choice="reload"]').first().click();
-    await until(win, "the buffer after reload", () => lines(win), (l) => l.join("\n") === behind2); // a final newline is CodeMirror's empty last line
-    await until(win, "unsaved after reload", () => unsaved(win), (u) => u.length === 0);
+    await untilSettled(win, "the buffer after reload", () => lines(win), (l) => l.join("\n") === behind2, 10_000); // a final newline is CodeMirror's empty last line
+    await untilSettled(
+      win,
+      "unsaved after reload",
+      () => unsaved(win),
+      (u) => u.length === 0,
+      10_000,
+    );
     if (disk(cart) !== behind2) throw new Error("reload wrote the file");
 
     // nano ⌃O.
@@ -157,12 +168,12 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.type("N ");
     await win.keyboard.press("Control+o");
-    await until(win, "the disk after ⌃O", () => disk(cart), (t) => t.startsWith("N export const line1"));
+    await untilSettled(win, "the disk after ⌃O", () => disk(cart), (t) => t.startsWith("N export const line1"), 10_000);
     const final = disk(cart);
 
     // ⌘W with no tab open: refused, the session lives.
     for (let i = 0; i < 2; i++) await menu(app, "menu-close-pane");
-    await until(win, "the tabs closed", () => win.locator("[data-editor-tab]").count(), (n) => n === 0);
+    await untilSettled(win, "the tabs closed", () => win.locator("[data-editor-tab]").count(), (n) => n === 0, 10_000);
     await menu(app, "menu-close-pane");
     await settled(win);
     const live = await win.evaluate(() => !!(window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string | null } } } }).__vm.get(1).snapshot().sessionId);
@@ -172,12 +183,12 @@ async function main(): Promise<void> {
     await daemonOf(win).call("POST", `/api/session/${encodeURIComponent(sid)}/end`);
     await win.waitForFunction(() => !!(window as unknown as { __vm: { get(n: number): { snapshot(): { endedReason: unknown } } } }).__vm.get(1).snapshot().endedReason, undefined, { timeout: 15_000 });
     await settled(win);
-    await until(win, "cart.ts shown after the end", () => lines(win), (l) => l[0].startsWith("N export const line1"));
+    await untilSettled(win, "cart.ts shown after the end", () => lines(win), (l) => l[0].startsWith("N export const line1"), 10_000);
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.type("E ");
     await menu(app, "menu-save");
-    await until(win, "the disk after ⌘S in the ended session", () => disk(cart), (t) => t.startsWith("E N export const line1"));
+    await untilSettled(win, "the disk after ⌘S in the ended session", () => disk(cart), (t) => t.startsWith("E N export const line1"), 10_000);
 
     // The kernel record: each save is a FileWritten whose text is what the disk held after it.
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;

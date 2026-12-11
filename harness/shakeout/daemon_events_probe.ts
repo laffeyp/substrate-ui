@@ -25,7 +25,7 @@ import { chmodSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { Network, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, splitPane, startAttach, watchDaemon, type DaemonWatch, type HangPlant } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
@@ -48,14 +48,6 @@ let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {
   if (!ok) failures += 1;
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
-}
-
-async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean, bound = 15_000): Promise<T> {
-  const deadline = Date.now() + bound;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
 }
 
 /** The stand-in `codex`: card 653's scripted child behind a wrapper (it prints `Enter code: `, reads a line, prints it, exits 0). */
@@ -173,45 +165,55 @@ async function main(): Promise<number> {
     const sessionId = await createSession(sessionApi(origin), "events-probe", repo, false);
     await splitPane(win, 2);
     await startAttach(win, 2, sessionId);
-    await until(win, "pane 2 attached", () => paneState(win, 2), (state) => state?.sessionId === sessionId && state.workspacePath !== null);
+    await untilSettled(win, "pane 2 attached", () => paneState(win, 2), (state) => state?.sessionId === sessionId && state.workspacePath !== null);
     const ws = repo;
-    await until(win, "pane 1's roster lists the CLI", () => win.evaluate<boolean>(`(function () { var c = window.__vm.get(1); return !!c && (c.snapshot().driverGroups || []).some(function (g) { return g.entries.indexOf(${JSON.stringify(CLI)}) >= 0; }); })()`), (ok) => ok);
+    await untilSettled(win, "pane 1's roster lists the CLI", () => win.evaluate<boolean>(`(function () { var c = window.__vm.get(1); return !!c && (c.snapshot().driverGroups || []).some(function (g) { return g.entries.indexOf(${JSON.stringify(CLI)}) >= 0; }); })()`), (ok) => ok);
 
     // E03: the sign-in card. Its pty stream runs in the host; the card draws what arrives.
     await pickCli(win, 1);
-    const prompted = await until(win, "the card's prompt", () => readCard(win, 1), (card) => card !== null && card.text.includes(PROMPT), BOUND);
+    const prompted = await untilSettled(win, "the card's prompt", () => readCard(win, 1), (card) => card !== null && card.text.includes(PROMPT), BOUND);
     check("E03: the sign-in card drew and its pty stream delivered the prompt", prompted !== null && prompted.text.includes(PROMPT));
     await win.locator('[data-events-probe-card="1"]').evaluate((card) => { (card as HTMLElement).focus(); });
     await watchEchoes(win);
     await win.keyboard.type(TYPED, { delay: 30 });
-    const echoed = await until(win, "the typed bytes echoed", () => readCard(win, 1), (card) => card !== null && card.text.includes(PROMPT + TYPED), BOUND);
+    const echoed = await untilSettled(win, "the typed bytes echoed", () => readCard(win, 1), (card) => card !== null && card.text.includes(PROMPT + TYPED), BOUND);
     const delays = await echoDelays(win);
     check("E03: twenty typed bytes echoed through the stream, each within 2 s of its keydown", echoed !== null && echoed.text.includes(PROMPT + TYPED) && delays.length === TYPED.length && delays.every((ms) => ms !== null && ms <= 2_000),
       `echo delay per keystroke, ms from keydown: ${delays.map((ms, index) => `${TYPED[index]}=${String(ms)}`).join(" ")}`);
     const enterAt = Date.now();
     await win.keyboard.press("Enter");
-    const exited = await until(win, "the card's exit", () => readCard(win, 1), (card) => card !== null && card.exited, BOUND);
+    const exited = await untilSettled(win, "the card's exit", () => readCard(win, 1), (card) => card !== null && card.exited, BOUND);
     check("E03: the child's exit event closed the card's stream and the card shows the exit", exited !== null && exited.exited, `${Date.now() - enterAt} ms from Enter`);
 
     // E01 and E02: the editor on pane 2's workspace.
     await focusPane(win, 2);
     await win.keyboard.press("Meta+Shift+E");
-    await until(win, "the tree's rows", () => shownRows(win), (rows) => rows.includes("src"));
+    await untilSettled(
+      win,
+      "the tree's rows",
+      () => shownRows(win),
+      (rows) => rows.includes("src"),
+    );
     await win.locator('[data-editor-left-tab="search"]').first().click();
     const box = win.locator('[data-search-input="query"]').first();
     await box.waitFor({ state: "visible", timeout: 10_000 });
     await box.fill("needleword");
     await settled(win);
     await win.locator('[data-editor-left-tab="files"]').first().click();
-    await until(win, "the tree is back", () => shownRows(win), (rows) => rows.includes("src"));
+    await untilSettled(
+      win,
+      "the tree is back",
+      () => shownRows(win),
+      (rows) => rows.includes("src"),
+    );
     const hasHit = () => win.evaluate<boolean>(`!!document.querySelector('[data-search-line^="fresh.txt:"]')`);
     check("E02: before the write the search finds nothing", !(await hasHit()));
     const wroteAt = Date.now();
     writeFileSync(join(ws, "fresh.txt"), "a line holding needleword here\n");
-    const rows = await until(win, "the new file's row", () => shownRows(win), (r) => r.includes("fresh.txt"), BOUND);
+    const rows = await untilSettled(win, "the new file's row", () => shownRows(win), (r) => r.includes("fresh.txt"), BOUND);
     check("E01: the tree showed a file written from outside, which only the watch's change event refreshes", rows.includes("fresh.txt"), `${Date.now() - wroteAt} ms from the write to the row`);
     await win.locator('[data-editor-left-tab="search"]').first().click();
-    await until(win, "the search found the file", () => hasHit(), (found) => found, BOUND);
+    await untilSettled(win, "the search found the file", () => hasHit(), (found) => found, BOUND);
     check("E02: the search tab re-ran when the watch reported the change and found the new file", await hasHit(), `${Date.now() - wroteAt} ms from the write`);
     await settled(win);
 
@@ -225,7 +227,7 @@ async function main(): Promise<number> {
     // Control: an EventSource the page does open is recorded by the session.
     const before = seen.length;
     await win.evaluate("(function () { var es = new EventSource('/api/bundles'); es.onerror = function () { es.close(); }; })()");
-    await until(win, "the control request", () => seen.length > before && seen.some((entry) => entry.type === "EventSource"), (found) => found);
+    await untilSettled(win, "the control request", () => seen.length > before && seen.some((entry) => entry.type === "EventSource"), (found) => found);
     check("control: an EventSource the gate makes from the page is recorded by the session, so the probe can see one", seen.some((entry) => entry.type === "EventSource" && new URL(entry.url).pathname === "/api/bundles"));
     console.log(`probe: ${seen.length} requests seen: ${[...new Set(seen.map((entry) => `${entry.method} ${new URL(entry.url).pathname.replace(/\/api\/session\/[^/]+/, "/api/session/<id>")} (${entry.type})`))].join("; ")}`);
     checkWatchesNotAtDaemon(plant);

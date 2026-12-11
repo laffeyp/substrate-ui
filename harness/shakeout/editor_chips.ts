@@ -16,19 +16,12 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 10_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const chips = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll('[data-editor-area="bottom"] [data-chip]')).map(function (e) { return { ref: e.getAttribute("data-chip"), title: e.getAttribute("title"), label: e.firstChild && e.firstChild.textContent }; })`) as Promise<{ ref: string; title: string; label: string }[]>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
@@ -66,7 +59,7 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src/lib/cart.ts"]').first().click({ modifiers: ["Alt"] });
     await win.locator('[data-tree-row="tests"]').first().click({ modifiers: ["Alt"] });
     await win.locator('[data-tree-row="src/lib/cart.ts"]').first().click({ modifiers: ["Alt"] });
-    await until(win, "two chips", () => chips(win), (c) => same(c, [{ ref: "src/lib/cart.ts", title: "src/lib/cart.ts", label: "cart.ts" }, { ref: "tests", title: "tests", label: "tests/" }]));
+    await untilSettled(win, "two chips", () => chips(win), (c) => same(c, [{ ref: "src/lib/cart.ts", title: "src/lib/cart.ts", label: "cart.ts" }, { ref: "tests", title: "tests", label: "tests/" }]), 10_000);
     if (await win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`)) throw new Error("⌥-click opened the file");
     const shot = join(shots, "chips.png");
     await win.screenshot({ path: shot });
@@ -75,19 +68,19 @@ async function main(): Promise<void> {
     const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box.click();
     await win.keyboard.press("Backspace");
-    await until(win, "⌫ removed tests/", () => chips(win), (c) => same(c.map((x) => x.ref), ["src/lib/cart.ts"]));
+    await untilSettled(win, "⌫ removed tests/", () => chips(win), (c) => same(c.map((x) => x.ref), ["src/lib/cart.ts"]), 10_000);
     await win.locator('[data-editor-area="bottom"] [data-chip-x="src/lib/cart.ts"]').first().click();
-    await until(win, "× removed cart.ts", () => chips(win), (c) => c.length === 0);
+    await untilSettled(win, "× removed cart.ts", () => chips(win), (c) => c.length === 0, 10_000);
 
     // cart.ts again, and a message with it.
     await win.locator('[data-tree-row="src/lib/cart.ts"]').first().click({ modifiers: ["Alt"] });
-    await until(win, "cart.ts again", () => chips(win), (c) => c.length === 1);
+    await untilSettled(win, "cart.ts again", () => chips(win), (c) => c.length === 1, 10_000);
     const before = await returned(win);
     await box.click();
     await box.fill("what is the total?");
     await win.keyboard.press("Enter");
-    await until(win, "the turn's Returned", () => returned(win), (n) => n > before, 30_000);
-    await until(win, "the chips gone after sending", () => chips(win), (c) => c.length === 0);
+    await untilSettled(win, "the turn's Returned", () => returned(win), (n) => n > before, 30_000);
+    await untilSettled(win, "the chips gone after sending", () => chips(win), (c) => c.length === 0, 10_000);
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();

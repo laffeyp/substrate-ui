@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
@@ -31,13 +31,6 @@ const chips = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll(
 // The code's shadow root is made when the first file opens.
 const codeLines = (win: Page) => win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`) as Promise<string[]>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 /** A drag by the mouse, in steps; `midway` runs while the pointer is over the target, before the release. */
 async function drag(win: Page, from: Locator, to: Locator, midway?: () => Promise<void>): Promise<void> {
   const a = (await from.boundingBox())!, b = (await to.boundingBox())!;
@@ -72,7 +65,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     const sid = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string } } } }).__vm.get(1).snapshot().sessionId);
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
@@ -82,26 +75,26 @@ async function main(): Promise<void> {
     // 1. A file from the tree, the bar outlined midway.
     let outlined = false;
     await drag(win, row("src/cart.ts"), box, async () => {
-      outlined = await until(win, "the bar outlined", () => win.locator('[data-editor-area="bottom"] [data-drop-over="1"]').count(), (n) => n === 1, 5_000).then(() => true);
+      outlined = await untilSettled(win, "the bar outlined", () => win.locator('[data-editor-area="bottom"] [data-drop-over="1"]').count(), (n) => n === 1, 5_000).then(() => true);
       await win.screenshot({ path: join(shots, "drag-over-bar.png") });
     });
-    await until(win, "the file chip", () => chips(win), (c) => JSON.stringify(c) === JSON.stringify(["cart.ts"]));
+    await untilSettled(win, "the file chip", () => chips(win), (c) => JSON.stringify(c) === JSON.stringify(["cart.ts"]));
     if (await win.locator('[data-drop-over="1"]').count()) throw new Error("the outline stayed after the drop");
     // 2. A folder.
     await drag(win, row("src/lib"), box);
-    await until(win, "the folder chip", () => chips(win), (c) => c.length === 2 && c[1] === "lib/");
+    await untilSettled(win, "the folder chip", () => chips(win), (c) => c.length === 2 && c[1] === "lib/");
     // 3. A tab.
     await row("src/lib").click();
     await row("src/lib/menu.ts").click();
-    await until(win, "menu.ts drawn", () => codeLines(win), (l) => l[0] === MENU.trimEnd());
+    await untilSettled(win, "menu.ts drawn", () => codeLines(win), (l) => l[0] === MENU.trimEnd());
     await drag(win, win.locator('[data-editor-tab="src/lib/menu.ts"]').first(), box);
-    await until(win, "the tab's chip", () => chips(win), (c) => c.length === 3 && c[2] === "menu.ts");
+    await untilSettled(win, "the tab's chip", () => chips(win), (c) => c.length === 3 && c[2] === "menu.ts");
     // 4. A search's match row.
     await win.keyboard.press("Meta+Shift+F");
     await win.locator('[data-search-input="query"]').first().fill("const c");
-    await until(win, "the match row", () => win.locator('[data-search-line="src/cart.ts:3"]').count(), (n) => n === 1);
+    await untilSettled(win, "the match row", () => win.locator('[data-search-line="src/cart.ts:3"]').count(), (n) => n === 1);
     await drag(win, win.locator('[data-search-line="src/cart.ts:3"]').first(), box);
-    await until(win, "the line chip", () => chips(win), (c) => c.length === 4 && c[3] === "cart.ts 3");
+    await untilSettled(win, "the line chip", () => chips(win), (c) => c.length === 4 && c[3] === "cart.ts 3");
     // 5. A file dropped on the code: refused.
     await win.locator('[data-editor-left-tab="files"]').first().click();
     const before = await codeLines(win);
@@ -119,7 +112,7 @@ async function main(): Promise<void> {
     await box.click();
     await box.fill("look");
     await win.keyboard.press("Enter");
-    await until(win, "look's Returned", () => returned(win), (n) => n >= 2, 30_000);
+    await untilSettled(win, "look's Returned", () => returned(win), (n) => n >= 2, 30_000);
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
     await app.close();
 

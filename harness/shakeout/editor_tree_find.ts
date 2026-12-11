@@ -19,19 +19,12 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll("[data-tree-row]")).map(function (e) { return e.getAttribute("data-tree-row"); })`) as Promise<string[]>;
 
@@ -64,39 +57,39 @@ async function main(): Promise<void> {
     // ⌥⌘F with the tree focused.
     await win.locator("[data-editor-tree-rows]").first().focus();
     await win.keyboard.press("Meta+Alt+F");
-    await until(win, "the tree's find focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-tree-find-input")`), (v) => v === "1");
+    await untilSettled(win, "the tree's find focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-tree-find-input")`), (v) => v === "1", 10_000);
     await win.keyboard.type("cart");
     const typed = await win.locator("[data-tree-find-input]").first().inputValue();
     if (typed !== "cart") throw new Error(`the find box holds ${JSON.stringify(typed)} after typing cart`);
-    await until(win, "the filtered rows", () => rows(win), (r) => same(r, ["src", "src/cart", "src/cart/Cart.ts"]));
+    await untilSettled(win, "the filtered rows", () => rows(win), (r) => same(r, ["src", "src/cart", "src/cart/Cart.ts"]), 10_000);
     const litText = await win.evaluate(`Array.from(document.querySelectorAll('[data-tree-row="src/cart/Cart.ts"] span[style*="background"]')).map(function (e) { return e.textContent; }).join("")`);
     if (litText !== "Cart") throw new Error(`lit letters ${JSON.stringify(litText)}`);
     await win.screenshot({ path: join(shots, "filter.png") });
 
     // Highlight: the tree as it was, src badged.
     await win.locator('[data-tree-find-toggle="filter"]').first().click();
-    await until(win, "the tree in highlight", () => rows(win), (r) => same(r, before));
-    await until(win, "src's badge", () => win.locator('[data-tree-badge="src"]').first().textContent().catch(() => null), (t) => t === "2");
+    await untilSettled(win, "the tree in highlight", () => rows(win), (r) => same(r, before), 10_000);
+    await untilSettled(win, "src's badge", () => win.locator('[data-tree-badge="src"]').first().textContent().catch(() => null), (t) => t === "2", 10_000);
     await win.screenshot({ path: join(shots, "highlight.png") });
     await win.locator("[data-tree-find-input]").first().focus();
     await win.keyboard.press("ArrowDown");
-    await until(win, "↓ reveals src/cart", () => win.evaluate(`(document.querySelector("[data-tree-at]") || {}).getAttribute ? document.querySelector("[data-tree-at]").getAttribute("data-tree-row") : null`), (v) => v === "src/cart");
+    await untilSettled(win, "↓ reveals src/cart", () => win.evaluate(`(document.querySelector("[data-tree-at]") || {}).getAttribute ? document.querySelector("[data-tree-at]").getAttribute("data-tree-row") : null`), (v) => v === "src/cart", 10_000);
     await win.keyboard.press("ArrowDown");
-    await until(win, "↓ reveals Cart.ts", () => win.evaluate(`document.querySelector("[data-tree-at]") && document.querySelector("[data-tree-at]").getAttribute("data-tree-row")`), (v) => v === "src/cart/Cart.ts");
+    await untilSettled(win, "↓ reveals Cart.ts", () => win.evaluate(`document.querySelector("[data-tree-at]") && document.querySelector("[data-tree-at]").getAttribute("data-tree-row")`), (v) => v === "src/cart/Cart.ts", 10_000);
     await win.keyboard.press("Enter");
-    await until(win, "↵ opened Cart.ts", () => win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`), (v) => v === "src/cart/Cart.ts");
+    await untilSettled(win, "↵ opened Cart.ts", () => win.evaluate(`globalThis.__substrateEditor.getSnapshot().active`), (v) => v === "src/cart/Cart.ts", 10_000);
 
     // Fuzzy, then continuous.
     await win.locator('[data-tree-find-toggle="filter"]').first().click();
     await win.locator("[data-tree-find-input]").first().fill("ckt");
-    await until(win, "fuzzy ckt", () => rows(win), (r) => same(r, ["src", "src/lib", "src/lib/checkout.ts"]));
+    await untilSettled(win, "fuzzy ckt", () => rows(win), (r) => same(r, ["src", "src/lib", "src/lib/checkout.ts"]), 10_000);
     await win.locator('[data-tree-find-toggle="fuzzy"]').first().click();
-    await until(win, "continuous ckt", () => win.locator("[data-tree-find-none]").count(), (n) => n === 1);
+    await untilSettled(win, "continuous ckt", () => win.locator("[data-tree-find-none]").count(), (n) => n === 1, 10_000);
 
     // Escape: the find closes; the folders it opened stay open.
     await win.locator("[data-tree-find-input]").first().focus();
     await win.keyboard.press("Escape");
-    await until(win, "the find closed", () => win.locator("[data-tree-find-input]").count(), (n) => n === 0);
+    await untilSettled(win, "the find closed", () => win.locator("[data-tree-find-input]").count(), (n) => n === 0, 10_000);
     const after = await rows(win);
     for (const want of ["src/cart", "src/cart/Cart.ts"]) if (!after.includes(want)) throw new Error(`after Escape the tree lacks ${want}: ${JSON.stringify(after)}`);
     if (!(await win.locator("[data-editor-view]").count())) throw new Error("Escape in the find left the editor");

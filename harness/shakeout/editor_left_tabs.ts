@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
@@ -27,13 +27,6 @@ import { scratchRepository } from "../library/scratch_repository";
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 async function turn(win: Page, text: string): Promise<void> {
@@ -42,7 +35,7 @@ async function turn(win: Page, text: string): Promise<void> {
   await box.click();
   await box.fill(text);
   await win.keyboard.press("Enter");
-  await until(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
+  await untilSettled(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
   await settled(win);
 }
 const leftRows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-left-row="${kind}"]')).map(function (e) { return { path: e.getAttribute("data-path"), lit: e.getAttribute("data-lit") === "1" }; })`) as Promise<{ path: string; lit: boolean }[]>;
@@ -81,7 +74,7 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/menu.ts"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await until(win, "cart.ts shown", () => active(win), (a) => a === "src/cart.ts");
+    await untilSettled(win, "cart.ts shown", () => active(win), (a) => a === "src/cart.ts");
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowRight");
     await win.keyboard.type(" // typed");
@@ -92,23 +85,28 @@ async function main(): Promise<void> {
 
     // open: the tabs in tab order, cart.ts lit with its dot; a click shows menu.ts.
     await win.locator('[data-editor-left-tab="open"]').first().click();
-    await until(win, "the open rows", () => leftRows(win, "open"), (r) => same(r, [{ path: "src/menu.ts", lit: false }, { path: "src/cart.ts", lit: true }]));
+    await untilSettled(win, "the open rows", () => leftRows(win, "open"), (r) => same(r, [{ path: "src/menu.ts", lit: false }, { path: "src/cart.ts", lit: true }]));
     if (!(await win.locator('[data-open-unsaved="src/cart.ts"]').count()) || (await win.locator('[data-open-unsaved="src/menu.ts"]').count())) throw new Error("the unsaved dot is not on cart.ts alone");
     await win.locator('[data-left-row="open"][data-path="src/menu.ts"]').first().click();
-    await until(win, "menu.ts shown from open", () => active(win), (a) => a === "src/menu.ts");
+    await untilSettled(
+      win,
+      "menu.ts shown from open",
+      () => active(win),
+      (a) => a === "src/menu.ts",
+    );
 
     // A turn that reads one file (one call: a live model asked for two in one turn once made only the first);
     // README.md saved by hand, which the activity tab lists too.
     await turn(win, "Use read_file on src/tax.ts. Then reply done.");
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await win.locator('[data-tree-row="README.md"]').first().click();
-    await until(win, "README.md shown", () => active(win), (a) => a === "README.md");
-    await until(win, "README.md's text drawn", () => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`) as Promise<string | null>, (t) => t === "# demo");
+    await untilSettled(win, "README.md shown", () => active(win), (a) => a === "README.md");
+    await untilSettled(win, "README.md's text drawn", () => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`) as Promise<string | null>, (t) => t === "# demo");
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowRight");
     await win.keyboard.type(" app");
     await app.evaluate(({ Menu }) => { Menu.getApplicationMenu()?.getMenuItemById("menu-save")?.click(); });
-    await until(win, "README.md saved", async () => readFileSync(join(ws, "README.md"), "utf8"), (t) => t === "# demo app\n");
+    await untilSettled(win, "README.md saved", async () => readFileSync(join(ws, "README.md"), "utf8"), (t) => t === "# demo app\n");
 
     // activity: the record's touched files, newest first; a click opens tax.ts.
     await win.locator('[data-editor-left-tab="activity"]').first().click();
@@ -122,7 +120,7 @@ async function main(): Promise<void> {
     }
     const want = [...last.entries()].filter(([p]) => p && !p.startsWith("/") && !p.startsWith("..")).sort((a, b) => b[1] - a[1]).map(([p]) => p);
     if (!want.includes("src/tax.ts") || want[0] !== "README.md") throw new Error(`the record does not name the read of src/tax.ts and the save of README.md: ${JSON.stringify(want)}`);
-    await until(win, "the activity rows", async () => (await leftRows(win, "activity")).map((r) => r.path), (r) => same(r, want));
+    await untilSettled(win, "the activity rows", async () => (await leftRows(win, "activity")).map((r) => r.path), (r) => same(r, want));
     const outside = await win.evaluate(`(function () { var col = document.querySelector("[data-editor-area=left]").getBoundingClientRect(); return Array.from(document.querySelectorAll("[data-editor-left-tab], [data-left-row] > span, [data-editor-fold=left]")).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && (r.right > col.right + 0.5 || r.left < col.left - 0.5); }).map(function (e) { return e.outerHTML.slice(0, 70); }); })()`) as string[];
     if (outside.length) throw new Error(`outside the left column: ${JSON.stringify(outside)}`);
     const shot = join(shots, "activity.png");
@@ -130,7 +128,12 @@ async function main(): Promise<void> {
     if ("error" in px.anchor3 || px.anchor3.left_tab !== "activity") throw new Error(`the anchor's third row on the activity tab: ${JSON.stringify(px.anchor3)}`);
     const row3 = px.anchor3;
     await win.locator('[data-left-row="activity"][data-path="src/tax.ts"]').first().click();
-    await until(win, "tax.ts opened from activity", () => active(win), (a) => a === "src/tax.ts");
+    await untilSettled(
+      win,
+      "tax.ts opened from activity",
+      () => active(win),
+      (a) => a === "src/tax.ts",
+    );
     await app.close();
 
     const recs = windowRecords(launch);

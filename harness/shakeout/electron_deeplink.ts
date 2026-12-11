@@ -12,18 +12,9 @@ import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
 import { launchArgs } from "../library/launch";
-import { waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 
 const TEST_URL = "substrate://record/shakeout-deadbeef";
-
-async function until(cond: () => boolean, timeoutMs: number): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (cond()) return true;
-    await new Promise((r) => setTimeout(r, 50));
-  }
-  return cond();
-}
 
 export const flow: Flow = {
   name: "electron_deeplink",
@@ -76,7 +67,7 @@ export const flow: Flow = {
           const m = stderrBuf.join("").match(/flushing (\d+) buffered deep-link/);
           return !!m && Number(m[1]) >= 1;
         };
-        if (!(await until(flushed, 10_000))) throw new Error("cold: main-side buffered-flush log line not observed");
+        await untilSettled(win, "cold: main-side buffered-flush log line not observed", flushed, Boolean, 10_000);
         // Sprint 374: main holds a record asked for before its trace opens, and writes it after
         // APP_BOOTED, which stays main's first record (S1); the link is in the trace, not dropped.
         await app.close();

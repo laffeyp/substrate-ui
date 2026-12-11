@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
@@ -37,13 +37,6 @@ const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 type Row = { seq: number; role: string; text: string };
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const transcript = (win: Page) => win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { transcript: { seq: number; role: string; text: string }[] } } } }).__vm.get(1).snapshot().transcript.map((r) => ({ seq: r.seq, role: r.role, text: r.text }))) as Promise<Row[]>;
@@ -102,11 +95,11 @@ const EDITS: Record<string, { run: (win: Page) => Promise<void>; has: string[]; 
 
 async function editIn(win: Page, rel: string): Promise<string[]> {
   await win.locator(`[data-tree-row="${rel}"]`).first().click();
-  await until(win, `${rel} shown`, () => active(win), (a) => a === rel);
-  await until(win, `${rel}'s text drawn`, () => lines(win), (l) => same(l, [...FILES[rel].lines, ""]));
+  await untilSettled(win, `${rel} shown`, () => active(win), (a) => a === rel);
+  await untilSettled(win, `${rel}'s text drawn`, () => lines(win), (l) => same(l, [...FILES[rel].lines, ""]));
   await win.locator("[data-editor-code] .cm-line").first().click();
   await EDITS[rel].run(win);
-  return until(win, `${rel}'s edits drawn`, () => lines(win), (l) => EDITS[rel].has.every((h) => l.includes(h)) && EDITS[rel].gone.every((g) => !l.includes(g)));
+  return untilSettled(win, `${rel}'s edits drawn`, () => lines(win), (l) => EDITS[rel].has.every((h) => l.includes(h)) && EDITS[rel].gone.every((g) => !l.includes(g)));
 }
 
 async function main(): Promise<void> {
@@ -139,9 +132,9 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     const buffers: Record<string, string[]> = {};
     for (const rel of ["src/cart.ts", "src/menu.ts", "src/tax.ts"]) buffers[rel] = await editIn(win, rel);
-    await until(win, "three unsaved", () => unsaved(win), (u) => same([...u].sort(), ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
+    await untilSettled(win, "three unsaved", () => unsaved(win), (u) => same([...u].sort(), ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
     await win.mouse.move(700, 600);
-    await until(win, "three tabs dotted", () => tabDots(win), (d) => same(d, ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
+    await untilSettled(win, "three tabs dotted", () => tabDots(win), (d) => same(d, ["src/cart.ts", "src/menu.ts", "src/tax.ts"]));
     writeFileSync(join(ws, "src/tax.ts"), ON_DISK);
 
     // The message, from the editor's terminal.
@@ -150,7 +143,7 @@ async function main(): Promise<void> {
     await box.click();
     await box.fill(ASK);
     await win.keyboard.press("Enter");
-    await until(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
+    await untilSettled(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
     await settled(win);
 
     for (const rel of ["src/cart.ts", "src/menu.ts"]) {
@@ -159,15 +152,15 @@ async function main(): Promise<void> {
     }
     if (readFileSync(join(ws, "src/menu.ts"), "utf8").replace(/\r\n/g, "").includes("\n")) throw new Error("menu.ts lost its CRLF line ends");
     if (readFileSync(join(ws, "src/tax.ts"), "utf8") !== ON_DISK) throw new Error("tax.ts on disk is not its change on disk");
-    await until(win, "unsaved: tax.ts alone", () => unsaved(win), (u) => same(u, ["src/tax.ts"]));
+    await untilSettled(win, "unsaved: tax.ts alone", () => unsaved(win), (u) => same(u, ["src/tax.ts"]));
     await win.mouse.move(700, 600);
-    await until(win, "tax.ts's tab alone dotted", () => tabDots(win), (d) => same(d, ["src/tax.ts"]));
+    await untilSettled(win, "tax.ts's tab alone dotted", () => tabDots(win), (d) => same(d, ["src/tax.ts"]));
     await win.locator('[data-editor-tab="src/tax.ts"]').first().hover();
-    await until(win, "tax.ts's × on hover", async () => [await win.locator('[data-editor-tab-close="src/tax.ts"]').isVisible(), await tabDots(win)], ([x, d]) => x === true && same(d, []));
+    await untilSettled(win, "tax.ts's × on hover", async () => [await win.locator('[data-editor-tab-close="src/tax.ts"]').isVisible(), await tabDots(win)], ([x, d]) => x === true && same(d, []));
     const tabsShot = join(shots, "tabs-hover.png");
     await win.screenshot({ path: tabsShot, clip: { x: 0, y: 30, width: 1000, height: 60 } });
     await win.mouse.move(700, 600);
-    await until(win, "tax.ts's offer", () => win.locator('[data-save-conflict="src/tax.ts"]').count(), (n) => n === 1);
+    await untilSettled(win, "tax.ts's offer", () => win.locator('[data-save-conflict="src/tax.ts"]').count(), (n) => n === 1);
     const rows = await transcript(win);
     const at = rows.findIndex((r) => r.role === "user" && r.text === ASK);
     const warning = rows[at + 1];
@@ -180,7 +173,7 @@ async function main(): Promise<void> {
     const shot = join(shots, "warning.png");
     await win.screenshot({ path: shot });
     await win.locator('[data-editor-left-tab="activity"]').first().click();
-    const label = await until(win, "menu.ts in the activity tab", () => win.evaluate(`(function () { var e = document.querySelector('[data-activity-last="src/menu.ts"]'); return e ? e.getAttribute("title") : null; })()`) as Promise<string | null>, (t) => !!t);
+    const label = await untilSettled(win, "menu.ts in the activity tab", () => win.evaluate(`(function () { var e = document.querySelector('[data-activity-last="src/menu.ts"]'); return e ? e.getAttribute("title") : null; })()`) as Promise<string | null>, (t) => !!t);
     if (!label!.startsWith("saved with the message")) throw new Error(`menu.ts's activity label: ${label}`);
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;

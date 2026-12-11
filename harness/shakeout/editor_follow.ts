@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
@@ -37,13 +37,6 @@ const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, i
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(`(() => { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 }
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 async function turn(win: Page, text: string): Promise<void> {
   const before = await returned(win);
@@ -51,7 +44,7 @@ async function turn(win: Page, text: string): Promise<void> {
   await box.click();
   await box.fill(text);
   await win.keyboard.press("Enter");
-  await until(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
+  await untilSettled(win, "the turn's Returned", () => returned(win), (n) => n > before, 300_000);
   await settled(win);
 }
 
@@ -84,17 +77,17 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    await until(win, "cart.ts shown", () => lines(win), (l) => l[0] === "export const line1 = 1;");
+    await untilSettled(win, "cart.ts shown", () => lines(win), (l) => l[0] === "export const line1 = 1;");
 
     // Turn 1: the open file and another file.
     await turn(win, "Use edit_file on src/cart.ts to replace exactly `export const line10 = 10;` with `export const line10 = 1000;`. Then use edit_file on src/other.ts to replace exactly `export const z = 0;` with `export const z = 9;`. Do not read the files first. Then reply done.");
     if (!disk("src/cart.ts").includes("line10 = 1000;") || !disk("src/other.ts").includes("z = 9;")) throw new Error("turn 1: the model did not make both edits");
-    await until(win, "cart.ts read again", () => lines(win), (l) => l.join("\n") === disk("src/cart.ts"));
+    await untilSettled(win, "cart.ts read again", () => lines(win), (l) => l.join("\n") === disk("src/cart.ts"));
     const tabs = await win.locator("[data-editor-tab]").count();
     if (tabs !== 1) throw new Error(`turn 1 opened another tab (${tabs} tabs): the person's focus should win`);
     const inView = await win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; var box = document.querySelector("[data-editor-code]").getBoundingClientRect(); var hit = Array.from(r.querySelectorAll(".cm-line")).find(function (e) { return e.textContent.indexOf("line10 = 1000") >= 0; }); if (!hit) return false; var b = hit.getBoundingClientRect(); return b.top >= box.top && b.bottom <= box.bottom; })()`);
     if (!inView) throw new Error("turn 1: the changed line is not in view");
-    await until(win, "other.ts's dot", () => win.evaluate(() => !!document.querySelector('[data-tree-row="src/other.ts"] [data-tree-dot="1"]')), (v) => v);
+    await untilSettled(win, "other.ts's dot", () => win.evaluate(() => !!document.querySelector('[data-tree-row="src/other.ts"] [data-tree-dot="1"]')), (v) => v);
 
     // Turn 2: the message sent, then several lines typed and the last line deleted while the model waits on
     // `sleep 3`; then the model's edit of two lines into three lands on the file under the unsaved buffer.
@@ -115,14 +108,14 @@ async function main(): Promise<void> {
     const typed = await lines(win);
     if (typed[0] !== "// mine one" || typed[1] !== "// mine two" || typed.includes("export const line12 = 12;")) throw new Error(`turn 2: the typing: ${JSON.stringify(typed)}`);
     if (disk("src/cart.ts").includes("line5 = 500;")) throw new Error("turn 2: the model's edit landed before the typing ended");
-    await until(win, "turn 2's Returned", () => returned(win), (n) => n > before2, 300_000);
+    await untilSettled(win, "turn 2's Returned", () => returned(win), (n) => n > before2, 300_000);
     await settled(win);
     if (!disk("src/cart.ts").includes("export const line5 = 500;\nexport const line6 = 600;\nexport const line6b = 650;\n")) throw new Error(`turn 2: the model did not make the edit: ${JSON.stringify(disk("src/cart.ts"))}`);
     if (JSON.stringify(await lines(win)) !== JSON.stringify(typed)) throw new Error("turn 2: the unsaved buffer was replaced");
     await menu(app, "menu-save");
     await win.locator("[data-save-conflict]").first().waitFor({ timeout: 10_000 });
     await win.locator('[data-conflict-choice="reload"]').first().click();
-    await until(win, "reload after the conflict", () => lines(win), (l) => l.join("\n") === disk("src/cart.ts"));
+    await untilSettled(win, "reload after the conflict", () => lines(win), (l) => l.join("\n") === disk("src/cart.ts"));
 
     // Turn 3: an edit that fails. A model may answer the request in prose and make no call, so this turn runs on the
     // deterministic driver, scripted to make the one edit_file call whose search text is not in the file.

@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
@@ -29,13 +29,6 @@ const REPO_ROOT = join(__dirname, "..", "..");
 const BIG = 12 * 1024 * 1024;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const row = (win: Page, path: string, r: number) => win.evaluate(`(function () { var e = document.querySelector('[data-bytes-view="${path}"] [data-bytes-row="${r}"]'); return e ? e.textContent : null; })()`) as Promise<string | null>;
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 15_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const codeLines = (win: Page) => win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`) as Promise<string[]>;
 const hexOf = (n: number) => n.toString(16).padStart(8, "0");
 
@@ -68,37 +61,37 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
 
     // 1, 2. pic.jpg in each form.
     await win.locator('[data-tree-row="pic.jpg"]').first().click();
     const forms: Record<string, string | null> = {};
-    forms.hex = await until(win, "pic.jpg in hex", () => row(win, "pic.jpg", 0), (t) => !!t && t.startsWith("00000000  ff d8 ff e0 00 10 4a 46  49 46 00 00 01 02 03 04  |......JFIF......|"));
+    forms.hex = await untilSettled(win, "pic.jpg in hex", () => row(win, "pic.jpg", 0), (t) => !!t && t.startsWith("00000000  ff d8 ff e0 00 10 4a 46  49 46 00 00 01 02 03 04  |......JFIF......|"));
     await win.screenshot({ path: join(shots, "pic-hex.png") });
     const want: Record<string, string> = { binary: "00000000: 11111111 11011000 11111111 11100000 00000000 00010000  ......", octal: "0000000   377 330 377 340 000 020 112 106 111 106 000 000 001 002 003 004" };
     for (const f of ["binary", "octal"]) {
       await win.locator(`[data-bytes-form-pick="${f}"]`).first().click();
-      forms[f] = await until(win, `pic.jpg in ${f}`, () => row(win, "pic.jpg", 0), (t) => !!t && t.startsWith(want[f]));
+      forms[f] = await untilSettled(win, `pic.jpg in ${f}`, () => row(win, "pic.jpg", 0), (t) => !!t && t.startsWith(want[f]));
       await win.screenshot({ path: join(shots, `pic-${f}.png`) });
     }
     await win.locator('[data-bytes-form-pick="text"]').first().click();
-    forms.text = (await until(win, "pic.jpg in text, as the code", () => codeLines(win), (l) => !!l[0] && l[0].startsWith("ÿØÿà") && l[0].includes("JFIF")))[0];
+    forms.text = (await untilSettled(win, "pic.jpg in text, as the code", () => codeLines(win), (l) => !!l[0] && l[0].startsWith("ÿØÿà") && l[0].includes("JFIF")))[0];
     await win.screenshot({ path: join(shots, "pic-text.png") });
     // 3. sound.wav, hex.
     await win.locator('[data-tree-row="sound.wav"]').first().click();
-    const wav = await until(win, "sound.wav in hex", () => row(win, "sound.wav", 0), (t) => !!t && t.endsWith("|RIFF$...WAVEfmt |"));
+    const wav = await untilSettled(win, "sound.wav in hex", () => row(win, "sound.wav", 0), (t) => !!t && t.endsWith("|RIFF$...WAVEfmt |"));
     // 4. big.bin: the end and the middle.
     await win.locator('[data-tree-row="big.bin"]').first().click();
-    await until(win, "big.bin open", () => row(win, "big.bin", 0), (t) => !!t && t.startsWith("00000000  00 00 00 00"));
+    await untilSettled(win, "big.bin open", () => row(win, "big.bin", 0), (t) => !!t && t.startsWith("00000000  00 00 00 00"));
     const lastRow = BIG / 16 - 1, lastOff = BIG - 16;
     await win.evaluate(`(function () { var s = document.querySelector('[data-bytes-view="big.bin"]'); s.scrollTop = s.scrollHeight; })()`);
-    const end = await until(win, "big.bin's last row", () => row(win, "big.bin", lastRow), (t) => !!t && t.startsWith(`${hexOf(lastOff)}  00 00 00 00 00 00 00 00  00 00 00 00 00 bf ff f0`));
+    const end = await untilSettled(win, "big.bin's last row", () => row(win, "big.bin", lastRow), (t) => !!t && t.startsWith(`${hexOf(lastOff)}  00 00 00 00 00 00 00 00  00 00 00 00 00 bf ff f0`));
     await win.screenshot({ path: join(shots, "big-end.png") });
     await win.evaluate(`(function () { var s = document.querySelector('[data-bytes-view="big.bin"]'); s.scrollTop = (s.scrollHeight - s.clientHeight) / 2; })()`);
     await settled(win);
     const midRow = await win.evaluate(`(function () { var s = document.querySelector('[data-bytes-view="big.bin"]'); var e = s.querySelector("[data-bytes-row]"); return e ? Number(e.getAttribute("data-bytes-row")) : -1; })()`) as number;
-    const midText = await until(win, "big.bin's middle row", () => row(win, "big.bin", midRow), (t) => !!t && !t.includes("…") && t.startsWith(hexOf(midRow * 16)));
+    const midText = await untilSettled(win, "big.bin's middle row", () => row(win, "big.bin", midRow), (t) => !!t && !t.includes("…") && t.startsWith(hexOf(midRow * 16)));
     const midBytes = (midRow * 16).toString(16).padStart(8, "0").match(/../g)!.join(" ");
     if (!midText || !midText.includes(midBytes)) throw new Error(`big.bin row ${midRow} does not hold its offset: ${midText}`);
     // 5. No line in place of a file.

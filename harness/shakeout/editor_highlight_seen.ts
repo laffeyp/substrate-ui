@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 import { ciede2000, lab } from "../pixel/colour_difference";
 import { scratchRepository } from "../library/scratch_repository";
@@ -67,14 +67,6 @@ const boxOf = (win: Page, token: string) => win.evaluate(`(function (token) {
 })(${JSON.stringify(token)})`) as Promise<{ x: number; y: number; w: number; h: number } | null>;
 const statusLanguage = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-language]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 20_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -94,14 +86,14 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
     const report: string[] = [];
     const seenBy: Partial<Record<Cls, Rgb>> = {};
     const seenGhost: Partial<Record<Cls, Rgb>> = {};
     const checkFile = async (f: (typeof FILES)[number], look: "new" | "original" | "ghost") => {
       await win.locator(`[data-tree-row="${f.name}"]`).first().click();
-      await until(win, `${f.name}'s language`, () => statusLanguage(win), (l) => l === f.language);
+      await untilSettled(win, `${f.name}'s language`, () => statusLanguage(win), (l) => l === f.language, 20_000);
       // The parser's tokens: the first token's colour leaves the text's white once the language has applied.
       const first = f.tokens[0];
       const decode = async () => {
@@ -126,7 +118,7 @@ async function main(): Promise<void> {
         }
         return out;
       };
-      const seen = await until(win, `${look} ${f.name} drawn in its colours`, decode, (o) => !!o[first[0]] && dist(o[first[0]]!, hex(PALETTE[look][first[1]])) < 40);
+      const seen = await untilSettled(win, `${look} ${f.name} drawn in its colours`, decode, (o) => !!o[first[0]] && dist(o[first[0]]!, hex(PALETTE[look][first[1]])) < 40, 20_000);
       for (const [token, cls] of f.tokens) {
         const got = seen[token], want = PALETTE[look][cls];
         report.push(`${look} ${f.name} ${token}=${got ? `rgb(${got.join(",")})` : "none"} want ${want}`);

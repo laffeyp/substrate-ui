@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 
@@ -32,14 +32,6 @@ const statusPos = (win: Page) => win.evaluate(`(function () { var e = document.q
 const row = (win: Page, path: string, r: number) => win.evaluate(`(function () { var e = document.querySelector('[data-bytes-view="${path}"] [data-bytes-row="${r}"]'); return e ? e.textContent : null; })()`) as Promise<string | null>;
 const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean, ms = 60_000): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(Array.isArray(v) ? v.slice(0, 3) : v)}`);
-  return v;
-}
-
 /** What the pane's client answered for one `/lines` and one `/bytes` request. */
 interface Slices { lines: { ok: boolean; data: { from: number; total: number; lines: { text: string }[] } }; bytes: { ok: boolean; data: { size: number; length: number; data: string } } }
 
@@ -68,44 +60,62 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
     await win.keyboard.press("Meta+Shift+E");
 
     // 1. million.txt in the code editor: typed and saved.
     let t0 = Date.now();
     await win.locator('[data-tree-row="million.txt"]').first().click();
-    await until(win, "million.txt in the code", () => codeLines(win), (l) => l[0] === numbered(0));
+    await untilSettled(
+      win,
+      "million.txt in the code",
+      () => codeLines(win),
+      (l) => l[0] === numbered(0),
+      60_000,
+    );
     const openText = Date.now() - t0;
     if (!(await codeShown(win)) || (await win.locator("[data-lines-view]").count())) throw new Error("million.txt is not in the code editor");
-    const encoding = await until(win, "INFO's encoding", () => infoEncoding(win), (e) => e === "UTF-8");
+    const encoding = await untilSettled(win, "INFO's encoding", () => infoEncoding(win), (e) => e === "UTF-8", 60_000);
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("End");
     await win.keyboard.type("Z");
-    await until(win, "line 1 typed", () => codeLines(win), (l) => l[0] === `${numbered(0)}Z`);
-    const pos = await until(win, "the status line", () => statusPos(win), (t) => !!t && t.startsWith("million.txt · 1:") && !t.includes("read-only"));
+    await untilSettled(
+      win,
+      "line 1 typed",
+      () => codeLines(win),
+      (l) => l[0] === `${numbered(0)}Z`,
+      60_000,
+    );
+    const pos = await untilSettled(win, "the status line", () => statusPos(win), (t) => !!t && t.startsWith("million.txt · 1:") && !t.includes("read-only"), 60_000);
     t0 = Date.now();
     await menu(app, "menu-save");
     const wantText = Buffer.concat([Buffer.from(numbered(0) + "Z"), million.subarray(numbered(0).length)]);
-    await until(win, "million.txt saved", async () => disk("million.txt").length, (n) => n === wantText.length);
+    await untilSettled(win, "million.txt saved", async () => disk("million.txt").length, (n) => n === wantText.length, 60_000);
     const saveText = Date.now() - t0;
     if (!disk("million.txt").equals(wantText)) throw new Error("million.txt on disk is not the file with Z added");
     await win.keyboard.press("Meta+ArrowDown");
-    await until(win, "the last numbered line in view", () => codeLines(win), (l) => l.includes(numbered(LINES - 1)));
+    await untilSettled(win, "the last numbered line in view", () => codeLines(win), (l) => l.includes(numbered(LINES - 1)), 60_000);
     await win.screenshot({ path: join(shots, "million-end.png") });
     // 2. big.bin in hex: typed over and saved.
     t0 = Date.now();
     await win.locator('[data-tree-row="big.bin"]').first().click();
-    await until(win, "big.bin editable in hex", () => win.evaluate(`(function () { var e = document.querySelector('[data-bytes-view="big.bin"]'); return e ? e.getAttribute("data-bytes-editable") : null; })()`) as Promise<string | null>, (e) => e === "1");
+    await untilSettled(win, "big.bin editable in hex", () => win.evaluate(`(function () { var e = document.querySelector('[data-bytes-view="big.bin"]'); return e ? e.getAttribute("data-bytes-editable") : null; })()`) as Promise<string | null>, (e) => e === "1", 60_000);
     const openBin = Date.now() - t0;
     const cell = win.locator('[data-bytes-view="big.bin"] [data-byte="16"]').first();
     await cell.waitFor({ timeout: 10_000 });
     const box = (await cell.boundingBox())!;
     await win.mouse.click(box.x + 2, box.y + box.height / 2);
     await win.keyboard.type("ff");
-    await until(win, "big.bin row 1 typed", () => row(win, "big.bin", 1), (t) => !!t && t.startsWith("00000010  ff 11 12"));
+    await untilSettled(win, "big.bin row 1 typed", () => row(win, "big.bin", 1), (t) => !!t && t.startsWith("00000010  ff 11 12"), 60_000);
     t0 = Date.now();
     await menu(app, "menu-save");
-    await until(win, "big.bin saved", async () => disk("big.bin")[16], (b) => b === 0xff);
+    await untilSettled(
+      win,
+      "big.bin saved",
+      async () => disk("big.bin")[16],
+      (b) => b === 0xff,
+      60_000,
+    );
     const saveBin = Date.now() - t0;
     const wantBin = Buffer.from(big); wantBin[16] = 0xff;
     if (!disk("big.bin").equals(wantBin)) throw new Error("big.bin on disk differs in more than byte 0x10");

@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { Network, heldRequests, plantHang } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 
@@ -28,14 +28,6 @@ const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, i
 const DAEMON_FETCH_ROUTES = /^\/api\/(session\/[^/?]+\/(file|files|files\/list|files\/find|diff|bytes|lines|search|search\/replace)(\?|$)|session\/[^/?]+$|cli\/)/;
 
 interface Seen { method: string; path: string; type: string }
-
-async function until<T>(win: Page, what: string, read: () => Promise<T> | T, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 15_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 
 const shownLines = (win: Page): Promise<string[]> => win.evaluate(`(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`);
 
@@ -81,18 +73,18 @@ async function main(): Promise<number> {
     await win.keyboard.press("Meta+Shift+E");                                     // the editor opens: tree lists
     await win.locator('[data-tree-row="src"]').first().click();                  // a folder read
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();         // a file read, and its diff
-    await until(win, "the file's lines", () => shownLines(win), (l) => l.length === 7);
+    await untilSettled(win, "the file's lines", () => shownLines(win), (l) => l.length === 7);
     await win.locator("[data-editor-code] .cm-line", { hasText: "line2 = 2" }).first().click();
     await win.keyboard.type("// probe ");                                         // typed into the buffer
     await menu(app, "menu-save");                                                 // File > Save: a PUT
     // A click puts the caret at the end of the line it hit; the typed text lands there.
     const saved = base.replace("export const line2 = 2;", "export const line2 = 2;// probe ");
-    await until(win, "the disk after the save", () => readFileSync(cart, "utf8"), (t) => t === saved);
+    await untilSettled(win, "the disk after the save", () => readFileSync(cart, "utf8"), (t) => t === saved);
     await win.locator('[data-editor-left-tab="search"]').first().click();        // a search
     const box = win.locator('[data-search-input="query"]').first();
     await box.waitFor({ state: "visible", timeout: 10_000 });
     await box.fill("line4");
-    await until(win, "the search result", () => win.evaluate<boolean>(`!!document.querySelector('[data-search-line^="src/cart.ts:"]')`), (found) => found);
+    await untilSettled(win, "the search result", () => win.evaluate<boolean>(`!!document.querySelector('[data-search-line^="src/cart.ts:"]')`), (found) => found);
     await settled(win);
 
     const mine = seen.filter((entry) => DAEMON_FETCH_ROUTES.test(entry.path.split("#")[0]));
@@ -104,7 +96,7 @@ async function main(): Promise<number> {
     // refuses it before Chromium starts a request, so the session records none; an image load of the same path is allowed (`img-src 'self'`)
     // and Chromium starts it.
     await win.evaluate("(function () { var image = new Image(); image.src = '/api/bundles'; })()");
-    await until(win, "the control request", () => seen.some((entry) => entry.path === "/api/bundles"), (found) => found);
+    await untilSettled(win, "the control request", () => seen.some((entry) => entry.path === "/api/bundles"), (found) => found);
     check("control: a page image load of /api/bundles is recorded by the session, so the probe can see requests", seen.some((entry) => entry.path === "/api/bundles"));
     console.log(`probe: ${seen.length} requests seen: ${[...new Set(seen.map((entry) => `${entry.method} ${entry.path.replace(/\/api\/session\/[^/]+/, "/api/session/<id>").split("?")[0]}`))].join("; ")}`);
     const held = await heldRequests("daemon_fetch_probe", net, [1], plant);

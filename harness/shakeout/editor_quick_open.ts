@@ -19,20 +19,13 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-async function until<T>(win: Page, what: string, read: () => Promise<T>, ok: (v: T) => boolean): Promise<T> {
-  const deadline = Date.now() + 10_000;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) { await settled(win); v = await read(); }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="${kind}"]')).map(function (e) { return e.getAttribute("data-path"); })`) as Promise<string[]>;
 const snap = (win: Page) => win.evaluate(`(function () { var s = globalThis.__substrateEditor.getSnapshot(); return { active: s.active, tabs: s.tabs }; })()`) as Promise<{ active: string | null; tabs: string[] }>;
@@ -78,12 +71,12 @@ async function main(): Promise<void> {
 
     // ⌘P: the box, focused; `cart` in the expected order, lit, dotted, the ignored copy absent.
     await win.keyboard.press("Meta+p");
-    await until(win, "the box focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-quick-input")`), (v) => v === "1");
+    await untilSettled(win, "the box focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-quick-input")`), (v) => v === "1", 10_000);
     await win.keyboard.type("cart");
-    await until(win, "the matches", () => rows(win, "match"), (r) => same(r, ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx"]));
+    await untilSettled(win, "the matches", () => rows(win, "match"), (r) => same(r, ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx"]), 10_000);
     const lit = await win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="match"][data-path="src/lib/cart.ts"] span span')).map(function (e) { return e.textContent; }).join("")`);
     if (lit !== "cart") throw new Error(`lit letters ${JSON.stringify(lit)}`);
-    await until(win, "the dot on the changed file", () => win.evaluate(`Array.from(document.querySelectorAll("[data-quick-dot]")).map(function (e) { return e.getAttribute("data-quick-dot"); })`) as Promise<string[]>, (d) => same(d, ["src/lib/cart.ts"]));
+    await untilSettled(win, "the dot on the changed file", () => win.evaluate(`Array.from(document.querySelectorAll("[data-quick-dot]")).map(function (e) { return e.getAttribute("data-quick-dot"); })`) as Promise<string[]>, (d) => same(d, ["src/lib/cart.ts"]), 10_000);
     const inside = await win.evaluate(`(function () { var c = document.querySelector("[data-editor-centre-column]").getBoundingClientRect(), b = document.querySelector("[data-quick-open]").getBoundingClientRect(); return b.left >= c.left && b.right <= c.right && b.top >= c.top; })()`);
     if (!inside) throw new Error("the box is not inside the centre");
     const shot = join(shots, "quick-open.png");
@@ -92,32 +85,50 @@ async function main(): Promise<void> {
     // ↓ ↵: the second match opens, the code focused.
     await win.keyboard.press("ArrowDown");
     await win.keyboard.press("Enter");
-    await until(win, "tests/cart.test.ts shown", () => snap(win), (s) => s.active === "tests/cart.test.ts");
-    await until(win, "the code focused", () => win.evaluate(`!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`) as Promise<boolean>, (v) => v);
+    await untilSettled(win, "tests/cart.test.ts shown", () => snap(win), (s) => s.active === "tests/cart.test.ts", 10_000);
+    await untilSettled(win, "the code focused", () => win.evaluate(`!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`) as Promise<boolean>, (v) => v, 10_000);
     if (await boxOpen(win)) throw new Error("the box stayed open after ↵");
 
     // RECENT, after menu.ts opens from the tree.
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/lib"]').first().click();
     await win.locator('[data-tree-row="src/lib/menu.ts"]').first().click();
-    await until(win, "menu.ts shown", () => snap(win), (s) => s.active === "src/lib/menu.ts");
+    await untilSettled(
+      win,
+      "menu.ts shown",
+      () => snap(win),
+      (s) => s.active === "src/lib/menu.ts",
+      10_000,
+    );
     await win.keyboard.press("Meta+p");
-    await until(win, "RECENT", () => rows(win, "recent"), (r) => same(r, ["tests/cart.test.ts"]));
+    await untilSettled(
+      win,
+      "RECENT",
+      () => rows(win, "recent"),
+      (r) => same(r, ["tests/cart.test.ts"]),
+      10_000,
+    );
 
     // ⌘↵: CartDrawer's tab added, menu.ts stays shown.
     await win.keyboard.type("cartd");
-    await until(win, "cartd", () => rows(win, "match"), (r) => r[0] === "src/ui/CartDrawer.tsx");
+    await untilSettled(
+      win,
+      "cartd",
+      () => rows(win, "match"),
+      (r) => r[0] === "src/ui/CartDrawer.tsx",
+      10_000,
+    );
     await win.keyboard.press("Meta+Enter");
-    await until(win, "the tab behind", () => snap(win), (s) => s.tabs.includes("src/ui/CartDrawer.tsx") && s.active === "src/lib/menu.ts");
+    await untilSettled(win, "the tab behind", () => snap(win), (s) => s.tabs.includes("src/ui/CartDrawer.tsx") && s.active === "src/lib/menu.ts", 10_000);
 
     // Escape closes the box and keeps the editor; Go ▸ Quick Open opens it.
     await win.keyboard.press("Meta+p");
-    await until(win, "the box again", () => boxOpen(win), (n) => n === 1);
+    await untilSettled(win, "the box again", () => boxOpen(win), (n) => n === 1, 10_000);
     await win.keyboard.press("Escape");
-    await until(win, "the box closed", () => boxOpen(win), (n) => n === 0);
+    await untilSettled(win, "the box closed", () => boxOpen(win), (n) => n === 0, 10_000);
     if (!(await win.locator("[data-editor-view]").count())) throw new Error("Escape in the box left the editor");
     await menu(app, "menu-quick-open");
-    await until(win, "Go ▸ Quick Open", () => boxOpen(win), (n) => n === 1);
+    await untilSettled(win, "Go ▸ Quick Open", () => boxOpen(win), (n) => n === 1, 10_000);
     await app.close();
 
     const recs = windowRecords(launch);
