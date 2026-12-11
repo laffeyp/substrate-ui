@@ -1078,14 +1078,14 @@ export const gateIndex: GateEntry[] = [
     sets: [],
   },
   {
-    name: "capture",
-    path: "harness/pixel/capture.ts",
+    name: "screen_capture",
+    path: "harness/pixel/screen_capture.ts",
     kind: "measurement",
     sets: [],
   },
   {
-    name: "diff",
-    path: "harness/pixel/diff.ts",
+    name: "screen_comparison",
+    path: "harness/pixel/screen_comparison.ts",
     kind: "measurement",
     sets: [],
   },

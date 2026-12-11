@@ -24,6 +24,7 @@ import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readPixels } from "./lib/editor_pixels";
 import { decodePng } from "../pixel/png";
+import { verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -34,16 +35,6 @@ interface Step { what: string; want: Want; anchor: Anchor }
 async function menu(app: ElectronApplication, id: string): Promise<void> {
   const found = await app.evaluate(({ Menu }, itemId) => { const it = Menu.getApplicationMenu()?.getMenuItemById(itemId); if (!it) return false; it.click(); return true; }, id);
   if (!found) throw new Error(`no menu item ${id}`);
-}
-
-/** x of each vertical divider line (#2d2f33) on the screenshot's row at `y` (CSS px). */
-function verticalLines(file: string, dpr: number, y: number): number[] {
-  const img = decodePng(readFileSync(file));
-  const row = Math.round(y * dpr);
-  const is = (x: number) => { const i = (row * img.width + x) * 4; return Math.abs(img.data[i] - 0x2d) <= 2 && Math.abs(img.data[i + 1] - 0x2f) <= 2 && Math.abs(img.data[i + 2] - 0x33) <= 2; };
-  const xs: number[] = [];
-  for (let x = 1; x < img.width; x++) if (is(x) && !is(x - 1)) xs.push(Math.round(x / dpr));
-  return xs;
 }
 
 async function check(win: Page, shots: string, n: number, what: string, want: Want): Promise<Step> {
@@ -71,7 +62,7 @@ async function check(win: Page, shots: string, n: number, what: string, want: Wa
   // The vertical lines: each column's edge that faces the centre, from the layout, found in the pixels.
   const wantXs = [dom.f, dom.i, ...(want.dock === "right" && !want.bottom && dom.t ? [dom.t] : [])]
     .map((b) => (b === (want.swapped ? dom.i : dom.f) ? b.right - 1 : b.left)).map(Math.round).sort((a, b) => a - b);
-  const xs = verticalLines(file, dom.dpr, dom.v.top + dom.v.height * 0.4);
+  const xs = verticalDividerPositions(decodePng(readFileSync(file)), dom.dpr, dom.v.top + dom.v.height * 0.4);
   if (xs.length !== wantXs.length || xs.some((x, k) => Math.abs(x - wantXs[k]) > 1)) throw new Error(`${what}: the screenshot's vertical lines at ${JSON.stringify(xs)}; the layout puts them at ${JSON.stringify(wantXs)}`);
   return { what, want, anchor: px.anchor };
 }

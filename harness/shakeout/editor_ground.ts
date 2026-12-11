@@ -15,22 +15,22 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng, type Image } from "../pixel/png";
+import { averageColour, type Rgb } from "../pixel/screenshot_colours";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
-type Rgb = [number, number, number];
 const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const INSET = hex("#1a1c20");
 const RAISED = hex("#212327");
 
-interface Rect { x: number; y: number; w: number; h: number }
+interface Rect { x: number; y: number; width: number; height: number }
 
 /** The element's box in CSS pixels; null when absent. */
 const rectOf = (win: Page, selector: string) => win.evaluate(`(function () {
   var el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null;
-  var r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height };
+  var r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height };
 })()`) as Promise<Rect | null>;
 
 /** The code scroller's box (it lives in the editor's shadow root). */
@@ -39,18 +39,8 @@ const scrollerOf = (win: Page) => win.evaluate(() => {
   const el = root?.querySelector(".cm-scroller");
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  return { x: r.x, y: r.y, w: r.width, h: r.height };
+  return { x: r.x, y: r.y, width: r.width, height: r.height };
 }) as Promise<Rect | null>;
-
-/** The average colour of a CSS-px box inside the screenshot. */
-function sample(img: Image, scale: number, at: Rect): Rgb {
-  let r = 0, g = 0, b = 0, n = 0;
-  for (let y = Math.ceil(at.y * scale); y < Math.floor((at.y + at.h) * scale); y++) for (let x = Math.ceil(at.x * scale); x < Math.floor((at.x + at.w) * scale); x++) {
-    const i = (y * img.width + x) * 4; r += img.data[i]; g += img.data[i + 1]; b += img.data[i + 2]; n++;
-  }
-  if (!n) throw new Error("an empty box was sampled");
-  return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
-}
 
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
@@ -94,7 +84,7 @@ async function main(): Promise<void> {
     const probe = async (name: string, selector: string, dx: number, dy: number, want: Rgb, img: Image, scale: number) => {
       const r = await rectOf(win, selector);
       if (!r) { errs.push(`${name}: no ${selector}`); return; }
-      const got = sample(img, scale, { x: r.x + dx, y: r.y + dy, w: 8, h: 6 });
+      const got = averageColour(img, scale, { x: r.x + dx, y: r.y + dy, width: 8, height: 6 });
       // A box outside the screenshot reads undefined and averages to NaN; NaN fails no comparison, so it fails here.
       if (!Number.isFinite(got[0] + got[1] + got[2])) { errs.push(`${name}: the sample box fell outside the screenshot`); return; }
       const d = dist(got, want);
@@ -105,7 +95,7 @@ async function main(): Promise<void> {
     const codeGround = async (name: string, want: Rgb, img: Image, scale: number) => {
       const sc = await scrollerOf(win);
       if (!sc) { errs.push(`${name}: no .cm-scroller`); return; }
-      const got = sample(img, scale, { x: sc.x + 200, y: sc.y + sc.h - 40, w: 60, h: 20 });
+      const got = averageColour(img, scale, { x: sc.x + 200, y: sc.y + sc.height - 40, width: 60, height: 20 });
       const d = dist(got, want);
       report.push(`${name} rgb(${got.join(",")}) Δ ${d.toFixed(1)}`);
       if (d >= 6) errs.push(`${name} decodes rgb(${got.join(",")}), want rgb(${want.join(",")})`);

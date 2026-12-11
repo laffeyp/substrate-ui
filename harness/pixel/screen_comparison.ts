@@ -9,7 +9,7 @@
 // 2880x1800 capture passed (sprint 194). Each failing file's diff image goes to
 // captures/pixel/<candidate>/diff/. Exit 0 when every file passes.
 //
-// Usage: npx tsx harness/pixel/diff.ts <baseline> <candidate>
+// Usage: npx tsx harness/pixel/screen_comparison.ts <baseline> <candidate>
 
 import pixelmatch from "pixelmatch";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -21,7 +21,7 @@ const THRESHOLD = 0.1;
 
 function main(): void {
   const [baseline, candidate] = process.argv.slice(2);
-  if (!baseline || !candidate) throw new Error("usage: npx tsx harness/pixel/diff.ts <baseline> <candidate>");
+  if (!baseline || !candidate) throw new Error("usage: npx tsx harness/pixel/screen_comparison.ts <baseline> <candidate>");
   const a = join(REPO_ROOT, "captures", "pixel", baseline);
   const b = join(REPO_ROOT, "captures", "pixel", candidate);
   const names = readdirSync(a).filter((f) => f.endsWith(".png")).sort();

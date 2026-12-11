@@ -29,6 +29,7 @@ import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { readPixels } from "./lib/editor_pixels";
 import { decodePng } from "../pixel/png";
+import { accentAt } from "../pixel/screenshot_colours";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, leaveEditor, openEditor, openFile } from "../library/pane_driving";
 
@@ -83,8 +84,7 @@ async function accentBars(win: Page): Promise<Record<number, boolean>> {
   const out: Record<number, boolean> = {};
   for (const t of tabs) {
     if (t.x < 0) continue;
-    const at = (Math.round(t.y * t.ratio + 1) * img.width + Math.round(t.x * t.ratio)) * 4;
-    out[t.id] = img.data[at + 2] - img.data[at] >= 45 && img.data[at + 2] > 140;
+    out[t.id] = accentAt(img, Math.round(t.x * t.ratio), Math.round(t.y * t.ratio + 1));
   }
   return out;
 }
