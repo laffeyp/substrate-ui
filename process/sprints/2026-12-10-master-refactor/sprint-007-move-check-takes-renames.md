@@ -1,7 +1,7 @@
 ---
 id: 7
 card: test harness 2f F2
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -59,3 +59,9 @@ Run from `substrate-ui/`. Each scratch case is made on a scratch branch or with 
 ## signal report
 
 In your final message: the commit's hash; each case's exit code and output; how git's rename detection was asked for (the exact `git diff` arguments) and why.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commit `7ee3aa54`. Re-run by the supervisor: a `git mv` of `harness/shakeout/editor_undo.ts` passes (`code unchanged in 1 file(s)`), and the same rename with a line of code added fails (`renamed with changed code`). The builder ran every case of the card and one more, a rename across suffixes, which fails. Rename detection is `git diff --name-status -M`, independent of the user's `diff.renames` setting. Builder: Sonnet, high effort; no fault.
+
+Two cards of stage 1 wave 1 do not run as written: test harness 1 T3 deletes `esbuild.config.mjs` and waits for the Architect's decision on deletions (master ruling 23); test harness 1 T25's wave script would duplicate `breakdown/build_breakdown.py`, which already orders the waves and names same-stage cards that write one file (master ruling 24), so T25 folds into it.
