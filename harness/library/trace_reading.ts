@@ -46,3 +46,19 @@ export function windowRecords(launch: { state: string }, windowId = 1): WindowRe
   const boot = readdirSync(traces).sort().pop()!;
   return readFileSync(join(traces, boot, `window-${windowId}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as WindowRecord);
 }
+
+export function bootedPayload(state: string): Record<string, unknown> {
+  const traces = join(state, "electron", "logs", "traces");
+  const boot = readdirSync(traces).sort().pop()!;
+  let payload: Record<string, unknown> | undefined;
+  forEachJsonlLine(join(traces, boot, "main.jsonl"), (line) => {
+    if (payload !== undefined || !line.includes("APP_BOOTED")) return;
+    const record = JSON.parse(line) as { name: string; payload: Record<string, unknown> };
+    if (record.name === "APP_BOOTED") payload = record.payload;
+  });
+  if (payload === undefined) throw new Error("main.jsonl holds no APP_BOOTED");
+  if (process.env.SHAKEOUT_APP && payload.packaged !== true) {
+    throw new Error(`APP_BOOTED packaged ${String(payload.packaged)}`);
+  }
+  return payload;
+}

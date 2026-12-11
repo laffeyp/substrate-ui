@@ -13,13 +13,13 @@
 //   anchor's third row reads activity.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
@@ -144,10 +144,7 @@ async function main(): Promise<void> {
     if (!same(tabs, ["files", "open", "files", "activity"])) throw new Error(`EDITOR_DRAWN.left_tab ${JSON.stringify(tabs)}`);
     const named = recs.find((r) => r.proc_seq === row3.seq);
     if (!named || named.name !== "EDITOR_DRAWN" || named.payload.left_tab !== "activity") throw new Error(`the third row names seq ${row3.seq}: ${named ? named.name : "missing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_left_tabs: ok — open: menu.ts, cart.ts (lit, dotted), a click showed menu.ts and opened nothing; activity: ${want.join(", ")} = the record, newest first; a click opened tax.ts (how=activity); every tab and row inside the column; left_tab ${tabs.join("→")}; anchor row 3 activity at seq ${row3.seq}; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

@@ -12,13 +12,13 @@
 //   TRANSCRIPT_CHIPS_DRAWN chips 3, by_reference 0.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { revealByWheel } from "../library/transcript_reveal";
 import { scratchRepository } from "../library/scratch_repository";
@@ -122,10 +122,7 @@ async function main(): Promise<void> {
     if (JSON.stringify(added) !== JSON.stringify(["range:key", "range:key", "file:key"])) throw new Error(`EDITOR_CHIP_ADDED ${JSON.stringify(added)}`);
     const drawn = recs.filter((r) => r.name === "TRANSCRIPT_CHIPS_DRAWN").map((r) => [r.payload.chips, r.payload.by_reference]);
     if (JSON.stringify(drawn) !== "[[3,0]]") throw new Error(`TRANSCRIPT_CHIPS_DRAWN ${JSON.stringify(drawn)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_selection_chips: ok — ⌥A: "cart.ts 2–3", "cart.ts 1:8–22", "cart.ts", the range again one chip, nothing typed; ⌘⇧A no chip; "look" carried the typed line, "const total = 1" and the file; the disk saved first; KEY_ROUTED Alt+A add-selection ×4; EDITOR_CHIP_ADDED range, range, file by key; TRANSCRIPT_CHIPS_DRAWN 3/0; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

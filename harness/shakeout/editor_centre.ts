@@ -21,7 +21,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { boxesHoldingColour } from "../pixel/screenshot_colours";
@@ -125,8 +125,7 @@ async function main(): Promise<void> {
     // The fourth: after ⌘W the next tab shows and its file is read again from disk.
     if (JSON.stringify(reads) !== JSON.stringify(["utf8", "utf8", "binary", "utf8"])) throw new Error(`FILE_READ encodings: ${JSON.stringify(reads)}`);
     if (lines("server.jsonl").some((r) => r.name === "SESSION_ENDED")) throw new Error("the server ended the session");
-    const booted = lines("main.jsonl").find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_centre: ok — src/cart.ts ${text.length} lines = the file; ${wantAdded} added and ${wantRemoved} removed = git, the added marked by the gutter's teal + in their syntax colours, the removed red; img.bin "${unreadable}"; ⌘W closed a tab, the session lives; ${files.join(", ")}; FILE_READ ${reads.join(" ")}; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

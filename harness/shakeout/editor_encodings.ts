@@ -18,7 +18,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 
@@ -109,8 +109,7 @@ async function main(): Promise<void> {
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) => readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }));
     const reads = new Set(server.filter((r) => r.name === "FILE_READ").map((r) => String(r.payload.encoding)));
     for (const e of ["latin1", "utf16", "utf8_bom", "utf8", "binary"]) if (!reads.has(e)) throw new Error(`no FILE_READ ${e}: ${JSON.stringify([...reads])}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     console.log(`editor_encodings: ok — "${WORDS}" in each: ${JSON.stringify(seen)}; latin.txt's bytes unchanged; no key refused; plain.txt typed and saved; img.bin as its bytes; FILE_READ ${JSON.stringify([...reads])}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);

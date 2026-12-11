@@ -14,14 +14,14 @@
 // EDITOR_COLUMN_FOLDED in order with their values and causes, VIEW_CHANGED cause menu, and the
 // EDITOR_DRAWN each anchor names holding the same flags. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { verticalDividerPositions } from "../pixel/screenshot_colours";
@@ -131,10 +131,7 @@ async function main(): Promise<void> {
         throw new Error(`${st.what}: the pixels name seq ${st.anchor.seq}; window-1.jsonl holds ${rec ? `${rec.name} ${JSON.stringify(p)}` : "nothing"}`);
       }
     }
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_layout: ok — ${steps.length} steps through the View menu, each read in the DOM, the pixels and EDITOR_DRAWN; ${got.length} layout records in order; VIEW_CHANGED ${views.join(", ")}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     code = 0;
   } catch (e) {

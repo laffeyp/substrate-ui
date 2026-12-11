@@ -10,13 +10,13 @@
 // The hunks are the service host's since sprint 715: a relay in front of the daemon's socket must have seen no `/diff` request.
 // Screenshots of the three states go to runs/packaged/sprint-455-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 
@@ -82,10 +82,7 @@ async function main(): Promise<void> {
 
     const hand = windowRecords(launch).filter((r) => r.name === "EDITOR_HUNK_DRAWN" && r.payload.author === "hand").length;
     if (hand < 1) throw new Error("no EDITOR_HUNK_DRAWN author hand");
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_changes_unsaved: ok — opened ${JSON.stringify(opened.map((c) => c.author))}; typed ${JSON.stringify(typed.map((c) => c.author))}; saved ${JSON.stringify(saved.map((c) => c.author))}; each state's sums equal the status line's; EDITOR_HUNK_DRAWN hand ×${hand}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {

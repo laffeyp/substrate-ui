@@ -23,7 +23,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -110,8 +110,7 @@ async function main(): Promise<void> {
       else if (r.name === "DIFF_READ" && "hunks" in r.payload && lastRead !== null) { gaps.push(Date.parse(r.wall) - lastRead); lastRead = null; }
     }
     if (gaps.length < 4 || gaps.some((ms) => !(ms < 300))) throw new Error(`per-file comparisons landed ${JSON.stringify(gaps)} ms after their reads`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_open_speed: ok — EDITOR_FILE_SHOWN ms ${JSON.stringify(shown)}; the per-file comparisons landed ${JSON.stringify(gaps)} ms after their reads; after each click: ${seenAt.join(" | ")}; a.ts's CHANGES ${cards} card; c.ts's (same second, same size) ${cCards} card; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {

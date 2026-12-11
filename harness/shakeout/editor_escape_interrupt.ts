@@ -9,20 +9,17 @@
 //   window-1.jsonl: KEY_ROUTED Escape → interrupt, then TURN_INTERRUPTED tier hard.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 const envs = (win: Page) => win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: Env[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []) as Promise<Env[]>;
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
   const repo = scratchRepository("editor-escape-interrupt", {
     files: {
       "src/cart.ts": "export const total = 1;\n",
@@ -70,10 +67,7 @@ async function main(): Promise<void> {
     if (!esc || interrupted.length !== 1 || interrupted[0].payload.tier !== "hard" || interrupted[0].proc_seq < esc.proc_seq) throw new Error(`KEY_ROUTED ${JSON.stringify(esc?.payload)}, TURN_INTERRUPTED ${JSON.stringify(interrupted.map((r) => r.payload))}`);
     const viewsAfter = recs.filter((r) => r.name === "VIEW_CHANGED").length;
     if (viewsAfter !== viewsBefore) throw new Error(`VIEW_CHANGED after the Escape: ${viewsAfter - viewsBefore}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_escape_interrupt: ok — Escape in the editor's input bar during the bash sleep: KEY_ROUTED interrupt, TURN_INTERRUPTED hard, Returned interrupted at seq ${returned.seq} ${took} ms after the key; the editor stayed open, no VIEW_CHANGED; packaged=${String(booted.packaged)}`);
     status = 0;
   } catch (e) {

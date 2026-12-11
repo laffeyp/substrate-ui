@@ -26,7 +26,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
@@ -214,8 +214,7 @@ async function main(): Promise<void> {
     if (written !== 2 || refused !== 1) throw new Error(`server: FILE_WRITTEN ×${written}, API_REFUSED 409 ×${refused}`);
     const atDaemon = writesNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_save_on_send: ok — cart.ts and menu.ts saved before the message (FileWritten send at ${sends.map((e) => e.seq).join(", ")}, the message at ${asked.seq}); the model's read_file of cart.ts at ${read.seq} returned its new lines (${buffers["src/cart.ts"].length} lines) without the deleted ones; menu.ts kept CRLF; tax.ts refused, its change on disk kept, one warning under the message, its offer drawn, unsaved [src/tax.ts]; tab dots on all three before, on tax.ts alone after, × on hover; activity: menu.ts "${label}"; EDITOR_SAVED_FOR_SEND 2/1 before TURN_SUBMITTED saved 2; FILE_WRITTEN ×2, API_REFUSED 409 ×1; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

@@ -26,7 +26,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
@@ -220,8 +220,7 @@ async function main(): Promise<void> {
     if (fileWritten !== 6 || writtenHow[5] !== "off_record" || writtenHow.slice(0, 5).some((w) => w !== "at_rest") || stale !== 2) throw new Error(`server.jsonl: FILE_WRITTEN ${JSON.stringify(writtenHow)}, API_REFUSED files 409 ${stale}`);
     const atDaemon = writesNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_save: ok — :w, u after it, ⌘S, CRLF kept, stale→overwrite, stale→reload, nano ⌃O: 5 FileWritten on the record = the disk after each; EDITOR_FILE_SAVED ${savedCmds.join(", ")}; conflicts 2 resolved ${resolved.join(", ")}; refused ${refused.join(", ")}; anchor row 3 conflict at seq ${row3.seq}; server FILE_WRITTEN 5 at_rest + 1 off_record, 409 ×2; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

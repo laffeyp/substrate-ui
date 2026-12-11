@@ -19,13 +19,13 @@ import { waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
+import { bootedPayload } from "../library/trace_reading";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const MARKER = "the first line is marker 4471";
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
   const repo = scratchRepository("attachments-by-reference", {
     files: {
       "big.txt": MARKER + "\n" + ("x".repeat(99) + "\n").repeat(700),
@@ -65,8 +65,7 @@ async function main(): Promise<void> {
     const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     const accepted = server.filter((r) => r.name === "TURN_ACCEPTED").map((r) => [r.payload.attachments, r.payload.by_reference]);
     if (JSON.stringify(accepted) !== JSON.stringify([[0, 0], [1, 1]])) throw new Error(`TURN_ACCEPTED ${JSON.stringify(accepted)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`attachments_by_reference_live: ok — big.txt went as its reference line; the model's read_file at ${read.seq} followed it and its reply holds the first line's marker; TURN_ACCEPTED 1 attachment, 1 by reference; packaged=${String(booted.packaged)}`);
     status = 0;
   } catch (e) {

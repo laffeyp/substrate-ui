@@ -12,7 +12,7 @@
 // order: type, string, number, keyword, meta. Prints each token's decoded colour.
 // Screenshots go to runs/packaged/sprint-475-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -21,6 +21,7 @@ import { untilSettled, waitForApp } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 import { ciede2000, lab } from "../pixel/colour_difference";
 import { scratchRepository } from "../library/scratch_repository";
+import { bootedPayload } from "../library/trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 type Rgb = [number, number, number];
@@ -153,10 +154,7 @@ async function main(): Promise<void> {
     report.push(`ghost L* ${order.map((c) => `${c} ${L(c).toFixed(1)}`).join(", ")}; chroma at most ${Math.max(...(Object.keys(seenGhost) as Cls[]).map(C)).toFixed(1)}`);
     for (let i = 1; i < order.length; i++) if (!(L(order[i - 1]) > L(order[i]) + 2)) throw new Error(`ghost: ${order[i - 1]} L* ${L(order[i - 1]).toFixed(1)} is not above ${order[i]} L* ${L(order[i]).toFixed(1)}`);
     await app.close();
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_highlight_seen: ok — decoded from the screenshots: ${report.join("; ")}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {

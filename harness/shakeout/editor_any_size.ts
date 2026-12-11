@@ -20,6 +20,7 @@ import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
+import { bootedPayload } from "../library/trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const LINES = 1_000_000;
@@ -145,8 +146,7 @@ async function main(): Promise<void> {
     if (!lineReads.includes("999000:3") || !byteReads.includes("100:8")) throw new Error(`FILE_LINES_READ ${JSON.stringify(lineReads)}, FILE_BYTES_READ ${JSON.stringify(byteReads)}`);
     const written = server.filter((r) => r.name === "FILE_WRITTEN").map((r) => String(r.payload.encoding));
     if (JSON.stringify(written) !== JSON.stringify(["utf8", "bytes"])) throw new Error(`FILE_WRITTEN ${JSON.stringify(written)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     console.log(`editor_any_size: ok — million.txt (${million.length} bytes) opened in the code in ${openText} ms, INFO ${encoding}, status ${JSON.stringify(pos)}, "Z" saved in ${saveText} ms with every other byte the same, its last line in view; big.bin (${BIG} bytes) editable in hex in ${openBin} ms, byte 0x10 typed to ff and saved in ${saveBin} ms, no other byte changed; FILE_READ ${JSON.stringify(reads)}; FILE_WRITTEN ${JSON.stringify(written)}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);

@@ -21,7 +21,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 
@@ -107,8 +107,7 @@ async function main(): Promise<void> {
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) => readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }));
     const reads = server.filter((r) => r.name === "FILE_BYTES_READ").map((r) => Number(r.payload.offset));
     if (reads.length) throw new Error(`pieces read from the server: ${JSON.stringify(reads.slice(-6))}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     console.log(`editor_bytes: ok — pic.jpg row 0 in hex ${JSON.stringify(forms.hex?.slice(0, 40))}, binary, octal and text as the tools print them; sound.wav ${JSON.stringify(wav?.slice(-18))}; big.bin (12 MB) opened, its last row ${JSON.stringify(end?.slice(0, 58))}, its middle row ${midRow} holds its offset; EDITOR_BYTES_VIEWED ${JSON.stringify(viewed)}; FILE_BYTES_READ ×${reads.length}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);

@@ -17,7 +17,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
@@ -102,8 +102,7 @@ async function main(): Promise<void> {
     const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     const accepted = server.filter((r) => r.name === "TURN_ACCEPTED").map((r) => [Number(r.payload.attachments), Number(r.payload.by_reference)]);
     if (!same(accepted, [[0, 0], [1, 0]])) throw new Error(`TURN_ACCEPTED attachments, by_reference ${JSON.stringify(accepted)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_chips: ok — ⌥-click: cart.ts and tests/ with their paths on hover, cart.ts twice still two; ⌫ removed tests/, × cart.ts; cart.ts sent with a message: the UserMessage's attachment holds the file's text; EDITOR_CHIP_ADDED file, folder, file; INPUT_CHIP_REMOVED folder:backspace, file:x; TURN_SUBMITTED and TURN_ACCEPTED 0 then 1; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

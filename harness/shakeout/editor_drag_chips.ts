@@ -12,13 +12,13 @@
 // A screenshot of the drag over the bar goes to runs/packaged/sprint-458-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
@@ -130,10 +130,7 @@ async function main(): Promise<void> {
     const recs = windowRecords(launch);
     const added = recs.filter((r) => r.name === "EDITOR_CHIP_ADDED").map((r) => `${String(r.payload.kind)}:${String(r.payload.how)}`);
     if (JSON.stringify(added) !== JSON.stringify(["file:drag", "folder:drag", "file:drag", "range:drag"])) throw new Error(`EDITOR_CHIP_ADDED ${JSON.stringify(added)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_drag_chips: ok — dragged onto the bar: the tree's cart.ts (the bar outlined ${String(outlined)}) and lib/, menu.ts's tab, the search's line 3; tax.ts dropped on the code: refused, the code unchanged; the draft empty; the header's tooltip the hint; "look" carried the four; EDITOR_CHIP_ADDED ${JSON.stringify(added)}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {

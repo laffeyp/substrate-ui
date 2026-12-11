@@ -15,13 +15,13 @@
 //            in_selection and preserve_case.
 // The inspector is screenshotted beside 24a. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -194,10 +194,7 @@ async function main(): Promise<void> {
     for (const want of [`true/false:${n5}`, `true/true:${n6}`, `true/false:${n7}`]) if (!options.includes(want)) throw new Error(`EDITOR_FIND_QUERIED lacks ${want}: ${JSON.stringify(options)}`);
     const routed = recs.filter((r) => r.name === "KEY_ROUTED" && r.payload.action === "editor-find").length;
     if (routed !== 2) throw new Error(`KEY_ROUTED editor-find ${routed}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_find: ok — ab ${n5}, sel ${n6} (replace held to it), AB cost→amount/Cost→Amount; ⌘F to the field; price ${n1} (1 of ${n1}, ↵ 2, ⇧↵ 1), Aa ${n2}, .* ${n3} = JS regex on the buffer; Price ${n4}: ↵ replaced 1, all the rest = String.replace; saved to disk; ⌘F in the terminal opened the transcript's find; EDITOR_FIND_QUERIED ${queried.join(", ")}; EDITOR_REPLACED ${replaced.join(", ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status = 0;
   } catch (e) {

@@ -15,13 +15,13 @@
 // Screenshots of the tree's, the code's and the search's menus go to runs/packaged/sprint-457-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
@@ -162,10 +162,7 @@ async function main(): Promise<void> {
     const routed = recs.filter((r) => r.name === "KEY_ROUTED" && ["close-menu", "menu"].includes(String(r.payload.action))).map((r) => `${String(r.payload.key)}:${String(r.payload.action)}`);
     if (JSON.stringify(routed) !== JSON.stringify(["ArrowDown:menu", "Enter:menu", "Escape:close-menu"])) throw new Error(`KEY_ROUTED for the menu ${JSON.stringify(routed)}`);
     if (recs.some((r) => r.name === "TURN_INTERRUPTED")) throw new Error("a TURN_INTERRUPTED was written");
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_context_menu: ok — right-click › Add to message: the tree's cart.ts (click) and lib/ (↓ ↵), the code's lines 2–3, the search's line 3; the tab's menu closed by Escape and the tree's by a press outside, no chip; the focus back in the code; "look" carried the file, the listing, the lines with their text and line 3 read by the server; CONTEXT_MENU_OPENED ${opened.length}, CLOSED ${JSON.stringify(closed)}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {

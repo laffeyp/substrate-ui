@@ -18,14 +18,14 @@
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { readPixels } from "../pixel/editor_anchor_reading";
@@ -162,13 +162,10 @@ async function main(): Promise<void> {
     const anchor = px.anchor;
     const at = recs.find((r) => r.proc_seq === anchor.seq);
     if (!at || at.name !== "EDITOR_DRAWN" || at.payload.binding !== "vim") throw new Error(`the pixels name seq ${anchor.seq}: ${at ? `${at.name} ${JSON.stringify(at.payload)}` : "missing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
     // The editor saves nothing in this gate (truth: the bytes on disk are the commit's); its one hand save is the gate's own PUT to the daemon's TCP port, which the socket relay does not see. So no ask for the record is expected, and the daemon must have written no file on a host's behalf.
     const atDaemon = writesNotAtDaemon(relay, false);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_editing: ok — standard: click and type, Backspace; vim: Escape stayed, 0i inserted, dd and u, buffer unsaved and kept through a landed write and a tab trip; nano: typed, ⌃K ⌃K cut 2 lines, ⌃U restored, ⌃X left (VIEW_CHANGED cause ${leaves[0]}); ended session edits; disk unchanged (sha ${before.slice(0, 12)}); EDITOR_OPENED ${opened.join(", ")}; anchor seq ${anchor.seq} = EDITOR_DRAWN binding vim; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

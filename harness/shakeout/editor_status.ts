@@ -15,14 +15,14 @@
 // The status line is screenshotted beside frame 24a. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { git, scratchRepository } from "../library/scratch_repository";
 
@@ -187,10 +187,7 @@ async function main(): Promise<void> {
     if (!drawn.some((r) => r.payload.binding === "nano" && r.payload.mode === "none")) throw new Error("no EDITOR_DRAWN with binding nano and mode none");
     const named = recs.find((r) => r.proc_seq === row3.seq);
     if (!named || named.name !== "EDITOR_DRAWN" || named.payload.mode !== "insert" || named.payload.unsaved !== 1) throw new Error(`the third row names seq ${row3.seq}: ${named ? `${named.name} ${JSON.stringify(named.payload)}` : "missing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_status: ok — opened "${opened.mode} ${opened.pos} ${opened.vs}" (git ${wantOpened}); caret 5:4 from gg4j3l; INSERT, typed: ${wantTyped} = git; VISUAL, VISUAL LINE; nano: no mode, ⌃G keys, gone on the next key; anchor row 3 ${JSON.stringify(row3)} = EDITOR_DRAWN seq ${named.proc_seq}; modes ${modes.join(" → ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status1 = 0;
   } catch (e) {

@@ -18,7 +18,7 @@
 // `/file` or `/diff` request.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
@@ -26,7 +26,7 @@ import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vocabulary/
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
@@ -189,10 +189,7 @@ async function main(): Promise<void> {
     if (JSON.stringify(routed) !== JSON.stringify(wantRouted)) throw new Error(`UNDO_ROUTED ${JSON.stringify(routed)}`);
     const saves = recs.filter((r) => r.name === String(Signal.EDITOR_FILE_SAVED)).length;
     if (saves !== 3) throw new Error(`EDITOR_FILE_SAVED ${saves}; a step is not a save`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === String(Signal.APP_BOOTED))!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_history: ok — 3 saves; ⌘Z ×3 to T2, T1, T0 (opened lit), a 4th nowhere; ⌘⇧Z ×3 to T3, a 4th nowhere; the disk each time; 3 rows throughout; record: 3 editor + 6 history FileWritten; UNDO_ROUTED ${routed.join(", ")}; EDITOR_FILE_SAVED 3; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

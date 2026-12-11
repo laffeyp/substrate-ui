@@ -31,7 +31,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
@@ -322,8 +322,7 @@ async function main(): Promise<void> {
     if (unread) throw new Error(`FILES_SEARCHED reported unreadable folders ${unread} times`);
     const allTraces = readdirSync(join(traces, boot)).map((f) => readFileSync(join(traces, boot, f), "utf8")).join("\n");
     for (const secret of ["priceCents", "amountCents", "\\\\s\\\\d"]) if (allTraces.includes(secret)) throw new Error(`the query ${secret} is in the trace`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_search: ok — ⌘⇧F; folded 7 rows in 5 files, 7 lit, build/ ignored; Aa 5, ab 4; .* \\s\\d 2; exclude tests 6; ↵ cart.ts:2 then :4; click menu.ts:2; unsaved edit searched; replace one (from the buffer, saved), file, all, undo → FileWritten ${written.join(", ")}; priceCentsTotal, promoPriceCents, PriceCents kept; left_tab ${drawnTabs.join("→")}; anchor row 3 search at seq ${row3.seq}; EDITOR_SEARCH_QUERIED ${queried.length}, FILES_SEARCHED ${searched.length}; replaced ${replaced.join(", ")}; no query in the trace; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

@@ -29,7 +29,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { git, scratchRepository } from "../library/scratch_repository";
@@ -231,8 +231,7 @@ async function main(): Promise<void> {
     const read2 = (f: string) => readFileSync(join(traces, boot, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     // Sprint 715: DIFF_READ is the service host's, which reports it to main (main.jsonl); the daemon writes it for a read it answers itself (server.jsonl).
     if (![...read2("server.jsonl"), ...read2("main.jsonl")].some((r) => r.name === "DIFF_READ" && r.payload.hunks === hunks.length)) throw new Error(`no DIFF_READ in server.jsonl or main.jsonl carries ${hunks.length} hunks`);
-    const booted = read2("main.jsonl").find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_inspector: ok — ${model}; OUTLINE ${got.outline.join(", ")}; CHANGES ${wantCards.map((c) => `${c.head} ${c.counts} ${c.author}`).join(" | ")} = git and the record; ACTIVITY ${touching.length} rows, HISTORY ${edits.length} edits + opened = the record; INFO = the disk; anchor rows 1 and 2 name EDITOR_DRAWN seq ${at.proc_seq} with ${JSON.stringify(want2)}; EDITOR_HUNK_DRAWN ${drawnHunks.join(", ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status = 0;
   } catch (e) {

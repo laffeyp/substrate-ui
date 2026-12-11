@@ -20,7 +20,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 
@@ -112,8 +112,7 @@ async function main(): Promise<void> {
     if (unread) throw new Error(`FILES_FOUND reported unreadable folders ${unread} times`);
     const allTraces = readdirSync(join(traces, boot)).map((f) => readFileSync(join(traces, boot, f), "utf8")).join("\n");
     if (allTraces.includes('"ckt"') || allTraces.includes("=ckt")) throw new Error("the name ckt is in the trace");
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_tree_find: ok — ⌥⌘F in the tree; cart filtered to src, src/cart, Cart.ts (src never opened, build/ ignored), "Cart" lit; highlight kept the tree, src badged 2; ↓ src/cart, ↓ Cart.ts, ↵ opened; ckt fuzzy checkout.ts, continuous none; Escape kept src/cart open; EDITOR_TREE_FOUND ${foundRecs.length}, FILES_FOUND ${serverFound.length}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status = 0;
   } catch (e) {

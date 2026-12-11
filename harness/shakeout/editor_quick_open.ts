@@ -14,13 +14,13 @@
 //   server.jsonl; a relay in front of the daemon's socket saw no `/files/list` request); KEY_ROUTED Meta+p quick-open.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
@@ -138,14 +138,11 @@ async function main(): Promise<void> {
     if (!same(opened, ["quick_open", "tree", "quick_open"])) throw new Error(`EDITOR_FILE_OPENED ${JSON.stringify(opened)}`);
     const routed = recs.filter((r) => r.name === "KEY_ROUTED" && r.payload.action === "quick-open").length;
     if (routed !== 3) throw new Error(`KEY_ROUTED quick-open ${routed}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const listed = fileServiceRecords(launch, [Signal.FILES_LISTED_ALL]).map((r) => Number(r.payload.files));
     if (listed.length !== 4 || listed.some((n) => n !== 5)) throw new Error(`FILES_LISTED_ALL ${JSON.stringify(listed)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_quick_open: ok — ⌘P focused the box; cart → cart.ts (lit, dotted), cart.test.ts, CartDrawer.tsx, build/ ignored; ↓↵ opened cart.test.ts with the code focused; RECENT cart.test.ts; ⌘↵ added CartDrawer.tsx behind menu.ts; Escape kept the editor; Go ▸ Quick Open opened it; EDITOR_QUICK_OPENED 4, FILES_LISTED_ALL 5 ×4; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

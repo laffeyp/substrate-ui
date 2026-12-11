@@ -18,13 +18,13 @@
 //            third row from a screenshot after the turns reads 0.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
@@ -155,10 +155,7 @@ async function main(): Promise<void> {
     const lastDrawn = drawn[drawn.length - 1];
     if (Number(lastDrawn.payload.follow_marks) !== 0) throw new Error(`the last EDITOR_DRAWN has follow_marks ${String(lastDrawn.payload.follow_marks)}`);
     const peak = Math.max(...drawn.map((r) => Number(r.payload.follow_marks)));
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_follow: ok — ${editorCalls.length} edit calls while the editor was open, each marked and resolved by its result (${resolutions.map((r) => `${r.name.replace("EDITOR_FOLLOW_", "").toLowerCase()} ${r.seq}→${r.result}${r.conflict ? " conflict" : ""}`).join(", ")}); turn 1 kept the tab on cart.ts with line 10 in view and dotted other.ts; turn 2 kept the unsaved buffer and ⌘S met the offer; turn 3 withdrew; follow_marks peak ${peak}, last 0, anchor 0; packaged=${String(booted.packaged)}; screenshot ${shot}`);
     status = 0;
   } catch (e) {

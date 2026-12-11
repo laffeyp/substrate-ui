@@ -16,6 +16,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { bootedPayload } from "../library/trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const TEXT = "rgb(215, 218, 222)";
@@ -57,8 +58,7 @@ async function look(repo: string, file: string, shot: string, packaged: boolean,
     const main = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     // Sprint 715: DIFF_READ is the service host's, which reports it to main (main.jsonl); the daemon writes it for a read it answers itself (server.jsonl).
     const diffReads = [...server, ...main].filter((r) => r.name === "DIFF_READ");
-    const booted = main.find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    bootedPayload(launch.state);
     ok = true;
     return { lines, bases: [...new Set(diffReads.map((r) => String(r.payload.base)))], dots, status, changesMeta };
   } finally {

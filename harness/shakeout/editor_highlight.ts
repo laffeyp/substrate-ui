@@ -8,13 +8,14 @@
 //   notes.zz is plain text: no italic span, type ".zz file", no language in the status line.
 // Screenshots go to runs/packaged/sprint-472-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
+import { bootedPayload } from "../library/trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 /** Each file: its text, its language's name, and whether its mode marks the string. */
@@ -104,10 +105,7 @@ async function main(): Promise<void> {
     if (plain.some((x) => x.italic)) throw new Error(`notes.zz has an italic span: ${JSON.stringify(plain)}`);
     await app.close();
 
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_highlight: ok — ${seen.join(", ")}: each comment dim and italic, each string grey, its language in INFO and the status line; notes.zz plain, ".zz file"; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {

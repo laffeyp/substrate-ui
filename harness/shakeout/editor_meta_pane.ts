@@ -15,13 +15,13 @@
 //            KEY_ROUTED Meta+m → toggle-meta; no VIEW_CHANGED (the editor stays).
 // The column is screenshotted beside 24b. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
@@ -138,10 +138,7 @@ async function main(): Promise<void> {
     if (recs.some((r) => r.name === "VIEW_CHANGED" && r.payload.from === "editor")) throw new Error("⌘M changed the view");
     const named = recs.find((r) => r.proc_seq === row3.seq);
     if (!named || named.name !== "EDITOR_DRAWN" || named.payload.showing !== "lenses") throw new Error(`the third row names seq ${row3.seq}: ${named ? `${named.name} ${JSON.stringify(named.payload)}` : "missing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_meta_pane: ok — inspector ${insp.width}px, ⌘M meta pane ${rec.width}px (${rec.head}; ${n} envelopes on disk); ◂ opened seq ${editSeq} (the edit_file call) inspected and held in view, ${stayed.gap}px above the stream's bottom, footer "seq ${editSeq} selected"; folded rail META, ⌘M unfolded; anchor row 3 meta = EDITOR_DRAWN showing lenses at seq ${row3.seq}; EDITOR_INSPECTOR_SWAPPED ${swapped.join(", ")}; packaged=${String(booted.packaged)}; screenshots ${shots}`);
     status = 0;
   } catch (e) {

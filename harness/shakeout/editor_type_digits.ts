@@ -17,13 +17,13 @@
 // Screenshots go to runs/packaged/sprint-468-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
@@ -140,13 +140,10 @@ async function main(): Promise<void> {
     if (saved !== 1) throw new Error(`EDITOR_FILE_SAVED ×${saved}`);
     const refused = recs.filter((r) => r.name === "EDITOR_KEY_REFUSED").length;
     if (refused) throw new Error(`EDITOR_KEY_REFUSED ×${refused}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
     // Sprint 717: a save the service host answers is reported by it and written by main (main.jsonl); the daemon writes the tag for a save it answers itself (server.jsonl).
     const written = fileServiceRecords(launch, [Signal.FILE_WRITTEN]).map((r) => String(r.payload.encoding));
     if (JSON.stringify(written) !== JSON.stringify(["bytes"])) throw new Error(`FILE_WRITTEN ${JSON.stringify(written)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_type_digits: ok — opened ${JSON.stringify(opened)}; hex ${JSON.stringify(hexRow?.slice(0, 30))}; binary ${JSON.stringify(binRow?.slice(0, 28))}; octal ${JSON.stringify(octRow?.slice(0, 30))}, after Undo ${JSON.stringify(undone?.slice(0, 30))}; text line 2 holds "@BDCDE" (${line2[1].length} characters); saved: 0x41, 0x42, 0x43 now 0x42, 0x44, 0x45, no other byte changed; big.bin ${JSON.stringify(bigStatus)}, editable; EDITOR_BYTES_VIEWED ${JSON.stringify(viewed)}; FILE_WRITTEN ${JSON.stringify(written)}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {

@@ -25,7 +25,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
@@ -155,8 +155,7 @@ async function main(): Promise<void> {
     if (diffHunks < 3) throw new Error(`DIFF_READ hunks 1 ×${diffHunks}, want one for each edited file`);
     const written = fileServiceRecords(launch, [Signal.FILE_WRITTEN]).map((r) => String(r.payload.encoding));
     if (JSON.stringify(written) !== JSON.stringify(["latin1", "utf16", "bytes", "bytes"])) throw new Error(`FILE_WRITTEN encodings ${JSON.stringify(written)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_edit_any_file: ok — latin.txt saved as ${latinWant.toString("hex")} (Latin-1); wide.txt saved as UTF-16 LE with its mark (${wideWant.length} bytes); blob.bin in text form as ${lines.length} lines with ${marks} control markers, status ${JSON.stringify(pos)}; saved unchanged with the same sha256; byte 0x41 now 0x42 and no other byte changed; FILE_WRITTEN ${JSON.stringify(written)}; EDITOR_FILE_SAVED ×${saved}; no key refused; CHANGES after the edits: one card each, blob.bin's ${JSON.stringify(blobCards)}; DIFF_READ hunks 1 ×${diffHunks}; no write temp file in the tree; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
     status = 0;
   } catch (e) {

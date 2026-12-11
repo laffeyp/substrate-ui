@@ -12,14 +12,14 @@
 //            PANE_OPENED for a second pane, DIALOG_OPENED and DIALOG_CLOSED, and VIEW_CHANGED in order.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -93,10 +93,7 @@ async function main(): Promise<void> {
     const anchor = px.anchor;
     const rec = recs.find((r) => r.proc_seq === anchor.seq);
     if (!rec || rec.name !== "EDITOR_DRAWN") throw new Error(`the pixels name seq ${anchor.seq}; window-1.jsonl holds ${rec ? rec.name : "nothing"}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_keys: ok — split ${split.join(", ")}; three groups drawn; one pane; settings opened and closed over the editor; VIEW_CHANGED ${views.join(", ")}; pixels seq ${anchor.seq} = EDITOR_DRAWN; packaged=${String(booted.packaged)}`);
     code = 0;
   } catch (e) {

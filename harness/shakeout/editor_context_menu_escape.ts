@@ -11,13 +11,11 @@
 //   KEY_ROUTED Escape interrupt and TURN_INTERRUPTED hard, in that order; no EDITOR_CHIP_ADDED.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -26,7 +24,6 @@ const envs = (win: Page) => win.evaluate(() => (window as unknown as { __vm: { g
 const menuSource = (win: Page) => win.evaluate(`(function () { var m = document.querySelector("[data-context-menu]"); return m ? m.getAttribute("data-context-menu") : null; })()`) as Promise<string | null>;
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
   const repo = scratchRepository("editor-context-menu-escape", {
     files: {
       "src/cart.ts": "export const total = 1;\n",
@@ -87,10 +84,7 @@ async function main(): Promise<void> {
       .map((r) => (r.name === "KEY_ROUTED" ? `Escape:${String(r.payload.action)}` : r.name === "CONTEXT_MENU_OPENED" ? `opened:${String(r.payload.source)}` : r.name === "CONTEXT_MENU_CLOSED" ? `closed:${String(r.payload.outcome)}` : `interrupted:${String(r.payload.tier)}`));
     if (JSON.stringify(order) !== JSON.stringify(["opened:code", "Escape:close-menu", "closed:escape", "Escape:interrupt", "interrupted:hard"])) throw new Error(`the order ${JSON.stringify(order)}`);
     if (recs.some((r) => r.name === "EDITOR_CHIP_ADDED")) throw new Error("a chip was added");
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }).find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_context_menu_escape: ok — with the bash sleep running, Escape on the code's menu closed the menu only (the focus back in the code, the turn still running 2 s on); the second Escape interrupted it, Returned interrupted at seq ${returned.seq} ${took} ms after the key; in order: ${order.join(", ")}; packaged=${String(booted.packaged)}`);
     status = 0;
   } catch (e) {

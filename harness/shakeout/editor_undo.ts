@@ -18,7 +18,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
@@ -28,7 +28,6 @@ async function lines(win: Page): Promise<string[]> {
 const menu = (app: ElectronApplication, id: string) => app.evaluate(({ Menu }, item) => { Menu.getApplicationMenu()?.getMenuItemById(item)?.click(); }, id);
 
 async function main(): Promise<void> {
-  const packaged = !!process.env.SHAKEOUT_APP;
   const repo = scratchRepository("editor-undo", {
     files: {
       "src/cart.ts": "export const a = 1;\nexport const b = 2;\n",
@@ -124,8 +123,7 @@ async function main(): Promise<void> {
     const main = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
     const sent = main.filter((r) => r.name === "MENU_COMMAND_SENT" && (r.payload.command === "undo" || r.payload.command === "redo")).length;
     if (sent !== 5) throw new Error(`MENU_COMMAND_SENT undo/redo ${sent}`);
-    const booted = main.find((r) => r.name === "APP_BOOTED")!.payload;
-    if (packaged && booted.packaged !== true) throw new Error(`APP_BOOTED packaged ${String(booted.packaged)}`);
+    const booted = bootedPayload(launch.state);
     console.log(`editor_undo: ok — UNDO_ROUTED ${routed.join(", ")}; MENU_COMMAND_SENT ${sent}; disk unchanged; packaged=${String(booted.packaged)}`);
     status = 0;
   } catch (e) {

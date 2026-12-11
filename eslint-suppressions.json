@@ -502,10 +502,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 15
+      "count": 13
     },
     "max-len": {
-      "count": 23
+      "count": 21
     }
   },
   "harness/shakeout/both_session_shapes.ts": {
@@ -770,10 +770,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 28
+      "count": 26
     },
     "max-len": {
-      "count": 44
+      "count": 42
     }
   },
   "harness/shakeout/editor_base_colours.ts": {
@@ -787,10 +787,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 15
+      "count": 14
     },
     "max-len": {
-      "count": 31
+      "count": 30
     }
   },
   "harness/shakeout/editor_bytes.ts": {
@@ -804,10 +804,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 21
+      "count": 19
     },
     "max-len": {
-      "count": 41
+      "count": 39
     }
   },
   "harness/shakeout/editor_centre.ts": {
@@ -818,10 +818,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 15
+      "count": 14
     },
     "max-len": {
-      "count": 45
+      "count": 44
     }
   },
   "harness/shakeout/editor_changes_unsaved.ts": {
@@ -832,10 +832,10 @@
       "count": 5
     },
     "id-length": {
-      "count": 22
+      "count": 20
     },
     "max-len": {
-      "count": 24
+      "count": 22
     }
   },
   "harness/shakeout/editor_chips.ts": {
@@ -849,10 +849,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 23
+      "count": 21
     },
     "max-len": {
-      "count": 31
+      "count": 29
     }
   },
   "harness/shakeout/editor_context_menu.ts": {
@@ -866,10 +866,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 26
+      "count": 24
     },
     "max-len": {
-      "count": 46
+      "count": 44
     }
   },
   "harness/shakeout/editor_context_menu_escape.ts": {
@@ -879,14 +879,11 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
-      "count": 16
+      "count": 14
     },
     "max-len": {
-      "count": 25
+      "count": 23
     }
   },
   "harness/shakeout/editor_dots.ts": {
@@ -924,14 +921,11 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
-      "count": 19
+      "count": 17
     },
     "max-len": {
-      "count": 33
+      "count": 31
     }
   },
   "harness/shakeout/editor_edit_any_file.ts": {
@@ -944,14 +938,11 @@
     "@typescript-eslint/require-await": {
       "count": 3
     },
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
-      "count": 39
+      "count": 37
     },
     "max-len": {
-      "count": 51
+      "count": 49
     }
   },
   "harness/shakeout/editor_editing.ts": {
@@ -965,10 +956,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 31
+      "count": 29
     },
     "max-len": {
-      "count": 48
+      "count": 46
     }
   },
   "harness/shakeout/editor_encodings.ts": {
@@ -981,14 +972,11 @@
     "@typescript-eslint/require-await": {
       "count": 1
     },
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
-      "count": 20
+      "count": 18
     },
     "max-len": {
-      "count": 27
+      "count": 25
     }
   },
   "harness/shakeout/editor_escape_interrupt.ts": {
@@ -1002,10 +990,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 14
+      "count": 12
     },
     "max-len": {
-      "count": 19
+      "count": 17
     }
   },
   "harness/shakeout/editor_find.ts": {
@@ -1022,10 +1010,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 34
+      "count": 32
     },
     "max-len": {
-      "count": 38
+      "count": 36
     }
   },
   "harness/shakeout/editor_find_and_close.ts": {
@@ -1070,10 +1058,10 @@
       "count": 2
     },
     "id-length": {
-      "count": 13
+      "count": 11
     },
     "max-len": {
-      "count": 41
+      "count": 39
     }
   },
   "harness/shakeout/editor_follow.ts": {
@@ -1087,10 +1075,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 30
+      "count": 28
     },
     "max-len": {
-      "count": 57
+      "count": 55
     }
   },
   "harness/shakeout/editor_follow_per_pane.ts": {
@@ -1149,10 +1137,10 @@
       "count": 4
     },
     "id-length": {
-      "count": 14
+      "count": 12
     },
     "max-len": {
-      "count": 21
+      "count": 19
     }
   },
   "harness/shakeout/editor_highlight_seen.ts": {
@@ -1166,10 +1154,10 @@
       "count": 2
     },
     "id-length": {
-      "count": 32
+      "count": 30
     },
     "max-len": {
-      "count": 45
+      "count": 43
     }
   },
   "harness/shakeout/editor_history.ts": {
@@ -1180,10 +1168,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 19
+      "count": 17
     },
     "max-len": {
-      "count": 52
+      "count": 50
     }
   },
   "harness/shakeout/editor_inspector.ts": {
@@ -1203,10 +1191,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 41
+      "count": 40
     },
     "max-len": {
-      "count": 87
+      "count": 86
     }
   },
   "harness/shakeout/editor_keys.ts": {
@@ -1217,10 +1205,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 22
+      "count": 20
     },
     "max-len": {
-      "count": 29
+      "count": 27
     }
   },
   "harness/shakeout/editor_layout.ts": {
@@ -1237,10 +1225,10 @@
       "count": 2
     },
     "id-length": {
-      "count": 19
+      "count": 17
     },
     "max-len": {
-      "count": 52
+      "count": 50
     }
   },
   "harness/shakeout/editor_left_tabs.ts": {
@@ -1257,10 +1245,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 31
+      "count": 29
     },
     "max-len": {
-      "count": 38
+      "count": 36
     }
   },
   "harness/shakeout/editor_markdown_links.ts": {
@@ -1294,10 +1282,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 20
+      "count": 18
     },
     "max-len": {
-      "count": 57
+      "count": 55
     }
   },
   "harness/shakeout/editor_one_session_two_panes.ts": {
@@ -1328,10 +1316,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 20
+      "count": 18
     },
     "max-len": {
-      "count": 35
+      "count": 33
     }
   },
   "harness/shakeout/editor_quick_open.ts": {
@@ -1345,10 +1333,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 24
+      "count": 22
     },
     "max-len": {
-      "count": 33
+      "count": 31
     }
   },
   "harness/shakeout/editor_resize.ts": {
@@ -1359,10 +1347,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 24
+      "count": 22
     },
     "max-len": {
-      "count": 37
+      "count": 35
     }
   },
   "harness/shakeout/editor_save.ts": {
@@ -1376,10 +1364,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 35
+      "count": 33
     },
     "max-len": {
-      "count": 48
+      "count": 46
     }
   },
   "harness/shakeout/editor_save_on_send.ts": {
@@ -1396,10 +1384,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 48
+      "count": 46
     },
     "max-len": {
-      "count": 69
+      "count": 67
     }
   },
   "harness/shakeout/editor_search.ts": {
@@ -1413,10 +1401,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 72
+      "count": 70
     },
     "max-len": {
-      "count": 92
+      "count": 90
     }
   },
   "harness/shakeout/editor_selection_chips.ts": {
@@ -1430,10 +1418,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 19
+      "count": 17
     },
     "max-len": {
-      "count": 44
+      "count": 42
     }
   },
   "harness/shakeout/editor_selection_matches.ts": {
@@ -1447,10 +1435,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 18
+      "count": 16
     },
     "max-len": {
-      "count": 34
+      "count": 32
     }
   },
   "harness/shakeout/editor_status.ts": {
@@ -1467,10 +1455,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 22
+      "count": 20
     },
     "max-len": {
-      "count": 34
+      "count": 31
     }
   },
   "harness/shakeout/editor_tree.ts": {
@@ -1498,10 +1486,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 25
+      "count": 23
     },
     "max-len": {
-      "count": 37
+      "count": 35
     }
   },
   "harness/shakeout/editor_two_panes.ts": {
@@ -1529,10 +1517,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 32
+      "count": 30
     },
     "max-len": {
-      "count": 44
+      "count": 42
     }
   },
   "harness/shakeout/editor_undo.ts": {
@@ -1540,10 +1528,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 14
+      "count": 13
     },
     "max-len": {
-      "count": 16
+      "count": 15
     }
   },
   "harness/shakeout/editor_unsaved_per_pane.ts": {
