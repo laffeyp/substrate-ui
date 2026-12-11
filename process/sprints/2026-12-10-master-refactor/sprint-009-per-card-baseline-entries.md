@@ -1,7 +1,7 @@
 ---
 id: 9
 card: test harness 1 T26
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -81,3 +81,7 @@ The checkers fail at HEAD, for two causes the earlier sprints left:
 So the first case of the table reads: the three checkers, no entries, exit 0.
 
 Commit messages carry no `Co-Authored-By` trailer and no attribution of any kind.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `dda3fc99`, `65f4ef44`, `c0a18d06`, `fb2340ab`. Re-run by the supervisor: the three checkers exit 0 (52 files over 500, the gate index now skipped as data; 2,668 names in 722 files; 193 private imports in 106 files); lint and cycles exit 0; no commit carries attribution; the tree is clean. The builder ran every case of the card, and two more on the fold (a product add and remove; a `null` count). Accepted beyond the card: three long lines of `server.ts` wrapped and two stale suppressions pruned after the rename; `apply_products` held back until its first caller, for the dead-code hook. The first builder (Sonnet, low effort) put a `Co-Authored-By` trailer on its commit against the Architect's rule, and the commit was refused; a second builder (Sonnet, high effort) finished from its uncommitted work. Sonnet at high effort builds from here: high made no fault, medium pushed a crash it then fixed, low broke the attribution rule.
