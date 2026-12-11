@@ -1,7 +1,7 @@
 ---
 id: 2
 card: test harness 1 T2
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -82,3 +82,7 @@ Run from `substrate-ui/`.
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and the tail of its output; the count of paths in `product_imports.json` and any that differ from the grep; the number of entries `eslint-suppressions.json` gained for `max-len` and for `id-length`.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `1c31424d`, `691a5650`, `6fed965e`. Re-run by the supervisor: `npm run cycles`, `npm run lint` and `npm run build` exit 0; the list holds 25 sorted paths under `web/` and `electron/`; the config reads the list and names no product path; every `id-length` has `exceptions: ["_"]` beside `max-len` at 100; no comment names a sprint. The list holds 25, not the card's 23: `web/vm/daemon.ts` and `web/vm/window_link.ts` are loaded by `await import` in `harness/request_deadlines.ts:261`, `daemon_fetch_parity.ts:327` and `daemon_events_parity.ts:457`, which the card's grep of static imports missed. The baseline in `eslint-suppressions.json`: `max-len` 14,731 findings in 477 files; `id-length` 4,897 findings in 396 files (165 before). Signal contract: no tag, as declared.
