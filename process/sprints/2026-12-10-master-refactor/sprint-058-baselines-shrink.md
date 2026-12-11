@@ -1,7 +1,7 @@
 ---
 id: 58
 card: baselines back to their counts (found at sprint 57)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -48,3 +48,7 @@ From the substrate-ui worktree, `check_file_size.py`, `check_names.py`, `check_p
 ## signal report
 
 In your final message: each commit's hash in each repository, each count before and after, and each command's exit code.
+
+## close
+
+Closed 2026-12-11. substrate-ui `5d4cfeb3`, substrate `09b084a6`: every count in the table is back at or below stage 1 (App.tsx 1,687; signin_load 743; the spec 16; turn_rows 22; private imports 1 and 0); the excusing entry file is deleted; `shipped_prompts_dir` is public in `substrate.session.roles`. All checks pass on the merged tree; 107 substrate tests pass before and after.
