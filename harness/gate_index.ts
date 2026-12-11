@@ -1353,6 +1353,12 @@ export const gateIndex: GateEntry[] = [
     kind: "node",
     sets: [],
   },
+  {
+    name: "main_import_clean",
+    path: "harness/gates/electron_main/main_import_clean.ts",
+    kind: "node",
+    sets: [],
+  },
 ];
 
 export const knownFailing: { gate: string; expiry: string }[] = [];

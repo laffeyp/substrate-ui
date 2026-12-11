@@ -7,17 +7,6 @@
       "count": 3
     }
   },
-  "electron/main.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 35
-    },
-    "max-len": {
-      "count": 275
-    }
-  },
   "electron/main/__tests__/invariants.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 19
@@ -27,6 +16,17 @@
     },
     "max-len": {
       "count": 87
+    }
+  },
+  "electron/main/application.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 35
+    },
+    "max-len": {
+      "count": 274
     }
   },
   "electron/menu.ts": {

@@ -41,6 +41,27 @@ const restrictedKindLiterals = [
     .matchAll(/^\s+\w+: "([^"]+)",$/gm),
 ].map((m) => m[1].replace(/[.]/g, "\\."));
 
+const envelopeKindBan = {
+  selector: `Literal[value=/^(${restrictedKindLiterals.join("|")})$/]`,
+  message: "Use EnvelopeKind.* instead of a raw envelope-kind string. See web/vocabulary/envelope_kinds.gen.ts.",
+};
+const callingInitialiser = ":matches(CallExpression, AwaitExpression, NewExpression[callee.name!=/^(Map|Set)$/])";
+const initialiserMessage = "A top-level initialiser under electron/main/ is a literal, a new Map or Set, or a function; the call goes into a function that startApplication calls.";
+const nothingRunsAtImport = [
+  {
+    selector: "Program > ExpressionStatement",
+    message: "A module under electron/main/ runs nothing when it loads; this statement goes into a function that startApplication calls.",
+  },
+  {
+    selector: `Program > VariableDeclaration > VariableDeclarator > ${callingInitialiser}`,
+    message: initialiserMessage,
+  },
+  {
+    selector: `Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ${callingInitialiser}`,
+    message: initialiserMessage,
+  },
+];
+
 export default [
   // The shared config is an array of config objects with no `files`; each is scoped to the checked files.
   ...tseslint.configs.recommendedTypeChecked.map((config) => ({ ...config, files: checkedFiles })),
@@ -84,13 +105,14 @@ export default [
     // web/ and electron/: the envelope-kind ban.
     files: [...webFiles, ...electronFiles],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: `Literal[value=/^(${restrictedKindLiterals.join("|")})$/]`,
-          message: "Use EnvelopeKind.* instead of a raw envelope-kind string. See web/vocabulary/envelope_kinds.gen.ts.",
-        },
-      ],
+      "no-restricted-syntax": ["error", envelopeKindBan],
+    },
+  },
+  {
+    files: ["electron/main/**/*.ts"],
+    ignores: ["electron/main/**/__tests__/**"],
+    rules: {
+      "no-restricted-syntax": ["error", envelopeKindBan, ...nothingRunsAtImport],
     },
   },
   {

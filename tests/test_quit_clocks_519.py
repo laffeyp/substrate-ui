@@ -24,7 +24,7 @@ from substrate_boundary import DeterministicResponder
 from substrate_boundary import UserMessage, session_topology
 from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus
 
-MAIN_TS = Path(__file__).resolve().parent.parent / "electron" / "main.ts"
+MAIN_TS = Path(__file__).resolve().parent.parent / "electron" / "main" / "application.ts"
 
 
 def test_the_server_ends_itself_before_electron_kills_it() -> None:
