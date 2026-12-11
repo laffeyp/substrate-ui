@@ -6,7 +6,8 @@
 // page and Escape returns to the editor, ⌘M opens the meta pane inside the editor and ⌘M closes it
 // (sprint 430: the Architect, 2026-11-09). These agree:
 //   DOM    — the editor still shown after each split, three editor groups, one pane, the dialog and page over the editor;
-//   pixels — the anchor decodes after the splits and names an EDITOR_DRAWN (lib/editor_pixels.ts);
+//   pixels — the anchor decodes after the splits and names an EDITOR_DRAWN
+//            (harness/pixel/editor_anchor_reading.ts);
 //   signals (after close) — EDITOR_GROUP_OPENED right then down by key (groups 2, 3), no EDITOR_KEY_REFUSED, no
 //            PANE_OPENED for a second pane, DIALOG_OPENED and DIALOG_CLOSED, and VIEW_CHANGED in order.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
@@ -19,7 +20,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
-import { readPixels } from "./lib/editor_pixels";
+import { readPixels } from "../pixel/editor_anchor_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const shown = (win: Page, sel: string) => win.evaluate((q) => Array.from(document.querySelectorAll(q)).some((e) => (e as HTMLElement).offsetParent !== null), sel);

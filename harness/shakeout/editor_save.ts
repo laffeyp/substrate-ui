@@ -31,7 +31,7 @@ import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
-import { readPixels } from "./lib/editor_pixels";
+import { readPixels } from "../pixel/editor_anchor_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });

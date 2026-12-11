@@ -26,7 +26,7 @@ import { settled, waitForApp, waitForExpression } from "../library/window_readin
 import { windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
-import { readPixels } from "./lib/editor_pixels";
+import { readPixels } from "../pixel/editor_anchor_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { scratchDir } from "../library/scratch_folders";
 

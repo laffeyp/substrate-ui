@@ -6,7 +6,7 @@
 // Real keys and clicks on the running window: ⌥⌘L, a click on the rail, a click on the column's ◂,
 // ⌥⌘L; ⌥⌘R twice; ⌘J, then a character typed into the sill. After each step these agree:
 //   DOM    — the rail or the column, the sill or the panel, and their sizes (rails 26 px + the line, as 16c);
-//   pixels — the anchor's folded flags (harness/shakeout/lib/editor_pixels.ts) and the divider lines
+//   pixels — the anchor's folded flags (harness/pixel/editor_anchor_reading.ts) and the divider lines
 //            found in the screenshot where the rail or sill puts them;
 // after close, the signals: EDITOR_COLUMN_FOLDED in order with column, direction and cause, and the
 // EDITOR_DRAWN each anchor names holding the same flags. The typed character is in the panel's input
@@ -20,7 +20,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
-import { readPixels } from "./lib/editor_pixels";
+import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
 import type { Anchor } from "../../web/app/derive/anchor";
