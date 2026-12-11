@@ -1,7 +1,7 @@
 ---
 id: 12
 card: window-editor W0
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -73,3 +73,7 @@ Run from `substrate-ui/`.
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and output; how many findings the new short words added, by file count.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `8fa00353`, `537d46b3`, `831b9a79`, `374f9152`, `eda600e7`. Re-run by the supervisor: `check_shape.py` prints 30 counts (24 harness, unchanged; 6 window-editor, `old_folder_files 213`); the four checkers, lint and cycles exit 0; `--retired lens,fold` flags no `folder` name. The 14 short words add 797 findings in 293 files, held by `entries/window-editor-W0.json`. Accepted beyond the card: commit `eda600e7`, so the baseline entries do not count as importers of the shakeout library. Open, for the cards that rename `lens` and `fold`: `--retired` reads declared names only, so an object key such as the editor's column `fold` passes it; those cards search for the word directly. Builder: Sonnet, high effort; no fault.
