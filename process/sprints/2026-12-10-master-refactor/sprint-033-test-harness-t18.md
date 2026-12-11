@@ -1,7 +1,7 @@
 ---
 id: 33
 card: test harness 1 T18
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The gate passes, and it names no `process/` path.
 ## signal report
 
 In your final message: each commit's hash, and each test command's exit code and pass count.
+
+## close
+
+Closed 2026-12-10. Commit `4c0262af`: the runbook copied to `harness/fixtures/markdown/runbook.md`; one `max-len` suppression pruned. The gate passed twice.

@@ -1,7 +1,7 @@
 ---
 id: 28
 card: substrate tests 2-D6
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ Only the card's own files: `uv run pytest tests/support/_sandbox.py -q` and the 
 ## signal report
 
 In your final message: each commit's hash, and each test command's exit code and pass count.
+
+## close
+
+Closed 2026-12-10. Commit `43672511`: `monkeypatch_sessions_base` deleted with its `__all__` entry and docstring paragraph; the four users pass (10).

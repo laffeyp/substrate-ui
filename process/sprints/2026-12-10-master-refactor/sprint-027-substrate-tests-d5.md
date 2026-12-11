@@ -1,7 +1,7 @@
 ---
 id: 27
 card: substrate tests 2-D5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file's remaining tests pass; the collected count of the file drops by exactl
 ## signal report
 
 In your final message: each commit's hash, and each test command's exit code and pass count.
+
+## close
+
+Closed 2026-12-10. Commit `11382814`: the source-counting test deleted; the file collects 4 tests, one fewer, all pass.

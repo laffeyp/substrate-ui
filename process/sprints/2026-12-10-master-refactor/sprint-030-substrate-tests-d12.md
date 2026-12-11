@@ -1,7 +1,7 @@
 ---
 id: 30
 card: substrate tests 2-D12
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file passes, and it globs nothing outside `tmp_path`.
 ## signal report
 
 In your final message: each commit's hash, and each test command's exit code and pass count.
+
+## close
+
+Closed 2026-12-10. Commit `95af286e`: a 400-file tree under `tmp_path` against a cap of 200; the wall-clock assertion went with the root walk. 3 passed in 0.6s.

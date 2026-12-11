@@ -1,7 +1,7 @@
 ---
 id: 34
 card: test harness 1 T19
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The gate passes, and a passing run leaves no new `electron-shakeout-*` folder in
 ## signal report
 
 In your final message: each commit's hash, and each test command's exit code and pass count.
+
+## close
+
+Closed 2026-12-10. Commit `6bfeaac8`: `keep: code !== 0`. The gate passed; its state folder was removed.

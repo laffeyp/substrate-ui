@@ -1,7 +1,7 @@
 ---
 id: 29
 card: substrate tests 2-D8
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file passes and names no `MaxRoundsExhausted`.
 ## signal report
 
 In your final message: each commit's hash, and each test command's exit code and pass count.
+
+## close
+
+Closed 2026-12-10. Commit `0cd49df2`: asserts `Solved` or `Exhausted`; the test renamed to match. 10 passed.

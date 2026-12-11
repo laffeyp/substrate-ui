@@ -1,7 +1,7 @@
 ---
 id: 32
 card: test harness 1 T17
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ Nothing else: the tool has no test file and drives no gate.
 ## signal report
 
 In your final message: each commit's hash, and each test command's exit code and pass count.
+
+## close
+
+Closed 2026-12-10. Commit `f4206dfa`: the sheet comes from the first argument or `DESIGN_SHEET`; without one the tool exits 1 with a usage line. The supervisor corrected the header's usage example (`a8547d9c`).

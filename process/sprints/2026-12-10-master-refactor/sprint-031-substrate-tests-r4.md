@@ -1,7 +1,7 @@
 ---
 id: 31
 card: substrate tests 2-R4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ The file passes, and no `parent.parent.parent` remains in it.
 ## signal report
 
 In your final message: each commit's hash, and each test command's exit code and pass count.
+
+## close
+
+Closed 2026-12-10. Commit `f8e2f9b0`: the folder comes from `substrate.session.roles._shipped_prompts_dir()`, the module the test tests. 7 passed. The five substrate cards merged together: 34 passed with the sandbox helper's four users.
