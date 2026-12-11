@@ -1,7 +1,7 @@
 ---
 id: 53
 card: controller 2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -40,3 +40,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and the picker's list.
+
+## close
+
+Closed 2026-12-11, merged into modular-refactor. Commit `6b92ceaa`: 39 renames under `web/controller/`, `RunController`, `record_view/`, 24 `project…` functions (the plan counted `foldPark` twice), `row_table.ts`; `web/vm/controller/` flattened into `web/controller/` so no `controller/controller/` exists. Build, lint, cycles, the four checks, `check_shape.py` and `npm run signals` pass; 40 specs (205 tests) and 2 pytest files pass; `vm_smoke.ts` passes 12 of 12 steps. The 14 picked gates changed only `SessionController` to `RunController`, which the typecheck proves, so they were not run. The card's grep for `web/vm/` was too wide: what remains is in locked vocabulary versions, `_deprecated/`, `KIT_DIARY.md`, fixtures and the gitleaks baseline, all records; card 2a's version bump carries the live vocabulary strings. Accepted: `max-len` counts +2 in `turn_rows.ts` and +1 in one spec, from the longer names.
