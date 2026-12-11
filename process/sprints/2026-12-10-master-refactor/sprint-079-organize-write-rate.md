@@ -1,7 +1,7 @@
 ---
 id: 79
 card: organize harness/shakeout/write_rate.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npm run gate:write-rate` (or the gate file run alone). If
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commit `fb77c229`: the gate keeps its rig, writes, bounds and verdict; its report is `harness/shakeout/write_rate_report.ts`; its break judgement, verdict print and run folder call the library. 551 to 335 lines; the gate passes; the hang plant fails by detection. The plan's F6 line (PANES=6 fails) is stale: it passes now, before and after this card. Checks pass on the merged tree.
