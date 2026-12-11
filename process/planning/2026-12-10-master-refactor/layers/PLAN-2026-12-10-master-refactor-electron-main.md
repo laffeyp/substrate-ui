@@ -56,7 +56,7 @@ and `electron/signals.gen.ts` are allowed throughout `electron/main/` except `in
 | 10 | `electron/main/trace/server_record_follower.ts` | Follower of `server.jsonl` | reading a growing file from a cursor, holding a cut line as bytes (147–175) | `offset`, `rest`, `reading` | none | 60 |
 | 11 | `electron/main/trace/faults.ts` | fault | a main exception, a rejection warning and a gone child process as records with no message text (303–331) | none | `trace/trace`, `trace/vocabulary_spellings` | 50 |
 | 12 | `electron/main/trace/vocabulary_spellings.ts` | vocabulary spelling | Electron's reason strings onto the vocabulary's spellings (`asEnum`, `errorClass`) | none | none | 25 |
-| 13 | `electron/main/hosts/service_reports.ts` | service host report | which file-service tags main writes for the service host, each payload checked field by field, and only for a window main created (941–1044, D6) | none | `trace/trace`, `windows/window_table` | 140 |
+| 13 | `electron/main/hosts/service_reports.ts` | service host report | which file-service tags main writes for the service host, each payload checked field by field, and only for a window main created (941–1044, EM-D6) | none | `trace/trace`, `windows/window_table` | 140 |
 | 14 | (merged into row 8) | window record | stamping a window's records with `windowSeq` and passing each to the checker in order (333–358) is the trace's record context; row 8 takes it | — | — | — |
 | 15 | `electron/main/invariants/checked_record.ts` | checked record | `CheckedRecord`, `Broken`, `RECENT`, `tagOf`, `paneOf`, `isWindow` (invariants.ts 79–140) | none | `signals.gen` only | 60 |
 | 16 | `electron/main/invariants/checker.ts` | runtime checker | the order the rule families run in for one record, the server record's early return, the recent window an `INVARIANT_BROKEN` carries | `recent`, `started`, `quitting` | the four rule modules, `checked_record` | 130 |
@@ -98,9 +98,9 @@ today.
 |---|---|---|
 | `substrate-ui/electron/build_commits.ts` | row 6, with `gitHead` and `buildCommits` (main.ts 213–235) | **Move** and merge: one module answers "which commits is this build". `web/app/__tests__/build_commits.spec.ts:13` loads it by path and follows it. |
 | `substrate-ui/electron/invariants.ts` | rows 15–20: types and helpers 79–140 to 15; `see`/`tick` order to 16; waits 94–101, 158–167, 193–237 to 17; T4 169–184, 297–323 to 18; pane rules 274–390 to 19; server counts 148–152, 240–272 to 20 | **Rewrite** (M10; ruling 16: the rename updates `harness/library/product_imports.json` in the same commit): `see` (201–392) reads one shared pane state for five families, and line 198 records its complexity-103 suppression. Splitting by rule changes control flow (the `gone` filter at 212–219 before new waits; the server's `return out` at 256). |
-| `substrate-ui/electron/main.ts` | rows 1–14, 21–40: trace 27–137 to 7, 8; checker wiring 138–211 to 8; commits 213–235 to 6; open and S2 237–301 to 8, 9; faults 303–331 to 11, 12; window records 333–358 to 8, 33; identity 360–403 to 3; daemon constants 405–423 and launch 506–676 to 21; PATH 425–471 to 4; log 473–504 to 5; readiness 678–706 to 22; page address (1122, 1128, 1402, 1484, 1501) to 21; deep links 534–539, 708–720, 1508–1538 to 38; hosts 722–931, 1046–1065 to 24–27, 29; held requests 790–838 to 28; service reports 941–1044 to 13; links 1067–1308 to 30–33; windows 521–529, 1310–1506 to 34–37; quit and backend death 1540–1690 to 40, 39; dialogs and close-window 1692–1727 to 39, 33 | **Move**, then the rewrites M1, M9, M11 and the defects D1–D6. Each section is one owner's data. `electron/main.ts` stays as the entry, row 1. |
+| `substrate-ui/electron/main.ts` | rows 1–14, 21–40: trace 27–137 to 7, 8; checker wiring 138–211 to 8; commits 213–235 to 6; open and S2 237–301 to 8, 9; faults 303–331 to 11, 12; window records 333–358 to 8, 33; identity 360–403 to 3; daemon constants 405–423 and launch 506–676 to 21; PATH 425–471 to 4; log 473–504 to 5; readiness 678–706 to 22; page address (1122, 1128, 1402, 1484, 1501) to 21; deep links 534–539, 708–720, 1508–1538 to 38; hosts 722–931, 1046–1065 to 24–27, 29; held requests 790–838 to 28; service reports 941–1044 to 13; links 1067–1308 to 30–33; windows 521–529, 1310–1506 to 34–37; quit and backend death 1540–1690 to 40, 39; dialogs and close-window 1692–1727 to 39, 33 | **Move**, then the rewrites M1, M9, M11 and the defects EM-D1–EM-D6. Each section is one owner's data. `electron/main.ts` stays as the entry, row 1. |
 | `substrate-ui/electron/menu.ts` | rows 41, 42 | **Move** to `electron/main/menu.ts`; the 13 words it sends (45, 75, 83, 95, 111, 112, 131, 137, 145, 147–149, 165) go to row 42. |
-| `substrate-ui/electron/preload.ts` | row 43 | **Stays** as its own module: preload is the page's bridge, run in the renderer's sandbox with `require` limited to Electron's allowlist (preload.ts 9–13), not part of the main process, so it sits beside `electron/main/`, not in it. The 15 `ipcRenderer.on("menu:…")` lines (26–40) become one loop over the list (M14); two of them listen for words no menu item sends (D5). |
+| `substrate-ui/electron/preload.ts` | row 43 | **Stays** as its own module: preload is the page's bridge, run in the renderer's sandbox with `require` limited to Electron's allowlist (preload.ts 9–13), not part of the main process, so it sits beside `electron/main/`, not in it. The 15 `ipcRenderer.on("menu:…")` lines (26–40) become one loop over the list (M14); two of them listen for words no menu item sends (EM-D5). |
 
 Rows mapped: 5 of 5 part files.
 
@@ -146,12 +146,12 @@ Each runs from `substrate-ui/`.
    ```
 5. **Menu words agree.** `npx tsx harness/gates/electron_main/menu_commands_agree.ts` fails unless
    the words `menu.ts` sends, the channels `preload.ts` hears and `electron/menu_commands.ts` are
-   one set (after D5: 13 words).
+   one set (after EM-D5: 13 words).
 6. **Every native channel refuses a bad sender.** Equal counts prove calls, not refusals, so the
-   grep is a floor: `test "$(grep -c 'ipcMain\.\(on\|handle\)(' electron/main/channels/native_channels.ts)" = "$(grep -cE 'const win = senderWindow\(event\);? *if \(!win\) return' electron/main/channels/native_channels.ts)"` and `! grep -rn 'fromWebContents(event.sender)\|as BrowserWindow' electron/main` (D1).
-   The proof is D1's unit test: each channel, called with a sub-frame sender and a foreign window,
+   grep is a floor: `test "$(grep -c 'ipcMain\.\(on\|handle\)(' electron/main/channels/native_channels.ts)" = "$(grep -cE 'const win = senderWindow\(event\);? *if \(!win\) return' electron/main/channels/native_channels.ts)"` and `! grep -rn 'fromWebContents(event.sender)\|as BrowserWindow' electron/main` (EM-D1).
+   The proof is EM-D1's unit test: each channel, called with a sub-frame sender and a foreign window,
    writes no record, opens no dialog and closes no window.
-7. **Coverage.** `python3 process/planning/2026-12-10-master-refactor/check_coverage.py` reports
+7. **Coverage.** `python3 process/planning/2026-12-10-master-refactor/coverage/check_coverage.py` reports
    none of the five source paths unmapped or mapped twice.
 8. **Behaviour held.** `npm run build`, `npm run test:unit` (holds `invariants.spec.ts` and
    `build_commits.spec.ts`), and the gates `invariant_signals.ts`, `trace_files.ts`,
@@ -165,9 +165,9 @@ Each runs from `substrate-ui/`.
 
 Fields move before functions. A move changes no behaviour; its diff passes `git diff -M
 --color-moved=zebra` and `scripts/check_code_unchanged.py`, and checks 2, 3, 7, 8 hold after it.
-Rewrites and defects are their own cards and name what grades them. Cards M1–M8, M10 and D1, D3
-need no other layer (master plan stage 2). D2 waits on the vocabulary bump (section 5, need 1),
-D5 and M14 on the controller's `web/reveal.ts` branches, M13 and D6 on the hosts stage (section 5,
+Rewrites and defects are their own cards and name what grades them. Defect cards are headed `D1` to `D6` and cited in prose as `EM-D1` to `EM-D6` (the card lists: `electron-main D<n>`), apart from test harness part 2d's `D` cards. Cards M1–M8, M10 and EM-D1, EM-D3
+need no other layer (master plan stage 2). EM-D2 waits on the vocabulary bump (section 5, need 1),
+EM-D5 and M14 on the controller's `web/reveal.ts` branches, M13 and EM-D6 on the hosts stage (section 5,
 item 3); the rest wait as section 5 says.
 
 **Fields first**
@@ -219,12 +219,12 @@ item 3); the rest wait as section 5 says.
   a quit trace ending in `APP_QUIT_COMPLETED`, `test_quit_clocks_519.py`.
 - **M13. Service reports (stage 7, with the hosts plan).** Hosts is stage 7 and this layer's
   independent cards are stage 2, so "if the hosts card lands first" never holds. The card waits for
-  the hosts stage: if the service host writes its own trace there, row 13 and D6 are deleted in that
-  card; if not, row 13 moves to `hosts/service_reports.ts` and D6 follows. *Grades:*
+  the hosts stage: if the service host writes its own trace there, row 13 and EM-D6 are deleted in that
+  card; if not, row 13 moves to `hosts/service_reports.ts` and EM-D6 follows. *Grades:*
   `workspace_files_signals.ts` and the file tags in a gate trace.
 - **M14. Menu and preload share the words.** Rows 41–43. A sandboxed preload's `require` reaches
   only Electron's allowlist (preload.ts 9–13), so preload imports the list as a type and spells the
-  words in one array; check 5 holds the three lists equal. Lands after D5. *Grades:* check 5,
+  words in one array; check 5 holds the three lists equal. Lands after EM-D5. *Grades:* check 5,
   `electron_menu.ts`, `menu_commands.ts`.
 - **M15. The service host's page link goes (delete).** Hosts plan H-10 finds the service host's
   `window` message unused since sprint 712. Main posts it at 1175 as the page's `service` port,
@@ -247,7 +247,7 @@ item 3); the rest wait as section 5 says.
   `RENDERER_RECOVERY_OFFERED { reason: abnormal_exit, exit_code: 0 }` after the person chose
   (1436–1438, 1446–1448), and Keep Waiting writes no offer. The offer belongs before the dialog,
   with a hang reason. Needs a `hung` value of `RendererRecoveryOfferedReason`, proposed and versioned
-  in the vocabulary. The bump regenerates `signals.gen` for web and the harness, so D2 is not a
+  in the vocabulary. The bump regenerates `signals.gen` for web and the harness, so EM-D2 is not a
   stage-2 card: it lands with the controller stage's vocabulary card (ruling 17's bump) or as its
   own bump through `scripts/gen_signals.py`, never alone in stage 2. *Grades:* the vocabulary diff;
   a gate trace of a forced hang.
@@ -275,7 +275,7 @@ item 3); the rest wait as section 5 says.
   `win.close()` (101). Delete both listeners before M14, or check 5 fails on today's code. The page
   still reads both words: `web/reveal.ts:112-116` attaches a record from `payload.path` on
   `open-record` and has an empty `close-window` branch. Those branches are the controller's file, so
-  D5 is not a stage-2 card of this layer alone: it lands with, or after, a controller card that
+  EM-D5 is not a stage-2 card of this layer alone: it lands with, or after, a controller card that
   deletes them. *Grades:* check 5; `grep -rn '"open-record"\|"close-window"' web` finds nothing.
 - **D6. Service reports are written for any window id.** The comment (941–943) says tags are
   written "for a window main created"; `noteServiceReport` checks only `typeof m.window ===
@@ -288,7 +288,7 @@ item 3); the rest wait as section 5 says.
 
 **Needs.**
 
-1. **Test harness.** `electron/signals.gen.ts` keeps its path or names the new one; D2's vocabulary
+1. **Test harness.** `electron/signals.gen.ts` keeps its path or names the new one; EM-D2's vocabulary
    bump goes through `scripts/gen_signals.py`. Check 1's and check 5's scripts live in
    `harness/gates/electron_main/`; before H7 they run by `npx tsx` path. The 16 gates H7 files under
    `gates/electron_main/` are this layer's grades.
@@ -297,7 +297,7 @@ item 3); the rest wait as section 5 says.
    `electron/link/host_protocol.ts`; today main parses them by cast (`noteHostReport` 826,
    `noteServiceReport` 944). H-10's finding for M15.
 3. **Hosts and workspace, order.** The comment at 941 names "stage 8", when the service host writes
-   its own trace. If that lands first, row 13 and D6 are deleted with it.
+   its own trace. If that lands first, row 13 and EM-D6 are deleted with it.
 4. **Daemon.** The two stdout formats (`substrate-ui port=<n>` at 421, `substrate-ui trace_lost=<n>`
    at 422), `SUBSTRATE_PARENT_PID`, `SUBSTRATE_TRACE_DIR`, `SUBSTRATE_BOOT_ID` (614–618) and the
    quit clocks (daemon 40 s under main's 45 s, 420) stay a contract; the daemon plan says "no
@@ -321,19 +321,15 @@ measure in main. These contradict other text:
    become one `follow` op"). Main has no stream op; it posts ports and relays nothing (1067–1073).
    The ops live in `electron/window_host/main.ts`, the hosts plan's H-11.
 3. **Window-editor plan, section 5**, says the window host's per-pane port "becomes per-Run once D2
-   lands". Controller card 13 keeps `paneLink` per pane. Main's link table (1104) is keyed by pane;
+   lands". The controller plan keeps `paneLink` per pane (its cards 19 and 20, `pane_registry.ts` row). Main's link table (1104) is keyed by pane;
    it stays per pane unless the two plans agree otherwise.
-4. **Test-harness plan, line 336**, files `harness/shakeout/trace_files.ts` under `gates/daemon/`.
-   The gate plants `SUBSTRATE_TRACE_CAP` (its line 29), which only main reads (main.ts 39), and
-   asserts main's `TRACE_LOST` reporting (127–136); it belongs under `gates/electron_main/`.
+4. *Settled.* `harness/shakeout/trace_files.ts` goes to `harness/gates/electron_main/trace_files.ts` in test harness part 2f (`PLAN-2026-12-10-master-refactor-test-harness-part-2f.md:106`), as this item asked: the gate plants `SUBSTRATE_TRACE_CAP` (its line 29), which only main reads (main.ts 39).
 5. **Hosts plan, H-10**, treats the service host's `window` link as having no consumer. Main posts
    that link as the page's `service` port (1175–1176) and preload hands it to the page (73). H-10
    must show no page code reads it before M15 lands.
-6. **Building-blocks plan file.** Its lines 1–117 are the test-harness plan's title, reading note
-   and target (`harness/library/`, `pixel/`, runners), and its mapping table at 119 has no header
-   row. Its own sections 0 and 1 are missing from the file on disk.
+6. *Struck, 2026-12-10.* The building-blocks plan file now opens with its own title and sections 0 and 1 (`PLAN-2026-12-10-master-refactor-building-blocks.md:1-3`); the item no longer holds.
 7. **Master plan section 7** lists the TypeScript chain `window → editor → views → controller →
    transport, vocabulary` and names no rule for `electron/main/` or `preload.ts`. Check 3 supplies
    them; the master plan's contract list should cite it.
-8. **The draft's own errors**, corrected here: `app.on` ×7, not ×6; D4's `null` port cannot occur;
+8. **The draft's own errors**, corrected here: `app.on` ×7, not ×6; EM-D4's `null` port cannot occur;
    `id-length` follows the test-harness plan's ESLint rule, not the draft's `min: 3`.

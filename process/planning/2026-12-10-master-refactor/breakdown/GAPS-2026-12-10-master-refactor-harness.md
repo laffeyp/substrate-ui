@@ -1,6 +1,6 @@
-# Gaps in CARDS-harness.tsv
+# Gaps in BREAKDOWN-2026-12-10-master-refactor-harness.tsv
 
-Each "?" in `CARDS-harness.tsv`, with the plan text that leaves it open. Plan file names drop the prefix `PLAN-2026-12-10-master-refactor-test-harness-`.
+Each "?" in `BREAKDOWN-2026-12-10-master-refactor-harness.tsv`, with the plan text that leaves it open. Plan file names drop the prefix `PLAN-2026-12-10-master-refactor-test-harness-`.
 
 ## A. No card makes part 2's runner and index (needs "?" on 12 cards)
 

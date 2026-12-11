@@ -66,11 +66,24 @@ examples, the research, or substrate-ui. Lines are estimates at 100 columns from
 | `tool_loop/model_step.py` | `model_step(responder, tools, task)` | prompt from results, native versus text calling, verify re-prompt, stuck bail-out | none | `tool_loop/events`, `tools/tool_arguments`, `model_call`, `model_capabilities` | ~190 |
 | `tool_loop/tool_runner.py` | `tool_runner(tools)`, `build_tool_context`, `emit_tool_progress` | refusals, repeated-write guard, worker thread and cancel hooks, result cap and read pagination | `previous_write`, one per run | `tool_loop/events`, `tools/*`, kernel | ~240 |
 | `tool_loop/topology.py` | `tool_loop_topology`, `_Vocab` names | triggers, step budget, wrap-up, results View | none | `tool_loop/*`, blocks | ~140 |
+| `patterns/__init__.py` | the patterns' public names | which pattern names are public | none | `patterns/*` | ~20 |
+| `patterns/best_of_n/__init__.py` | `best_of_n_fragment`, the draft-judge loop (today `topologies/best_of_n/__init__.py`, 272 lines) | round budget, one judge per round through `Join` | none | `patterns/best_of_n/contracts`, `model_call`, blocks, `substrate.joins` | ~240 (E4 deletes `seeder_factory`, `select_first_judge_factory`, `:60–92`) |
+| `patterns/best_of_n/contracts.py` | `Candidate`, `Draft`, `Verdict`, `Solved`, `Exhausted` (today `topologies/best_of_n/contracts.py`, 64 lines) | the loop's own Verdict (ruling 1; callers stop taking it from `coding_flow`) | none | msgspec | ~65 |
+| `patterns/code_review.py` | `code_review_topology`, `DEFAULT_ROLES` (today `topologies/code_review/__init__.py`, 234 lines; its `records/` go with the example or application, not here) | reviewer fan-out and fan-in join | none | `model_call`, blocks, `substrate.joins`, `substrate.predicates` | ~235 |
+| `patterns/coding_flow/__init__.py` | the coding flow (today 232 lines) | drafters, gate, best-of-n wiring | none | `patterns/best_of_n`, `patterns/coding_flow/*`, `model_call`, `substrate.failure` (after building blocks B3), blocks | ~230 |
+| `patterns/coding_flow/gate.py` | `run_gate`, `parse_artifacts`, `sanitize_candidate_artifacts` (today 216 lines) | how a candidate is written to a scratch folder and tested; `environment` is a parameter (building blocks E2 removes the `cli.interpreter` import at `:135`) | a temporary folder per call | stdlib, msgspec | ~215 |
+| `patterns/coding_flow/task.py` | `CodingTask`, `kvstore_task` (today 175 lines) | the task text and its hidden tests | none | msgspec | ~175 |
+| `testing/__init__.py` | the public test doubles: re-exports of the two modules below | which doubles are public to both repositories | none | `testing/*` | ~20 |
+| `testing/responders.py` | `plain_respond_to`, `arespond_respond_to`, `channel_respond_to` (today `tests/support/plain_respond_to.py`, `async_respond_to.py`; `joined_prompt` comes from `model_call`, not the test copy at `frozen_model_calls.py:15–18`) | how a scripted responder answers `respond(ModelRequest)` and meters a word-count `ModelUsage` | none | `model_call` | ~90 |
+| `testing/tool_arguments.py` | `positional`, `run_decoded`, `cancel_ctx`, `outcome`, `golden_tool_schema(fixture, name)`, `assert_schema_matches_literal` (today `tests/support/tool_bytes.py:36–81, 123–137`) | how a recorded positional list is decoded and run against a tool; the schema fixture path is an argument | none | `tools/*`, msgspec | ~100 |
 
-26 modules: 25 with a noun and a decision, plus the package `__init__`. Ruling 1's
-`agents/patterns/` is fed by no file in this part; the building-blocks plan maps it (its target
-table row for `substrate/agents/patterns/` and the `best_of_n` rows), and this layer's checks 1–9
-cover it as part of `src/substrate/agents`.
+36 modules: 35 with a noun and a decision, plus the package `__init__`. Paths in the table are relative to `substrate/src/substrate/agents/`; as module paths, `ollama/` is `substrate/agents/ollama/`. `patterns/` and
+`testing/` are fed by no file in this part's reading list. Building blocks card E5 fills
+`patterns/` (master ruling 1; its mapping rows for `topologies/best_of_n/`, `code_review/`,
+`coding_flow/`), after A2 creates the package. Substrate tests part 2 card F1 fills `testing/` in
+stage 4 from `tests/support/`. The test doubles are one package, `src/substrate/agents/testing/`, not a
+`testing.py` module; part 2's target table, mapping rows, check 2 and F1 all name the package. Checks 1–9
+cover both folders as part of `src/substrate/agents`.
 
 Outside `agents/`, these files feed: `examples/tool_loop/calculator.py` (~80),
 `research/assay/agency.py` (~200), `substrate-ui/orchestration/tools/` (the six tools, ~440 over
@@ -285,10 +298,19 @@ says it reads `payload.topology`; the code reads `payload.name` through
 `test_tool_args_substrate_tools_436.py`, `tests/support/substrate_tools_pre_seam_436.py` move
 with them.
 
+**A26. The tool-loop scripts follow the library (stage 4, before A25).** Rewrite. `scripts/run_tool_agent.py`
+and `scripts/eval_agent_models.py` import `substrate.models`, `substrate.tools` and
+`substrate.topologies.tool_loop` (`run_tool_agent.py:27-33`, `eval_agent_models.py:24-28`); both import
+`substrate.agents` by public name and call `file_and_shell_suite(workdir)` for the retired `FULL_SUITE`
+and `full_suite` (A7). `run_tool_agent.py` drops `--delegate` (`:50-66, 119-123`): it imports
+`substrate.session.delegate.make_delegate` (`:32`), the program's delegation, which no substrate file
+may import after stage 5. `Dockerfile.arena` keeps running the script. Gate: `--help` on both exits 0;
+building blocks C11's script grep.
+
 **A25. The old packages go.** `substrate/models/`, `substrate/tools/`,
 `substrate/topologies/tool_loop/` are deleted once nothing imports them;
 `tests/substrate_ui_boundary_names.py` and `substrate_boundary.py` re-point to `substrate.agents`
-until O-16 deletes the latter. Gate: checks 1–9, the full suite.
+until O-16 deletes the latter. Needs A26 and building blocks R6, so no script imports the old packages. Gate: checks 1–9, the full suite, building blocks C11's script grep.
 
 ## 5. Needs and contradictions
 
@@ -310,7 +332,13 @@ where it is and the suite takes it as an argument; the move to orchestration is 
 (A10, A11). Uses `astream_tools` and `achat_tools_metered` from `session/topology.py`; both stay
 public on `OllamaResponder`.
 
-**Order.** Stage 4: A1–A4, A6–A17, A19–A23 (A1 in stage 3's commit with B6). A25 in stage 4 deletes
+**From the building blocks and the substrate tests.** Building blocks E5 moves `best_of_n`,
+`code_review` and `coding_flow` into `agents/patterns/` after A2, with E2's gate rewrite and B3's
+`on_failure` move landed first so no pattern imports `substrate.cli` or `kernel.errors.on_failure`.
+Substrate tests 2-F1 creates `agents/testing/` after A1–A3, so its doubles import `model_call` and
+`tools/` at their final paths.
+
+**Order.** Stage 4: A1–A4, A6–A17, A19–A23, A26 (A1 in stage 3's commit with B6). A25 in stage 4 deletes
 only `substrate/topologies/tool_loop/`; `substrate/models/` and `substrate/tools/` keep the names
 orchestration takes (A5's two, A18's orchestration names, A24's six tools, the launch-variable set)
 until stage 5. Stage 5: A5, A18's orchestration half and A24, each with the orchestration card that

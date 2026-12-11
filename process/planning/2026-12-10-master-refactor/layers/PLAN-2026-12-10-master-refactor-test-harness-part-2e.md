@@ -54,7 +54,7 @@ No new library module. This part's files put code into part 1's modules and fold
 
 - `gates/window/` takes 15 gates: the slash menu, hint, keys and Tab (the input bar's drawing); `split_returns_to_panes`; `stream_follows_bottom`; `structure_lists_producers`; `studio_page`; `terminal_type`; the five tool-output gates and `tool_output_toggle`. Each claims what the window draws.
 - `gates/controller/` takes `think_level` (the controller's `/think` command writes `reasoningEffort` and the manifest, 67-87) and `stream_resume_controller` (Part B: the controller's reconnect cursor).
-- `gates/daemon/` (a new folder; part 1 has none) takes `stream_resume_daemon` (Part A: a route's frame ids). The claim is the daemon's follow route, and ruling 10 and D19 make that route the daemon's.
+- `gates/daemon/` (a new folder; part 1 has none) takes `stream_resume_daemon` (Part A: a route's frame ids). The claim is the daemon's follow route, and ruling 10 and daemon DM19 make that route the daemon's.
 - `gates/hosts/` takes `signin_load` (the pool of six under a long stream and per-key stdin, 3-12; the sign-in terminal is the daemon's process by ruling 4, but the claim measured is the pool and the window link).
 - `gates/orchestration/` takes `tasks_gate` as `background_task_stop.ts`: the daemon reports the task stopped and no `sleep 301` remains (5-7, 70-74).
 - `harness/flows/` takes the four flows.
@@ -87,7 +87,7 @@ No new library module. This part's files put code into part 1's modules and fold
 | `substrate-ui/harness/shakeout/tool_output_text.ts` | `harness/gates/window/tool_output_text.ts` | move (T8), then E7 | the `text` presentation (3-20); `ink`, `groundOf` (37-62) to `screenshot_colours`; header line 13 contradicts line 98 (E7) |
 | `substrate-ui/harness/shakeout/tool_output_toggle.ts` | `harness/gates/window/tool_output_toggle.ts` | move (T8) | ⌘E, `/fold`, `/unfold` (3-12); runs the `write_session_shapes.py` fixture (26-28) |
 | `substrate-ui/harness/shakeout/tool_summary_lines.ts` | `harness/gates/window/tool_summary_lines.ts` | move (T8) | the closed summary's three lines (3-16); `ink` (36-47) to `screenshot_colours` |
-| `substrate-ui/harness/shakeout/tools_index.ts` | `harness/flows/tool_flows.ts` | move (T6) | the list of tool flows (13-37), not an index of files; part 2's `gate_index.ts` reads it |
+| `substrate-ui/harness/shakeout/tools_index.ts` | `harness/flows/tool_flows.ts` | move (T6) | the list of tool flows (13-37), not an index of files; `gate_index.ts` (part 1, T21) reads it |
 
 23 rows for 23 files.
 
@@ -95,7 +95,7 @@ No new library module. This part's files put code into part 1's modules and fold
 
 From `substrate-ui/`.
 
-1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/reading/part-test-harness-2e.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor-test-harness-part-2e.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `23 files 0 unmapped`.
+1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/coverage/reading/part-test-harness-2e.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2e.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `23 files 0 unmapped`.
 2. **Size.** `awk '{c=int((length($0)+99)/100); if(c<1)c=1; s+=c} END{print s}' harness/gates/hosts/sign_in_load.ts` prints under 500 after E3 (752 today for `signin_load.ts`).
 3. **Pixel helpers have one home.** `grep -rlE "async function (ink|groundOf)|const parseRgb" harness | grep -v pixel/screenshot_colours.ts | wc -l` prints 0 after E2 (5 today).
 4. **Page globals written once.** `grep -rlE "__substrateToolOutputMode|__substrateSettings|__noTranscriptWindowing" harness/gates | wc -l` prints 0 after E2 (6 today).
@@ -122,7 +122,7 @@ From `substrate-ui/`.
 
 **E7. Headers contradict their code.** `tool_output_text.ts:13` says "Settings opens with the `cards` chip lit" while line 98 says raw is the default and picks `text`; `tool_output_raw.ts:14` says the same while line 72-74 asserts `raw` lit. Principle 7: the comment states what the code does. Gate: the comment check.
 
-**E8. The follow route changes four pinned behaviours (with T15).** `stream_reconnect.ts:63-84` and `stream_resume.ts:149-150` require `STREAM_RECONNECTING` then a second `STREAM_ATTACHED`; `stream_resume.ts:167` reads `/api/session/<id>/events?since_seq=`, the session route D19 replaces. When the daemon's one follow route by record root lands, both rewrite their URL and their tag expectations to the controller's one attach. Spec: the daemon's follow route. Gates: `stream_resume_daemon`, `stream_resume_controller`, the `stream_reconnect` flow.
+**E8. The follow route changes four pinned behaviours (with T15).** `stream_reconnect.ts:63-84` and `stream_resume.ts:149-150` require `STREAM_RECONNECTING` then a second `STREAM_ATTACHED`; `stream_resume.ts:167` reads `/api/session/<id>/events?since_seq=`, the session route daemon DM19 replaces. When the daemon's one follow route by record root lands, both rewrite their URL and their tag expectations to the controller's one attach. Needs daemon DM19 and controller card 15. Spec: the daemon's follow route. Gates: `stream_resume_daemon`, `stream_resume_controller`, the `stream_reconnect` flow.
 
 **E9. Defects the read found in the product, for their layers.** Each is held by a gate here.
 - Window: `structure_lists_producers.ts:68` reads `/api/records/s_<id>/topology_graph`, building the record root from a session id by string (`s_` prefix); ruling 7 and the `RunRecord` noun give the gate a record id from the controller instead.
@@ -140,5 +140,5 @@ From `substrate-ui/`.
 **Contradictions with the master plan.**
 1. **Master section 7 names gate folders by layer, and part 1 has no `gates/daemon/`.** `stream_resume.ts:10-14` tests a daemon route's contract over plain HTTP; by placement by what a thing is (principle 2) it is a daemon gate. Part 1's section 1.4 table gains `gates/daemon/`.
 2. **Master ruling 4 puts the sign-in terminal in the daemon; `signin_load.ts:43-45` measures it through the window link and the pool.** The gate stays in `gates/hosts/`: its claim is the pool (3-12), not the terminal. No change to the ruling.
-3. **Master section 8 stage 10 moves gates "once", after their product.** `stream_resume.ts` and `stream_reconnect.ts` must be rewritten when the follow route lands (stage 6, E8), so they move in stage 2 (T8) and change again at stage 6; a second touch, named here.
+3. **Master section 8 stage 10 moves gates "once", after their product.** `stream_resume.ts` and `stream_reconnect.ts` must be rewritten when the follow route lands (daemon DM19, stage 6; E8 after controller card 15, stage 8), so they move in stage 2 (T8) and change again at stage 8; a second touch, named here.
 4. **Master section 7 "Gates import only their own folder, their library and a named list of product modules."** `slash_router.ts:9`, `stream_reconnect.ts:17`, `stream_resume.ts:24`, `tool_delegate_many.ts:11` import `web/vm/session_controller`; part 1 allows it for flows (section 1.3), and `stream_resume_controller` needs the same entry in the named list.

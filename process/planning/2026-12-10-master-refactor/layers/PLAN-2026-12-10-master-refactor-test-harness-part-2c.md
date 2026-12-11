@@ -16,7 +16,7 @@ Helpers written again here that part 1's library already names: `until` polling 
 
 ## 2. The target these files feed
 
-All paths are relative to `substrate-ui/`. Lines are estimates at 100 columns from the current text; `check_file_size.py` decides.
+All paths are relative to `substrate-ui/`. Lines are estimates at 100 columns from the current text; `scripts/check_file_size.py` (part 1, T22) decides.
 
 ### 2.1 Library modules made from `window_load.ts`
 
@@ -69,7 +69,7 @@ One row per file of `../coverage/reading/part-test-harness-2c.txt`, paths as lis
 
 Each runs from `substrate-ui/`. Counts are today's; each reaches the stated value at its card and never rises.
 
-1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/reading/part-test-harness-2c.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor-test-harness-part-2c.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `13 files 0 unmapped`.
+1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/coverage/reading/part-test-harness-2c.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2c.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `13 files 0 unmapped`.
 2. **Size.** Part 1's check 2 names `window_load.ts` 1,972 and `main_free.ts` 613 today; none after T2c.2 and T2c.4.
 3. **The library file is gone.** `grep -rl "lib/window_load" harness | wc -l` prints 43 today, 0 after T2c.3.
 4. **One relay.** `grep -rn "function plantHang" harness | wc -l` prints 1 today, 0 after T2c.5.
@@ -92,17 +92,17 @@ Each runs from `substrate-ui/`. Counts are today's; each reaches the stated valu
 
 **T2c.6 `lifecycle` onto the launcher (rewrite).** `lifecycle_gates.ts` launches Electron itself with `LIFECYCLE_APP` (33, 40-46) and four claims in one exit (235-241). It takes part 2's `launch` with a home override for F7's file-as-home (148-151) and F9's `PYTHONPATH` (210-214); its `fetch` calls go to `daemon_client`. Spec: F5-F9 (3-18). Gate: `npm run gates:lifecycle` passes, source and with `SHAKEOUT_APP`.
 
-**T2c.7 Gates in no set (defect).** `message_refused_order.ts` and `long_session_open.ts` are named by no script; nothing runs them. `message_refused_order` enters the `electron` set; `long_session_open` the `known_failing` set (T2c.8). Gate: part 2's `check_gate_index.py` lists every gate file in a set.
+**T2c.7 Gates in no set (defect).** `message_refused_order.ts` and `long_session_open.ts` are named by no script; nothing runs them. `message_refused_order` enters the `electron` set; `long_session_open` the `known_failing` set (T2c.8). Gate: `scripts/check_gate_index.py` (part 1, T21) lists every gate file in a set.
 
 **T2c.8 `long_session_open` asserts what it says (defect).** The header says "On today's tree the gate FAILS" (line 11), and the gate is in no script, so a passing or failing window goes unseen. Its comment says the last row is accepted "within 100" of the total (236); the code accepts 500 (237). Fix: the comment states 500 and why (hidden kinds), and the gate runs once on today's tree; it enters `electron` when it passes, and stays in `known_failing` with its failing verdict recorded otherwise. Its build phase calls part 1's `long_record_build` (T12). Gate: `npx tsx harness/gates/window/long_session_open.ts` and its verdict line.
 
-**T2c.9 Names.** `lifecycle_gates` to `lifecycle`, `meta_inspector_io_scene` to `meta_inspector_inputs_outputs_scene`, the `lens` words in `meta_inspector_io_scene.ts`'s comments (3, 8) to View; they land in their move cards and this card checks them. Gate: part 2's `check_names.py` names no file of this part.
+**T2c.9 Names.** `lifecycle_gates` to `lifecycle`, `meta_inspector_io_scene` to `meta_inspector_inputs_outputs_scene`, the `lens` words in `meta_inspector_io_scene.ts`'s comments (3, 8) to View; they land in their move cards and this card checks them. Gate: `scripts/check_names.py` (part 1, T22) names no file of this part.
 
 ## 6. Needs from other layers, and contradictions
 
 **Needs.**
 - **Part 2 of this layer:** `harness/library/` by move (part 2b's H2b-2 and H2b-3), `launch` with home and environment overrides (T2c.6), the process module that holds `lib/procs.ts`, `check_gate_index.py` with a `known_failing` set.
-- **Controller:** card 9's one attach changes what the tracker wraps: `streamRecord` and `streamRecordByPath` on `ElectronSubstrateClient`'s prototype (`window_load.ts:331-332`), reached through `window.__vm.get(1).client` (300-303). The page script changes in the same commit as that card, or every load gate reads no stream. The rename of `__vm` reaches the tracker's setter (335-346).
+- **Controller:** card 15's one attach changes what the tracker wraps: `streamRecord` and `streamRecordByPath` on `ElectronSubstrateClient`'s prototype (`window_load.ts:331-332`), reached through `window.__vm.get(1).client` (300-303). The page script changes in the same commit as that card, or every load gate reads no stream. The rename of `__vm` reaches the tracker's setter (335-346).
 - **Window and editor:** `window_link.ts`'s `windowLinkObserver` on `window.__windowLinkObserver`, its `w`/`e` id prefixes and its `{ op, id }` messages (276-284, 376) are a contract this tracker reads; a change to them changes the page script in the same commit. The meta pane's chips read "i/o" and "scene" by text (`meta_inspector_io_scene.ts:66, 87`); the rename of the lens words carries the gate's strings.
 - **Hosts and workspace (ruling 7):** session-keyed routes this part's code names: `window_load.ts:579-581` (`/lines`, `/bytes`), 586 (`/files/watch`), 700 (`/files/find`), 834 (`PUT /file`), the route patterns of `readsNotAtDaemon` and `writesNotAtDaemon` (1513-1514, 1529-1530), and `main_free.ts:81`'s flood. That card rewrites them in its commit.
 - **Daemon:** `lifecycle_gates.ts:96` runs `best_of_n_verified` by `POST /api/topology/<name>/run`; ruling 2 keeps the wire name, so the route must keep answering it.

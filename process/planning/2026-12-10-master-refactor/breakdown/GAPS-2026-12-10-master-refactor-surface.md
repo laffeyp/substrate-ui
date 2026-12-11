@@ -1,6 +1,6 @@
 # GAPS — surface cards (controller, window-editor, electron-main)
 
-Each "?" in `CARDS-surface.tsv`, with the plan line that leaves it open.
+Each "?" in `BREAKDOWN-2026-12-10-master-refactor-surface.tsv`, with the plan line that leaves it open.
 
 1. **controller 16, needs.** The hosts-and-workspace card that ships the "a file changed" predicate is unnamed. Controller plan line 505: "Before card 16: one predicate "a file changed" over an Event, in a module `web/controller/` may import."
 2. **controller 18, needs.** The daemon card for the View route (turns, run graph, language view by record root) is unnamed. Controller plan lines 498-500.

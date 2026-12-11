@@ -1,6 +1,6 @@
 # PLAN: the master refactor, test harness and tooling, part 1 of 2
 
-*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 107 files of `../coverage/reading/part-test-harness-1.txt`. Part 2 (`../coverage/reading/part-test-harness-2.txt`) holds `harness/shakeout/lib/`, `run.ts`, the gates from `first_run_footer.ts` on, the probes, `scripts/` and `vite.config.ts`; its fork maps those. `PLAN-2026-12-10-master-refactor-test-harness.md` was read as a draft to check; where this part differs from it, the difference is named with line evidence.*
+*2026-12-10. A layer plan under `PLAN-2026-12-10-master-refactor.md`, bound by its goal, principles, nouns and the rulings of its section 6. Scope: the 107 files of `../coverage/reading/part-test-harness-1.txt`. Part 2 (`../coverage/reading/part-test-harness-2a.txt` to `-2f.txt`, six plans, `-part-2a.md` to `-part-2f.md`) holds `harness/shakeout/lib/`, `run.ts`, the gates from `first_run_footer.ts` on, the probes, `scripts/` and `vite.config.ts`; its fork maps those. `PLAN-2026-12-10-master-refactor-test-harness.md` was read as a draft to check; where this part differs from it, the difference is named with line evidence.*
 
 **Read in full: 107 of 107 files.** Every file was read with `Read`, start to end; `close_and_cancel.ts`, `connection_baselines.ts`, `controls_load.ts`, `drawing_thread_free.ts` and `fanout_and_polls.ts` with `allow_large`. Also read in full: the master plan (155 lines) and the draft (452 lines, in two reads). Facts outside the 107 files were taken by command only: `package.json`'s scripts (which file each script runs), the existence of `src/`, `app/`, `../design/` and `process/archive/RUNBOOK-2026-11-12-project-r10.md`, and `grep` counts across the 107 files. Line counts "at 100 columns" count each line as `max(1, ceil(columns / 100))`.
 
@@ -36,7 +36,7 @@ The draft calls every file under `shakeout/` a gate on one skeleton. The full re
 
 ## 1. The target this part feeds
 
-Every module below is under 500 lines at 100 columns; numbers are estimates from the current text, and `check_file_size.py` decides. "Library" modules are added to part 2's `harness/library/`; part 2 owns their definitions, and this part names what its files put there.
+Every module below is under 500 lines at 100 columns; numbers are estimates from the current text, and `scripts/check_file_size.py` (part 1, T22) decides. "Library" modules are added to part 2's `harness/library/`; part 2 owns their definitions, and this part names what its files put there.
 
 ### 1.1 Library modules made from this part's copies
 
@@ -99,6 +99,27 @@ A helper in a gate folder is imported by gates of that folder only (rule `gate-i
 | `harness/fixtures/code/{bytes.ts,models.py,tools.py}` | Corpus | none: frozen inputs the editor gates open | none | none | excluded from size and name checks |
 
 **Module count for this part:** 11 library modules, 6 pixel modules, 4 gate-folder helpers, 1 script, 2 configuration files: 24 shared modules. Beside them: 83 gates (74 moved whole, 9 made by splitting 5), 9 flows, 9 measurements (7 moved, 2 made by splitting one), 3 fixtures. `esbuild.config.mjs` is deleted.
+
+### 1.7 Stage-1 machinery: the runner, the index, the checks, the parallel suite
+
+Master section 10 makes these stage-1 work, and twelve cards across the harness parts name them (`gate_runner`, `gate_index.ts`, `run_gates.ts`, `check_gate_index.py`). No card created them before; T21 to T27 do, in stage 1. Each checker has one path, in `substrate-ui/scripts/`, beside `check_code_unchanged.py` and `check_complexity.py`, whose baseline already lives in `scripts/` (`complexity_baseline.json`). substrate runs them as `../substrate-ui/scripts/<name>.py`, as the building-blocks plan already does for `check_file_size.py`. A baseline is read by CI, so it sits beside the check that reads it (`scripts/baselines/`), not in the planning folder.
+
+| Path | Noun | Decision hidden | State | May import | Lines |
+|---|---|---|---|---|---|
+| `harness/library/gate_runner.ts` | Gate runner | one gate's life: launch, try, verdict, close, cleanup, exit code; a Node-test form for the in-process tests | none | `launch`, `step_verdicts`, node | 120 |
+| `harness/gate_index.ts` | Gate index | each gate, flow and measurement: its path, its sets, the modules it drives (read from its header) | the index | none | generated |
+| `harness/run_gates.ts` | Set runner | which gates a set holds, run one at a time or in parallel, and the summary | none | `gate_index`, node | 120 |
+| `scripts/check_gate_index.py` | Index check | every gate file has one index entry and every entry one file; `known_failing` entries name their expiry card | none | stdlib | 120 |
+| `scripts/check_file_size.py` | Size check | 500 lines at 100 columns, baseline that only shrinks | none | stdlib | 120 |
+| `scripts/check_names.py` | Name check | full-word names, `--retired` word lists, baseline that only shrinks | none | stdlib, `ast` | 200 |
+| `scripts/check_private_imports.py` | Private-import check | no import of a `_name` across a package (master section 7) | none | stdlib, `ast` | 120 |
+| `scripts/baselines/{file_size,names,private_imports}.json` | Baselines | today's exceptions, keyed by path | the baselines | none | generated |
+| `scripts/baselines/entries/` | Per-card entries | one file per card (`<card>.json`) for the shared files: baselines, `package.json` scripts, import contracts, home registry | the entries | none | generated |
+| `scripts/fold_entries.py` | Entry fold | folds `entries/` into the shared files and empties it; the checks read the shared file plus every entry | none | stdlib | 120 |
+| `scripts/smallest_test_set.ts` | Test selection | from the files a card changed, through dependency-cruiser's import graph and the index's driven modules, to the gates and specs that reach them | none | `dependency-cruiser`, `gate_index`, node | 150 |
+| `process/planning/2026-12-10-master-refactor/breakdown/plan_waves.py` | Wave plan | which cards of a stage share no need and no written path; it reads the four card lists, as `build_breakdown.py` beside it does | none | stdlib | 150 |
+| `package.json` | Script table | the `gates:*` scripts call `run_gates.ts --set`; `check:*` scripts call the checkers | none | none | existing |
+| `WORKING_AGREEMENT.md` | Home registry | which file owns which type; the integrator folds per-card entries into it | the registry | none | existing |
 
 ## 2. The mapping
 
@@ -218,7 +239,7 @@ One row per file of `../coverage/reading/part-test-harness-1.txt`, 107 rows, pat
 
 Each runs from `substrate-ui/`. Counts are today's; each must reach the stated value at its card and never rise.
 
-1. **Every row mapped.** `python3 -c "import re,sys; p=open('process/planning/2026-12-10-master-refactor/reading/part-test-harness-1.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor-test-harness-part-1.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `107 files 0 unmapped`.
+1. **Every row mapped.** `python3 -c "import re,sys; p=open('process/planning/2026-12-10-master-refactor/coverage/reading/part-test-harness-1.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-1.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `107 files 0 unmapped`.
 2. **Size.** The one-liner of the draft (its section 3.1), with `harness/fixtures/` excluded, over `harness scripts`: today it prints, from this part, `close_and_cancel.ts` 960, `controls_load.ts` 966, `drawing_thread_free.ts` 885, `connection_baselines.ts` 721, `fanout_and_polls.ts` 725, `search_worker_stall.ts` 541; after T10 to T12, none.
 3. **Kinds by folder.** Over this part's files (`../coverage/reading/part-test-harness-1.txt`), `xargs grep -l "export const flow"` prints nothing after T6 (9 files today). Over all of `harness`, `grep -rl "export const flow" harness | grep -v "^harness/flows/"` prints 14 today and 0 only after T6, part 2d's D2 and part 2e's E1 have moved the other five (`refused_open`, `refused_turn`, `tool_delegate_many`, `slash_router`, `stream_reconnect`); that form is a stage-end check. `grep -rlE "electron\.launch\(|process\.exit\(" harness/flows` prints `electron_deeplink.ts`, `electron_menu.ts`, `electron_smoke.ts` only for `electron.launch(` and nothing for `process.exit(`.
 4. **One copy of each helper.** Each command runs over this part's files, the list of `../coverage/reading/part-test-harness-1.txt` (`sed 's#^substrate-ui/##' ... | xargs grep -l`), and the count given is for that list; after T4's commit for a helper it prints `0` for that list. The same grep over all of `harness` (50, 40, 18 and 43 today for the repository, `until`, record and packaged helpers) reaches 0 only when parts 2a-2f have taken their copies, and is checked at the end of stage 2:
@@ -245,7 +266,7 @@ Owners of data first, then the functions that use them. Each card runs alone, ag
 
 Card IDs. This part's cards are named `TH-T1` to `TH-T20` outside this file (the test harness's `T` cards), because substrate's tests also number `T1`-`T19`; inside this file the bare `T` is this part's. The library move that every card below waits on is part 2b's `H2b-2` and `H2b-3`; no card `H4` exists.
 
-Stages (master section 8). Stage 1: T1, T2, T3. Stage 2: T4, T5, T6, T7, T10, T11, T12, T13, T17, T18, T19, and T20's red gates. Stage 5: T16, before O-18. Stage 8: T15, after the daemon's D19 (stage 6) and controller card 9. Stage 10: T8, T9, T14, after each layer's product moves (gates move once).
+Stages (master section 8). Stage 1: T1, T2, T3, T21 to T26, and T27 at the end of every stage. Stage 2: T4, T5, T6, T7, T10, T11, T12, T13, T17, T18, T19, and T20's red gates. Stage 5: T16, before O-18. Stage 8: T15, after daemon DM19 (stage 6) and controller card 15. Stage 10: T8, T9, T14, after each layer's product moves (gates move once).
 
 **T1. The checks.** Add check 1 as `scripts/check_layer_plan_rows.py`, and checks 3, 4 and 6 as `scripts/check_harness_shape.py` in report mode, printing today's counts. Owner: none. Graded by matching the counts written in section 3.
 
@@ -257,13 +278,13 @@ Stages (master section 8). Stage 1: T1, T2, T3. Stage 2: T4, T5, T6, T7, T10, T1
 
 **T5. Pixel (move).** `git mv` the four renames of section 1.2 and add `pixel/screenshot_colours.ts` by moving `editor_centre.ts:42-54`, `editor_ground.ts:44-51` and `editor_resize.ts:39-58`, the others (`editor_folds.ts:27-36`, `editor_layout.ts:37-44`, `editor_groups.ts:73-86`, `editor_markdown_links.ts:99-105`) calling it. Gates: `npm run pixel:capture -- check` then `pixel:diff` against a fresh capture; the seven editor gates named.
 
-**T6. Flows (move).** `git mv` the 9 flows to `harness/flows/` under the names of section 2; `run_flows.ts` (part 2) reads its flow list from part 2's `gate_index.ts`. Gate: `SHAKEOUT_RUNS=1 npm run shakeout`, same flows, same tags.
+**T6. Flows (move).** `git mv` the 9 flows to `harness/flows/` under the names of section 2; `run_flows.ts` (part 2) reads its flow list from `gate_index.ts` (part 1, T21). Gate: `SHAKEOUT_RUNS=1 npm run shakeout`, same flows, same tags.
 
 **T7. Measurements (move).** `git mv` the 7 files of section 1.5 (connection_baselines whole, split in T12). `package.json`'s `pool:table` and `gate:baselines` point at the new paths. Gate: each runs once and prints its numbers; `npx tsc -p harness`.
 
-**T8. Gates onto the runner (rewrite of the skeleton, one card per folder).** Each gate's `launchArgs`, launch, `firstWindow`, `waitForApp`, try, close and cleanup, and `process.exit` become part 2's `runGate(name, body)`; the three Node tests take a `node_test_runner` (the `check` function and exit 0/1/2 of `pool_lanes.ts:25-29`, `request_deadlines.ts:38-42`, `search_worker_stall.ts:71-75`, defined once in part 2's `gate_runner.ts`). Order: `electron_main` (3), `orchestration` (2), `controller` (golden_master, both_session_shapes, escape_interrupts_queued; fanout in T11), `controller` also takes the two probes; `hosts` (pool_lanes, request_deadlines, connection_budget), `window` (12), `editor` (49). Spec: the skeleton as written in `editor_undo.ts:41-107`. Gate: the folder's gates, each alone; the set's pass count equal to before.
+**T8. Gates onto the runner (rewrite of the skeleton, one card per folder).** Each gate's `launchArgs`, launch, `firstWindow`, `waitForApp`, try, close and cleanup, and `process.exit` become T21's `runGate(name, body)`; the three Node tests take a `node_test_runner` (the `check` function and exit 0/1/2 of `pool_lanes.ts:25-29`, `request_deadlines.ts:38-42`, `search_worker_stall.ts:71-75`, defined once in part 2's `gate_runner.ts`). Order: `electron_main` (3), `orchestration` (2), `controller` (golden_master, both_session_shapes, escape_interrupts_queued; fanout in T11), `controller` also takes the two probes; `hosts` (pool_lanes, request_deadlines, connection_budget), `window` (12), `editor` (49). Spec: the skeleton as written in `editor_undo.ts:41-107`. Gate: the folder's gates, each alone; the set's pass count equal to before.
 
-**T9. The index.** Each gate, flow and measurement of this part is entered in part 2's `gate_index.ts` with its set (check 8). Gate: part 2's `check_gate_index.py`.
+**T9. The index.** Each gate, flow and measurement of this part, entered at its old path by T21, takes its new path and its driven modules in `gate_index.ts` (check 8). Gate: `scripts/check_gate_index.py` (part 1, T21).
 
 **T10. `search_worker_stall` under 500 (rewrite).** Split per its row. Spec: its cases A-D (lines 11-22) and `SEARCH_STALL_PLANT=loop` (21-22). Gates: `npm run test:search-worker-stall` passes, and with `SEARCH_STALL_PLANT=loop` exits 1.
 
@@ -273,11 +294,25 @@ Stages (master section 8). Stage 1: T1, T2, T3. Stage 2: T4, T5, T6, T7, T10, T1
 
 **T13. `language_record_sizing` and `planted_host` (rewrite).** Made from `close_and_cancel.ts:122-176` and `459-482`; part 2's `language_load.ts` and the card-668 plant (`HOST_PLANT=restart-all`, named at `close_and_cancel.ts:71`) call them. Gates: `close_and_cancel_pane`, `language_load`, and the plant runs.
 
-**T14. Names.** The renames of section 2 (`app_view` to `graph_application_level`, `cli` to `command_line`, `daemon_*_probe` to their claims, `quit_key` to `quit_key_latency`) land in their move cards; this card checks them. Gate: part 2's `check_names.py` names no file of this part.
+**T14. Names.** The renames of section 2 (`app_view` to `graph_application_level`, `cli` to `command_line`, `daemon_*_probe` to their claims, `quit_key` to `quit_key_latency`) land in their move cards; this card checks them. Gate: `scripts/check_names.py` (part 1, T22) names no file of this part.
+
+**T21. The runner and the index (stage 1).** Create `harness/library/gate_runner.ts` (the skeleton T8 later puts in each gate), `harness/gate_index.ts` holding every gate, flow and measurement at today's path with the sets `package.json` names today, `harness/run_gates.ts`, and `scripts/check_gate_index.py`; `gates:electron`, `gates:load` and `gates:scroll` call `run_gates.ts --set`. Gates move later; T9 and each move card update the path in the same commit. Gates: `python3 scripts/check_gate_index.py` exits 0; `npx tsx harness/run_gates.ts --set electron --list` names the same files `npm run gates:electron` runs today.
+
+**T22. The checkers, one path each (stage 1).** Create `scripts/check_file_size.py`, `scripts/check_names.py` and `scripts/check_private_imports.py`, each in report mode with its baseline in `scripts/baselines/`, then failing on growth. Every plan calls them by these paths (substrate as `../substrate-ui/scripts/`). Gates: each exits 0 over both repositories against its baseline; a planted 501-line file, a planted name `idx` and a planted `from substrate.kernel.event import _x` each fail.
+
+**T23. The suite safe to run in parallel (stage 1, rewrite).** `harness/shakeout/lib/server.ts` passes `--port 0` (today `String(PORT)`, lines 88, 91) and reads the port from `server.py`'s `substrate-ui port=<n>` line (server.py 171); `harness/shakeout/lib/electron.ts`'s `launchArgs` (35-50) adds a trace folder (`SUBSTRATE_TRACE_DIR`, which main reads at main.ts 618) and a run folder under the launch's own scratch root, beside its `--user-data-dir` and `SUBSTRATE_HOME` (40, 49-50). Electron main already passes `--port 0` (main.ts 587, 591). Gates: `grep -n '"--port", String(PORT)' harness/shakeout/lib/server.ts` prints nothing; `npm run gates:electron` in two worktrees at once passes in both.
+
+**T24. The smallest test set (stage 1).** Create `scripts/smallest_test_set.ts`: from `git diff --name-only` against the integration branch, dependency-cruiser's graph and `gate_index.ts`'s driven modules, it prints the gates and specs to run, and runs them with `--run`. Needs T21. Gates: a change to `electron/main.ts` alone selects the gates that drive main; a change to a file no gate reaches selects its specs only; an empty diff selects nothing.
+
+**T25. The wave plan (stage 1).** Create `breakdown/plan_waves.py`: per stage, cards with no need between them and no written path in common form a wave; a `writes` entry that is not a path or a glob rooted at a repository is an error. Gate: it exits 0 over the four card lists once their `writes` hold paths, and names any same-stage pair whose paths intersect with no need between them.
+
+**T26. Per-card entries (stage 1).** Create `scripts/baselines/entries/` and `scripts/fold_entries.py`; T22's checks, `.dependency-cruiser.cjs`'s product list and `check_gate_index.py` read the shared file plus every entry. A card writes `scripts/baselines/entries/<card>.json`, never the shared file. Needs T21, T22. Gate: two entries for different cards fold with no conflict, and the checks pass before and after the fold.
+
+**T27. The integrator, at each stage's end (stages 1 to 10, one card per stage).** Runs `python3 scripts/fold_entries.py`, commits the shared files, and leaves `entries/` empty. Needs every card of its stage. Gates: the full suite and every check, before and after the fold, with the same result; `ls scripts/baselines/entries | wc -l` prints 0.
 
 ### The defects, each its own card
 
-**T15. The follow route, in the harness (rewrite).** `golden_master.ts` records two streams per record and pins the by-path stream ending without `end`, read as `STREAM_RECONNECTING` (lines 7-8, 254-257); `cli_version_picker.ts` reads `streamRecord` and decides the end itself (117-130). When the daemon serves one follow route by record root with an `end` event and the controller attaches once (master plan, defects 1-2; controller card 9), `golden_master.ts`'s `WRAP` (187-212) wraps the one follow method, `observeRecord` (247-259) captures one stream, the captures are taken again with `--capture`, and the flow follows to `end`. Spec: the daemon's follow route. Gates: `npm run golden-master -- --compare` against the new captures; the planted-alteration check (`--dir`, line 20) still fails.
+**T15. The follow route, in the harness (rewrite).** `golden_master.ts` records two streams per record and pins the by-path stream ending without `end`, read as `STREAM_RECONNECTING` (lines 7-8, 254-257); `cli_version_picker.ts` reads `streamRecord` and decides the end itself (117-130). When the daemon serves one follow route by record root with an `end` event and the controller attaches once (master plan, defects 1-2; daemon DM19; controller card 15), `golden_master.ts`'s `WRAP` (187-212) wraps the one follow method, `observeRecord` (247-259) captures one stream, the captures are taken again with `--capture`, and the flow follows to `end`. Spec: the daemon's follow route. Gates: `npm run golden-master -- --compare` against the new captures; the planted-alteration check (`--dir`, line 20) still fails.
 
 **T16. A save in an ended session reaches the record (rewrite of `editor_save.ts`).** The gate asserts today's defect as correct: after the session ends, the save is `FILE_WRITTEN ... off_record` and the record holds five `FileWritten`, not six (lines 16-17, 168-177, 184, 205). Under ruling 6 the save starts a new run on the same record. Line 184's `wantWritten` gains the sixth text and line 205 requires `at_rest` for all six: O-18 makes the external event the first of a new run, which then pauses, so the sixth save is at rest like the first five. This card lands red before orchestration's O-18 and is O-18's gate; it is entered in `gate_index.ts`'s `known_failing` set (part 2c's `check_gate_index.py`) until O-18 closes, so no other card's gate run sees it red; the draft's separate new gate D7 (draft line 440) is not needed.
 
@@ -288,17 +323,17 @@ Stages (master section 8). Stage 1: T1, T2, T3. Stage 2: T4, T5, T6, T7, T10, T1
 **T19. A gate keeps its launch folders on success.** `editor_two_panes.ts:114` calls `launch.cleanup({ keep: true })` in `finally`, so every run leaves its state root. Fix: `keep: code !== 0`, as the other gates do. Gate: two runs leave no new `electron-shakeout-*` folder.
 
 **T20. Defects the full read found in the product, for their layers.** Each lands a red gate here, and the owning layer's card fixes it.
-- Controller: `refreshTasks`, `refreshRuns`, `refreshChildren` "None has an in-flight guard" (`fanout_and_polls.ts:5-8`); the gate's `FANOUT_STAGE=7` verdict (499-502) is the gate for the master plan's "polls outlive a closed pane" defect and its card 14.
-- Controller: `loadAssays` and `loadAssayReport` have no caller under `web/` (`controls_load.ts:22-24, 452`); the controller plan deletes them or the window calls them.
-- Daemon: `/api/validate` and `/api/build` answer 404 "no control endpoint", so the Studio's buttons always show a refusal (`controls_load.ts:476-479`); the daemon plan routes them or the window drops the buttons.
+- Controller: `refreshTasks`, `refreshRuns`, `refreshChildren` "None has an in-flight guard" (`fanout_and_polls.ts:5-8`); the gate's `FANOUT_STAGE=7` verdict (499-502) is the gate for the master plan's "polls outlive a closed pane" defect, which controller card 8 (a dropped pane's timers outlive it) fixes; the in-flight guard itself has no controller card (request in the disposition).
+- Controller: `loadAssays` and `loadAssayReport` have no caller under `web/` (`controls_load.ts:22-24, 452`); no controller card names them (request in the disposition).
+- Daemon: `/api/validate` and `/api/build` answer 404 "no control endpoint", so the Studio's buttons always show a refusal (`controls_load.ts:476-479`); no daemon card names them (request in the disposition).
 - Window: `EDITOR_INSPECTOR_SWAPPED` carries `lenses` and `spine` (`editor_keys.ts:87`, `editor_meta_pane.ts:137`), retired words for a View (master section 4); the vocabulary's rename carries the gates' strings in the same commit.
 
 ## 5. Needs from other layers, and contradictions
 
 **Needs.**
-- **Part 2 of this layer:** `harness/library/` by move (part 2b's H2b-2 and H2b-3, which define `launch`, `binding`, `window_reading`, `trace_reading`, `daemon_client`, `scratch_folders` and `pane_driving`), `gate_runner.ts` with a Node-test form, `gate_index.ts`, `run_flows.ts`, `check_gate_index.py`, `check_names.py`, `check_code_unchanged.py`; the definitions of the eleven modules of section 1.1 live beside its own.
+- **Part 2 of this layer:** `harness/library/` by move (part 2b's H2b-2 and H2b-3, which define `launch`, `binding`, `window_reading`, `trace_reading`, `daemon_client`, `scratch_folders` and `pane_driving`), `run_flows.ts` (part 2d's TH2d-D7), `check_code_unchanged.py` (part 2f's F2); `gate_runner.ts`, `gate_index.ts`, `run_gates.ts`, `check_gate_index.py` and the three checkers are this part's T21 and T22 (section 1.7); the definitions of the eleven modules of section 1.1 live beside its own.
 - **Daemon:** one follow route by record root ending with `end` (T15). `/api/validate` and `/api/build` routed or dropped (T20).
-- **Controller:** the one attach (T15); the rename of `__vm` and `__vmSignals` (check 6), made by replace in the gates' page strings; the in-flight guard and close-time stop for the three polls (T20).
+- **Controller:** the one attach (T15); the rename of `__vm` and `__vmSignals` (check 6), made by replace in the gates' page strings; the close-time stop for the three polls (controller card 8) and their in-flight guard, which no controller card holds yet (T20).
 - **Orchestration:** ruling 6's new run on a finalised record, through the save route (T16, O-18).
 - **Hosts and workspace:** ruling 7 rekeys file routes by Workspace; the session-keyed routes this part's gates call, which that card rewrites in the same commit: `editor_editing.ts:116`, `editor_inspector.ts:120-121, 139-140`, `editor_search.ts:207-209`, `editor_any_size.ts:117-119`, and `request_deadlines.ts`'s route table (132-140).
 - **Window and editor:** the `data-*` attributes these gates select by are that layer's contract; `web/app/derive/anchor.ts` (type import in `editor_folds.ts:22`, `editor_layout.ts:24`, `editor_tree.ts:29`) and `web/app/derive/md_links.ts` (`editor_markdown_links.ts:23`) are in `harness/library/product_imports.json`.

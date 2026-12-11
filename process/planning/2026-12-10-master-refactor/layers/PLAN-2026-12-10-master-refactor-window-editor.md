@@ -51,14 +51,22 @@ Layers, top to bottom; each imports only those below it:
 
 | Folder | What it is | May import |
 |---|---|---|
-| `window/` | the window: its one state, the pane tree, Bindings, the chrome, the pages, boot | `editor/`, `views/`, `surface/`, `vm` |
-| `editor/` | the editor: Documents, groups, tabs, CodeMirror, the editor's areas | `views/`, `surface/`, `vm`, `codemirror` |
-| `views/` | the Views a pane draws of a Run's record: transcript, stream, language, structure, scene, input and output, activity, follow, file history, bar line | `surface/`, `vm`, `codemirror` (highlight only) |
-| `surface/` | state and primitives every surface folder reads: the store, viewer settings, appearance, tiling, a pane's snapshot, find, the context menu, the Input draft, the menu command channel | `vm` |
+| `window/` | the window: its one state, the pane tree, Bindings, the chrome, the pages, boot | `editor/`, `views/`, `surface/`, `controller` |
+| `editor/` | the editor: Documents, groups, tabs, CodeMirror, the editor's areas | `views/`, `surface/`, `controller`, `codemirror` |
+| `views/` | the Views a pane draws of a RunRecord: transcript, stream, language, structure, scene, input and output, activity, follow, file history, bar line | `surface/`, `controller`, `codemirror` (highlight only) |
+| `surface/` | state and primitives every surface folder reads: the store, viewer settings, appearance, tiling, the reader of a pane's `PaneView`, find, the context menu, the Input draft, the menu command channel | `controller` |
 
-`vm` means the controller layer's public modules (`vm/types`, `vm/signals.gen`,
-`vm/instrumentation/sdd`, `vm/daemon`, `vm/kinds`, `vm/controls.gen`, `vm/tool_view`,
-`vm/tool_output_mode`, `vm/controller/slash`, `vm/controller/turns`, `vm/language_measures.gen`).
+`controller` means `web/controller/index.ts` and nothing else under `web/controller/`: the
+controller plan's check 1 (`window-reads-controller-through-index`) forbids every other path, and
+`index.ts` exports `RunController`, `PaneRegistry`, `PaneView`, `SlashCommands` (the slash menu's
+table) and `Input.setBeforeSend` (the save before a send) among the types a pane reads (controller
+plan, section 2, `index.ts` row). The modules below the controller are named by their folder under
+`web/`: `vocabulary/` (`signals.gen`, `envelope_kinds.gen`, `controls.gen`,
+`language_measures.gen`), `instrumentation/signal_emitter`, `transport/daemon_requests`,
+`display_settings/` (`tool_view`, `tool_output_mode`) and `workspace/file_changes`; a cell that
+says `controller` may also import these. `Surface` (the three pages) goes to `window/open_view.ts`
+and `GraphMode`, `RevealLevel` and `GraphDirection` to `views/meta_state.ts`, the modules that read
+them today (`derive/open_view.ts`, `state/meta.ts`; controller plan, `kinds.ts` row).
 `codemirror` means `@codemirror/*`, `@lezer/*`, `@replit/codemirror-vim`.
 
 "Writes" names the state the module alone writes; "none" means a pure function of its arguments.
@@ -74,81 +82,81 @@ a file that comes out over 450 is split in its move card, by noun.
 | Path | Noun | Decision hidden | Writes | Imports | Est. lines |
 |---|---|---|---|---|---|
 | `surface/store.ts` | Store | how a piece of state notifies React (`useSyncExternalStore`) | none | nothing | 40 |
-| `surface/viewer_settings.ts` | ViewerSettings | the viewer's preferences, their checks and their `localStorage` form | settings store; key `substrate-ui.settings` | `store`, `appearance/*`, `vm/tool_view` | 230 |
+| `surface/viewer_settings.ts` | ViewerSettings | the viewer's preferences, their checks and their `localStorage` form | settings store; key `substrate-ui.settings` | `store`, `appearance/*`, `display_settings/tool_view` | 230 |
 | `surface/appearance/look.ts` | Look | the two looks and their CSS variables | none | `appearance/terminal_typography` | 90 |
 | `surface/appearance/terminal_typography.ts` | TerminalTypography | the nine typography parameters as CSS variables | none | nothing | 135 |
 | `surface/tiling.ts` | Tiling | grid geometry: split, close, drag a gutter, track lists (shared by panes and editor groups) | none | nothing | 95 |
-| `surface/pane_snapshot.ts` | PaneSnapshot | reading one pane's controller snapshot, tear-free, from the registry | none | `vm` | 105 |
+| `surface/use_pane_view.ts` | PaneView reader | reading one pane's `PaneView`, tear-free, from the registry (`usePaneView(paneId)`) | none | `controller` | 105 |
 | `surface/menu_commands.ts` | MenuCommand | the menu's commands, held until a listener exists | the channel | nothing | 35 |
-| `surface/control_notes.ts` | ControlNotes | the one-line notes beside each control's choices | none | `vm/controls.gen` | 45 |
-| `surface/find.ts` | Find | find's open flag, query, scope and stream match count | find store | `store`, `vm` | 65 |
-| `surface/FindBar.tsx` | — | find's bar markup | none | `find`, `pane_snapshot` | 45 |
-| `surface/context_menu.ts` | ContextMenu | the in-page menu, its focus return and keys | menu store | `store`, `vm` | 90 |
-| `surface/input/input_draft.ts` | InputDraft | a pane's unsent Input: text, chips, history, slash selection, and its keys | input store | `store`, `input/slash_menu`, `control_notes`, `vm` | 200 |
-| `surface/input/slash_menu.ts` | SlashMenu | slash rows, hint and Tab completion | none | `vm/controller/slash` | 85 |
-| `surface/input/attachment_chips.ts` | AttachmentChip | a file, folder or line as a chip; the drag type | none (calls `input_draft`) | `input/input_draft`, `context_menu`, `vm` | 55 |
-| `surface/input/InputBar.tsx` | — | the input bar's markup | none | `input/*`, `control_notes`, `pane_snapshot` | 95 |
+| `surface/control_notes.ts` | ControlNotes | the one-line notes beside each control's choices | none | `vocabulary/controls.gen` | 45 |
+| `surface/find.ts` | Find | find's open flag, query, scope and stream match count | find store | `store`, `controller` | 65 |
+| `surface/FindBar.tsx` | — | find's bar markup | none | `find`, `use_pane_view` | 45 |
+| `surface/context_menu.ts` | ContextMenu | the in-page menu, its focus return and keys | menu store | `store`, `controller` | 90 |
+| `surface/input/input_draft.ts` | InputDraft | a pane's unsent Input: text, chips, history, slash selection, and its keys | input store | `store`, `input/slash_menu`, `control_notes`, `controller` | 200 |
+| `surface/input/slash_menu.ts` | SlashMenu | slash rows, hint and Tab completion | none | `controller` | 85 |
+| `surface/input/attachment_chips.ts` | AttachmentChip | a file, folder or line as a chip; the drag type | none (calls `input_draft`) | `input/input_draft`, `context_menu`, `controller` | 55 |
+| `surface/input/InputBar.tsx` | — | the input bar's markup | none | `input/*`, `control_notes`, `use_pane_view` | 95 |
 
 ### 1.2 views/
 
 | Path | Noun | Decision hidden | Writes | Imports | Est. lines |
 |---|---|---|---|---|---|
-| `views/event_time.ts` | EventTime View | when each Event happened, from the record's clock | its fold's map | `vm/kinds` | 115 |
+| `views/event_time.ts` | EventTime View | when each Event happened, from the record's clock | its fold's map | `vocabulary/envelope_kinds.gen` | 115 |
 | `views/markdown.ts` | Markdown | the chat-Markdown block and inline grammar | none | nothing | 270 |
 | `views/scroll_follow.ts` | ScrollFollow | "at the bottom" (24 px) and follow-the-bottom for a scroller | per-scroller follow flags | nothing | 55 |
 | `views/ansi_terminal.ts` | AnsiTerminal | the CSI subset login flows and tool output emit, as a grid | its grid | nothing | 275 |
-| `views/workspace_calls.ts` | WorkspaceCalls | what a recorded call says about workspace files: path relative to the Workspace, file tools, harness edit shapes, a read's text, FileWritten view names | none | `vm` | 110 |
+| `views/workspace_calls.ts` | WorkspaceCalls | what a recorded call says about workspace files: path relative to the Workspace, file tools, a read's text, FileWritten view names | none | `workspace/file_changes`, `controller` | 75 |
 | `views/line_diff.ts` | LineDiff | the line diff of two texts, as counts and as git -U0 hunks; the `Hunk` type | none | nothing | 80 |
-| `views/record_index_view.ts` | RecordIndex View | turn of a seq, result of a call, kept as the record grows | its index (WeakMap by array) | `vm` | 120 |
-| `views/activity_view.ts` | Activity View | every Workspace file a Run's calls touched, newest first | its fold | `workspace_calls`, `record_index_view`, `vm` | 175 |
-| `views/follow_view.ts` | Follow View | file-editing calls after a seq and their results | its fold | `workspace_calls`, `record_index_view`, `vm` | 150 |
-| `views/file_activity_view.ts` | FileActivity View | one file's ACTIVITY rows | none | `workspace_calls`, `line_diff`, `vm` | 110 |
-| `views/file_history_view.ts` | FileHistory View | one file's HISTORY, authors and steps, kept as the record grows | its fold | `workspace_calls`, `line_diff`, `file_activity_view`, `record_index_view`, `vm` | 360 |
-| `views/stream_rows.ts` | StreamRow View | an Event as a stream row: kind, producer label, gist, colour, plumbing | none | `vm/kinds` | 170 |
-| `views/stream_lanes.ts` | StreamLanes View | the three lifelines' spans, lanes, connectors, side lanes, lens rows | none | `stream_rows`, `event_time`, `vm/kinds` | 260 |
+| `views/record_index_view.ts` | RecordIndex View | turn of a seq, result of a call, kept as the record grows | its index (WeakMap by array) | `controller` | 120 |
+| `views/activity_view.ts` | Activity View | every Workspace file a RunRecord's calls touched, newest first | its fold | `workspace_calls`, `record_index_view`, `controller` | 175 |
+| `views/follow_view.ts` | Follow View | file-editing calls after a seq and their results | its fold | `workspace_calls`, `record_index_view`, `controller` | 150 |
+| `views/file_activity_view.ts` | FileActivity View | one file's ACTIVITY rows | none | `workspace_calls`, `line_diff`, `controller` | 110 |
+| `views/file_history_view.ts` | FileHistory View | one file's HISTORY, authors and steps, kept as the record grows | its fold | `workspace_calls`, `line_diff`, `file_activity_view`, `record_index_view`, `controller` | 360 |
+| `views/stream_rows.ts` | StreamRow View | an Event as a stream row: kind, producer label, gist, colour, plumbing | none | `vocabulary/envelope_kinds.gen` | 170 |
+| `views/stream_lanes.ts` | StreamLanes View | the three lifelines' spans, lanes, connectors, side lanes, lens rows | none | `stream_rows`, `event_time`, `vocabulary/envelope_kinds.gen` | 260 |
 | `views/stream_index_view.ts` | StreamIndex View | stream rows and spans kept as the record grows | its index (WeakMap by array) | `stream_rows`, `stream_lanes`, `event_time` | 345 |
-| `views/language_series.ts` | LanguageSeries | the kernel's language view read as series by turn, and the language View's number formats | none | `vm` | 200 |
-| `views/language_view.ts` | Language View | the series laid out as lanes, rows, curves and readout (`LanguageCell`, `LanguageRow`, `LanguageLane`, `LanguageLayout`) | none | `language_series`, `vm` | 330 |
-| `views/language_keys.ts` | LanguageKeys | the selected turn of a seq, and the language View's arrow keys | none | `vm/kinds` | 40 |
-| `views/language_view_state.ts` | LanguageViewState | the language View's stream, view and lane | language store | `surface/store`, `language_series`, `vm` | 60 |
-| `views/structure_view.ts` | Structure View | the topology graph as sections | none | `vm` | 90 |
+| `views/language_series.ts` | LanguageSeries | the kernel's language view read as series by turn, and the language View's number formats | none | `controller` | 200 |
+| `views/language_view.ts` | Language View | the series laid out as lanes, rows, curves and readout (`LanguageCell`, `LanguageRow`, `LanguageLane`, `LanguageLayout`) | none | `language_series`, `controller` | 330 |
+| `views/language_keys.ts` | LanguageKeys | the selected turn of a seq, and the language View's arrow keys | none | `vocabulary/envelope_kinds.gen` | 40 |
+| `views/language_view_state.ts` | LanguageViewState | the language View's stream, view and lane | language store | `surface/store`, `language_series`, `controller` | 60 |
+| `views/structure_view.ts` | Structure View | the topology graph as sections | none | `controller` | 90 |
 | `views/scene_view.ts` | Scene View | the latest 2-D grid on the record | none | `stream_rows` (type) | 45 |
-| `views/input_output_view.ts` | InputOutput View | input and output documents in seq order | none | `vm/kinds` | 35 |
-| `views/meta_state.ts` | MetaState | meta's open View, direction, level, selected seq, split | meta store | `surface/store`, `vm` | 110 |
-| `views/session_bar_line.ts` | SessionBarLine View | the live turn line and the settings tail | its scan cache (WeakMap) | `event_time`, `language_view`, `vm` | 195 |
+| `views/input_output_view.ts` | InputOutput View | input and output documents in seq order | none | `vocabulary/envelope_kinds.gen` | 35 |
+| `views/meta_state.ts` | MetaState | meta's open View, direction, level, selected seq, split | meta store | `surface/store`, `controller` | 110 |
+| `views/session_bar_line.ts` | SessionBarLine View | the live turn line and the settings tail | its scan cache (WeakMap) | `event_time`, `language_view`, `controller` | 195 |
 | `views/MetaView.tsx` | — | meta's column markup and its two scrollers' sync | component state | `views/*`, `surface/find` | 125 |
 | `views/StreamView.tsx` | — | the windowed stream rows and the inspector | component state | `stream_*`, `meta_state`, `scroll_follow`, `surface/find` | 300 |
 | `views/StreamSideGraph.tsx` | — | the side graph's lanes | none | `stream_index_view`, `meta_state`, `scroll_follow` | 95 |
-| `views/LanguageView.tsx` | — | the language View's markup and its switch | none | `language_*`, `meta_state`, `surface/pane_snapshot` | 150 |
-| `views/StructureView.tsx`, `views/SceneView.tsx`, `views/InputOutputView.tsx` | — | each View's markup | none | its View, `surface/pane_snapshot` | 115, 30, 30 |
-| `views/SessionBarLine.tsx` | — | the bar line's markup and its clock | component state | `session_bar_line`, `surface/pane_snapshot` | 95 |
-| `views/BackgroundTaskRows.tsx` | — | a Run's running background tasks and their stop link | none | `event_time`, `surface/pane_snapshot`, `vm` | 30 |
-| `views/transcript/TranscriptView.tsx` | Transcript View | windowing one pane's transcript rows | component refs; height cache by pane | `transcript/*`, `surface/pane_snapshot`, `scroll_follow` | 285 |
-| `views/transcript/transcript_row_index.ts` | TranscriptRowIndex | drawn rows and their heights as a Fenwick tree | its index | `vm` | 195 |
-| `views/transcript/text_reveal.ts` | TextReveal | the reveal cursor under each policy, per pane | per-pane cursor and flow maps | `surface/viewer_settings`, `vm` | 255 |
-| `views/transcript/use_scroll_anchor.ts` | ScrollAnchor | the transcript's one scroll owner | saved place by pane and view | `scroll_follow`, `vm` | 360 |
+| `views/LanguageView.tsx` | — | the language View's markup and its switch | none | `language_*`, `meta_state`, `surface/use_pane_view` | 150 |
+| `views/StructureView.tsx`, `views/SceneView.tsx`, `views/InputOutputView.tsx` | — | each View's markup | none | its View, `surface/use_pane_view` | 115, 30, 30 |
+| `views/SessionBarLine.tsx` | — | the bar line's markup and its clock | component state | `session_bar_line`, `surface/use_pane_view` | 95 |
+| `views/BackgroundTaskRows.tsx` | — | a RunRecord's running background tasks and their stop link | none | `event_time`, `surface/use_pane_view`, `controller` | 30 |
+| `views/transcript/TranscriptView.tsx` | Transcript View | windowing one pane's transcript rows | component refs; height cache by pane | `transcript/*`, `surface/use_pane_view`, `scroll_follow` | 285 |
+| `views/transcript/transcript_row_index.ts` | TranscriptRowIndex | drawn rows and their heights as a Fenwick tree | its index | `controller` | 195 |
+| `views/transcript/text_reveal.ts` | TextReveal | the reveal cursor under each policy, per pane | per-pane cursor and flow maps | `surface/viewer_settings`, `controller` | 255 |
+| `views/transcript/use_scroll_anchor.ts` | ScrollAnchor | the transcript's one scroll owner | saved place by pane and view | `scroll_follow`, `controller` | 360 |
 | `views/transcript/tool_text_format.ts` | ToolTextFormat | which format a call's arguments and output are in | none | nothing | 270 |
-| `views/transcript/ToolCard.tsx` | — | a tool card's header, its open state and summary; the tool view and output-mode settings as hooks (from `useToolView.ts`, `useToolOutputMode.ts`) | open flags by call | `transcript/*`, `vm` | 230 |
+| `views/transcript/ToolCard.tsx` | — | a tool card's header, its open state and summary; the tool view and output-mode settings as hooks (from `useToolView.ts`, `useToolOutputMode.ts`) | open flags by call | `transcript/*`, `controller` | 230 |
 | `views/transcript/ToolCardBody.tsx` | — | a tool card's body in its three presentations | none | `transcript/*` | 240 |
 | `views/transcript/TranscriptRow.tsx`, `ModelReply.tsx`, `ThinkingCard.tsx`, `ToolText.tsx`, `ProgressStream.tsx` | — | one row kind's markup each; `ThinkingCard` holds a thinking row's override (from `thinking_open.ts`) | component state; `ToolText` its parse cache | `transcript/*`, `markdown`, `ansi_terminal`, `codemirror` | 185, 165, 75, 300, 45 |
-| `views/transcript/SignInTerminal.tsx` | SignInTerminal | a CLI's login command drawn live in its row | component state | `ansi_terminal`, `vm` | 255 |
-| `views/transcript/sent_attachments.ts` | SentAttachment | an attachment sent by reference | none | `vm` | 25 |
+| `views/transcript/SignInTerminal.tsx` | SignInTerminal | a CLI's login command drawn live in its row | component state | `ansi_terminal`, `controller` | 255 |
+| `views/transcript/sent_attachments.ts` | SentAttachment | an attachment sent by reference | none | `controller` | 25 |
 
 ### 1.3 editor/
 
 | Path | Noun | Decision hidden | Writes | Imports | Est. lines |
 |---|---|---|---|---|---|
-| `editor/document.ts` | Document | one open file: disk text, sha, encoding, line end, base, diff, writes in flight, kept state; and the one save (PUT with base sha, codec, line end; 409 as conflict) | the Document's fields | `views/line_diff`, `vm/daemon`, `codemirror` (types) | 230 |
+| `editor/document.ts` | Document | one open file: disk text, sha, encoding, line end, base, diff, writes in flight, kept state; and the one save (PUT with base sha, codec, line end; 409 as conflict) | the Document's fields | `views/line_diff`, `transport/daemon_requests`, `codemirror` (types) | 230 |
 | `editor/document_registry.ts` | DocumentRegistry | Documents by Workspace and path; mounted buffer handles; the unsaved set | the registry map | `document`, `editor_pane_state` | 130 |
-| `editor/save_before_turn.ts` | SaveBeforeTurn | saving a Run's unsaved Documents before an Input is sent | none (calls `Document.save`) | `document_registry`, `vm/controller/turns`, `vm` | 60 |
+| `editor/save_before_turn.ts` | SaveBeforeTurn | saving a RunRecord's unsaved Documents before an Input is sent | none (calls `Document.save`) | `document_registry`, `controller` | 60 |
 | `editor/editor_pane_state.ts` | EditorPaneState | one pane's editor fields: columns, dock, swap, focus, left tab, right column, search and find specs, recent, counters | per-pane store; `globalThis.__substrateEditor` (gates) | `surface/store`, `views/line_diff` (type) | 200 |
 | `editor/editor_groups.ts` | EditorGroups | a pane's groups on the shared tiling, at most three across and three down, and each group's own fields | per-pane group layout and group stores | `surface/store`, `surface/tiling`, `editor_pane_state` | 200 |
 | `editor/editor_drawn.ts` | EditorDrawn | what the editor's areas report for EDITOR_DRAWN and the pixel anchor | drawn-counts store | `surface/store`, `instrumentation/pixel_anchor` | 50 |
-| `editor/focused_group.ts` | FocusedGroup | which group takes save, undo, find and the menu's commands | the focused hooks | `editor_pane_state`, `surface/menu_commands`, `vm` | 70 |
-| `editor/tabs.ts` | Tabs | open, close, split, move a tab; Markdown rendered | via `editor_groups` | `editor_groups`, `document_registry`, `vm` | 90 |
-| `editor/editor_layout.ts` | EditorLayout | fold, dock, swap, the meta pane, focus | via `editor_pane_state` | `editor_pane_state`, `views/meta_state`, `views/scroll_follow`, `vm` | 90 |
+| `editor/focused_group.ts` | FocusedGroup | which group takes save, undo, find and the menu's commands | the focused hooks | `editor_pane_state`, `surface/menu_commands`, `controller` | 70 |
+| `editor/tabs.ts` | Tabs | open, close, split, move a tab; Markdown rendered | via `editor_groups` | `editor_groups`, `document_registry`, `controller` | 90 |
+| `editor/editor_layout.ts` | EditorLayout | fold, dock, swap, the meta pane, focus | via `editor_pane_state` | `editor_pane_state`, `views/meta_state`, `views/scroll_follow`, `controller` | 90 |
 | `editor/column_sizes.ts` | ColumnSizes | column widths in `localStorage`, clamped | key `substrate.editor.sizes.code` | nothing | 50 |
-| `editor/link_follow.ts` | LinkFollow | following a link: external, file, heading | none | `markdown_links`, `tabs`, `vm` | 65 |
+| `editor/link_follow.ts` | LinkFollow | following a link: external, file, heading | none | `markdown_links`, `tabs`, `controller` | 65 |
 | `editor/markdown_links.ts` | MarkdownLinks | link at a column, kind, heading slug, resolution | none | nothing | 85 |
 | `editor/selection_chip.ts` | — | the code's selection as a chip | none | `focused_group`, `surface/input/attachment_chips` | 40 |
 | `editor/bytes_rows.ts` | BytesRows | a file's bytes as hex, binary, octal or text rows; typing a digit | none | nothing | 70 |
@@ -168,28 +176,28 @@ a file that comes out over 450 is split in its move card, by noun.
 | Path | Noun | Decision hidden | Writes | Imports | Est. lines |
 |---|---|---|---|---|---|
 | `window/window_state.ts` | WindowState | the one window store's shape: open view, pane tree, focus, cards, window width, meta split | the window store, through the slice modules only | `surface/store` | 120 |
-| `window/pane_tree.ts` | PaneTree | how panes are kept, split, closed and laid out on tiles; the cap on visible tiles | `.panes`, `.focused`, grid weights | `window_state`, `surface/tiling`, `vm` | 200 |
-| `window/binding.ts` | Binding | pointing a pane at a Run: one act for picker, records, child, run, menu, deep link; one pane per Run | `.panes[i].binding` | `window_state`, `pane_tree`, `vm` | 180 |
-| `window/run_initials/run_initials_form.ts` | RunInitialsForm | an unbound pane's form state and its keys: folder, model, guidance, length, tone, typed path | `.panes[i].initials`, the catalog's open rows | `window_state`, `tree_keys`, `run_initials/*`, `vm` | 330 |
+| `window/pane_tree.ts` | PaneTree | how panes are kept, split, closed and laid out on tiles; the cap on visible tiles | `.panes`, `.focused`, grid weights | `window_state`, `surface/tiling`, `controller` | 200 |
+| `window/binding.ts` | Binding | pointing a pane at a RunRecord: one act for picker, records, child, run, menu, deep link; one pane per RunRecord | `.panes[i].binding` | `window_state`, `pane_tree`, `controller` | 180 |
+| `window/run_initials/run_initials_form.ts` | RunInitialsForm | an unbound pane's form state and its keys: folder, model, guidance, length, tone, typed path | `.panes[i].initials`, the catalog's open rows | `window_state`, `tree_keys`, `run_initials/*`, `controller` | 330 |
 | `window/run_initials/run_initials_view.ts` | — | the form's drawn rows, lines and placeholder | none | `run_initials/*`, `surface/control_notes` | 150 |
-| `window/run_initials/workspace_rows.ts` | WorkspaceRows | the workspace column's rows and a pane's shape | none | `tree_keys`, `session_status_look`, `vm` | 155 |
-| `window/run_initials/model_rows.ts` | ModelRows | driver labels and the model column | none | `vm` | 95 |
-| `window/open_view.ts` | OpenView | which of panes, meta, editor or a page shows, where a page returns, and `/language`'s open tick | `.view`, last tick per pane | `window_state`, `views/meta_state`, `vm` | 100 |
-| `window/window_keys.ts` | WindowKeys | which action a key takes, and running it | none | `window_state`, `editor/*`, `views/*`, `surface/*`, `vm` | 290 |
-| `window/window_signals.ts` | WindowSignals | when PANE_*, VIEW_CHANGED, EDITOR_* and PAGE_* are written | last-written memos | `window_state`, `editor/editor_drawn`, `views/session_bar_line`, `vm` | 230 |
-| `window/session_address.ts` | SessionAddress | the focused Run in the URL, so a reload reopens it | `history` entry, last per pane | `vm` | 30 |
-| `window/top_bar.ts` | TopBar | the top bar's fields, cards and rename; the workspace card, a pane's title and driver (from `derive/workspace_card.ts`, App's `paneTitle`) | `.cards`, `.panes[i].rename` | `window_state`, `surface/pane_snapshot`, `vm` | 230 |
-| `window/dialogs.ts` | Dialog | one dialog at a time, and which Run an end-session ends | dialog store | `surface/store`, `surface/viewer_settings`, `vm` | 65 |
-| `window/first_run.ts` | FirstRun | the first-run rows and the pick | first-run store | `surface/store`, `vm` | 70 |
+| `window/run_initials/workspace_rows.ts` | WorkspaceRows | the workspace column's rows and a pane's shape | none | `tree_keys`, `session_status_look`, `controller` | 155 |
+| `window/run_initials/model_rows.ts` | ModelRows | driver labels and the model column | none | `controller` | 95 |
+| `window/open_view.ts` | OpenView | which of panes, meta, editor or a page shows, where a page returns, and `/language`'s open tick | `.view`, last tick per pane | `window_state`, `views/meta_state`, `controller` | 100 |
+| `window/window_keys.ts` | WindowKeys | which action a key takes, and running it | none | `window_state`, `editor/*`, `views/*`, `surface/*`, `controller` | 290 |
+| `window/window_signals.ts` | WindowSignals | when PANE_*, VIEW_CHANGED, EDITOR_* and PAGE_* are written | last-written memos | `window_state`, `editor/editor_drawn`, `views/session_bar_line`, `controller` | 230 |
+| `window/session_address.ts` | SessionAddress | the focused RunRecord in the URL, so a reload reopens it | `history` entry, last per pane | `controller` | 30 |
+| `window/top_bar.ts` | TopBar | the top bar's fields, cards and rename; the workspace card, a pane's title and driver (from `derive/workspace_card.ts`, App's `paneTitle`) | `.cards`, `.panes[i].rename` | `window_state`, `surface/use_pane_view`, `controller` | 230 |
+| `window/dialogs.ts` | Dialog | one dialog at a time, and which RunRecord an end-session ends | dialog store | `surface/store`, `surface/viewer_settings`, `controller` | 65 |
+| `window/first_run.ts` | FirstRun | the first-run rows and the pick | first-run store | `surface/store`, `controller` | 70 |
 | `window/tree_keys.ts` | TreeKeys | arrow, Enter and Alt keys over a flat tree | none | nothing | 35 |
 | `window/session_status_look.ts` | SessionStatusLook | a session status as label and dot | none | nothing | 20 |
 | `window/design_tool_props.ts` | DesignToolProps | the dc-runtime template's tweak props, kept by the 2026-11-05 ruling | none | nothing | 30 |
-| `window/boot.ts` | Boot | building the registry, `window.__vm`, the tape, the native bridge, mounting the window | `window.__vm`, `window.__vmTape` | `window/*`, `editor/save_before_turn`, `surface/menu_commands`, `vm` | 165 |
-| `window/pages/records_page.ts` | RecordsPage | open workspaces, pages of sessions, lit row, the rows drawn, its keys | records store | `surface/store`, `tree_keys`, `session_status_look`, `binding`, `vm` | 275 |
-| `window/pages/studio_page.ts` | StudioPage | the inert topology form and its spec | studio store | `surface/store`, `vm` | 160 |
+| `window/boot.ts` | Boot | building the registry, `window.__vm`, the tape, the native bridge, mounting the window | `window.__vm`, `window.__vmTape` | `window/*`, `editor/save_before_turn`, `surface/menu_commands`, `controller` | 165 |
+| `window/pages/records_page.ts` | RecordsPage | open workspaces, pages of sessions, lit row, the rows drawn, its keys | records store | `surface/store`, `tree_keys`, `session_status_look`, `binding`, `controller` | 275 |
+| `window/pages/studio_page.ts` | StudioPage | the inert topology form and its spec | studio store | `surface/store`, `controller` | 160 |
 | `window/Window.tsx` | Window | drawing the window from window state | none | `window/*`, `editor/EditorArea`, `views/*`, `surface/*` | 220 |
 | `window/PanesView.tsx`, `RunInitialsForm.tsx`, `TopBar.tsx`, `Footer.tsx` (with the footer's text from `derive/footer.ts`), `Dialogs.tsx`, `ContextMenu.tsx`, `FirstRun.tsx`, `ErrorBoundary.tsx` | — | one area's markup each | component state | their state module, `views/*`, `surface/*` | 90, 110, 95, 80, 400, 60, 75, 50 |
-| `window/pages/RecordsPage.tsx`, `AssayPage.tsx`, `StudioPage.tsx` | — | each page's markup | none | its page module, `vm` | 95, 50, 250 |
+| `window/pages/RecordsPage.tsx`, `AssayPage.tsx`, `StudioPage.tsx` | — | each page's markup | none | its page module, `controller` | 95, 50, 250 |
 
 **Module count: 138** (surface 15, views 46, editor 45, window 32; each file in a multi-file row
 counts once). Today the part holds 139 non-test source files and 72 specs. The count rises because
@@ -213,16 +221,16 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/App.tsx` | `AppPane`, `AppState` (104-178), `newPaneFields` (183-186) → `window/window_state.ts`; `newPane`, `split`, `closePaneNow`, gutters (281-292, 393-405, 639-661, 790-797, 1256-1266) → `window/pane_tree.ts`; `bindPane`, `commitPane`, picker attach, records open, `openRunPanes`, `openSessionPane`, the `onEvent` wiring, `openKey` (297-303, 379-391, 473-479, 604-638, 727-737, 768-778, 331-344) → `window/binding.ts`; guidance, length and tone options and the form's actions and keys (81-102, 219-225, 305-378, 419-602) → `window/run_initials/run_initials_form.ts`; `pickerView` (1143-1232) → `window/run_initials/run_initials_view.ts`; `onKey`, `KEY_TARGET`, `MODIFIER_KEYS`, `REVEAL_RATE_STEP` (193-218, 808-916) → `window/window_keys.ts`; `notePanes`, `notePaneDrawn`, `noteEditor`, `drawnMode`, `TURN_OF_ACTIVITY`, `showsBinding`, `onBoundaryError`, VIEW_CHANGED (188-201, 226-229, 804-806, 962-1112) → `window/window_signals.ts`; the URL update (708-715) → `window/session_address.ts`; the `/language` tick (696-705), `toggleMeta`, `toggleEditor`, `toggleSurface` (1054-1065, 1114-1141) → `window/open_view.ts`; `topBarView`, `noteCards`, card actions, `finishEdit`, `paneTitle` (918-955, 1128-1131, 1268-1291, 1339-1382) → `window/top_bar.ts`; `TWEAK_PROPS`, `AppProps` (135-154) → `window/design_tool_props.ts`; `render` and the mount wiring (663-799, 1294-1337) → `window/Window.tsx`; `publish`, `computeViews`, the snapshot copy, `lastAppInputs` (272-276, 678-707, 933-949, 1234-1255) | rewrite (W1-W8): one class holding eleven owners, a copy of every snapshot (706-707), and five copy stores written after each render (936-948) |
 | `substrate-ui/web/app/AssayPage.tsx` | `window/pages/AssayPage.tsx` | move: a page of the window |
 | `substrate-ui/web/app/ContextMenu.tsx` | `window/ContextMenu.tsx` | move: drawn once by the window; its state is `surface/context_menu.ts` |
-| `substrate-ui/web/app/Dialogs.tsx` | `window/Dialogs.tsx` | move; `endSession` (216-227) takes its Run from the dialog state after D6 |
+| `substrate-ui/web/app/Dialogs.tsx` | `window/Dialogs.tsx` | move; `endSession` (216-227) takes its RunRecord from the dialog state after window-editor D6 |
 | `substrate-ui/web/app/ErrorBoundary.tsx` | `window/ErrorBoundary.tsx` | move |
-| `substrate-ui/web/app/FindBar.tsx` | `surface/FindBar.tsx` | move: drawn by the panes, meta and the editor's terminal (`EditorView.tsx:219`); reads `surface/pane_snapshot` in place of `chrome` and `shell` (23-26) after W2 |
-| `substrate-ui/web/app/FirstRun.tsx` | `window/FirstRun.tsx` | move; reads the focused pane's snapshot through `surface/pane_snapshot` after W2 |
+| `substrate-ui/web/app/FindBar.tsx` | `surface/FindBar.tsx` | move: drawn by the panes, meta and the editor's terminal (`EditorView.tsx:219`); reads `surface/use_pane_view` in place of `chrome` and `shell` (23-26) after W2 |
+| `substrate-ui/web/app/FirstRun.tsx` | `window/FirstRun.tsx` | move; reads the focused pane's `PaneView` through `surface/use_pane_view` after W2 |
 | `substrate-ui/web/app/Footer.tsx` | `window/Footer.tsx` | move; takes the footer's text from `derive/footer.ts` and reads `window_state` after W1 |
 | `substrate-ui/web/app/InputBar.tsx` | `surface/input/InputBar.tsx` | move: drawn by the editor's sill and terminal (`EditorView.tsx:208, 228`) |
-| `substrate-ui/web/app/IoLens.tsx` | `views/InputOutputView.tsx` | move: a View; "lens" retired; reads the pane's snapshot after W2 |
-| `substrate-ui/web/app/LanguageLens.tsx` | `views/LanguageView.tsx` | move; reads the pane's snapshot in place of `state/stream` after W2 |
+| `substrate-ui/web/app/IoLens.tsx` | `views/InputOutputView.tsx` | move: a View; "lens" retired; reads the pane's `PaneView` after W2 |
+| `substrate-ui/web/app/LanguageLens.tsx` | `views/LanguageView.tsx` | move; reads the pane's `PaneView` in place of `state/stream` after W2 |
 | `substrate-ui/web/app/MetaView.tsx` | `views/MetaView.tsx` | move: drawn by the window and the editor's right column (`EditorView.tsx:190`) |
-| `substrate-ui/web/app/PanePicker.tsx` | `window/RunInitialsForm.tsx` | move: the form for a Run's initials; reads `run_initials_view` in place of `state/picker` after W3 |
+| `substrate-ui/web/app/PanePicker.tsx` | `window/RunInitialsForm.tsx` | move: the form for a RunRecord's initials; reads `run_initials_view` in place of `state/picker` after W3 |
 | `substrate-ui/web/app/PanesView.tsx` | `window/PanesView.tsx` | move; reads `window_state` in place of `state/panes` after W1 |
 | `substrate-ui/web/app/RecordsPage.tsx` | `window/pages/RecordsPage.tsx` | move |
 | `substrate-ui/web/app/SceneLens.tsx` | `views/SceneView.tsx` | move |
@@ -259,7 +267,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/__tests__/record_folds.spec.ts` | `views/__tests__/record_folds.spec.ts` | move: it checks three folds against their oracles; one spec stays one spec |
 | `substrate-ui/web/app/__tests__/records.spec.ts` | `window/pages/__tests__/records_page.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/reveal_settings.spec.ts` | `surface/__tests__/viewer_settings.spec.ts` | move; its `revealRateFor` cases (43-53) move to `views/transcript/__tests__/text_reveal.spec.ts` |
-| `substrate-ui/web/app/__tests__/sdd_send_loss.spec.ts` | the controller layer's tests (`vm/__tests__/`) | other layer: it tests `vm/instrumentation/sdd.ts` (32) |
+| `substrate-ui/web/app/__tests__/sdd_send_loss.spec.ts` | the controller layer's tests (`web/controller/__tests__/`) | other layer: it tests `vm/instrumentation/sdd.ts` (32) |
 | `substrate-ui/web/app/__tests__/search.spec.ts` | `editor/__tests__/search_rows.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/slash.spec.ts` | `surface/input/__tests__/slash_menu.spec.ts` | move |
 | `substrate-ui/web/app/__tests__/status_line.spec.ts` | `editor/__tests__/status_line_text.spec.ts` | move; `lineHunks` from `views/line_diff` |
@@ -280,7 +288,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/derive/driver_label.ts` | `window/run_initials/model_rows.ts` | move |
 | `substrate-ui/web/app/derive/editor_groups.ts` | `editor/editor_groups.ts` | merge with the group stores from `state/editor.ts` (148-266) |
 | `substrate-ui/web/app/derive/first_run.ts` | `window/first_run.ts` | merge with `state/first_run.ts` |
-| `substrate-ui/web/app/derive/follow.ts` | `EDIT_TOOLS`, `insideWorkspace`, `harnessFiles` (23-56) → `views/workspace_calls.ts`; the rest → `views/follow_view.ts` | split: the harness edit shapes are read by three Views (activity, follow, file history) |
+| `substrate-ui/web/app/derive/follow.ts` | `EDIT_TOOLS`, `insideWorkspace`, `harnessFiles` (23-56) → `web/workspace/file_changes.ts` (the hosts-workspace plan's module; M2 creates it by this move); the rest → `views/follow_view.ts` | split: the harness edit shapes are read by three Views (activity, follow, file history) and, after controller card 16, by the controller's change count, which may not import `views/`; so they sit below the controller |
 | `substrate-ui/web/app/derive/follow_fold.ts` | `views/follow_view.ts` | merge |
 | `substrate-ui/web/app/derive/footer.ts` | `window/Footer.tsx` | merge: the footer's text has one reader |
 | `substrate-ui/web/app/derive/inspector.ts` | `HISTORY_VIEW`, `SEND_VIEW`, `FILE_TOOLS`, `readResult`, `relPath`, `turnOf`, `resultOf` (34-37, 43, 48-83) → `views/workspace_calls.ts`; `Hunk`, `lines`, `linesText`, `diffOps`, `lineDelta`, `lineHunks` (41, 44-46, 125-176) → `views/line_diff.ts`; `ActivityRow`, `activityRow`, `fileActivity`, `fileType` (22, 85-123, 316-322) → `views/file_activity_view.ts`; the rest (23-33, 38-40, 178-314) → `views/file_history_view.ts` | split: four nouns in one file; `Hunk` is declared again at `cm/change_marks.ts:9`, and one declaration in `views/line_diff.ts` serves both since `views/` sits below `editor/` |
@@ -308,10 +316,10 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/derive/tree_key.ts` | `window/tree_keys.ts` | move: used by the form (`App.tsx:40`) and the records page (`state/records.ts:13`) only |
 | `substrate-ui/web/app/derive/workspace_card.ts` | `window/top_bar.ts` | merge: the card is the top bar's |
 | `substrate-ui/web/app/editor/BytesView.tsx` | `editor/BytesView.tsx` | move |
-| `substrate-ui/web/app/editor/Centre.tsx` | `editor/EditorCentre.tsx` | move; its re-read trigger (72) changes in D2 |
+| `substrate-ui/web/app/editor/Centre.tsx` | `editor/EditorCentre.tsx` | move; its re-read trigger (72) changes in window-editor D2 |
 | `substrate-ui/web/app/editor/EditorView.tsx` | `editor/EditorArea.tsx` | move: renamed off CodeMirror's `EditorView`; `AnchorStrip` (67-81) stays and reads `editor_drawn` |
 | `substrate-ui/web/app/editor/FileTree.tsx` | `editor/FileTree.tsx` | move |
-| `substrate-ui/web/app/editor/Follow.tsx` | `editor/EditFollow.tsx` | move: it follows a Run's edits (23-27); it draws no marks itself |
+| `substrate-ui/web/app/editor/Follow.tsx` | `editor/EditFollow.tsx` | move: it follows a RunRecord's edits (23-27); it draws no marks itself |
 | `substrate-ui/web/app/editor/Inspector.tsx` | `Inspector`, `Plain`, `Folding`, `when`, encoding names (1-73, 117-264) → `editor/Inspector.tsx`; `FindSection` (75-115) → `editor/InspectorFind.tsx` | split: 264 lines at up to 260 columns |
 | `substrate-ui/web/app/editor/LeftTabs.tsx` | `editor/OpenAndActivityTabs.tsx` | move |
 | `substrate-ui/web/app/editor/LinesView.tsx` | `editor/LinesView.tsx` | move |
@@ -343,9 +351,9 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/keymap.ts` | `window/window_keys.ts` | merge with App's `onKey` (W6) |
 | `substrate-ui/web/app/state/chrome.ts` | fields → `window/window_state.ts`; reads → `window/top_bar.ts` and `window/Footer.tsx` | delete as a store (W1): App writes it after each render as a copy of its own state (`App.tsx:942`) |
 | `substrate-ui/web/app/state/context_menu.ts` | `surface/context_menu.ts` | move: opened by the editor (`FileTree.tsx:34`, `Tab.tsx:9`, `Centre.tsx:28`, `Search.tsx:29`) |
-| `substrate-ui/web/app/state/dialogs.ts` | `window/dialogs.ts` | move; the end-session dialog gains its pane (D6) |
+| `substrate-ui/web/app/state/dialogs.ts` | `window/dialogs.ts` | move; the end-session dialog gains its pane (window-editor D6) |
 | `substrate-ui/web/app/state/editor.ts` | `EditorState` pane fields, `initial`, `editorFor`, `showEditorFor`, `dropEditor`, `editor`, the gate global (13-146) → `editor/editor_pane_state.ts`; `GROUP_FIELDS` and the group stores (148-266) → `editor/editor_groups.ts`; `anchor`, `anchor2`, `anchor3`, `treeRows`, `modifiedDots`, `inspector` fields → `editor/editor_drawn.ts`; `unsaved`, `conflict` → `editor/document_registry.ts` (E1) | split: four owners in one store; checked as a move except the two fields E1 moves |
-| `substrate-ui/web/app/state/find.ts` | `surface/find.ts` | move: the stream View reads it (`StreamLens.tsx:23, 173`); `streamMatches` (18-19) is computed by the find bar from the focused Run after W2 in place of App (`App.tsx:1253`) |
+| `substrate-ui/web/app/state/find.ts` | `surface/find.ts` | move: the stream View reads it (`StreamLens.tsx:23, 173`); `streamMatches` (18-19) is computed by the find bar from the focused RunRecord after W2 in place of App (`App.tsx:1253`) |
 | `substrate-ui/web/app/state/first_run.ts` | `window/first_run.ts` | merge |
 | `substrate-ui/web/app/state/input_bar.ts` | `surface/input/input_draft.ts` | move; `openEndSession` (20, 132) becomes a hook the window sets, as `setTitleOf` (66-69) already is |
 | `substrate-ui/web/app/state/language.ts` | `views/language_view_state.ts` | move |
@@ -355,12 +363,12 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/state/records.ts` | `window/pages/records_page.ts` | merge; `setOpenSession` (45-52) becomes `binding.bindPane` (W5) |
 | `substrate-ui/web/app/state/settings.ts` | `surface/viewer_settings.ts` | move: read by the transcript (`reveal_text.ts:5`, `ThinkingCard.tsx:11`) and the editor (`Centre.tsx:24`) |
 | `substrate-ui/web/app/state/shell.ts` | `mirrorSnapshot`, `ShellState`, the store (15-36) → none; the channel (38-53) → `surface/menu_commands.ts` | rewrite (W2): the snapshot half is a second copy of what `useController` already reads from the registry |
-| `substrate-ui/web/app/state/stream.ts` | none | delete as a store (W2): App writes the focused pane's arrays here after each render (`App.tsx:938, 1254`); the Views read the pane's snapshot |
+| `substrate-ui/web/app/state/stream.ts` | none | delete as a store (W2): App writes the focused pane's arrays here after each render (`App.tsx:938, 1254`); the Views read the pane's `PaneView` |
 | `substrate-ui/web/app/state/studio.ts` | `window/pages/studio_page.ts` | move |
 | `substrate-ui/web/app/state/top_bar.ts` | `window/top_bar.ts` | rewrite (W1): the fields become selectors over window state; the actions stay |
 | `substrate-ui/web/app/store.ts` | `surface/store.ts` | move |
 | `substrate-ui/web/app/widgets.ts` | none | delete (W10): no product caller; the editor keeps buffers in `SHOWN` and `BUFFERS` instead |
-| `substrate-ui/web/reveal.ts` | `window/boot.ts` | move; `mirrorSnapshot` (87) goes with W2; the record attaches (114, 148) bind through `binding` with D3 |
+| `substrate-ui/web/reveal.ts` | `window/boot.ts` | move; `mirrorSnapshot` (87) goes with W2; the record attaches (114, 148) bind through `binding` with window-editor D3 |
 | `substrate-ui/web/reveal/__tests__/activity_harness_tools.spec.ts` | `views/__tests__/session_bar_line.spec.ts` | merge |
 | `substrate-ui/web/reveal/__tests__/ansi_color.spec.ts` | `views/__tests__/ansi_terminal.spec.ts` | move |
 | `substrate-ui/web/reveal/__tests__/assay_loads.spec.ts` | the controller layer's tests | other layer: `SessionController.loadAssays`, `loadAssayReport` (10, 46-74) |
@@ -416,7 +424,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/reveal/transcript/reveal_text.ts` | `views/transcript/text_reveal.ts` | move |
 | `substrate-ui/web/reveal/transcript/row_index.ts` | `views/transcript/transcript_row_index.ts` | move |
 | `substrate-ui/web/reveal/transcript/thinking_open.ts` | `views/transcript/ThinkingCard.tsx` | merge: 15 lines, one caller, no state of its own |
-| `substrate-ui/web/reveal/transcript/useController.ts` | `surface/pane_snapshot.ts` | move: the one reader of a pane's controller; W2 makes every snapshot reader use it |
+| `substrate-ui/web/reveal/transcript/useController.ts` | `surface/use_pane_view.ts` | move: the one reader of a pane's controller; W2 makes every reader of a pane's `PaneView` use it |
 | `substrate-ui/web/reveal/transcript/useScrollAnchor.ts` | `views/transcript/use_scroll_anchor.ts` | move |
 | `substrate-ui/web/reveal/transcript/useToolOutputMode.ts` | `views/transcript/ToolCard.tsx` | merge: one caller |
 | `substrate-ui/web/reveal/transcript/useToolView.ts` | `views/transcript/ToolCard.tsx` | merge: one caller |
@@ -429,20 +437,20 @@ All run from `substrate-ui/`. Each prints nothing when the target holds.
 
 1. **Layers (dependency-cruiser).** Add to `.dependency-cruiser.cjs` `forbidden`:
    ```js
-   { name: "surface-only-vm", severity: "error",
+   { name: "surface-only-controller", severity: "error",
      from: { path: "^web/surface/" }, to: { path: "^web/(window|editor|views)/" } },
    { name: "views-not-up", severity: "error",
      from: { path: "^web/views/" }, to: { path: "^web/(window|editor)/" } },
    { name: "editor-not-window", severity: "error",
      from: { path: "^web/editor/" }, to: { path: "^web/window/" } },
    { name: "controller-not-surface", severity: "error",
-     from: { path: "^web/vm/" }, to: { path: "^web/(window|editor|views|surface)/" } },
+     from: { path: "^web/controller/" }, to: { path: "^web/(window|editor|views|surface)/" } },
    { name: "window-only-from-entry", severity: "error",
      from: { path: "^web/(?!window/)", pathNot: "^web/reveal\\.html$" }, to: { path: "^web/window/" } },
    { name: "no-old-folders", severity: "error",
      from: {}, to: { path: "^web/(app|reveal)(/|\\.ts$)" } },
    ```
-   Run: `npx depcruise web --config .dependency-cruiser.cjs --output-type err`.
+   RunRecord: `npx depcruise web --config .dependency-cruiser.cjs --output-type err`.
 2. **One save.** `grep -rn 'method: "PUT"' web/window web/editor web/views web/surface | grep -v
    '^web/editor/document.ts:'` prints nothing.
 3. **One copy of a snapshot.** `grep -rnE 'mirrorSnapshot|controllerSnapshots|snapshots\[' web/window
@@ -486,7 +494,7 @@ All run from `substrate-ui/`. Each prints nothing when the target holds.
 Order: checks, then moves (fields before functions, bottom folder first), then rewrites, then
 defects. Stages (master section 8): W0's checks run in stage 1; M1-M7 and W10 need no other layer
 and run in stage 2; W0's spec moves run with the controller and Electron main cards that take
-those specs; W1-W9, E1-E3 and D1-D7 run in stage 9. A defect's failing spec lands before its fix. Every move card is checked by `npm run
+those specs; W1-W9, E1-E3 and window-editor D1-D7 run in stage 9. A defect's failing spec lands before its fix. Every move card is checked by `npm run
 typecheck`, `npm run test:unit`, the moved-lines diff, the pixel diff and the dependency-cruiser
 rules its folder brings in, with no behaviour change.
 
@@ -495,9 +503,10 @@ Move the 19 "other layer" specs to the layers their rows name, in the same commi
 plans take them. Amend section 6 of this plan against the master's rulings, as master section 6
 requires. Owner: none.
 
-**M1. surface/, fields first.** Move `store.ts`, `derive/look.ts`, `derive/terminal_type.ts`,
+**M1. surface/, fields first.** Needs controller card 2 (stage 2), so `use_pane_view.ts` and
+every moved module import `web/controller/index.ts` from the start and never `web/vm/`. Move `store.ts`, `derive/look.ts`, `derive/terminal_type.ts`,
 `state/settings.ts`, `derive/control_notes.ts`, the tiling half of `derive/panes.ts`,
-`useController.ts` (as `pane_snapshot.ts`), the channel half of `state/shell.ts`, `state/find.ts`,
+`useController.ts` (as `use_pane_view.ts`), the channel half of `state/shell.ts`, `state/find.ts`,
 `FindBar.tsx`, `state/context_menu.ts`, `state/input_bar.ts`, `derive/slash.ts`, `editor/chips.ts`,
 `InputBar.tsx`. `input_draft` takes the end-session opener as a hook (`setEndSessionOpener`, beside
 `setTitleOf`), set by the window, so `surface/` imports no dialog. Gates: input-bar and find pixel
@@ -505,7 +514,8 @@ captures; `input_chips.spec`, `slash.spec`, `store.spec`, `reveal_settings.spec`
 
 **M2. views/, the pure Views.** Move types first (`RawEnvelope`, `StreamRow`, `IoDoc`, `Scene`,
 `StructureView`, `EventTime`, `FollowItem`, `ActivityFile`, `HistoryRow`, `Hunk`), then
-`workspace_calls.ts` and `line_diff.ts` cut from `derive/inspector.ts` and `derive/follow.ts`, then
+`workspace_calls.ts` and `line_diff.ts` cut from `derive/inspector.ts`, and `derive/follow.ts:23-56`
+moved to `web/workspace/file_changes.ts`, then
 the Views and their folds as merged pairs, then `language_lens.ts` split into series and layout. One
 `Hunk` survives, in `views/line_diff.ts`; `cm/change_marks.ts:9` imports it. Rename the fold
 classes as check 7 lists. Gates: `record_folds.spec`, `stream_index.spec`, `fold_cost_flat.spec`;
@@ -552,20 +562,21 @@ Specs: `footer.spec`, `workspace_card.spec`, `open_view.spec`; a new `window_sta
 split, a close, a gutter drag, a card toggle each write one slice). Gates: every pixel capture;
 shakeout; the PANE_* and VIEW_CHANGED traces.
 
-**W2. One copy of each snapshot (rewrite).** `shell.snapshots`, `mirrorSnapshot` (`shell.ts:34-36`,
+**W2. One copy of each pane's View (rewrite).** `shell.snapshots`, `mirrorSnapshot` (`shell.ts:34-36`,
 `reveal.ts:87`), `AppState.controllerSnapshots` and its copy (`App.tsx:174, 706-707`),
-`state/stream.ts` and `derive/app_inputs.ts` go. Every reader takes a pane's snapshot through
-`surface/pane_snapshot.ts` (`usePaneSnapshot(paneId)`), which subscribes per pane
-(`useController.ts:81-90`). The window reads snapshots for its signals, the language tick and the
+`state/stream.ts` and `derive/app_inputs.ts` go. Every reader takes a pane's `PaneView` through
+`surface/use_pane_view.ts` (`usePaneView(paneId)`), which subscribes per pane
+(`useController.ts:81-90`). The window reads each pane's `PaneView` for its signals, the language tick and the
 address from the registry's subscription, not from React state. The meta Views take the focused
-pane's id and read its snapshot in place of `state/stream`. The find bar counts stream matches from
+pane's id and read its `PaneView` in place of `state/stream`. The find bar counts stream matches from
 the pane's `StreamIndex` (`App.tsx:1253` today). The editor centre's re-read trigger
-(`Centre.tsx:72`, `shell…snapshots[paneId].writeCount`) reads `usePaneSnapshot(paneId).writeCount`
-unchanged; D2 replaces it after controller card 10. Specs: a new `pane_snapshot.spec.ts` (one pane's
+(`Centre.tsx:72`, `shell…snapshots[paneId].writeCount`) reads
+`usePaneView(paneId).workspaceChangeCount`, the name controller card 16 gives the field in stage 8;
+window-editor D2 replaces the trigger with a per-Document one. Specs: a new `use_pane_view.spec.ts` (one pane's
 batch renders that pane's readers and no other's); `app_inputs.spec` deleted. Gates: `gate:budget`
-(one render per snapshot per reader); transcript and meta pixel captures; the sprint 531 W9 run.
+(one render per `PaneView` change per reader); transcript and meta pixel captures; the sprint 531 W9 run.
 
-**W3. The form for a Run's initials (rewrite).** The form's fields move off `AppPane` into
+**W3. The form for a RunRecord's initials (rewrite).** The form's fields move off `AppPane` into
 `initials: { workspaceQuery, armedFolder, line, workspaceRowLit, modelRowLit, guidanceAt,
 lengthAt, toneAt, guidance, length, tone, driver }` on an unbound pane; the open workspace rows and
 paged sessions (`App.tsx:171-173`) and the model column's open groups (168-170) become a
@@ -578,28 +589,28 @@ captures; the PICKER_* traces; `invariants.spec`'s S3 and S4 rules over a shakeo
 **W4. The pane tree (rewrite; the ParentLink part waits for delegation's next design, master
 section 8).** `pane_tree.ts` owns `newPane`, `split`, `closePaneNow` and the gutters
 (`App.tsx:281-292, 393-405, 639-661, 790-797`). `openRunPanes` and `openSessionPane` (606-638,
-the same five steps twice) become one `openChildPane(callerPane, run)`. The eight-pane cap
+the same five steps twice) become one `openChildPane(callerPane, runRecord)`. The eight-pane cap
 (`MAX_PANES`, 613, 630, 644, 651) stays a cap until delegation's design lands; then a child past it
 is held in the tree, not dropped with a transcript note (614, 631). Specs: a new
 `pane_tree.spec.ts` (split, close, ninth pane refused, child opens beside its caller). Gate:
 shakeout's delegation scenario.
 
-**W5. Binding, one act (rewrite).** `bindPane(pane, run, how)` replaces the six paths that bind a
+**W5. Binding, one act (rewrite).** `bindPane(pane, runRecord, how)` replaces the six paths that bind a
 pane today: the form's commit (`App.tsx:379-391`), a session picked under a workspace row
 (473-479), the records page (727-737), a run's or child's pane (606-638), the menu and deep
 link (`App.tsx:331-344`, `reveal.ts:108-149`), and the `?session=<id>` reload attach
 (`reveal.ts:72-74`), which attaches pane 1's controller before the window mounts and sets no pane
 field. Boot passes that id to the window, which binds pane 1 through `bindPane` with its own `how`,
 so `showsBinding` has no case left to cover. W9's reload-restore gate runs this path. A pane's `unbound`, `runRoot` and `childSid`
-(109, 129-130) become `binding: { run, kind: "session" | "record" } | { initials }`;
+(109, 129-130) become `binding: { runRecord, kind: "session" | "record" } | { initials }`;
 `showsBinding` (192), which ORs the flag with the snapshot's session, goes. `bindHow`
 (265, 381, 476, 730, 1004-1006) becomes the act's own argument. PANE_BOUND keeps its enum values.
 Specs: `open_view.spec`; a new `binding.spec.ts`. Gates: the PANE_BOUND trace; deep-link and
-open-record shakeout runs. Waits for the controller's `Run` and `attach` (section 5).
+open-record shakeout runs. Waits for the controller's `RunRecord` and `attach` (section 5).
 
 **W6. Window keys (rewrite).** `onKey` (`App.tsx:808-916`) merges with `keymap.ts` into
 `window_keys.ts`: one function names the action, one runs it; the language lens is built only for
-its turns (817-822) from the focused pane's snapshot after W2. Specs: `keymap.spec`; a new case per
+its turns (817-822) from the focused pane's `PaneView` after W2. Specs: `keymap.spec`; a new case per
 action that runs a store write. Gates: the KEY_ROUTED trace; `npm run signals`.
 
 **W7. Window signals (rewrite).** `notePanes`, `notePaneDrawn`, `noteEditor`, `didUpdate`
@@ -657,25 +668,26 @@ against the daemon's write route before the spec is written.
 
 **D2. Defect 3: the editor does not re-read after a CLI driver's own edit.** `Centre.tsx:72` re-reads
 on `snapshot.writeCount`, which the controller raises for `ToolResult`. Master section 8 assigns
-the fix to controller card 10, the file-changed rule. This card follows it: the editor re-reads a
-Document when that View counts a change to its file, read through `usePaneSnapshot` (W2). Waits
-for controller card 10 and W2. Specs: a
+the fix to controller card 16, the file-changed rule (`web/workspace/file_changes.ts`, from the
+hosts-workspace plan). This card follows it: the editor re-reads a
+Document when that View counts a change to its file, read through `usePaneView` (W2). Waits
+for controller card 16 and W2. Specs: a
 `HarnessToolResult` edit of the open file re-reads; a `read_file` result does not. Gate: a shakeout
 run with a CLI driver editing the open file.
 
 **D3. Open Record and record deep links bind pane 1.** `App.tsx:342` attaches a picked record to
 `vmOf()?.get(1)`; `reveal.ts:114` and `:148` attach to `controller`, pane 1's (47). The focused
 pane is ignored, pane 1's session is replaced, its pane fields stay as they were, and PANE_BOUND
-carries no `how` of its own. Fix: the three go through `bindPane(focusedPane, run, how)` (W5).
+carries no `how` of its own. Fix: the three go through `bindPane(focusedPane, runRecord, how)` (W5).
 Spec: `binding.spec.ts`, with pane 2 focused. Gate: deep-link and open-record shakeout runs.
 
 **D4. A session already in a pane opens in a second.** `openRunPanes` and `openSessionPane` look for
 a pane already showing the record (`App.tsx:611, 628`); the workspace row's attach (473-479), the
 records page (727-737) and the session deep link (`reveal.ts:130-143`) do not. Master section 8
-names the picker's case. Fix: `bindPane` focuses a pane already bound to the Run. Spec:
+names the picker's case. Fix: `bindPane` focuses a pane already bound to the RunRecord. Spec:
 `binding.spec.ts`. Gate: `gate:budget` stream count. Lands with W5.
 
-**D5. Defect 1, the window's part.** After D3 and D4 every open goes through `bindPane` with a Run
+**D5. Defect 1, the window's part.** After window-editor D3 and window-editor D4 every open goes through `bindPane` with a RunRecord
 resolved from its record root, so it gets the cursor and reconnect the controller's Follower gives.
 Specs: the controller's Follower specs. Gate: deep-link shakeout with a daemon restart.
 
@@ -692,22 +704,25 @@ Depends on that card.
 
 ## 5. What this layer needs from other layers
 
-- **Controller.** A `Run` type on the surface (record root, starter, writable, ParentLink) and one
-  `attach(run)` for `attachExisting`, `attachRun` and `attachRecordRoot`; the registry's
-  subscription per pane kept (`useController.ts:85`) as the one snapshot source; a file-changed
-  View that counts `HarnessToolResult` edits and not reads (controller card 10, for D2); `setBeforeTurn` kept as the Input's pre-send step; the back-compat
+- **Controller.** A `RunRecord` type on the surface (record root, starter, writable, ParentLink) and one
+  `attach(runRecord)` for `attachExisting`, `attachRun` and `attachRecordRoot`; the registry's
+  subscription per pane kept (`useController.ts:85`) as the one `PaneView` source; a file-changed
+  count that counts `HarnessToolResult` edits and not reads (controller card 16, for window-editor D2); `Input.setBeforeSend` (today `setBeforeTurn`, controller card 3) as the Input's pre-send step, exported from `web/controller/index.ts`; the back-compat
   calls on `window.__vm` (`pickDriver`, `pickWorkspace`, `pickBundle`, `pickControls`,
-  `endSession`, `interruptTurn`, `setActive`) replaced by calls on a named pane's controller (D6,
-  W1). It also takes the 17 specs in section 2 marked "the controller layer's tests". W5, D3, D4
-  and D5 wait for `Run` and `attach`.
-- **Hosts and workspace.** The Workspace id on the wire, so Documents key by Workspace and path
+  `endSession`, `interruptTurn`, `setActive`) replaced by calls on a named pane's controller (window-editor D6,
+  W1). It also takes the 17 specs in section 2 marked "the controller layer's tests". W5, window-editor D3, window-editor D4
+  and window-editor D5 wait for `RunRecord` and `attach`.
+- **Hosts and workspace.** `web/workspace/file_changes.ts`, which takes `EDIT_TOOLS`,
+  `insideWorkspace` and `harnessFiles` (`derive/follow.ts:23-56`) so the controller's count and
+  `views/workspace_calls.ts` read one list of file-editing calls; `workspace_calls.ts` imports them
+  from it. The Workspace id on the wire, so Documents key by Workspace and path
   (ruling 7); the file routes the editor calls (`/file`, `/diff`, `/files`, `/files/find`,
   `/files/list`, `/files/watch`, `/bytes`, `/lines`, `/search`, `/search/replace`) addressed by
   Workspace. Stage 7 lands these before E1.
-- **Orchestration.** The manifest field names of a Run's initials (driver, version, workspace,
+- **Orchestration.** The manifest field names of a RunRecord's initials (driver, version, workspace,
   bundle, length, tone) so W3's names match; ParentLink as data the window reads, for W4.
-- **Daemon.** The decision on defect 7 for D7; the one follow route for D5; the PUT `/file` route's
-  default codec, to settle D1's spec.
+- **Daemon.** The decision on defect 7 for window-editor D7; the one follow route for window-editor D5; the PUT `/file` route's
+  default codec, to settle window-editor D1's spec.
 - **Electron main.** The menu command names stay one list with `surface/menu_commands.ts`
   (`shell.ts:39`, `reveal.ts:110`); it takes `build_commits.spec.ts` and `invariants.spec.ts`.
 - **Test harness.** Selectors and globals that name `web/app/` or `web/reveal/` paths move with
@@ -731,7 +746,7 @@ Depends on that card.
    (1037). That is a Binding's kind, not a parent link. W5 keeps it as `Binding.kind`, so the check
    holds without moving that meaning into ParentLink.
 4. **Master section 8, "a child opened from the picker gets a second pane: window card W5."**
-   Confirmed and wider: the records page and the session deep link have the same gap (D4).
+   Confirmed and wider: the records page and the session deep link have the same gap (window-editor D4).
 5. **Master section 5, scope.** 19 specs in this part test other layers: two are Electron main's
    (`build_commits`, `invariants`) and 17 are the controller's (`sdd_send_loss` and 16 of the 32 in
    `reveal/__tests__`, `before_turn` among them), plus `turn_state`'s controller half

@@ -10,7 +10,7 @@ What the read found, in short. The library under `shakeout/lib/` is not one thin
 
 ## 2. The target modules these files feed
 
-Paths are relative to `substrate-ui/`. Lines are at 100 columns, estimated from the current text; `check_file_size.py` decides.
+Paths are relative to `substrate-ui/`. Lines are at 100 columns, estimated from the current text; `scripts/check_file_size.py` (part 1, T22) decides.
 
 ### 2.1 `harness/library/`
 
@@ -101,7 +101,7 @@ One row per listed file, 23 rows, paths exactly as listed. "Move" is checked as 
 
 Each runs from `substrate-ui/`.
 
-1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/reading/part-test-harness-2b.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor-test-harness-part-2b.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `23 files 0 unmapped`.
+1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/coverage/reading/part-test-harness-2b.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2b.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `23 files 0 unmapped`.
 2. **Size.** `for f in $(git ls-files harness | grep -v '^harness/fixtures/'); do awk -v F="$f" '{n+=(length($0)<=100)?1:int((length($0)+99)/100)} END{if(n>=500)print n,F}' "$f"; done` names `harness/shakeout/language_load.ts` (659) today, nothing of this part after H2b-6.
 3. **The old library is gone.** `test ! -d harness/shakeout/lib` after H2b-4; `grep -rlE "shakeout/lib/|from \"\./lib/" harness scripts package.json` prints nothing.
 4. **One copy each.** After H2b-3 and part 1's T4, each prints `0`:
@@ -110,7 +110,7 @@ Each runs from `substrate-ui/`.
    - `grep -rlE "function prose\(" harness | grep -v library/language_record_sizing.ts | wc -l` (2 today: `language_load.ts:106`, `close_and_cancel.ts`)
    - `grep -rlE "\bfetch\(" harness/flows harness/library | grep -v library/daemon_client.ts | wc -l` (in this part: `driver.ts:8`, `language_load.ts:133`; `client.ts:34` is the product client's own transport and is excluded by name; `test_server.ts`'s health poll moves to `daemon_client`)
 5. **Flows apart from gates.** `grep -rlE "flows/(test_server|node_substrate_client|driver_choice|flow_report)" harness/gates harness/measurements` prints nothing: the flow runner's parts are imported by flows and `run_flows.ts` only.
-6. **Names.** Part 2's `check_names.py` over `harness/library harness/flows harness/pixel/editor_anchor_reading.ts` names nothing (today `procs`, `px`, `geo`, `img`, `yy`, `xx`, `buf`, `ac`, `idx`, `env`, `s`, `e`, `r`, `m`, `p` among them).
+6. **Names.** `scripts/check_names.py` (part 1, T22) over `harness/library harness/flows harness/pixel/editor_anchor_reading.ts` names nothing (today `procs`, `px`, `geo`, `img`, `yy`, `xx`, `buf`, `ac`, `idx`, `env`, `s`, `e`, `r`, `m`, `p` among them).
 7. **The prompt script runs without the boundary module.** `grep -n substrate_boundary harness/gates/orchestration/prompt_after_change.py` prints nothing after H2b-8, and `npx tsx harness/gates/orchestration/controls_mid_session.ts` passes.
 8. **The gates.** Each gate of this part, run alone: `language_load` with `LANGUAGE_LOAD_SWITCH=on` and `=off` (exit 0 each, `language_load.ts:54`), `late_answer` (`npm run gate:late-answer`), and the five `gates:electron` members; `SHAKEOUT_RUNS=1 npm run shakeout` with the same flows and tags after H2b-4.
 

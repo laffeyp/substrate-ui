@@ -34,7 +34,7 @@ Every file was read with `Read`, start to end, with no range: `first_run_footer.
 
 ## 2. The target these files feed
 
-Module sizes are estimates at 100 columns; `check_file_size.py` decides. "Library" is part 2's `harness/library/`, which owns the definitions; this part names what it puts there.
+Module sizes are estimates at 100 columns; `scripts/check_file_size.py` (part 1, T22) decides. "Library" is part 2's `harness/library/`, which owns the definitions; this part names what it puts there.
 
 ### 2.1 Library modules: additions and one new module
 
@@ -108,7 +108,7 @@ One row per file of `../coverage/reading/part-test-harness-2a.txt`, 16 rows, pat
 
 Each runs from `substrate-ui/`. Counts are today's; each must reach the stated value at its card and never rise.
 
-1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/reading/part-test-harness-2a.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor-test-harness-part-2a.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `16 files 0 unmapped`.
+1. **Every row mapped.** `python3 -c "import sys; p=open('process/planning/2026-12-10-master-refactor/coverage/reading/part-test-harness-2a.txt').read().split(); t=open('process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2a.md').read(); m=[x for x in p if '| \`'+x+'\` |' not in t]; print(len(p),'files',len(m),'unmapped',m); sys.exit(bool(m))"` prints `16 files 0 unmapped`.
 2. **Size.** `for f in harness/shakeout/four_windows_load.ts harness/shakeout/health_nav_characterization.ts; do awk '{l=length($0); s+=(l==0)?1:int((l+99)/100)} END{print FILENAME, s}' $f; done` prints 756 and 768 today; after T2A-5 and T2A-6 the same command over `harness/gates/hosts/*.ts harness/gates/electron_main/*.ts` prints nothing over 499.
 3. **No `substrate_boundary` in the harness.** `grep -rln "substrate_boundary" harness` prints `harness/shakeout/fixtures/write_session_shapes.py` and `harness/shakeout/handoff_live.ts` today; nothing after T2A-3 and T2A-10, before O-16.
 4. **One copy of each helper.** After T2A-2, each prints 0:
@@ -132,7 +132,7 @@ Owners of data first, then the functions that use them. Each runs alone, against
 
 **T2A-3. The session-shapes fixture (rewrite).** `git mv harness/shakeout/fixtures/write_session_shapes.py harness/library/session_shapes.py`; its imports (lines 31-45) become `substrate`'s public names (`Producer`, `Topology`, `Initial`, `all_completed`, `Runtime`, the Event kinds) and orchestration's session registry, and the `sys.path` insert with its history comment (25-29) is replaced by running it as a module (`uv run python -m harness.library.session_shapes`, or a package path part 2 names). The four callers' command lines change in the same commit. Spec: lines 3-9 (two sessions, the same two turns, valid and attachable). Gates: `golden_master -- --compare`, `both_session_shapes`, `action_signals`, `tool_output_toggle`. Must land before orchestration's O-16 and after stage 3's public API.
 
-**T2A-4. Names.** The renames of section 3 (`fold_frame_profile` to `record_view_frame_profile`, `language_lens_*` to `language_view_*`, `image_chip_claude` to `image_attachment_claude_live`, the health gate to its two claims) land in their move cards; this card checks them. Gate: check 5 and part 2's `check_names.py`.
+**T2A-4. Names.** The renames of section 3 (`fold_frame_profile` to `record_view_frame_profile`, `language_lens_*` to `language_view_*`, `image_chip_claude` to `image_attachment_claude_live`, the health gate to its two claims) land in their move cards; this card checks them. Gate: check 5 and `scripts/check_names.py` (part 1, T22).
 
 **T2A-5. `four_windows_load` under 500 (rewrite).** Split per its row, after T2A-2 has taken its trace and verdict copies. Spec: its header (lines 3-57): the bounds, exit codes 0, 1 (the budget) and 2 (a step failed with nothing pending), both turn modes. Gates: `WINDOWS=1 PANES=2` passes in `node` and `WINDOWS=1 PANES=1` in `window` (lines 50-55); `WINDOWS=4 PANES=3` still exits 1 with the pending requests named, as today.
 
@@ -140,7 +140,7 @@ Owners of data first, then the functions that use them. Each runs alone, against
 
 **T2A-7. The profile's frame driver into the sampler (rewrite).** `FRAME_DRIVER` (lines 54-75) moves to part 1's `frame_sampler.ts` beside its "synthetic stream frames into a pane"; the measurement calls it. Gate: `PROFILE_FRAMES=5 DRAWFREE_RECORD=<kept record> npm run profile:fold-frame` (script renamed `profile:record-view-frame`) prints the frame line and both tables.
 
-**T2A-8. The index.** Each gate, the measurement and the fixture entered in part 2's `gate_index.ts` with its set (check 7). Gate: part 2's `check_gate_index.py`.
+**T2A-8. The index.** Each gate, the measurement and the fixture entered in `gate_index.ts` (part 1, T21) with its set (check 7). Gate: `scripts/check_gate_index.py` (part 1, T21).
 
 ### The defects, each its own card
 
@@ -151,7 +151,7 @@ Owners of data first, then the functions that use them. Each runs alone, against
 **T2A-11. The resumed-session graph under ruling 6 (rewrite).** `graph_model_lane_on_resume.ts` builds a record by turn, end, turn, end, reload, turn (lines 43-56) and asserts a model lane on every row after the first `SessionEnded` and three side-graph segments (69-84). Under ruling 6 each turn on an ended session starts a new run with `RunStarted.previous_run_id`; the claim stands, but what marks a stretch's end in the record changes with B9. This card lands with B9: it names the event that closes a stretch and keeps three segments. Spec: B9's record shape. Gate: this gate, before and after B9.
 
 **T2A-12. Defects the full read found in the product, for their layers.** Each lands a red or pinned gate here, and the owning layer's card fixes it.
-- **Hosts and window: several windows share one six-connection pool.** "Today it exits 1 with four windows of three panes: twelve streams and twelve held turns compete for six connections" (`four_windows_load.ts:54-55`; the shared session, lines 3-6). Master section 8's defect list does not name it; controller card 13 (one stream per record) reduces streams per record, not per window. The gate stays out of every set until the owning card ("the renderer holds no long-lived socket", line 55) lands, then joins `electron`.
+- **Hosts and window: several windows share one six-connection pool.** "Today it exits 1 with four windows of three panes: twelve streams and twelve held turns compete for six connections" (`four_windows_load.ts:54-55`; the shared session, lines 3-6). Master section 8's defect list does not name it; controller card 15 (one Follower by record root) reduces streams per record, not per window. Controller card 22 (stage 2) runs the gate at 4 x 3 and owns the outcome; the gate stays out of every set until card 22 passes it, then joins `electron`.
 - **Electron main: an unreachable value.** `NAVIGATION_BLOCKED`'s `file` kind is "unreachable today" from an http page (`health_nav_characterization.ts:33-38`). The Electron main plan either reaches it (stage 8's `loadFile` page) or the vocabulary drops it; the gate pins today's six records (350-353) until then.
 - **Window: retired words in the page's contract.** Three gates select by `data-lang-*` and import `web/reveal/language_lens` (`language_lens_bars.ts:14`, `language_lens_turns.ts:14`, `language_lens_views.ts:15`); the window layer's rename of the language "lens" to a View carries these imports and the gates' strings in the same commit.
 
@@ -163,7 +163,7 @@ Owners of data first, then the functions that use them. Each runs alone, against
 - **Building blocks:** the public API (stage 3) before T2A-3: `Producer`, `Topology`, `Initial`, `all_completed`, `Runtime`, `read_record` and the Event kinds the fixture writes, including the pre-v0.3 `FinalAnswer` and `Park` (`write_session_shapes.py:33-44`), which must stay importable for the old shape; B9's record shape for T2A-11.
 - **Orchestration:** `SessionRegistry.create` by public name (fixture line 131); `HANDOFF_TEXTS` and `HandoffPosition` (`handoff_live.ts:54`).
 - **Daemon:** the `handoff` verb in substrate-ui's command line (ruling 8; T2A-10); `/api/session/<id>/language` unchanged in shape, which four gates compare against (`language_lens_bars.ts:71`, `language_lens_turns.ts:50`, `language_lens_views.ts:58`, the stub at `language_bar_line.ts:45-54`).
-- **Hosts and window:** the pool defect owner (T2A-12).
+- **Controller:** card 22, the four-windows check, owns the pool defect (T2A-12).
 - **Electron main:** `pollHealth`, `isExternal` and the strings the plants replace (`health_nav_characterization.ts:548, 576`) keep their text, or the plant card moves with them; `planted_host` refuses when the edit point moved.
 - **Controller:** the rename of `__vm` and `__vmSignals`, by replace in the gates' page strings (part 1 check 6).
 

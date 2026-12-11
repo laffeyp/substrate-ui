@@ -8,9 +8,27 @@ import sys
 
 FOLDER = pathlib.Path(__file__).parent
 cards = {}
-for part in sorted(FOLDER.glob("BREAKDOWN-2026-12-10-master-refactor-*.tsv")):
+for part in sorted(FOLDER.glob("BREAKDOWN-2026-12-10-master-refactor-*.tsv")) + sorted(
+    FOLDER.glob("CHANGES-2026-12-10-master-refactor-*.tsv")
+):
     for row in csv.DictReader(part.open(), delimiter="\t"):
-        cards[row["id"].strip()] = row
+        cards[row["id"].strip()] = row  # a CHANGES row replaces the card of the same id
+
+INVENTORY = (FOLDER.parent / "coverage" / "inventory.txt").read_text().split()
+PLANS = "\n".join(p.read_text() for p in (FOLDER.parent / "layers").glob("*.md"))
+PATH = re.compile(r"[\w.-]+(?:/[\w.*{}-]+)+")
+
+
+def known(path):
+    """A written path is known when the inventory or a layer plan names it (globs and braces cut at the first wildcard)."""
+    stem = re.split(r"[*{]", path)[0].rstrip("/")
+    bare = re.sub(r"^(substrate-ui/|substrate/src/)", "", stem)
+    if len(bare) < 4:
+        return True
+    tail = "/".join(bare.split("/")[-2:])
+    name = bare.split("/")[-1]
+    named = "." in name and len(name) > 8 and f"`{name}`" in PLANS
+    return any(bare in item for item in INVENTORY) or bare in PLANS or tail in PLANS or named
 
 
 def stage_of(row):
@@ -27,6 +45,11 @@ for card_id, row in cards.items():
             problems.append(f"{card_id} (stage {row['stage']}): needs {need} (stage {cards[need]['stage']})")
         else:
             edges[card_id].add(need)
+
+for card_id, row in cards.items():
+    for path in PATH.findall(re.sub(r"\{[^}]*\}", "*", row["writes"])):
+        if not known(path):
+            problems.append(f"{card_id}: writes {path}, which no inventory entry or layer plan names")
 
 level = {}
 
