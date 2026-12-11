@@ -10,6 +10,7 @@ export interface GateEntry {
   kind: GateKind;
   sets: string[];
   env?: Record<string, string>;
+  drives?: string[];
 }
 
 export const gateIndex: GateEntry[] = [
