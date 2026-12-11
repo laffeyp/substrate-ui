@@ -1,7 +1,7 @@
 ---
 id: 83
 card: organize harness/shakeout/health_nav_characterization.ts
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ This file's own gate: `npx tsx harness/shakeout/health_nav_characterization.ts` 
 ## signal report
 
 In your final message: each commit's hash, what moved where and why it belongs there, each command's exit code.
+
+## close
+
+Closed 2026-12-11. Commits `31b1ed00`, `f09a0071`, `b6522157` (rebased by sprint 85): the gate keeps its plants, part selection and report; the health probe and the navigation filter with the content policy are gate files of their own; the fake daemon and second origin are fixtures; one `planted_host.ts` serves both gates. The gate passes and each of its three plants fails by detection. Checks pass on the merged tree.
