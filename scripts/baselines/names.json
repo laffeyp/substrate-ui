@@ -43,7 +43,6 @@
   "substrate-ui/electron/service_host/write.ts": 2,
   "substrate-ui/electron/window_host/requests.ts": 3,
   "substrate-ui/gen_demo_records.py": 4,
-  "substrate-ui/harness/daemon_fetch_parity.ts": 6,
   "substrate-ui/harness/file_service_parity.ts": 27,
   "substrate-ui/harness/golden_master.ts": 1,
   "substrate-ui/harness/measurements/connection_baselines.ts": 1,

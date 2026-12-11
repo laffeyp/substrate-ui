@@ -1,21 +1,18 @@
-// The renderer's one door to the daemon. Every request and stream the window opens outside
-// `client.ts` goes through these two functions; ESLint's `no-restricted-globals` forbids `fetch` and
-// `EventSource` everywhere else under web/ (sprint 693: daemon.ts too; outside Electron it calls `browserFetch` and
-// `browserEvents` in client.ts, the one module that names them).
+// The renderer's one door to the daemon. Every request and stream the window opens goes through these
+// two functions; ESLint's `no-restricted-globals` forbids `fetch` and `EventSource` everywhere under web/
+// (the window's CSP, `connect-src 'none'`, refuses both at run time).
 //
-// Sprint 690: in the Electron shell `daemonFetch` runs in the window's host over the window-level port
-// (web/transport/window_link.ts) and returns a `Response` built from the host's answer; the 24 call sites read it as they read
-// `fetch`'s. Outside Electron (the browser harnesses, `vm_smoke`) it stays `fetch`.
+// Sprint 690: `daemonFetch` runs in the window's host over the window-level port (web/transport/window_link.ts)
+// and returns a `Response` built from the host's answer; the 24 call sites read it as they read `fetch`'s.
 //
-// Sprint 691: in the Electron shell `daemonEvents` returns a `WindowEventSource`, an object that does what an
-// `EventSource` does for its callers (the two file watches and the sign-in card's pty stream), fed by a stream the window
-// host opens for it over the same port. Outside Electron it is `new EventSource`.
+// Sprint 691: `daemonEvents` returns a `WindowEventSource`, an object that does what an `EventSource` does for its
+// callers (the two file watches and the sign-in card's pty stream), fed by a stream the window host opens for it
+// over the same port.
 
-import { browserEvents, browserFetch } from "./substrate_client";
-import { inElectronShell, openWindowEvents, windowFetch, type WindowEvent } from "./window_link";
+import { openWindowEvents, windowFetch, type WindowEvent } from "./window_link";
 
 export function daemonFetch(input: string, init?: RequestInit): Promise<Response> {
-  return inElectronShell() ? windowFetch(input, init) : browserFetch(input, init);
+  return windowFetch(input, init);
 }
 
 /** What an `EventSource` waits before it reconnects when the server named no `retry`: Chromium's 3000 ms (the standard
@@ -29,7 +26,7 @@ const CLOSED = 2;
 type Handler = ((this: WindowEventSource, ev: Event) => unknown) | null;
 
 /** An `EventSource` over the window's link to its host, as the WHATWG HTML standard describes it (section 9.2, "Server-sent
- *  events"). What it does, and what the parity test (harness/daemon_events_parity.ts) holds equal to a real `EventSource`:
+ *  events"). What it does:
  *    - `readyState` is `CONNECTING` (0) until the host reports the response head, then `OPEN` (1), then `CLOSED` (2) after
  *      `close()` or an answer the browser does not reconnect after;
  *    - an `open` event when the head arrives; a `message` event for an event with no `event` field and a named event for
@@ -129,5 +126,5 @@ export class WindowEventSource extends EventTarget {
 }
 
 export function daemonEvents(url: string): EventSource {
-  return inElectronShell() ? (new WindowEventSource(url) as unknown as EventSource) : browserEvents(url);
+  return new WindowEventSource(url) as unknown as EventSource;
 }

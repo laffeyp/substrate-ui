@@ -16,8 +16,7 @@
 //   family     deadline  grounds
 //   session    30 s      GET/PATCH/POST of a session's manifest, end, interrupt, create, rename. Card 688: all 16 control rows answered
 //                        under 5 s with six streaming panes, `/end` in 173 ms. 30 s is six times that ceiling and is the default
-//                        `FetchOpts.timeoutMs` has documented since before the window host (web/transport/substrate_client.ts:16: "default 30 s"),
-//                        which `BrowserSubstrateClient.fetchJson` never applied.
+//                        `FetchOpts.timeoutMs` documents (web/transport/substrate_client.ts: "default 30 s").
 //   workspace  30 s      GET/POST /api/workspaces, /api/sessions/by-workspace: the recents list and a folder's classification, inside
 //                        card 688's 5 s ceiling.
 //   models     30 s      GET /api/models: the roster (Ollama tags, CLIs on PATH); inside card 688's 5 s ceiling.

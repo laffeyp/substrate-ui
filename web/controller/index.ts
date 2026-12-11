@@ -20,7 +20,6 @@ export type {
   SubstrateClient,
   Unsubscribe,
 } from "../transport/substrate_client";
-export { BrowserSubstrateClient } from "../transport/substrate_client";
 export type { ControllerEvent, OpenSessionRequest } from "./run_controller";
 export { RunController } from "./run_controller";
 export type { PaneEvent, PaneRegistryDeps } from "./binding/pane_registry";

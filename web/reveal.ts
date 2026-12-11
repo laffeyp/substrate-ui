@@ -10,7 +10,7 @@
 
 import * as React from "react";
 import * as ReactDOMClient from "react-dom/client";
-import { BrowserSubstrateClient, PaneRegistry } from "./controller";
+import { PaneRegistry } from "./controller";
 import { ElectronSubstrateClient, releasePaneClient } from "./transport/pane_port_client";
 import { mirrorSnapshot, sendCommand } from "./app/state/shell";
 import { openSession } from "./app/state/records";
@@ -39,12 +39,7 @@ function boot(): void {
   window.addEventListener("unhandledrejection", (ev) => {
     emitSignal(Signal.WINDOW_FAULTED, { error_type: errorClass(ev.reason), source: WindowFaultedSource.REJECTION, where: "unknown" });
   });
-  // Sprint 681: in the Electron shell a pane's record stream runs in its window host, over the pane's port; anywhere
-  // else (a plain browser tab) the page opens it itself.
-  const inElectron = (window as unknown as { native?: { isElectron?: boolean } }).native?.isElectron === true;
-  const registry = new PaneRegistry(inElectron
-    ? { makeClient: (paneId) => new ElectronSubstrateClient(paneId), releaseClient: releasePaneClient }
-    : { makeClient: () => new BrowserSubstrateClient() });
+  const registry = new PaneRegistry({ makeClient: (paneId) => new ElectronSubstrateClient(paneId), releaseClient: releasePaneClient });
   const controller = registry.spawn(1); // pane 1 is the initial view
   // Pane 1 is created here, before the App draws it, so its PANE_OPENED is written here (sprint 377): a
   // reload's attach below is pane 1's session, and its record must come after the pane's (Layer 3).

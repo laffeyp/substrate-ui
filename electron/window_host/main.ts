@@ -29,7 +29,7 @@
 // method, path, headers?, body?, timeoutMs? }`; the host sends it to the daemon with requests.ts and posts back, for
 // that id, `{ ev: "response", status, text }` (the daemon's answer, body decoded as UTF-8 the way `Response.text()`
 // decodes it) or `{ ev: "failed", failure, detail }` (`failure` is "network" or "timeout"). The page maps either to the
-// `FetchResult` `BrowserSubstrateClient` returned (web/transport/pane_port_client.ts). A port closing leaves a request that can
+// `FetchResult` the pane's client returns (web/transport/pane_port_client.ts). A port closing leaves a request that can
 // change the daemon's state running, as a page dropping a pane did not cancel its `fetch`: `closePaneNow` posts `/end` and
 // drops the pane in the same tick, and the daemon must still get the end. The answer to a request whose port has closed goes
 // nowhere. Which requests a close cancels, route by route, is card 692's (below).
@@ -81,7 +81,7 @@
 // Main kills the process after the report.
 //
 // The module's port handling is `attachPane` and `attachWindow`, both over `serveLink`, exported with the daemon connection as a parameter, so the host's side
-// of the protocol runs in a plain Node test (harness/fetch_json_parity.ts) over a real port. The ports and the parent
+// of the protocol runs in a plain Node test (harness/request_deadlines.ts) over a real port. The ports and the parent
 // port are the structural shapes the host uses (`HostPort`, `ParentPortLike`): Electron's `MessagePortMain` and
 // `ParentPort` satisfy them, and a test's `MessageChannel` end behind a small adapter does too.
 //
@@ -123,7 +123,7 @@
 //
 // Complexity (sprint 711): the link's message handler (23), `fetchMessage` (20) and the parent port's handler (11) are held in
 // eslint-suppressions.json; sprint 711 changes no behaviour. Each is one flat dispatch or one list of field checks, and splitting
-// them is its own card, run against the parity tests (fetch, daemon fetch, daemon events).
+// them is its own card.
 
 import type { IncomingHttpHeaders } from "node:http";
 import { RequestTimedOutRouteFamily } from "../signals.gen";
@@ -151,7 +151,7 @@ const parentPort = (process as unknown as { parentPort?: ParentPortLike }).paren
 export type DaemonLike = Pick<DaemonRequests, "request" | "openStream">;
 
 /** The longest delay `setTimeout` takes (Node: a larger one fires after 1 ms). A fetch that names no `timeoutMs` has
- *  this deadline, about 24.8 days: `BrowserSubstrateClient.fetchJson` gave no request a deadline, and some answers
+ *  this deadline, about 24.8 days: a request with no deadline of its own has none, and some answers
  *  are held for minutes by design (a turn's POST until the turn parks, `server.py` `turn_sync`; `/language` over a long
  *  record), so a default shorter than that would end a request the page waits for today. Card 692 sets the deadlines. */
 export const NO_DEADLINE_MS = 2 ** 31 - 1;
