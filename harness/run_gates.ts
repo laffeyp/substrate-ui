@@ -16,13 +16,26 @@ function runEntry(entry: GateEntry): boolean {
   return done.status === 0;
 }
 
-function runSet(): number {
+function selectEntries(): { label: string; entries: GateEntry[] } | undefined {
+  const names = argumentOf("--names");
+  if (names !== undefined) {
+    const wanted = names.split(",").filter((name) => name !== "");
+    return { label: "names", entries: gateIndex.filter((entry) => wanted.includes(entry.name)) };
+  }
   const setName = argumentOf("--set");
   if (!setName) {
-    console.error("usage: npx tsx harness/run_gates.ts --set <set> [--list]");
+    return undefined;
+  }
+  return { label: setName, entries: gateIndex.filter((entry) => entry.sets.includes(setName)) };
+}
+
+function runSet(): number {
+  const picked = selectEntries();
+  if (!picked) {
+    console.error("usage: npx tsx harness/run_gates.ts (--set <set> | --names a,b,c) [--list]");
     return 2;
   }
-  const entries = gateIndex.filter((entry) => entry.sets.includes(setName));
+  const { label: setName, entries } = picked;
   if (entries.length === 0) {
     console.error(`run_gates: no entries in the set "${setName}"`);
     return 2;
