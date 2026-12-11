@@ -53,31 +53,29 @@
 // or too few keys were typed). DRAWFREE_PLANT_BLOCK_MS=<ms> plants a busy loop of that length in the page 1.5 s into the open, to
 // see the gate fail. LONG_TURNS (default 2500, as long_session_open.ts) scales the
 // record: it is how the record size at which a bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { execFile } from "node:child_process";
-import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+
+import { cpSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
-import { forEachJsonlLine } from "../library/trace_reading";
 import { launchArgs } from "../library/launch";
-import { waitForApp, waitForExpression } from "../library/window_reading";
-import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
-import { closeView, openView, VIEWS, type View } from "../library/long_pane_views";
+import { buildLongRecord, describeRecord, type LongRecord } from "../library/long_record_build";
+import { KEY_MS, CHARS, between, keyLatency, pageNow, readSampler, slowest, type SamplerReading } from "../library/frame_sampler";
+import { judgeViews, printViews, viewsPhase } from "./drawing_thread_free_views";
+import { codeText, setUp, type Rig } from "./drawing_thread_free_rig";
+import { PoolWatch, peakDemand, printPool } from "./drawing_thread_free_pool";
 import { runFolder } from "../library/run_folder";
-import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { clickMenuItem } from "../library/main_process_driving";
 import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
-import { distribution, distributionLine, formatMilliseconds, type Distribution } from "../library/statistics";
-import { daemonOf } from "../library/daemon_client";
+import { distribution, distributionLine, formatMilliseconds } from "../library/statistics";
 import {
-  ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
+  READ_BOUND, focusPane, heldRequests, paneState, plantHang, setEditor, sleep, until, type Tracked,
 } from "./lib/window_load";
+
 const LONG_TURNS = Number(process.env.LONG_TURNS ?? 2500);
 const MIN_ENVELOPES = 20_000;
 const MIN_STREAM_CHUNKS = 10_000;
 const PLANT_BLOCK_MS = Number(process.env.DRAWFREE_PLANT_BLOCK_MS ?? 0);
 const BASELINE_MS = Number(process.env.BASELINE_MS ?? 5000);
-const KEY_MS = 60;
 const MIN_KEYS = 50;
 // Sprint 723: the open is judged over at least this long. A fold that ends sooner (a 37,606-envelope record folds in 2.3 s since the
 // controller's per-frame cost stopped growing with the record, 5.2 s before) leaves fewer than MIN_KEYS keypresses to sample, so
@@ -88,7 +86,6 @@ const FRAME_BOUND = 100;
 const KEY_P99_BOUND = 50;
 // The RAIL model's task budget (web.dev, "Measure performance with the RAIL model"); the page's `longtask` observer reports only tasks over it.
 const LONG_TASK_BOUND = 50;
-const POOL_LIMIT = 6;
 const LAST_ROW_SLACK = 500;
 const SETTLE_MS = 1000;
 // Sprint 724: the views phase holds a view open on a long pane to the same keypress bound as typing (KEY_P99_BOUND, RAIL's 50 ms).
@@ -96,128 +93,22 @@ const SETTLE_MS = 1000;
 // (16.7 ms at 120 Hz), and with about 67 keys p99 is the slowest single key (milestone 2: one key at 15.9 ms, p50 7.2 ms).
 // The claim that the cost does not grow with the record is card 724's measured result across three sizes, on the BLACKBOARD.
 const VIEW_KEY_P99_BOUND = KEY_P99_BOUND;
-const VIEW_TYPING_MS = 4000;
-const VIEW_SETTLE_MS = 1500;
-const VIEW_MIN_KEYS = 40;
-const STREAM_MS = 100;
-const FRAME_CHUNKS = 50;
-const CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
-
-const run = promisify(execFile);
 
 // ── statistics ────────────────────────────────────────────────────────────────────────────────────
 
 
 // ── the record: built once in a first launch, the way long_session_open.ts and card 658 build it ──
 
-interface Built { dir: string; sessionId: string; envelopes: number; hotLines: number; lastSeq: number; chunks: number; segmentMb: number }
-
-async function buildRecord(): Promise<Built> {
+async function buildRecord(): Promise<LongRecord> {
   // The build window is not under test (it folds the whole record while the turn runs, and at 200,000 seqs T4 breaks for it),
   // so its launch does not fail on a rule break; the measured launch reads every break (judgeBreaks).
   const launch = launchArgs({ plantsBreaks: true });
-  const file = join(launch.state, "long-session.jsonl");
-  writeSessionFile(file, LONG_TURNS);
-  const { workspace, script } = buildToolScript(launch.state);
-  const app = await electron.launch({ ...launch.options, timeout: 60_000 });
-  let sessionId = "";
-  try {
-    const win = await app.firstWindow({ timeout: 30_000 });
-    await waitForApp(win);
-    const api = sessionApi(new URL(win.url()).origin);
-    const made = await api.post("/api/session", { driver: "deterministic", workspace, make_repository: false, continue_from: { tool: "claude_code", path: file }, driver_params: { script } });
-    sessionId = made.session_id as string;
-    await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`);
-    await waitForExpression(win, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, { timeout: 30_000 });
-    // POST /turn answers when the turn parks: not awaited; the session's own status says when it has.
-    void api.post(`/api/session/${sessionId}/turn`, { text: "run the script" }).catch(() => undefined);
-    const deadline = Date.now() + 300_000;
-    for (;;) {
-      await sleep(2000);
-      const body = await daemonOf(win).json<{ status?: string }>(`/api/session/${sessionId}`).catch(() => null);
-      if (body?.status === "parked" || body?.status === "ended") break;
-      if (Date.now() > deadline) throw new Error("the build turn did not park in 300 s");
-    }
-  } finally {
-    await app.close().catch(() => undefined);
-  }
+  await buildLongRecord(launch, LONG_TURNS);
   // The launch's state folder stays: the session's manifest names its record by absolute path (record_root), so a copy of
   // `sessions/` in another launch reads the record where it was written, and an emptied folder reads as an empty record.
   launch.cleanup({ keep: true });
   return describeRecord(launch.state);
 }
-
-/** The built record's session id and size, read from its hot segment. */
-function describeRecord(dir: string): Built {
-  const sessions = join(dir, "sessions");
-  const id = readdirSync(sessions).find((d) => d.startsWith("s_")) as string;
-  const record = join(sessions, id, "record");
-  const manifest = JSON.parse(readFileSync(join(record, "manifest.json"), "utf8")) as { hot_segment: string };
-  let envelopes = 0;
-  let chunks = 0;
-  let lastSeq = -1;
-  let bytes = 0;
-  forEachJsonlLine(join(record, manifest.hot_segment), (line) => {
-    envelopes++;
-    bytes += line.length + 1;
-    const env = JSON.parse(line) as { kind?: string; seq?: number };
-    if (env.kind === "ToolProgress") chunks++;
-    if (typeof env.seq === "number" && env.seq > lastSeq) lastSeq = env.seq;
-  });
-  // The record rolls its hot segment past a size, so the hot segment holds the tail; seqs run from 0 without a gap.
-  return { dir, sessionId: id, envelopes: lastSeq + 1, hotLines: envelopes, lastSeq, chunks, segmentMb: bytes / 2 ** 20 };
-}
-
-// ── the sampler, installed in the page (plain strings: tsx's helper wrapper does not exist there) ──
-
-const SAMPLER = `(function () {
-  var df = window.__df = { frames: [], keys: [], long: [], marks: {}, folded: null, target: null, waiting: [], recording: false };
-  var last = null;
-  function tick(ts) {
-    if (last !== null) df.frames.push(ts, ts - last);
-    last = ts;
-    if (df.target !== null && df.folded === null) {
-      var c = window.__vm.get(2);
-      if (c) { var raw = c.snapshot().rawEnvelopes; if (raw.length && raw[raw.length - 1].seq >= df.target) df.folded = performance.now(); }
-    }
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-  try { new PerformanceObserver(function (list) { list.getEntries().forEach(function (e) { df.long.push(e.startTime, e.duration); }); }).observe({ entryTypes: ["longtask"] }); } catch (e) { df.longError = String(e); }
-  document.addEventListener("keydown", function (ev) {
-    if (!df.recording) return;
-    var entry = { key: ev.key, stamp: ev.timeStamp, handled: performance.now(), dom: null, drawn: null };
-    df.keys.push(entry);
-    df.waiting.push(entry);
-  }, true);
-  return null;
-})()`;
-
-const WATCH_EDITOR = `(function () {
-  var df = window.__df;
-  var host = Array.from(document.querySelectorAll("[data-editor-code]")).filter(function (e) { return e.offsetParent !== null; })[0];
-  new MutationObserver(function () {
-    var batch = df.waiting;
-    if (!batch.length) return;
-    df.waiting = [];
-    var now = performance.now();
-    batch.forEach(function (e) { e.dom = now; });
-    requestAnimationFrame(function () {
-      var ch = new MessageChannel();
-      ch.port1.onmessage = function () { var t = performance.now(); batch.forEach(function (e) { e.drawn = t; }); ch.port1.close(); };
-      ch.port2.postMessage(0);
-    });
-  }).observe(host.shadowRoot, { childList: true, subtree: true, characterData: true });
-  return null;
-})()`;
-
-const treeRows = (win: Page) => win.evaluate<string[]>("Array.from(document.querySelectorAll('[data-tree-row]')).filter(function (e) { return e.offsetParent !== null; }).map(function (e) { return e.getAttribute('data-tree-row'); })");
-const codeText = (win: Page) => win.evaluate<string>("(function () { var h = Array.from(document.querySelectorAll('[data-editor-code]')).filter(function (e) { return e.offsetParent !== null; })[0]; var r = h && h.shadowRoot; var c = r && r.querySelector('.cm-content'); return c ? c.textContent : ''; })()");
-
-interface Key { key: string; stamp: number; handled: number; dom: number | null; drawn: number | null }
-interface Page_ { frames: number[]; keys: Key[]; long: number[]; marks: Record<string, number>; folded: number | null; longError?: string }
-const readSampler = (win: Page) => win.evaluate<string>("JSON.stringify({ frames: window.__df.frames, keys: window.__df.keys, long: window.__df.long, marks: window.__df.marks, folded: window.__df.folded, longError: window.__df.longError })").then((text) => JSON.parse(text) as Page_);
-const pageNow = (win: Page) => win.evaluate<number>("performance.now()");
 
 // ── typing and scrolling, as a person does them ───────────────────────────────────────────────────
 
@@ -242,186 +133,13 @@ class Hands {
   }
 }
 
-// ── the views that read a pane's whole record (sprint 724) ────────────────────────────────────────
-
-/** Installed once: a keydown's stamp, the `input` event that follows it, and the draw after the next frame; and a stream of frames into pane 2. */
-const VIEW_SAMPLER = `(function () {
-  var vf = window.__vf = { keys: [], waiting: [], on: false, timer: null, seq: 0, n: 0 };
-  document.addEventListener("keydown", function (ev) {
-    if (!vf.on) return;
-    var entry = { key: ev.key, stamp: ev.timeStamp, drawn: null };
-    vf.keys.push(entry);
-    vf.waiting.push(entry);
-  }, true);
-  document.addEventListener("input", function () {
-    var batch = vf.waiting;
-    if (!batch.length) return;
-    vf.waiting = [];
-    requestAnimationFrame(function () {
-      var ch = new MessageChannel();
-      ch.port1.onmessage = function () { var t = performance.now(); batch.forEach(function (e) { e.drawn = t; }); ch.port1.close(); };
-      ch.port2.postMessage(0);
-    });
-  }, true);
-  vf.start = function (chunks, every) {
-    var c = window.__vm.get(2);
-    var raw = c.snapshot().rawEnvelopes;
-    vf.seq = raw[raw.length - 1].seq + 1000000;
-    var sid = c.snapshot().sessionId;
-    function push(kind, payload) { c.handleEnvelope(sid, { seq: vf.seq++, kind: kind, payload: payload, t: 1 }); }
-    vf.timer = setInterval(function () {
-      var call = "vf" + (vf.n++);
-      push("ToolCall", { tool: "bash", call_id: call, args: ["echo"], step: 1 });
-      for (var i = 0; i < chunks; i++) push("ToolProgress", { call_id: call, chunk: "view line " + i + "\\n" });
-      push("ToolResult", { tool: "bash", call_id: call, ok: true, output: "done", step: 1 });
-      push("ModelReply", { text: "reply " + vf.n });
-    }, every);
-  };
-  vf.stop = function () { clearInterval(vf.timer); vf.timer = null; };
-  return null;
-})()`;
-
-interface ViewRun { view: View; drawnMs: number; keys: Distribution; undrawn: number; worstFrame: number }
-
-/** The input bar a person types in with the view open: the pane's own in the meta view, the terminal's under the editor. */
-const INPUT_BAR = "textarea[data-input-bar]";
-
-async function typeInBar(win: Page, ms: number): Promise<void> {
-  const bar = win.locator(INPUT_BAR).filter({ visible: true }).last();
-  await bar.click();
-  const end = Date.now() + ms;
-  for (let step = 0; Date.now() < end; step++) {
-    await win.keyboard.press(CHARS[step % CHARS.length]);
-    await sleep(KEY_MS);
-  }
-  await win.keyboard.press("Meta+a");
-  await win.keyboard.press("Backspace");
-}
-
-/** Opens each view on pane 2 in turn and types into the input bar while frames arrive in pane 2. */
-async function viewsPhase(win: Page): Promise<ViewRun[]> {
-  await win.evaluate(VIEW_SAMPLER);
-  const out: ViewRun[] = [];
-  for (const view of VIEWS) {
-    const opened = Date.now();
-    await openView(win, view);
-    const drawnMs = Date.now() - opened;
-    await sleep(VIEW_SETTLE_MS);
-    await win.evaluate(`window.__vf.keys.length = 0; window.__vf.waiting = []; window.__vf.on = true; window.__vf.start(${FRAME_CHUNKS}, ${STREAM_MS}); null`);
-    const from = await pageNow(win);
-    await typeInBar(win, VIEW_TYPING_MS);
-    const to = await pageNow(win);
-    await win.evaluate("window.__vf.stop(); window.__vf.on = false; null");
-    await sleep(300);
-    const keys = await win.evaluate<{ stamp: number; drawn: number | null }[]>("window.__vf.keys.map(function (k) { return { stamp: k.stamp, drawn: k.drawn }; })");
-    const frames = (await readSampler(win)).frames;
-    const late = keys.filter((k) => k.drawn !== null).map((k) => (k.drawn as number) - k.stamp);
-    out.push({ view, drawnMs, keys: distribution(late), undrawn: keys.filter((k) => k.drawn === null).length, worstFrame: slowest(between(frames, from, to)) });
-    await closeView(win, view);
-    await sleep(500);
-  }
-  return out;
-}
-
-function printViews(runs: ViewRun[], rec: Built): void {
-  console.log(`drawing_thread_free: the views that read the pane's record, each open on pane 2 (${rec.envelopes} envelopes) with a frame of ${FRAME_CHUNKS + 3} envelopes every ${STREAM_MS} ms and a key every ${KEY_MS} ms`);
-  for (const run of runs) console.log(`  ${run.view}: drawn ${formatMilliseconds(run.drawnMs)} ms after it was asked for; keypress to draw ${distributionLine(run.keys)}; ${run.undrawn} undrawn; worst frame gap ${formatMilliseconds(run.worstFrame)} ms`);
-}
-
-/** Each view's keypress-to-draw p99 against the bound, and enough keys to say. */
-function judgeViews(runs: ViewRun[]): { ok: boolean; said: string } {
-  const bad = runs.filter((run) => run.keys.n < VIEW_MIN_KEYS || run.keys.p99 > VIEW_KEY_P99_BOUND || run.undrawn > 0);
-  const said = runs.map((run) => `${run.view} p99 ${formatMilliseconds(run.keys.p99)} ms`).join(", ");
-  return { ok: bad.length === 0, said: `views (bound ${VIEW_KEY_P99_BOUND}): ${said}${bad.length ? `; over: ${bad.map((run) => run.view).join(", ")}` : ""}` };
-}
-
-// ── the pool ──────────────────────────────────────────────────────────────────────────────────────
-
-/** Established connections to the daemon's port from processes other than this one (Chromium's, and main's health poll). */
-async function connectionsTo(port: string): Promise<number> {
-  const out = (await run("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:ESTABLISHED", "-Fpn"]).catch(() => ({ stdout: "" }))).stdout;
-  let pid = 0;
-  let count = 0;
-  for (const line of out.split("\n")) {
-    if (line.startsWith("p")) pid = Number(line.slice(1));
-    else if (line.startsWith("n") && line.endsWith(`->127.0.0.1:${port}`) && pid !== process.pid) count++;
-  }
-  return count;
-}
-
-class PoolWatch {
-  peak = 0;
-  readonly samples: { at: number; n: number }[] = [];
-  private stopped = false;
-  private loop: Promise<void> = Promise.resolve();
-  start(port: string): void {
-    this.loop = (async () => {
-      while (!this.stopped) {
-        const n = await connectionsTo(port);
-        this.samples.push({ at: Date.now(), n });
-        this.peak = Math.max(this.peak, n);
-        await sleep(500);
-      }
-    })();
-  }
-  async stop(): Promise<void> { this.stopped = true; await this.loop; }
-}
-
 // ── one measurement ───────────────────────────────────────────────────────────────────────────────
-
-const between = (values: number[], from: number, to: number): number[] => {
-  const out: number[] = [];
-  for (let i = 0; i + 1 < values.length; i += 2) if (values[i] >= from && values[i] <= to) out.push(values[i + 1]);
-  return out;
-};
-const keyLatency = (keys: Key[], from: number, to: number): { late: number[]; undrawn: number; delay: number[] } => {
-  const inPhase = keys.filter((k) => k.stamp >= from && k.stamp <= to);
-  return { late: inPhase.filter((k) => k.drawn !== null).map((k) => (k.drawn as number) - k.stamp), undrawn: inPhase.filter((k) => k.drawn === null).length, delay: inPhase.map((k) => k.handled - k.stamp) };
-};
-
-/** The window with pane 1 streaming and the editor open on its workspace; the sampler is not yet installed. */
-interface Rig { win: Page; net: Network; root: string; original: string; before: string }
-
-async function setUp(app: ElectronApplication): Promise<Rig> {
-  const win = await app.firstWindow({ timeout: 30_000 });
-  const net = new Network();
-  await net.watchClient(win, 1); // before the page's own scripts run where they can (sprint 707)
-  await waitForApp(win);
-  win.setDefaultTimeout(10_000);
-  await setContentSize(app);
-  const origin = new URL(win.url()).origin;
-  net.watch(win, origin, 1);
-  const api = sessionApi(origin);
-
-  // Pane 1: a streaming session whose workspace the editor opens; its turn starts from this process, outside the page's pool.
-  const root = smallWorkspace("drawing-free");
-  const original = "save me, first line\nsecond line\n";
-  writeFileSync(join(root, "save_me.txt"), original);
-  const streaming = await createSession(api, "drawing-free-stream", root, true);
-  await startAttach(win, 1, streaming);
-  await until("pane 1 connected", ATTACH_BOUND, () => paneState(win, 1), (state) => state?.sessionId === streaming && state.connection === String(PaneDrawnConnection.CONNECTED));
-  await splitPane(win, 2);
-  void api.post(`/api/session/${streaming}/turn`, { text: "run the script" }).catch(() => undefined);
-  await until("pane 1 receives its streaming turn", ATTACH_BOUND, () => paneState(win, 1), (state) => (state?.envelopes ?? 0) >= 5);
-
-  // The editor on pane 1, save_me.txt shown, before the load: the file open is a request and must not wait on the pool.
-  await focusPane(win, 1);
-  await setEditor(win, true, READ_BOUND);
-  await until("the tree row save_me.txt", READ_BOUND, () => treeRows(win), (rows) => rows.includes("save_me.txt"));
-  await win.locator('[data-tree-row="save_me.txt"]').first().click();
-  const before = await until("save_me.txt shown", READ_BOUND, () => codeText(win), (text) => text.includes("save me"));
-  await win.locator("[data-editor-code]").filter({ visible: true }).first().click();
-  await win.keyboard.press("Meta+ArrowUp");
-  await win.evaluate(SAMPLER);
-  await win.evaluate(WATCH_EDITOR);
-  return { win, net, root, original, before };
-}
 
 interface Timeline { baseFrom: number; baseTo: number; requestsBefore: number; folded: number; openTo: number; wallFrom: number; wallFolded: number; demand: number; demandOpen: number; atPeak: string[] }
 
 /** The baseline (the same typing and scrolling with pane 2 unbound), then the load: pane 2 attaches the long record and
  *  the hands go on until its last envelope is folded. */
-async function drive(rig: Rig, hands: Hands, rec: Built): Promise<Timeline> {
+async function drive(rig: Rig, hands: Hands, rec: LongRecord): Promise<Timeline> {
   const { win, net } = rig;
   await win.evaluate("window.__df.recording = true; null");
   const wallFrom = Date.now();
@@ -466,7 +184,7 @@ async function checkText(app: ElectronApplication, rig: Rig, typed: string): Pro
 interface Switch { from: number; to: number; drawn: number | null }
 
 /** Leaves the editor, focuses pane 2 and waits for its last row to be drawn. */
-async function viewSwitch(win: Page, rec: Built, shots: string): Promise<Switch> {
+async function viewSwitch(win: Page, rec: LongRecord, shots: string): Promise<Switch> {
   const from = await pageNow(win);
   await setEditor(win, false, READ_BOUND);
   await focusPane(win, 2);
@@ -481,41 +199,10 @@ async function viewSwitch(win: Page, rec: Built, shots: string): Promise<Switch>
   return { from, to, drawn };
 }
 
-/** The most connections the page needed at once between `from` and `to` (wall clock): every request it sent that had not
- *  ended, a stream until it closed, and what they were at the peak. Playwright's events fire before Chromium's queue, so a
- *  peak at or under POOL_LIMIT means no request ever waited for a socket; a peak above it means one may have. */
-function peakDemand(net: Network, from: number, to: number): { peak: number; at: string[] } {
-  const edges: [number, number][] = [];
-  const inRange = net.tracked.filter((r) => (r.tEnd ?? to) >= from && r.t0 <= to);
-  for (const r of inRange) edges.push([Math.max(r.t0, from), 1], [Math.min(r.tEnd ?? to, to), -1]);
-  edges.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  let now = 0;
-  let peak = 0;
-  let peakAt = from;
-  for (const [t, delta] of edges) {
-    now += delta;
-    if (now > peak) { peak = now; peakAt = t; }
-  }
-  const at = inRange.filter((r) => r.t0 <= peakAt && (r.tEnd ?? to) >= peakAt).map((r) => `${r.method} ${r.path.slice(0, 70)} (${r.type})`);
-  return { peak, at };
-}
-
 const over = (values: number[], bound: number) => values.filter((v) => v > bound).length;
-const slowest = (values: number[]) => Math.max(0, ...values);
-
-/** The pool's lines: what the page needed, what the operating system saw, and what waited. */
-function printPool(rec: Built, time: Timeline, pool: PoolWatch, rig: Rig): void {
-  const api = rig.net.tracked.slice(time.requestsBefore).filter((r) => r.type !== "eventsource");
-  const answered = api.filter((r) => r.tResponse !== null).map((r) => (r.tResponse as number) - r.t0);
-  const waiting = api.filter((r) => r.tResponse === null).map((r) => `${r.method} ${r.path} (sent ${Math.round(r.t0 - time.wallFrom)} ms after the baseline began)`);
-  console.log(`drawing_thread_free: pool: the page needed at most ${time.demandOpen} connections at once from the baseline to the fold and ${time.demand} through the view switch (every request sent and not ended, streams until closed; limit ${POOL_LIMIT}); the operating system showed at most ${pool.peak} established connections to the daemon; ${answered.length} API requests answered during the open and view switch, slowest ${formatMilliseconds(slowest(answered))} ms; ${waiting.length} unanswered at the end${waiting.length ? `: ${waiting.join("; ")}` : ""}`);
-  const stream2 = rig.net.tracked.find((r) => r.path.includes(`${rec.sessionId}/events`));
-  console.log(`drawing_thread_free: pool: pane 2's stream was sent ${stream2 ? Math.round(stream2.t0 - time.wallFrom) : "n/a"} ms after the baseline began and answered ${stream2?.tResponse ? `${stream2.tResponse - stream2.t0} ms` : "never"} later`);
-  console.log(`drawing_thread_free: pool: in flight at the open phase's peak: ${time.atPeak.join("; ")}`);
-}
 
 /** Prints every number the card names and returns the page's own sampler data for the verdict. */
-function printReport(rec: Built, data: Page_, time: Timeline, sw: Switch, text: Typed, typedLength: number, pool: PoolWatch, rig: Rig, shots: string): void {
+function printReport(rec: LongRecord, data: SamplerReading, time: Timeline, sw: Switch, text: Typed, typedLength: number, pool: PoolWatch, rig: Rig, shots: string): void {
   const { loadStart } = data.marks;
   const switchEnd = sw.to;
   const open = between(data.frames, loadStart, time.openTo);
@@ -533,7 +220,7 @@ function printReport(rec: Built, data: Page_, time: Timeline, sw: Switch, text: 
   console.log(`  open: ${distributionLine(distribution(keyOpen.late))}; undrawn ${keyOpen.undrawn}; arrival delay ${distributionLine(distribution(keyOpen.delay))}`);
   console.log(`drawing_thread_free: long tasks (50 ms or more, the page's own observer${data.longError ? `; ${data.longError}` : ""}): open ${longOpen.length}, max ${formatMilliseconds(slowest(longOpen))} ms; view switch ${longSwitch.length}, max ${formatMilliseconds(slowest(longSwitch))} ms`);
   console.log(`drawing_thread_free: long session open: folded at ${formatMilliseconds(time.folded - loadStart)} ms, last row drawn at ${sw.drawn === null ? "never within the budget" : `${formatMilliseconds(sw.drawn - loadStart)} ms`}`);
-  printPool(rec, time, pool, rig);
+  printPool(rec.sessionId, time, pool, rig.net);
   console.log(`drawing_thread_free: editor text ${text.ok ? "equals" : "DIFFERS FROM"} what was typed (${typedLength} characters); on disk after save ${text.diskOk ? "equals" : "DIFFERS"}`);
   if (!text.ok) console.error(`  typed+before ${JSON.stringify(text.expected.slice(0, 80))}...; editor ${JSON.stringify(text.after.slice(0, 80))}...`);
   console.log(`drawing_thread_free: screenshot ${join(shots, "open.png")}`);
@@ -548,14 +235,14 @@ function noVerdict(keys: { late: number[] }): string | null {
 
 /** The view switch (sprint 676): the longest task the page's observer reports between leaving the editor and the end of the
  *  settle, which the pane's first mount falls in, and whether the pane's last row was drawn. */
-function judgeSwitch(data: Page_, sw: Switch): { ok: boolean; said: string } {
+function judgeSwitch(data: SamplerReading, sw: Switch): { ok: boolean; said: string } {
   const longest = slowest(between(data.long, sw.from, sw.to));
   const ok = longest <= LONG_TASK_BOUND && sw.drawn !== null;
   return { ok, said: `${sw.drawn === null ? "last row never drawn; " : ""}longest task ${formatMilliseconds(longest)} ms (bound ${LONG_TASK_BOUND})${ok ? ", last row drawn" : ""}` };
 }
 
 /** The open phase's bounds: frames, keypress-to-draw and the typed text. */
-function judgeOpen(data: Page_, time: Timeline, text: Typed, keys: { late: number[]; undrawn: number }): { ok: boolean; said: string[] } {
+function judgeOpen(data: SamplerReading, time: Timeline, text: Typed, keys: { late: number[]; undrawn: number }): { ok: boolean; said: string[] } {
   const open = distribution(between(data.frames, data.marks.loadStart, time.openTo));
   const keyDist = distribution(keys.late);
   const framesOk = open.max <= FRAME_BOUND;
@@ -572,7 +259,7 @@ function judgeOpen(data: Page_, time: Timeline, text: Typed, keys: { late: numbe
 }
 
 /** The exit code: 0 every bound holds, 1 one broke, 2 no verdict. */
-function judge(data: Page_, time: Timeline, text: Typed, sw: Switch): number {
+function judge(data: SamplerReading, time: Timeline, text: Typed, sw: Switch): number {
   const keys = keyLatency(data.keys, data.marks.loadStart, time.openTo);
   const why = noVerdict(keys);
   if (why !== null) {
@@ -598,7 +285,7 @@ const BREAKS: BreakJudgement = {
   failure: 1,
 };
 
-async function measure(rec: Built, shots: string): Promise<number> {
+async function measure(rec: LongRecord, shots: string): Promise<number> {
   // plantsBreaks: cleanup must not exit on the T4 break above; judgeBreaks reads every break and fails on any other.
   const launch = launchArgs({ plantsBreaks: true });
   cpSync(join(rec.dir, "sessions"), join(launch.state, "sessions"), { recursive: true });
@@ -621,9 +308,9 @@ async function measure(rec: Built, shots: string): Promise<number> {
     time.atPeak = open.at;
     const data = await readSampler(rig.win);
     printReport(rec, data, time, sw, text, hands.typed.length, pool, rig, shots);
-    printViews(views, rec);
+    printViews(views, rec.envelopes);
     code = judge(data, time, text, sw);
-    const viewed = judgeViews(views);
+    const viewed = judgeViews(views, VIEW_KEY_P99_BOUND);
     console.log(`drawing_thread_free: ${viewed.ok ? "PASS" : "FAIL"} — ${viewed.said}`);
     if (!viewed.ok && code === 0) code = 1;
     // The view switch is the run's last step; the quit follows in `finally`, so this is the last moment a request can still answer (sprint 707).
