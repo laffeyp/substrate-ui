@@ -9,17 +9,44 @@
 // size it is drawn at (1282 px wide for a window frame) and stays small enough to view (Addendum A6).
 
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
 
 const REPO_ROOT = join(__dirname, "..");
-const SHEET = join(REPO_ROOT, "..", "design", "received", "handoff 5", "sheets", "Substrate Shell Directions v11.dc.html");
 const OUT = join(REPO_ROOT, "runs", "design", "sheet-v11");
 
-async function main(ids: string[]): Promise<number> {
-  if (!ids.length) {
-    console.error("usage: npx tsx scripts/render_design_frames.ts <frame id>…  (e.g. 24a 24h 16c)");
+const USAGE =
+  "usage: npx tsx scripts/render_design_frames.ts <sheet.html> <frame id>…  (e.g. sheet.html 24a 24h 16c); the sheet path may instead come from DESIGN_SHEET";
+
+function parseCommandLine(args: string[]): { sheet: string; ids: string[] } | null {
+  const leadingSheet = args.length && /\.html?$/i.test(args[0]) ? args[0] : undefined;
+  const ids = leadingSheet ? args.slice(1) : args;
+  const sheet = leadingSheet ?? process.env.DESIGN_SHEET;
+  return sheet && ids.length ? { sheet: resolve(sheet), ids } : null;
+}
+
+async function shoot(page: Page, id: string): Promise<boolean> {
+  const card = page.locator(`[id="${id}"] .dv-card`).first();
+  if (!(await card.count())) {
+    console.error(`FAIL — the sheet has no frame ${id}`);
+    return false;
+  }
+  const box = await card.boundingBox();
+  if (!box || box.width < 1 || box.height < 1) {
+    console.error(`FAIL — frame ${id} draws nothing`);
+    return false;
+  }
+  const file = join(OUT, `${id}.png`);
+  await card.screenshot({ path: file });
+  console.log(`${id} ${Math.round(box.width)}x${Math.round(box.height)} ${file}`);
+  return true;
+}
+
+async function main(args: string[]): Promise<number> {
+  const parsed = parseCommandLine(args);
+  if (!parsed) {
+    console.error(USAGE);
     return 1;
   }
   mkdirSync(OUT, { recursive: true });
@@ -27,26 +54,12 @@ async function main(ids: string[]): Promise<number> {
   let failed = 0;
   try {
     const page = await browser.newPage({ viewport: { width: 2200, height: 1400 }, deviceScaleFactor: 1 });
-    await page.goto(pathToFileURL(SHEET).href, { waitUntil: "load" });
+    await page.goto(pathToFileURL(parsed.sheet).href, { waitUntil: "load" });
     // The sheet draws its frames from support.js after load; wait for the cards, not a fixed time.
     await page.waitForFunction(() => document.querySelectorAll(".dv-opt .dv-card").length > 0, undefined, { timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
-    for (const id of ids) {
-      const card = page.locator(`[id="${id}"] .dv-card`).first();
-      if (!(await card.count())) {
-        console.error(`FAIL — the sheet has no frame ${id}`);
-        failed++;
-        continue;
-      }
-      const box = await card.boundingBox();
-      if (!box || box.width < 1 || box.height < 1) {
-        console.error(`FAIL — frame ${id} draws nothing`);
-        failed++;
-        continue;
-      }
-      const file = join(OUT, `${id}.png`);
-      await card.screenshot({ path: file });
-      console.log(`${id} ${Math.round(box.width)}x${Math.round(box.height)} ${file}`);
+    for (const id of parsed.ids) {
+      if (!(await shoot(page, id))) failed++;
     }
   } finally {
     await browser.close();
