@@ -1,7 +1,7 @@
 ---
 id: 70
 card: test harness 2b H2b-5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ The grades pass; `npm run build`, `npm run lint`, `npm run cycles` and the four 
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count, and anything the card asked that you did not do, with why.
+
+## close
+
+Closed 2026-12-11. Commit `95891b41`: `harness/shakeout/lib/editor_pixels.ts` moved whole to `harness/pixel/editor_anchor_reading.ts`; 17 importers follow; three gates pass alone. Checks pass on the merged tree.
