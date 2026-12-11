@@ -27,6 +27,7 @@ import { launchArgs } from "../library/launch";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { backendPids } from "../library/process_lookup";
 import { setContentSize } from "../library/main_process_driving";
+import { median, nearestRank, slope } from "../library/statistics";
 
 const SCENARIO = process.env.MEASURE_SCENARIO || "stream";
 const LINES = Number(process.env.MEASURE_LINES || 20_000);
@@ -67,17 +68,10 @@ const PERF_NOW = `(() => { const p = window.__perf; if (!p) return null;
     longtask_n: p.longtask.n, longtask_ms: Math.round(p.longtask.total), longtask_max_ms: Math.round(p.longtask.max), keys: p.keys.length };
 })()`;
 
-function stats(xs: number[]): { n: number; median: number | null; p95: number | null; max: number | null } {
-  if (!xs.length) return { n: 0, median: null, p95: null, max: null };
-  const s = [...xs].sort((a, b) => a - b);
-  return { n: s.length, median: s[Math.floor(s.length / 2)], p95: s[Math.min(s.length - 1, Math.floor(s.length * 0.95))], max: s[s.length - 1] };
-}
-
-function slope(points: [number, number][]): number | null {
-  if (points.length < 2) return null;
-  const n = points.length, mx = points.reduce((a, p) => a + p[0], 0) / n, my = points.reduce((a, p) => a + p[1], 0) / n;
-  const den = points.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
-  return den ? points.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / den : null;
+function stats(values: number[]): { n: number; median: number | null; p95: number | null; max: number | null } {
+  if (!values.length) return { n: 0, median: null, p95: null, max: null };
+  const sorted = [...values].sort((first, second) => first - second);
+  return { n: sorted.length, median: median(sorted), p95: nearestRank(sorted, 0.95), max: sorted[sorted.length - 1] };
 }
 
 async function main(): Promise<void> {

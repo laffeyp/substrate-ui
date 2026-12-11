@@ -67,6 +67,7 @@ import { closeView, openView, VIEWS, type View } from "../library/long_pane_view
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
+import { distribution, distributionLine, formatMilliseconds, type Distribution } from "../library/statistics";
 import {
   ATTACH_BOUND, Network, READ_BOUND, createSession, focusPane, heldRequests, paneState, plantHang, sessionApi, setEditor, sleep, smallWorkspace, splitPane, startAttach, until, type Tracked,
 } from "./lib/window_load";
@@ -105,15 +106,6 @@ const run = promisify(execFile);
 
 // ── statistics ────────────────────────────────────────────────────────────────────────────────────
 
-const nearest = (sorted: number[], q: number): number => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)] : NaN);
-const fmt = (value: number): string => (Number.isFinite(value) ? String(Math.round(value * 10) / 10) : "n/a");
-
-interface Dist { n: number; p50: number; p99: number; max: number }
-function dist(values: number[]): Dist {
-  const sorted = [...values].sort((a, b) => a - b);
-  return { n: sorted.length, p50: nearest(sorted, 0.5), p99: nearest(sorted, 0.99), max: sorted.length ? sorted[sorted.length - 1] : NaN };
-}
-const show = (d: Dist): string => `n=${d.n} p50 ${fmt(d.p50)} p99 ${fmt(d.p99)} max ${fmt(d.max)} ms`;
 
 // ── the record: built once in a first launch, the way long_session_open.ts and card 658 build it ──
 
@@ -288,7 +280,7 @@ const VIEW_SAMPLER = `(function () {
   return null;
 })()`;
 
-interface ViewRun { view: View; drawnMs: number; keys: Dist; undrawn: number; worstFrame: number }
+interface ViewRun { view: View; drawnMs: number; keys: Distribution; undrawn: number; worstFrame: number }
 
 /** The input bar a person types in with the view open: the pane's own in the meta view, the terminal's under the editor. */
 const INPUT_BAR = "textarea[data-input-bar]";
@@ -323,7 +315,7 @@ async function viewsPhase(win: Page): Promise<ViewRun[]> {
     const keys = await win.evaluate<{ stamp: number; drawn: number | null }[]>("window.__vf.keys.map(function (k) { return { stamp: k.stamp, drawn: k.drawn }; })");
     const frames = (await readSampler(win)).frames;
     const late = keys.filter((k) => k.drawn !== null).map((k) => (k.drawn as number) - k.stamp);
-    out.push({ view, drawnMs, keys: dist(late), undrawn: keys.filter((k) => k.drawn === null).length, worstFrame: slowest(between(frames, from, to)) });
+    out.push({ view, drawnMs, keys: distribution(late), undrawn: keys.filter((k) => k.drawn === null).length, worstFrame: slowest(between(frames, from, to)) });
     await closeView(win, view);
     await sleep(500);
   }
@@ -332,13 +324,13 @@ async function viewsPhase(win: Page): Promise<ViewRun[]> {
 
 function printViews(runs: ViewRun[], rec: Built): void {
   console.log(`drawing_thread_free: the views that read the pane's record, each open on pane 2 (${rec.envelopes} envelopes) with a frame of ${FRAME_CHUNKS + 3} envelopes every ${STREAM_MS} ms and a key every ${KEY_MS} ms`);
-  for (const run of runs) console.log(`  ${run.view}: drawn ${fmt(run.drawnMs)} ms after it was asked for; keypress to draw ${show(run.keys)}; ${run.undrawn} undrawn; worst frame gap ${fmt(run.worstFrame)} ms`);
+  for (const run of runs) console.log(`  ${run.view}: drawn ${formatMilliseconds(run.drawnMs)} ms after it was asked for; keypress to draw ${distributionLine(run.keys)}; ${run.undrawn} undrawn; worst frame gap ${formatMilliseconds(run.worstFrame)} ms`);
 }
 
 /** Each view's keypress-to-draw p99 against the bound, and enough keys to say. */
 function judgeViews(runs: ViewRun[]): { ok: boolean; said: string } {
   const bad = runs.filter((run) => run.keys.n < VIEW_MIN_KEYS || run.keys.p99 > VIEW_KEY_P99_BOUND || run.undrawn > 0);
-  const said = runs.map((run) => `${run.view} p99 ${fmt(run.keys.p99)} ms`).join(", ");
+  const said = runs.map((run) => `${run.view} p99 ${formatMilliseconds(run.keys.p99)} ms`).join(", ");
   return { ok: bad.length === 0, said: `views (bound ${VIEW_KEY_P99_BOUND}): ${said}${bad.length ? `; over: ${bad.map((run) => run.view).join(", ")}` : ""}` };
 }
 
@@ -515,7 +507,7 @@ function printPool(rec: Built, time: Timeline, pool: PoolWatch, rig: Rig): void 
   const api = rig.net.tracked.slice(time.requestsBefore).filter((r) => r.type !== "eventsource");
   const answered = api.filter((r) => r.tResponse !== null).map((r) => (r.tResponse as number) - r.t0);
   const waiting = api.filter((r) => r.tResponse === null).map((r) => `${r.method} ${r.path} (sent ${Math.round(r.t0 - time.wallFrom)} ms after the baseline began)`);
-  console.log(`drawing_thread_free: pool: the page needed at most ${time.demandOpen} connections at once from the baseline to the fold and ${time.demand} through the view switch (every request sent and not ended, streams until closed; limit ${POOL_LIMIT}); the operating system showed at most ${pool.peak} established connections to the daemon; ${answered.length} API requests answered during the open and view switch, slowest ${fmt(slowest(answered))} ms; ${waiting.length} unanswered at the end${waiting.length ? `: ${waiting.join("; ")}` : ""}`);
+  console.log(`drawing_thread_free: pool: the page needed at most ${time.demandOpen} connections at once from the baseline to the fold and ${time.demand} through the view switch (every request sent and not ended, streams until closed; limit ${POOL_LIMIT}); the operating system showed at most ${pool.peak} established connections to the daemon; ${answered.length} API requests answered during the open and view switch, slowest ${formatMilliseconds(slowest(answered))} ms; ${waiting.length} unanswered at the end${waiting.length ? `: ${waiting.join("; ")}` : ""}`);
   const stream2 = rig.net.tracked.find((r) => r.path.includes(`${rec.sessionId}/events`));
   console.log(`drawing_thread_free: pool: pane 2's stream was sent ${stream2 ? Math.round(stream2.t0 - time.wallFrom) : "n/a"} ms after the baseline began and answered ${stream2?.tResponse ? `${stream2.tResponse - stream2.t0} ms` : "never"} later`);
   console.log(`drawing_thread_free: pool: in flight at the open phase's peak: ${time.atPeak.join("; ")}`);
@@ -530,16 +522,16 @@ function printReport(rec: Built, data: Page_, time: Timeline, sw: Switch, text: 
   const keyOpen = keyLatency(data.keys, loadStart, time.openTo);
   const longOpen = between(data.long, loadStart, time.openTo);
   const longSwitch = between(data.long, sw.from, switchEnd);
-  console.log(`drawing_thread_free: record ${rec.envelopes} envelopes (last seq ${rec.lastSeq}), ${rec.chunks} ToolProgress chunks in the hot segment (${rec.hotLines} lines, ${fmt(rec.segmentMb)} MiB)${process.env.DRAWFREE_RECORD ? "" : `; LONG_TURNS ${LONG_TURNS}`}`);
+  console.log(`drawing_thread_free: record ${rec.envelopes} envelopes (last seq ${rec.lastSeq}), ${rec.chunks} ToolProgress chunks in the hot segment (${rec.hotLines} lines, ${formatMilliseconds(rec.segmentMb)} MiB)${process.env.DRAWFREE_RECORD ? "" : `; LONG_TURNS ${LONG_TURNS}`}`);
   console.log("drawing_thread_free: frame gaps between animation frames");
-  console.log(`  baseline (pane 2 unbound, typing and scrolling): ${show(dist(between(data.frames, time.baseFrom, time.baseTo)))}`);
-  console.log(`  open (attach to ${fmt(time.openTo - loadStart)} ms: folded at ${fmt(time.folded - loadStart)} ms, sampled to at least ${OPEN_FLOOR_MS} ms): ${show(dist(open))}; over ${FRAME_BOUND} ms: ${over(open, FRAME_BOUND)}`);
-  console.log(`  view switch (editor left, pane 2 drawn, plus ${SETTLE_MS} ms; ${fmt(switchEnd - sw.from)} ms): ${show(dist(between(data.frames, sw.from, switchEnd)))}`);
+  console.log(`  baseline (pane 2 unbound, typing and scrolling): ${distributionLine(distribution(between(data.frames, time.baseFrom, time.baseTo)))}`);
+  console.log(`  open (attach to ${formatMilliseconds(time.openTo - loadStart)} ms: folded at ${formatMilliseconds(time.folded - loadStart)} ms, sampled to at least ${OPEN_FLOOR_MS} ms): ${distributionLine(distribution(open))}; over ${FRAME_BOUND} ms: ${over(open, FRAME_BOUND)}`);
+  console.log(`  view switch (editor left, pane 2 drawn, plus ${SETTLE_MS} ms; ${formatMilliseconds(switchEnd - sw.from)} ms): ${distributionLine(distribution(between(data.frames, sw.from, switchEnd)))}`);
   console.log("drawing_thread_free: keypress to draw (keydown stamp to the macrotask after the frame that drew the character)");
-  console.log(`  baseline: ${show(dist(keyBase.late))}; undrawn ${keyBase.undrawn}; arrival delay (stamp to handler) ${show(dist(keyBase.delay))}`);
-  console.log(`  open: ${show(dist(keyOpen.late))}; undrawn ${keyOpen.undrawn}; arrival delay ${show(dist(keyOpen.delay))}`);
-  console.log(`drawing_thread_free: long tasks (50 ms or more, the page's own observer${data.longError ? `; ${data.longError}` : ""}): open ${longOpen.length}, max ${fmt(slowest(longOpen))} ms; view switch ${longSwitch.length}, max ${fmt(slowest(longSwitch))} ms`);
-  console.log(`drawing_thread_free: long session open: folded at ${fmt(time.folded - loadStart)} ms, last row drawn at ${sw.drawn === null ? "never within the budget" : `${fmt(sw.drawn - loadStart)} ms`}`);
+  console.log(`  baseline: ${distributionLine(distribution(keyBase.late))}; undrawn ${keyBase.undrawn}; arrival delay (stamp to handler) ${distributionLine(distribution(keyBase.delay))}`);
+  console.log(`  open: ${distributionLine(distribution(keyOpen.late))}; undrawn ${keyOpen.undrawn}; arrival delay ${distributionLine(distribution(keyOpen.delay))}`);
+  console.log(`drawing_thread_free: long tasks (50 ms or more, the page's own observer${data.longError ? `; ${data.longError}` : ""}): open ${longOpen.length}, max ${formatMilliseconds(slowest(longOpen))} ms; view switch ${longSwitch.length}, max ${formatMilliseconds(slowest(longSwitch))} ms`);
+  console.log(`drawing_thread_free: long session open: folded at ${formatMilliseconds(time.folded - loadStart)} ms, last row drawn at ${sw.drawn === null ? "never within the budget" : `${formatMilliseconds(sw.drawn - loadStart)} ms`}`);
   printPool(rec, time, pool, rig);
   console.log(`drawing_thread_free: editor text ${text.ok ? "equals" : "DIFFERS FROM"} what was typed (${typedLength} characters); on disk after save ${text.diskOk ? "equals" : "DIFFERS"}`);
   if (!text.ok) console.error(`  typed+before ${JSON.stringify(text.expected.slice(0, 80))}...; editor ${JSON.stringify(text.after.slice(0, 80))}...`);
@@ -558,21 +550,21 @@ function noVerdict(keys: { late: number[] }): string | null {
 function judgeSwitch(data: Page_, sw: Switch): { ok: boolean; said: string } {
   const longest = slowest(between(data.long, sw.from, sw.to));
   const ok = longest <= LONG_TASK_BOUND && sw.drawn !== null;
-  return { ok, said: `${sw.drawn === null ? "last row never drawn; " : ""}longest task ${fmt(longest)} ms (bound ${LONG_TASK_BOUND})${ok ? ", last row drawn" : ""}` };
+  return { ok, said: `${sw.drawn === null ? "last row never drawn; " : ""}longest task ${formatMilliseconds(longest)} ms (bound ${LONG_TASK_BOUND})${ok ? ", last row drawn" : ""}` };
 }
 
 /** The open phase's bounds: frames, keypress-to-draw and the typed text. */
 function judgeOpen(data: Page_, time: Timeline, text: Typed, keys: { late: number[]; undrawn: number }): { ok: boolean; said: string[] } {
-  const open = dist(between(data.frames, data.marks.loadStart, time.openTo));
-  const keyDist = dist(keys.late);
+  const open = distribution(between(data.frames, data.marks.loadStart, time.openTo));
+  const keyDist = distribution(keys.late);
   const framesOk = open.max <= FRAME_BOUND;
   const keysOk = keyDist.p99 <= KEY_P99_BOUND && keys.undrawn === 0;
   const textOk = text.ok && text.diskOk;
   return {
     ok: framesOk && keysOk && textOk,
     said: [
-      `worst frame ${fmt(open.max)} ms (bound ${FRAME_BOUND})`,
-      `keypress p99 ${fmt(keyDist.p99)} ms (bound ${KEY_P99_BOUND}), ${keys.undrawn} undrawn`,
+      `worst frame ${formatMilliseconds(open.max)} ms (bound ${FRAME_BOUND})`,
+      `keypress p99 ${formatMilliseconds(keyDist.p99)} ms (bound ${KEY_P99_BOUND}), ${keys.undrawn} undrawn`,
       `text ${textOk ? "exact" : "differs"}`,
     ],
   };

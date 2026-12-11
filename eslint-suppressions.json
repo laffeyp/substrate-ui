@@ -234,10 +234,10 @@
   },
   "harness/measurements/connection_baselines.ts": {
     "id-length": {
-      "count": 46
+      "count": 42
     },
     "max-len": {
-      "count": 138
+      "count": 137
     }
   },
   "harness/measurements/editor_colours_seen.ts": {
@@ -270,10 +270,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 42
+      "count": 30
     },
     "max-len": {
-      "count": 54
+      "count": 53
     }
   },
   "harness/measurements/pool_table.ts": {
@@ -730,7 +730,7 @@
   },
   "harness/shakeout/drawing_thread_free.ts": {
     "id-length": {
-      "count": 31
+      "count": 27
     },
     "max-len": {
       "count": 161
@@ -1639,10 +1639,10 @@
   },
   "harness/shakeout/fanout_and_polls.ts": {
     "id-length": {
-      "count": 9
+      "count": 7
     },
     "max-len": {
-      "count": 146
+      "count": 145
     }
   },
   "harness/shakeout/fault_signals.ts": {

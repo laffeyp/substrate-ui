@@ -53,6 +53,7 @@ import { scratchDir } from "../library/scratch_folders";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 import { judgeBreaks, printFailure, printVerdicts, type BreakJudgement } from "../library/step_verdicts";
+import { median } from "../library/statistics";
 import {
   ATTACH_BOUND, READ_BOUND, REPLY_BOUND, Network, Steps, chromiumConnections, createSession, editorWorkspace, exercise, fileServiceRecords, isTurnPost, paneState,
   pendingLine, plantHang, reportTracker, sendFromPane, sessionApi, sleep, smallWorkspace, splitPane, startAttach, startStreams, until, type HangPlant, type Session, type TurnStart, type Tracked,
@@ -196,7 +197,6 @@ function occupancy(label: string): void {
 
 const ROUTES: [string, RegExp][] = [["/children", /\/children$/], ["/runs", /\/runs$/], ["/tasks", /\/tasks$/]];
 
-const median = (values: number[]) => values.length ? [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] : 0;
 
 /** The most requests of one list held open at once, each from its send to its answer (or to now). */
 function mostAtOnce(entries: Tracked[]): number {

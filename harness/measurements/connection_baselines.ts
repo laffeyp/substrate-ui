@@ -42,6 +42,7 @@ import { forEachJsonlLine } from "../library/trace_reading";
 import { buildToolScript, writeSessionFile } from "../library/long_session_fixture";
 import { backendPids } from "../library/process_lookup";
 import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
+import { median, p90 } from "../library/statistics";
 import {
   Network, Steps, createSession, editorWorkspace, exercise, extraSession, focusPane, setEditor, sessionApi, sleep, smallWorkspace, startStreams,
   type Ctx, type Session,
@@ -60,12 +61,6 @@ const RESULT_PREFIX = "RESULT ";
 
 // ── statistics ────────────────────────────────────────────────────────────────────────────────────
 
-const median = (values: number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-};
-const p90 = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.ceil(0.9 * values.length) - 1];
 const round = (value: number, places = 1): number => Math.round(value * 10 ** places) / 10 ** places;
 
 // ── trace files ───────────────────────────────────────────────────────────────────────────────────
