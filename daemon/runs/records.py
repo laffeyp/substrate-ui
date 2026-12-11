@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from substrate_boundary import api, bundled
 
 from daemon import paths
+from daemon.paths import SAFE_RECORD_NAME
 from daemon.record_io import to_builtins
 
 if TYPE_CHECKING:
@@ -40,9 +41,6 @@ SESSION_PREFIXES = (
     "s_topo_",
 )  # generated runs (prunable; the stable demo_* fixtures are not). launch_, build_ and resume_
 # match records already on disk; s_topo_ records come from /api/topology/<name>/run.
-
-
-SAFE_RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 _SESSION_ID_RE = re.compile(r"^s_[0-9a-f]{8,32}$")

@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import re
+
 import os
 from pathlib import Path
 
@@ -53,3 +55,6 @@ def bench_results() -> Path:
     if raw:
         return Path(raw)
     return api.substrate_home() / "bench_results"
+
+
+SAFE_RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")

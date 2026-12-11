@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import re
 import uuid
 from pathlib import Path
 from typing import Any, cast
@@ -12,15 +11,13 @@ from typing import Any, cast
 from signals_gen import Signal, SessionCreatedContinuedFrom, SessionCreatedWorkspaceShape
 from substrate_boundary import NameCollision, SessionEndedMidTurn, SessionRegistry
 from daemon import paths
+from daemon.paths import SAFE_RECORD_NAME
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 from daemon.exchange import Exchange
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
 from daemon.workspace.target import resolve_workspace_arg
 from daemon.trace import TRACE
-
-
-SESSION_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 def _new_workspace(exchange: Exchange, session_name: str, named_workspace: str) -> str | None:
@@ -77,7 +74,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
     task = q.get("task", [""])[0] or "Use the available tools to help."
     model = (q.get("model", ["deterministic"])[0] or "deterministic").lower()
     ws_arg = q.get("workspace", [""])[0]
-    if session_name and not SESSION_NAME.match(session_name):
+    if session_name and not SAFE_RECORD_NAME.match(session_name):
         h.error(400, f"session must be one path component, got {session_name!r}")
         return
     driver = _driver_for(h, q, model)
