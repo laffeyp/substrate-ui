@@ -12,7 +12,6 @@
   "substrate-ui/harness/shakeout/four_windows_load.ts": 750,
   "substrate-ui/harness/shakeout/lib/window_load.ts": 1972,
   "substrate-ui/harness/shakeout/signin_load.ts": 743,
-  "substrate-ui/harness/shakeout/write_rate.ts": 550,
   "substrate-ui/harness/window_host_requests.ts": 551,
   "substrate-ui/web/app/App.tsx": 1687,
   "substrate-ui/web/reveal/language_lens.ts": 503,
