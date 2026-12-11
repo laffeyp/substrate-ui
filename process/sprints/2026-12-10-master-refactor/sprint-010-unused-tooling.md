@@ -1,7 +1,7 @@
 ---
 id: 10
 card: test harness 1 T3
-status: pending
+status: closed
 pass_kind: tooling
 ---
 
@@ -60,3 +60,7 @@ Run from `substrate-ui/`.
 ## signal report
 
 In your final message: each commit's hash; each command's exit code and output; every file that referred to either path.
+
+## close
+
+Closed 2026-12-10 by the supervisor. Commits `dda647a4`, `4088499b`. Re-run by the supervisor: `esbuild.config.mjs` is gone; no tracked file outside `process/`, `runs/` and `BLACKBOARD.md` names either old path; the moved file differs in three lines: its two usage lines and `REPO_ROOT` (`join(__dirname, "..")`), which the move requires, since the file now sits one folder shallower. Both failures the builder reported trace to the card: it said only the usage lines change, and its `git grep` did not leave out `BLACKBOARD.md`, whose sprint-403 entry names the old path and stays as written. The checkers, `check_gate_index.py`, build, lint and cycles exit 0. Open, for the stage-end card: `npm run lint` covers `web/`, `harness/` and `electron/`, not `scripts/`, so `scripts/*.ts` go unlinted. Builder: Sonnet, high effort; no fault.
