@@ -60,6 +60,48 @@ module.exports = {
       from: { path: "^harness/" },
       to: { path: "^(web|electron)/", pathNot: listedProductPaths },
     },
+    {
+      name: "surface-only-controller",
+      comment:
+        "A module under web/surface/ reaches the controller and nothing above it; it never " +
+        "imports web/window/, web/editor/ or web/views/.",
+      severity: "error",
+      from: { path: "^web/surface/" },
+      to: { path: "^web/(window|editor|views)/" },
+    },
+    {
+      name: "views-not-up",
+      comment:
+        "A module under web/views/ never imports web/window/ or web/editor/, which sit above it.",
+      severity: "error",
+      from: { path: "^web/views/" },
+      to: { path: "^web/(window|editor)/" },
+    },
+    {
+      name: "editor-not-window",
+      comment: "A module under web/editor/ never imports web/window/, which sits above it.",
+      severity: "error",
+      from: { path: "^web/editor/" },
+      to: { path: "^web/window/" },
+    },
+    {
+      name: "controller-not-surface",
+      comment:
+        "A module under web/controller/ never imports web/window/, web/editor/, web/views/ or " +
+        "web/surface/, which sit above it.",
+      severity: "error",
+      from: { path: "^web/controller/" },
+      to: { path: "^web/(window|editor|views|surface)/" },
+    },
+    {
+      name: "window-only-from-entry",
+      comment:
+        "Only web/reveal.html and modules under web/window/ import web/window/; no other module " +
+        "under web/ does.",
+      severity: "error",
+      from: { path: "^web/(?!window/)", pathNot: "^web/reveal\\.html$" },
+      to: { path: "^web/window/" },
+    },
   ],
   options: {
     // Edges into node_modules are kept in the graph but not followed: the cycle check is over this repository.
