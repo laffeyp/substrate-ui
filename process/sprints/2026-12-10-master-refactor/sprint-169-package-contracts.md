@@ -1,7 +1,7 @@
 ---
 id: 169
 card: direction review 14, plan section 7's two missing substrate contracts run in the hook and in CI
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -27,3 +27,7 @@ Each check on today's tree exits 0. In a scratch commit (reverted, never pushed)
 ## signal report
 
 The commit hash; the documentation cited; the CI run id and its result per job; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-12 on CI evidence. substrate `54554fbc`, and on the merge `check_package_names.py`'s git helper names its parameter `arguments` (the name check caught `args`). An import-linter `forbidden` contract keeps the package from importing `examples` or `research` (`include_external_packages = true`; grounds: import-linter 2.11 `docs/contract_types/forbidden.md`, `docs/get_started/configure.md`, and `docs/contract_types/index.md` on wildcards, which cannot match part of a name). `scripts/check_package_names.py` fails on any import whose dotted name has a part containing `daemon`, `pane` or `substrate-ui`, over `git ls-files src/substrate`, with a baseline of six pairs that B17 empties: `cli/builder.py`, `cli/chat.py`, `cli/daemon.py` and `cli/session.py` onto `cli._daemon`, and `cli/chat.py` and `cli/__init__.py` onto `cli.daemon`. `scripts/check_string_loads.sh` fails on `import_module`, `__import__` or `spec_from_file_location` outside `cli/`. Both run in the commit hook and as CI steps. Staged violations (an `agents/` module importing `research`, one importing a new `daemon_thing`, one calling `importlib.import_module`) made each check exit 1 naming the file, and the hook refused the commit; nothing was committed or pushed. Card-branch run 48993061074 and merged-branch run 48994036653 passed all six jobs.
