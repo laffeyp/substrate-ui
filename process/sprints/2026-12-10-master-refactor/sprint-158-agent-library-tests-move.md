@@ -1,7 +1,7 @@
 ---
 id: 158
 card: substrate tests 1-M3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `cd9619bc`, `8d951367`, `90ed4927`; substrate-ui `09e74163`. `tests/models/` is gone: its files are in `tests/agents/models/`; the tool loop and tool tests are in `tests/agents/tool_loop/` and `tests/agents/tools/`, split by subject where a file tested two modules, with the halves' shared helpers once in `tests/support/`. Sprint 154's wrap-up test joins `tests/agents/tool_loop/test_tool_loop.py` by subject (about 450 lines). Collected tests unchanged: 147 for the models subset, 698 for the tool loop. Left for their own cards: the golden master's `tool_loop` and `code_review` halves (R3 rewrites it), the kernel joins' unit halves (until `tests/library/`), the program's tool-loop tests (M6) and the `substrate_tools` tests (part 2 R2, R3). On the merge `test_agency.py` moved to `research/tests/assay/` beside the scorer, and its helper's parameter is a full word. Test files run: the 50 under `tests/agents/` (listed in the builder's report), `tests/session/test_harness_reasoning_frames.py`, `test_harness_calls_recorded.py`, `test_context_window_chain_294.py`, `test_harness_prompt_measured_350.py`, `test_count_claude_tokens_352.py`, `test_task_table_owner.py`, `test_session_end_stops_tasks.py`, `tests/kernel/test_errors_name_the_value_297.py`, `test_producer_runs_from_declaration.py`, `test_joins_449.py`, `test_join_rest_of_fanin_450.py`, `tests/topologies/tool_loop/test_interpreter_home_177.py`, `test_tool_count_args_097.py`, `research/tests/assay/test_assay_oracle.py` and `test_agency.py`: 503 and 8 passed, 3 skipped (live harness). `smallest_test_set.ts` picks nothing; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass.
