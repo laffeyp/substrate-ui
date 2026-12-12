@@ -18,7 +18,7 @@ from substrate.models import (
 )
 from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.models.models import OllamaResponder, ollama_base_url
-from substrate.kernel.event import Subscription
+from substrate.kernel.envelope import Subscription
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
@@ -52,7 +52,7 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.trigger import Ctx, Trigger
 from substrate.kernel.view import View
 from substrate.kernel.errors import RecordGapError
-from substrate.kernel.event import ProducerCancelled
+from substrate.kernel.lifecycle import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
 from substrate import topologies as bundled
 from substrate import session as session_pkg

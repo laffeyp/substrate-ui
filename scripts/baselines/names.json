@@ -468,7 +468,7 @@
   "substrate/src/substrate/joins.py": 2,
   "substrate/src/substrate/kernel/bus.py": 13,
   "substrate/src/substrate/kernel/encoding.py": 5,
-  "substrate/src/substrate/kernel/event.py": 4,
+  "substrate/src/substrate/kernel/envelope.py": 2,
   "substrate/src/substrate/kernel/log/blobstore.py": 2,
   "substrate/src/substrate/kernel/log/framing.py": 1,
   "substrate/src/substrate/kernel/log/inputs.py": 1,
