@@ -1,7 +1,7 @@
 ---
 id: 95
 card: building blocks B14a
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -48,3 +48,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11, after sprint 107. Commit `159dc9cb` with a follow-up: `assay_format.py` holds the cells row, meta and sidecar readers, `Verdict`, `CellSource`, the assay kinds, the `REASON_*` set and `classify_reason_string`, and `provenance_status`; `report.py` no longer imports SWE-bench. The follow-up points `research/swebench/confirmatory.py` and the confirmatory script at `assay_format`, drops the names each no longer uses, and renames `msg` to `message`. The script stays at its baseline of 522 lines. `tests/assay` passes; the report of all eight stored cells files was byte-identical at the card. Open for later cards: `_HARNESS_REASONS` stays in `swebench.py`; the `CellSource` docstring still says `cells.py` re-exports it. Registry: `assay_format.py`, the assay cell, hides the cells file format and the verdict and reason vocabulary, writes no state. Checks pass on the merged tree.
