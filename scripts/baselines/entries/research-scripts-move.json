@@ -1,7 +1,7 @@
 {
   "e501": {
     "substrate/research/assay/agency.py": 9,
-    "substrate/research/scripts/agency_assay.py": 9,
+    "substrate/research/scripts/agency_assay.py": 8,
     "substrate/research/scripts/assay_container_run.py": 1,
     "substrate/research/scripts/assay_container_smoke.py": 3,
     "substrate/research/scripts/assay_host_run.py": 2,
@@ -10,7 +10,7 @@
     "substrate/research/scripts/assay_swebench_confirmatory.py": 1,
     "substrate/research/scripts/assay_swebench_run.py": 4,
     "substrate/research/scripts/assay_workspace_gate.py": 5,
-    "substrate/research/scripts/bench_coding.py": 18,
+    "substrate/research/scripts/bench_coding.py": 17,
     "substrate/research/scripts/flask_solve.py": 10,
     "substrate/research/scripts/power_sim.py": 6,
     "substrate/research/scripts/smoke_shim_under_load.py": 5,
