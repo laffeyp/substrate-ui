@@ -126,8 +126,9 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology,
     make_run_topology_poll,
 )
+from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool
-from substrate.tools import full_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 FILE_WRITTEN: Final[str] = FileWritten.__name__
 TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__
@@ -256,6 +257,7 @@ __all__ = [
     "RunSpec",
     "Runtime",
     "SESSION_ENDED_MID_DELEGATE",
+    "SUBSTRATE_LAUNCH_VARS",
     "SUBSTRATE_MCP_SERVER",
     "SessionBusy",
     "SessionEndRequested",
@@ -291,7 +293,7 @@ __all__ = [
     "classify",
     "daemon_client",
     "fanout_review_topology",
-    "full_suite",
+    "file_and_shell_suite",
     "guidance_bundle",
     "guidance_level",
     "language_catalog",

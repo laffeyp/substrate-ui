@@ -5,7 +5,7 @@
 The daemon promotes `tools` from `_NOT_YET` to `_PATCHABLE`. A patched
 tool allow-list persists on the manifest and reaches the next
 `Runtime.resume` via `build_session_topology_from_manifest`.
-Empty list → no restriction (full_suite). Non-list → 400.
+Empty list → no restriction (every tool). Non-list → 400.
 
 """
 
@@ -55,7 +55,7 @@ def test_patch_tools_lands_on_manifest(app: server.App, base: str, tmp_path: Pat
 def test_patch_tools_empty_list_means_unrestricted(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    """Empty list normalizes to None on the manifest — the topology uses full_suite."""
+    """Empty list normalizes to None on the manifest — the topology uses the whole suite."""
     sid = _create(base, tmp_path / "wsp")
     # First restrict, then send an empty list to lift the restriction.
     _request(base + f"/api/session/{sid}", "PATCH", {"tools": ["read_file"]})
@@ -69,9 +69,9 @@ def test_patch_tools_next_turn_sees_restricted_suite(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """After PATCH tools, the factory built for the next turn hands `session_topology` only the
-    allow-listed tools: full_suite entries and the substrate toolkit (delegate, run_topology, …)
-    alike. Lens audit F456: the old test checked only that a producer kind named "tool"
-    existed. Writing this test found N001: the toolkit bypassed the allow-list."""
+    allow-listed tools: the file and shell tools and the substrate toolkit (delegate,
+    run_topology, …) alike. Lens audit F456: the old test checked only that a producer kind
+    named "tool" existed. Writing this test found N001: the toolkit bypassed the allow-list."""
     import substrate_boundary
 
     sid = _create(base, tmp_path / "wsp")

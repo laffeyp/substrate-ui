@@ -17,10 +17,11 @@ from substrate_boundary import (
     HANDOFF_DEFAULT,
     LENGTH_DEFAULT,
     TONE_DEFAULT,
+    SUBSTRATE_LAUNCH_VARS,
     SessionRegistry,
     build,
     class_variant,
-    full_suite,
+    file_and_shell_suite,
     make_delegate,
     make_skill_tool,
     review,
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
     from daemon.app_state import App
 
 
-def _tools_for_manifest(manifest: Any, tasks: Any = None) -> dict[str, Any]:
+def _tools_for_manifest(manifest: Any, tasks: Any) -> dict[str, Any]:
     """The tool dict a session topology binds: the full suite, narrowed to `manifest.tools`.
 
     `manifest.tools` None or empty gives the full suite; ("read_file", "grep") gives those two.
@@ -47,7 +48,12 @@ def _tools_for_manifest(manifest: Any, tasks: Any = None) -> dict[str, Any]:
 
     # The session id owns the bash tool's background tasks: this session's tools see only its
     # tasks, and ending or deleting the session stops them.
-    all_tools = full_suite(Path(manifest.workspace), owner=manifest.session_id, tasks=tasks)
+    all_tools = file_and_shell_suite(
+        Path(manifest.workspace),
+        owner=manifest.session_id,
+        tasks=tasks,
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    )
     allowed = _allowed_tool_names(manifest)
     if allowed is None:
         return all_tools
