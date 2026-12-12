@@ -125,7 +125,8 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology,
     make_run_topology_poll,
 )
-from substrate.tools import Tool, full_suite
+from substrate.agents.tools.tool import Tool
+from substrate.tools import full_suite
 
 FILE_WRITTEN: Final[str] = FileWritten.__name__
 TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__
