@@ -1,7 +1,7 @@
 ---
 id: 153
 card: A17
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `c39f4508`, substrate-ui `2cf91976`: `TaskTable(base)` takes its folder from its caller (the daemon's `app.tasks`, `session/runs/build.py`, `review.py` and the demo generator each pass one); `stop`, `stop_owner` and `stop_all` take their reason; the unknown-task error and the docstrings name neither the daemon nor the session; a foreground `bash` call that leaves nothing running discards its files, except a file a cut marker names. Tests written first (5 of 7 red before the fix); the 30 importing files pass (636); on the merge the two substrate-ui daemon task tests pass and the registry row names who holds the table. `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Plan check 3 still matches Python's own `daemon=True` and `start_new_session=True` keywords; model-facing suite text naming "this session" stays for A18.
