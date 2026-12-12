@@ -116,19 +116,21 @@ CALCULATOR_TOOLS: dict[str, Tool] = {
 
 
 def scripted_model_step(script: list[tuple[str, list[Any]]]) -> Any:
-    """A tool-loop model step that makes the scripted (tool, arguments) calls in order, then
-    answers with the last tool output."""
+    """A tool-loop model step that makes the scripted (tool, arguments) calls in order, answers
+    with the last tool output, and stops at the first failed call."""
 
     async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
         step = int(inp.get("step", 0))
         results = list(inp.get("results", []))
-        if step < len(script) and not inp.get("final", False):
+        if results and not results[-1].get("ok", True):
+            error = results[-1].get("error", "tool failed")
+            yield FinalAnswer(text=f"stopped after 1 failed tool call(s): {error}", steps=step)
+        elif step < len(script) and not inp.get("final", False):
             tool, call_arguments = script[step]
             yield ToolCall(call_id=f"c{step}", tool=tool, args=list(call_arguments), step=step)
         else:
-            yield FinalAnswer(
-                text=str(results[-1].get("output", "")) if results else "", steps=step
-            )
+            answer = str(results[-1].get("output", "")) if results else "no result"
+            yield FinalAnswer(text=answer, steps=step)
 
     return model
 
