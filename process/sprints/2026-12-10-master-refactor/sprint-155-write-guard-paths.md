@@ -1,7 +1,7 @@
 ---
 id: 155
 card: A21
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. Commit `de08a40f`: the repeated-write guard in `agents/tool_loop/tool_runner.py` compares the resolved path a write lands on, not its file name; the refusal still quotes the path as written. `Tool` gains `workspace: Path | None`, which `file_and_shell_suite` sets on `write_file`, so the runner resolves without a root threaded through the topologies. A path the filesystem refuses is a failed write, not a crash. Tests written first (3 of 4 red before the fix): `a/main.py` then `b/main.py` both pass; the same path twice, `./a/../a/main.py` and the absolute spelling are refused; a refused write keeps the guard armed. The 35 files that import the changed modules pass (663); `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Checks pass on the merged tree.
