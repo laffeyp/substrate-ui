@@ -2462,3 +2462,5 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
 - **2026-12-11 user** — Size baselines only shrink; nothing is trimmed, wrapped or moved to hold a count (the Architect, after the golden-master post-mortem).
 - **2026-12-11 user** — A move may add one or two import lines to an already-oversized file and raise its baseline by those lines, recorded in the card's close ("One or two lines is fine… Just continue").
 - **2026-12-11 user** — Minimal BLACKBOARD decision entries are allowed; do not stand on ceremony.
+
+- **2026-12-11 agent-resolved** — The open question on `substrate validate` refusing `daily` and `session` is closed by sprint 121: the lint admits kinds a topology declares `external`. Grounds: B10 made `ExternalEvent` a building-block noun; `Topology.external` already declared them.
