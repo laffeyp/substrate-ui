@@ -67,7 +67,7 @@ def _assays_index() -> list[dict[str, object]]:
 def _assay_report(app: App, name: str) -> dict[str, object]:
     """The arm matrix: report_from_cells -> the per-arm read (both currencies, deltas, margin
     verdict)."""
-    from substrate_boundary import report_from_cells
+    from research.assay.cells import report_from_cells
 
     cells = bench_results() / f"{name}.jsonl"
     if not SAFE_RECORD_NAME.match(name) or not cells.exists():
