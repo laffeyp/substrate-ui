@@ -1,7 +1,7 @@
 ---
 id: 134
 card: agent library A4, the second home goes
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 Both commit hashes; each command's exit code and last line; the number of importers repointed.
+
+## close
+
+Closed 2026-12-11. substrate `72f0e807`, substrate-ui `d0361108`: `substrate/models/__init__.py` holds only `DriverFamily` and `DriverParamKey`; 120 importers (124 statements) and `substrate_boundary.py` take the 16 moved names from `substrate.agents`. The boundary contract keeps 117 names across 45 paths. 1006 tests in the changed and importing files pass; `mypy --strict`, three import contracts, ruff and the size, name and private-import checks pass on the merged pair.
