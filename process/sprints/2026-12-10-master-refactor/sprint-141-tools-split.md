@@ -1,7 +1,7 @@
 ---
 id: 141
 card: A6
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `26076012`, substrate-ui `2d06772f`: `agents/tools/` gains `tool_arguments.py`, `file_tools.py`, `image_tools.py`, `web_tools.py`, `shell_tool.py`, `suite.py` (`file_and_shell_suite`) and `background_tasks.py`; `tool.py` gains the library tool names, `as_boolean` and `resolve_path`. `substrate/tools/tools.py` keeps the calculator, the program's tool names, `full_suite` and `FULL_SUITE` (A7 deletes the last two; A8 moves the calculator). `TOOL_NAME_INSPECT_RECORD` has one home. Every importer and `substrate_boundary.py` follow. Files over 500 lines fall from 25 to 23. The six row gates and 90 importing test files pass; the slash-command tests pass on the merged pair; `test_realmodel_tool_spawn.py`'s delegate test fails the same on the tree before the card. `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass.
