@@ -1,0 +1,21 @@
+{
+  "e501": {
+    "substrate/src/substrate/agents/patterns/best_of_n/__init__.py": 17,
+    "substrate/src/substrate/agents/patterns/best_of_n/contracts.py": 10,
+    "substrate/src/substrate/agents/patterns/code_review/__init__.py": 4,
+    "substrate/src/substrate/agents/patterns/coding_flow/__init__.py": 14,
+    "substrate/src/substrate/agents/patterns/coding_flow/gate.py": 12,
+    "substrate/src/substrate/agents/patterns/coding_flow/task.py": 2,
+    "substrate/src/substrate/topologies/best_of_n/__init__.py": null,
+    "substrate/src/substrate/topologies/best_of_n/contracts.py": null,
+    "substrate/src/substrate/topologies/code_review/__init__.py": null,
+    "substrate/src/substrate/topologies/coding_flow/__init__.py": null,
+    "substrate/src/substrate/topologies/coding_flow/gate.py": null,
+    "substrate/src/substrate/topologies/coding_flow/task.py": null
+  },
+  "names": {
+    "substrate/src/substrate/agents/patterns/coding_flow/gate.py": 2,
+    "substrate/src/substrate/topologies/coding_flow/gate.py": null
+  },
+  "reason": "Card E5 moves best_of_n, code_review and coding_flow from topologies/ to agents/patterns/: the E501 counts follow the six files to their new paths unchanged, and the abbreviated-name count of gate.py follows it at 2, the two it holds today."
+}

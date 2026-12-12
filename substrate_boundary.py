@@ -58,7 +58,7 @@ from substrate.topologies.applications.fanout_review import fanout_review_topolo
 from substrate.session.pair_coding_composite import pair_coding_application
 from substrate.session.application_registry import load_manifests, spec_to_wire
 from substrate.topologies.applications.research_sweep import research_sweep_topology
-from substrate.topologies.code_review import DEFAULT_ROLES
+from substrate.agents.patterns.code_review import DEFAULT_ROLES
 from substrate.session.run import RunSpec
 from substrate.session import registry as session_registry
 from substrate.session import (
