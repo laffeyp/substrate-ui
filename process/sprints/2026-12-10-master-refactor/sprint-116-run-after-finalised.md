@@ -15,6 +15,10 @@ The plan's row, verbatim (building-blocks plan, section 4):
 
 Needs sprints 112 (B10), 113 (T2A-11 red), 105 (D12 red) and 106 (0.8's run boundary) merged. This card ends stage 3. It changes both repositories: the substrate-ui half removes the two `knownFailing` entries and rewrites the header of `harness/shakeout/resume_ended_session.ts`; substrate lands first. Line numbers in the row date from the plan's full read; the files have moved since (B1 to B14 merged), so find each piece by reading the code, and if the code contradicts the row, stop and report it.
 
+## observation contract
+
+On a record built by a session that ends and takes a turn again (the shape `session_prompt_once_across_restart.ts` drives), read the frames and show: frame 0 is `RunStarted` with no `previous_run_id` and `config.vocab_version` "0.8"; the first `RunFinalised` is followed directly by a `RunStarted` whose `previous_run_id` equals the first run's `run_id`; no frame of a run follows its `RunFinalised` except that next `RunStarted`; a `threshold_count` run started after `RunFinalised` does not finalise before its own threshold. Narrate each of these frames in the signal report, tag by tag, and say for each whether 0.8's RUN-BOUNDARY rule holds (`process/signals/0.8.json`, `state_transitions`).
+
 ## the tests to run
 
 The row's gate; `uv run pytest tests/kernel tests/record tests/conformance -q` with the three ruling-6 xfails now passing and their markers removed; `uv run substrate replay --level 2` on every committed record, output unchanged; `scripts/diff_regenerated_records.py` against the base commit; `npx tsx harness/run_gates.ts --names graph_model_lane_on_resume,session_prompt_once_across_restart,resume_ended_session` all ok; `python3 scripts/check_gate_index.py` with `knownFailing` empty.

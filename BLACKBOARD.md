@@ -2458,3 +2458,7 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
 - **2026-12-11 agent-resolved** — Master refactor stage 3 decisions so far. Vocabulary 0.8 adds `RunStarted.previous_run_id` and states the run boundary per run (substrate `process/signals/0.8-rationale.md`; stamp stays 0.4 until B9). `Embedded` itself satisfies `EmbeddedShape` (building-blocks plan 1.2). The conformance result types take their own module, `conformance/result.py`. A move may add one or two import lines to an oversized file (the Architect). Revisit if: B15 or B16 change the Shape names. Details: the stage-3 sprint closes and `process/planning/2026-12-10-master-refactor/review/DISPOSITION-2026-12-11-*.md`.
 
 - **2026-12-11 open question** — `substrate validate` exits 64 on the shipped `daily` and `session` topologies: its lint refuses their triggers on external kinds (`InterruptRequested`, `SessionEndRequested`, `Park`). Found by sprint 104; older than stage 3. Settle when the two move to orchestration in stage 5: either the lint admits ExternalEvent kinds or the topologies change.
+
+- **2026-12-11 user** — Size baselines only shrink; nothing is trimmed, wrapped or moved to hold a count (the Architect, after the golden-master post-mortem).
+- **2026-12-11 user** — A move may add one or two import lines to an already-oversized file and raise its baseline by those lines, recorded in the card's close ("One or two lines is fine… Just continue").
+- **2026-12-11 user** — Minimal BLACKBOARD decision entries are allowed; do not stand on ceremony.
