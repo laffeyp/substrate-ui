@@ -1,7 +1,7 @@
 ---
 id: 89
 card: building blocks B2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -48,3 +48,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11. Commit `549d0d77` with two follow-ups: `kernel/lifecycle.py` (the twelve lifecycle structs, the manifest structs, `Fingerprint`, `LIFECYCLE_STRUCT_BY_KIND`) and `kernel/envelope.py` (`ProducerRef`, `BlobRef`, `Event`, `Subscription`, and `build_envelope` from `bus.py`); `kernel/event.py` keeps only the model types until B6. `substrate replay --level 2` identical on all 18 committed records; 360 dependent tests pass. Follow-ups: `from_envelope`'s locals renamed to full words; the false comment in `test_vocabulary_parity_394.py` restated; substrate-ui's `substrate_boundary.py` imports the new paths; the names baseline entry moved from `event.py` (4) to `envelope.py` (2: `ProducerRef`, `BlobRef`, public names for B15). Registry: `kernel/envelope.py`, the Event frame, hides the one on-disk envelope shape, writes no state; `kernel/lifecycle.py`, the lifecycle event, hides the lifecycle and manifest structs, writes no state.
