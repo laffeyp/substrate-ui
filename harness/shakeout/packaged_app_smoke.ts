@@ -116,6 +116,9 @@ type BuilderConfig = {
   mac?: { icon?: string; entitlements?: string };
 };
 
+/** The sources `npm run build` and `pack:runtime` compile into the packed folders. */
+const BUILD_SOURCES = ["electron", "scripts/fetch-python-runtime.sh"];
+
 function bundleInputs(): string[] {
   const config = createRequire(__filename)(CONFIG_PATH) as BuilderConfig;
   const globStart = /[*?{[]|$/;
@@ -126,7 +129,8 @@ function bundleInputs(): string[] {
     .map((entry) => entry.from);
   const named = [config.mac?.icon, config.mac?.entitlements]
     .filter((name): name is string => name !== undefined);
-  return [...packed, ...sources, ...named].map((rel) => join(REPO_ROOT, rel)).concat(CONFIG_PATH);
+  const inputs = [...packed, ...sources, ...named, ...BUILD_SOURCES];
+  return inputs.map((rel) => join(REPO_ROOT, rel)).concat(CONFIG_PATH);
 }
 
 function newestMtime(paths: string[]): { path: string; mtimeMs: number } {
