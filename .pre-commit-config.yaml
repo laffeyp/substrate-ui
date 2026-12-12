@@ -11,7 +11,7 @@
 # pass_filenames is false for the whole-project commands (tsc, the vocabulary parity check, ESLint over
 # web/ and harness/, gen_kinds --check and the status-literal gate, which name their own inputs). ruff takes the
 # staged Python file names; --force-exclude makes it honour ruff.toml's extend-exclude (_deprecated,
-# process) for files named on the command line, as it does for a directory walk.
+# process, runs/**) for files named on the command line, as it does for a directory walk.
 minimum_pre_commit_version: '4.7.0'
 repos:
   - repo: local
