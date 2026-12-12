@@ -1,7 +1,7 @@
 ---
 id: 164
 card: direction review 10, a push's CI run is not cancelled by the next push
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ The workflow parses; the `cancel-in-progress` expression evaluates true on a sam
 ## signal report
 
 The commit hash; the documentation page cited; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-12. Commit `a6698274`: `.github/workflows/ci.yml` line 19 is `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`, so a newer push no longer cancels an earlier push's run and every push's added-line step finishes; superseded pull-request runs still cancel. Grounds: docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax, `concurrency`, which allows `cancel-in-progress` as an expression and gives `${{ !contains(github.ref, 'release/')}}` (the same `github` context). Runs: the workflow parses; the expression gives true for a sample `pull_request` event and false for `push`; `check_e501_list.py`, `check_file_size.py` and `check_names.py` exit 0. GitHub's own expression engine was not run here. Checks pass on the merged tree.
