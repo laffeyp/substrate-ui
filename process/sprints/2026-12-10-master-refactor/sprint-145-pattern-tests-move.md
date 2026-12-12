@@ -1,7 +1,7 @@
 ---
 id: 145
 card: R1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `2b1c88c8`, `c02ec9e3`; substrate-ui `18f59e77`, `dbf2b738`: nine pattern test files in `tests/agents/patterns/`, five moved whole and four split from files whose other halves stay; the helpers both halves use live once, in `tests/support/model_call_stubs.py`, `tests/support/python_home.py` and one `released` fixture in `tests/conftest.py`. No assertion changed. 39 tests in the moved and staying files pass on the merged tree; `smallest_test_set.ts` picks nothing; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Open until R2: `tests/agents/patterns/test_code_review_declared.py` imports the private `_code_review` factory, because no public name builds the committed code-review record yet.

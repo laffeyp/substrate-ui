@@ -14,3 +14,4 @@ The reviewer read the kit's text files, the plan and its README in full with the
    - `full_suite` and `FULL_SUITE` in `substrate/tools/tools.py` (sprint 141): ended by A7.
    - The pattern tests under `tests/topologies/` (sprint 143): ended by 2-R1, sprint 145.
    - `models/harness_streams.py` holding the MCP names (sprint 125): ended by A5, stage 5.
+   - `tests/agents/patterns/test_code_review_declared.py` importing the private `substrate.topologies._code_review` (sprint 145): ended by R2.
