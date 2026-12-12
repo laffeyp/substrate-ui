@@ -1,0 +1,18 @@
+{
+  "e501": {
+    "substrate/tests/agents/patterns/test_best_of_n.py": 4,
+    "substrate/tests/agents/patterns/test_best_of_n_fragment.py": 1,
+    "substrate/tests/agents/patterns/test_coding_flow.py": 7,
+    "substrate/tests/topologies/best_of_n/test_best_of_n.py": null,
+    "substrate/tests/topologies/best_of_n/test_best_of_n_verified_declared_380.py": 3,
+    "substrate/tests/topologies/test_coding_flow.py": null
+  },
+  "private_imports": {
+    "substrate/tests/agents/patterns/test_code_review_declared.py": 1,
+    "substrate/tests/agents/patterns/test_coding_flow_drafter_failure.py": 1,
+    "substrate/tests/topologies/test_code_review_declared_379.py": 1,
+    "substrate/tests/topologies/test_on_failure_rest_456.py": 3,
+    "substrate/tests/topologies/tool_loop/test_interpreter_home_177.py": null
+  },
+  "reason": "Sprint 145 moves the best_of_n, code_review and coding_flow pattern tests to tests/agents/patterns: test_best_of_n and test_coding_flow take their E501 counts with them, the best_of_n fragment test splits out of test_best_of_n_verified_declared_380 with 1 of its 4 long lines, and the private imports of test_code_review_declared_379 (2) and test_on_failure_rest_456 (4) divide between the file that stays and the file that moves. test_interpreter_home_177 drops its entry: its fixture moved to tests/conftest.py and tests/support/python_home.py, and it holds no private import."
+}
