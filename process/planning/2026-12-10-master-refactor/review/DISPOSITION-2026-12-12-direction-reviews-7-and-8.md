@@ -19,3 +19,10 @@ Review 7 read the kit, the plan, its README and dispositions 1 to 6 in full, spr
 Stage 4 remains: sprint 160, sprint 162, then the full suite and every gate once (T27.4).
 
 After sprint 162 (closed 2026-12-12), four limits of the check stay open, each recorded in its close: substrate-ui's hook in a card worktree reads the sibling substrate's index; CI's substrate half checks nothing while that job checks out substrate's default branch; the check counts long URLs and single-word lines that ruff exempts; substrate's hook skips, with a printed line, when `../substrate-ui` is absent.
+
+**Direction review 9, 2026-12-12.** The reviewer read the kit, the plan, its README, sprint 162, `check_e501_list.py` and substrate's hook in full with Read; the dispositions with `cat`; the CI workflow by grep. Each finding was checked against the code.
+
+9. **CI's added-line step runs only on pull requests** (`ci.yml:132`), and the cards land by push. Accepted; sprint 163 runs it on push.
+10. **A merge commit runs no `pre-commit` hook**, and the supervisor's merges ran the added-line check with nothing staged, so it checked nothing at merge. Accepted. The merge scripts now run it with `--base <the merge's first parent>`; run against a throwaway worktree of sprint 160's branch it exits 1 and names all 19 lines over 100 columns in its 11 files (19 by display width; review 8's 21 counted bytes, and a dash is three). Sprint 163 adds a `pre-merge-commit` hook in each repository.
+11. **The docstring line in `check_e501_list.py` was not fixed when sprint 162 edited the file.** Accepted; sprint 163 fixes it.
+12. **The untracked `runs/refactor/chain-F-end/` in substrate-ui.** Rejected as a blocker: it holds run logs from before this session; the plan's checks read `git ls-files` and the tests do not read `runs/`, so it cannot change the stage's full run. It is the Architect's data and stays.
