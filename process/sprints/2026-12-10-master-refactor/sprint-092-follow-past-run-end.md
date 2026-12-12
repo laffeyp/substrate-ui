@@ -1,7 +1,7 @@
 ---
 id: 92
 card: building blocks B8
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -58,3 +58,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11. Commit `d4982089` with a rename follow-up (`env` and `ref` in `cli/tail.py` became `envelope` and `reference`). `follow(until=...)` in `kernel/log/live.py` never stops on a kind by default; `LiveRecord` reports `runs_seen` (the `RunFinalised` frames read) and `last_kind`; `substrate tail --follow` runs until Ctrl-C (exit 130), and `--until-finalised` stops at the next `RunFinalised` (exit 0). Sprint 99's test lost its xfail marker and passes. 31 tests pass. Observation on a 19-frame two-run record: `--follow` printed all 19 frames; `--until-finalised` stopped after seq 11. Registry: `kernel/log/live.py`, the follower of a growing record, hides how new frames are found (size polling, per-segment cursors, CRC-valid lines), writes no state on disk; `cli/tail.py`, the tail command, hides how its flags map onto the follower, writes only stdout. Checks pass on the merged tree.
