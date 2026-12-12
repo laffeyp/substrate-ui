@@ -1,7 +1,7 @@
 ---
 id: 152
 card: R6
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `abcc5f12`, `e71ea3bc`; substrate-ui `efb08279`, `59a95bfe`: the 17 research scripts move by `git mv` to `research/scripts/`, importing `substrate` by public name; the three tests that read the runner by path follow. The agency scorer moved early to `research/assay/agency.py`, because the moved script needs it and C11 bars `substrate.topologies` from the research (A23 has nothing left to move there). The first build raised two files' long-line baselines for longer usage lines and left three comments pointing at gone paths; both were sent back: the lines fit, the comments name `research/scripts/`, and the long-line total fell from 1875 to 1873. The confirmatory runner's report on a stored cells file is byte-identical before and after. The importing tests pass (67, 35, and 45 with the tool-loop topology on the merge); `smallest_test_set.ts` picks nothing; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. `assay_swebench_confirmatory.py` holds 520 lines, its old baseline.
