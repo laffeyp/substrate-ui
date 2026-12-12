@@ -19,7 +19,7 @@ from substrate.models import (
 from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.models.models import OllamaResponder, ollama_base_url
 from substrate.kernel.envelope import Subscription
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import (
@@ -167,7 +167,7 @@ from substrate.kernel.errors import (  # noqa: E402
     describe_error as _describe_error,
 )
 from substrate.kernel.log.live import attach as _attach  # noqa: E402
-from substrate.kernel.log.record import (  # noqa: E402
+from substrate.kernel.log.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
     read_record as _read_record,
 )
