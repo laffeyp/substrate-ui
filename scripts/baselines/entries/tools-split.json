@@ -1,0 +1,47 @@
+{
+  "e501": {
+    "substrate/src/substrate/agents/tools/background_tasks.py": 2,
+    "substrate/src/substrate/agents/tools/file_tools.py": 6,
+    "substrate/src/substrate/agents/tools/shell_tool.py": 1,
+    "substrate/src/substrate/agents/tools/suite.py": 8,
+    "substrate/src/substrate/agents/tools/tool_arguments.py": 12,
+    "substrate/src/substrate/agents/tools/web_tools.py": 1,
+    "substrate/src/substrate/tools/background.py": null,
+    "substrate/src/substrate/tools/tools.py": 8
+  },
+  "file_size": {
+    "substrate/src/substrate/tools/tools.py": null,
+    "substrate/tests/topologies/tool_loop/test_tool_args_rest_of_suite_433.py": null,
+    "substrate/tests/topologies/tool_loop/test_tool_loop_topology.py": 725
+  },
+  "names": {
+    "substrate/src/substrate/agents/tools/background_tasks.py": 3,
+    "substrate/src/substrate/agents/tools/file_tools.py": 13,
+    "substrate/src/substrate/agents/tools/image_tools.py": 9,
+    "substrate/src/substrate/agents/tools/shell_tool.py": 16,
+    "substrate/src/substrate/agents/tools/tool_arguments.py": 16,
+    "substrate/src/substrate/agents/tools/web_tools.py": 2,
+    "substrate/src/substrate/tools/background.py": null,
+    "substrate/src/substrate/tools/tools.py": 2,
+    "substrate/tests/session/test_delegate_schema_six_fields.py": 1,
+    "substrate/tests/session/test_review_331.py": 3,
+    "substrate/tests/topologies/tool_loop/test_background_commands_103.py": 3,
+    "substrate/tests/topologies/tool_loop/test_background_notice_104.py": 6,
+    "substrate/tests/topologies/tool_loop/test_background_table_registry_446.py": 7,
+    "substrate/tests/topologies/tool_loop/test_bash_cut_marker_295.py": null,
+    "substrate/tests/topologies/tool_loop/test_bash_deadline_101.py": null,
+    "substrate/tests/topologies/tool_loop/test_bash_env_strip_513.py": 2,
+    "substrate/tests/topologies/tool_loop/test_interpreter_home_177.py": null,
+    "substrate/tests/topologies/tool_loop/test_realmodel_background_bash_103.py": null,
+    "substrate/tests/topologies/tool_loop/test_realmodel_background_notice_104.py": 1,
+    "substrate/tests/topologies/tool_loop/test_tool_args_delegate_434.py": 8,
+    "substrate/tests/topologies/tool_loop/test_tool_args_read_family_432.py": 9,
+    "substrate/tests/topologies/tool_loop/test_tool_args_rest_of_suite_433.py": 25,
+    "substrate/tests/topologies/tool_loop/test_tool_args_seam_431.py": 8,
+    "substrate/tests/topologies/tool_loop/test_tool_args_skill_and_runs_435.py": 7,
+    "substrate/tests/topologies/tool_loop/test_tool_loop_topology.py": 7,
+    "substrate/tests/topologies/tool_loop/test_tool_progress.py": 4,
+    "substrate/tests/topologies/tool_loop/test_toolcontext_expand_438.py": 4,
+    "substrate/tests/topologies/tool_loop/test_walking_tools_bounded_107.py": null
+  }
+}
