@@ -1,7 +1,7 @@
 ---
 id: 99
 card: building blocks B8, its failing test
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 The commit hash; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. Commit `4bec6dc7`: `tests/kernel/test_record_runs.py`, one `xfail(strict=True)` test naming B8: a follower started before a two-run record misses the second run (seq 12 on) today. 1 xfailed; with `--runxfail` it fails on its assertion. Checks pass on the merged tree.
