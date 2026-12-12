@@ -1,7 +1,7 @@
 ---
 id: 100
 card: building blocks B11, its rewrite half
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -35,3 +35,7 @@ Report a row for `runtime.py`, `run_finalisation.py` and `run_start.py`: path, t
 ## signal report
 
 Each commit's hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `18f3e9b5`: `run_finalisation.py` returns what the terminal frames carry and `run_start.py` returns the opening frames and the restored run; the Runtime keeps every write, and frame order is unchanged. Conformance passes (checks 5, 9, 14, 16); 1,041 kernel, conformance, record, command-line and session tests pass (live-model tests excluded); `mypy --strict` and three import contracts pass. `runtime.py` falls from 899 to 560 lines, still over 500, so B11's row is not fully met; its baseline falls to 560, and the remaining split is for a later card.
