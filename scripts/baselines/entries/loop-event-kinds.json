@@ -1,0 +1,9 @@
+{
+  "file_size": {
+    "substrate/src/substrate/topologies/tool_loop/__init__.py": 637
+  },
+  "names": {
+    "substrate/src/substrate/agents/tool_loop/events.py": 1,
+    "substrate/src/substrate/topologies/tool_loop/__init__.py": 7
+  }
+}
