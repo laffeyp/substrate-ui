@@ -60,6 +60,7 @@ function assertRunsOnRecord(envelopes: RecordEnvelope[]): void {
 async function main(): Promise<void> {
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
+  const child = app.process();
   let code = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
@@ -129,7 +130,9 @@ async function main(): Promise<void> {
   } catch (e) {
     console.error(`graph_model_lane_on_resume: FAIL — ${(e as Error).message}`);
   } finally {
-    await app.close().catch(() => undefined);
+    const gaveUp = new Promise((done) => setTimeout(done, 15_000));
+    await Promise.race([app.close().catch(() => undefined), gaveUp]);
+    child.kill("SIGKILL");
     launch.cleanup();
   }
   process.exit(code);
