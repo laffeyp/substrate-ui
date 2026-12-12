@@ -1,7 +1,7 @@
 ---
 id: 125
 card: agent library A4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Closed 2026-12-11. substrate `98a177dd`, substrate-ui `2ba9a89a`: `models.py` became `agents/model_capabilities.py`, `agents/deterministic_responder.py`, `agents/ollama/{connection,responder,introspection}.py` and `agents/command_line/responder.py`; `ensemble.py`, `rate_limit.py` and `harness_streams.py` moved to `agents/` (the MCP names stay until A5); A14's redundant `import os` is gone. 265 tests in `tests/models` and the importing files pass; `mypy --strict`, three import contracts and ruff pass. The merge set the boundary path count to 41 (A3 and A4 each added one). Open, sprint 134: `substrate/models/__init__.py` still re-exports every moved name, a second home for each (ruling 24). Moved docstrings still name `session`, `daemon` and `mcp` (plan check 3); A13, A17 and A18 rewrite them.
