@@ -132,6 +132,18 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: substrate-ui
         run: uv run --project ../substrate python scripts/check_e501_list.py --added-only --base origin/main --substrate ../substrate
+      - name: Lines a push adds over 100 columns (substrate-ui, against the push's previous head)
+        if: github.event_name == 'push'
+        working-directory: substrate-ui
+        env:
+          BEFORE: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          base="$BEFORE"
+          if [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$base^{commit}"; then
+            base="$(git merge-base "origin/$DEFAULT_BRANCH" HEAD)"
+          fi
+          uv run --project ../substrate python scripts/check_e501_list.py --added-only --repository substrate-ui --base "$base"
       # Sprint 621: the three measuring steps below (jscpd, client-spec coverage, LCOV diff-cover) come
       # before the build. A step runs only while every earlier step succeeded (the default `success()`
       # status check, docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions:

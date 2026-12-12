@@ -5,9 +5,9 @@
 The lists are the `per-file-ignores` entries that name E501 in substrate-ui's `ruff.toml` and in
 substrate's `pyproject.toml`. The check fails on a listed file the baseline does not hold, on a
 listed file with more lines over 100 columns than its baseline count, on a baseline entry for a
-file no longer listed, and on a baseline whose
-counts, with the card entries applied, sum to more than the committed baseline file's: a file split
-into several takes its count with it, so the new files' counts sum to no more than the old one's.
+file no longer listed, and on a baseline whose counts, with the card entries applied, sum to more
+than the committed baseline file's: a file split into several takes its count with it, so the new
+files' counts sum to no more than the old one's.
 It also fails, by path and line number, on every line over 100 columns that the staged diff against
 `HEAD` (or, with `--base <commit>`, the commits `<commit>...HEAD`) adds to a Python file of either
 repository, exempted or not, outside the generated and frozen paths `source_files.skipped` names.
