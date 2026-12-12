@@ -5,8 +5,8 @@
 // `FileNotFoundError(2, 'No such file or directory')`.
 //
 // Steps, live roster (the claude CLI is discovered): open a claude session over the API in a
-// repo-local folder; attach pane 1; delete the folder; send a message. CliResponder refuses before
-// it spawns, so no model is called.
+// repo-local folder; attach pane 1; delete the folder; send a message.
+// CommandLineResponder refuses before it spawns, so no model is called.
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";

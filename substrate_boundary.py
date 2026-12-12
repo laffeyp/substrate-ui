@@ -8,7 +8,7 @@ enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 
 from typing import Final
 
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.models import DriverParamKey
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
@@ -228,7 +228,7 @@ __all__ = [
     "View",
     "ViewName",
     "Attachment",
-    "CliResponder",
+    "CommandLineResponder",
     "ModelRequest",
     "ModelResponse",
     "ModelUsage",

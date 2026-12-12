@@ -3,10 +3,10 @@
 """Sprint 20: the reasoning level set through the resolver reaches each harness CLI's real argv.
 
 A fake executable records the argv it is spawned with and prints the minimal stream the driver's
-format needs for `CliResponder.respond` to complete. `cli_versions.cli_command` is monkeypatched to
-return that fake with the profile's base args, and each CLI is resolved with
+format needs for `CommandLineResponder.respond` to complete. `cli_versions.cli_command` is
+monkeypatched to return that fake with the profile's base args, and each CLI is resolved with
 `driver_params = {"reasoning_effort": ...}` so `cli_versions.effort_argv` rewrites the command.
-The level is then read from the process's recorded argv, not from `CliResponder.command`.
+The level is then read from the process's recorded argv, not from `CommandLineResponder.command`.
 """
 
 from __future__ import annotations

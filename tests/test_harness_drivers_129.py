@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 
 import pytest
 from _serving import call, serving
-from substrate_boundary import CliResponder
+from substrate_boundary import CommandLineResponder
 
 import server
 from daemon import paths
@@ -43,7 +43,7 @@ def test_each_harness_profile_streams() -> None:
 
 def test_the_resolver_builds_a_streaming_responder(app: server.App) -> None:
     responder = resolver.daemon_driver_resolver(app, "codex", workspace="/tmp")
-    assert isinstance(responder, CliResponder) and responder.stream_format == "codex-json"
+    assert isinstance(responder, CommandLineResponder) and responder.stream_format == "codex-json"
     # Kernel K348: the prompt goes on standard input; the stream flags end the command line.
     argv, stdin_text = responder._call("P", "")
     assert argv[-1] == "--json" and stdin_text == "P"

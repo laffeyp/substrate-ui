@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 import msgspec
 from substrate_boundary import (
     SUBSTRATE_MCP_SERVER,
-    CliResponder,
+    CommandLineResponder,
     DeterministicResponder,
     DriverParamKey,
     OllamaResponder,
@@ -95,7 +95,7 @@ def daemon_driver_resolver(
     """The responder for driver `name`, built once per cache key and cached.
 
     `deterministic` gives a seeded stub (never cached: its seed is state); a name in
-    `KNOWN_CLI_ADAPTERS` gives a CliResponder; anything else gives an OllamaResponder.
+    `KNOWN_CLI_ADAPTERS` gives a CommandLineResponder; anything else gives an OllamaResponder.
     `params` holds the per-session knobs: `think`, `max_tokens`, `timeout`, `num_ctx` (Ollama) and
     `driver_version` (CLI); the other branches ignore the rest. `workspace` is the CLI
     subprocess's working directory. `session_id` selects the MCP flags a CLI driver is given.
@@ -127,7 +127,7 @@ def daemon_driver_resolver(
         # The name carries the version so errors name the exact model.
         display_name = f"{name}:{version}" if version else name
         profile = KNOWN_CLI_ADAPTERS[name]
-        responder: Any = CliResponder(
+        responder: Any = CommandLineResponder(
             cli_cmd + mcp_argv,
             name=display_name,
             cwd=cli_workspace,

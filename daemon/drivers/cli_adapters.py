@@ -12,7 +12,8 @@ from typing import Any
 # `shutil.which(command[0])`; only present binaries surface. Adding an adapter is one entry here,
 # plus a flag in `daemon_driver_resolver` if its argv needs one. No other file names CLI presets.
 KNOWN_CLI_ADAPTERS: dict[str, Any] = {
-    # `command` is what CliResponder runs for a turn (prompt appended as the final positional arg).
+    # `command` is what CommandLineResponder runs for a turn (prompt appended as the final
+    # positional arg).
     # `login_command` spawns the CLI's own interactive login flow; Substrate hosts it in a pty and
     # streams its stdout into a transcript card. Only URL-based OAuth flows fit the card;
     # login_command None means the CLI is selectable as a driver but no auth card fires.

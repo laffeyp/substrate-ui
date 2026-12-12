@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 from substrate_boundary import api
-from substrate_boundary import CliResponder, ModelRequest
+from substrate_boundary import CommandLineResponder, ModelRequest
 
 import server
 from daemon.drivers import cli_adapters
@@ -90,7 +90,7 @@ def test_the_claude_profile_switches_off_its_own_setup() -> None:
 
 def test_the_daemon_builds_claude_with_the_profile(app: server.App) -> None:
     responder = resolver.daemon_driver_resolver(app, "claude", workspace="/tmp")
-    assert isinstance(responder, CliResponder)
+    assert isinstance(responder, CommandLineResponder)
     assert responder.command[:2] == ("claude", "-p")
     assert responder.command[2:6] == (
         "--strict-mcp-config",
@@ -109,7 +109,7 @@ def test_the_daemon_builds_codex_to_run_outside_a_git_repo(app: server.App) -> N
     exits 1 there: "Not inside a trusted directory"; without a sandbox setting it runs read-only
     (both found 2026-10-10 in the installed app)."""
     responder = resolver.daemon_driver_resolver(app, "codex", workspace="/tmp")
-    assert isinstance(responder, CliResponder)
+    assert isinstance(responder, CommandLineResponder)
     assert responder.command[:4] == (
         "codex",
         "exec",
@@ -139,7 +139,7 @@ def test_the_daemon_builds_cursor_agent_trusted_and_forced(app: server.App) -> N
     """Headless cursor-agent stops at "Workspace Trust Required" without --trust (found
     2026-10-10 in the installed app) and only proposes edits without --force."""
     responder = resolver.daemon_driver_resolver(app, "cursor-agent", workspace="/tmp")
-    assert isinstance(responder, CliResponder)
+    assert isinstance(responder, CommandLineResponder)
     assert responder.command[:6] == (
         "cursor-agent",
         "-p",
