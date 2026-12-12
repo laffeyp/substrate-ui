@@ -9,11 +9,25 @@ import assert from "node:assert";
 import { chipLabel, driverLabel, modelRows, type ModelInput } from "../derive/driver_label";
 
 const VERSIONS = {
-  claude: { default_family: "sonnet", families: [
-    { id: "sonnet", label: "Sonnet", default_pin: "s-5", pins: [{ id: "s-5", label: "5.5" }, { id: "s-4", label: "4.6" }] },
-    { id: "opus", label: "Opus", default_pin: null, pins: [] },
-  ] },
-  cursor: { default_family: "auto", families: [{ id: "auto", label: "Auto", default_pin: null, pins: [] }] },
+  claude: {
+    default_family: "sonnet",
+    families: [
+      {
+        id: "sonnet",
+        label: "Sonnet",
+        default_pin: "s-5",
+        pins: [
+          { id: "s-5", label: "5.5" },
+          { id: "s-4", label: "4.6" },
+        ],
+      },
+      { id: "opus", label: "Opus", default_pin: null, pins: [] },
+    ],
+  },
+  cursor: {
+    default_family: "auto",
+    families: [{ id: "auto", label: "Auto", default_pin: null, pins: [] }],
+  },
 };
 
 test("a CLI reads its family and pin; an Ollama tag reads as itself", () => {
@@ -30,28 +44,60 @@ test("on Auto the chip names the CLI only", () => {
 });
 
 const base: ModelInput = {
-  groups: [{ label: "cli agents", entries: ["claude"] }, { label: "ollama · local", entries: ["qwen3:8b"] }],
-  roster: [], cliVersions: VERSIONS, currentDriver: "claude", expandedGroups: {}, expandedCli: null, expandedFamily: null,
+  groups: [
+    { label: "cli agents", entries: ["claude"] },
+    { label: "ollama · local", entries: ["qwen3:8b"] },
+  ],
+  roster: [],
+  cliVersions: VERSIONS,
+  currentDriver: "claude",
+  expandedGroups: {},
+  expandedCli: null,
+  expandedFamily: null,
 };
 
 test("groups start folded; an open group lists its drivers one level in", () => {
-  assert.deepStrictEqual(modelRows(base).map((r) => [r.label, r.indent, r.expanded]), [["cli agents", 12, false], ["ollama · local", 12, false]]);
+  assert.deepStrictEqual(
+    modelRows(base).map((r) => [r.label, r.indent, r.expanded]),
+    [
+      ["cli agents", 12, false],
+      ["ollama · local", 12, false],
+    ],
+  );
   const open = modelRows({ ...base, expandedGroups: { "cli agents": true } });
-  assert.deepStrictEqual(open.map((r) => [r.label, r.indent, r.current, r.expandable]), [["cli agents", 12, false, true], ["claude", 28, true, true], ["ollama · local", 12, false, true]]);
+  assert.deepStrictEqual(
+    open.map((r) => [r.label, r.indent, r.current, r.expandable]),
+    [
+      ["cli agents", 12, false, true],
+      ["claude", 28, true, true],
+      ["ollama · local", 12, false, true],
+    ],
+  );
   assert.deepStrictEqual(open[1].pick, { driver: "claude", version: null });
 });
 
 test("a CLI opens to its families and a family to its pins", () => {
-  const rows = modelRows({ ...base, expandedGroups: { "cli agents": true }, expandedCli: "claude", expandedFamily: "claude:sonnet" });
-  assert.deepStrictEqual(rows.slice(1, 6).map((r) => [r.label, r.indent, r.pick]), [
-    ["claude", 28, { driver: "claude", version: null }],
-    ["sonnet", 44, { driver: "claude", version: "sonnet" }],
-    ["5.5", 60, { driver: "claude", version: "s-5" }],
-    ["4.6", 60, { driver: "claude", version: "s-4" }],
-    ["opus", 44, { driver: "claude", version: "opus" }],
-  ]);
+  const rows = modelRows({
+    ...base,
+    expandedGroups: { "cli agents": true },
+    expandedCli: "claude",
+    expandedFamily: "claude:sonnet",
+  });
+  assert.deepStrictEqual(
+    rows.slice(1, 6).map((r) => [r.label, r.indent, r.pick]),
+    [
+      ["claude", 28, { driver: "claude", version: null }],
+      ["sonnet", 44, { driver: "claude", version: "sonnet" }],
+      ["5.5", 60, { driver: "claude", version: "s-5" }],
+      ["4.6", 60, { driver: "claude", version: "s-4" }],
+      ["opus", 44, { driver: "claude", version: "opus" }],
+    ],
+  );
 });
 
 test("no groups: the roster, or deterministic alone, ungrouped", () => {
-  assert.deepStrictEqual(modelRows({ ...base, groups: [], roster: [] }).map((r) => [r.label, r.indent]), [["deterministic", 12]]);
+  assert.deepStrictEqual(
+    modelRows({ ...base, groups: [], roster: [] }).map((r) => [r.label, r.indent]),
+    [["deterministic", 12]],
+  );
 });

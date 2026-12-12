@@ -34,7 +34,8 @@ export interface TopologyGraph {
   views: string[];
   termination: string[];
   routes: RouteEdge[];
-  /** Kinds written into the record from outside the topology (UI sprint 138, server `_topology_graph`). */
+  /** Kinds written into the record from outside the topology (UI sprint 138, server
+   * `_topology_graph`). */
   outside: string[];
   exports: string[];
   baseline: Record<string, unknown>;
@@ -71,7 +72,14 @@ export interface LanguageLine {
 export interface LanguageView {
   lines: LanguageLine[];
   lanes: Record<string, Record<string, LanguageLane>>;
-  shifts: { seq: number; turn: number; stream: string; measure: string; direction: string; source_seq: number }[];
+  shifts: {
+    seq: number;
+    turn: number;
+    stream: string;
+    measure: string;
+    direction: string;
+    source_seq: number;
+  }[];
   changes: { seq: number; turn: number; field: string; old: string; new: string }[];
   warmup?: number;
   last_seq: number;
@@ -79,11 +87,19 @@ export interface LanguageView {
 
 export function topologyGraphFrom(raw: Record<string, unknown>): TopologyGraph {
   const producersRaw = Array.isArray((raw as { producers?: unknown[] }).producers)
-    ? ((raw as { producers: unknown[] }).producers) : [];
+    ? (raw as { producers: unknown[] }).producers
+    : [];
   const triggersRaw = Array.isArray((raw as { triggers?: unknown[] }).triggers)
-    ? ((raw as { triggers: unknown[] }).triggers) : [];
+    ? (raw as { triggers: unknown[] }).triggers
+    : [];
   const producers: ProducerNode[] = producersRaw.map((p) => {
-    const row = p as { kind?: string; emits?: string[]; initial?: boolean; is_initial?: boolean; deterministic?: boolean };
+    const row = p as {
+      kind?: string;
+      emits?: string[];
+      initial?: boolean;
+      is_initial?: boolean;
+      deterministic?: boolean;
+    };
     return {
       kind: String(row.kind ?? "?"),
       emits: Array.isArray(row.emits) ? row.emits.map((e) => String(e)) : [],
@@ -93,7 +109,14 @@ export function topologyGraphFrom(raw: Record<string, unknown>): TopologyGraph {
     };
   });
   const triggers: TriggerEdge[] = triggersRaw.map((t, idx) => {
-    const row = t as { id?: string; on?: string | string[]; on_kind?: string; kind?: string; starts?: string; policy?: string };
+    const row = t as {
+      id?: string;
+      on?: string | string[];
+      on_kind?: string;
+      kind?: string;
+      starts?: string;
+      policy?: string;
+    };
     // The server sends `on` as an array of event kinds (`["substrate.RunStarted"]`);
     // a scalar `on_kind` is also accepted.
     let onKind: string;
@@ -119,7 +142,8 @@ export function topologyGraphFrom(raw: Record<string, unknown>): TopologyGraph {
   });
   const outside = strings((raw as { outside?: unknown }).outside);
   const exports = strings((raw as { exports?: unknown }).exports);
-  const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {});
+  const obj = (v: unknown): Record<string, unknown> =>
+    v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
   const baseline = obj((raw as { baseline?: unknown }).baseline);
   const config = obj((raw as { config?: unknown }).config);
   return { producers, triggers, views, termination, routes, outside, exports, baseline, config };

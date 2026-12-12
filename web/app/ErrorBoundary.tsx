@@ -34,8 +34,13 @@ export class ErrorBoundary extends React.Component<Props, State> {
           <button
             onClick={() => this.setState({ hasError: false })}
             style={{
-              background: "#3d434c", color: "#b9bec5", border: "1px solid rgba(255,255,255,.12)",
-              borderRadius: 4, padding: "4px 12px", cursor: "pointer", fontSize: 12,
+              background: "#3d434c",
+              color: "#b9bec5",
+              border: "1px solid rgba(255,255,255,.12)",
+              borderRadius: 4,
+              padding: "4px 12px",
+              cursor: "pointer",
+              fontSize: 12,
               fontFamily: "inherit",
             }}
           >

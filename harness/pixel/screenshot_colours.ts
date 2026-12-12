@@ -30,7 +30,10 @@ function within(image: Image, offset: number, colour: Rgb, tolerance: number): b
 }
 
 export function averageColour(image: Image, scale: number, box: ColourBox): Rgb {
-  let red = 0, green = 0, blue = 0, count = 0;
+  let red = 0,
+    green = 0,
+    blue = 0,
+    count = 0;
   const right = Math.floor((box.x + box.width) * scale);
   const bottom = Math.floor((box.y + box.height) * scale);
   for (let row = Math.ceil(box.y * scale); row < bottom; row++) {
@@ -47,7 +50,11 @@ export function averageColour(image: Image, scale: number, box: ColourBox): Rgb 
 }
 
 function boxHolds(
-  image: Image, pixelRatio: number, box: number[], colour: Rgb, tolerance: number,
+  image: Image,
+  pixelRatio: number,
+  box: number[],
+  colour: Rgb,
+  tolerance: number,
 ): boolean {
   const [left, top, width, height] = box;
   const right = Math.round((left + width) * pixelRatio);
@@ -61,7 +68,11 @@ function boxHolds(
 }
 
 export function boxesHoldingColour(
-  image: Image, pixelRatio: number, boxes: number[][], colour: Rgb, tolerance = 20,
+  image: Image,
+  pixelRatio: number,
+  boxes: number[][],
+  colour: Rgb,
+  tolerance = 20,
 ): number {
   return boxes.filter((box) => boxHolds(image, pixelRatio, box, colour, tolerance)).length;
 }
@@ -71,7 +82,9 @@ function onDivider(image: Image, column: number, row: number): boolean {
 }
 
 export function verticalDividerPositions(
-  image: Image, pixelRatio: number, rowAt: number,
+  image: Image,
+  pixelRatio: number,
+  rowAt: number,
 ): number[] {
   const row = Math.round(rowAt * pixelRatio);
   const positions: number[] = [];
@@ -84,7 +97,11 @@ export function verticalDividerPositions(
 }
 
 export function lowestHorizontalDivider(
-  image: Image, pixelRatio: number, columnAt: number, top: number, bottom: number,
+  image: Image,
+  pixelRatio: number,
+  columnAt: number,
+  top: number,
+  bottom: number,
 ): number | null {
   const column = Math.round(columnAt * pixelRatio);
   for (let row = Math.round(bottom * pixelRatio) - 1; row > Math.round(top * pixelRatio); row--) {
@@ -132,9 +149,10 @@ export function inkOf(image: Image, ground: Rgb, cut: number): Ink {
     if (ciede2000(colour, ground) > cut) far.push(colour);
   }
   if (!far.length) return { rgb: [0, 0, 0], pixels: 0 };
-  const median = (channel: 0 | 1 | 2): number => far
-    .map((colour) => colour[channel])
-    .sort((low, high) => low - high)[Math.floor(far.length / 2)];
+  const median = (channel: 0 | 1 | 2): number =>
+    far.map((colour) => colour[channel]).sort((low, high) => low - high)[
+      Math.floor(far.length / 2)
+    ];
   return { rgb: [median(0), median(1), median(2)], pixels: far.length };
 }
 

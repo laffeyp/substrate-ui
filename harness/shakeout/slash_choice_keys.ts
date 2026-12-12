@@ -37,30 +37,47 @@ async function main(): Promise<void> {
     await bar.click();
     await bar.fill("hello");
     await win.keyboard.press("Enter");
-    await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.some((r) => r.role === "model")`, { timeout: 20_000 });
+    await waitForExpression(
+      win,
+      `window.__vm.get(1).snapshot().transcript.some((r) => r.role === "model")`,
+      { timeout: 20_000 },
+    );
 
     await bar.click();
     await bar.fill("/tone ");
     await settled(win);
     let s = await press(win, "ArrowUp");
-    if (s.lit !== "/tone dry" || s.value !== "/tone ") throw new Error(`↑ from the bar gave ${JSON.stringify(s)}; want /tone dry lit, the bar unchanged`);
+    if (s.lit !== "/tone dry" || s.value !== "/tone ")
+      throw new Error(
+        `↑ from the bar gave ${JSON.stringify(s)}; want /tone dry lit, the bar unchanged`,
+      );
     s = await press(win, "ArrowUp");
     if (s.lit !== "/tone formal") throw new Error(`a second ↑ gave ${JSON.stringify(s)}`);
     await press(win, "ArrowDown");
     s = await press(win, "ArrowDown");
-    if (s.lit !== "" || s.value !== "/tone ") throw new Error(`↓ past the bottom row gave ${JSON.stringify(s)}; want the bar, nothing lit`);
+    if (s.lit !== "" || s.value !== "/tone ")
+      throw new Error(`↓ past the bottom row gave ${JSON.stringify(s)}; want the bar, nothing lit`);
     await press(win, "ArrowUp");
     await press(win, "ArrowUp");
     await press(win, "Enter");
     const sid = await win.evaluate<string>(`window.__vm.get(1).snapshot().sessionId`);
-    await pollUntil("the manifest's tone", 5_000, async () => (await daemonOf(win).get(`/api/session/${sid}`)).tone, (tone) => tone === "formal")
-      .catch(() => { throw new Error("↑ ↑ ↵ did not set the tone to formal"); });
+    await pollUntil(
+      "the manifest's tone",
+      5_000,
+      async () => (await daemonOf(win).get(`/api/session/${sid}`)).tone,
+      (tone) => tone === "formal",
+    ).catch(() => {
+      throw new Error("↑ ↑ ↵ did not set the tone to formal");
+    });
 
     await bar.click();
     await bar.fill("");
     s = await press(win, "ArrowUp");
-    if (!s.value.includes("hello") && !s.value.startsWith("/tone")) throw new Error(`↑ on an empty bar recalled ${JSON.stringify(s.value)}`);
-    console.log(`slash_choice_keys: ok — ↑ lit /tone dry then formal, ↓ ↓ returned to the bar, ↑ ↑ ↵ set formal; ↑ on an empty bar recalled ${JSON.stringify(s.value)}`);
+    if (!s.value.includes("hello") && !s.value.startsWith("/tone"))
+      throw new Error(`↑ on an empty bar recalled ${JSON.stringify(s.value)}`);
+    console.log(
+      `slash_choice_keys: ok — ↑ lit /tone dry then formal, ↓ ↓ returned to the bar, ↑ ↑ ↵ set formal; ↑ on an empty bar recalled ${JSON.stringify(s.value)}`,
+    );
     code = 0;
   } catch (e) {
     console.error(`slash_choice_keys: FAIL — ${(e as Error).message}`);

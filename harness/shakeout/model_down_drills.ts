@@ -18,7 +18,9 @@ const LOCAL = "ollama · local";
 
 async function lit(win: Page): Promise<{ label: string; open: boolean; scrolls: boolean }> {
   return win.evaluate(() => {
-    const half = Array.from(document.querySelectorAll("[data-model-half]")).find((e) => (e as HTMLElement).offsetParent !== null)!;
+    const half = Array.from(document.querySelectorAll("[data-model-half]")).find(
+      (e) => (e as HTMLElement).offsetParent !== null,
+    )!;
     const row = half.querySelector('[data-lit="1"]');
     const scroll = half.querySelector("[data-model-scroll]") as HTMLElement;
     return {
@@ -44,16 +46,27 @@ async function main(): Promise<void> {
     await waitForApp(win);
     const input = win.locator("input[data-ws-input]").first();
     await input.waitFor({ state: "visible", timeout: 15_000 });
-    await win.locator(`[data-model-row="${LOCAL}"]`).first().waitFor({ state: "attached", timeout: 20_000 })
-      .catch(() => { throw new Error(`the live roster has no "${LOCAL}" group`); });
+    await win
+      .locator(`[data-model-row="${LOCAL}"]`)
+      .first()
+      .waitFor({ state: "attached", timeout: 20_000 })
+      .catch(() => {
+        throw new Error(`the live roster has no "${LOCAL}" group`);
+      });
     await input.click();
     await win.keyboard.press("Enter");
-    await win.locator('[data-model-half][data-armed="1"]').first().waitFor({ state: "visible", timeout: 15_000 });
+    await win
+      .locator('[data-model-half][data-armed="1"]')
+      .first()
+      .waitFor({ state: "visible", timeout: 15_000 });
 
     let at = await lit(win);
     if (at.label !== "cli agents") throw new Error(`the armed column lights ${JSON.stringify(at)}`);
     at = await down(win);
-    if (at.label !== CLOUD || at.open) throw new Error(`↓ from a folded cli agents gave ${JSON.stringify(at)}; the landed group should stay folded`);
+    if (at.label !== CLOUD || at.open)
+      throw new Error(
+        `↓ from a folded cli agents gave ${JSON.stringify(at)}; the landed group should stay folded`,
+      );
     await win.keyboard.press("ArrowRight");
     await settled(win);
 
@@ -63,21 +76,34 @@ async function main(): Promise<void> {
       walked.push(at.label);
       if (at.label === LOCAL || at.label === "cli agents") break;
     }
-    if (at.label !== LOCAL) throw new Error(`↓ through ${CLOUD} did not reach ${LOCAL}: ${walked.join(" › ")}`);
+    if (at.label !== LOCAL)
+      throw new Error(`↓ through ${CLOUD} did not reach ${LOCAL}: ${walked.join(" › ")}`);
     if (!at.open) throw new Error(`↓ onto ${LOCAL} with ${CLOUD} open left it folded`);
     const first = await down(win);
-    if (first.label === "cli agents" || first.label === LOCAL) throw new Error(`↓ under the opened ${LOCAL} lit ${JSON.stringify(first)}`);
+    if (first.label === "cli agents" || first.label === LOCAL)
+      throw new Error(`↓ under the opened ${LOCAL} lit ${JSON.stringify(first)}`);
 
     let last = first;
     for (let i = 0; i < 40; i++) {
       const next = await down(win);
-      if (next.label === last.label || next.label === "cli agents") { at = next; break; }
+      if (next.label === last.label || next.label === "cli agents") {
+        at = next;
+        break;
+      }
       last = next;
       at = next;
     }
-    if (!at.scrolls) throw new Error(`the column does not scroll at the end, so the no-wrap rule was not exercised: ${JSON.stringify(at)}`);
-    if (at.label !== last.label) throw new Error(`↓ on the last row (${last.label}) wrapped to ${at.label} while the column scrolls`);
-    console.log(`model_down_drills: ok — ${CLOUD} opened by →; ↓ walked ${walked.length - 1} model(s) and opened ${LOCAL}; first local model ${first.label}; ↓ on the last row (${last.label}) stayed while the column scrolls`);
+    if (!at.scrolls)
+      throw new Error(
+        `the column does not scroll at the end, so the no-wrap rule was not exercised: ${JSON.stringify(at)}`,
+      );
+    if (at.label !== last.label)
+      throw new Error(
+        `↓ on the last row (${last.label}) wrapped to ${at.label} while the column scrolls`,
+      );
+    console.log(
+      `model_down_drills: ok — ${CLOUD} opened by →; ↓ walked ${walked.length - 1} model(s) and opened ${LOCAL}; first local model ${first.label}; ↓ on the last row (${last.label}) stayed while the column scrolls`,
+    );
     code = 0;
   } catch (e) {
     console.error(`model_down_drills: FAIL — ${(e as Error).message}`);

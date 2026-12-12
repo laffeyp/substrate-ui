@@ -36,7 +36,8 @@ export const flow: Flow = {
 
     const name = roster[0].name;
     controller.pickBundle(name);
-    const picked = emitted.find((e) => e.tag === "BUNDLE_PICKED")?.payload as { bundle?: unknown } | undefined;
+    const picked = emitted.find((e) => e.tag === "BUNDLE_PICKED")?.payload as
+      { bundle?: unknown } | undefined;
     const held = controller.snapshot().bundleSlug;
     if (picked?.bundle !== name || held !== name) {
       defects.push({

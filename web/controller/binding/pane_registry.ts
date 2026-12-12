@@ -15,19 +15,26 @@ import type { AssayReport, AssayRow } from "../catalog/catalog_wire";
 import type { PaneView } from "../pane_view";
 import { TurnInterruptedTier, type RecordOpenedHow } from "../../vocabulary/signals.gen";
 
-/** Sprint 685: tells Electron's main a pane opened or closed, so main makes or ends the pane's port to its window host.
- *  Absent outside the app (vm_smoke, the browser harness), where it does nothing. */
+/** Sprint 685: tells Electron's main a pane opened or closed, so main makes or ends the pane's port
+ *  to its window host. Absent outside the app (vm_smoke, the browser harness), where it does
+ *  nothing. */
 function paneLink(paneId: number, op: "open" | "close"): void {
   if (typeof window === "undefined") return;
-  try { (window as unknown as { native?: { paneLink?: (id: number, op: "open" | "close") => void } }).native?.paneLink?.(paneId, op); } catch { /* the link is best-effort; the pane works without it */ }
+  try {
+    (
+      window as unknown as { native?: { paneLink?: (id: number, op: "open" | "close") => void } }
+    ).native?.paneLink?.(paneId, op);
+  } catch {
+    /* the link is best-effort; the pane works without it */
+  }
 }
 
 export interface PaneRegistryDeps {
-  /** Builds a pane's client. Sprint 681: it is given the pane's id, because the Electron shell's client is the one
-   *  that talks over that pane's port to its window host. */
+  /** Builds a pane's client. Sprint 681: it is given the pane's id, because the Electron shell's
+   *  client is the one that talks over that pane's port to its window host. */
   makeClient: (paneId: number) => SubstrateClient;
-  /** Called when a pane is dropped, after its controller has disconnected: the Electron shell's client closes its
-   *  end of the pane's port here. */
+  /** Called when a pane is dropped, after its controller has disconnected: the Electron shell's
+   *  client closes its end of the pane's port here. */
   releaseClient?: (paneId: number) => void;
 }
 
@@ -107,43 +114,100 @@ export class PaneRegistry {
   subscribe(listener: PaneListener): () => void {
     this.paneListeners.add(listener);
     for (const [paneId, controller] of this.byPane) listener(paneId, controller.snapshot());
-    return () => { this.paneListeners.delete(listener); };
+    return () => {
+      this.paneListeners.delete(listener);
+    };
   }
 
   /** Subscribe to typed events across every pane. */
   onEvent(listener: PaneEventListener): () => void {
     this.paneEventListeners.add(listener);
-    return () => { this.paneEventListeners.delete(listener); };
+    return () => {
+      this.paneEventListeners.delete(listener);
+    };
   }
 
   /** Every pane id currently registered, in insertion order. */
-  paneIds(): number[] { return Array.from(this.byPane.keys()); }
+  paneIds(): number[] {
+    return Array.from(this.byPane.keys());
+  }
 
   // ── back-compat proxy to the active pane's controller ──────────────
   // The shell and both harnesses (`parity`, `vm_smoke`) call these on
   // `window.__vm`. Each forwards to the active controller so callers
   // written before the pane split keep working.
-  snapshot(): PaneView { return this.active().snapshot(); }
-  loadDriverRoster(): Promise<void> { return this.active().loadDriverRoster(); }
-  loadLiveSessions(): Promise<void> { return this.active().loadLiveSessions(); }
-  loadRecentWorkspaces(): Promise<void> { return this.active().loadRecentWorkspaces(); }
-  loadAssays(): Promise<AssayRow[]> { return this.active().loadAssays(); }
-  loadAssayReport(name: string): Promise<AssayReport | null> { return this.active().loadAssayReport(name); }
-  addWorkspace(path: string): Promise<void> { return this.active().addWorkspace(path); }
-  loadSessionsByWorkspace(path: string, offset: number, limit: number) { return this.active().loadSessionsByWorkspace(path, offset, limit); }
-  loadBundleRoster(): Promise<void> { return this.active().loadBundleRoster(); }
-  openSession(req?: OpenSessionRequest): Promise<void> { return this.active().openSession(req); }
-  sendTurn(text: string): Promise<void> { return this.active().sendTurn(text); }
-  submitLine(text: string): Promise<boolean> { return this.active().submitLine(text); }
-  endSession(reason: string): Promise<void> { return this.active().endSession(reason); }
-  attachExisting(id: string): Promise<void> { return this.active().attachExisting(id); }
-  attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> { return this.active().attachRecordRoot(recordRoot, how); }
-  pickDriver(name: string): void { this.active().pickDriver(name); }
-  pickDriverVersion(driver: string, versionId: string | null): void { this.active().pickDriverVersion(driver, versionId); }
-  pickBundle(slug: string | null): void { this.active().pickBundle(slug); }
-  pickControls(length: string | null, tone: string | null): void { this.active().pickControls(length, tone); }
-  pickWorkspace(path: string | null): void { this.active().pickWorkspace(path); }
-  interruptTurn(tier: TurnInterruptedTier = TurnInterruptedTier.HARD, recordRoot?: string): Promise<void> { return this.active().interruptTurn(tier, recordRoot); }
-  validateSpec(spec: Record<string, unknown>): Promise<{ valid: boolean; error?: string }> { return this.active().validateSpec(spec); }
-  buildSpec(spec: Record<string, unknown>): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> { return this.active().buildSpec(spec); }
+  snapshot(): PaneView {
+    return this.active().snapshot();
+  }
+  loadDriverRoster(): Promise<void> {
+    return this.active().loadDriverRoster();
+  }
+  loadLiveSessions(): Promise<void> {
+    return this.active().loadLiveSessions();
+  }
+  loadRecentWorkspaces(): Promise<void> {
+    return this.active().loadRecentWorkspaces();
+  }
+  loadAssays(): Promise<AssayRow[]> {
+    return this.active().loadAssays();
+  }
+  loadAssayReport(name: string): Promise<AssayReport | null> {
+    return this.active().loadAssayReport(name);
+  }
+  addWorkspace(path: string): Promise<void> {
+    return this.active().addWorkspace(path);
+  }
+  loadSessionsByWorkspace(path: string, offset: number, limit: number) {
+    return this.active().loadSessionsByWorkspace(path, offset, limit);
+  }
+  loadBundleRoster(): Promise<void> {
+    return this.active().loadBundleRoster();
+  }
+  openSession(req?: OpenSessionRequest): Promise<void> {
+    return this.active().openSession(req);
+  }
+  sendTurn(text: string): Promise<void> {
+    return this.active().sendTurn(text);
+  }
+  submitLine(text: string): Promise<boolean> {
+    return this.active().submitLine(text);
+  }
+  endSession(reason: string): Promise<void> {
+    return this.active().endSession(reason);
+  }
+  attachExisting(id: string): Promise<void> {
+    return this.active().attachExisting(id);
+  }
+  attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
+    return this.active().attachRecordRoot(recordRoot, how);
+  }
+  pickDriver(name: string): void {
+    this.active().pickDriver(name);
+  }
+  pickDriverVersion(driver: string, versionId: string | null): void {
+    this.active().pickDriverVersion(driver, versionId);
+  }
+  pickBundle(slug: string | null): void {
+    this.active().pickBundle(slug);
+  }
+  pickControls(length: string | null, tone: string | null): void {
+    this.active().pickControls(length, tone);
+  }
+  pickWorkspace(path: string | null): void {
+    this.active().pickWorkspace(path);
+  }
+  interruptTurn(
+    tier: TurnInterruptedTier = TurnInterruptedTier.HARD,
+    recordRoot?: string,
+  ): Promise<void> {
+    return this.active().interruptTurn(tier, recordRoot);
+  }
+  validateSpec(spec: Record<string, unknown>): Promise<{ valid: boolean; error?: string }> {
+    return this.active().validateSpec(spec);
+  }
+  buildSpec(
+    spec: Record<string, unknown>,
+  ): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> {
+    return this.active().buildSpec(spec);
+  }
 }

@@ -5,7 +5,14 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { advanceTail, liveTailOf, meteredRows, policyCursor, tailVisible, type TailRow } from "../transcript/reveal_text";
+import {
+  advanceTail,
+  liveTailOf,
+  meteredRows,
+  policyCursor,
+  tailVisible,
+  type TailRow,
+} from "../transcript/reveal_text";
 import { Row } from "../transcript/Row";
 import type { TranscriptRow } from "../../controller";
 
@@ -59,19 +66,33 @@ void test("a cursor past a shortened tail clamps to the new total", () => {
 void test("text that arrives later is held behind the cursor", () => {
   const first = advanceTail([{ text: "abc", rate: 10 }], 0, 60_000, "char");
   assert.strictEqual(first.cursor, 3);
-  const grown = advanceTail([{ text: "abcdef", rate: 10 }, { text: "xyz", rate: 10 }], first.cursor, 100, "char");
+  const grown = advanceTail(
+    [
+      { text: "abcdef", rate: 10 },
+      { text: "xyz", rate: 10 },
+    ],
+    first.cursor,
+    100,
+    "char",
+  );
   assert.deepStrictEqual(grown.visible, [4, 0]);
 });
 
 void test("each row pays at its own rate on the one cursor", () => {
-  const rows: TailRow[] = [{ text: "aaaa", rate: 4 }, { text: "bbbb", rate: 8 }];
+  const rows: TailRow[] = [
+    { text: "aaaa", rate: 4 },
+    { text: "bbbb", rate: 8 },
+  ];
   const step = advanceTail(rows, 0, 1500, "char");
   assert.deepStrictEqual(step.visible, [4, 4]);
   assert.strictEqual(step.spentMs, 1500);
 });
 
 void test("words advance across a row boundary without gluing the last word to the next row", () => {
-  const rows: TailRow[] = [{ text: "one two", rate: 1 }, { text: "three four", rate: 1 }];
+  const rows: TailRow[] = [
+    { text: "one two", rate: 1 },
+    { text: "three four", rate: 1 },
+  ];
   assert.deepStrictEqual(advanceTail(rows, 0, 2000, "word").visible, [7, 0]);
   assert.deepStrictEqual(advanceTail(rows, 0, 3000, "word").visible, [7, 5]);
 });
@@ -105,13 +126,24 @@ void test("the live tail is the current turn's thinking and reply rows, in order
   ];
   const live = liveTailOf(rows);
   assert.strictEqual(live.boundary, 5);
-  assert.deepStrictEqual(live.rows.map((r) => r.seq), [6, 8, 9]);
+  assert.deepStrictEqual(
+    live.rows.map((r) => r.seq),
+    [6, 8, 9],
+  );
 });
 
 void test("a returned turn stays the tail so its reveal can finish", () => {
-  const live = liveTailOf([row(1, "user"), row(2, "thinking", "t"), row(3, "model", "r"), row(4, "park")]);
+  const live = liveTailOf([
+    row(1, "user"),
+    row(2, "thinking", "t"),
+    row(3, "model", "r"),
+    row(4, "park"),
+  ]);
   assert.strictEqual(live.boundary, 1);
-  assert.deepStrictEqual(live.rows.map((r) => r.seq), [2, 3]);
+  assert.deepStrictEqual(
+    live.rows.map((r) => r.seq),
+    [2, 3],
+  );
 });
 
 void test("a new message leaves the tail empty, and an earlier turn is not in it", () => {
@@ -123,7 +155,10 @@ void test("a new message leaves the tail empty, and an earlier turn is not in it
 void test("a park ahead of the turn's text bounds it", () => {
   const live = liveTailOf([row(1, "model", "a"), row(2, "park"), row(3, "model", "b")]);
   assert.strictEqual(live.boundary, 2);
-  assert.deepStrictEqual(live.rows.map((r) => r.seq), [3]);
+  assert.deepStrictEqual(
+    live.rows.map((r) => r.seq),
+    [3],
+  );
 });
 
 void test("a tail with no boundary is not live and meters nothing", () => {
@@ -135,15 +170,25 @@ void test("a tail with no boundary is not live and meters nothing", () => {
 
 void test("a tail after a user row, an ended row or a park is metered", () => {
   for (const role of ["user", "ended", "park"] as const) {
-    const rows = role === "park" ? [row(1, "model", "x"), row(2, role), row(3, "model", "r")] : [row(1, role), row(2, "model", "r")];
+    const rows =
+      role === "park"
+        ? [row(1, "model", "x"), row(2, role), row(3, "model", "r")]
+        : [row(1, role), row(2, "model", "r")];
     assert.strictEqual(meteredRows(liveTailOf(rows)).length, 1);
   }
 });
 
 void test("a row handed no shown length is drawn, and only a shown of zero hides it", () => {
-  const draw = (shown?: number): string => renderToString(
-    createElement(Row, { row: row(1, "model", "hello"), progressText: "", progressEof: false, droppedLines: 0, shown }),
-  );
+  const draw = (shown?: number): string =>
+    renderToString(
+      createElement(Row, {
+        row: row(1, "model", "hello"),
+        progressText: "",
+        progressEof: false,
+        droppedLines: 0,
+        shown,
+      }),
+    );
   assert.ok(!draw().includes("display:none"));
   assert.ok(draw().includes("hello"));
   assert.ok(!draw(5).includes("display:none"));
@@ -177,7 +222,10 @@ void test("offset never returns above the total or below the metered cursor", ()
         const shown = policyCursor(metered, total, "offset", cap);
         assert.ok(shown <= total, `above total: ${metered} ${total} ${cap}`);
         assert.ok(shown >= Math.min(metered, total), `below metered: ${metered} ${total} ${cap}`);
-        assert.ok(total - shown <= Math.max(cap, total - metered), `lag past cap: ${metered} ${total} ${cap}`);
+        assert.ok(
+          total - shown <= Math.max(cap, total - metered),
+          `lag past cap: ${metered} ${total} ${cap}`,
+        );
       }
     }
   }

@@ -25,23 +25,29 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win);
-    const driver = await win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.snapshot().driver);
+    const driver = await win.evaluate(
+      () => (window as unknown as { __vm: Vm }).__vm.snapshot().driver,
+    );
     if (!driver) throw new Error("no driver after binding the pane");
     const chip = win.locator("[data-top-bar] [data-model-chip]").first();
     await chip.waitFor({ state: "visible", timeout: 10_000 });
     const text = (await chip.innerText()).trim();
     if (text.includes("▾")) throw new Error(`the chip still carries a dropdown caret: "${text}"`);
-    if (!text.startsWith(driver)) throw new Error(`the chip reads "${text}"; the pane runs ${driver}`);
+    if (!text.startsWith(driver))
+      throw new Error(`the chip reads "${text}"; the pane runs ${driver}`);
     await chip.click();
     const card = win.locator("[data-model-card]").first();
     await card.waitFor({ state: "visible", timeout: 5_000 });
     const named = (await win.locator("[data-model-card-driver]").first().innerText()).trim();
     if (named !== driver) throw new Error(`the card names "${named}"; the pane runs ${driver}`);
     const rows = await card.locator("[data-model-row], [onclick]").count();
-    if (rows !== 0) throw new Error(`the card holds ${rows} pickable rows; it should only describe the model`);
+    if (rows !== 0)
+      throw new Error(`the card holds ${rows} pickable rows; it should only describe the model`);
     await chip.click();
     await card.waitFor({ state: "hidden", timeout: 5_000 });
-    console.log(`model_chip_indicator: ok — the chip reads "${text}"; its card names ${named} and closes on a second click`);
+    console.log(
+      `model_chip_indicator: ok — the chip reads "${text}"; its card names ${named} and closes on a second click`,
+    );
     code = 0;
   } catch (e) {
     console.error(`model_chip_indicator: FAIL — ${(e as Error).message}`);

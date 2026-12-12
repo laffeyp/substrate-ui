@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 723: a frame's fold costs the same at any record size. The controller's arrays and maps grow in place and
-// the snapshot carries a version for each, raised when that collection changes; the envelope queue keeps a read
-// index and never `shift()`s.
+// Sprint 723: a frame's fold costs the same at any record size. The controller's arrays and maps
+// grow in place and the snapshot carries a version for each, raised when that collection changes;
+// the envelope queue keeps a read index and never `shift()`s.
 //
 // Run: `npm run test:unit`
 
@@ -30,17 +30,43 @@ interface Handle {
 
 type Env = { seq: number; kind: string; payload: Record<string, unknown>; t: number };
 
-/** `turns` replayed turns: a message, a tool call with one progress chunk and its result, and a reply. */
+/** `turns` replayed turns: a message, a tool call with one progress chunk and its result, and a
+ * reply. */
 function turns(count: number, firstSeq = 0): Env[] {
   const out: Env[] = [];
   let seq = firstSeq;
   for (let i = 0; i < count; i++) {
     const callId = `c${firstSeq}_${i}`;
-    out.push({ seq: seq++, kind: EnvelopeKind.UserMessage, payload: { text: `message ${i}`, turn_index: i }, t: seq });
-    out.push({ seq: seq++, kind: EnvelopeKind.ToolCall, payload: { tool: "bash", call_id: callId, args: ["ls"] }, t: seq });
-    out.push({ seq: seq++, kind: EnvelopeKind.ToolProgress, payload: { call_id: callId, chunk: "line\n" }, t: seq });
-    out.push({ seq: seq++, kind: EnvelopeKind.ToolResult, payload: { tool: "bash", call_id: callId, ok: true, output: "line" }, t: seq });
-    out.push({ seq: seq++, kind: EnvelopeKind.ModelReply, payload: { text: `reply ${i}` }, t: seq });
+    out.push({
+      seq: seq++,
+      kind: EnvelopeKind.UserMessage,
+      payload: { text: `message ${i}`, turn_index: i },
+      t: seq,
+    });
+    out.push({
+      seq: seq++,
+      kind: EnvelopeKind.ToolCall,
+      payload: { tool: "bash", call_id: callId, args: ["ls"] },
+      t: seq,
+    });
+    out.push({
+      seq: seq++,
+      kind: EnvelopeKind.ToolProgress,
+      payload: { call_id: callId, chunk: "line\n" },
+      t: seq,
+    });
+    out.push({
+      seq: seq++,
+      kind: EnvelopeKind.ToolResult,
+      payload: { tool: "bash", call_id: callId, ok: true, output: "line" },
+      t: seq,
+    });
+    out.push({
+      seq: seq++,
+      kind: EnvelopeKind.ModelReply,
+      payload: { text: `reply ${i}` },
+      t: seq,
+    });
   }
   return out;
 }
@@ -61,10 +87,18 @@ void test("a batch appends to the same arrays and maps and raises each version t
 
   fold(ctl, turns(3, 100));
   const next = ctl.snapshot();
-  assert.notStrictEqual(next, first, "the snapshot object is new, so a reader of the object redraws");
+  assert.notStrictEqual(
+    next,
+    first,
+    "the snapshot object is new, so a reader of the object redraws",
+  );
   assert.strictEqual(next.rawEnvelopes, rawEnvelopes, "rawEnvelopes is not copied per frame");
   assert.strictEqual(next.transcript, transcript, "transcript is not copied per frame");
-  assert.strictEqual(next.progressByCallId, progressByCallId, "progressByCallId is not copied per frame");
+  assert.strictEqual(
+    next.progressByCallId,
+    progressByCallId,
+    "progressByCallId is not copied per frame",
+  );
   assert.strictEqual(next.resultByCallId, resultByCallId, "resultByCallId is not copied per frame");
   assert.strictEqual(next.rawEnvelopes.length, 30);
   assert.ok(next.envelopesVersion > first.envelopesVersion);
@@ -77,8 +111,16 @@ void test("a batch that changes one collection leaves the other versions alone",
   const ctl = new RunController(client);
   fold(ctl, turns(1));
   const before = ctl.snapshot();
-  // A ToolProgress for a call that has no ToolCall row changes the envelopes and the progress map only.
-  fold(ctl, [{ seq: 500, kind: EnvelopeKind.ToolProgress, payload: { call_id: "orphan", chunk: "x\n" }, t: 1 }]);
+  // A ToolProgress for a call that has no ToolCall row changes the envelopes and the progress map
+  // only.
+  fold(ctl, [
+    {
+      seq: 500,
+      kind: EnvelopeKind.ToolProgress,
+      payload: { call_id: "orphan", chunk: "x\n" },
+      t: 1,
+    },
+  ]);
   const after = ctl.snapshot();
   assert.ok(after.envelopesVersion > before.envelopesVersion);
   assert.ok(after.progressVersion > before.progressVersion);
@@ -125,7 +167,11 @@ void test("a replayed message is an append: the transcript is not copied for it"
   assert.strictEqual(ctl.snapshot().transcript, transcript);
   const messages = transcript.filter((r) => r.kind === EnvelopeKind.UserMessage);
   assert.strictEqual(messages.length, 41);
-  assert.deepStrictEqual(messages.map((r) => r.text).slice(0, 3), ["message 0", "message 0", "message 1"]);
+  assert.deepStrictEqual(messages.map((r) => r.text).slice(0, 3), [
+    "message 0",
+    "message 0",
+    "message 1",
+  ]);
 });
 
 void test("the envelope queue is read by index: order kept, no shift, compaction copies at most one element per take", () => {
@@ -134,11 +180,18 @@ void test("the envelope queue is read by index: order kept, no shift, compaction
   const queue = handle.fold.envelopeQueue;
   let moved = 0;
   const original = queue.splice.bind(queue);
-  (queue as unknown as { splice: unknown }).splice = (start: number, deleteCount: number) => { moved += queue.length - deleteCount; return original(start, deleteCount); };
+  (queue as unknown as { splice: unknown }).splice = (start: number, deleteCount: number) => {
+    moved += queue.length - deleteCount;
+    return original(start, deleteCount);
+  };
   let shifts = 0;
-  (queue as unknown as { shift: unknown }).shift = () => { shifts += 1; return undefined; };
+  (queue as unknown as { shift: unknown }).shift = () => {
+    shifts += 1;
+    return undefined;
+  };
 
-  const envs = turns(8000); // 40,000 envelopes queued before the first frame, as a long session's backlog is
+  // 40,000 envelopes queued before the first frame, as a long session's backlog is
+  const envs = turns(8000);
   fold(ctl, envs);
   assert.strictEqual(shifts, 0, "the drain never shifts");
   assert.ok(moved > 0, "the queue compacted");

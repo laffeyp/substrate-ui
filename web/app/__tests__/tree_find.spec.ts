@@ -15,7 +15,12 @@ test("continuous and fuzzy matching, case ignored", () => {
 
 test("the filtered tree: each match and the folders above it, folders first", () => {
   const rows = filterRows(["src/lib/cart.ts", "src/b.ts", "README.md"], ["src/cart"]);
-  assert.deepEqual(rows.map((r) => `${"  ".repeat(r.depth)}${r.kind === "dir" ? (r.open ? "▾ " : "▸ ") : ""}${r.name}`), ["▾ src", "  ▸ cart", "  ▾ lib", "    cart.ts", "  b.ts", "README.md"]);
+  assert.deepEqual(
+    rows.map(
+      (r) => `${"  ".repeat(r.depth)}${r.kind === "dir" ? (r.open ? "▾ " : "▸ ") : ""}${r.name}`,
+    ),
+    ["▾ src", "  ▸ cart", "  ▾ lib", "    cart.ts", "  b.ts", "README.md"],
+  );
 });
 
 test("a collapsed folder counts the matches below it", () => {

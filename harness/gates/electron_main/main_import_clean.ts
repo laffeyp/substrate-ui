@@ -153,16 +153,24 @@ function report(failure: string | null, exported: unknown, log: LoadLog): void {
   check("application.js loads under a stub electron", failure === null, failure ?? "");
   const startable = (exported as { startApplication?: unknown } | null)?.startApplication;
   check("it exports startApplication", typeof startable === "function");
-  check("loading adds no listener to process", log.processAdded?.length === 0,
-    String(log.processAdded));
+  check(
+    "loading adds no listener to process",
+    log.processAdded?.length === 0,
+    String(log.processAdded),
+  );
   check("loading adds no listener to app", log.appAdded?.length === 0, String(log.appAdded));
   check("loading adds no listener to ipcMain", log.ipcAdded?.length === 0, String(log.ipcAdded));
   check("loading starts no timer", log.timers.length === 0, log.timers.join(","));
   check("loading touches no electron member", log.seen.length === 0, log.seen.join(","));
-  check("loading never calls requestSingleInstanceLock, setName or setPath",
-    !log.seen.some((use) => /requestSingleInstanceLock|setName|setPath/.test(use)));
-  check("loading reads no file but the modules it loads", strayReads.length === 0,
-    strayReads.join(","));
+  check(
+    "loading never calls requestSingleInstanceLock, setName or setPath",
+    !log.seen.some((use) => /requestSingleInstanceLock|setName|setPath/.test(use)),
+  );
+  check(
+    "loading reads no file but the modules it loads",
+    strayReads.length === 0,
+    strayReads.join(","),
+  );
   check("loading starts no child process", log.spawned.length === 0, log.spawned.join(","));
 }
 

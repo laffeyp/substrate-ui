@@ -2,13 +2,13 @@
 // Copyright (C) 2026 Peter Laffey
 // UI sprint 140 — one setting opens or closes every tool card. `auto` (before the first flip) keeps
 // each card's own rule: open while its tool runs. A flip to `expanded` or `collapsed` applies to
-// every card, those already drawn and those that arrive later; `generation` counts flips, so a click
-// on one card holds only until the next flip.
+// every card, those already drawn and those that arrive later; `generation` counts flips, so a
+// click on one card holds only until the next flip.
 //
 // Flipped by ⌘E (web/app/keymap.ts, then App) and by /fold and /unfold (run_controller.ts); read
 // by the tool cards (reveal/transcript/useToolOutputMode.ts). No React here. The state lives on one
-// global object that every copy of the module shares; the page loaded two copies while dc-runtime ran,
-// and Vite now bundles one.
+// global object that every copy of the module shares; the page loaded two copies while dc-runtime
+// ran, and Vite now bundles one.
 
 import { emit } from "../instrumentation/signal_emitter";
 import { Signal, ToolOutputModeSetCause, ToolOutputModeSetMode } from "../vocabulary/signals.gen";
@@ -43,10 +43,16 @@ export function getToolOutputMode(): ToolOutputState {
 
 /** Applies `next` to every card; each application is TOOL_OUTPUT_MODE_SET (v0.24), since even the
  *  mode already set reopens or recloses the cards a click changed. */
-export function setToolOutputMode(next: Exclude<ToolOutputMode, "auto">, cause: ToolOutputModeSetCause): void {
+export function setToolOutputMode(
+  next: Exclude<ToolOutputMode, "auto">,
+  cause: ToolOutputModeSetCause,
+): void {
   const shared = store();
   shared.state = { mode: next, generation: shared.state.generation + 1 };
-  emit(Signal.TOOL_OUTPUT_MODE_SET, { mode: next === "expanded" ? ToolOutputModeSetMode.EXPANDED : ToolOutputModeSetMode.COLLAPSED, cause });
+  emit(Signal.TOOL_OUTPUT_MODE_SET, {
+    mode: next === "expanded" ? ToolOutputModeSetMode.EXPANDED : ToolOutputModeSetMode.COLLAPSED,
+    cause,
+  });
   shared.listeners.forEach((fn) => fn());
 }
 
@@ -60,7 +66,9 @@ export function toggleToolOutputMode(cause: ToolOutputModeSetCause): ToolOutputM
 export function subscribeToolOutputMode(fn: () => void): () => void {
   const shared = store();
   shared.listeners.add(fn);
-  return () => { shared.listeners.delete(fn); };
+  return () => {
+    shared.listeners.delete(fn);
+  };
 }
 
 /** Whether a card is open, absent a click since the last flip. */

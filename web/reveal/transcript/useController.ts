@@ -88,13 +88,10 @@ export function useController(paneId: number): PaneView {
     },
     [paneId],
   );
-  const getSnapshot = useCallback(
-    () => {
-      const registry = (window as unknown as { __vm?: RegistryLike }).__vm ?? null;
-      const controller = registry?.get(paneId) ?? null;
-      return controller ? controller.snapshot() : EMPTY_SNAPSHOT;
-    },
-    [paneId],
-  );
+  const getSnapshot = useCallback(() => {
+    const registry = (window as unknown as { __vm?: RegistryLike }).__vm ?? null;
+    const controller = registry?.get(paneId) ?? null;
+    return controller ? controller.snapshot() : EMPTY_SNAPSHOT;
+  }, [paneId]);
   return useSyncExternalStore(subscribe, getSnapshot);
 }

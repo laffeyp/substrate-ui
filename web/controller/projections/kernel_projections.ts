@@ -16,7 +16,10 @@ export class KernelProjections {
 
   /** Drop the fetch that waits, for a pane that is dropped. */
   dispose(): void {
-    if (this.languageTimer) { clearTimeout(this.languageTimer); this.languageTimer = null; }
+    if (this.languageTimer) {
+      clearTimeout(this.languageTimer);
+      this.languageTimer = null;
+    }
   }
 
   /** Fetch the kernel's language view of this session's record. Calls within
@@ -50,9 +53,14 @@ export class KernelProjections {
     const result = await this.host.client.fetchJson<Record<string, unknown>>(
       `/api/records/${encodeURIComponent(recordName)}/topology_graph`,
     );
-    if (!result.ok) { return; }
+    if (!result.ok) {
+      return;
+    }
     const graph = topologyGraphFrom(result.data ?? {});
     this.host.patch({ topologyGraph: graph });
-    this.host.emit(Signal.TOPOLOGY_LOADED, { producer_count: graph.producers.length, trigger_count: graph.triggers.length });
+    this.host.emit(Signal.TOPOLOGY_LOADED, {
+      producer_count: graph.producers.length,
+      trigger_count: graph.triggers.length,
+    });
   }
 }

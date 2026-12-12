@@ -26,7 +26,7 @@ if ! command -v uvx >/dev/null 2>&1; then
   exit 1
 fi
 
-# Wrap and format the staged Python files before the checks read them (one script, in the kernel repo).
+# Wrap and format the staged Python and TypeScript files before the checks read them (one script, in the kernel repo).
 bash ../substrate/scripts/format_staged.sh
 
 # The thirteen hooks are listed in .pre-commit-config.yaml: typecheck, signals, status-literals, eslint,

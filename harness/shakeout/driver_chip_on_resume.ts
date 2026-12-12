@@ -54,7 +54,9 @@ async function main(): Promise<void> {
     }, DRIVER);
     if (!opened.sessionId) throw new Error("no session opened");
     if (!opened.driverDefault || opened.driverDefault === DRIVER) {
-      throw new Error(`the roster default must differ from ${DRIVER} for this check; it is ${opened.driverDefault}`);
+      throw new Error(
+        `the roster default must differ from ${DRIVER} for this check; it is ${opened.driverDefault}`,
+      );
     }
 
     await win.reload();
@@ -66,9 +68,13 @@ async function main(): Promise<void> {
 
     const shown = await chipText(win);
     if (shown !== DRIVER) {
-      throw new Error(`resumed session ${opened.sessionId} runs ${DRIVER}; the chip shows "${shown}" (roster default ${opened.driverDefault})`);
+      throw new Error(
+        `resumed session ${opened.sessionId} runs ${DRIVER}; the chip shows "${shown}" (roster default ${opened.driverDefault})`,
+      );
     }
-    console.log(`driver_chip_on_resume: ok — the chip shows ${shown} for resumed ${opened.sessionId} (roster default ${opened.driverDefault})`);
+    console.log(
+      `driver_chip_on_resume: ok — the chip shows ${shown} for resumed ${opened.sessionId} (roster default ${opened.driverDefault})`,
+    );
     code = 0;
   } catch (e) {
     console.error(`driver_chip_on_resume: FAIL — ${(e as Error).message}`);

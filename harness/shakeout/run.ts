@@ -29,8 +29,9 @@ const RUNS_PER_FLOW = Number(process.env.SHAKEOUT_RUNS || "5");
 // Axis A: the session controller against the shakeout's own server (an ephemeral port), on the
 //   deterministic driver unless SHAKEOUT_DRIVER names one (lib/driver.ts sessionDriver).
 // Axis B: real-model tool flows against the same server; opt in with SHAKEOUT_AXIS=AB.
-// Axis C: Electron flows that spawn their own Electron+server pair per run; opt in with SHAKEOUT_AXIS=AC.
-// The browser (Chrome) flows were retired on 2026-10-08 (lens-audit ledger, sprint 108).
+// Axis C: Electron flows that spawn their own Electron+server pair per run; opt in with
+// SHAKEOUT_AXIS=AC. The browser (Chrome) flows were retired on 2026-10-08 (lens-audit ledger,
+// sprint 108).
 const AXIS_ONLY = process.env.SHAKEOUT_AXIS || "A";
 const AXIS_A: Flow[] = [
   coldBoot,
@@ -45,18 +46,17 @@ const AXIS_A: Flow[] = [
   cliVersionPicker,
 ];
 const AXIS_B: Flow[] = TOOL_FLOWS;
-const AXIS_C: Flow[] = [
-  electronSmoke,
-  electronMenu,
-  electronDeeplink,
-];
+const AXIS_C: Flow[] = [electronSmoke, electronMenu, electronDeeplink];
 const ALL_FLOWS: Flow[] = [
   ...(AXIS_ONLY.includes("A") ? AXIS_A : []),
   ...(AXIS_ONLY.includes("B") ? AXIS_B : []),
   ...(AXIS_ONLY.includes("C") ? AXIS_C : []),
 ];
 // SHAKEOUT_FLOWS=name,name runs only the named flows (UI sprint 097: targeted reruns).
-const ONLY = (process.env.SHAKEOUT_FLOWS || "").split(",").map((s) => s.trim()).filter(Boolean);
+const ONLY = (process.env.SHAKEOUT_FLOWS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
 const FLOWS: Flow[] = ONLY.length ? ALL_FLOWS.filter((f) => ONLY.includes(f.name)) : ALL_FLOWS;
 
 const FLOW_TIMEOUT_MS = Number(process.env.SHAKEOUT_FLOW_TIMEOUT_MS || "900000");
@@ -71,7 +71,7 @@ async function runOne(flow: Flow, server: ServerHandle, runIndex: number): Promi
     const out = await Promise.race([
       flow.run({ server, runIndex }),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`flow watchdog: ${FLOW_TIMEOUT_MS}ms`)), FLOW_TIMEOUT_MS)
+        setTimeout(() => reject(new Error(`flow watchdog: ${FLOW_TIMEOUT_MS}ms`)), FLOW_TIMEOUT_MS),
       ),
     ]);
     emitted = out.emitted;
@@ -105,7 +105,9 @@ async function main(): Promise<void> {
         const okMark = r.ok ? "ok" : "FAIL";
         const bugs = r.defects.length ? `; ${r.defects.length} defect(s)` : "";
         const errNote = r.reason ? `  err=${r.reason}` : "";
-        console.log(`  · run ${i} … ${okMark} (${r.durationMs}ms, ${r.emitted.length} emits${bugs})${errNote}`);
+        console.log(
+          `  · run ${i} … ${okMark} (${r.durationMs}ms, ${r.emitted.length} emits${bugs})${errNote}`,
+        );
         runs.push(r);
       }
       flowResults.push({ flow: flow.name, declared: flow.declared, runs });

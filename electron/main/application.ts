@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { app, BrowserWindow, MessageChannelMain, shell, ipcMain, dialog, screen, utilityProcess } from "electron";
+import {
+  app,
+  BrowserWindow,
+  MessageChannelMain,
+  shell,
+  ipcMain,
+  dialog,
+  screen,
+  utilityProcess,
+} from "electron";
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
 import * as http from "node:http";
@@ -11,22 +20,67 @@ import { keepStateUnderHome, nameInstall, type Identity } from "./install_identi
 import { setupLogFile } from "./log_file";
 import { atAppOrigin, trustedSender } from "./sender_check";
 import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
-import { bootId, closeTrace, noteServerExit, noteServerLoss, noteServerSpawned, noteWindowOpened, openTrace, startTrace, traceEmit, traceFolder, writeWindowRecord } from "./trace/trace";
-import { Signal, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, FileWrittenEncoding, FileWrittenWritten, FilesReplacePreparedScope, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause } from "../signals.gen";
+import {
+  bootId,
+  closeTrace,
+  noteServerExit,
+  noteServerLoss,
+  noteServerSpawned,
+  noteWindowOpened,
+  openTrace,
+  startTrace,
+  traceEmit,
+  traceFolder,
+  writeWindowRecord,
+} from "./trace/trace";
+import {
+  Signal,
+  AppQuitRequestedCause,
+  ChildProcessGoneReason,
+  ChildProcessGoneType,
+  DeepLinkReceivedLinkKind,
+  DiffReadBase,
+  FileReadEncoding,
+  FileWrittenEncoding,
+  FileWrittenWritten,
+  FilesReplacePreparedScope,
+  MainFaultedSource,
+  NativeDialogClosedDialog,
+  NativeDialogClosedOutcome,
+  NavigationBlockedTargetKind,
+  PortClosedHost,
+  PortClosedReason,
+  PortOpenedHost,
+  PortOpenedReason,
+  RendererGoneReason,
+  RendererRecoveryChosenAction,
+  RequestCancelledReason,
+  RequestCancelledRouteFamily,
+  RendererRecoveryOfferedReason,
+  ServiceHostStartedReason,
+  ServiceHostStoppedReason,
+  WindowFaultedSource,
+  WindowHostStartedReason,
+  WindowHostStoppedReason,
+  WindowOpenedCause,
+} from "../signals.gen";
 const distMain = () => path.join(__dirname, "..");
 
-/** Sprint 449: a gate's launch (harness/library/launch.ts `launchArgs` sets SUBSTRATE_GATE_ISOLATE=1). The gates
- *  run while a person works on the same machine, and their windows open on the screen in use: each window takes no
- *  focus, so the person's keys stay in their own app, and lets the OS's mouse through, since a buttonless move ends
- *  a drag's pointer capture (BLACKBOARD 2026-11-10). Playwright's input is injected into the page and still arrives. */
+/** Sprint 449: a gate's launch (harness/library/launch.ts `launchArgs` sets
+ *  SUBSTRATE_GATE_ISOLATE=1). The gates run while a person works on the same machine, and their
+ *  windows open on the screen in use: each window takes no focus, so the person's keys stay in
+ *  their own app, and lets the OS's mouse through, since a buttonless move ends a drag's pointer
+ *  capture (BLACKBOARD 2026-11-10). Playwright's input is injected into the page and still arrives.
+ */
 const GATE_ISOLATED = process.env.SUBSTRATE_GATE_ISOLATE === "1";
 const RAPID_CRASH_GUARD_MS = 60_000;
 const lastReopenAt = new Map<number, number>();
 const unresponsiveDialogShown = new Set<number>();
 // Faults (vocabulary v0.24, P-0.24-FAULTS). Each hook observes and changes nothing: Node's
 // uncaughtExceptionMonitor runs before the default handler, so Electron still shows its dialog; an
-// unhandled rejection in Electron main is only a warning (measured on Electron 44, 2026-11-08), read
-// here from the warning event, which leaves the printed warning as it was. No message text (E1).
+// unhandled rejection in Electron main is only a warning (measured on Electron 44, 2026-11-08),
+// read here from the warning event, which leaves the printed warning as it was. No message text
+// (E1).
 const ERROR_CLASS_RE = /^([A-Z][A-Za-z0-9_]*(?:Error|Exception))\b/;
 function errorClass(err: unknown): string {
   if (err instanceof Error) return err.name || err.constructor?.name || "Error";
@@ -45,7 +99,8 @@ const asEnum = <E extends string>(values: Record<string, E>, raw: string, fallba
 let IDENTITY: Identity;
 
 /** The store this install's server uses: the record's, unless SUBSTRATE_HOME names one. The
- * working install's record is the kernel's default `~/.substrate`, so its server is started as before. */
+ * working install's record is the kernel's default `~/.substrate`, so its server is started as
+ * before. */
 let STORE_ENV: Record<string, string> = {};
 
 // Sprint 079: --port 0 asks server.py to bind an ephemeral port.
@@ -66,7 +121,6 @@ const HEALTH_POLL_MS = 200;
 const KILL_GRACE_MS = 45_000;
 const PORT_READBACK_RE = /^substrate-ui port=(\d+)$/m;
 const SERVER_LOSS_RE = /^substrate-ui trace_lost=(\d+)$/;
-
 
 let shellPathProbe: ShellPathProbe;
 
@@ -105,7 +159,9 @@ let serverLineBuf = "";
 let readyWindows: WeakSet<WeakKey>;
 const pendingDeepLinks: string[] = [];
 
-function log(...args: unknown[]) { process.stderr.write("[electron] " + args.join(" ") + "\n"); }
+function log(...args: unknown[]) {
+  process.stderr.write("[electron] " + args.join(" ") + "\n");
+}
 
 // Set from serverProc's "exit" event. ChildProcess.killed only turns
 // true when ChildProcess.kill() is used; the group kill below uses
@@ -128,10 +184,16 @@ function killServerGroup() {
     setTimeout(() => {
       if (!serverExited) {
         log("server still running " + KILL_GRACE_MS + "ms after SIGTERM; SIGKILL");
-        try { process.kill(-pid, "SIGKILL"); } catch { /* already gone */ }
+        try {
+          process.kill(-pid, "SIGKILL");
+        } catch {
+          /* already gone */
+        }
       }
     }, KILL_GRACE_MS);
-  } catch { /* already gone */ }
+  } catch {
+    /* already gone */
+  }
 }
 
 function spawnServer() {
@@ -189,15 +251,22 @@ function spawnServer() {
   });
   serverSpawnedAt = Date.now();
   // A spawn that fails has no pid (its "error" event follows); there is then no server to name.
-  if (typeof serverProc.pid === "number") traceEmit(Signal.SERVER_SPAWNED, { pid: serverProc.pid, packaged: app.isPackaged });
+  if (typeof serverProc.pid === "number")
+    traceEmit(Signal.SERVER_SPAWNED, { pid: serverProc.pid, packaged: app.isPackaged });
   serverProc.stdout.on("data", (chunk: Buffer) => {
     const text = chunk.toString();
-    // Every line of the server's stdout is labelled, not every chunk: one chunk can hold several lines (the
-    // trace-loss report and the boot-scan line land together under SUBSTRATE_SERVER_TRACE_CAP), and a reader
-    // matching "[server] <line>" must find each of them. A line split across chunks is labelled once, at its start.
-    process.stderr.write(text.replace(/(^|\n)(?=.)/g, (_m: string, nl: string) => (nl === "\n" || serverLineBuf === "" ? nl + "[server] " : nl)));
-    // The server's trace losses (daemon/trace.py _Trace): each report is its running total; main writes
-    // the difference to main.jsonl as TRACE_LOST (process server) and counts it on APP_QUIT_COMPLETED.
+    // Every line of the server's stdout is labelled, not every chunk: one chunk can hold several
+    // lines (the trace-loss report and the boot-scan line land together under
+    // SUBSTRATE_SERVER_TRACE_CAP), and a reader matching "[server] <line>" must find each of them.
+    // A line split across chunks is labelled once, at its start.
+    process.stderr.write(
+      text.replace(/(^|\n)(?=.)/g, (_m: string, nl: string) =>
+        nl === "\n" || serverLineBuf === "" ? nl + "[server] " : nl,
+      ),
+    );
+    // The server's trace losses (daemon/trace.py _Trace): each report is its running total; main
+    // writes the difference to main.jsonl as TRACE_LOST (process server) and counts it on
+    // APP_QUIT_COMPLETED.
     serverLineBuf += text;
     const lines = serverLineBuf.split("\n");
     serverLineBuf = lines.pop() as string;
@@ -217,7 +286,8 @@ function spawnServer() {
     }
   });
   // The end of the server's stderr, for SERVER_EXITED.error_type (v0.24): a server that dies prints
-  // its traceback last, and a crash before its trace opened (an import that fails) leaves no other cause.
+  // its traceback last, and a crash before its trace opened (an import that fails) leaves no other
+  // cause.
   let stderrTail = "";
   serverProc.stderr.on("data", (chunk: Buffer) => {
     process.stderr.write("[server-stderr] " + chunk.toString("utf8"));
@@ -228,12 +298,25 @@ function spawnServer() {
     const diedInUse = serverUp && !quitAfterServer;
     serverUp = false;
     noteServerExit(code);
-    const lastLine = stderrTail.split("\n").map((l) => l.trim()).filter(Boolean).pop() ?? "";
-    const died = /^(?:[A-Za-z_][\w.]*\.)?([A-Z]\w*(?:Error|Exception|Interrupt|Exit))(?::|$)/.exec(lastLine);
+    const lastLine =
+      stderrTail
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .pop() ?? "";
+    const died = /^(?:[A-Za-z_][\w.]*\.)?([A-Z]\w*(?:Error|Exception|Interrupt|Exit))(?::|$)/.exec(
+      lastLine,
+    );
     // expected false is the incident: the backend stopped while the app still needed it.
-    traceEmit(Signal.SERVER_EXITED, { code: code ?? null, signal: signal ?? null, expected: serverStopRequested, ...(died ? { error_type: died[1] } : {}) });
+    traceEmit(Signal.SERVER_EXITED, {
+      code: code ?? null,
+      signal: signal ?? null,
+      expected: serverStopRequested,
+      ...(died ? { error_type: died[1] } : {}),
+    });
     log("server exited code=" + code + " signal=" + signal);
-    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("server:dead", { code, signal });
+    for (const win of BrowserWindow.getAllWindows())
+      win.webContents.send("server:dead", { code, signal });
     // UI sprint 102: the backend died while the app was in use (not quitting, not starting).
     // Nothing listened for `server:dead`, so the window sat with dead streams and failing turns
     // and no word why. Say so, and offer the two ways out.
@@ -245,7 +328,8 @@ function waitForPortReadback(deadline: number) {
   return new Promise<number>((resolve, reject) => {
     const tick = () => {
       if (serverPort !== null) resolve(serverPort);
-      else if (Date.now() > deadline) reject(new Error("port readback timed out after " + READBACK_TIMEOUT_MS + "ms"));
+      else if (Date.now() > deadline)
+        reject(new Error("port readback timed out after " + READBACK_TIMEOUT_MS + "ms"));
       else setTimeout(tick, 50);
     };
     tick();
@@ -261,10 +345,14 @@ function pollHealth(port: number, deadline: number) {
         else retry();
       });
       req.on("error", retry);
-      req.on("timeout", () => { req.destroy(); retry(); });
+      req.on("timeout", () => {
+        req.destroy();
+        retry();
+      });
     };
     const retry = () => {
-      if (Date.now() > deadline) reject(new Error("server health-check timed out after " + HEALTH_TIMEOUT_MS + "ms"));
+      if (Date.now() > deadline)
+        reject(new Error("server health-check timed out after " + HEALTH_TIMEOUT_MS + "ms"));
       else setTimeout(attempt, HEALTH_POLL_MS);
     };
     attempt();
@@ -272,10 +360,15 @@ function pollHealth(port: number, deadline: number) {
 }
 
 function forwardDeepLink(raw: string) {
-  // The window resolves `substrate://` links; an install with its own scheme passes them on in that form.
+  // The window resolves `substrate://` links; an install with its own scheme passes them on in that
+  // form.
   const url = String(raw).replace(new RegExp("^" + IDENTITY.scheme + "://", "i"), "substrate://");
   // The kind only: a link's path names a record or session, which the window resolves (E1).
-  const kind = /^substrate:\/\/record\//i.test(url) ? DeepLinkReceivedLinkKind.RECORD : /^substrate:\/\/session\//i.test(url) ? DeepLinkReceivedLinkKind.SESSION : DeepLinkReceivedLinkKind.UNKNOWN;
+  const kind = /^substrate:\/\/record\//i.test(url)
+    ? DeepLinkReceivedLinkKind.RECORD
+    : /^substrate:\/\/session\//i.test(url)
+      ? DeepLinkReceivedLinkKind.SESSION
+      : DeepLinkReceivedLinkKind.UNKNOWN;
   traceEmit(Signal.DEEP_LINK_RECEIVED, { link_kind: kind });
   const win = currentWindow();
   if (win && readyWindows.has(win)) {
@@ -285,25 +378,42 @@ function forwardDeepLink(raw: string) {
   }
 }
 
-// Sprint 677 (connection refactor, stage 3): one window host per window. A utility process main forks when it
-// creates the window and kills when the window closes (design paper r5, "Two kinds of host process"). The
-// window does not talk to it yet: cards 679 and 681 give each pane a port to it. It inherits the environment
-// the daemon's child gets (`process.env` and STORE_ENV), so a host that reaches the daemon's store later reads
-// the same one. `serviceName` carries the window's id, so `ps`, `app.getAppMetrics` and `child-process-gone`
-// name the window a host belongs to.
+// Sprint 677 (connection refactor, stage 3): one window host per window. A utility process main
+// forks when it creates the window and kills when the window closes (design paper r5, "Two kinds of
+// host process"). The window does not talk to it yet: cards 679 and 681 give each pane a port to
+// it. It inherits the environment the daemon's child gets (`process.env` and STORE_ENV), so a host
+// that reaches the daemon's store later reads the same one. `serviceName` carries the window's id,
+// so `ps`, `app.getAppMetrics` and `child-process-gone` name the window a host belongs to.
 const windowHostEntry = () => path.join(distMain(), "window_host", "main.js");
-/** How long quit, and the backend-died path, wait for the hosts' exits before going on without them. */
+/** How long quit, and the backend-died path, wait for the hosts' exits before going on without
+ * them. */
 const WINDOW_HOST_EXIT_WAIT_MS = 5_000;
-type WindowHost = { proc: Electron.UtilityProcess; pid: number | null; stopReason: WindowHostStoppedReason | null; exited: Promise<void>; onSpawn: Array<() => void> };
+type WindowHost = {
+  proc: Electron.UtilityProcess;
+  pid: number | null;
+  stopReason: WindowHostStoppedReason | null;
+  exited: Promise<void>;
+  onSpawn: Array<() => void>;
+};
 const windowHosts = new Map<number, WindowHost>();
 /** Every host that has not yet exited, a host main stopped included: quit waits for these. */
 const liveWindowHosts = new Set<WindowHost>();
 
-// Complexity (18 in the exit listener) is held in eslint-suppressions.json by sprint 711, which changes no behaviour: the listener is
-// the host's whole lifecycle end (stop record, restart, links) and is graded by the Electron gates (`gate:host-isolation`), not by a unit test.
+// Complexity (18 in the exit listener) is held in eslint-suppressions.json by sprint 711, which
+// changes no behaviour: the listener is the host's whole lifecycle end (stop record, restart,
+// links) and is graded by the Electron gates (`gate:host-isolation`), not by a unit test.
 function forkWindowHost(windowId: number, reason: WindowHostStartedReason) {
-  const proc = utilityProcess.fork(windowHostEntry(), [], { serviceName: "window-host-" + windowId, env: { ...process.env, ...STORE_ENV } });
-  const host: WindowHost = { proc, pid: null, stopReason: null, exited: Promise.resolve(), onSpawn: [] };
+  const proc = utilityProcess.fork(windowHostEntry(), [], {
+    serviceName: "window-host-" + windowId,
+    env: { ...process.env, ...STORE_ENV },
+  });
+  const host: WindowHost = {
+    proc,
+    pid: null,
+    stopReason: null,
+    exited: Promise.resolve(),
+    onSpawn: [],
+  };
   host.exited = new Promise<void>((resolve) => {
     proc.once("exit", (code) => {
       liveWindowHosts.delete(host);
@@ -311,16 +421,36 @@ function forkWindowHost(windowId: number, reason: WindowHostStartedReason) {
       if (windowHosts.get(windowId) === host) windowHosts.delete(windowId);
       // A host that never spawned has no pid and no WINDOW_HOST_STARTED to pair with.
       if (host.pid !== null) {
-        // main's own stop names its cause; a host that ends on its own is `exited` on code 0, else `crashed`.
-        const why = host.stopReason ?? (code === 0 ? WindowHostStoppedReason.EXITED : WindowHostStoppedReason.CRASHED);
-        traceEmit(Signal.WINDOW_HOST_STOPPED, { window_id: windowId, pid: host.pid, reason: why }, windowId);
+        // main's own stop names its cause; a host that ends on its own is `exited` on code 0, else
+        // `crashed`.
+        const why =
+          host.stopReason ??
+          (code === 0 ? WindowHostStoppedReason.EXITED : WindowHostStoppedReason.CRASHED);
+        traceEmit(
+          Signal.WINDOW_HOST_STOPPED,
+          { window_id: windowId, pid: host.pid, reason: why },
+          windowId,
+        );
       }
-      // Sprint 682: a host that ends on its own while its window lives is replaced, for that window only.
+      // Sprint 682: a host that ends on its own while its window lives is replaced, for that window
+      // only.
       const win = windows.get(windowId);
-      const restart = host.stopReason === null && !quitNoted && !!win && !win.isDestroyed() && mayRestartHost("window " + windowId);
-      const panes = restart ? [...(windowLinks.get(windowId)?.panes ?? [])].filter(([, link]) => link.host === host).map(([pane]) => pane) : [];
+      const restart =
+        host.stopReason === null &&
+        !quitNoted &&
+        !!win &&
+        !win.isDestroyed() &&
+        mayRestartHost("window " + windowId);
+      const panes = restart
+        ? [...(windowLinks.get(windowId)?.panes ?? [])]
+            .filter(([, link]) => link.host === host)
+            .map(([pane]) => pane)
+        : [];
       const hadWindowLink = restart && windowLinks.get(windowId)?.window?.host === host;
-      closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
+      closeHostLinks(
+        host,
+        restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED,
+      );
       if (restart && win) restartWindowHost(win, panes, hadWindowLink);
       resolve();
     });
@@ -331,7 +461,9 @@ function forkWindowHost(windowId: number, reason: WindowHostStartedReason) {
     traceEmit(Signal.WINDOW_HOST_STARTED, { window_id: windowId, pid: proc.pid, reason }, windowId);
     for (const post of host.onSpawn.splice(0)) post();
   });
-  proc.on("error", (type, location) => log("window host " + windowId + " error: " + type + " at " + location));
+  proc.on("error", (type, location) =>
+    log("window host " + windowId + " error: " + type + " at " + location),
+  );
   proc.on("message", (message: unknown) => noteHostReport(windowId, host, message));
   windowHosts.set(windowId, host);
   liveWindowHosts.add(host);
@@ -340,22 +472,29 @@ function forkWindowHost(windowId: number, reason: WindowHostStartedReason) {
 /** How long main waits for a host's report of what it held before it kills the host without one. */
 const WINDOW_HOST_RELEASE_WAIT_MS = 1_000;
 
-/** Ends one window's host, naming why. A host already stopping keeps its first reason. Sprint 697: main asks the host to release
- *  what it holds first (`release`); the host aborts each request and stream and answers `held_at_stop` with what it ended, main
- *  writes REQUEST_CANCELLED (window_closed) for each, then kills the process. A host that has not spawned, or does not answer in
- *  WINDOW_HOST_RELEASE_WAIT_MS, is killed without a report. */
+/** Ends one window's host, naming why. A host already stopping keeps its first reason. Sprint 697:
+ *  main asks the host to release what it holds first (`release`); the host aborts each request and
+ *  stream and answers `held_at_stop` with what it ended, main writes REQUEST_CANCELLED
+ *  (window_closed) for each, then kills the process. A host that has not spawned, or does not
+ *  answer in WINDOW_HOST_RELEASE_WAIT_MS, is killed without a report. */
 function stopWindowHost(windowId: number, reason: WindowHostStoppedReason) {
   const host = windowHosts.get(windowId);
   if (!host || host.stopReason !== null) return;
   host.stopReason = reason;
-  if (host.pid === null) { host.proc.kill(); return; }
+  if (host.pid === null) {
+    host.proc.kill();
+    return;
+  }
   host.proc.postMessage({ type: "release" });
-  setTimeout(() => { host.proc.kill(); }, WINDOW_HOST_RELEASE_WAIT_MS).unref();
+  setTimeout(() => {
+    host.proc.kill();
+  }, WINDOW_HOST_RELEASE_WAIT_MS).unref();
 }
 
-/** The requests a window's host cancelled that no page was left to hear, by window: held until main knows whether the window
- *  closed. A page that navigated (a reload) closes its ports as a closed window's do; its window lives, and these are dropped when
- *  the new page has loaded. A window that closes writes them (`flushHeldRequests`). */
+/** The requests a window's host cancelled that no page was left to hear, by window: held until main
+ *  knows whether the window closed. A page that navigated (a reload) closes its ports as a closed
+ *  window's do; its window lives, and these are dropped when the new page has loaded. A window that
+ *  closes writes them (`flushHeldRequests`). */
 const unheardRequests = new Map<number, Array<{ id: string; family: string }>>();
 
 function heldItems(message: { items?: unknown }): Array<{ id: string; family: string }> {
@@ -363,7 +502,8 @@ function heldItems(message: { items?: unknown }): Array<{ id: string; family: st
   const items: Array<{ id: string; family: string }> = [];
   for (const item of message.items as unknown[]) {
     const entry = item as { id?: unknown; family?: unknown } | null;
-    if (entry && typeof entry.id === "string" && typeof entry.family === "string") items.push({ id: entry.id, family: entry.family });
+    if (entry && typeof entry.id === "string" && typeof entry.family === "string")
+      items.push({ id: entry.id, family: entry.family });
   }
   return items;
 }
@@ -371,11 +511,19 @@ function heldItems(message: { items?: unknown }): Array<{ id: string; family: st
 /** One REQUEST_CANCELLED (window_closed) for each request, by the window's id. */
 function writeWindowClosed(windowId: number, items: Array<{ id: string; family: string }>) {
   for (const item of items) {
-    traceEmit(Signal.REQUEST_CANCELLED, {
-      window_id: windowId,
-      route_family: asEnum(RequestCancelledRouteFamily, item.family, RequestCancelledRouteFamily.OTHER),
-      reason: RequestCancelledReason.WINDOW_CLOSED,
-    }, windowId);
+    traceEmit(
+      Signal.REQUEST_CANCELLED,
+      {
+        window_id: windowId,
+        route_family: asEnum(
+          RequestCancelledRouteFamily,
+          item.family,
+          RequestCancelledRouteFamily.OTHER,
+        ),
+        reason: RequestCancelledReason.WINDOW_CLOSED,
+      },
+      windowId,
+    );
   }
 }
 
@@ -386,9 +534,10 @@ function flushHeldRequests(windowId: number) {
   writeWindowClosed(windowId, items);
 }
 
-/** A message from a window's host (sprint 697). `held_unheard`: its ports closed with no handshake and it cancelled these; written
- *  now if the window is already closed, else held until the window closes or its new page loads. `held_at_stop`: main asked the host
- *  to release what it holds as it stops; written now, with whatever was held for the window, and the host is killed. */
+/** A message from a window's host (sprint 697). `held_unheard`: its ports closed with no handshake
+ *  and it cancelled these; written now if the window is already closed, else held until the window
+ *  closes or its new page loads. `held_at_stop`: main asked the host to release what it holds as it
+ *  stops; written now, with whatever was held for the window, and the host is killed. */
 function noteHostReport(windowId: number, host: WindowHost, message: unknown) {
   const m = message as { type?: unknown; items?: unknown } | null;
   if (!m || typeof m !== "object") return;
@@ -403,9 +552,10 @@ function noteHostReport(windowId: number, host: WindowHost, message: unknown) {
   }
 }
 
-/** Sprint 682: the most restarts one host (a window's, or the service host) gets inside one minute. A host that dies at
- *  once on each start would otherwise be forked as fast as it dies; past the bound main logs it and leaves the host
- *  stopped, and the pane that cannot reach it keeps drawing STREAM_RECONNECTING. */
+/** Sprint 682: the most restarts one host (a window's, or the service host) gets inside one minute.
+ *  A host that dies at once on each start would otherwise be forked as fast as it dies; past the
+ *  bound main logs it and leaves the host stopped, and the pane that cannot reach it keeps drawing
+ *  STREAM_RECONNECTING. */
 const HOST_RESTART_LIMIT = 5;
 const HOST_RESTART_WINDOW_MS = 60_000;
 const hostRestartAt = new Map<string, number[]>();
@@ -414,7 +564,14 @@ function mayRestartHost(who: string): boolean {
   const recent = (hostRestartAt.get(who) ?? []).filter((at) => now - at < HOST_RESTART_WINDOW_MS);
   if (recent.length >= HOST_RESTART_LIMIT) {
     hostRestartAt.set(who, recent);
-    log(who + " host ended " + (recent.length + 1) + " times in " + HOST_RESTART_WINDOW_MS / 1000 + " s; not restarted");
+    log(
+      who +
+        " host ended " +
+        (recent.length + 1) +
+        " times in " +
+        HOST_RESTART_WINDOW_MS / 1000 +
+        " s; not restarted",
+    );
     return false;
   }
   recent.push(now);
@@ -422,20 +579,22 @@ function mayRestartHost(who: string): boolean {
   return true;
 }
 
-/** Sprint 682: a window's host ended on its own. Main forks a new one for that window only and posts a new port to each
- *  pane that had one (the pane registry asked once; `windowLinks` holds which panes are linked). The page's end of each
- *  old port closed with the host, and its client takes the new one (`web/transport/pane_port_client.ts`). */
+/** Sprint 682: a window's host ended on its own. Main forks a new one for that window only and
+ *  posts a new port to each pane that had one (the pane registry asked once; `windowLinks` holds
+ *  which panes are linked). The page's end of each old port closed with the host, and its client
+ *  takes the new one (`web/transport/pane_port_client.ts`). */
 function restartWindowHost(win: BrowserWindow, panes: number[], hadWindowLink: boolean) {
   forkWindowHost(win.id, WindowHostStartedReason.RESTARTED);
   openHostLink(win.id, PortOpenedReason.HOST_RESTARTED);
-  // Sprint 689: the window's own link is re-posted too, if it had one. A window whose page has not loaded yet gets its
-  // link at `did-finish-load`, from the new host.
+  // Sprint 689: the window's own link is re-posted too, if it had one. A window whose page has not
+  // loaded yet gets its link at `did-finish-load`, from the new host.
   if (hadWindowLink) openWindowLink(win, PortOpenedReason.HOST_RESTARTED);
   for (const pane of panes) openPaneLink(win, pane, PortOpenedReason.HOST_RESTARTED);
 }
 
-/** Sprint 682: the service host ended on its own. Main forks a new one and posts a new service port to each window
- *  that had one. A window whose page has not loaded yet gets its port at `did-finish-load`, from the new host. */
+/** Sprint 682: the service host ended on its own. Main forks a new one and posts a new service port
+ *  to each window that had one. A window whose page has not loaded yet gets its port at
+ *  `did-finish-load`, from the new host. */
 function restartServiceHost(windowIds: number[], hostLinkIds: number[]) {
   forkServiceHost(ServiceHostStartedReason.RESTARTED);
   // Sprint 712: each window's window host gets a new link to the new service host.
@@ -450,36 +609,61 @@ function restartServiceHost(windowIds: number[], hostLinkIds: number[]) {
 function windowHostsGone(timeoutMs: number) {
   const pending = [...liveWindowHosts].map((host) => host.exited);
   if (pending.length === 0) return Promise.resolve();
-  return Promise.race([Promise.all(pending).then(() => undefined), new Promise<void>((r) => setTimeout(r, timeoutMs))]);
+  return Promise.race([
+    Promise.all(pending).then(() => undefined),
+    new Promise<void>((r) => setTimeout(r, timeoutMs)),
+  ]);
 }
 
-// Sprint 678 (stage 3): the one service host. A utility process main forks once when the app is ready, before the
-// first window, and ends at quit after the window hosts (design paper r5, "Two kinds of host process"). Nothing
-// moves into it yet; later cards give it the files, ptys, discovery, liveness and trace. It inherits the same
-// environment the window hosts get. `serviceName` is distinct from the window hosts', so `child-process-gone`
-// names the service host.
+// Sprint 678 (stage 3): the one service host. A utility process main forks once when the app is
+// ready, before the first window, and ends at quit after the window hosts (design paper r5, "Two
+// kinds of host process"). Nothing moves into it yet; later cards give it the files, ptys,
+// discovery, liveness and trace. It inherits the same environment the window hosts get.
+// `serviceName` is distinct from the window hosts', so `child-process-gone` names the service host.
 const serviceHostEntry = () => path.join(distMain(), "service_host", "main.js");
-type ServiceHost = { proc: Electron.UtilityProcess; pid: number | null; stopReason: ServiceHostStoppedReason | null; exited: Promise<void>; onSpawn: Array<() => void> };
+type ServiceHost = {
+  proc: Electron.UtilityProcess;
+  pid: number | null;
+  stopReason: ServiceHostStoppedReason | null;
+  exited: Promise<void>;
+  onSpawn: Array<() => void>;
+};
 /** The service host until it exits; quit waits for it. */
 let serviceHost: ServiceHost | null = null;
 
 function forkServiceHost(reason: ServiceHostStartedReason) {
-  const proc = utilityProcess.fork(serviceHostEntry(), [], { serviceName: "service-host", env: { ...process.env, ...STORE_ENV } });
-  const host: ServiceHost = { proc, pid: null, stopReason: null, exited: Promise.resolve(), onSpawn: [] };
+  const proc = utilityProcess.fork(serviceHostEntry(), [], {
+    serviceName: "service-host",
+    env: { ...process.env, ...STORE_ENV },
+  });
+  const host: ServiceHost = {
+    proc,
+    pid: null,
+    stopReason: null,
+    exited: Promise.resolve(),
+    onSpawn: [],
+  };
   host.exited = new Promise<void>((resolve) => {
     proc.once("exit", (code) => {
       host.onSpawn.length = 0;
       if (serviceHost === host) serviceHost = null;
       // A host that never spawned has no pid and no SERVICE_HOST_STARTED to pair with.
       if (host.pid !== null) {
-        // main's own stop names its cause; a host that ends on its own is `exited` on code 0, else `crashed`.
-        const why = host.stopReason ?? (code === 0 ? ServiceHostStoppedReason.EXITED : ServiceHostStoppedReason.CRASHED);
+        // main's own stop names its cause; a host that ends on its own is `exited` on code 0, else
+        // `crashed`.
+        const why =
+          host.stopReason ??
+          (code === 0 ? ServiceHostStoppedReason.EXITED : ServiceHostStoppedReason.CRASHED);
         traceEmit(Signal.SERVICE_HOST_STOPPED, { pid: host.pid, reason: why });
       }
-      // Sprint 682: a service host that ends on its own is replaced, and every window that had a service port gets a new one.
+      // Sprint 682: a service host that ends on its own is replaced, and every window that had a
+      // service port gets a new one.
       const restart = host.stopReason === null && !quitNoted && mayRestartHost("service");
       const linked = restart ? windowsLinkedToService(host) : { service: [], host: [] };
-      closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
+      closeHostLinks(
+        host,
+        restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED,
+      );
       if (restart) restartServiceHost(linked.service, linked.host);
       resolve();
     });
@@ -495,7 +679,8 @@ function forkServiceHost(reason: ServiceHostStartedReason) {
   serviceHost = host;
 }
 
-/** The windows that hold a link to this service host: the page's service port, and (sprint 712) the window host's file link. */
+/** The windows that hold a link to this service host: the page's service port, and (sprint 712) the
+ * window host's file link. */
 function windowsLinkedToService(host: ServiceHost): { service: number[]; host: number[] } {
   const all = [...windowLinks];
   return {
@@ -504,17 +689,29 @@ function windowsLinkedToService(host: ServiceHost): { service: number[]; host: n
   };
 }
 
-/** A message from the service host (sprints 712 to 717): `{ type: "trace", window, name, payload }`, a tag the file service reports for main to
- *  write until the trace moves to the service host (stage 8). Only the tags of the watch, of the read group, of the listing group, of the diff group, of the search group and of the write group are written,
- *  each from a payload checked field by field, for a window main created; anything else is dropped. */
+/** A message from the service host (sprints 712 to 717): `{ type: "trace", window, name, payload
+ *  }`, a tag the file service reports for main to write until the trace moves to the service host
+ *  (stage 8). Only the tags of the watch, of the read group, of the listing group, of the diff
+ *  group, of the search group and of the write group are written, each from a payload checked field
+ *  by field, for a window main created; anything else is dropped. */
 function noteServiceReport(message: unknown) {
-  const m = message as { type?: unknown; window?: unknown; name?: unknown; payload?: unknown } | null;
+  const m = message as {
+    type?: unknown;
+    window?: unknown;
+    name?: unknown;
+    payload?: unknown;
+  } | null;
   if (!m || m.type !== "trace" || typeof m.window !== "number") return;
   const p = (m.payload ?? {}) as Record<string, unknown>;
   if (typeof p.session_id !== "string") return;
-  if (m.name === Signal.FILES_WATCH_OPENED) writeWatchOpened(m.window, p.session_id, p.files, p.truncated);
+  if (m.name === Signal.FILES_WATCH_OPENED)
+    writeWatchOpened(m.window, p.session_id, p.files, p.truncated);
   else if (m.name === Signal.FILES_WATCH_CLOSED && typeof p.change_events === "number") {
-    traceEmit(Signal.FILES_WATCH_CLOSED, { session_id: p.session_id, change_events: p.change_events }, m.window);
+    traceEmit(
+      Signal.FILES_WATCH_CLOSED,
+      { session_id: p.session_id, change_events: p.change_events },
+      m.window,
+    );
   } else {
     writeFileRead(m.name, m.window, p.session_id, p);
     writeFileListing(m.name, m.window, p.session_id, p);
@@ -524,47 +721,112 @@ function noteServiceReport(message: unknown) {
   }
 }
 
-const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-const isFileReadEncoding = (value: unknown): value is FileReadEncoding => Object.values<unknown>(FileReadEncoding).includes(value);
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+const isFileReadEncoding = (value: unknown): value is FileReadEncoding =>
+  Object.values<unknown>(FileReadEncoding).includes(value);
 
-/** The tags of the read group (sprint 713), as the daemon wrote them: FILE_READ (bytes, encoding), FILE_LINES_READ (from, count) and
- *  FILE_BYTES_READ (offset, length); a payload that is not exactly that is dropped. */
-function writeFileRead(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
-  if (name === Signal.FILE_READ && isCount(p.bytes) && isFileReadEncoding(p.encoding)) traceEmit(Signal.FILE_READ, { session_id: sessionId, bytes: p.bytes, encoding: p.encoding }, windowId);
-  else if (name === Signal.FILE_LINES_READ && isCount(p.from) && isCount(p.count)) traceEmit(Signal.FILE_LINES_READ, { session_id: sessionId, from: p.from, count: p.count }, windowId);
-  else if (name === Signal.FILE_BYTES_READ && isCount(p.offset) && isCount(p.length)) traceEmit(Signal.FILE_BYTES_READ, { session_id: sessionId, offset: p.offset, length: p.length }, windowId);
+/** The tags of the read group (sprint 713), as the daemon wrote them: FILE_READ (bytes, encoding),
+ *  FILE_LINES_READ (from, count) and FILE_BYTES_READ (offset, length); a payload that is not
+ *  exactly that is dropped. */
+function writeFileRead(
+  name: unknown,
+  windowId: number,
+  sessionId: string,
+  p: Record<string, unknown>,
+) {
+  if (name === Signal.FILE_READ && isCount(p.bytes) && isFileReadEncoding(p.encoding))
+    traceEmit(
+      Signal.FILE_READ,
+      { session_id: sessionId, bytes: p.bytes, encoding: p.encoding },
+      windowId,
+    );
+  else if (name === Signal.FILE_LINES_READ && isCount(p.from) && isCount(p.count))
+    traceEmit(
+      Signal.FILE_LINES_READ,
+      { session_id: sessionId, from: p.from, count: p.count },
+      windowId,
+    );
+  else if (name === Signal.FILE_BYTES_READ && isCount(p.offset) && isCount(p.length))
+    traceEmit(
+      Signal.FILE_BYTES_READ,
+      { session_id: sessionId, offset: p.offset, length: p.length },
+      windowId,
+    );
 }
 
 const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
 
-/** The tags of the listing group (sprint 714), as the daemon wrote them: FILES_LISTED (entries), FILES_LISTED_ALL (files, truncated, unreadable) and
- *  FILES_FOUND (fuzzy, name_length, files, folders, truncated, unreadable); a payload that is not exactly that is dropped. */
-function writeFileListing(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
+/** The tags of the listing group (sprint 714), as the daemon wrote them: FILES_LISTED (entries),
+ *  FILES_LISTED_ALL (files, truncated, unreadable) and FILES_FOUND (fuzzy, name_length, files,
+ *  folders, truncated, unreadable); a payload that is not exactly that is dropped. */
+function writeFileListing(
+  name: unknown,
+  windowId: number,
+  sessionId: string,
+  p: Record<string, unknown>,
+) {
   switch (name) {
-    case Signal.FILES_LISTED: writeFilesListed(windowId, sessionId, p); break;
-    case Signal.FILES_LISTED_ALL: writeFilesListedAll(windowId, sessionId, p); break;
-    case Signal.FILES_FOUND: writeFilesFound(windowId, sessionId, p); break;
+    case Signal.FILES_LISTED:
+      writeFilesListed(windowId, sessionId, p);
+      break;
+    case Signal.FILES_LISTED_ALL:
+      writeFilesListedAll(windowId, sessionId, p);
+      break;
+    case Signal.FILES_FOUND:
+      writeFilesFound(windowId, sessionId, p);
+      break;
   }
 }
 
 function writeFilesListed(windowId: number, sessionId: string, p: Record<string, unknown>) {
-  if (isCount(p.entries)) traceEmit(Signal.FILES_LISTED, { session_id: sessionId, entries: p.entries }, windowId);
+  if (isCount(p.entries))
+    traceEmit(Signal.FILES_LISTED, { session_id: sessionId, entries: p.entries }, windowId);
 }
 
 function writeFilesListedAll(windowId: number, sessionId: string, p: Record<string, unknown>) {
-  if (isCount(p.files) && isFlag(p.truncated) && isCount(p.unreadable)) traceEmit(Signal.FILES_LISTED_ALL, { session_id: sessionId, files: p.files, truncated: p.truncated, unreadable: p.unreadable }, windowId);
+  if (isCount(p.files) && isFlag(p.truncated) && isCount(p.unreadable))
+    traceEmit(
+      Signal.FILES_LISTED_ALL,
+      { session_id: sessionId, files: p.files, truncated: p.truncated, unreadable: p.unreadable },
+      windowId,
+    );
 }
 
 function writeFilesFound(windowId: number, sessionId: string, p: Record<string, unknown>) {
-  if (!isFlag(p.fuzzy) || !isFlag(p.truncated) || !isCount(p.name_length) || !isCount(p.files) || !isCount(p.folders) || !isCount(p.unreadable)) return;
-  traceEmit(Signal.FILES_FOUND, { session_id: sessionId, fuzzy: p.fuzzy, name_length: p.name_length, files: p.files, folders: p.folders, truncated: p.truncated, unreadable: p.unreadable }, windowId);
+  if (
+    !isFlag(p.fuzzy) ||
+    !isFlag(p.truncated) ||
+    !isCount(p.name_length) ||
+    !isCount(p.files) ||
+    !isCount(p.folders) ||
+    !isCount(p.unreadable)
+  )
+    return;
+  traceEmit(
+    Signal.FILES_FOUND,
+    {
+      session_id: sessionId,
+      fuzzy: p.fuzzy,
+      name_length: p.name_length,
+      files: p.files,
+      folders: p.folders,
+      truncated: p.truncated,
+      unreadable: p.unreadable,
+    },
+    windowId,
+  );
 }
 
-const isDiffReadBase = (value: unknown): value is DiffReadBase => Object.values<unknown>(DiffReadBase).includes(value);
+const isDiffReadBase = (value: unknown): value is DiffReadBase =>
+  Object.values<unknown>(DiffReadBase).includes(value);
 
-/** The one optional count a DIFF_READ carries: `hunks` for one file's read, `repositories` for a plain workspace's whole read, neither for any other whole
- *  read. Null for a payload that carries both, or a count that is not a count. */
-function diffReadExtra(p: Record<string, unknown>): { hunks?: number; repositories?: number } | null {
+/** The one optional count a DIFF_READ carries: `hunks` for one file's read, `repositories` for a
+ *  plain workspace's whole read, neither for any other whole read. Null for a payload that carries
+ *  both, or a count that is not a count. */
+function diffReadExtra(
+  p: Record<string, unknown>,
+): { hunks?: number; repositories?: number } | null {
   const { hunks, repositories } = p;
   if (hunks !== undefined && repositories !== undefined) return null;
   if (hunks !== undefined) return isCount(hunks) ? { hunks } : null;
@@ -572,41 +834,121 @@ function diffReadExtra(p: Record<string, unknown>): { hunks?: number; repositori
   return {};
 }
 
-/** The tag of the diff group (sprint 715), as the daemon wrote it: DIFF_READ (base, files, and the one optional count above); any other payload is dropped. */
-function writeDiffRead(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
+/** The tag of the diff group (sprint 715), as the daemon wrote it: DIFF_READ (base, files, and the
+ * one optional count above); any other payload is dropped. */
+function writeDiffRead(
+  name: unknown,
+  windowId: number,
+  sessionId: string,
+  p: Record<string, unknown>,
+) {
   if (name !== Signal.DIFF_READ || !isDiffReadBase(p.base) || !isCount(p.files)) return;
   const extra = diffReadExtra(p);
-  if (extra !== null) traceEmit(Signal.DIFF_READ, { session_id: sessionId, base: p.base, files: p.files, ...extra }, windowId);
+  if (extra !== null)
+    traceEmit(
+      Signal.DIFF_READ,
+      { session_id: sessionId, base: p.base, files: p.files, ...extra },
+      windowId,
+    );
 }
 
-const isSearchFlags = (p: Record<string, unknown>): p is Record<"regex" | "word" | "truncated", boolean> => isFlag(p.regex) && isFlag(p.word) && isFlag(p.truncated);
-const isSearchCounts = (p: Record<string, unknown>): p is Record<"files" | "lines" | "matches" | "buffers" | "unreadable" | "names", number> =>
-  isCount(p.files) && isCount(p.lines) && isCount(p.matches) && isCount(p.buffers) && isCount(p.unreadable) && isCount(p.names);
-const isReplaceScope = (value: unknown): value is FilesReplacePreparedScope => Object.values<unknown>(FilesReplacePreparedScope).includes(value);
+const isSearchFlags = (
+  p: Record<string, unknown>,
+): p is Record<"regex" | "word" | "truncated", boolean> =>
+  isFlag(p.regex) && isFlag(p.word) && isFlag(p.truncated);
+const isSearchCounts = (
+  p: Record<string, unknown>,
+): p is Record<"files" | "lines" | "matches" | "buffers" | "unreadable" | "names", number> =>
+  isCount(p.files) &&
+  isCount(p.lines) &&
+  isCount(p.matches) &&
+  isCount(p.buffers) &&
+  isCount(p.unreadable) &&
+  isCount(p.names);
+const isReplaceScope = (value: unknown): value is FilesReplacePreparedScope =>
+  Object.values<unknown>(FilesReplacePreparedScope).includes(value);
 
-/** The tags of the search group (sprint 716), as the daemon wrote them: FILES_SEARCHED (regex, word, truncated and the counts files, lines, matches, buffers,
- *  unreadable, names) and FILES_REPLACE_PREPARED (scope, files, replaced); a payload that is not exactly that is dropped. */
-function writeFileSearch(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
+/** The tags of the search group (sprint 716), as the daemon wrote them: FILES_SEARCHED (regex,
+ *  word, truncated and the counts files, lines, matches, buffers, unreadable, names) and
+ *  FILES_REPLACE_PREPARED (scope, files, replaced); a payload that is not exactly that is dropped.
+ */
+function writeFileSearch(
+  name: unknown,
+  windowId: number,
+  sessionId: string,
+  p: Record<string, unknown>,
+) {
   if (name === Signal.FILES_SEARCHED && isSearchFlags(p) && isSearchCounts(p)) {
-    traceEmit(Signal.FILES_SEARCHED, { session_id: sessionId, regex: p.regex, word: p.word, files: p.files, lines: p.lines, matches: p.matches, truncated: p.truncated, buffers: p.buffers, unreadable: p.unreadable, names: p.names }, windowId);
-  } else if (name === Signal.FILES_REPLACE_PREPARED && isReplaceScope(p.scope) && isCount(p.files) && isCount(p.replaced)) {
-    traceEmit(Signal.FILES_REPLACE_PREPARED, { session_id: sessionId, scope: p.scope, files: p.files, replaced: p.replaced }, windowId);
+    traceEmit(
+      Signal.FILES_SEARCHED,
+      {
+        session_id: sessionId,
+        regex: p.regex,
+        word: p.word,
+        files: p.files,
+        lines: p.lines,
+        matches: p.matches,
+        truncated: p.truncated,
+        buffers: p.buffers,
+        unreadable: p.unreadable,
+        names: p.names,
+      },
+      windowId,
+    );
+  } else if (
+    name === Signal.FILES_REPLACE_PREPARED &&
+    isReplaceScope(p.scope) &&
+    isCount(p.files) &&
+    isCount(p.replaced)
+  ) {
+    traceEmit(
+      Signal.FILES_REPLACE_PREPARED,
+      { session_id: sessionId, scope: p.scope, files: p.files, replaced: p.replaced },
+      windowId,
+    );
   }
 }
 
-const isFileWrittenWritten = (value: unknown): value is FileWrittenWritten => Object.values<unknown>(FileWrittenWritten).includes(value);
-const isFileWrittenEncoding = (value: unknown): value is FileWrittenEncoding => Object.values<unknown>(FileWrittenEncoding).includes(value);
+const isFileWrittenWritten = (value: unknown): value is FileWrittenWritten =>
+  Object.values<unknown>(FileWrittenWritten).includes(value);
+const isFileWrittenEncoding = (value: unknown): value is FileWrittenEncoding =>
+  Object.values<unknown>(FileWrittenEncoding).includes(value);
 
-/** The tag of the write group (sprint 717), as the daemon wrote it: FILE_WRITTEN (bytes, created, written, seq, encoding); a payload that is not exactly that is dropped.
- *  `seq` is a whole number or null (null for an edit the record did not take, or one a running turn took). */
-function writeFileWritten(name: unknown, windowId: number, sessionId: string, p: Record<string, unknown>) {
-  if (name !== Signal.FILE_WRITTEN || !isCount(p.bytes) || !isFlag(p.created) || !isFileWrittenWritten(p.written) || !isFileWrittenEncoding(p.encoding)) return;
+/** The tag of the write group (sprint 717), as the daemon wrote it: FILE_WRITTEN (bytes, created,
+ *  written, seq, encoding); a payload that is not exactly that is dropped. `seq` is a whole number
+ *  or null (null for an edit the record did not take, or one a running turn took). */
+function writeFileWritten(
+  name: unknown,
+  windowId: number,
+  sessionId: string,
+  p: Record<string, unknown>,
+) {
+  if (
+    name !== Signal.FILE_WRITTEN ||
+    !isCount(p.bytes) ||
+    !isFlag(p.created) ||
+    !isFileWrittenWritten(p.written) ||
+    !isFileWrittenEncoding(p.encoding)
+  )
+    return;
   if (p.seq !== null && !isCount(p.seq)) return;
-  traceEmit(Signal.FILE_WRITTEN, { session_id: sessionId, bytes: p.bytes, created: p.created, written: p.written, seq: p.seq, encoding: p.encoding }, windowId);
+  traceEmit(
+    Signal.FILE_WRITTEN,
+    {
+      session_id: sessionId,
+      bytes: p.bytes,
+      created: p.created,
+      written: p.written,
+      seq: p.seq,
+      encoding: p.encoding,
+    },
+    windowId,
+  );
 }
 
 function writeWatchOpened(windowId: number, sessionId: string, files: unknown, truncated: unknown) {
-  if (typeof files === "number" && typeof truncated === "boolean") traceEmit(Signal.FILES_WATCH_OPENED, { session_id: sessionId, files, truncated }, windowId);
+  if (typeof files === "number" && typeof truncated === "boolean")
+    traceEmit(Signal.FILES_WATCH_OPENED, { session_id: sessionId, files, truncated }, windowId);
 }
 
 /** Ends the service host, naming why. A host already stopping keeps its first reason. */
@@ -622,57 +964,73 @@ function serviceHostGone(timeoutMs: number) {
   return Promise.race([serviceHost.exited, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
 }
 
-/** Ends every host, the service host after the window hosts, and waits for each exit within its own bound. */
+/** Ends every host, the service host after the window hosts, and waits for each exit within its own
+ * bound. */
 async function stopAllHosts() {
-  for (const windowId of [...windowHosts.keys()]) stopWindowHost(windowId, WindowHostStoppedReason.APP_QUIT);
+  for (const windowId of [...windowHosts.keys()])
+    stopWindowHost(windowId, WindowHostStoppedReason.APP_QUIT);
   await windowHostsGone(WINDOW_HOST_EXIT_WAIT_MS);
   stopServiceHost(ServiceHostStoppedReason.APP_QUIT);
   await serviceHostGone(WINDOW_HOST_EXIT_WAIT_MS);
 }
 
-// Sprint 679 (stage 3): a port per link. A pane's page talks to its window's host over one MessagePort, and each
-// window to the service host over another. Main makes the channel, posts one end to the host with
-// `postMessage(msg, [port])` and the other to the window with `webContents.postMessage`, then relays nothing: the
-// ports carry the traffic (design paper r5, "Ports"). The preload hands the window's end to the page. The shape is
-// the prototype's (process/planning/2026-12-04-connection-architecture-refactor/prototype/main.cjs, `linkPane` and
+// Sprint 679 (stage 3): a port per link. A pane's page talks to its window's host over one
+// MessagePort, and each window to the service host over another. Main makes the channel, posts one
+// end to the host with `postMessage(msg, [port])` and the other to the window with
+// `webContents.postMessage`, then relays nothing: the ports carry the traffic (design paper r5,
+// "Ports"). The preload hands the window's end to the page. The shape is the prototype's
+// (process/planning/2026-12-04-connection-architecture-refactor/prototype/main.cjs, `linkPane` and
 // `linkService`, measured in RESULTS.md section 6).
 //
-// Which windows get a port. Electron's checklist item 17 asks that an IPC message's sender be checked
-// (REVIEW-2026-12-04-electron-security-checklist.md, item 17). A port goes only to a window main created: the
-// message that asks for it must come from a `webContents` in `windows`, the table createWindow fills, and from
-// that window's main frame, at the app's own origin (`senderWindow`). A page that main did not create, or a frame
-// inside one, is given nothing.
+// Which windows get a port. Electron's checklist item 17 asks that an IPC message's sender be
+// checked (REVIEW-2026-12-04-electron-security-checklist.md, item 17). A port goes only to a window
+// main created: the message that asks for it must come from a `webContents` in `windows`, the table
+// createWindow fills, and from that window's main frame, at the app's own origin (`senderWindow`).
+// A page that main did not create, or a frame inside one, is given nothing.
 //
-// How main learns of a pane (card 685). The page's pane registry asks for it: `native.paneLink(paneId, op)`, sent on
-// its own channel, `native:pane-link`, where it opens or closes a pane (`web/controller/binding/pane_registry.ts`). Card 679 read
-// PANE_OPENED and PANE_CLOSED off the window's trace instead, which made observation records a control channel: a
-// change to how a pane's signals are written, batched or sampled would have broken its port. A signal reports what
-// happened and does not cause it (sdd-kit-3 foundations/02, "Signal Is Not Log"), so the trace records are written
-// as before and nothing acts on them.
+// How main learns of a pane (card 685). The page's pane registry asks for it:
+// `native.paneLink(paneId, op)`, sent on its own channel, `native:pane-link`, where it opens or
+// closes a pane (`web/controller/binding/pane_registry.ts`). Card 679 read PANE_OPENED and
+// PANE_CLOSED off the window's trace instead, which made observation records a control channel: a
+// change to how a pane's signals are written, batched or sampled would have broken its port. A
+// signal reports what happened and does not cause it (sdd-kit-3 foundations/02, "Signal Is Not
+// Log"), so the trace records are written as before and nothing acts on them.
 //
-// Ends. The host's end closes when the page's end does: the host's `close` event is its signal (prototype section
-// 3), and a page that is gone closes its ends. Main cannot close an end it has posted, so PORT_CLOSED records that
-// main's table dropped the link, for the reason named; the page closes its end when its pane or page goes.
+// Ends. The host's end closes when the page's end does: the host's `close` event is its signal
+// (prototype section 3), and a page that is gone closes its ends. Main cannot close an end it has
+// posted, so PORT_CLOSED records that main's table dropped the link, for the reason named; the page
+// closes its end when its pane or page goes.
 const HOST_PORT_CHANNEL = "host-port";
-/** A window holds at most 8 panes (web/app/derive/panes.ts MAX_PANES). Eight times that is the most links one
- *  window's messages can make main keep, so a page that sends `open` for ids it never opens cannot grow
- *  main's table or its channels without bound. */
+/** A window holds at most 8 panes (web/app/derive/panes.ts MAX_PANES). Eight times that is the most
+ *  links one window's messages can make main keep, so a page that sends `open` for ids it never
+ *  opens cannot grow main's table or its channels without bound. */
 const MAX_PANE_LINKS_PER_WINDOW = 64;
-/** Windows main created, by BrowserWindow id: createWindow adds each, and its `closed` removes it. */
+/** Windows main created, by BrowserWindow id: createWindow adds each, and its `closed` removes it.
+ */
 const windows = new Map<number, BrowserWindow>();
 type PaneLink = { host: WindowHost; posted: boolean };
 type ServiceLink = { host: ServiceHost; posted: boolean };
-/** Sprint 689: the window's own link to its window host, for requests that belong to the window and to no pane. */
+/** Sprint 689: the window's own link to its window host, for requests that belong to the window and
+ * to no pane. */
 type WindowLevelLink = { host: WindowHost; posted: boolean };
-/** Sprint 712: the link between a window's window host and the service host, which carries the window host's file requests (the
- *  watch first). It has no page end and does not end when the page navigates; it ends with either host or with the window. */
+/** Sprint 712: the link between a window's window host and the service host, which carries the
+ *  window host's file requests (the watch first). It has no page end and does not end when the page
+ *  navigates; it ends with either host or with the window. */
 type HostLink = { windowHost: WindowHost; serviceHost: ServiceHost; posted: boolean };
-type WindowLinks = { panes: Map<number, PaneLink>; service: ServiceLink | null; window: WindowLevelLink | null; host: HostLink | null };
+type WindowLinks = {
+  panes: Map<number, PaneLink>;
+  service: ServiceLink | null;
+  window: WindowLevelLink | null;
+  host: HostLink | null;
+};
 const windowLinks = new Map<number, WindowLinks>();
 
 function linksOf(windowId: number): WindowLinks {
   let links = windowLinks.get(windowId);
-  if (!links) { links = { panes: new Map(), service: null, window: null, host: null }; windowLinks.set(windowId, links); }
+  if (!links) {
+    links = { panes: new Map(), service: null, window: null, host: null };
+    windowLinks.set(windowId, links);
+  }
   return links;
 }
 
@@ -692,19 +1050,37 @@ function showsAppPage(win: BrowserWindow): boolean {
   return atAppOrigin(win.webContents.mainFrame.url, serverPort);
 }
 
-/** Runs `post` when the host has spawned: at once if it has, else on its `spawn`. A host that exits first drops it. */
+/** Runs `post` when the host has spawned: at once if it has, else on its `spawn`. A host that exits
+ * first drops it. */
 function whenSpawned(host: { pid: number | null; onSpawn: Array<() => void> }, post: () => void) {
-  if (host.pid !== null) post(); else host.onSpawn.push(post);
+  if (host.pid !== null) post();
+  else host.onSpawn.push(post);
 }
 
-/** A pane's link to its window's host, made once per pane per page: a second `open` for a linked pane is ignored. */
-function openPaneLink(win: BrowserWindow, pane: number, reason: PortOpenedReason = PortOpenedReason.PANE_BOUND) {
+/** A pane's link to its window's host, made once per pane per page: a second `open` for a linked
+ * pane is ignored. */
+function openPaneLink(
+  win: BrowserWindow,
+  pane: number,
+  reason: PortOpenedReason = PortOpenedReason.PANE_BOUND,
+) {
   const windowId = win.id;
   const host = windowHosts.get(windowId);
   if (!host || host.stopReason !== null) return;
   const links = linksOf(windowId);
   if (links.panes.has(pane)) return;
-  if (links.panes.size >= MAX_PANE_LINKS_PER_WINDOW) { log("window " + windowId + " holds " + links.panes.size + " pane links; pane " + pane + " gets none"); return; }
+  if (links.panes.size >= MAX_PANE_LINKS_PER_WINDOW) {
+    log(
+      "window " +
+        windowId +
+        " holds " +
+        links.panes.size +
+        " pane links; pane " +
+        pane +
+        " gets none",
+    );
+    return;
+  }
   const link: PaneLink = { host, posted: false };
   links.panes.set(pane, link);
   whenSpawned(host, () => {
@@ -712,19 +1088,28 @@ function openPaneLink(win: BrowserWindow, pane: number, reason: PortOpenedReason
     const channel = new MessageChannelMain();
     try {
       host.proc.postMessage({ type: "pane", pane }, [channel.port1]);
-      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "pane", window: windowId, pane }, [channel.port2]);
+      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "pane", window: windowId, pane }, [
+        channel.port2,
+      ]);
     } catch (err) {
       links.panes.delete(pane);
       log("pane link " + windowId + "/" + pane + " not posted: " + (err as Error).message);
       return;
     }
     link.posted = true;
-    traceEmit(Signal.PORT_OPENED, { host: PortOpenedHost.WINDOW_HOST, reason, pane_id: pane }, windowId);
+    traceEmit(
+      Signal.PORT_OPENED,
+      { host: PortOpenedHost.WINDOW_HOST, reason, pane_id: pane },
+      windowId,
+    );
   });
 }
 
 /** A window's link to the service host, made once per page load, when the page has loaded. */
-function openServiceLink(win: BrowserWindow, reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED) {
+function openServiceLink(
+  win: BrowserWindow,
+  reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED,
+) {
   const windowId = win.id;
   const host = serviceHost;
   if (!host || host.stopReason !== null) return;
@@ -737,22 +1122,31 @@ function openServiceLink(win: BrowserWindow, reason: PortOpenedReason = PortOpen
     const channel = new MessageChannelMain();
     try {
       host.proc.postMessage({ type: "window", window: windowId }, [channel.port1]);
-      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "service", window: windowId }, [channel.port2]);
+      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "service", window: windowId }, [
+        channel.port2,
+      ]);
     } catch (err) {
       links.service = null;
       log("service link " + windowId + " not posted: " + (err as Error).message);
       return;
     }
     link.posted = true;
-    traceEmit(Signal.PORT_OPENED, { host: PortOpenedHost.SERVICE_HOST, reason, window_id: windowId }, windowId);
+    traceEmit(
+      Signal.PORT_OPENED,
+      { host: PortOpenedHost.SERVICE_HOST, reason, window_id: windowId },
+      windowId,
+    );
   });
 }
 
-/** Sprint 689: a window's own link to its window host, made once per page load, when the page has loaded (as the service
- *  link is), and again for a new host when main restarts it. The host serves it with the handler a pane's link has; the
- *  page tells it from a pane's port by its meta, `link: "window"`. It goes only to a window main created, showing the
- *  app's page. */
-function openWindowLink(win: BrowserWindow, reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED) {
+/** Sprint 689: a window's own link to its window host, made once per page load, when the page has
+ *  loaded (as the service link is), and again for a new host when main restarts it. The host serves
+ *  it with the handler a pane's link has; the page tells it from a pane's port by its meta, `link:
+ *  "window"`. It goes only to a window main created, showing the app's page. */
+function openWindowLink(
+  win: BrowserWindow,
+  reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED,
+) {
   const windowId = win.id;
   if (windows.get(windowId) !== win || win.isDestroyed() || !showsAppPage(win)) return;
   const host = windowHosts.get(windowId);
@@ -766,14 +1160,20 @@ function openWindowLink(win: BrowserWindow, reason: PortOpenedReason = PortOpene
     const channel = new MessageChannelMain();
     try {
       host.proc.postMessage({ type: "window", window: windowId }, [channel.port1]);
-      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "window", window: windowId }, [channel.port2]);
+      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "window", window: windowId }, [
+        channel.port2,
+      ]);
     } catch (err) {
       links.window = null;
       log("window link " + windowId + " not posted: " + (err as Error).message);
       return;
     }
     link.posted = true;
-    traceEmit(Signal.PORT_OPENED, { host: PortOpenedHost.WINDOW_HOST, reason, window_id: windowId }, windowId);
+    traceEmit(
+      Signal.PORT_OPENED,
+      { host: PortOpenedHost.WINDOW_HOST, reason, window_id: windowId },
+      windowId,
+    );
   });
 }
 
@@ -782,7 +1182,12 @@ function closeWindowLevelLink(windowId: number, reason: PortClosedReason) {
   const link = links?.window;
   if (!links || !link) return;
   links.window = null;
-  if (link.posted) traceEmit(Signal.PORT_CLOSED, { host: PortClosedHost.WINDOW_HOST, reason, window_id: windowId }, windowId);
+  if (link.posted)
+    traceEmit(
+      Signal.PORT_CLOSED,
+      { host: PortClosedHost.WINDOW_HOST, reason, window_id: windowId },
+      windowId,
+    );
 }
 
 function closePaneLink(windowId: number, pane: number, reason: PortClosedReason) {
@@ -790,7 +1195,12 @@ function closePaneLink(windowId: number, pane: number, reason: PortClosedReason)
   const link = links?.panes.get(pane);
   if (!links || !link) return;
   links.panes.delete(pane);
-  if (link.posted) traceEmit(Signal.PORT_CLOSED, { host: PortClosedHost.WINDOW_HOST, reason, pane_id: pane }, windowId);
+  if (link.posted)
+    traceEmit(
+      Signal.PORT_CLOSED,
+      { host: PortClosedHost.WINDOW_HOST, reason, pane_id: pane },
+      windowId,
+    );
 }
 
 function closeServiceLink(windowId: number, reason: PortClosedReason) {
@@ -798,34 +1208,47 @@ function closeServiceLink(windowId: number, reason: PortClosedReason) {
   const link = links?.service;
   if (!links || !link) return;
   links.service = null;
-  if (link.posted) traceEmit(Signal.PORT_CLOSED, { host: PortClosedHost.SERVICE_HOST, reason, window_id: windowId }, windowId);
+  if (link.posted)
+    traceEmit(
+      Signal.PORT_CLOSED,
+      { host: PortClosedHost.SERVICE_HOST, reason, window_id: windowId },
+      windowId,
+    );
 }
 
-/** Sprint 712: a window's link between its window host and the service host, made when both hosts have spawned, and again when
- *  either is replaced. One end goes to each host as `{ type: "service_link" }` (the window host) and `{ type: "host_link", window }`
- *  (the service host); no page holds an end, so it is independent of the page's navigations. */
+/** Sprint 712: a window's link between its window host and the service host, made when both hosts
+ *  have spawned, and again when either is replaced. One end goes to each host as `{ type:
+ *  "service_link" }` (the window host) and `{ type: "host_link", window }` (the service host); no
+ *  page holds an end, so it is independent of the page's navigations. */
 function openHostLink(windowId: number, reason: PortOpenedReason) {
   const windowHost = windowHosts.get(windowId);
   const service = serviceHost;
-  if (!windowHost || !service || windowHost.stopReason !== null || service.stopReason !== null) return;
+  if (!windowHost || !service || windowHost.stopReason !== null || service.stopReason !== null)
+    return;
   const links = linksOf(windowId);
   if (links.host) closeHostLink(windowId, PortClosedReason.HOST_RESTARTED);
   const link: HostLink = { windowHost, serviceHost: service, posted: false };
   links.host = link;
-  whenSpawned(windowHost, () => whenSpawned(service, () => {
-    if (links.host !== link) return;
-    const channel = new MessageChannelMain();
-    try {
-      windowHost.proc.postMessage({ type: "service_link", window: windowId }, [channel.port1]);
-      service.proc.postMessage({ type: "host_link", window: windowId }, [channel.port2]);
-    } catch (err) {
-      links.host = null;
-      log("host link " + windowId + " not posted: " + (err as Error).message);
-      return;
-    }
-    link.posted = true;
-    traceEmit(Signal.PORT_OPENED, { host: PortOpenedHost.HOST_LINK, reason, window_id: windowId }, windowId);
-  }));
+  whenSpawned(windowHost, () =>
+    whenSpawned(service, () => {
+      if (links.host !== link) return;
+      const channel = new MessageChannelMain();
+      try {
+        windowHost.proc.postMessage({ type: "service_link", window: windowId }, [channel.port1]);
+        service.proc.postMessage({ type: "host_link", window: windowId }, [channel.port2]);
+      } catch (err) {
+        links.host = null;
+        log("host link " + windowId + " not posted: " + (err as Error).message);
+        return;
+      }
+      link.posted = true;
+      traceEmit(
+        Signal.PORT_OPENED,
+        { host: PortOpenedHost.HOST_LINK, reason, window_id: windowId },
+        windowId,
+      );
+    }),
+  );
 }
 
 function closeHostLink(windowId: number, reason: PortClosedReason) {
@@ -833,11 +1256,20 @@ function closeHostLink(windowId: number, reason: PortClosedReason) {
   const link = links?.host;
   if (!links || !link) return;
   links.host = null;
-  if (link.posted) traceEmit(Signal.PORT_CLOSED, { host: PortClosedHost.HOST_LINK, reason, window_id: windowId }, windowId);
+  if (link.posted)
+    traceEmit(
+      Signal.PORT_CLOSED,
+      { host: PortClosedHost.HOST_LINK, reason, window_id: windowId },
+      windowId,
+    );
 }
 
 /** Every link of a window ends: its page navigated, or the window closed. */
-function closeWindowLinks(windowId: number, paneReason: PortClosedReason, serviceReason: PortClosedReason) {
+function closeWindowLinks(
+  windowId: number,
+  paneReason: PortClosedReason,
+  serviceReason: PortClosedReason,
+) {
   const links = windowLinks.get(windowId);
   if (!links) return;
   for (const pane of [...links.panes.keys()]) closePaneLink(windowId, pane, paneReason);
@@ -845,11 +1277,12 @@ function closeWindowLinks(windowId: number, paneReason: PortClosedReason, servic
   closeWindowLevelLink(windowId, serviceReason);
 }
 
-/** A host ended: every link that went to it ends with it, for `reason` (host_restarted when main replaces the host and
- *  posts new ports, host_stopped when it does not). */
+/** A host ended: every link that went to it ends with it, for `reason` (host_restarted when main
+ *  replaces the host and posts new ports, host_stopped when it does not). */
 function closeHostLinks(host: WindowHost | ServiceHost, reason: PortClosedReason) {
   for (const [windowId, links] of [...windowLinks]) {
-    for (const [pane, link] of [...links.panes]) if (link.host === host) closePaneLink(windowId, pane, reason);
+    for (const [pane, link] of [...links.panes])
+      if (link.host === host) closePaneLink(windowId, pane, reason);
     if (links.service && links.service.host === host) closeServiceLink(windowId, reason);
     if (links.window && links.window.host === host) closeWindowLevelLink(windowId, reason);
     if (links.host && hostLinkUses(links.host, host)) closeHostLink(windowId, reason);
@@ -857,14 +1290,18 @@ function closeHostLinks(host: WindowHost | ServiceHost, reason: PortClosedReason
 }
 
 /** True when `host` is one of the two ends of the window's host link. */
-const hostLinkUses = (link: HostLink, host: WindowHost | ServiceHost): boolean => link.windowHost === host || link.serviceHost === host;
+const hostLinkUses = (link: HostLink, host: WindowHost | ServiceHost): boolean =>
+  link.windowHost === host || link.serviceHost === host;
 
 // cause: boot, menu (File ▸ New Window) or activate (the Dock with no window open); v0.10.
 /** Opens a window on the app's page. Opens none while the backend is down (its exit dialog leaves
  * the menu and the Dock
  *  live): the window would load a port nothing answers. */
 function createWindow(cause: WindowOpenedCause) {
-  if (!serverUp) { log("window not opened: the backend is not running"); return; }
+  if (!serverUp) {
+    log("window not opened: the backend is not running");
+    return;
+  }
   noteWindowOpened();
   // Sprint 088 — the reveal shell breaks below a certain floor. Lock
   // the MINIMUM to a third of the primary display's work area; the
@@ -884,9 +1321,10 @@ function createWindow(cause: WindowOpenedCause) {
     minWidth: minW,
     minHeight: minH,
     title: "substrate",
-    // Sprint 464: a gate's window is made unfocusable and hidden, then shown without the focus. setFocusable(false)
-    // after the fact leaves a focused window focused on macOS (Electron: "it does not remove the focus from the
-    // window"), and the Architect's dictation reached a gate's code that way.
+    // Sprint 464: a gate's window is made unfocusable and hidden, then shown without the focus.
+    // setFocusable(false) after the fact leaves a focused window focused on macOS (Electron: "it
+    // does not remove the focus from the window"), and the Architect's dictation reached a gate's
+    // code that way.
     ...(GATE_ISOLATED ? { focusable: false, show: false } : {}),
     backgroundColor: "#212327",
     titleBarStyle: "hiddenInset",
@@ -899,7 +1337,10 @@ function createWindow(cause: WindowOpenedCause) {
       webSecurity: true,
     },
   });
-  if (GATE_ISOLATED) { win.setIgnoreMouseEvents(true); win.showInactive(); }
+  if (GATE_ISOLATED) {
+    win.setIgnoreMouseEvents(true);
+    win.showInactive();
+  }
   const windowId = win.id;
   windows.set(windowId, win);
   traceEmit(Signal.WINDOW_OPENED, { cause }, windowId);
@@ -914,10 +1355,12 @@ function createWindow(cause: WindowOpenedCause) {
     flushHeldRequests(windowId);
     stopWindowHost(windowId, WindowHostStoppedReason.WINDOW_CLOSED);
   });
-  // A page that loads, or reloads, has new ports: the old page's links end when its navigation starts, so the new
-  // page's `paneLink` calls link its panes afresh, and its service link is made when it has loaded.
+  // A page that loads, or reloads, has new ports: the old page's links end when its navigation
+  // starts, so the new page's `paneLink` calls link its panes afresh, and its service link is made
+  // when it has loaded.
   win.webContents.on("did-start-navigation", (details) => {
-    if (details.isMainFrame && !details.isSameDocument) closeWindowLinks(windowId, PortClosedReason.PANE_CLOSED, PortClosedReason.WINDOW_CLOSED);
+    if (details.isMainFrame && !details.isSameDocument)
+      closeWindowLinks(windowId, PortClosedReason.PANE_CLOSED, PortClosedReason.WINDOW_CLOSED);
   });
   // A window's renderer that dies or hangs, and a preload that throws (v0.24, P-0.24-FAULTS): the
   // window cannot write these itself. Listening changes nothing; Electron does what it did before.
@@ -927,16 +1370,32 @@ function createWindow(cause: WindowOpenedCause) {
     traceEmit(Signal.RENDERER_GONE, { reason, exit_code: details.exitCode }, windowId);
     const lastReopen = lastReopenAt.get(windowId);
     const rapid = lastReopen != null && Date.now() - lastReopen < RAPID_CRASH_GUARD_MS;
-    traceEmit(Signal.RENDERER_RECOVERY_OFFERED, {
-      reason: asEnum(RendererRecoveryOfferedReason, details.reason, RendererRecoveryOfferedReason.ABNORMAL_EXIT),
-      exit_code: details.exitCode, rapid,
-    }, windowId);
+    traceEmit(
+      Signal.RENDERER_RECOVERY_OFFERED,
+      {
+        reason: asEnum(
+          RendererRecoveryOfferedReason,
+          details.reason,
+          RendererRecoveryOfferedReason.ABNORMAL_EXIT,
+        ),
+        exit_code: details.exitCode,
+        rapid,
+      },
+      windowId,
+    );
     const { response } = rapid
       ? await dialog.showMessageBox({
           type: "error",
           title: "This window crashed again",
           message: "This window crashed again",
-          detail: "The window terminated unexpectedly (reason: '" + reason + "', code: '" + details.exitCode + "') within " + Math.round(RAPID_CRASH_GUARD_MS / 1000) + " seconds of the last reopen.\n\nReopen without loading the previous sessions?",
+          detail:
+            "The window terminated unexpectedly (reason: '" +
+            reason +
+            "', code: '" +
+            details.exitCode +
+            "') within " +
+            Math.round(RAPID_CRASH_GUARD_MS / 1000) +
+            " seconds of the last reopen.\n\nReopen without loading the previous sessions?",
           buttons: ["Reopen Empty", "Close"],
           defaultId: 0,
           cancelId: 1,
@@ -945,32 +1404,48 @@ function createWindow(cause: WindowOpenedCause) {
           type: "error",
           title: "This window terminated unexpectedly",
           message: "This window terminated unexpectedly",
-          detail: "The window terminated unexpectedly (reason: '" + reason + "', code: '" + details.exitCode + "').",
+          detail:
+            "The window terminated unexpectedly (reason: '" +
+            reason +
+            "', code: '" +
+            details.exitCode +
+            "').",
           buttons: ["Reopen", "Close"],
           defaultId: 0,
           cancelId: 1,
         });
     if (response === 0) {
-      const action = rapid ? RendererRecoveryChosenAction.REOPEN_EMPTY : RendererRecoveryChosenAction.REOPEN;
+      const action = rapid
+        ? RendererRecoveryChosenAction.REOPEN_EMPTY
+        : RendererRecoveryChosenAction.REOPEN;
       traceEmit(Signal.RENDERER_RECOVERY_CHOSEN, { action }, windowId);
       lastReopenAt.set(windowId, Date.now());
       if (rapid) {
-        const url = "http://127.0.0.1:" + serverPort + "/?atom-transcript=1&electron=1&no-restore=1";
-        setTimeout(() => { if (!win.isDestroyed()) void win.loadURL(url); }, 0);
+        const url =
+          "http://127.0.0.1:" + serverPort + "/?atom-transcript=1&electron=1&no-restore=1";
+        setTimeout(() => {
+          if (!win.isDestroyed()) void win.loadURL(url);
+        }, 0);
       } else {
-        setTimeout(() => { if (!win.isDestroyed()) win.webContents.reload(); }, 0);
+        setTimeout(() => {
+          if (!win.isDestroyed()) win.webContents.reload();
+        }, 0);
       }
       win.webContents.once("did-finish-load", () => {
         traceEmit(Signal.WINDOW_REOPENED, {}, windowId);
       });
     } else {
-      traceEmit(Signal.RENDERER_RECOVERY_CHOSEN, { action: RendererRecoveryChosenAction.CLOSE }, windowId);
+      traceEmit(
+        Signal.RENDERER_RECOVERY_CHOSEN,
+        { action: RendererRecoveryChosenAction.CLOSE },
+        windowId,
+      );
       if (!win.isDestroyed()) win.close();
     }
   });
   let unresponsiveAt: number | null = null;
-  // Electron repeats unresponsive about every 16 s while a renderer stays hung (measured on Electron 44,
-  // 2026-11-08): one record per hang, timed from its first report.
+  // Electron repeats unresponsive about every 16 s while a renderer stays hung (measured on
+  // Electron 44, 2026-11-08): one record per hang, timed from its first report.
   // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Electron ignores a listener's return value, so the dialog flow runs as it always has; a rejection stays unhandled, as before
   win.on("unresponsive", async () => {
     if (unresponsiveAt !== null) return;
@@ -989,35 +1464,72 @@ function createWindow(cause: WindowOpenedCause) {
     });
     unresponsiveDialogShown.delete(windowId);
     if (response === 0) {
-      traceEmit(Signal.RENDERER_RECOVERY_OFFERED, {
-        reason: RendererRecoveryOfferedReason.ABNORMAL_EXIT, exit_code: 0, rapid: false,
-      }, windowId);
-      traceEmit(Signal.RENDERER_RECOVERY_CHOSEN, { action: RendererRecoveryChosenAction.REOPEN }, windowId);
+      traceEmit(
+        Signal.RENDERER_RECOVERY_OFFERED,
+        {
+          reason: RendererRecoveryOfferedReason.ABNORMAL_EXIT,
+          exit_code: 0,
+          rapid: false,
+        },
+        windowId,
+      );
+      traceEmit(
+        Signal.RENDERER_RECOVERY_CHOSEN,
+        { action: RendererRecoveryChosenAction.REOPEN },
+        windowId,
+      );
       lastReopenAt.set(windowId, Date.now());
-      setTimeout(() => { if (!win.isDestroyed()) win.webContents.reload(); }, 0);
+      setTimeout(() => {
+        if (!win.isDestroyed()) win.webContents.reload();
+      }, 0);
       win.webContents.once("did-finish-load", () => {
         traceEmit(Signal.WINDOW_REOPENED, {}, windowId);
       });
     } else if (response === 2) {
-      traceEmit(Signal.RENDERER_RECOVERY_OFFERED, {
-        reason: RendererRecoveryOfferedReason.ABNORMAL_EXIT, exit_code: 0, rapid: false,
-      }, windowId);
-      traceEmit(Signal.RENDERER_RECOVERY_CHOSEN, { action: RendererRecoveryChosenAction.CLOSE }, windowId);
+      traceEmit(
+        Signal.RENDERER_RECOVERY_OFFERED,
+        {
+          reason: RendererRecoveryOfferedReason.ABNORMAL_EXIT,
+          exit_code: 0,
+          rapid: false,
+        },
+        windowId,
+      );
+      traceEmit(
+        Signal.RENDERER_RECOVERY_CHOSEN,
+        { action: RendererRecoveryChosenAction.CLOSE },
+        windowId,
+      );
       if (!win.isDestroyed()) win.close();
     }
   });
   win.on("responsive", () => {
     if (unresponsiveAt === null) return;
-    traceEmit(Signal.WINDOW_RESPONSIVE, { unresponsive_ms: Math.round(performance.now() - unresponsiveAt) }, windowId);
+    traceEmit(
+      Signal.WINDOW_RESPONSIVE,
+      { unresponsive_ms: Math.round(performance.now() - unresponsiveAt) },
+      windowId,
+    );
     unresponsiveAt = null;
   });
   win.webContents.on("preload-error", (_e, preloadPath, error) => {
-    traceEmit(Signal.WINDOW_FAULTED, { error_type: errorClass(error), source: WindowFaultedSource.PRELOAD, where: path.basename(preloadPath) }, windowId);
+    traceEmit(
+      Signal.WINDOW_FAULTED,
+      {
+        error_type: errorClass(error),
+        source: WindowFaultedSource.PRELOAD,
+        where: path.basename(preloadPath),
+      },
+      windowId,
+    );
   });
-  win.on("focus", () => { lastFocused = win; });
+  win.on("focus", () => {
+    lastFocused = win;
+  });
   lastFocused = win;
   win.webContents.on("did-finish-load", () => {
-    // The old page's ports died with it; the window lived, so what its host cancelled then has no tag to write (sprint 697).
+    // The old page's ports died with it; the window lived, so what its host cancelled then has no
+    // tag to write (sprint 697).
     unheardRequests.delete(windowId);
     openServiceLink(win);
     openWindowLink(win);
@@ -1039,10 +1551,17 @@ function createWindow(cause: WindowOpenedCause) {
     try {
       const app_origin = new URL("http://127.0.0.1:" + serverPort).origin;
       return new URL(url).origin !== app_origin;
-    } catch { return true; }
+    } catch {
+      return true;
+    }
   };
   // Every refusal is NAVIGATION_BLOCKED with the target's kind, never its address (E1).
-  const targetKind = (url: string) => (isExternal(url) ? NavigationBlockedTargetKind.EXTERNAL : /^file:/i.test(url) ? NavigationBlockedTargetKind.FILE : NavigationBlockedTargetKind.UNKNOWN);
+  const targetKind = (url: string) =>
+    isExternal(url)
+      ? NavigationBlockedTargetKind.EXTERNAL
+      : /^file:/i.test(url)
+        ? NavigationBlockedTargetKind.FILE
+        : NavigationBlockedTargetKind.UNKNOWN;
   win.webContents.setWindowOpenHandler(({ url }) => {
     traceEmit(Signal.NAVIGATION_BLOCKED, { target_kind: targetKind(url) }, windowId);
     if (isExternal(url)) void shell.openExternal(url);
@@ -1050,8 +1569,13 @@ function createWindow(cause: WindowOpenedCause) {
   });
   win.webContents.on("will-navigate", (event, url) => {
     if (isExternal(url)) {
-      traceEmit(Signal.NAVIGATION_BLOCKED, { target_kind: NavigationBlockedTargetKind.EXTERNAL }, windowId);
-      event.preventDefault(); void shell.openExternal(url);
+      traceEmit(
+        Signal.NAVIGATION_BLOCKED,
+        { target_kind: NavigationBlockedTargetKind.EXTERNAL },
+        windowId,
+      );
+      event.preventDefault();
+      void shell.openExternal(url);
     }
   });
   void win.loadURL("http://127.0.0.1:" + serverPort + "/?atom-transcript=1&electron=1");
@@ -1087,12 +1611,18 @@ let singleInstanceLock: boolean;
 
 async function onBackendDied(code: number | null, signal: NodeJS.Signals | null) {
   const how = signal ? "was killed (" + signal + ")" : "exited with code " + code;
-  const where = appLogPath ? "\n\nLog: " + appLogPath : "\n\nSee the terminal output for the server's error.";
+  const where = appLogPath
+    ? "\n\nLog: " + appLogPath
+    : "\n\nSee the terminal output for the server's error.";
   const { response } = await dialog.showMessageBox({
     type: "error",
     title: "Substrate's backend stopped",
     message: "Substrate's backend stopped",
-    detail: "The backend server " + how + ". Sessions and records are on disk; relaunching reopens them." + where,
+    detail:
+      "The backend server " +
+      how +
+      ". Sessions and records are on disk; relaunching reopens them." +
+      where,
     buttons: ["Relaunch", "Quit"],
     defaultId: 0,
     cancelId: 1,
@@ -1100,9 +1630,15 @@ async function onBackendDied(code: number | null, signal: NodeJS.Signals | null)
   noteQuit(AppQuitRequestedCause.BACKEND_DIED);
   // app.exit closes the windows without will-quit; closing them first puts each WINDOW_CLOSED
   // before the closing record (destroy guarantees "closed").
-  for (const win of BrowserWindow.getAllWindows()) { try { win.destroy(); } catch { /* already gone */ } }
-  // Each destroyed window ended its host; their WINDOW_HOST_STOPPED records come with the exits, then the service
-  // host's SERVICE_HOST_STOPPED, all before the closing record.
+  for (const win of BrowserWindow.getAllWindows()) {
+    try {
+      win.destroy();
+    } catch {
+      /* already gone */
+    }
+  }
+  // Each destroyed window ended its host; their WINDOW_HOST_STOPPED records come with the exits,
+  // then the service host's SERVICE_HOST_STOPPED, all before the closing record.
   await windowHostsGone(WINDOW_HOST_EXIT_WAIT_MS);
   stopServiceHost(ServiceHostStoppedReason.APP_QUIT);
   await serviceHostGone(WINDOW_HOST_EXIT_WAIT_MS);
@@ -1130,11 +1666,12 @@ function noteQuit(cause: AppQuitRequestedCause) {
   quitNoted = true;
   traceEmit(Signal.APP_QUIT_REQUESTED, { cause });
 }
-// Sprints 677 and 678: a quit that is about to proceed ends the window hosts first and waits for their exits, so
-// each WINDOW_HOST_STOPPED (reason app_quit, or window_closed for a host whose window already closed) is written
-// before the closing record; then it ends the service host, which the windows' hosts may still have been using,
-// and waits for its exit, so SERVICE_HOST_STOPPED is written before the closing record too. The wait happens once;
-// a host that outlasts its bound does not hold the quit.
+// Sprints 677 and 678: a quit that is about to proceed ends the window hosts first and waits for
+// their exits, so each WINDOW_HOST_STOPPED (reason app_quit, or window_closed for a host whose
+// window already closed) is written before the closing record; then it ends the service host, which
+// the windows' hosts may still have been using, and waits for its exit, so SERVICE_HOST_STOPPED is
+// written before the closing record too. The wait happens once; a host that outlasts its bound does
+// not hold the quit.
 let hostsQuitHeld = false;
 function holdQuitForHosts(event: Electron.Event) {
   if (hostsQuitHeld || (liveWindowHosts.size === 0 && !serviceHost)) return;
@@ -1146,12 +1683,23 @@ function holdQuitForHosts(event: Electron.Event) {
 export function startApplication() {
   startTrace();
   process.on("uncaughtExceptionMonitor", (err, origin) => {
-    traceEmit(Signal.MAIN_FAULTED, { error_type: errorClass(err), source: origin === "unhandledRejection" ? MainFaultedSource.REJECTION : MainFaultedSource.EXCEPTION });
+    traceEmit(Signal.MAIN_FAULTED, {
+      error_type: errorClass(err),
+      source:
+        origin === "unhandledRejection" ? MainFaultedSource.REJECTION : MainFaultedSource.EXCEPTION,
+    });
   });
   process.on("warning", (warning) => {
     // Node writes two warnings per rejection; the first carries the reason, the second its advice.
-    if (warning.name !== "UnhandledPromiseRejectionWarning" || warning.message.startsWith("Unhandled promise rejection.")) return;
-    traceEmit(Signal.MAIN_FAULTED, { error_type: ERROR_CLASS_RE.exec(warning.message)?.[1] ?? "non-error", source: MainFaultedSource.REJECTION });
+    if (
+      warning.name !== "UnhandledPromiseRejectionWarning" ||
+      warning.message.startsWith("Unhandled promise rejection.")
+    )
+      return;
+    traceEmit(Signal.MAIN_FAULTED, {
+      error_type: ERROR_CLASS_RE.exec(warning.message)?.[1] ?? "non-error",
+      source: MainFaultedSource.REJECTION,
+    });
   });
   app.on("child-process-gone", (_e, details) => {
     traceEmit(Signal.CHILD_PROCESS_GONE, {
@@ -1179,9 +1727,10 @@ export function startApplication() {
   keepStateUnderHome();
   shellPathProbe = probeShellPath();
   readyWindows = new WeakSet();
-  /** `native:pane-link`: the page asks main to open or close one pane's link. The sender is checked first
-   *  (`senderWindow`: a window main created, its main frame, the app's origin), then both arguments: the pane id must be a
-   *  non-negative safe integer and `op` one of the two words. Anything else is dropped, with no reply. */
+  /** `native:pane-link`: the page asks main to open or close one pane's link. The sender is checked
+   *  first (`senderWindow`: a window main created, its main frame, the app's origin), then both
+   *  arguments: the pane id must be a non-negative safe integer and `op` one of the two words.
+   *  Anything else is dropped, with no reply. */
   ipcMain.on("native:pane-link", (event, paneId: unknown, op: unknown) => {
     if (typeof paneId !== "number" || !Number.isSafeInteger(paneId) || paneId < 0) return;
     if (op !== "open" && op !== "close") return;
@@ -1217,7 +1766,8 @@ export function startApplication() {
         if (!GATE_ISOLATED) win.focus();
       }
       for (const arg of argv) {
-        if (typeof arg === "string" && arg.toLowerCase().startsWith(IDENTITY.scheme + "://")) forwardDeepLink(arg);
+        if (typeof arg === "string" && arg.toLowerCase().startsWith(IDENTITY.scheme + "://"))
+          forwardDeepLink(arg);
       }
     });
   }
@@ -1231,8 +1781,9 @@ export function startApplication() {
     appLogPath = logPath;
     openTrace(GATE_ISOLATED);
     log(await restoreShellPath(shellPathProbe));
-    // Sprint 678: the service host is forked after the login shell's PATH is restored, so it inherits the PATH the
-    // daemon's child gets (the CLIs and ptys it will hold later need it), and before the daemon and the first window.
+    // Sprint 678: the service host is forked after the login shell's PATH is restored, so it
+    // inherits the PATH the daemon's child gets (the CLIs and ptys it will hold later need it), and
+    // before the daemon and the first window.
     forkServiceHost(ServiceHostStartedReason.BOOT);
     spawnServer();
     try {
@@ -1249,7 +1800,9 @@ export function startApplication() {
       // still see the traceback in the terminal.
       // Name the log only when one was opened (packaged mode). Source mode logs to the terminal;
       // naming ~/Library/Logs/... there pointed at a file that was never written (UI sprint 097).
-      const logHint = logPath ? "\n\nLog: " + logPath : "\n\nSee the terminal output for the server's error.";
+      const logHint = logPath
+        ? "\n\nLog: " + logPath
+        : "\n\nSee the terminal output for the server's error.";
       dialog.showErrorBox(
         "Substrate could not start",
         "The backend server did not come up.\n\n" + (err as Error).message + logHint,
@@ -1261,7 +1814,12 @@ export function startApplication() {
     }
     createWindow(WindowOpenedCause.BOOT);
     // The menu reports each command it sends to a window (MENU_COMMAND_SENT).
-    installMenu(currentWindow, () => createWindow(WindowOpenedCause.MENU), (command: string, win: BrowserWindow) => traceEmit(Signal.MENU_COMMAND_SENT, { command }, win.id));
+    installMenu(
+      currentWindow,
+      () => createWindow(WindowOpenedCause.MENU),
+      (command: string, win: BrowserWindow) =>
+        traceEmit(Signal.MENU_COMMAND_SENT, { command }, win.id),
+    );
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow(WindowOpenedCause.ACTIVATE);
     });
@@ -1273,11 +1831,17 @@ export function startApplication() {
   // on real quit (Cmd-Q → `before-quit`) or on non-macOS platforms.
   // Review 2026-09-28 § F6.
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") { pendingQuitCause = AppQuitRequestedCause.LAST_WINDOW; app.quit(); }
+    if (process.platform !== "darwin") {
+      pendingQuitCause = AppQuitRequestedCause.LAST_WINDOW;
+      app.quit();
+    }
   });
   app.on("before-quit", (event) => {
     noteQuit(pendingQuitCause);
-    if (!serverProc || serverExited) { holdQuitForHosts(event); return; }
+    if (!serverProc || serverExited) {
+      holdQuitForHosts(event);
+      return;
+    }
     event.preventDefault();
     if (quitAfterServer) return;
     quitAfterServer = true;

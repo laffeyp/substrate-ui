@@ -23,16 +23,36 @@ import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 
 type Row = { role: string; text: string };
-type Pane = { snapshot(): { sessionId: string | null; transcript: Row[] }; attachExisting(id: string): Promise<void> };
+type Pane = {
+  snapshot(): { sessionId: string | null; transcript: Row[] };
+  attachExisting(id: string): Promise<void>;
+};
 type Vm = { get(id: number): Pane | null };
 
 const REPO = join(__dirname, "..", "..");
 
 async function main(): Promise<void> {
   const launch = launchArgs();
-  const ids = JSON.parse(execFileSync("uv", ["run", "--project", "../substrate", "python", "harness/shakeout/fixtures/write_session_shapes.py"], {
-    cwd: REPO, env: { ...process.env, SUBSTRATE_HOME: launch.state }, encoding: "utf8",
-  }).trim().split("\n").pop()!) as { old: string; new: string };
+  const ids = JSON.parse(
+    execFileSync(
+      "uv",
+      [
+        "run",
+        "--project",
+        "../substrate",
+        "python",
+        "harness/shakeout/fixtures/write_session_shapes.py",
+      ],
+      {
+        cwd: REPO,
+        env: { ...process.env, SUBSTRATE_HOME: launch.state },
+        encoding: "utf8",
+      },
+    )
+      .trim()
+      .split("\n")
+      .pop()!,
+  ) as { old: string; new: string };
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   try {
@@ -44,15 +64,30 @@ async function main(): Promise<void> {
     const seen: Record<string, { replies: string[]; ends: string[]; lane: number }> = {};
     const warnings: Record<string, string[]> = {};
     for (const [label, sid] of Object.entries(ids)) {
-      await win.evaluate(async (id) => { await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id); }, sid);
-      await win.waitForFunction(
-        () => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript.filter((r) => r.role === "park").length === 2,
-        undefined, { timeout: 15_000 },
-      ).catch(() => { throw new Error(`${label}: the two turn ends never rendered`); });
-      const rows = await win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript);
+      await win.evaluate(async (id) => {
+        await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id);
+      }, sid);
+      await win
+        .waitForFunction(
+          () =>
+            (window as unknown as { __vm: Vm }).__vm
+              .get(1)!
+              .snapshot()
+              .transcript.filter((r) => r.role === "park").length === 2,
+          undefined,
+          { timeout: 15_000 },
+        )
+        .catch(() => {
+          throw new Error(`${label}: the two turn ends never rendered`);
+        });
+      const rows = await win.evaluate(
+        () => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript,
+      );
       await win.getByText("side", { exact: false }).filter({ hasText: /side$/ }).first().click();
       const lane = await win.evaluate(() => {
-        const label = Array.from(document.querySelectorAll("span")).find((s) => s.textContent === "returned" && s.style.visibility === "hidden");
+        const label = Array.from(document.querySelectorAll("span")).find(
+          (s) => s.textContent === "returned" && s.style.visibility === "hidden",
+        );
         const track = label?.parentElement?.children[1];
         return track ? track.children.length : -1;
       });
@@ -64,15 +99,28 @@ async function main(): Promise<void> {
         lane,
       };
     }
-    const want = { replies: ["It is 5.", "Any time."], ends: ["· returned (replied) — your turn", "· returned (replied) — your turn"], lane: 2 };
+    const want = {
+      replies: ["It is 5.", "Any time."],
+      ends: ["· returned (replied) — your turn", "· returned (replied) — your turn"],
+      lane: 2,
+    };
     for (const [label, got] of Object.entries(seen)) {
-      if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${label} session shows ${JSON.stringify(got)}; expected ${JSON.stringify(want)}`);
+      if (JSON.stringify(got) !== JSON.stringify(want))
+        throw new Error(
+          `${label} session shows ${JSON.stringify(got)}; expected ${JSON.stringify(want)}`,
+        );
     }
-    const wantWarning = ["warning: fragment_source_failed · role · FileNotFoundError('reviewer.md')"];
+    const wantWarning = [
+      "warning: fragment_source_failed · role · FileNotFoundError('reviewer.md')",
+    ];
     if (JSON.stringify(warnings.new) !== JSON.stringify(wantWarning) || warnings.old.length) {
-      throw new Error(`warning rows ${JSON.stringify(warnings)}; expected new ${JSON.stringify(wantWarning)}, old none`);
+      throw new Error(
+        `warning rows ${JSON.stringify(warnings)}; expected new ${JSON.stringify(wantWarning)}, old none`,
+      );
     }
-    console.log(`both_session_shapes: ok — new warning row ${JSON.stringify(warnings.new[0])}; old ${ids.old} and new ${ids.new} each show ${JSON.stringify(want)}`);
+    console.log(
+      `both_session_shapes: ok — new warning row ${JSON.stringify(warnings.new[0])}; old ${ids.old} and new ${ids.new} each show ${JSON.stringify(want)}`,
+    );
     code = 0;
   } catch (e) {
     console.error(`both_session_shapes: FAIL — ${(e as Error).message}`);

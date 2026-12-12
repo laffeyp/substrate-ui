@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Frames of a file opening (the Architect, 2026-11-11: "when I open up a .toml file or a .c file, it drifts back and
-// forth"; "the tab switches over before the actual text does"). A repository written here holds Cargo.toml, main.c and
-// notes.md; the deterministic driver. In the editor: open notes.md, then Cargo.toml, then main.c, then switch tabs
-// back and forth, a screenshot every 100 ms for 2.5 s after each click, with the code's first line, the tab shown and
-// the scroll offsets at each frame. Writes runs/packaged/open-frames-<stamp>-<source|packaged>/ and prints, per frame,
+// Frames of a file opening (the Architect, 2026-11-11: "when I open up a .toml file or a .c file,
+// it drifts back and forth"; "the tab switches over before the actual text does"). A repository
+// written here holds Cargo.toml, main.c and notes.md; the deterministic driver. In the editor: open
+// notes.md, then Cargo.toml, then main.c, then switch tabs back and forth, a screenshot every 100
+// ms for 2.5 s after each click, with the code's first line, the tab shown and the scroll offsets
+// at each frame. Writes runs/packaged/open-frames-<stamp>-<source|packaged>/ and prints, per frame,
 // what was on screen. A capture, not a gate: it reports, it asserts nothing.
 
 import { join } from "node:path";
@@ -17,7 +18,8 @@ import { runFolder } from "../library/run_folder";
 import { buildKind } from "../library/trace_reading";
 import { setContentSize } from "../library/main_process_driving";
 
-const state = (win: Page) => win.evaluate(`(function () {
+const state = (win: Page) =>
+  win.evaluate(`(function () {
   var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot;
   var line = r && r.querySelector(".cm-line"); var sc = r && r.querySelector(".cm-scroller");
   var tab = document.querySelector('[data-editor-tab][data-active="1"]');
@@ -27,14 +29,28 @@ const state = (win: Page) => win.evaluate(`(function () {
     scrollLeft: sc ? sc.scrollLeft : null, scrollTop: sc ? sc.scrollTop : null, contentX: box ? Math.round(box.x) : null,
     status: status ? status.textContent : null };
 })()`) as Promise<Record<string, unknown>>;
-const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
+const returned = (win: Page) =>
+  win.evaluate(
+    () =>
+      (
+        (
+          window as unknown as {
+            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
+          }
+        ).__vm
+          .get(1)
+          .snapshot().rawEnvelopes ?? []
+      ).filter((e) => e.kind === "Returned").length,
+  );
 
 async function main(): Promise<void> {
   const shots = runFolder("open-frames", buildKind());
   const repo = scratchRepository("editor-open-frames", {
     files: {
-      "Cargo.toml": '# the package\n[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nserde = "1"\n',
-      "main.c": '/* a program */\n#include <stdio.h>\n\nint main(void) {\n  printf("hello\\n");\n  return 0;\n}\n',
+      "Cargo.toml":
+        '# the package\n[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nserde = "1"\n',
+      "main.c":
+        '/* a program */\n#include <stdio.h>\n\nint main(void) {\n  printf("hello\\n");\n  return 0;\n}\n',
       "notes.md": "# notes\n\nsome text\n",
     },
   });

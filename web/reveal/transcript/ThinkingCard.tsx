@@ -26,8 +26,14 @@ const subscribeSettings = (listener: () => void): (() => void) => settings.subsc
 
 const ThinkingCardInner: React.FC<Props> = ({ text, seq }) => {
   const key = typeof seq === "number" ? seq : -1;
-  const globalOpen = React.useSyncExternalStore(subscribeSettings, () => settings.getSnapshot().thinkingOpen);
-  const gen = React.useSyncExternalStore(subscribeSettings, () => settings.getSnapshot().thinkingGen);
+  const globalOpen = React.useSyncExternalStore(
+    subscribeSettings,
+    () => settings.getSnapshot().thinkingOpen,
+  );
+  const gen = React.useSyncExternalStore(
+    subscribeSettings,
+    () => settings.getSnapshot().thinkingGen,
+  );
   const [entry, setEntry] = React.useState<RowOverride | undefined>(openBySeq.get(key));
   const isOpen = rowOpen(liveOverride(entry, gen), globalOpen);
   const onToggle = React.useCallback(
@@ -53,8 +59,8 @@ const ThinkingCardInner: React.FC<Props> = ({ text, seq }) => {
           ...(isOpen
             ? {}
             : {
-                // Collapsed: one line of the rendered text, ellipsised. No separate summary text, so
-                // the first line is not duplicated when the row expands.
+                // Collapsed: one line of the rendered text, ellipsised. No separate summary text,
+                // so the first line is not duplicated when the row expands.
                 display: "-webkit-box",
                 WebkitBoxOrient: "vertical",
                 WebkitLineClamp: 1,

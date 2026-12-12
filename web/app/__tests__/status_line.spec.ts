@@ -22,7 +22,10 @@ test("the base is the file with its -U0 hunks undone: a change, an insertion, a 
   // The buffer's own hunks, as git writes them, undo to the same base.
   assert.deepStrictEqual(lineHunks(base, file), hunks);
   // A removal at the top: git writes new_start 0.
-  assert.strictEqual(baseText("z\n", [{ old_start: 1, old_count: 1, new_start: 0, new_count: 0, lines: ["-q"] }]), "q\nz\n");
+  assert.strictEqual(
+    baseText("z\n", [{ old_start: 1, old_count: 1, new_start: 0, new_count: 0, lines: ["-q"] }]),
+    "q\nz\n",
+  );
 });
 
 test("the mode label, vim only", () => {

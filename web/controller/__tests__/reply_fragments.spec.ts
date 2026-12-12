@@ -7,7 +7,11 @@ import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { RunController } from "../run_controller";
 import type { SubstrateClient } from "../../transport/substrate_client";
 
-const client = { fetchJson: () => Promise.resolve({ ok: true, data: null }), streamRecord: () => () => undefined, streamRecordByPath: () => () => undefined } as unknown as SubstrateClient;
+const client = {
+  fetchJson: () => Promise.resolve({ ok: true, data: null }),
+  streamRecord: () => () => undefined,
+  streamRecordByPath: () => () => undefined,
+} as unknown as SubstrateClient;
 type Handle = { handleEnvelope(sessionId: string, env: unknown): void };
 
 void test("reply fragments grow one row per turn:step and the terminal ModelReply reconciles it", () => {
@@ -22,14 +26,36 @@ void test("reply fragments grow one row per turn:step and the terminal ModelRepl
   assert.strictEqual(replyRows().length, 0, "no reply row before a fragment arrives");
 
   fragment(2, "foo", 0, false);
-  assert.deepStrictEqual(replyRows().map((r) => r.text), ["foo"], "first fragment opens the row");
-  assert.strictEqual(replyRows()[0].kind, EnvelopeKind.ModelReply, "the accumulated reply row is a ModelReply, not a fragment");
+  assert.deepStrictEqual(
+    replyRows().map((r) => r.text),
+    ["foo"],
+    "first fragment opens the row",
+  );
+  assert.strictEqual(
+    replyRows()[0].kind,
+    EnvelopeKind.ModelReply,
+    "the accumulated reply row is a ModelReply, not a fragment",
+  );
 
   fragment(3, "bar", 3, true);
-  assert.deepStrictEqual(replyRows().map((r) => r.text), ["foobar"], "second fragment grows the same row");
+  assert.deepStrictEqual(
+    replyRows().map((r) => r.text),
+    ["foobar"],
+    "second fragment grows the same row",
+  );
 
-  feed(4, EnvelopeKind.ModelReply, { text: "foobar", stop_reason: "end_turn", usage: {}, turn_index: 0, step: 0 });
-  assert.deepStrictEqual(replyRows().map((r) => r.text), ["foobar"], "terminal reply leaves exactly one row");
+  feed(4, EnvelopeKind.ModelReply, {
+    text: "foobar",
+    stop_reason: "end_turn",
+    usage: {},
+    turn_index: 0,
+    step: 0,
+  });
+  assert.deepStrictEqual(
+    replyRows().map((r) => r.text),
+    ["foobar"],
+    "terminal reply leaves exactly one row",
+  );
   assert.strictEqual(ctl.snapshot().transcript.length, 2, "user row plus one reply row");
 });
 
@@ -40,11 +66,43 @@ void test("the terminal ModelReply text replaces a stale accumulation, and an em
   const replyRows = () => ctl.snapshot().transcript.filter((r) => r.role === "model");
 
   feed(1, EnvelopeKind.UserMessage, { text: "hello" });
-  feed(2, EnvelopeKind.ModelReplyFragment, { chunk: "draft", offset: 0, eof: true, turn_index: 0, step: 0 });
-  feed(3, EnvelopeKind.ModelReply, { text: "final", stop_reason: "end_turn", usage: {}, turn_index: 0, step: 0 });
-  assert.deepStrictEqual(replyRows().map((r) => r.text), ["final"], "the row reads ModelReply.text, not the accumulation");
+  feed(2, EnvelopeKind.ModelReplyFragment, {
+    chunk: "draft",
+    offset: 0,
+    eof: true,
+    turn_index: 0,
+    step: 0,
+  });
+  feed(3, EnvelopeKind.ModelReply, {
+    text: "final",
+    stop_reason: "end_turn",
+    usage: {},
+    turn_index: 0,
+    step: 0,
+  });
+  assert.deepStrictEqual(
+    replyRows().map((r) => r.text),
+    ["final"],
+    "the row reads ModelReply.text, not the accumulation",
+  );
 
-  feed(4, EnvelopeKind.ModelReplyFragment, { chunk: "thinking aloud", offset: 0, eof: true, turn_index: 0, step: 1 });
-  feed(5, EnvelopeKind.ModelReply, { text: "", stop_reason: "tool_use", usage: {}, turn_index: 0, step: 1 });
-  assert.deepStrictEqual(replyRows().map((r) => r.text), ["final"], "an empty terminal text leaves no reply row for its step");
+  feed(4, EnvelopeKind.ModelReplyFragment, {
+    chunk: "thinking aloud",
+    offset: 0,
+    eof: true,
+    turn_index: 0,
+    step: 1,
+  });
+  feed(5, EnvelopeKind.ModelReply, {
+    text: "",
+    stop_reason: "tool_use",
+    usage: {},
+    turn_index: 0,
+    step: 1,
+  });
+  assert.deepStrictEqual(
+    replyRows().map((r) => r.text),
+    ["final"],
+    "an empty terminal text leaves no reply row for its step",
+  );
 });

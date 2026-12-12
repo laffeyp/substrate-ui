@@ -10,7 +10,8 @@
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RawEnvelope } from "./stream";
 
-/** The turn index of the last UserMessage at or before `sel`; null with no selection or none before it. */
+/** The turn index of the last UserMessage at or before `sel`; null with no selection or none before
+ * it. */
 export function selectedTurn(envs: readonly RawEnvelope[], sel: number | null): number | null {
   if (sel === null) return null;
   let turn: number | null = null;
@@ -24,10 +25,21 @@ export function selectedTurn(envs: readonly RawEnvelope[], sel: number | null): 
 export type LanguageStep = { sel: number } | { lane: number } | { toStream: true } | null;
 
 /** A key in the lens. With no selection the lens shows the last turn, so ↑ ↓ start there. */
-export function languageKey(turns: readonly { seq: number }[], laneCount: number, sel: number | null, lane: number, key: string): LanguageStep {
+export function languageKey(
+  turns: readonly { seq: number }[],
+  laneCount: number,
+  sel: number | null,
+  lane: number,
+  key: string,
+): LanguageStep {
   if (!turns.length) return null;
   let at = turns.length - 1;
-  if (sel !== null) { at = 0; turns.forEach((t, i) => { if (t.seq <= sel) at = i; }); }
+  if (sel !== null) {
+    at = 0;
+    turns.forEach((t, i) => {
+      if (t.seq <= sel) at = i;
+    });
+  }
   if (key === "ArrowUp") return { sel: turns[Math.max(0, at - 1)].seq };
   if (key === "ArrowDown") return { sel: turns[Math.min(turns.length - 1, at + 1)].seq };
   if (key === "ArrowLeft") return { lane: Math.max(0, lane - 1) };

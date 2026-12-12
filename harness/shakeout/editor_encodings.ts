@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// A text file in any encoding opens as text (sprint 462; roadmap r13 E14). A repository written here holds latin.txt
-// (Latin-1 bytes), wide.txt (UTF-16 with its mark), bom.txt (UTF-8 with its mark), plain.txt (UTF-8) and img.bin (a NUL
-// byte); the deterministic driver. In the editor, these agree:
-//   each text file shows "café crème"; INFO's encoding reads "Latin-1", "UTF-16", "UTF-8 with BOM", "UTF-8" (sprint
-//   465: every file edits, so none is named read-only; editing each is editor_edit_any_file's);
-//   plain.txt takes a character and saves;
+// A text file in any encoding opens as text (sprint 462; roadmap r13 E14). A repository written
+// here holds latin.txt (Latin-1 bytes), wide.txt (UTF-16 with its mark), bom.txt (UTF-8 with its
+// mark), plain.txt (UTF-8) and img.bin (a NUL byte); the deterministic driver. In the editor, these
+// agree:
+//   each text file shows "café crème"; INFO's encoding reads "Latin-1", "UTF-16", "UTF-8 with BOM",
+//   "UTF-8" (sprint 465: every file edits, so none is named read-only; editing each is
+//   editor_edit_any_file's); plain.txt takes a character and saves;
 //   img.bin opens as its bytes (sprint 463), not as text;
-//   server.jsonl: FILE_READ encoding latin1, utf16, utf8_bom, utf8, binary among the reads; window-1.jsonl: no
-//   EDITOR_KEY_REFUSED, EDITOR_FILE_SAVED once; latin.txt's bytes unchanged on disk.
+//   server.jsonl: FILE_READ encoding latin1, utf16, utf8_bom, utf8, binary among the reads;
+//   window-1.jsonl: no EDITOR_KEY_REFUSED, EDITOR_FILE_SAVED once; latin.txt's bytes unchanged on
+//   disk.
 // A screenshot of latin.txt with INFO goes to runs/packaged/sprint-462-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
@@ -27,9 +29,27 @@ import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 const WORDS = "café crème";
 // The code's lines joined: a file that ends in a newline draws an empty last line.
 const SHOWN = `${WORDS}\n`;
-const codeText = (win: Page) => win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }).join("\\n") : ""; })()`) as Promise<string>;
-const infoEncoding = (win: Page) => win.evaluate(`(function () { var row = Array.from(document.querySelectorAll("[data-info-row]")).find(function (e) { return e.textContent.indexOf("encoding") === 0; }); return row ? row.textContent.replace(/^encoding/, "").trim() : null; })()`) as Promise<string | null>;
-const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
+const codeText = (win: Page) =>
+  win.evaluate(
+    `(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }).join("\\n") : ""; })()`,
+  ) as Promise<string>;
+const infoEncoding = (win: Page) =>
+  win.evaluate(
+    `(function () { var row = Array.from(document.querySelectorAll("[data-info-row]")).find(function (e) { return e.textContent.indexOf("encoding") === 0; }); return row ? row.textContent.replace(/^encoding/, "").trim() : null; })()`,
+  ) as Promise<string | null>;
+const returned = (win: Page) =>
+  win.evaluate(
+    () =>
+      (
+        (
+          window as unknown as {
+            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
+          }
+        ).__vm
+          .get(1)
+          .snapshot().rawEnvelopes ?? []
+      ).filter((e) => e.kind === "Returned").length,
+  );
 async function main(): Promise<void> {
   const shots = runFolder("sprint-462", buildKind());
   const latin = Buffer.from(`${WORDS}\n`, "latin1");
@@ -37,13 +57,17 @@ async function main(): Promise<void> {
     files: {
       "latin.txt": latin,
       "wide.txt": Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`${WORDS}\n`, "utf16le")]),
-      "bom.txt": Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(`${WORDS}\n`, "utf8")]),
+      "bom.txt": Buffer.concat([
+        Buffer.from([0xef, 0xbb, 0xbf]),
+        Buffer.from(`${WORDS}\n`, "utf8"),
+      ]),
       "plain.txt": `${WORDS}\n`,
       "img.bin": Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]),
     },
   });
   const launch = launchArgs();
-  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it; the file reads are the service host's and must not be among them.
+  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it;
+  // the file reads are the service host's and must not be among them.
   const relay = watchDaemon(launch, "editor_encodings");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -55,15 +79,38 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(
+      win,
+      "hello's Returned",
+      () => returned(win),
+      (n) => n >= 1,
+      30_000,
+    );
     await win.keyboard.press("Meta+Shift+E");
-    const open = async (name: string) => { await win.locator(`[data-tree-row="${name}"]`).first().click(); };
+    const open = async (name: string) => {
+      await win.locator(`[data-tree-row="${name}"]`).first().click();
+    };
 
     const seen: Record<string, string | null> = {};
-    for (const [name, want] of [["latin.txt", "Latin-1"], ["wide.txt", "UTF-16"], ["bom.txt", "UTF-8 with BOM"], ["plain.txt", "UTF-8"]] as const) {
+    for (const [name, want] of [
+      ["latin.txt", "Latin-1"],
+      ["wide.txt", "UTF-16"],
+      ["bom.txt", "UTF-8 with BOM"],
+      ["plain.txt", "UTF-8"],
+    ] as const) {
       await open(name);
-      seen[name] = await untilSettled(win, `${name}'s encoding`, () => infoEncoding(win), (e) => e === want);
-      await untilSettled(win, `${name}'s text`, () => codeText(win), (t) => t === SHOWN);
+      seen[name] = await untilSettled(
+        win,
+        `${name}'s encoding`,
+        () => infoEncoding(win),
+        (e) => e === want,
+      );
+      await untilSettled(
+        win,
+        `${name}'s text`,
+        () => codeText(win),
+        (t) => t === SHOWN,
+      );
     }
     await open("latin.txt");
     await untilSettled(
@@ -73,8 +120,8 @@ async function main(): Promise<void> {
       (e) => e === "Latin-1",
     );
     await win.screenshot({ path: join(shots, "latin.png") });
-    // plain.txt: as before, typed and saved. The files hold the same words, so the text alone does not show which file
-    // is placed; INFO names its encoding.
+    // plain.txt: as before, typed and saved. The files hold the same words, so the text alone does
+    // not show which file is placed; INFO names its encoding.
     await open("plain.txt");
     await untilSettled(
       win,
@@ -82,34 +129,69 @@ async function main(): Promise<void> {
       () => infoEncoding(win),
       (e) => e === "UTF-8",
     );
-    await untilSettled(win, "plain.txt again", () => codeText(win), (t) => t === SHOWN);
+    await untilSettled(
+      win,
+      "plain.txt again",
+      () => codeText(win),
+      (t) => t === SHOWN,
+    );
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("End");
     await win.keyboard.type("Z");
-    await untilSettled(win, "plain.txt typed", () => codeText(win), (t) => t === `${WORDS}Z\n`);
+    await untilSettled(
+      win,
+      "plain.txt typed",
+      () => codeText(win),
+      (t) => t === `${WORDS}Z\n`,
+    );
     await clickMenuItem(app, "menu-save");
-    await untilSettled(win, "plain.txt saved", async () => readFileSync(join(repo, "plain.txt"), "utf8"), (t) => t === `${WORDS}Z\n`);
+    await untilSettled(
+      win,
+      "plain.txt saved",
+      async () => readFileSync(join(repo, "plain.txt"), "utf8"),
+      (t) => t === `${WORDS}Z\n`,
+    );
     // img.bin: its line, as before.
     await open("img.bin");
-    await untilSettled(win, "img.bin's bytes", () => win.locator('[data-bytes-view="img.bin"]').count(), (n) => n === 1);
+    await untilSettled(
+      win,
+      "img.bin's bytes",
+      () => win.locator('[data-bytes-view="img.bin"]').count(),
+      (n) => n === 1,
+    );
     await app.close();
 
-    if (!readFileSync(join(repo, "latin.txt")).equals(latin)) throw new Error("latin.txt changed on disk");
+    if (!readFileSync(join(repo, "latin.txt")).equals(latin))
+      throw new Error("latin.txt changed on disk");
     const recs = windowRecords(launch);
-    const refused = recs.filter((r) => r.name === "EDITOR_KEY_REFUSED").map((r) => `${String(r.payload.key)}:${String(r.payload.reason)}`);
+    const refused = recs
+      .filter((r) => r.name === "EDITOR_KEY_REFUSED")
+      .map((r) => `${String(r.payload.key)}:${String(r.payload.reason)}`);
     if (refused.length) throw new Error(`EDITOR_KEY_REFUSED ${JSON.stringify(refused)}`);
     const saved = recs.filter((r) => r.name === "EDITOR_FILE_SAVED").length;
     if (saved !== 1) throw new Error(`EDITOR_FILE_SAVED ×${saved}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    // Sprint 713: the file reads are the service host's, which reports FILE_READ, FILE_LINES_READ and FILE_BYTES_READ to main; main writes them, so they are in main.jsonl, and the daemon's other tags are in server.jsonl.
-    const server = ["server.jsonl", "main.jsonl"].flatMap((file) => readFileSync(join(traces, boot, file), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }));
-    const reads = new Set(server.filter((r) => r.name === "FILE_READ").map((r) => String(r.payload.encoding)));
-    for (const e of ["latin1", "utf16", "utf8_bom", "utf8", "binary"]) if (!reads.has(e)) throw new Error(`no FILE_READ ${e}: ${JSON.stringify([...reads])}`);
+    // Sprint 713: the file reads are the service host's, which reports FILE_READ, FILE_LINES_READ
+    // and FILE_BYTES_READ to main; main writes them, so they are in main.jsonl, and the daemon's
+    // other tags are in server.jsonl.
+    const server = ["server.jsonl", "main.jsonl"].flatMap((file) =>
+      readFileSync(join(traces, boot, file), "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }),
+    );
+    const reads = new Set(
+      server.filter((r) => r.name === "FILE_READ").map((r) => String(r.payload.encoding)),
+    );
+    for (const e of ["latin1", "utf16", "utf8_bom", "utf8", "binary"])
+      if (!reads.has(e)) throw new Error(`no FILE_READ ${e}: ${JSON.stringify([...reads])}`);
     const booted = bootedPayload(launch.state);
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    console.log(`editor_encodings: ok — "${WORDS}" in each: ${JSON.stringify(seen)}; latin.txt's bytes unchanged; no key refused; plain.txt typed and saved; img.bin as its bytes; FILE_READ ${JSON.stringify([...reads])}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
+    console.log(
+      `editor_encodings: ok — "${WORDS}" in each: ${JSON.stringify(seen)}; latin.txt's bytes unchanged; no key refused; plain.txt typed and saved; img.bin as its bytes; FILE_READ ${JSON.stringify([...reads])}; packaged=${String(booted.packaged)}; screenshots in ${shots}`,
+    );
     status = 0;
   } catch (e) {
     console.error(`editor_encodings: FAIL — ${(e as Error).message}`);

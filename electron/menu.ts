@@ -30,10 +30,14 @@ function send(win: BrowserWindow | null, command: string, payload?: unknown) {
   }
 }
 
-function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void): MenuItemConstructorOptions[] {
+function buildTemplate(
+  getWin: () => BrowserWindow | null,
+  newWindow: () => void,
+): MenuItemConstructorOptions[] {
   const isMac = process.platform === "darwin";
   const appName = "substrate";
-  // Typed on its own: a spread of an untyped literal loses the contextual type that lets `role` read as one of Electron's roles.
+  // Typed on its own: a spread of an untyped literal loses the contextual type that lets `role`
+  // read as one of Electron's roles.
   const appMenu: MenuItemConstructorOptions = {
     label: appName,
     submenu: [
@@ -75,8 +79,8 @@ function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void
           click: () => send(getWin(), "open"),
         },
         {
-          // Sprint 425 (roadmap r8 E4, the key table): saves the editor's open file; the window refuses it,
-          // and writes the refusal, outside the editor.
+          // Sprint 425 (roadmap r8 E4, the key table): saves the editor's open file; the window
+          // refuses it, and writes the refusal, outside the editor.
           id: "menu-save",
           label: "Save",
           accelerator: "CmdOrCtrl+S",
@@ -98,18 +102,32 @@ function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void
           id: "menu-close-window",
           label: "Close Window",
           accelerator: "CmdOrCtrl+Shift+W",
-          click: () => { const win = getWin(); if (win) win.close(); },
+          click: () => {
+            const win = getWin();
+            if (win) win.close();
+          },
         },
       ],
     },
-    // Sprint 426 (roadmap r8, the key table): Undo and Redo send to the window, which routes them: in the
-    // editor, the buffer's undo while it has unsaved changes, then HISTORY's step back; elsewhere the page's
-    // undo. The rest is what the editMenu role built on macOS (read from the running app, sprint 426).
+    // Sprint 426 (roadmap r8, the key table): Undo and Redo send to the window, which routes them:
+    // in the editor, the buffer's undo while it has unsaved changes, then HISTORY's step back;
+    // elsewhere the page's undo. The rest is what the editMenu role built on macOS (read from the
+    // running app, sprint 426).
     {
       label: "Edit",
       submenu: [
-        { id: "menu-undo", label: "Undo", accelerator: "CmdOrCtrl+Z", click: () => send(getWin(), "undo") },
-        { id: "menu-redo", label: "Redo", accelerator: "Shift+CmdOrCtrl+Z", click: () => send(getWin(), "redo") },
+        {
+          id: "menu-undo",
+          label: "Undo",
+          accelerator: "CmdOrCtrl+Z",
+          click: () => send(getWin(), "undo"),
+        },
+        {
+          id: "menu-redo",
+          label: "Redo",
+          accelerator: "Shift+CmdOrCtrl+Z",
+          click: () => send(getWin(), "redo"),
+        },
         { type: "separator" },
         { role: "cut" },
         { role: "copy" },
@@ -118,7 +136,16 @@ function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void
         { role: "delete" },
         { role: "selectAll" },
         { type: "separator" },
-        { label: "Substitutions", submenu: [{ role: "showSubstitutions" }, { type: "separator" }, { role: "toggleSmartQuotes" }, { role: "toggleSmartDashes" }, { role: "toggleTextReplacement" }] },
+        {
+          label: "Substitutions",
+          submenu: [
+            { role: "showSubstitutions" },
+            { type: "separator" },
+            { role: "toggleSmartQuotes" },
+            { role: "toggleSmartDashes" },
+            { role: "toggleTextReplacement" },
+          ],
+        },
         { label: "Speech", submenu: [{ role: "startSpeaking" }, { role: "stopSpeaking" }] },
       ],
     },
@@ -144,7 +171,11 @@ function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void
           label: "Editor",
           click: () => send(getWin(), "toggle-editor"),
         },
-        { id: "menu-editor-dock", label: "Dock Terminal Right", click: () => send(getWin(), "editor-dock") },
+        {
+          id: "menu-editor-dock",
+          label: "Dock Terminal Right",
+          click: () => send(getWin(), "editor-dock"),
+        },
         { id: "menu-editor-swap", label: "Swap Sides", click: () => send(getWin(), "editor-swap") },
         { id: "menu-editor-focus", label: "Focus", click: () => send(getWin(), "editor-focus") },
         { type: "separator" },
@@ -158,18 +189,26 @@ function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void
         { role: "toggleDevTools" },
       ],
     },
-    // Go (sprint 441; roadmap r10 E9 and its key table): Quick Open acts in the editor. ⌘P belongs to the
-    // renderer's keydown, so the item carries no accelerator (the rule above).
+    // Go (sprint 441; roadmap r10 E9 and its key table): Quick Open acts in the editor. ⌘P belongs
+    // to the renderer's keydown, so the item carries no accelerator (the rule above).
     {
       label: "Go",
-      submenu: [{ id: "menu-quick-open", label: "Quick Open", click: () => send(getWin(), "quick-open") }],
+      submenu: [
+        { id: "menu-quick-open", label: "Quick Open", click: () => send(getWin(), "quick-open") },
+      ],
     },
     // The Window menu without Minimize's ⌘M: ⌘M toggles meta and panes (renderer keydown).
     // Minimize stays here, by click.
     {
       role: "window",
       submenu: [
-        { label: "Minimize", click: () => { const win = getWin(); if (win && !win.isDestroyed()) win.minimize(); } },
+        {
+          label: "Minimize",
+          click: () => {
+            const win = getWin();
+            if (win && !win.isDestroyed()) win.minimize();
+          },
+        },
         { role: "zoom" },
         { type: "separator" },
         { role: "front" },
@@ -180,7 +219,11 @@ function buildTemplate(getWin: () => BrowserWindow | null, newWindow: () => void
   ];
 }
 
-function installMenu(getWin: () => BrowserWindow | null, newWindow: () => void, sent?: (command: string, win: BrowserWindow) => void) {
+function installMenu(
+  getWin: () => BrowserWindow | null,
+  newWindow: () => void,
+  sent?: (command: string, win: BrowserWindow) => void,
+) {
   if (sent) onSent = sent;
   const template = buildTemplate(getWin, newWindow);
   const menu = Menu.buildFromTemplate(template);

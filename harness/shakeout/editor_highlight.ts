@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Every common language and format is highlighted (sprint 472; roadmap r13 E15; the Architect, 2026-11-11: "everything
-// from JSON to Rust"). A repository written here holds main.rs, main.go, config.yaml, Cargo.toml, query.sql, Dockerfile
-// and App.kt, each with a comment and a string, and notes.zz. The deterministic driver; in the editor, for each:
-//   once its language loads, the comment draws dim and italic and the string lavender (the editor's HighlightStyle, sprint 475); INFO's
-//   type and the status line name the language: Rust, Go, YAML, TOML, SQL, Dockerfile, Kotlin;
-//   notes.zz is plain text: no italic span, type ".zz file", no language in the status line.
-// Screenshots go to runs/packaged/sprint-472-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// Every common language and format is highlighted (sprint 472; roadmap r13 E15; the Architect,
+// 2026-11-11: "everything from JSON to Rust"). A repository written here holds main.rs, main.go,
+// config.yaml, Cargo.toml, query.sql, Dockerfile and App.kt, each with a comment and a string, and
+// notes.zz. The deterministic driver; in the editor, for each:
+//   once its language loads, the comment draws dim and italic and the string lavender (the editor's
+//   HighlightStyle, sprint 475); INFO's type and the status line name the language: Rust, Go, YAML,
+//   TOML, SQL, Dockerfile, Kotlin; notes.zz is plain text: no italic span, type ".zz file", no
+//   language in the status line.
+// Screenshots go to runs/packaged/sprint-472-<stamp>-<source|packaged>/.
+// SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
@@ -29,14 +32,39 @@ const FILES: [string, string, string, boolean][] = [
   ["App.kt", '// a comment\nval s = "text"\n', "Kotlin", true],
 ];
 /** The code's spans: their text, colour and style. */
-const spans = (win: Page) => win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; if (!r) return []; return Array.from(r.querySelectorAll(".cm-line span")).map(function (e) { var s = getComputedStyle(e); return { text: e.textContent, color: s.color, italic: s.fontStyle === "italic" }; }); })()`) as Promise<{ text: string; color: string; italic: boolean }[]>;
-const firstLine = (win: Page) => win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`) as Promise<string | null>;
-const infoType = (win: Page) => win.evaluate(`(function () { var row = Array.from(document.querySelectorAll("[data-info-row]")).find(function (e) { return e.textContent.indexOf("type") === 0; }); return row ? row.textContent.replace(/^type/, "").trim() : null; })()`) as Promise<string | null>;
-const statusLanguage = (win: Page) => win.evaluate(`(function () { var e = document.querySelector("[data-status-language]"); return e ? e.textContent : null; })()`) as Promise<string | null>;
-const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-// Sprint 481: strings draw #c7ade6 under the default look (sprint 475's #b7a4d8 is the original look's); editor_highlight_seen
-// decodes the pixels.
-const DIM = "rgb(98, 103, 111)", GREY = "rgb(199, 173, 230)";
+const spans = (win: Page) =>
+  win.evaluate(
+    `(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; if (!r) return []; return Array.from(r.querySelectorAll(".cm-line span")).map(function (e) { var s = getComputedStyle(e); return { text: e.textContent, color: s.color, italic: s.fontStyle === "italic" }; }); })()`,
+  ) as Promise<{ text: string; color: string; italic: boolean }[]>;
+const firstLine = (win: Page) =>
+  win.evaluate(
+    `(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`,
+  ) as Promise<string | null>;
+const infoType = (win: Page) =>
+  win.evaluate(
+    `(function () { var row = Array.from(document.querySelectorAll("[data-info-row]")).find(function (e) { return e.textContent.indexOf("type") === 0; }); return row ? row.textContent.replace(/^type/, "").trim() : null; })()`,
+  ) as Promise<string | null>;
+const statusLanguage = (win: Page) =>
+  win.evaluate(
+    `(function () { var e = document.querySelector("[data-status-language]"); return e ? e.textContent : null; })()`,
+  ) as Promise<string | null>;
+const returned = (win: Page) =>
+  win.evaluate(
+    () =>
+      (
+        (
+          window as unknown as {
+            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
+          }
+        ).__vm
+          .get(1)
+          .snapshot().rawEnvelopes ?? []
+      ).filter((e) => e.kind === "Returned").length,
+  );
+// Sprint 481: strings draw #c7ade6 under the default look (sprint 475's #b7a4d8 is the original
+// look's); editor_highlight_seen decodes the pixels.
+const DIM = "rgb(98, 103, 111)",
+  GREY = "rgb(199, 173, 230)";
 async function main(): Promise<void> {
   const shots = runFolder("sprint-472", buildKind());
   const repo = scratchRepository("editor-highlight", {
@@ -57,7 +85,13 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
+    await untilSettled(
+      win,
+      "hello's Returned",
+      () => returned(win),
+      (n) => n >= 1,
+      30_000,
+    );
     await win.keyboard.press("Meta+Shift+E");
 
     const seen: string[] = [];
@@ -70,7 +104,15 @@ async function main(): Promise<void> {
         (l) => l === text.split("\n")[0],
         20_000,
       );
-      const marks = await untilSettled(win, `${name} highlighted`, () => spans(win), (s) => s.some((x) => x.italic && x.color === DIM && x.text.includes("a comment")) && (!stringMarked || s.some((x) => x.color === GREY && x.text.includes("text"))), 20_000);
+      const marks = await untilSettled(
+        win,
+        `${name} highlighted`,
+        () => spans(win),
+        (s) =>
+          s.some((x) => x.italic && x.color === DIM && x.text.includes("a comment")) &&
+          (!stringMarked || s.some((x) => x.color === GREY && x.text.includes("text"))),
+        20_000,
+      );
       await untilSettled(
         win,
         `${name}'s type in INFO`,
@@ -78,9 +120,16 @@ async function main(): Promise<void> {
         (t) => t === language,
         20_000,
       );
-      await untilSettled(win, `${name}'s language in the status line`, () => statusLanguage(win), (t) => t === language, 20_000);
+      await untilSettled(
+        win,
+        `${name}'s language in the status line`,
+        () => statusLanguage(win),
+        (t) => t === language,
+        20_000,
+      );
       seen.push(`${name}=${language}(${marks.length} spans)`);
-      if (name === "main.rs" || name === "query.sql") await win.screenshot({ path: join(shots, `${name}.png`) });
+      if (name === "main.rs" || name === "query.sql")
+        await win.screenshot({ path: join(shots, `${name}.png`) });
     }
     await win.locator('[data-tree-row="notes.zz"]').first().click();
     await untilSettled(
@@ -97,13 +146,17 @@ async function main(): Promise<void> {
       (t) => t === ".zz file",
       20_000,
     );
-    if (await statusLanguage(win)) throw new Error(`notes.zz names a language: ${String(await statusLanguage(win))}`);
+    if (await statusLanguage(win))
+      throw new Error(`notes.zz names a language: ${String(await statusLanguage(win))}`);
     const plain = await spans(win);
-    if (plain.some((x) => x.italic)) throw new Error(`notes.zz has an italic span: ${JSON.stringify(plain)}`);
+    if (plain.some((x) => x.italic))
+      throw new Error(`notes.zz has an italic span: ${JSON.stringify(plain)}`);
     await app.close();
 
     const booted = bootedPayload(launch.state);
-    console.log(`editor_highlight: ok — ${seen.join(", ")}: each comment dim and italic, each string grey, its language in INFO and the status line; notes.zz plain, ".zz file"; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
+    console.log(
+      `editor_highlight: ok — ${seen.join(", ")}: each comment dim and italic, each string grey, its language in INFO and the status line; notes.zz plain, ".zz file"; packaged=${String(booted.packaged)}; screenshots in ${shots}`,
+    );
     status = 0;
   } catch (e) {
     console.error(`editor_highlight: FAIL — ${(e as Error).message}`);

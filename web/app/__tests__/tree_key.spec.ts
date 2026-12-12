@@ -14,7 +14,11 @@ const flat: TreeItem[] = [
   { expandable: false, expanded: false, parent: 0 },
   { expandable: true, expanded: false, parent: null },
 ];
-const key = (k: string, mods: { shiftKey?: boolean; altKey?: boolean } = {}) => ({ key: k, shiftKey: !!mods.shiftKey, altKey: !!mods.altKey });
+const key = (k: string, mods: { shiftKey?: boolean; altKey?: boolean } = {}) => ({
+  key: k,
+  shiftKey: !!mods.shiftKey,
+  altKey: !!mods.altKey,
+});
 
 test("↑ ↓ move and wrap", () => {
   assert.deepStrictEqual(treeKey(flat, 2, key("ArrowDown")), { move: 0 });

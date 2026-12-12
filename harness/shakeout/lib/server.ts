@@ -76,14 +76,14 @@ export class ServerHandle {
     const portArgument = String(PORT);
     const [exe, args, cwd] = app
       ? [
-        join(app, "Contents", "Resources", "python", "bin", "python3"),
-        [
-          join(app, "Contents", "Resources", "app.asar.unpacked", "server.py"),
-          "--port",
-          portArgument,
-        ],
-        join(app, "Contents", "Resources"),
-      ]
+          join(app, "Contents", "Resources", "python", "bin", "python3"),
+          [
+            join(app, "Contents", "Resources", "app.asar.unpacked", "server.py"),
+            "--port",
+            portArgument,
+          ],
+          join(app, "Contents", "Resources"),
+        ]
       : ["uv", ["run", "python", SERVER_PATH, "--port", portArgument], SUBSTRATE_ROOT];
     this.proc = spawn(exe as string, args as string[], {
       cwd: cwd as string,
@@ -137,8 +137,15 @@ export class ServerHandle {
     // Negative pid targets the whole process group (uv wraps python;
     // signalling only uv leaves python holding the port).
     if (p.pid) {
-      try { process.kill(-p.pid, "SIGTERM"); }
-      catch { try { p.kill("SIGTERM"); } catch { /* already dead */ } }
+      try {
+        process.kill(-p.pid, "SIGTERM");
+      } catch {
+        try {
+          p.kill("SIGTERM");
+        } catch {
+          /* already dead */
+        }
+      }
     }
     await new Promise<void>((resolve) => {
       p.once("exit", () => resolve());
@@ -147,7 +154,13 @@ export class ServerHandle {
     await this.waitPortFree(5000);
     // Belt and braces: if anything is still listening on the port,
     // SIGKILL its group.
-    if (p.pid) { try { process.kill(-p.pid, "SIGKILL"); } catch { /* ok */ } }
+    if (p.pid) {
+      try {
+        process.kill(-p.pid, "SIGKILL");
+      } catch {
+        /* ok */
+      }
+    }
   }
 
   private async requirePortFree(): Promise<void> {
@@ -155,18 +168,23 @@ export class ServerHandle {
     const free = await new Promise<boolean>((resolve) => {
       const s = net.createServer();
       s.once("error", () => resolve(false));
-      s.once("listening", () => { s.close(() => resolve(true)); });
+      s.once("listening", () => {
+        s.close(() => resolve(true));
+      });
       s.listen(PORT, "127.0.0.1");
     });
     if (free) return;
     const { execSync } = await import("node:child_process");
     let pid = "";
-    try { pid = execSync(`lsof -iTCP:${PORT} -sTCP:LISTEN -t`, { encoding: "utf8" }).trim(); }
-    catch { /* lsof returns non-zero if empty */ }
+    try {
+      pid = execSync(`lsof -iTCP:${PORT} -sTCP:LISTEN -t`, { encoding: "utf8" }).trim();
+    } catch {
+      /* lsof returns non-zero if empty */
+    }
     throw new Error(
       `port ${PORT} already bound${pid ? ` (pid ${pid})` : ""}. ` +
-      `Refusing to start — a squatter subverts every refused/reconnect flow. ` +
-      `Kill it first: kill ${pid || `$(lsof -iTCP:${PORT} -sTCP:LISTEN -t)`}`
+        `Refusing to start — a squatter subverts every refused/reconnect flow. ` +
+        `Kill it first: kill ${pid || `$(lsof -iTCP:${PORT} -sTCP:LISTEN -t)`}`,
     );
   }
 
@@ -177,7 +195,9 @@ export class ServerHandle {
       const free = await new Promise<boolean>((resolve) => {
         const s = net.createServer();
         s.once("error", () => resolve(false));
-        s.once("listening", () => { s.close(() => resolve(true)); });
+        s.once("listening", () => {
+          s.close(() => resolve(true));
+        });
         s.listen(PORT, "127.0.0.1");
       });
       if (free) return;
@@ -204,8 +224,15 @@ export class ServerHandle {
     const p = this.proc;
     this.proc = null;
     if (p.pid) {
-      try { process.kill(-p.pid, "SIGKILL"); }
-      catch { try { p.kill("SIGKILL"); } catch { /* already dead */ } }
+      try {
+        process.kill(-p.pid, "SIGKILL");
+      } catch {
+        try {
+          p.kill("SIGKILL");
+        } catch {
+          /* already dead */
+        }
+      }
     }
     await new Promise<void>((resolve) => {
       p.once("exit", () => resolve());
@@ -220,7 +247,9 @@ export class ServerHandle {
       try {
         const r = await fetch(BASE_URL + "/api/models");
         if (r.ok) return;
-      } catch { /* keep waiting */ }
+      } catch {
+        /* keep waiting */
+      }
       await sleep(100);
     }
     throw new Error(`server did not become healthy within ${timeoutMs}ms`);

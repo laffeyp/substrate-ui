@@ -9,10 +9,10 @@
 // sessions get no worktree, UI sprint 154). The card names the folder the server reports for the
 // session, else the folder the pane was bound to; a pane with neither says so.
 //
-// Sprint 334: the shape reads as the pane's own shape and the branch line is back, as the template drew
-// them (a git folder reads "worktree" and its branch `substrate/<pane name>`; any other pane's branch
-// is its folder). Sprints 232 and 276 had read a git folder's shape as "git" and dropped the branch
-// line, which a refactor may not do (BLACKBOARD, 2026-11-05 failure entry).
+// Sprint 334: the shape reads as the pane's own shape and the branch line is back, as the template
+// drew them (a git folder reads "worktree" and its branch `substrate/<pane name>`; any other pane's
+// branch is its folder). Sprints 232 and 276 had read a git folder's shape as "git" and dropped the
+// branch line, which a refactor may not do (BLACKBOARD, 2026-11-05 failure entry).
 
 export interface WorkspaceCardInput {
   unbound: boolean;
@@ -25,15 +25,24 @@ export interface WorkspaceCardInput {
   workspacePath: string | null;
 }
 
-export interface WorkspaceCardText { workspace: string; shape: string; branch: string; }
+export interface WorkspaceCardText {
+  workspace: string;
+  shape: string;
+  branch: string;
+}
 
 const home = (path: string) => path.replace(/^\/Users\/[^/]+/, "~");
 
 export function workspaceCard(input: WorkspaceCardInput): WorkspaceCardText {
-  const branch = input.shape === "worktree" ? "substrate/" + (input.name || "main") : (input.ws || "");
+  const branch =
+    input.shape === "worktree" ? "substrate/" + (input.name || "main") : input.ws || "";
   if (input.unbound) return { workspace: "none yet — pick one in the pane", shape: "—", branch };
-  const workspace = input.workspacePath ? home(input.workspacePath)
-    : input.ws ? input.ws
-      : input.shape === "isolated" ? "fresh per-session sandbox" : "—";
+  const workspace = input.workspacePath
+    ? home(input.workspacePath)
+    : input.ws
+      ? input.ws
+      : input.shape === "isolated"
+        ? "fresh per-session sandbox"
+        : "—";
   return { workspace, shape: input.shape || "—", branch };
 }

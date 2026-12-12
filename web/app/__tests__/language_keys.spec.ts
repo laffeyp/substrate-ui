@@ -19,7 +19,10 @@ const ENVS = [
 const TURNS = [{ seq: 2 }, { seq: 8 }];
 
 test("the selected turn is the last message's at or before the seq", () => {
-  assert.deepStrictEqual([null, 1, 2, 5, 8, 9].map((sel) => selectedTurn(ENVS, sel)), [null, null, 0, 0, 1, 1]);
+  assert.deepStrictEqual(
+    [null, 1, 2, 5, 8, 9].map((sel) => selectedTurn(ENVS, sel)),
+    [null, null, 0, 0, 1, 1],
+  );
 });
 
 test("keys: ↑ ↓ between turns from the last with no selection, ← → between lanes, ↵ to the stream", () => {

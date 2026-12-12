@@ -35,7 +35,10 @@ void test("a cursor past a shortened text clamps to the new length", () => {
 
 void test("a zero, negative or infinite rate is the instant rate and jumps to the end", () => {
   for (const rate of [0, -3, Number.POSITIVE_INFINITY, Number.NaN]) {
-    assert.deepStrictEqual(advanceReveal(TEXT, 0, 0, rate, "word"), { cursor: TEXT.length, spentMs: 0 });
+    assert.deepStrictEqual(advanceReveal(TEXT, 0, 0, rate, "word"), {
+      cursor: TEXT.length,
+      spentMs: 0,
+    });
   }
 });
 
@@ -64,5 +67,8 @@ void test("a cursor fed back over frames reaches the end and never passes it", (
     seen.push(cursor);
   }
   assert.strictEqual(cursor, TEXT.length);
-  assert.ok(seen.some((c) => c > 0 && c < TEXT.length), "the cursor was seen part way");
+  assert.ok(
+    seen.some((c) => c > 0 && c < TEXT.length),
+    "the cursor was seen part way",
+  );
 });

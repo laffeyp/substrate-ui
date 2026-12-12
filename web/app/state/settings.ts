@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The window's settings: theme, type size and the editor's key binding (sprint 423), kept in localStorage per viewer (sprint 204; plan
-// PLAN-2026-11-04-shell-to-react-r5.md, A5b). They never reach the server or a session's record.
+// The window's settings: theme, type size and the editor's key binding (sprint 423), kept in
+// localStorage per viewer (sprint 204; plan PLAN-2026-11-04-shell-to-react-r5.md, A5b). They never
+// reach the server or a session's record.
 //
 // Moved out of reveal_component.ts unchanged: the same key, the same checks on load, the same note.
 // App loads them at mount (`loadSettings`) and reads the type size; the settings dialog
@@ -10,12 +11,17 @@
 import { createStore } from "../store";
 import { LOOKS, SCHEMES, type Look, type Scheme } from "../derive/look";
 import { setToolView, TOOL_VIEWS, type ToolView } from "../../display_settings/tool_view";
-import { DEFAULT_TERMINAL_TYPE, DENSE_PRESET, sanitizeTerminalType, type TerminalType } from "../derive/terminal_type";
+import {
+  DEFAULT_TERMINAL_TYPE,
+  DENSE_PRESET,
+  sanitizeTerminalType,
+  type TerminalType,
+} from "../derive/terminal_type";
 
 export type Theme = "dark" | "light" | "system";
 export const THEMES: readonly Theme[] = ["dark", "light", "system"];
-/** The editor's key binding (roadmap 2026-11-09-code-editor E4; D53): a normal editor by default; vim
- *  and nano are options (the Architect, 2026-11-09; sprint 427). */
+/** The editor's key binding (roadmap 2026-11-09-code-editor E4; D53): a normal editor by default;
+ *  vim and nano are options (the Architect, 2026-11-09; sprint 427). */
 export type Binding = "standard" | "vim" | "nano";
 export const BINDINGS: readonly Binding[] = ["standard", "vim", "nano"];
 export type RevealUnit = "char" | "word";
@@ -36,18 +42,21 @@ export interface SettingsState {
   /** The line under the theme chips after a pick the build does not draw yet. */
   settingsNote: string;
   binding: Binding;
-  /** The look (sprint 478): `new`, or `original`, the look before the appearance work, kept to compare against. */
+  /** The look (sprint 478): `new`, or `original`, the look before the appearance work, kept to
+   * compare against. */
   look: Look;
-  /** Sprint 484: selecting text in code highlights its other occurrences in view (on by default). */
+  /** Sprint 484: selecting text in code highlights its other occurrences in view (on by default).
+   */
   selectionMatches: boolean;
   /** Sprint 485: the code's colours, `colour` or `ghost`. */
   scheme: Scheme;
-  /** Sprint 517: how a tool call draws its output — `cards` (the boxed card), `text` (plain, on the inset's
-   *  ground), or `raw` (sprint 538: the plain terminal column, no box, on the pane's ground). Mirrored into
-   *  `web/display_settings/tool_view.ts` for the transcript, which imports no web/app. */
+  /** Sprint 517: how a tool call draws its output — `cards` (the boxed card), `text` (plain, on the
+   *  inset's ground), or `raw` (sprint 538: the plain terminal column, no box, on the pane's
+   *  ground). Mirrored into `web/display_settings/tool_view.ts` for the transcript, which imports
+   *  no web/app. */
   toolView: ToolView;
-  /** Sprint 539: the terminal window's typography (DESIGN-2026-11-21-terminal-typography-r1). Each of
-   *  the nine parameters is null until the viewer moves its control; `transcriptVars` writes the
+  /** Sprint 539: the terminal window's typography (DESIGN-2026-11-21-terminal-typography-r1). Each
+   *  of the nine parameters is null until the viewer moves its control; `transcriptVars` writes the
    *  `--term-*` variables the transcript reads, falling back to today's values when null. */
   terminalType: TerminalType;
   revealRate: number;
@@ -59,48 +68,136 @@ export interface SettingsState {
   thinkingGen: number;
 }
 
-// One instance per window, kept on globalThis as in shell.ts. The page once loaded two copies of this
-// module (sprint 213); Vite now bundles one, and the shared key costs nothing.
+// One instance per window, kept on globalThis as in shell.ts. The page once loaded two copies of
+// this module (sprint 213); Vite now bundles one, and the shared key costs nothing.
 const KEY_SHARED = "__substrateSettings";
-const scope = globalThis as unknown as Record<string, ReturnType<typeof createStore<SettingsState>> | undefined>;
-export const settings = scope[KEY_SHARED] ?? (scope[KEY_SHARED] = createStore<SettingsState>({ theme: "dark", fontOverride: null, settingsNote: "", binding: "standard", look: "new", selectionMatches: true, scheme: "colour", toolView: "raw", terminalType: { ...DEFAULT_TERMINAL_TYPE }, revealRate: 40, revealUnit: "word", revealRateThinking: 40, revealPolicy: "strict", revealOffsetCap: 80, thinkingOpen: false, thinkingGen: 0 }));
+const scope = globalThis as unknown as Record<
+  string,
+  ReturnType<typeof createStore<SettingsState>> | undefined
+>;
+export const settings =
+  scope[KEY_SHARED] ??
+  (scope[KEY_SHARED] = createStore<SettingsState>({
+    theme: "dark",
+    fontOverride: null,
+    settingsNote: "",
+    binding: "standard",
+    look: "new",
+    selectionMatches: true,
+    scheme: "colour",
+    toolView: "raw",
+    terminalType: { ...DEFAULT_TERMINAL_TYPE },
+    revealRate: 40,
+    revealUnit: "word",
+    revealRateThinking: 40,
+    revealPolicy: "strict",
+    revealOffsetCap: 80,
+    thinkingOpen: false,
+    thinkingGen: 0,
+  }));
 
 /** The saved fields that pass their checks; anything else is left at its default. */
 export function readSaved(raw: string | null): Partial<SettingsState> {
   if (!raw) return {};
   let s: unknown;
-  try { s = JSON.parse(raw); } catch { return {}; }
+  try {
+    s = JSON.parse(raw);
+  } catch {
+    return {};
+  }
   if (!s || typeof s !== "object") return {};
   const saved = s as Record<string, unknown>;
   const patch: Partial<SettingsState> = {};
   if (THEMES.includes(saved.theme as Theme)) patch.theme = saved.theme as Theme;
-  if (typeof saved.fontOverride === "number" && saved.fontOverride >= FONT_MIN && saved.fontOverride <= FONT_MAX) patch.fontOverride = saved.fontOverride;
+  if (
+    typeof saved.fontOverride === "number" &&
+    saved.fontOverride >= FONT_MIN &&
+    saved.fontOverride <= FONT_MAX
+  )
+    patch.fontOverride = saved.fontOverride;
   if (BINDINGS.includes(saved.binding as Binding)) patch.binding = saved.binding as Binding;
   if (LOOKS.includes(saved.look as Look)) patch.look = saved.look as Look;
   if (typeof saved.selectionMatches === "boolean") patch.selectionMatches = saved.selectionMatches;
   if (SCHEMES.includes(saved.scheme as Scheme)) patch.scheme = saved.scheme as Scheme;
   if (TOOL_VIEWS.includes(saved.toolView as ToolView)) patch.toolView = saved.toolView as ToolView;
-  if (saved.terminalType && typeof saved.terminalType === "object") patch.terminalType = sanitizeTerminalType(saved.terminalType);
-  if (typeof saved.revealRate === "number" && Number.isFinite(saved.revealRate) && saved.revealRate >= 0) patch.revealRate = saved.revealRate;
-  if (REVEAL_UNITS.includes(saved.revealUnit as RevealUnit)) patch.revealUnit = saved.revealUnit as RevealUnit;
-  if (typeof saved.revealRateThinking === "number" && Number.isFinite(saved.revealRateThinking) && saved.revealRateThinking >= 0) patch.revealRateThinking = saved.revealRateThinking;
-  if (REVEAL_POLICIES.includes(saved.revealPolicy as RevealPolicy)) patch.revealPolicy = saved.revealPolicy as RevealPolicy;
-  if (typeof saved.revealOffsetCap === "number" && Number.isFinite(saved.revealOffsetCap) && saved.revealOffsetCap > 0) patch.revealOffsetCap = saved.revealOffsetCap;
+  if (saved.terminalType && typeof saved.terminalType === "object")
+    patch.terminalType = sanitizeTerminalType(saved.terminalType);
+  if (
+    typeof saved.revealRate === "number" &&
+    Number.isFinite(saved.revealRate) &&
+    saved.revealRate >= 0
+  )
+    patch.revealRate = saved.revealRate;
+  if (REVEAL_UNITS.includes(saved.revealUnit as RevealUnit))
+    patch.revealUnit = saved.revealUnit as RevealUnit;
+  if (
+    typeof saved.revealRateThinking === "number" &&
+    Number.isFinite(saved.revealRateThinking) &&
+    saved.revealRateThinking >= 0
+  )
+    patch.revealRateThinking = saved.revealRateThinking;
+  if (REVEAL_POLICIES.includes(saved.revealPolicy as RevealPolicy))
+    patch.revealPolicy = saved.revealPolicy as RevealPolicy;
+  if (
+    typeof saved.revealOffsetCap === "number" &&
+    Number.isFinite(saved.revealOffsetCap) &&
+    saved.revealOffsetCap > 0
+  )
+    patch.revealOffsetCap = saved.revealOffsetCap;
   if (typeof saved.thinkingOpen === "boolean") patch.thinkingOpen = saved.thinkingOpen;
   return patch;
 }
 
 /** Load once at mount. localStorage may be unavailable; the defaults then stand. */
 export function loadSettings(): void {
-  try { settings.set(readSaved(window.localStorage.getItem(KEY))); } catch { /* defaults stand */ }
+  try {
+    settings.set(readSaved(window.localStorage.getItem(KEY)));
+  } catch {
+    /* defaults stand */
+  }
   setToolView(settings.getSnapshot().toolView);
 }
 
 function save(): void {
   try {
-    const { theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking, revealPolicy, revealOffsetCap, thinkingOpen } = settings.getSnapshot();
-    window.localStorage.setItem(KEY, JSON.stringify({ theme, fontOverride, binding, look, selectionMatches, scheme, toolView, terminalType, revealRate, revealUnit, revealRateThinking, revealPolicy, revealOffsetCap, thinkingOpen }));
-  } catch { /* not saved */ }
+    const {
+      theme,
+      fontOverride,
+      binding,
+      look,
+      selectionMatches,
+      scheme,
+      toolView,
+      terminalType,
+      revealRate,
+      revealUnit,
+      revealRateThinking,
+      revealPolicy,
+      revealOffsetCap,
+      thinkingOpen,
+    } = settings.getSnapshot();
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        theme,
+        fontOverride,
+        binding,
+        look,
+        selectionMatches,
+        scheme,
+        toolView,
+        terminalType,
+        revealRate,
+        revealUnit,
+        revealRateThinking,
+        revealPolicy,
+        revealOffsetCap,
+        thinkingOpen,
+      }),
+    );
+  } catch {
+    /* not saved */
+  }
 }
 
 export function pickTheme(theme: Theme): void {
@@ -199,7 +296,10 @@ export function setRevealOffsetCap(cap: number): void {
 }
 
 export function toggleThinkingOpen(): void {
-  settings.set((state) => ({ thinkingOpen: !state.thinkingOpen, thinkingGen: state.thinkingGen + 1 }));
+  settings.set((state) => ({
+    thinkingOpen: !state.thinkingOpen,
+    thinkingGen: state.thinkingGen + 1,
+  }));
   save();
 }
 

@@ -49,7 +49,11 @@ test("the column only increases; the detail adds the time into the turn", () => 
   const column = [0, 16, 17, 22, 28, 32].map((s) => formatElapsed(times.get(s)!.sinceStart));
   assert.deepStrictEqual(column, ["t+0ms", "t+4ms", "t+41.2s", "t+42.6s", "t+1m15s", "t+1m16s"]);
   const since = [0, 16, 17, 22, 28, 32].map((s) => times.get(s)!.sinceStart);
-  assert.deepStrictEqual(since, [...since].sort((a, b) => a - b), "monotonic");
+  assert.deepStrictEqual(
+    since,
+    [...since].sort((a, b) => a - b),
+    "monotonic",
+  );
   assert.strictEqual(describeEventTime(times.get(16)), "t+4ms · session open");
   assert.strictEqual(describeEventTime(times.get(22)), "t+42.6s · 1.38s into turn 0");
   assert.strictEqual(describeEventTime(times.get(32)), "t+1m16s · 1.25s into turn 1");

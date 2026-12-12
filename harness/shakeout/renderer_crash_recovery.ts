@@ -17,30 +17,40 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 
-interface MainRecord { name: string; payload: Record<string, unknown> }
+interface MainRecord {
+  name: string;
+  payload: Record<string, unknown>;
+}
 
 function mainRecords(state: string): MainRecord[] {
   const traces = join(state, "electron", "logs", "traces");
   const boot = readdirSync(traces).sort().pop()!;
   return readFileSync(join(traces, boot, "main.jsonl"), "utf8")
-    .split("\n").filter(Boolean).map((line) => JSON.parse(line) as MainRecord);
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as MainRecord);
 }
 
 async function reloadedPage(
-  app: ElectronApplication, expression: string, timeout: number,
+  app: ElectronApplication,
+  expression: string,
+  timeout: number,
 ): Promise<void> {
-  const ok = await app.evaluate(async ({ BrowserWindow }, arg) => {
-    const wc = BrowserWindow.getAllWindows()[0].webContents;
-    const until = Date.now() + arg.timeout;
-    while (Date.now() < until) {
-      if (!wc.isCrashed() && !wc.isLoading()) {
-        const seen: unknown = await wc.executeJavaScript(arg.expression).catch(() => false);
-        if (seen === true) return true;
+  const ok = await app.evaluate(
+    async ({ BrowserWindow }, arg) => {
+      const wc = BrowserWindow.getAllWindows()[0].webContents;
+      const until = Date.now() + arg.timeout;
+      while (Date.now() < until) {
+        if (!wc.isCrashed() && !wc.isLoading()) {
+          const seen: unknown = await wc.executeJavaScript(arg.expression).catch(() => false);
+          if (seen === true) return true;
+        }
+        await new Promise((done) => setTimeout(done, 200));
       }
-      await new Promise((done) => setTimeout(done, 200));
-    }
-    return false;
-  }, { expression, timeout });
+      return false;
+    },
+    { expression, timeout },
+  );
   if (!ok) throw new Error("the reloaded window never satisfied: " + expression);
 }
 
@@ -54,10 +64,11 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win);
 
     await win.waitForFunction(
-      () => document.querySelectorAll(
-        "[data-vm-transcript-mount] [data-session-start-line]",
-      ).length > 0,
-      undefined, { timeout: 15_000 },
+      () =>
+        document.querySelectorAll("[data-vm-transcript-mount] [data-session-start-line]").length >
+        0,
+      undefined,
+      { timeout: 15_000 },
     );
 
     // Mock dialog.showMessageBox in the main process to auto-pick the first button (Reopen).
@@ -88,8 +99,8 @@ async function main(): Promise<void> {
     // The reloaded window should show the pane (picker or restored session).
     await reloadedPage(
       app,
-      'document.querySelector("[data-input-bar]") != null'
-        + ' || document.querySelector("input[data-ws-input]") != null',
+      'document.querySelector("[data-input-bar]") != null' +
+        ' || document.querySelector("input[data-ws-input]") != null',
       15_000,
     );
 
@@ -127,15 +138,15 @@ async function main(): Promise<void> {
     const reopenedIdx = tags.indexOf("WINDOW_REOPENED");
     if (!(goneIdx < offeredIdx && offeredIdx < chosenIdx && chosenIdx < reopenedIdx)) {
       throw new Error(
-        `tag ordering wrong: GONE@${goneIdx} OFFERED@${offeredIdx}`
-        + ` CHOSEN@${chosenIdx} REOPENED@${reopenedIdx}`,
+        `tag ordering wrong: GONE@${goneIdx} OFFERED@${offeredIdx}` +
+          ` CHOSEN@${chosenIdx} REOPENED@${reopenedIdx}`,
       );
     }
 
     console.log(
-      "renderer_crash_recovery: ok — renderer killed, dialog auto-answered Reopen, window reloaded;"
-      + ` trace: RENDERER_GONE@${goneIdx} RENDERER_RECOVERY_OFFERED@${offeredIdx}(rapid=false)`
-      + ` RENDERER_RECOVERY_CHOSEN@${chosenIdx}(action=reopen) WINDOW_REOPENED@${reopenedIdx}`,
+      "renderer_crash_recovery: ok — renderer killed, dialog auto-answered Reopen, window reloaded;" +
+        ` trace: RENDERER_GONE@${goneIdx} RENDERER_RECOVERY_OFFERED@${offeredIdx}(rapid=false)` +
+        ` RENDERER_RECOVERY_CHOSEN@${chosenIdx}(action=reopen) WINDOW_REOPENED@${reopenedIdx}`,
     );
     code = 0;
   } catch (err) {

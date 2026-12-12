@@ -46,11 +46,22 @@ interface Style {
 function styleFor(row: TranscriptRow): Style {
   switch (row.role) {
     case "user":
-      return { glyph: "›", glyphColor: "#82a5c8", textColor: "var(--transcript-message, #e2e5e9)", marginTop: "12px" };
+      return {
+        glyph: "›",
+        glyphColor: "#82a5c8",
+        textColor: "var(--transcript-message, #e2e5e9)",
+        marginTop: "12px",
+      };
     case "model":
-      // Sprint 539: the body text's value is the `brightness` control (`--term-brightness`); unset, it
-      // falls back to the reply colour (`--transcript-reply`, #b9bec5), so the default is unchanged.
-      return { glyph: "◆", glyphColor: "#7fb3b8", textColor: "var(--term-brightness, var(--transcript-reply, #b9bec5))", marginTop: "6px" };
+      // Sprint 539: the body text's value is the `brightness` control (`--term-brightness`); unset,
+      // it falls back to the reply colour (`--transcript-reply`, #b9bec5), so the default is
+      // unchanged.
+      return {
+        glyph: "◆",
+        glyphColor: "#7fb3b8",
+        textColor: "var(--term-brightness, var(--transcript-reply, #b9bec5))",
+        marginTop: "6px",
+      };
     case "tool": {
       const failed = row.toolOk === false;
       return {
@@ -83,7 +94,17 @@ function drawnSeq(row: TranscriptRow): { seq: number | null; kind: string } {
     : { seq: null, kind: `local:${row.kind || row.role}` };
 }
 
-const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, droppedLines, registerRow, paneId, sessionId, shown }) => {
+const RowInner: React.FC<RowProps> = ({
+  row,
+  paired,
+  progressText,
+  progressEof,
+  droppedLines,
+  registerRow,
+  paneId,
+  sessionId,
+  shown,
+}) => {
   const style = styleFor(row);
   const text = row.text ?? "";
   const revealed = shown === undefined ? text : text.slice(0, shown);
@@ -97,22 +118,34 @@ const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, 
   React.useEffect(() => {
     if (paneId === undefined) return;
     const { seq, kind } = drawnSeq(row);
-    emitSignal(Signal.TRANSCRIPT_ROW_DRAWN, { pane_id: paneId, session_id: sessionId ?? null, seq, kind }, { pane_id: paneId });
+    emitSignal(
+      Signal.TRANSCRIPT_ROW_DRAWN,
+      { pane_id: paneId, session_id: sessionId ?? null, seq, kind },
+      { pane_id: paneId },
+    );
   }, []);
   const refCb = React.useCallback(
-    (el: HTMLDivElement | null) => { registerRow?.(row.seq, el); },
+    (el: HTMLDivElement | null) => {
+      registerRow?.(row.seq, el);
+    },
     [registerRow, row.seq],
   );
   return (
-    <div ref={refCb} data-revealing={revealed.length < text.length ? "1" : undefined} style={{
-      marginTop: style.marginTop,
-      color: style.textColor,
-      whiteSpace: "normal",
-      maxWidth: 840,
-      overflowWrap: "anywhere",
-      ...(shown === 0 ? { display: "none" } : {}),
-    }}>
-      <span style={{ color: style.glyphColor, marginRight: 6, verticalAlign: "top" }}>{style.glyph}</span>
+    <div
+      ref={refCb}
+      data-revealing={revealed.length < text.length ? "1" : undefined}
+      style={{
+        marginTop: style.marginTop,
+        color: style.textColor,
+        whiteSpace: "normal",
+        maxWidth: 840,
+        overflowWrap: "anywhere",
+        ...(shown === 0 ? { display: "none" } : {}),
+      }}
+    >
+      <span style={{ color: style.glyphColor, marginRight: 6, verticalAlign: "top" }}>
+        {style.glyph}
+      </span>
       {isModel ? (
         <ModelReply text={revealed} />
       ) : isThinking ? (
@@ -143,29 +176,66 @@ const RowInner: React.FC<RowProps> = ({ row, paired, progressText, progressEof, 
       ) : (
         <span>{text}</span>
       )}
-      {row.role === "user" && row.attachments?.length ? <SentChips row={row} paneId={paneId} /> : null}
+      {row.role === "user" && row.attachments?.length ? (
+        <SentChips row={row} paneId={paneId} />
+      ) : null}
     </div>
   );
 };
 
-/** Sprint 452 (ADD-TO-MESSAGE-2026-11-10-r3, what you see; D94): a sent message's chips beside its text, as the input
- *  bar draws them, the path on hover; one that went as its reference line is dashed, its hover adding the reason.
- *  A recorded message's chips are TRANSCRIPT_CHIPS_DRAWN, once. */
+/** Sprint 452 (ADD-TO-MESSAGE-2026-11-10-r3, what you see; D94): a sent message's chips beside its
+ *  text, as the input bar draws them, the path on hover; one that went as its reference line is
+ *  dashed, its hover adding the reason. A recorded message's chips are TRANSCRIPT_CHIPS_DRAWN,
+ *  once. */
 function SentChips({ row, paneId }: { row: TranscriptRow; paneId?: number }): React.ReactElement {
   const chips = row.attachments ?? [];
   const recorded = Number.isInteger(row.seq) && row.seq >= 0;
   React.useEffect(() => {
     if (paneId === undefined || !recorded) return;
-    emitSignal(Signal.TRANSCRIPT_CHIPS_DRAWN, { pane_id: paneId, seq: row.seq, chips: chips.length, by_reference: chips.filter(byReference).length }, { pane_id: paneId });
+    emitSignal(
+      Signal.TRANSCRIPT_CHIPS_DRAWN,
+      {
+        pane_id: paneId,
+        seq: row.seq,
+        chips: chips.length,
+        by_reference: chips.filter(byReference).length,
+      },
+      { pane_id: paneId },
+    );
   }, [recorded]);
   return (
-    <span data-sent-chips="1" style={{ display: "inline-flex", flexWrap: "wrap", gap: 6, marginLeft: 10, verticalAlign: "top" }}>
+    <span
+      data-sent-chips="1"
+      style={{
+        display: "inline-flex",
+        flexWrap: "wrap",
+        gap: 6,
+        marginLeft: 10,
+        verticalAlign: "top",
+      }}
+    >
       {chips.map((c) => {
         const ref = byReference(c);
         return (
-          <span key={`${c.kind}:${c.ref}`} data-sent-chip={c.ref} data-by-reference={ref ? "1" : "0"} title={chipTitle(c)}
-            style={{ display: "inline-flex", alignItems: "center", padding: "0 7px", borderRadius: 4, fontSize: 12, lineHeight: 1.4, whiteSpace: "nowrap", color: "#d7dade",
-              ...(ref ? { border: "1px dashed #62676f", background: "transparent" } : { border: "1px solid transparent", background: "#2b2e33" }) }}>
+          <span
+            key={`${c.kind}:${c.ref}`}
+            data-sent-chip={c.ref}
+            data-by-reference={ref ? "1" : "0"}
+            title={chipTitle(c)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              padding: "0 7px",
+              borderRadius: 4,
+              fontSize: 12,
+              lineHeight: 1.4,
+              whiteSpace: "nowrap",
+              color: "#d7dade",
+              ...(ref
+                ? { border: "1px dashed #62676f", background: "transparent" }
+                : { border: "1px solid transparent", background: "#2b2e33" }),
+            }}
+          >
             {c.label}
           </span>
         );

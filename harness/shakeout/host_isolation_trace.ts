@@ -2,8 +2,15 @@
 // Copyright (C) 2026 Peter Laffey
 
 import {
-  PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, ServiceHostStartedReason,
-  ServiceHostStoppedReason, Signal, WindowHostStartedReason, WindowHostStoppedReason,
+  PortClosedHost,
+  PortClosedReason,
+  PortOpenedHost,
+  PortOpenedReason,
+  ServiceHostStartedReason,
+  ServiceHostStoppedReason,
+  Signal,
+  WindowHostStartedReason,
+  WindowHostStoppedReason,
   type SignalPayloads,
 } from "../../electron/signals.gen";
 import { traceRecords } from "../library/trace_reading";
@@ -26,12 +33,19 @@ export interface Rec<K extends Signal = Signal> {
 }
 
 export const readRecs = (launch: Launch, file: string): Rec[] => {
-  try { return traceRecords<Rec>(launch.state, file); } catch { return []; }
+  try {
+    return traceRecords<Rec>(launch.state, file);
+  } catch {
+    return [];
+  }
 };
 const at = (rec: Rec): number => Date.parse(rec.wall);
 /** The records named `tag` written in [from, to), in the order written. */
 export function named<K extends Signal>(
-  recs: Rec[], tag: K, from = -Infinity, to = Infinity,
+  recs: Rec[],
+  tag: K,
+  from = -Infinity,
+  to = Infinity,
 ): Rec<K>[] {
   return recs.filter((rec): rec is Rec<K> => rec.name === tag && at(rec) >= from && at(rec) < to);
 }
@@ -51,7 +65,13 @@ export const isWindowKill = (kill: Kill): boolean => isWindowKind(kill.kind);
 
 // ── what main's trace and the windows' traces say after the run ───────────────────────────
 
-interface Seqs { batches: number; envelopes: number; lastSeq: number; gaps: number; dups: number }
+interface Seqs {
+  batches: number;
+  envelopes: number;
+  lastSeq: number;
+  gaps: number;
+  dups: number;
+}
 /** One pane's STREAM_BATCH_FOLDED records over the whole run: do they run on from where each left
  *  off? */
 function seqRun(window: Rec[], pane: number): Seqs {
@@ -70,36 +90,49 @@ function seqRun(window: Rec[], pane: number): Seqs {
   return run;
 }
 
-const sameSet = (found: (number | undefined)[], want: number[]): boolean => (
-  JSON.stringify([...found].sort()) === JSON.stringify([...want].sort())
-);
+const sameSet = (found: (number | undefined)[], want: number[]): boolean =>
+  JSON.stringify([...found].sort()) === JSON.stringify([...want].sort());
 
 /** Window `one`'s host stopped once in the range, crashed, with the killed pid; no other window's
  *  host did. */
 function stoppedFindings(
-  stopped: Rec<Signal.WINDOW_HOST_STOPPED>[], one: number, kill: Kill,
+  stopped: Rec<Signal.WINDOW_HOST_STOPPED>[],
+  one: number,
+  kill: Kill,
 ): string[] {
   const [rec] = stopped;
-  const good = stopped.length === 1 && rec.payload.window_id === one && rec.payload.pid === kill.pid
-    && rec.payload.reason === WindowHostStoppedReason.CRASHED;
-  return good ? [] : [
-    `WINDOW_HOST_STOPPED was ${JSON.stringify(stopped.map((one_) => one_.payload))}, `
-    + `expected window ${one} pid ${kill.pid} crashed, once`,
-  ];
+  const good =
+    stopped.length === 1 &&
+    rec.payload.window_id === one &&
+    rec.payload.pid === kill.pid &&
+    rec.payload.reason === WindowHostStoppedReason.CRASHED;
+  return good
+    ? []
+    : [
+        `WINDOW_HOST_STOPPED was ${JSON.stringify(stopped.map((one_) => one_.payload))}, ` +
+          `expected window ${one} pid ${kill.pid} crashed, once`,
+      ];
 }
 
 /** Window `one`'s host started once in the range, restarted, with a pid other than the killed
  *  one. */
 function startedFindings(
-  started: Rec<Signal.WINDOW_HOST_STARTED>[], one: number, kill: Kill,
+  started: Rec<Signal.WINDOW_HOST_STARTED>[],
+  one: number,
+  kill: Kill,
 ): string[] {
   const [rec] = started;
-  const good = started.length === 1 && rec.payload.window_id === one
-    && rec.payload.reason === WindowHostStartedReason.RESTARTED && rec.payload.pid !== kill.pid;
-  return good ? [] : [
-    `WINDOW_HOST_STARTED was ${JSON.stringify(started.map((one_) => one_.payload))}, `
-    + `expected window ${one}, restarted, a new pid, once`,
-  ];
+  const good =
+    started.length === 1 &&
+    rec.payload.window_id === one &&
+    rec.payload.reason === WindowHostStartedReason.RESTARTED &&
+    rec.payload.pid !== kill.pid;
+  return good
+    ? []
+    : [
+        `WINDOW_HOST_STARTED was ${JSON.stringify(started.map((one_) => one_.payload))}, ` +
+          `expected window ${one}, restarted, a new pid, once`,
+      ];
 }
 
 /** The stop and the start of window `one`'s host in a kill's range, the stop first, and no other
@@ -137,24 +170,47 @@ function windowKillFindings(main: Rec[], one: number, kill: Kill): string[] {
   const openedLinks = opened.filter((rec) => rec.payload.host === PortOpenedHost.HOST_LINK);
   const closedPorts = closed.filter((rec) => rec.payload.host !== PortClosedHost.HOST_LINK);
   const openedPorts = opened.filter((rec) => rec.payload.host !== PortOpenedHost.HOST_LINK);
-  const ofPane = (rec: Rec<Signal.PORT_CLOSED> | Rec<Signal.PORT_OPENED>) => (
-    rec.payload.pane_id !== undefined
+  const ofPane = (rec: Rec<Signal.PORT_CLOSED> | Rec<Signal.PORT_OPENED>) =>
+    rec.payload.pane_id !== undefined;
+  problems.push(
+    ...portFindings(
+      closedPorts.filter(ofPane),
+      openedPorts.filter(ofPane),
+      PortClosedHost.WINDOW_HOST,
+      PortOpenedHost.WINDOW_HOST,
+      [one],
+      "pane_id",
+      PANES,
+    ),
   );
-  problems.push(...portFindings(
-    closedPorts.filter(ofPane), openedPorts.filter(ofPane),
-    PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "pane_id", PANES,
-  ));
-  problems.push(...portFindings(
-    closedPorts.filter((rec) => !ofPane(rec)), openedPorts.filter((rec) => !ofPane(rec)),
-    PortClosedHost.WINDOW_HOST, PortOpenedHost.WINDOW_HOST, [one], "window_id", [one],
-  ));
-  problems.push(...portFindings(
-    closedLinks, openedLinks,
-    PortClosedHost.HOST_LINK, PortOpenedHost.HOST_LINK, [one], "window_id", [one],
-  ));
-  if (closedPorts.length > 0 && openedPorts.length > 0
-    && Math.max(...closedPorts.map((rec) => rec.proc_seq))
-    > Math.min(...openedPorts.map((rec) => rec.proc_seq))) {
+  problems.push(
+    ...portFindings(
+      closedPorts.filter((rec) => !ofPane(rec)),
+      openedPorts.filter((rec) => !ofPane(rec)),
+      PortClosedHost.WINDOW_HOST,
+      PortOpenedHost.WINDOW_HOST,
+      [one],
+      "window_id",
+      [one],
+    ),
+  );
+  problems.push(
+    ...portFindings(
+      closedLinks,
+      openedLinks,
+      PortClosedHost.HOST_LINK,
+      PortOpenedHost.HOST_LINK,
+      [one],
+      "window_id",
+      [one],
+    ),
+  );
+  if (
+    closedPorts.length > 0 &&
+    openedPorts.length > 0 &&
+    Math.max(...closedPorts.map((rec) => rec.proc_seq)) >
+      Math.min(...openedPorts.map((rec) => rec.proc_seq))
+  ) {
     problems.push(
       "a PORT_OPENED came before the last PORT_CLOSED (panes and window link together)",
     );
@@ -165,34 +221,58 @@ function windowKillFindings(main: Rec[], one: number, kill: Kill): string[] {
 /** Ports in a kill's range: the right host kind, host_restarted, for the named windows only and
  *  one port per named key. */
 function portFindings(
-  closed: Rec<Signal.PORT_CLOSED>[], opened: Rec<Signal.PORT_OPENED>[],
-  closedHost: PortClosedHost, openedHost: PortOpenedHost, windows: number[],
-  key: "pane_id" | "window_id", keys: number[],
+  closed: Rec<Signal.PORT_CLOSED>[],
+  opened: Rec<Signal.PORT_OPENED>[],
+  closedHost: PortClosedHost,
+  openedHost: PortOpenedHost,
+  windows: number[],
+  key: "pane_id" | "window_id",
+  keys: number[],
 ): string[] {
   const problems: string[] = [];
-  const closeOk = closed.every((rec) => rec.payload.host === closedHost
-    && rec.payload.reason === PortClosedReason.HOST_RESTARTED
-    && windows.includes(rec.window_id ?? -1));
-  const openOk = opened.every((rec) => rec.payload.host === openedHost
-    && rec.payload.reason === PortOpenedReason.HOST_RESTARTED
-    && windows.includes(rec.window_id ?? -1));
-  if (!closeOk || !sameSet(closed.map((rec) => rec.payload[key]), keys)) {
+  const closeOk = closed.every(
+    (rec) =>
+      rec.payload.host === closedHost &&
+      rec.payload.reason === PortClosedReason.HOST_RESTARTED &&
+      windows.includes(rec.window_id ?? -1),
+  );
+  const openOk = opened.every(
+    (rec) =>
+      rec.payload.host === openedHost &&
+      rec.payload.reason === PortOpenedReason.HOST_RESTARTED &&
+      windows.includes(rec.window_id ?? -1),
+  );
+  if (
+    !closeOk ||
+    !sameSet(
+      closed.map((rec) => rec.payload[key]),
+      keys,
+    )
+  ) {
     problems.push(
-      `PORT_CLOSED was ${JSON.stringify(closed.map((rec) => [rec.window_id, rec.payload]))}, `
-      + `expected ${closedHost} host_restarted for window(s) ${windows.join(",")} `
-      + `${key} ${keys.join(",")} only`,
+      `PORT_CLOSED was ${JSON.stringify(closed.map((rec) => [rec.window_id, rec.payload]))}, ` +
+        `expected ${closedHost} host_restarted for window(s) ${windows.join(",")} ` +
+        `${key} ${keys.join(",")} only`,
     );
   }
-  if (!openOk || !sameSet(opened.map((rec) => rec.payload[key]), keys)) {
+  if (
+    !openOk ||
+    !sameSet(
+      opened.map((rec) => rec.payload[key]),
+      keys,
+    )
+  ) {
     problems.push(
-      `PORT_OPENED was ${JSON.stringify(opened.map((rec) => [rec.window_id, rec.payload]))}, `
-      + `expected ${openedHost} host_restarted for window(s) ${windows.join(",")} `
-      + `${key} ${keys.join(",")} only`,
+      `PORT_OPENED was ${JSON.stringify(opened.map((rec) => [rec.window_id, rec.payload]))}, ` +
+        `expected ${openedHost} host_restarted for window(s) ${windows.join(",")} ` +
+        `${key} ${keys.join(",")} only`,
     );
   }
-  if (closed.length > 0 && opened.length > 0
-    && Math.max(...closed.map((rec) => rec.proc_seq))
-    > Math.min(...opened.map((rec) => rec.proc_seq))) {
+  if (
+    closed.length > 0 &&
+    opened.length > 0 &&
+    Math.max(...closed.map((rec) => rec.proc_seq)) > Math.min(...opened.map((rec) => rec.proc_seq))
+  ) {
     problems.push("a PORT_OPENED came before the last PORT_CLOSED");
   }
   return problems;
@@ -205,18 +285,24 @@ function serviceKillFindings(main: Rec[], windows: number[], kill: Kill): string
   const stopped = named(main, Signal.SERVICE_HOST_STOPPED, from, to);
   const started = named(main, Signal.SERVICE_HOST_STARTED, from, to);
   const problems: string[] = [];
-  if (stopped.length !== 1 || stopped[0].payload.pid !== kill.pid
-    || stopped[0].payload.reason !== ServiceHostStoppedReason.CRASHED) {
+  if (
+    stopped.length !== 1 ||
+    stopped[0].payload.pid !== kill.pid ||
+    stopped[0].payload.reason !== ServiceHostStoppedReason.CRASHED
+  ) {
     problems.push(
-      `SERVICE_HOST_STOPPED was ${JSON.stringify(stopped.map((rec) => rec.payload))}, `
-      + `expected pid ${kill.pid} crashed, once`,
+      `SERVICE_HOST_STOPPED was ${JSON.stringify(stopped.map((rec) => rec.payload))}, ` +
+        `expected pid ${kill.pid} crashed, once`,
     );
   }
-  if (started.length !== 1 || started[0].payload.reason !== ServiceHostStartedReason.RESTARTED
-    || started[0].payload.pid === kill.pid) {
+  if (
+    started.length !== 1 ||
+    started[0].payload.reason !== ServiceHostStartedReason.RESTARTED ||
+    started[0].payload.pid === kill.pid
+  ) {
     problems.push(
-      `SERVICE_HOST_STARTED was ${JSON.stringify(started.map((rec) => rec.payload))}, `
-      + "expected restarted, a new pid, once",
+      `SERVICE_HOST_STARTED was ${JSON.stringify(started.map((rec) => rec.payload))}, ` +
+        "expected restarted, a new pid, once",
     );
   }
   const windowHosts = [
@@ -229,18 +315,30 @@ function serviceKillFindings(main: Rec[], windows: number[], kill: Kill): string
   }
   const closed = named(main, Signal.PORT_CLOSED, from, to);
   const opened = named(main, Signal.PORT_OPENED, from, to);
-  problems.push(...portFindings(
-    closed.filter((rec) => rec.payload.host !== PortClosedHost.HOST_LINK),
-    opened.filter((rec) => rec.payload.host !== PortOpenedHost.HOST_LINK),
-    PortClosedHost.SERVICE_HOST, PortOpenedHost.SERVICE_HOST, windows, "window_id", windows,
-  ));
+  problems.push(
+    ...portFindings(
+      closed.filter((rec) => rec.payload.host !== PortClosedHost.HOST_LINK),
+      opened.filter((rec) => rec.payload.host !== PortOpenedHost.HOST_LINK),
+      PortClosedHost.SERVICE_HOST,
+      PortOpenedHost.SERVICE_HOST,
+      windows,
+      "window_id",
+      windows,
+    ),
+  );
   // Sprint 712: each window's host link, between its window host and the service host, closes
   // with the service host and opens again to the new one.
-  problems.push(...portFindings(
-    closed.filter((rec) => rec.payload.host === PortClosedHost.HOST_LINK),
-    opened.filter((rec) => rec.payload.host === PortOpenedHost.HOST_LINK),
-    PortClosedHost.HOST_LINK, PortOpenedHost.HOST_LINK, windows, "window_id", windows,
-  ));
+  problems.push(
+    ...portFindings(
+      closed.filter((rec) => rec.payload.host === PortClosedHost.HOST_LINK),
+      opened.filter((rec) => rec.payload.host === PortOpenedHost.HOST_LINK),
+      PortClosedHost.HOST_LINK,
+      PortOpenedHost.HOST_LINK,
+      windows,
+      "window_id",
+      windows,
+    ),
+  );
   return problems;
 }
 
@@ -256,13 +354,13 @@ function paneTraceFindings(window1: Rec[], kill: Kill): string[] {
     const back = attached.filter((rec) => rec.pane_id === pane);
     if (lost.length !== 1 || back.length !== 1) {
       problems.push(
-        `pane ${pane} drew STREAM_RECONNECTING ${lost.length} time(s) and `
-        + `STREAM_ATTACHED ${back.length}, expected once each`,
+        `pane ${pane} drew STREAM_RECONNECTING ${lost.length} time(s) and ` +
+          `STREAM_ATTACHED ${back.length}, expected once each`,
       );
     } else if (at(back[0]) - kill.at > RECOVER_BOUND || back[0].proc_seq < lost[0].proc_seq) {
       problems.push(
-        `pane ${pane}'s STREAM_ATTACHED came ${at(back[0]) - kill.at} ms after the kill, `
-        + "or before its STREAM_RECONNECTING",
+        `pane ${pane}'s STREAM_ATTACHED came ${at(back[0]) - kill.at} ms after the kill, ` +
+          "or before its STREAM_RECONNECTING",
       );
     }
   }
@@ -271,7 +369,9 @@ function paneTraceFindings(window1: Rec[], kill: Kill): string[] {
 
 /** The whole run's trace against the claim. */
 export function traceFindings(
-  launch: Launch, ids: [number, number], kills: Kill[],
+  launch: Launch,
+  ids: [number, number],
+  kills: Kill[],
 ): { problems: string[]; seen: string[] } {
   const [one, two] = ids;
   const main = readRecs(launch, "main.jsonl");
@@ -296,19 +396,28 @@ export function traceFindings(
   if (lost2 > 0) {
     problems.push(`window 2 drew STREAM_RECONNECTING ${lost2} time(s) before the quit`);
   }
-  const atQuit = [["window 1", window1], ["window 2", window2]].map(([label, recs]) => (
-    `${label as string} ${named(recs as Rec[], Signal.STREAM_RECONNECTING, judgedTo).length}`
-  )).join(", ");
+  const atQuit = [
+    ["window 1", window1],
+    ["window 2", window2],
+  ]
+    .map(
+      ([label, recs]) =>
+        `${label as string} ${named(recs as Rec[], Signal.STREAM_RECONNECTING, judgedTo).length}`,
+    )
+    .join(", ");
   const seen: string[] = [
-    "STREAM_RECONNECTING at the quit, after the last kill (the daemon's exit, not judged): "
-    + atQuit,
+    "STREAM_RECONNECTING at the quit, after the last kill (the daemon's exit, not judged): " +
+      atQuit,
   ];
-  for (const [label, recs] of [["window 1", window1], ["window 2", window2]] as const) {
+  for (const [label, recs] of [
+    ["window 1", window1],
+    ["window 2", window2],
+  ] as const) {
     for (const pane of PANES) {
       const run = seqRun(recs, pane);
       seen.push(
-        `${label} pane ${pane}: ${run.batches} batches, ${run.envelopes} envelopes to seq `
-        + `${run.lastSeq}, ${run.gaps} gap(s), ${run.dups} duplicate(s)`,
+        `${label} pane ${pane}: ${run.batches} batches, ${run.envelopes} envelopes to seq ` +
+          `${run.lastSeq}, ${run.gaps} gap(s), ${run.dups} duplicate(s)`,
       );
       if (run.gaps > 0 || run.dups > 0 || run.envelopes !== run.lastSeq + 1) {
         problems.push(
@@ -318,12 +427,12 @@ export function traceFindings(
     }
   }
   seen.push(
-    `main: ${named(main, Signal.WINDOW_HOST_STARTED).length} WINDOW_HOST_STARTED, `
-    + `${named(main, Signal.WINDOW_HOST_STOPPED).length} WINDOW_HOST_STOPPED, `
-    + `${named(main, Signal.SERVICE_HOST_STARTED).length} SERVICE_HOST_STARTED, `
-    + `${named(main, Signal.SERVICE_HOST_STOPPED).length} SERVICE_HOST_STOPPED, `
-    + `${named(main, Signal.PORT_OPENED).length} PORT_OPENED, `
-    + `${named(main, Signal.PORT_CLOSED).length} PORT_CLOSED`,
+    `main: ${named(main, Signal.WINDOW_HOST_STARTED).length} WINDOW_HOST_STARTED, ` +
+      `${named(main, Signal.WINDOW_HOST_STOPPED).length} WINDOW_HOST_STOPPED, ` +
+      `${named(main, Signal.SERVICE_HOST_STARTED).length} SERVICE_HOST_STARTED, ` +
+      `${named(main, Signal.SERVICE_HOST_STOPPED).length} SERVICE_HOST_STOPPED, ` +
+      `${named(main, Signal.PORT_OPENED).length} PORT_OPENED, ` +
+      `${named(main, Signal.PORT_CLOSED).length} PORT_CLOSED`,
   );
   return { problems, seen };
 }

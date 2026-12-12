@@ -31,13 +31,24 @@ export const flow: Flow = {
       await bindPaneAsUser(win);
 
       const REVEAL = '[data-vm-transcript-mount="reveal"]';
-      if ((await count(win, REVEAL)) !== 0) throw new Error("meta mount present before toggle-meta");
+      if ((await count(win, REVEAL)) !== 0)
+        throw new Error("meta mount present before toggle-meta");
       await clickMenuItem(app, "menu-toggle-meta");
-      await win.waitForFunction((s) => document.querySelectorAll(s).length === 1, REVEAL, { timeout: 10_000 })
-        .catch(() => { throw new Error("menu-toggle-meta did not show the meta view"); });
+      await win
+        .waitForFunction((s) => document.querySelectorAll(s).length === 1, REVEAL, {
+          timeout: 10_000,
+        })
+        .catch(() => {
+          throw new Error("menu-toggle-meta did not show the meta view");
+        });
       await clickMenuItem(app, "menu-toggle-meta");
-      await win.waitForFunction((s) => document.querySelectorAll(s).length === 0, REVEAL, { timeout: 10_000 })
-        .catch(() => { throw new Error("second menu-toggle-meta did not return to the panes view"); });
+      await win
+        .waitForFunction((s) => document.querySelectorAll(s).length === 0, REVEAL, {
+          timeout: 10_000,
+        })
+        .catch(() => {
+          throw new Error("second menu-toggle-meta did not return to the panes view");
+        });
     } catch (err) {
       defects.push({
         category: "electron_menu_failed",

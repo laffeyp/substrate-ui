@@ -40,24 +40,41 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     for (let i = 0; i < 5; i++) {
-      await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder, name: `fixture-${i}` });
+      await daemonOf(win).post("/api/session", {
+        driver: "deterministic",
+        workspace: folder,
+        name: `fixture-${i}`,
+      });
     }
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
-    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-ws-lit]")).some((e) => e.offsetParent !== null && (e.textContent || "").includes(${JSON.stringify(leaf)}))`, { timeout: 10_000 });
+    await waitForExpression(
+      win,
+      `Array.from(document.querySelectorAll("[data-ws-lit]")).some((e) => e.offsetParent !== null && (e.textContent || "").includes(${JSON.stringify(leaf)}))`,
+      { timeout: 10_000 },
+    );
 
     await win.locator("input[data-ws-input]").first().click();
-    let s = await win.evaluate(STATE) as S;
+    let s = (await win.evaluate(STATE)) as S;
     for (let i = 0; i < 8 && !s.lit.includes(leaf); i++) s = await press(win, "ArrowDown");
-    if (!s.lit.includes(leaf)) throw new Error(`↓ never lit the folder's row: ${JSON.stringify(s)}`);
+    if (!s.lit.includes(leaf))
+      throw new Error(`↓ never lit the folder's row: ${JSON.stringify(s)}`);
     const folderRow = s.lit;
     s = await press(win, "Shift+Enter");
-    await waitForExpression(win, `Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`, { timeout: 10_000 })
-      .catch(() => { throw new Error("⇧↵ on the folder's row showed no session"); });
+    await waitForExpression(
+      win,
+      `Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`,
+      { timeout: 10_000 },
+    ).catch(() => {
+      throw new Error("⇧↵ on the folder's row showed no session");
+    });
     s = await press(win, "ArrowDown");
     if (!s.litIsSession) throw new Error(`↓ under the opened row lit ${JSON.stringify(s)}`);
     const session = s.lit;
     s = await press(win, "ArrowLeft");
-    if (s.lit !== folderRow || s.sessions !== 0) throw new Error(`← on "${session}" gave ${JSON.stringify(s)}; want the folder's row lit and folded`);
+    if (s.lit !== folderRow || s.sessions !== 0)
+      throw new Error(
+        `← on "${session}" gave ${JSON.stringify(s)}; want the folder's row lit and folded`,
+      );
     console.log(`left_folds_workspace: ok — ← on "${session}" lit the folder's row and folded it`);
     code = 0;
   } catch (e) {

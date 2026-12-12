@@ -74,9 +74,10 @@ export function makeToolFlow(cfg: ToolFlowConfig): Flow {
         return name === cfg.tool;
       });
       if (!calledOurTool) {
-        const called = toolCalls
-          .map((r) => (r as unknown as { toolName?: string }).toolName || "?")
-          .join(", ") || "(none)";
+        const called =
+          toolCalls
+            .map((r) => (r as unknown as { toolName?: string }).toolName || "?")
+            .join(", ") || "(none)";
         defects.push({
           category: "wrong_tool_called",
           observed: `model called: ${called}`,
@@ -97,7 +98,10 @@ export function makeToolFlow(cfg: ToolFlowConfig): Flow {
       // The `[object Object]` render defect (finding 40) surfaces on
       // dict-shaped tool outputs. Guard for it explicitly here.
       for (const row of snap.transcript) {
-        const s = typeof (row as unknown as { text?: unknown }).text === "string" ? (row as { text: string }).text : "";
+        const s =
+          typeof (row as unknown as { text?: unknown }).text === "string"
+            ? (row as { text: string }).text
+            : "";
         if (s.includes("[object Object]")) {
           defects.push({
             category: "object_object_tool_row",

@@ -1,18 +1,28 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Sprint 073 — markdown parser and renderer, extracted verbatim from reveal_component.ts's
-// `_mdInlines`, `_mdBlocks`, `_mdRenderInline` and `_mdRenderBlock`: every branch carried over, every
-// regex copied character for character. Unit tests at `web/reveal/__tests__/markdown.spec.ts`
+// `_mdInlines`, `_mdBlocks`, `_mdRenderInline` and `_mdRenderBlock`: every branch carried over,
+// every regex copied character for character. Unit tests at `web/reveal/__tests__/markdown.spec.ts`
 // exercise every block kind and inline segment shape.
 //
 // The parser turns chat-markdown text into a block sequence. The renderer attaches per-kind boolean
 // gates, so `<ModelReply>` reads one flat prop bag per block.
 
-export type InlineSegment = { t: string; code?: true; bold?: true; italic?: true; href?: string; image?: string };
+export type InlineSegment = {
+  t: string;
+  code?: true;
+  bold?: true;
+  italic?: true;
+  href?: string;
+  image?: string;
+};
 
-/** Sprint 503: what the parser reads beyond chat Markdown. `links` reads `[text](target)` as a link segment, for the
- *  editor's rendered view; the transcript passes none, so a reply renders as it did before. */
-export interface MdOptions { links?: boolean }
+/** Sprint 503: what the parser reads beyond chat Markdown. `links` reads `[text](target)` as a link
+ *  segment, for the editor's rendered view; the transcript passes none, so a reply renders as it
+ *  did before. */
+export interface MdOptions {
+  links?: boolean;
+}
 
 export type ParsedBlock =
   | { kind: "p"; inlines: InlineSegment[] }
@@ -21,7 +31,7 @@ export type ParsedBlock =
   | { kind: "ul"; items: { inlines: InlineSegment[] }[] }
   | { kind: "ol"; items: { inlines: InlineSegment[] }[] }
   | { kind: "heading"; level: number; inlines: InlineSegment[] }
-  | { kind: "table"; headers: InlineSegment[][]; rows: InlineSegment[][] [] };
+  | { kind: "table"; headers: InlineSegment[][]; rows: InlineSegment[][][] };
 
 export interface RenderedInline {
   t: string;
@@ -69,7 +79,8 @@ export function mdInlines(text: string, opts: MdOptions = {}): InlineSegment[] {
     if (match[1]) out.push({ t: match[1].slice(1, -1), code: true });
     else if (match[2]) out.push({ t: match[2].slice(2, -2), bold: true });
     else if (match[3]) out.push({ t: match[3].slice(1, -1), italic: true });
-    else if (match[6] !== undefined) out.push(match[4] ? { t: match[5], image: match[6] } : { t: match[5], href: match[6] });
+    else if (match[6] !== undefined)
+      out.push(match[4] ? { t: match[5], image: match[6] } : { t: match[5], href: match[6] });
     last = match.index + match[0].length;
   }
   if (last < text.length) out.push({ t: text.slice(last) });
@@ -106,7 +117,11 @@ export function mdBlocks(text: string, opts: MdOptions = {}): ParsedBlock[] {
     }
     const heading = trimmed.match(/^(#{1,4})\s+(.*)$/);
     if (heading) {
-      blocks.push({ kind: "heading", level: heading[1].length, inlines: mdInlines(heading[2], opts) });
+      blocks.push({
+        kind: "heading",
+        level: heading[1].length,
+        inlines: mdInlines(heading[2], opts),
+      });
       i++;
       continue;
     }
@@ -120,7 +135,8 @@ export function mdBlocks(text: string, opts: MdOptions = {}): ParsedBlock[] {
         const bulletRow = rowTrim.match(/^[-*+]\s+(.*)$/);
         const orderedRow = rowTrim.match(/^(\d+)\.\s+(.*)$/);
         if (kind === "ul" && bulletRow) items.push({ inlines: mdInlines(bulletRow[1], opts) });
-        else if (kind === "ol" && orderedRow) items.push({ inlines: mdInlines(orderedRow[2], opts) });
+        else if (kind === "ol" && orderedRow)
+          items.push({ inlines: mdInlines(orderedRow[2], opts) });
         else break;
         i++;
       }
@@ -163,9 +179,13 @@ export function mdBlocks(text: string, opts: MdOptions = {}): ParsedBlock[] {
       ) {
         // A line that starts a block but matched no block above (a ``` line the fence rule refuses,
         // such as "```js title=x") is this paragraph's first line. Before (sprint 343, found with
-        // plan row F8), the loop stopped on it without taking it, pushed an empty paragraph, and ran
-        // again on the same line for ever: the parser hung.
-        if (buf.length === 0 && rowTrim !== "") { buf.push(lines[i]); i++; continue; }
+        // plan row F8), the loop stopped on it without taking it, pushed an empty paragraph, and
+        // ran again on the same line for ever: the parser hung.
+        if (buf.length === 0 && rowTrim !== "") {
+          buf.push(lines[i]);
+          i++;
+          continue;
+        }
         break;
       }
       buf.push(lines[i]);
@@ -198,9 +218,10 @@ export function renderInline(seg: InlineSegment): RenderedInline {
   }
   if (seg.bold) {
     styled.fw = "600";
-    // Bold reads by its weight; its brightness is pulled down toward the body text (was #e2e5e9), so it
-    // no longer glares against the other text (the Architect, 2026-11-21: "too bright … take it down ~50%").
-    // Sprint 539: this value is the `emphasis` control (`--term-emphasis-value`); unset, #cdd1d7.
+    // Bold reads by its weight; its brightness is pulled down toward the body text (was #e2e5e9),
+    // so it no longer glares against the other text (the Architect, 2026-11-21: "too bright … take
+    // it down ~50%"). Sprint 539: this value is the `emphasis` control (`--term-emphasis-value`);
+    // unset, #cdd1d7.
     styled.color = "var(--term-emphasis-value, #cdd1d7)";
   }
   if (seg.italic) {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The commits a packaged build reports on APP_BOOTED (electron/build_commits.js, sprint 354), read
-// from Info.plist fixtures: a kernel built from committed source, one built from uncommitted changes
-// (fetch-python-runtime.sh marks it not releasable), and a plist without the keys.
+// from Info.plist fixtures: a kernel built from committed source, one built from uncommitted
+// changes (fetch-python-runtime.sh marks it not releasable), and a plist without the keys.
 //
 // Run: `npm run test:unit`
 
@@ -31,13 +31,18 @@ test("a kernel built from committed source reads as its commit", () => {
 });
 
 test("a kernel built from uncommitted changes reads as its commit +dirty", () => {
-  assert.strictEqual(commitsFromPlist(plist("false")).kernel_commit, "5f96b0a7b4b1bbbbbbbbbbbbbbbbbbbbbbbbbbbb+dirty");
+  assert.strictEqual(
+    commitsFromPlist(plist("false")).kernel_commit,
+    "5f96b0a7b4b1bbbbbbbbbbbbbbbbbbbbbbbbbbbb+dirty",
+  );
 });
 
 test("a plist without the keys reads unrecorded, never unrecorded+dirty", () => {
-  assert.deepStrictEqual(commitsFromPlist("<dict><key>SubstrateKernelReleasable</key><string>false</string></dict>"), {
-    app_commit: "unrecorded",
-    kernel_commit: "unrecorded",
-  });
+  assert.deepStrictEqual(
+    commitsFromPlist("<dict><key>SubstrateKernelReleasable</key><string>false</string></dict>"),
+    {
+      app_commit: "unrecorded",
+      kernel_commit: "unrecorded",
+    },
+  );
 });
-

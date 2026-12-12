@@ -47,8 +47,9 @@
 //   - The typed literal appears in the transcript DOM.
 //   - The turn runs on a real model: the app's own default driver
 //     (`default` in /api/models; SMOKE_DRIVER overrides) and parks.
-//   - After the turn, the pane's topologyGraph holds producers: the field meta's structure lens draws
-//     (web/app/StructureLens.tsx, "no topology loaded" when empty). Review 2026-09-28, postmortem § 11.
+//   - After the turn, the pane's topologyGraph holds producers: the field meta's structure lens
+//     draws (web/app/StructureLens.tsx, "no topology loaded" when empty). Review 2026-09-28,
+//     postmortem § 11.
 //   - Launched with launchd's PATH (/usr/bin:/bin:/usr/sbin:/sbin), as a
 //     Finder launch is, every CLI driver found on the harness's own PATH
 //     still appears in the driver roster (review § F2).
@@ -74,7 +75,8 @@ const REPO_ROOT = resolve(__dirname, "..", "..");
 const CONFIG_PATH = join(REPO_ROOT, "electron-builder.config.js");
 // SHAKEOUT_APP points the smoke at another copy of the bundle, e.g. the
 // installed /Applications/Substrate.app.
-const APP_ROOT = process.env.SHAKEOUT_APP || join(REPO_ROOT, "dist-electron", "mac-arm64", "Substrate.app");
+const APP_ROOT =
+  process.env.SHAKEOUT_APP || join(REPO_ROOT, "dist-electron", "mac-arm64", "Substrate.app");
 const APP_EXE = join(APP_ROOT, "Contents", "MacOS", "Substrate");
 const APP_RESOURCES = join(APP_ROOT, "Contents", "Resources");
 const EXPECTED_TEAM = "ZVL8XB9XGU";
@@ -82,7 +84,8 @@ const EXPECTED_TEAM = "ZVL8XB9XGU";
 // real model to investigate it: on 2026-09-28 kimi-k2.7-code:cloud made
 // ten tool calls and then grepped all of $HOME for the token, outlasting
 // the park wait. The unique suffix keeps the transcript check exact.
-const TYPED_LITERAL = "reply with the single word ok and use no tools (smoke " + Date.now().toString(36) + ")";
+const TYPED_LITERAL =
+  "reply with the single word ok and use no tools (smoke " + Date.now().toString(36) + ")";
 const TARGET = process.env.SMOKE_TARGET === "source" ? "source" : "packaged";
 // State root for the launched app. Always set, so a smoke never writes the
 // user's real ~/.substrate (Sprint 093). SMOKE_STATE points it at a clone
@@ -90,7 +93,9 @@ const TARGET = process.env.SMOKE_TARGET === "source" ? "source" : "packaged";
 const STATE = process.env.SMOKE_STATE || scratchDir("smoke-state-");
 const T0 = Date.now();
 const MARKS: Record<string, number> = {};
-const mark = (k: string) => { if (!(k in MARKS)) MARKS[k] = Date.now() - T0; };
+const mark = (k: string) => {
+  if (!(k in MARKS)) MARKS[k] = Date.now() - T0;
+};
 function backendPids(): number[] {
   return backendPidsFor(STATE);
 }
@@ -125,10 +130,12 @@ function bundleInputs(): string[] {
   const packed = config.files
     .filter((entry) => !entry.startsWith("!"))
     .map((entry) => entry.slice(0, entry.search(globStart)));
-  const sources = [...(config.extraResources ?? []), ...(config.extraFiles ?? [])]
-    .map((entry) => entry.from);
-  const named = [config.mac?.icon, config.mac?.entitlements]
-    .filter((name): name is string => name !== undefined);
+  const sources = [...(config.extraResources ?? []), ...(config.extraFiles ?? [])].map(
+    (entry) => entry.from,
+  );
+  const named = [config.mac?.icon, config.mac?.entitlements].filter(
+    (name): name is string => name !== undefined,
+  );
   const inputs = [...packed, ...sources, ...named, ...BUILD_SOURCES];
   return inputs.map((rel) => join(REPO_ROOT, rel)).concat(CONFIG_PATH);
 }
@@ -152,7 +159,9 @@ function newestMtime(paths: string[]): { path: string; mtimeMs: number } {
 // CLIs the harness's own shell PATH can see. A Finder-launched app must
 // see the same set once main restores the shell PATH.
 function clisOnHarnessPath(): string[] {
-  return CLI_NAMES.filter((n) => spawnSync("/usr/bin/which", [n], { encoding: "utf8" }).status === 0);
+  return CLI_NAMES.filter(
+    (n) => spawnSync("/usr/bin/which", [n], { encoding: "utf8" }).status === 0,
+  );
 }
 
 async function main(): Promise<void> {
@@ -162,7 +171,8 @@ async function main(): Promise<void> {
 
 async function checkBundle(): Promise<void> {
   // 1. Bundle exists.
-  if (!existsSync(APP_EXE)) die("no packaged binary at " + APP_EXE + " — run `npm run pack:dev` first");
+  if (!existsSync(APP_EXE))
+    die("no packaged binary at " + APP_EXE + " — run `npm run pack:dev` first");
 
   // 2. Bundle is fresher than every source that could change it. This
   //    refuses a stale build outright — the smoke's job is to catch
@@ -171,7 +181,9 @@ async function checkBundle(): Promise<void> {
   const bundleMtime = statSync(APP_EXE).mtimeMs;
   const newest = newestMtime(bundleInputs());
   if (newest.mtimeMs > bundleMtime) {
-    die("stale build: " + newest.path + " is newer than the bundle. rebuild with `npm run pack:dev`");
+    die(
+      "stale build: " + newest.path + " is newer than the bundle. rebuild with `npm run pack:dev`",
+    );
   }
 
   // 3. Signed with the expected team. `codesign -dvv` writes to stderr. SMOKE_UNSIGNED=1 skips
@@ -196,18 +208,22 @@ async function run(): Promise<void> {
   const stderrChunks: string[] = [];
   const consoleChunks: string[] = [];
 
-  const app = TARGET === "packaged"
-    ? await electron.launch({
-      executablePath: APP_EXE,
-      args: ["--user-data-dir=" + userDataDir],
-      env: { ...process.env, PATH: LAUNCHD_PATH, SUBSTRATE_HOME: STATE } as Record<string, string>,
-      timeout: 30_000,
-    })
-    : await electron.launch({
-      args: [REPO_ROOT, "--user-data-dir=" + userDataDir],
-      env: { ...process.env, SUBSTRATE_HOME: STATE } as Record<string, string>,
-      timeout: 30_000,
-    });
+  const app =
+    TARGET === "packaged"
+      ? await electron.launch({
+          executablePath: APP_EXE,
+          args: ["--user-data-dir=" + userDataDir],
+          env: { ...process.env, PATH: LAUNCHD_PATH, SUBSTRATE_HOME: STATE } as Record<
+            string,
+            string
+          >,
+          timeout: 30_000,
+        })
+      : await electron.launch({
+          args: [REPO_ROOT, "--user-data-dir=" + userDataDir],
+          env: { ...process.env, SUBSTRATE_HOME: STATE } as Record<string, string>,
+          timeout: 30_000,
+        });
 
   const mainPid = app.process().pid;
   app.process().stderr?.on("data", (b) => stderrChunks.push(b.toString("utf8")));
@@ -217,13 +233,18 @@ async function run(): Promise<void> {
   try {
     // 5. resourcesPath is the packaged one, not a source-mode Electron.app
     //    inside node_modules.
-    const resPath = (await app.evaluate(({ app: a }) => ({ rp: process.resourcesPath, packaged: a.isPackaged }))) as {
+    const resPath = (await app.evaluate(({ app: a }) => ({
+      rp: process.resourcesPath,
+      packaged: a.isPackaged,
+    }))) as {
       rp: string;
       packaged: boolean;
     };
     if (TARGET === "packaged") {
-      if (!resPath.packaged) die("app.isPackaged=false — Electron thinks it is running from source");
-      if (resPath.rp !== APP_RESOURCES) die("wrong resourcesPath: " + resPath.rp + " (expected " + APP_RESOURCES + ")");
+      if (!resPath.packaged)
+        die("app.isPackaged=false — Electron thinks it is running from source");
+      if (resPath.rp !== APP_RESOURCES)
+        die("wrong resourcesPath: " + resPath.rp + " (expected " + APP_RESOURCES + ")");
     } else if (resPath.packaged) {
       die("SMOKE_TARGET=source but app.isPackaged=true");
     }
@@ -265,30 +286,47 @@ async function run(): Promise<void> {
     //    the input path is what we want to exercise for real). The
     //    driver is a real model; the roster must carry it and every CLI
     //    the harness's shell can see.
-    // The roster is read from the gate's process (the page opens no connection under the shipped policy, sprint 706).
-    const listed = await daemonOf(win).json<{ models?: string[]; cli?: string[]; default?: string }>("/api/models");
-    const opened = await win.evaluate(async ([override, fallback]) => {
-      const vm = (window as unknown as { __vm: { get(id: number): unknown; spawn(id: number): unknown } }).__vm;
-      const c = (vm.get(1) ?? vm.spawn(1)) as {
-        loadDriverRoster: () => Promise<void>;
-        pickDriver: (n: string) => void;
-        openSession: (o: { driver: string }) => Promise<void>;
-      };
-      await c.loadDriverRoster();
-      const driver = override || fallback;
-      if (driver) {
-        c.pickDriver(driver);
-        await c.openSession({ driver });
-      }
-      return driver;
-    }, [DRIVER_OVERRIDE, listed.default ?? ""] as const);
+    // The roster is read from the gate's process (the page opens no connection under the shipped
+    // policy, sprint 706).
+    const listed = await daemonOf(win).json<{
+      models?: string[];
+      cli?: string[];
+      default?: string;
+    }>("/api/models");
+    const opened = await win.evaluate(
+      async ([override, fallback]) => {
+        const vm = (
+          window as unknown as { __vm: { get(id: number): unknown; spawn(id: number): unknown } }
+        ).__vm;
+        const c = (vm.get(1) ?? vm.spawn(1)) as {
+          loadDriverRoster: () => Promise<void>;
+          pickDriver: (n: string) => void;
+          openSession: (o: { driver: string }) => Promise<void>;
+        };
+        await c.loadDriverRoster();
+        const driver = override || fallback;
+        if (driver) {
+          c.pickDriver(driver);
+          await c.openSession({ driver });
+        }
+        return driver;
+      },
+      [DRIVER_OVERRIDE, listed.default ?? ""] as const,
+    );
     const roster = { models: listed.models ?? [], cli: listed.cli ?? [], driver: opened };
     DRIVER = roster.driver;
     if (!DRIVER) die("/api/models returned no default driver and SMOKE_DRIVER is unset");
-    if (!roster.models.includes(DRIVER) && !roster.cli.includes(DRIVER)) die("driver " + DRIVER + " not in /api/models roster (models or cli)");
+    if (!roster.models.includes(DRIVER) && !roster.cli.includes(DRIVER))
+      die("driver " + DRIVER + " not in /api/models roster (models or cli)");
     const missingClis = expectedClis.filter((n) => !roster.cli.includes(n));
     if (missingClis.length > 0) {
-      die("CLI drivers visible on the harness PATH but missing from the app's roster: " + missingClis.join(", ") + " (app cli=" + JSON.stringify(roster.cli) + ")");
+      die(
+        "CLI drivers visible on the harness PATH but missing from the app's roster: " +
+          missingClis.join(", ") +
+          " (app cli=" +
+          JSON.stringify(roster.cli) +
+          ")",
+      );
     }
 
     // 10. Real keyboard input. Focus the prompt input, type the
@@ -299,7 +337,7 @@ async function run(): Promise<void> {
     //    httpx` — if the bundled runtime is missing httpx (as it was
     //    on 2026-09-28), the daemon 500s here and the literal never
     //    appears in the transcript.
-    const prompt = win.locator('[data-input-bar]').first();
+    const prompt = win.locator("[data-input-bar]").first();
     await prompt.waitFor({ state: "visible", timeout: 10_000 });
     mark("prompt_visible");
     await prompt.click();
@@ -309,7 +347,13 @@ async function run(): Promise<void> {
     //    that typed text never appears anywhere).
     const inputValue = await prompt.inputValue();
     if (inputValue !== TYPED_LITERAL) {
-      die("typed text did not land in input: got " + JSON.stringify(inputValue) + " (expected " + JSON.stringify(TYPED_LITERAL) + ")");
+      die(
+        "typed text did not land in input: got " +
+          JSON.stringify(inputValue) +
+          " (expected " +
+          JSON.stringify(TYPED_LITERAL) +
+          ")",
+      );
     }
     await win.keyboard.press("Enter");
     mark("turn_sent");
@@ -329,36 +373,66 @@ async function run(): Promise<void> {
     // 13. The real-model turn parks, and the pane's topologyGraph —
     //     what Reveal → Structure renders — holds producers.
     await win.waitForFunction(
-      () => (window as unknown as { __vm: { get(id: number): { snapshot(): { parkReason: unknown } } } }).__vm.get(1).snapshot().parkReason != null,
+      () =>
+        (
+          window as unknown as {
+            __vm: { get(id: number): { snapshot(): { parkReason: unknown } } };
+          }
+        ).__vm
+          .get(1)
+          .snapshot().parkReason != null,
       undefined,
       { timeout: 180_000 },
     );
     mark("turn_parked");
-    await win.waitForFunction(
-      () => {
-        const g = (window as unknown as { __vm: { get(id: number): { snapshot(): { topologyGraph: { producers: unknown[] } | null } } } }).__vm.get(1).snapshot().topologyGraph;
-        return g != null && g.producers.length > 0;
-      },
-      undefined,
-      { timeout: 15_000 },
-    ).catch(() => die("Structure data empty after a parked turn: topologyGraph has no producers (the pane would say \"no topology loaded\")"));
+    await win
+      .waitForFunction(
+        () => {
+          const g = (
+            window as unknown as {
+              __vm: {
+                get(id: number): { snapshot(): { topologyGraph: { producers: unknown[] } | null } };
+              };
+            }
+          ).__vm
+            .get(1)
+            .snapshot().topologyGraph;
+          return g != null && g.producers.length > 0;
+        },
+        undefined,
+        { timeout: 15_000 },
+      )
+      .catch(() =>
+        die(
+          'Structure data empty after a parked turn: topologyGraph has no producers (the pane would say "no topology loaded")',
+        ),
+      );
     mark("structure_populated");
 
     exitCode = 0;
   } catch (err) {
-    process.stderr.write("packaged_app_smoke: " + (err instanceof Error ? err.stack ?? err.message : String(err)) + "\n");
-    if (stderrChunks.length > 0) process.stderr.write("--- captured stderr ---\n" + stderrChunks.join("") + "\n");
-    if (consoleChunks.length > 0) process.stderr.write("--- renderer console ---\n" + consoleChunks.join("\n") + "\n");
+    process.stderr.write(
+      "packaged_app_smoke: " +
+        (err instanceof Error ? (err.stack ?? err.message) : String(err)) +
+        "\n",
+    );
+    if (stderrChunks.length > 0)
+      process.stderr.write("--- captured stderr ---\n" + stderrChunks.join("") + "\n");
+    if (consoleChunks.length > 0)
+      process.stderr.write("--- renderer console ---\n" + consoleChunks.join("\n") + "\n");
     exitCode = 1;
   } finally {
     const backendsBeforeQuit = backendPids();
     const tq = Date.now();
     await app.close().catch(() => undefined);
-    for (let i = 0; i < 600 && backendPids().length > 0; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 600 && backendPids().length > 0; i++)
+      await new Promise((r) => setTimeout(r, 100));
     MARKS.quit_to_backend_gone_ms = Date.now() - tq;
     MARKS.backends_before_quit = backendsBeforeQuit.length;
     MARKS.backends_after_quit = backendPids().length;
-    process.stdout.write("timing " + JSON.stringify({ target: TARGET, state: STATE, driver: DRIVER, ...MARKS }) + "\n");
+    process.stdout.write(
+      "timing " + JSON.stringify({ target: TARGET, state: STATE, driver: DRIVER, ...MARKS }) + "\n",
+    );
     // Final ModuleNotFoundError scan — the packaged .app's child stderr
     // may only drain after close(). Fail late rather than miss it: a
     // module missing from the bundled runtime is the exact class of
@@ -369,13 +443,19 @@ async function run(): Promise<void> {
     if (TARGET === "packaged" && exitCode === 0) {
       const spawnLine = allErr.split("\n").find((l) => l.includes("spawning server:"));
       if (!spawnLine || !spawnLine.includes(BUNDLED_PY) || /\buv\b/.test(spawnLine)) {
-        process.stderr.write("packaged_app_smoke: backend not spawned on the bundled python3: " + (spawnLine ?? "(no 'spawning server' line)") + "\n");
+        process.stderr.write(
+          "packaged_app_smoke: backend not spawned on the bundled python3: " +
+            (spawnLine ?? "(no 'spawning server' line)") +
+            "\n",
+        );
         exitCode = 5;
       }
     }
     if (/ModuleNotFoundError/.test(allErr)) {
       const lines = allErr.split("\n").filter((l) => /ModuleNotFoundError/.test(l));
-      process.stderr.write("packaged_app_smoke: ModuleNotFoundError observed:\n" + lines.join("\n") + "\n");
+      process.stderr.write(
+        "packaged_app_smoke: ModuleNotFoundError observed:\n" + lines.join("\n") + "\n",
+      );
       if (exitCode === 0) exitCode = 3;
     }
     // 14. Orphan sweep. Playwright's app.close() SIGTERMs the main
@@ -386,20 +466,50 @@ async function run(): Promise<void> {
     //     wait above is a defect; it is killed by pid and the run fails.
     const survivors = backendPids();
     if (survivors.length > 0) {
-      process.stderr.write("packaged_app_smoke: backend(s) of this run alive after close: " + survivors.join(",") + "\n");
-      for (const pid of survivors) { try { process.kill(pid, "SIGKILL"); } catch { /* gone */ } }
+      process.stderr.write(
+        "packaged_app_smoke: backend(s) of this run alive after close: " +
+          survivors.join(",") +
+          "\n",
+      );
+      for (const pid of survivors) {
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch {
+          /* gone */
+        }
+      }
       if (exitCode === 0) exitCode = 4;
     }
-    try { rmSync(userDataDir, { recursive: true, force: true }); } catch { /* best-effort */ }
+    try {
+      rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      /* best-effort */
+    }
   }
 
   if (exitCode === 0) {
-    process.stdout.write("packaged_app_smoke[" + TARGET + "]: ok — typed " + TYPED_LITERAL + " reached the transcript, " + DRIVER + " turn parked, Structure graph populated, cli roster " + JSON.stringify(expectedClis) + " (main pid " + String(mainPid) + ")\n");
+    process.stdout.write(
+      "packaged_app_smoke[" +
+        TARGET +
+        "]: ok — typed " +
+        TYPED_LITERAL +
+        " reached the transcript, " +
+        DRIVER +
+        " turn parked, Structure graph populated, cli roster " +
+        JSON.stringify(expectedClis) +
+        " (main pid " +
+        String(mainPid) +
+        ")\n",
+    );
   }
   process.exit(exitCode);
 }
 
 main().catch((err) => {
-  process.stderr.write("packaged_app_smoke: unhandled — " + (err instanceof Error ? err.stack ?? err.message : String(err)) + "\n");
+  process.stderr.write(
+    "packaged_app_smoke: unhandled — " +
+      (err instanceof Error ? (err.stack ?? err.message) : String(err)) +
+      "\n",
+  );
   process.exit(1);
 });

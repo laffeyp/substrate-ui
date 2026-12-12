@@ -45,6 +45,12 @@ repos:
         entry: npm run --silent lint
         language: unsupported
         pass_filenames: false
+      - id: prettier
+        name: prettier
+        description: prettier --check (the hook formats the staged files first; this fails CI on an unformatted one)
+        entry: npx prettier --check --log-level warn
+        language: unsupported
+        types_or: [ts, tsx]
       # Sprint 613: an `eslint-disable`, `eslint-disable-line` or `eslint-disable-next-line` comment names
       # why the rule does not apply there: two or more `-` then text, on the same line (ESLint's comment
       # descriptions, https://eslint.org/docs/latest/use/configure/rules). The bulk suppressions file is the

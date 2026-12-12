@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Right-click › Add to message in the editor (sprint 457; roadmap r13 E10.4; D94). A repository written here holds
-// src/cart.ts (six lines) and src/lib/menu.ts; the deterministic driver. After "hello", in the editor, these agree:
-//   right-click cart.ts in the tree: the menu reads "Add to message" beside "cart.ts"; a click adds the file;
-//   right-click the folder lib: ↓ ↵ adds "lib/";
+// Right-click › Add to message in the editor (sprint 457; roadmap r13 E10.4; D94). A repository
+// written here holds src/cart.ts (six lines) and src/lib/menu.ts; the deterministic driver. After
+// "hello", in the editor, these agree:
+//   right-click cart.ts in the tree: the menu reads "Add to message" beside "cart.ts"; a click adds
+//   the file; right-click the folder lib: ↓ ↵ adds "lib/";
 //   right-click cart.ts's tab: Escape closes the menu, no chip;
-//   lines 2–3 selected by keys, right-click inside them: "cart.ts 2–3"; a click adds them with the buffer's text;
-//   search "const c": right-click the match: "cart.ts 3"; a click adds the line, with no text;
-//   right-click a tree row, then a press in the code: the menu closes, no chip;
-//   "look" sent: the record's UserMessage holds the file, the folder's listing, lines 2–3 and line 3 read by the server;
-//   window-1.jsonl: CONTEXT_MENU_OPENED tree, tree, tab, code, search, tree; CONTEXT_MENU_CLOSED picked, picked,
-//   escape, picked, picked, outside; EDITOR_CHIP_ADDED file, folder, range, range by menu; KEY_ROUTED Escape
-//   close-menu, ArrowDown and Enter menu.
-// Screenshots of the tree's, the code's and the search's menus go to runs/packaged/sprint-457-<stamp>-<source|packaged>/.
-// SHAKEOUT_APP=<Substrate.app> runs the bundle.
+//   lines 2–3 selected by keys, right-click inside them: "cart.ts 2–3"; a click adds them with the
+//   buffer's text; search "const c": right-click the match: "cart.ts 3"; a click adds the line,
+//   with no text; right-click a tree row, then a press in the code: the menu closes, no chip;
+//   "look" sent: the record's UserMessage holds the file, the folder's listing, lines 2–3 and line
+//   3 read by the server; window-1.jsonl: CONTEXT_MENU_OPENED tree, tree, tab, code, search, tree;
+//   CONTEXT_MENU_CLOSED picked, picked, escape, picked, picked, outside; EDITOR_CHIP_ADDED file,
+//   folder, range, range by menu; KEY_ROUTED Escape close-menu, ArrowDown and Enter menu.
+// Screenshots of the tree's, the code's and the search's menus go to
+// runs/packaged/sprint-457-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the
+// bundle.
 
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
@@ -27,20 +29,63 @@ import { readEnvelopes } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 
-const CART = ["export const a = 1;", "export const b = 2;", "export const c = 3;", "export const d = 4;", "export const e = 5;", "export const f = 6;"].join("\n") + "\n";
+const CART =
+  [
+    "export const a = 1;",
+    "export const b = 2;",
+    "export const c = 3;",
+    "export const d = 4;",
+    "export const e = 5;",
+    "export const f = 6;",
+  ].join("\n") + "\n";
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-const chips = (win: Page) => win.evaluate(`Array.from(document.querySelectorAll('[data-editor-area="bottom"] [data-chip]')).map(function (e) { return e.firstChild && e.firstChild.textContent; })`) as Promise<string[]>;
-const menu = (win: Page) => win.evaluate(`(function () { var m = document.querySelector("[data-context-menu]"); if (!m) return null; var i = m.querySelector("[data-context-item]"); var d = m.querySelector("[data-context-detail]"); return { source: m.getAttribute("data-context-menu"), item: i && i.getAttribute("data-context-item"), detail: d && d.textContent, shown: getComputedStyle(m).visibility }; })()`) as Promise<{ source: string; item: string; detail: string; shown: string } | null>;
-const firstLine = (win: Page) => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`) as Promise<string | null>;
-const returned = (win: Page) => win.evaluate(() => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === "Returned").length);
-async function press(win: Page, key: string, times = 1): Promise<void> { for (let i = 0; i < times; i++) await win.keyboard.press(key); }
-const shownMenu = (win: Page, source: string, detail: string) => untilSettled(win, `the ${source} menu`, () => menu(win), (m) => !!m && m.source === source && m.item === "Add to message" && m.detail === detail && m.shown === "visible");
-const noMenu = (win: Page, what: string) => untilSettled(
-  win,
-  what,
-  () => menu(win),
-  (m) => m === null,
-);
+const chips = (win: Page) =>
+  win.evaluate(
+    `Array.from(document.querySelectorAll('[data-editor-area="bottom"] [data-chip]')).map(function (e) { return e.firstChild && e.firstChild.textContent; })`,
+  ) as Promise<string[]>;
+const menu = (win: Page) =>
+  win.evaluate(
+    `(function () { var m = document.querySelector("[data-context-menu]"); if (!m) return null; var i = m.querySelector("[data-context-item]"); var d = m.querySelector("[data-context-detail]"); return { source: m.getAttribute("data-context-menu"), item: i && i.getAttribute("data-context-item"), detail: d && d.textContent, shown: getComputedStyle(m).visibility }; })()`,
+  ) as Promise<{ source: string; item: string; detail: string; shown: string } | null>;
+const firstLine = (win: Page) =>
+  win.evaluate(
+    `(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`,
+  ) as Promise<string | null>;
+const returned = (win: Page) =>
+  win.evaluate(
+    () =>
+      (
+        (
+          window as unknown as {
+            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
+          }
+        ).__vm
+          .get(1)
+          .snapshot().rawEnvelopes ?? []
+      ).filter((e) => e.kind === "Returned").length,
+  );
+async function press(win: Page, key: string, times = 1): Promise<void> {
+  for (let i = 0; i < times; i++) await win.keyboard.press(key);
+}
+const shownMenu = (win: Page, source: string, detail: string) =>
+  untilSettled(
+    win,
+    `the ${source} menu`,
+    () => menu(win),
+    (m) =>
+      !!m &&
+      m.source === source &&
+      m.item === "Add to message" &&
+      m.detail === detail &&
+      m.shown === "visible",
+  );
+const noMenu = (win: Page, what: string) =>
+  untilSettled(
+    win,
+    what,
+    () => menu(win),
+    (m) => m === null,
+  );
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-457", buildKind());
@@ -61,8 +106,21 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await untilSettled(win, "hello's Returned", () => returned(win), (n) => n >= 1, 30_000);
-    const sid = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string } } } }).__vm.get(1).snapshot().sessionId);
+    await untilSettled(
+      win,
+      "hello's Returned",
+      () => returned(win),
+      (n) => n >= 1,
+      30_000,
+    );
+    const sid = await win.evaluate(
+      () =>
+        (
+          window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string } } } }
+        ).__vm
+          .get(1)
+          .snapshot().sessionId,
+    );
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
 
@@ -72,12 +130,18 @@ async function main(): Promise<void> {
     await win.screenshot({ path: join(shots, "tree-menu.png") });
     await win.locator("[data-context-item]").first().click();
     await noMenu(win, "the tree menu closed by its pick");
-    await untilSettled(win, "the file chip", () => chips(win), (c) => JSON.stringify(c) === JSON.stringify(["cart.ts"]));
+    await untilSettled(
+      win,
+      "the file chip",
+      () => chips(win),
+      (c) => JSON.stringify(c) === JSON.stringify(["cart.ts"]),
+    );
 
     // 2. The tree's folder: ↓ ↵.
     await win.locator('[data-tree-row="src/lib"]').first().click({ button: "right" });
     await shownMenu(win, "tree", "lib/");
-    await press(win, "ArrowDown"); await press(win, "Enter");
+    await press(win, "ArrowDown");
+    await press(win, "Enter");
     await noMenu(win, "the folder menu closed by ↵");
     await untilSettled(
       win,
@@ -98,69 +162,144 @@ async function main(): Promise<void> {
     await shownMenu(win, "tab", "cart.ts");
     await press(win, "Escape");
     await noMenu(win, "the tab menu closed by Escape");
-    if ((await chips(win)).length !== 2) throw new Error(`Escape added a chip: ${JSON.stringify(await chips(win))}`);
+    if ((await chips(win)).length !== 2)
+      throw new Error(`Escape added a chip: ${JSON.stringify(await chips(win))}`);
 
-    // 4. The code: lines 2–3 selected by keys, right-click over line 2's text, inside the selection.
-    await win.locator("[data-editor-code] .cm-line", { hasText: "export const a = 1;" }).first().click();
-    await press(win, "Meta+ArrowUp"); await press(win, "ArrowDown"); await press(win, "Shift+ArrowDown", 2);
-    await win.locator("[data-editor-code] .cm-line", { hasText: "export const b = 2;" }).first().click({ button: "right", position: { x: 40, y: 6 } });
+    // 4. The code: lines 2–3 selected by keys, right-click over line 2's text, inside the
+    //    selection.
+    await win
+      .locator("[data-editor-code] .cm-line", { hasText: "export const a = 1;" })
+      .first()
+      .click();
+    await press(win, "Meta+ArrowUp");
+    await press(win, "ArrowDown");
+    await press(win, "Shift+ArrowDown", 2);
+    await win
+      .locator("[data-editor-code] .cm-line", { hasText: "export const b = 2;" })
+      .first()
+      .click({ button: "right", position: { x: 40, y: 6 } });
     await shownMenu(win, "code", "cart.ts 2–3");
     await win.screenshot({ path: join(shots, "code-menu.png") });
     await win.locator("[data-context-item]").first().click();
     await noMenu(win, "the code menu closed by its pick");
-    await untilSettled(win, "the lines chip", () => chips(win), (c) => c.length === 3 && c[2] === "cart.ts 2–3");
-    const focusBack = await win.evaluate(`(function () { var h = document.querySelector("[data-editor-code]"); return document.activeElement === h; })()`);
+    await untilSettled(
+      win,
+      "the lines chip",
+      () => chips(win),
+      (c) => c.length === 3 && c[2] === "cart.ts 2–3",
+    );
+    const focusBack = await win.evaluate(
+      `(function () { var h = document.querySelector("[data-editor-code]"); return document.activeElement === h; })()`,
+    );
     if (!focusBack) throw new Error("the focus did not go back to the code after the pick");
 
     // 5. The search's match row: the line by its number.
     await press(win, "Meta+Shift+F");
     await win.locator('[data-search-input="query"]').first().fill("const c");
-    await untilSettled(win, "the match row", () => win.locator('[data-search-line="src/cart.ts:3"]').count(), (n) => n === 1);
+    await untilSettled(
+      win,
+      "the match row",
+      () => win.locator('[data-search-line="src/cart.ts:3"]').count(),
+      (n) => n === 1,
+    );
     await win.locator('[data-search-line="src/cart.ts:3"]').first().click({ button: "right" });
     await shownMenu(win, "search", "cart.ts 3");
     await win.screenshot({ path: join(shots, "search-menu.png") });
     await win.locator("[data-context-item]").first().click();
-    await untilSettled(win, "the line chip", () => chips(win), (c) => c.length === 4 && c[3] === "cart.ts 3");
+    await untilSettled(
+      win,
+      "the line chip",
+      () => chips(win),
+      (c) => c.length === 4 && c[3] === "cart.ts 3",
+    );
 
     // 6. A press outside closes the menu and adds nothing.
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click({ button: "right" });
     await shownMenu(win, "tree", "cart.ts");
-    await win.locator("[data-editor-code] .cm-line", { hasText: "export const f = 6;" }).first().click();
+    await win
+      .locator("[data-editor-code] .cm-line", { hasText: "export const f = 6;" })
+      .first()
+      .click();
     await noMenu(win, "the menu closed by a press outside");
-    if ((await chips(win)).length !== 4) throw new Error(`the press outside added a chip: ${JSON.stringify(await chips(win))}`);
+    if ((await chips(win)).length !== 4)
+      throw new Error(`the press outside added a chip: ${JSON.stringify(await chips(win))}`);
 
     // 7. Sent.
     const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box.click();
     await box.fill("look");
     await win.keyboard.press("Enter");
-    await untilSettled(win, "look's Returned", () => returned(win), (n) => n >= 2, 30_000);
-    const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
+    await untilSettled(
+      win,
+      "look's Returned",
+      () => returned(win),
+      (n) => n >= 2,
+      30_000,
+    );
+    const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`))
+      .record as string;
     await app.close();
 
     const envs = readEnvelopes<Env>(record);
     const asked = envs.filter((e) => e.kind === "UserMessage" && e.payload.text === "look").pop()!;
-    const att = (asked.payload.attachments as { kind: string; label: string; span?: number[]; text?: string }[]).map((a) => [a.kind, a.label, a.span ?? [], a.text ?? ""]);
+    const att = (
+      asked.payload.attachments as { kind: string; label: string; span?: number[]; text?: string }[]
+    ).map((a) => [a.kind, a.label, a.span ?? [], a.text ?? ""]);
     const want = [
       ["file", "cart.ts", [], "(src/cart.ts)\n" + CART],
       ["folder", "lib/", [], "(src/lib/, 1 file)\nsrc/lib/menu.ts"],
-      ["lines", "cart.ts 2–3", [2, 3], "(src/cart.ts, lines 2–3)\nexport const b = 2;\nexport const c = 3;\n"],
+      [
+        "lines",
+        "cart.ts 2–3",
+        [2, 3],
+        "(src/cart.ts, lines 2–3)\nexport const b = 2;\nexport const c = 3;\n",
+      ],
       ["lines", "cart.ts 3", [3, 3], "(src/cart.ts, line 3)\nexport const c = 3;\n"],
     ];
-    if (JSON.stringify(att) !== JSON.stringify(want)) throw new Error(`the UserMessage's attachments: ${JSON.stringify(att)}`);
+    if (JSON.stringify(att) !== JSON.stringify(want))
+      throw new Error(`the UserMessage's attachments: ${JSON.stringify(att)}`);
     const recs = windowRecords(launch);
-    const opened = recs.filter((r) => r.name === "CONTEXT_MENU_OPENED").map((r) => `${String(r.payload.source)}:${String(r.payload.items)}`);
-    if (JSON.stringify(opened) !== JSON.stringify(["tree:1", "tree:1", "tab:4", "code:1", "search:1", "tree:1"])) throw new Error(`CONTEXT_MENU_OPENED ${JSON.stringify(opened)}`);
-    const closed = recs.filter((r) => r.name === "CONTEXT_MENU_CLOSED").map((r) => String(r.payload.outcome));
-    if (JSON.stringify(closed) !== JSON.stringify(["picked", "picked", "escape", "picked", "picked", "outside"])) throw new Error(`CONTEXT_MENU_CLOSED ${JSON.stringify(closed)}`);
-    const added = recs.filter((r) => r.name === "EDITOR_CHIP_ADDED").map((r) => `${String(r.payload.kind)}:${String(r.payload.how)}`);
-    if (JSON.stringify(added) !== JSON.stringify(["file:menu", "folder:menu", "range:menu", "range:menu"])) throw new Error(`EDITOR_CHIP_ADDED ${JSON.stringify(added)}`);
-    const routed = recs.filter((r) => r.name === "KEY_ROUTED" && ["close-menu", "menu"].includes(String(r.payload.action))).map((r) => `${String(r.payload.key)}:${String(r.payload.action)}`);
-    if (JSON.stringify(routed) !== JSON.stringify(["ArrowDown:menu", "Enter:menu", "Escape:close-menu"])) throw new Error(`KEY_ROUTED for the menu ${JSON.stringify(routed)}`);
-    if (recs.some((r) => r.name === "TURN_INTERRUPTED")) throw new Error("a TURN_INTERRUPTED was written");
+    const opened = recs
+      .filter((r) => r.name === "CONTEXT_MENU_OPENED")
+      .map((r) => `${String(r.payload.source)}:${String(r.payload.items)}`);
+    if (
+      JSON.stringify(opened) !==
+      JSON.stringify(["tree:1", "tree:1", "tab:4", "code:1", "search:1", "tree:1"])
+    )
+      throw new Error(`CONTEXT_MENU_OPENED ${JSON.stringify(opened)}`);
+    const closed = recs
+      .filter((r) => r.name === "CONTEXT_MENU_CLOSED")
+      .map((r) => String(r.payload.outcome));
+    if (
+      JSON.stringify(closed) !==
+      JSON.stringify(["picked", "picked", "escape", "picked", "picked", "outside"])
+    )
+      throw new Error(`CONTEXT_MENU_CLOSED ${JSON.stringify(closed)}`);
+    const added = recs
+      .filter((r) => r.name === "EDITOR_CHIP_ADDED")
+      .map((r) => `${String(r.payload.kind)}:${String(r.payload.how)}`);
+    if (
+      JSON.stringify(added) !==
+      JSON.stringify(["file:menu", "folder:menu", "range:menu", "range:menu"])
+    )
+      throw new Error(`EDITOR_CHIP_ADDED ${JSON.stringify(added)}`);
+    const routed = recs
+      .filter(
+        (r) => r.name === "KEY_ROUTED" && ["close-menu", "menu"].includes(String(r.payload.action)),
+      )
+      .map((r) => `${String(r.payload.key)}:${String(r.payload.action)}`);
+    if (
+      JSON.stringify(routed) !==
+      JSON.stringify(["ArrowDown:menu", "Enter:menu", "Escape:close-menu"])
+    )
+      throw new Error(`KEY_ROUTED for the menu ${JSON.stringify(routed)}`);
+    if (recs.some((r) => r.name === "TURN_INTERRUPTED"))
+      throw new Error("a TURN_INTERRUPTED was written");
     const booted = bootedPayload(launch.state);
-    console.log(`editor_context_menu: ok — right-click › Add to message: the tree's cart.ts (click) and lib/ (↓ ↵), the code's lines 2–3, the search's line 3; the tab's menu closed by Escape and the tree's by a press outside, no chip; the focus back in the code; "look" carried the file, the listing, the lines with their text and line 3 read by the server; CONTEXT_MENU_OPENED ${opened.length}, CLOSED ${JSON.stringify(closed)}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
+    console.log(
+      `editor_context_menu: ok — right-click › Add to message: the tree's cart.ts (click) and lib/ (↓ ↵), the code's lines 2–3, the search's line 3; the tab's menu closed by Escape and the tree's by a press outside, no chip; the focus back in the code; "look" carried the file, the listing, the lines with their text and line 3 read by the server; CONTEXT_MENU_OPENED ${opened.length}, CLOSED ${JSON.stringify(closed)}; packaged=${String(booted.packaged)}; screenshots in ${shots}`,
+    );
     status = 0;
   } catch (e) {
     console.error(`editor_context_menu: FAIL — ${(e as Error).message}`);

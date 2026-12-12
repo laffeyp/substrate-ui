@@ -36,13 +36,13 @@ export interface RunResult {
 
 export interface FlowResult {
   flow: string;
-  declared: string[];         // tags this flow expects
+  declared: string[]; // tags this flow expects
   runs: RunResult[];
 }
 
 export interface CoverageEntry {
   tag: string;
-  hits: number;   // count of runs in which the tag fired ≥ 1 time
+  hits: number; // count of runs in which the tag fired ≥ 1 time
   runs: number;
   status: "green" | "warning" | "blocker" | "dead";
 }
@@ -130,8 +130,8 @@ export function printSummary(report: FullReport): void {
     const dead = f.coverage.filter((c) => c.status === "dead").length;
     console.log(
       `  ${f.flow} — ok ${f.runOks}/${f.runs}, ` +
-      `tags green ${green} / warn ${warn} / blocker ${block} / dead ${dead}, ` +
-      `bugs ${f.defects.length}`
+        `tags green ${green} / warn ${warn} / blocker ${block} / dead ${dead}, ` +
+        `bugs ${f.defects.length}`,
     );
     for (const c of f.coverage) {
       if (c.status === "green") continue;
@@ -142,7 +142,7 @@ export function printSummary(report: FullReport): void {
   console.log("");
   console.log(
     `summary — tags 5/5: ${s.tags_at_5_of_5}, 4/5: ${s.tags_at_4_of_5}, ` +
-    `below: ${s.tags_below_4}, dead: ${s.tags_dead}, bugs: ${s.total_bugs}`
+      `below: ${s.tags_below_4}, dead: ${s.tags_dead}, bugs: ${s.total_bugs}`,
   );
 }
 
@@ -152,5 +152,5 @@ export function exitCodeFor(report: FullReport): 0 | 1 {
   const s = report.summary;
   const runsFailed = report.flowReports.some((f) => f.runOks < f.runs);
   const coverageGap = s.tags_at_4_of_5 + s.tags_below_4 + s.tags_dead > 0;
-  return (coverageGap || runsFailed || s.total_bugs > 0) ? 1 : 0;
+  return coverageGap || runsFailed || s.total_bugs > 0 ? 1 : 0;
 }

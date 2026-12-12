@@ -21,15 +21,24 @@ export class RunListing {
   /** Forget the session's delegate children, for a pane that moves to another session. */
   resetChildren(): void {
     this.childrenSeen.clear();
-    if (this.childrenTimer) { clearTimeout(this.childrenTimer); this.childrenTimer = null; }
+    if (this.childrenTimer) {
+      clearTimeout(this.childrenTimer);
+      this.childrenTimer = null;
+    }
   }
 
   /** Stop every poll, for a pane that is dropped. A read in flight arms none when it returns. */
   dispose(): void {
     this.disposed = true;
     this.resetChildren();
-    if (this.tasksTimer) { clearTimeout(this.tasksTimer); this.tasksTimer = null; }
-    if (this.runsTimer) { clearTimeout(this.runsTimer); this.runsTimer = null; }
+    if (this.tasksTimer) {
+      clearTimeout(this.tasksTimer);
+      this.tasksTimer = null;
+    }
+    if (this.runsTimer) {
+      clearTimeout(this.runsTimer);
+      this.runsTimer = null;
+    }
   }
 
   /** Reload this session's background tasks; keep polling every 3 s while any runs. */
@@ -42,9 +51,15 @@ export class RunListing {
     if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
     const tasks = result.data?.tasks ?? [];
     this.host.patch({ backgroundTasks: tasks });
-    if (this.tasksTimer) { clearTimeout(this.tasksTimer); this.tasksTimer = null; }
+    if (this.tasksTimer) {
+      clearTimeout(this.tasksTimer);
+      this.tasksTimer = null;
+    }
     if (tasks.some((t) => t.status === TaskStatus.RUNNING)) {
-      this.tasksTimer = setTimeout(() => { this.tasksTimer = null; void this.refreshTasks(); }, 3000);
+      this.tasksTimer = setTimeout(() => {
+        this.tasksTimer = null;
+        void this.refreshTasks();
+      }, 3000);
     }
   }
 
@@ -60,9 +75,15 @@ export class RunListing {
     if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
     const runs = result.data?.runs ?? [];
     this.host.patch({ runs });
-    if (this.runsTimer) { clearTimeout(this.runsTimer); this.runsTimer = null; }
+    if (this.runsTimer) {
+      clearTimeout(this.runsTimer);
+      this.runsTimer = null;
+    }
     if (runs.some((r) => r.running)) {
-      this.runsTimer = setTimeout(() => { this.runsTimer = null; void this.refreshRuns(); }, 2000);
+      this.runsTimer = setTimeout(() => {
+        this.runsTimer = null;
+        void this.refreshRuns();
+      }, 2000);
     }
   }
 
@@ -72,9 +93,9 @@ export class RunListing {
   async refreshChildren(since?: number): Promise<void> {
     const sessionId = this.host.snapshot().sessionId;
     if (!sessionId) return;
-    const result = await this.host.client.fetchJson<{ children: { session_id: string; driver: string; created_at: number }[] }>(
-      `/api/session/${encodeURIComponent(sessionId)}/children`,
-    );
+    const result = await this.host.client.fetchJson<{
+      children: { session_id: string; driver: string; created_at: number }[];
+    }>(`/api/session/${encodeURIComponent(sessionId)}/children`);
     if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
     const from = Math.min(since ?? Infinity, ...this.host.delegateCalls().values());
     for (const c of result.data?.children ?? []) {
@@ -82,9 +103,15 @@ export class RunListing {
       this.childrenSeen.add(c.session_id);
       this.host.emit(Signal.DELEGATE_CHILD_STARTED, { session_id: c.session_id, driver: c.driver });
     }
-    if (this.childrenTimer) { clearTimeout(this.childrenTimer); this.childrenTimer = null; }
+    if (this.childrenTimer) {
+      clearTimeout(this.childrenTimer);
+      this.childrenTimer = null;
+    }
     if (this.host.delegateCalls().size) {
-      this.childrenTimer = setTimeout(() => { this.childrenTimer = null; void this.refreshChildren(); }, 500);
+      this.childrenTimer = setTimeout(() => {
+        this.childrenTimer = null;
+        void this.refreshChildren();
+      }, 500);
     }
   }
 

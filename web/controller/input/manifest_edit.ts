@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The session's name, controls and thinking switch: set before a session opens, changed by PATCH after, and the rows that say so.
+// The session's name, controls and thinking switch: set before a session opens, changed by PATCH
+// after, and the rows that say so.
 
 import type { PaneView } from "../pane_view";
 import { GUIDANCE_LEVEL_BUNDLES } from "../../vocabulary/controls.gen";
@@ -11,26 +12,38 @@ export class ManifestEdit {
   constructor(private readonly host: SettingsHost) {}
 
   /** A line in this pane's transcript from the shell (a run pane that could not open). */
-  noteLine(text: string): void { this.controlRow(text, true); }
+  noteLine(text: string): void {
+    this.controlRow(text, true);
+  }
 
   /** Name this pane's session from the top bar. With a session open this is
    * renameSession (PATCH); before it opens, the name is held and sent when it opens. */
   async nameSession(newName: string): Promise<void> {
     const name = newName.trim();
     if (!name) return;
-    if (this.host.snapshot().sessionId) { await this.renameSession(name); return; }
+    if (this.host.snapshot().sessionId) {
+      await this.renameSession(name);
+      return;
+    }
     this.host.patch({ sessionName: name });
   }
 
   /** Change guidance, length or tone (vocabulary § U). Before a
    * session opens it is the pick the open carries; after, a PATCH the next turn records as
    * SessionChanged and draws in the history. The snapshot follows the server's reply. */
-  async setControl(field: "guidance" | "length" | "tone" | "handoff", value: string): Promise<void> {
+  async setControl(
+    field: "guidance" | "length" | "tone" | "handoff",
+    value: string,
+  ): Promise<void> {
     const sessionId = this.host.snapshot().sessionId;
     if (!sessionId) {
       if (field === "guidance") {
-        const bundle = value === "auto" ? null : (GUIDANCE_LEVEL_BUNDLES as Record<string, string>)[value];
-        if (bundle === undefined) { this.controlRow(`unknown guidance level ${value}`, true); return; }
+        const bundle =
+          value === "auto" ? null : (GUIDANCE_LEVEL_BUNDLES as Record<string, string>)[value];
+        if (bundle === undefined) {
+          this.controlRow(`unknown guidance level ${value}`, true);
+          return;
+        }
         this.host.patch({ bundleSlug: bundle });
       } else {
         this.host.patch({ [field]: value } as Partial<PaneView>);
@@ -38,11 +51,19 @@ export class ManifestEdit {
       this.controlRow(`${field} ${value} for the session this pane opens`, false);
       return;
     }
-    const result = await this.host.client.fetchJson<{ bundle?: string | null; length?: string | null; tone?: string | null; handoff?: string | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { [field]: value } },
-    );
-    if (!result.ok) { this.controlRow(`${field} not changed: ${result.detail}`, true); return; }
+    const result = await this.host.client.fetchJson<{
+      bundle?: string | null;
+      length?: string | null;
+      tone?: string | null;
+      handoff?: string | null;
+    }>(`/api/session/${encodeURIComponent(sessionId)}`, {
+      method: "PATCH",
+      body: { [field]: value },
+    });
+    if (!result.ok) {
+      this.controlRow(`${field} not changed: ${result.detail}`, true);
+      return;
+    }
     this.host.patch({
       bundleSlug: result.data.bundle ?? null,
       length: result.data.length ?? null,
@@ -61,7 +82,10 @@ export class ManifestEdit {
       `/api/session/${encodeURIComponent(sessionId)}`,
       { method: "PATCH", body: { driver: name } },
     );
-    if (!result.ok) { this.controlRow(`model not changed: ${result.detail}`, true); return; }
+    if (!result.ok) {
+      this.controlRow(`model not changed: ${result.detail}`, true);
+      return;
+    }
     const driver = result.data.driver ?? name;
     this.host.patch({ driver });
     this.host.emit(Signal.DRIVER_PICKED, { driver });
@@ -80,19 +104,27 @@ export class ManifestEdit {
       this.controlRow(`think ${value} for the session this pane opens`, false);
       return;
     }
-    const current = await this.host.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-    );
-    if (!current.ok) { this.controlRow(`think not changed: ${current.detail}`, true); return; }
+    const current = await this.host.client.fetchJson<{
+      driver_params?: Record<string, unknown> | null;
+    }>(`/api/session/${encodeURIComponent(sessionId)}`);
+    if (!current.ok) {
+      this.controlRow(`think not changed: ${current.detail}`, true);
+      return;
+    }
     const params: Record<string, unknown> = { ...(current.data.driver_params ?? {}) };
     delete params.reasoning_effort;
     if (value === "auto") delete params.think;
     else params.think = value === "on";
-    const result = await this.host.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { driver_params: Object.keys(params).length ? params : null } },
-    );
-    if (!result.ok) { this.controlRow(`think not changed: ${result.detail}`, true); return; }
+    const result = await this.host.client.fetchJson<{
+      driver_params?: Record<string, unknown> | null;
+    }>(`/api/session/${encodeURIComponent(sessionId)}`, {
+      method: "PATCH",
+      body: { driver_params: Object.keys(params).length ? params : null },
+    });
+    if (!result.ok) {
+      this.controlRow(`think not changed: ${result.detail}`, true);
+      return;
+    }
     const saved = result.data.driver_params?.think;
     this.host.patch({ think: typeof saved === "boolean" ? saved : null, reasoningEffort: null });
     this.controlRow(`think ${value}; it applies from the next message`, false);
@@ -105,18 +137,26 @@ export class ManifestEdit {
       this.controlRow(`think ${level} for the session this pane opens`, false);
       return;
     }
-    const current = await this.host.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-    );
-    if (!current.ok) { this.controlRow(`think not changed: ${current.detail}`, true); return; }
+    const current = await this.host.client.fetchJson<{
+      driver_params?: Record<string, unknown> | null;
+    }>(`/api/session/${encodeURIComponent(sessionId)}`);
+    if (!current.ok) {
+      this.controlRow(`think not changed: ${current.detail}`, true);
+      return;
+    }
     const params: Record<string, unknown> = { ...(current.data.driver_params ?? {}) };
     delete params.think;
     params.reasoning_effort = level;
-    const result = await this.host.client.fetchJson<{ driver_params?: Record<string, unknown> | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { driver_params: Object.keys(params).length ? params : null } },
-    );
-    if (!result.ok) { this.controlRow(`think not changed: ${result.detail}`, true); return; }
+    const result = await this.host.client.fetchJson<{
+      driver_params?: Record<string, unknown> | null;
+    }>(`/api/session/${encodeURIComponent(sessionId)}`, {
+      method: "PATCH",
+      body: { driver_params: Object.keys(params).length ? params : null },
+    });
+    if (!result.ok) {
+      this.controlRow(`think not changed: ${result.detail}`, true);
+      return;
+    }
     const saved = result.data.driver_params?.reasoning_effort;
     this.host.patch({ reasoningEffort: typeof saved === "string" ? saved : null, think: null });
     this.controlRow(`think ${level}; it applies from the next message`, false);
@@ -125,12 +165,14 @@ export class ManifestEdit {
   controlRow(text: string, refused: boolean): void {
     this.host.appendTranscript({
       seq: -Math.round(Date.now()) - 11,
-      kind: refused ? "ControlRefused" : "ControlSet", role: refused ? "warning" : "system",
+      kind: refused ? "ControlRefused" : "ControlSet",
+      role: refused ? "warning" : "system",
       text,
     });
   }
 
-  /** The session's guidance level, read from its bundle (§ U); null when the bundle is no level's. */
+  /** The session's guidance level, read from its bundle (§ U); null when the bundle is no level's.
+   */
   guidanceLevel(): string | null {
     const bundle = this.host.snapshot().bundleSlug;
     const hit = Object.entries(GUIDANCE_LEVEL_BUNDLES).find(([, b]) => b === bundle);
@@ -147,11 +189,17 @@ export class ManifestEdit {
       { method: "PATCH", body: { name: newName } },
     );
     const paneId = this.host.paneId();
-    if (paneId !== null) this.host.emit(Signal.SESSION_RENAMED, { pane_id: paneId, session_id: sessionId, outcome: result.ok ? SessionRenamedOutcome.RENAMED : SessionRenamedOutcome.REFUSED });
+    if (paneId !== null)
+      this.host.emit(Signal.SESSION_RENAMED, {
+        pane_id: paneId,
+        session_id: sessionId,
+        outcome: result.ok ? SessionRenamedOutcome.RENAMED : SessionRenamedOutcome.REFUSED,
+      });
     if (!result.ok) {
       this.host.appendTranscript({
         seq: -Math.round(Date.now()) - 7,
-        kind: "RenameFailed", role: "warning",
+        kind: "RenameFailed",
+        role: "warning",
         text: `rename failed: ${result.detail}`,
       });
       return;
@@ -159,7 +207,8 @@ export class ManifestEdit {
     this.host.patch({ sessionName: result.data.name ?? newName });
     this.host.appendTranscript({
       seq: -Math.round(Date.now()) - 8,
-      kind: "Renamed", role: "system",
+      kind: "Renamed",
+      role: "system",
       text: `session renamed to ${result.data.name ?? newName}`,
     });
   }
@@ -174,7 +223,10 @@ export class ManifestEdit {
       `/api/session/${encodeURIComponent(sessionId)}`,
       { method: "PATCH", body: { language: on } },
     );
-    if (!result.ok) { this.controlRow(`language not changed: ${result.detail}`, true); return; }
+    if (!result.ok) {
+      this.controlRow(`language not changed: ${result.detail}`, true);
+      return;
+    }
     this.host.patch({ languageEnabled: result.data.language ?? on });
     this.controlRow(`language ${on ? "on" : "off"}; it applies from the next turn`, false);
   }

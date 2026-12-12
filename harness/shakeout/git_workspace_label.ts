@@ -33,15 +33,22 @@ async function main(): Promise<void> {
     await waitForApp(win);
     await daemonOf(win).post("/api/session", { driver: "deterministic", workspace: folder });
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
-    await win.locator("[data-top-bar] span", { hasText: /^records$/ }).first().click();
-    await waitForExpression(win, `!!(${ROW(leaf)})`, { timeout: 10_000 })
-      .catch(() => { throw new Error("the git folder is not on the records page"); });
-    const cells = await win.evaluate(ROW(leaf)) as string[];
-    // Cells are [chevron, path, label, count]. The path cell is left out of the text searched: a checkout
-    // whose own path contains "worktree" must not fail a gate about what the label says.
+    await win
+      .locator("[data-top-bar] span", { hasText: /^records$/ })
+      .first()
+      .click();
+    await waitForExpression(win, `!!(${ROW(leaf)})`, { timeout: 10_000 }).catch(() => {
+      throw new Error("the git folder is not on the records page");
+    });
+    const cells = (await win.evaluate(ROW(leaf))) as string[];
+    // Cells are [chevron, path, label, count]. The path cell is left out of the text searched: a
+    // checkout whose own path contains "worktree" must not fail a gate about what the label says.
     const label = cells[2];
     const textCells = cells.filter((c, i) => i !== 1);
-    if (label !== "git" || textCells.join(" ").includes("worktree")) throw new Error(`the row reads ${JSON.stringify(cells)}; want the label "git" and no "worktree" outside the path`);
+    if (label !== "git" || textCells.join(" ").includes("worktree"))
+      throw new Error(
+        `the row reads ${JSON.stringify(cells)}; want the label "git" and no "worktree" outside the path`,
+      );
     console.log(`git_workspace_label: ok — the git folder's row reads ${JSON.stringify(cells)}`);
     code = 0;
   } catch (e) {

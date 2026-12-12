@@ -6,7 +6,8 @@
 //   npx tsx scripts/render_design_frames.ts <sheet.html> 24a 24h 16c
 //
 // writes runs/design/sheet-v11/<id>.png, one per frame card, at device scale 1 so a frame keeps the
-// size it is drawn at (1282 px wide for a window frame) and stays small enough to view (Addendum A6).
+// size it is drawn at (1282 px wide for a window frame) and stays small enough to view (Addendum
+// A6).
 
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -53,10 +54,17 @@ async function main(args: string[]): Promise<number> {
   const browser = await chromium.launch({ channel: "chrome" });
   let failed = 0;
   try {
-    const page = await browser.newPage({ viewport: { width: 2200, height: 1400 }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({
+      viewport: { width: 2200, height: 1400 },
+      deviceScaleFactor: 1,
+    });
     await page.goto(pathToFileURL(parsed.sheet).href, { waitUntil: "load" });
     // The sheet draws its frames from support.js after load; wait for the cards, not a fixed time.
-    await page.waitForFunction(() => document.querySelectorAll(".dv-opt .dv-card").length > 0, undefined, { timeout: 30_000 });
+    await page.waitForFunction(
+      () => document.querySelectorAll(".dv-opt .dv-card").length > 0,
+      undefined,
+      { timeout: 30_000 },
+    );
     await page.evaluate(() => document.fonts.ready);
     for (const id of parsed.ids) {
       if (!(await shoot(page, id))) failed++;
@@ -67,7 +75,10 @@ async function main(args: string[]): Promise<number> {
   return failed ? 1 : 0;
 }
 
-main(process.argv.slice(2)).then((code) => process.exit(code), (err: unknown) => {
-  console.error(err);
-  process.exit(1);
-});
+main(process.argv.slice(2)).then(
+  (code) => process.exit(code),
+  (err: unknown) => {
+    console.error(err);
+    process.exit(1);
+  },
+);

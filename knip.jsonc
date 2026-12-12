@@ -75,6 +75,8 @@
 
   // Unused and unlisted dependencies (2 + 7 + 2).
   "ignoreDependencies": [
+    // Run by the commit hook, through substrate's scripts/format_staged.sh.
+    "prettier",
     // Pinned by the Dependency policy in WORKING_AGREEMENT.md (sprints 347, 419); no file in web/ imports them.
     // @codemirror/language-data loads the lang-* grammars itself, by name, inside that package.
     "@codemirror/lang-css",

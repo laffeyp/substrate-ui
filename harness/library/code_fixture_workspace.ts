@@ -6,9 +6,12 @@ import { join } from "node:path";
 import { scratchDir } from "./scratch_folders";
 
 const FIX = join(__dirname, "..", "fixtures", "code");
-export const FIXTURES = readdirSync(FIX).filter((f) => !f.startsWith("README") && !f.startsWith(".") && statSync(join(FIX, f)).isFile());
+export const FIXTURES = readdirSync(FIX).filter(
+  (f) => !f.startsWith("README") && !f.startsWith(".") && statSync(join(FIX, f)).isFile(),
+);
 
-/** A workspace: the fixtures under `<tag>/a/b/c`, `<tag>/d/e`, `<tag>/f/g/h/i`, and two long files. */
+/** A workspace: the fixtures under `<tag>/a/b/c`, `<tag>/d/e`, `<tag>/f/g/h/i`, and two long files.
+ */
 export function bigWorkspace(tag: string): { root: string; files: string[] } {
   const root = scratchDir(`multipane-${tag}-`);
   const dirs = [`${tag}/a/b/c`, `${tag}/d/e`, `${tag}/f/g/h/i`];
@@ -27,4 +30,5 @@ export function bigWorkspace(tag: string): { root: string; files: string[] } {
   return { root, files: files.sort() };
 }
 
-export const lineCount = (root: string, rel: string) => readFileSync(join(root, rel), "utf8").split("\n").length;
+export const lineCount = (root: string, rel: string) =>
+  readFileSync(join(root, rel), "utf8").split("\n").length;

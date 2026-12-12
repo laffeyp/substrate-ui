@@ -1,79 +1,128 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // electron/service_host/files.ts
-// Sprint 712 (connection refactor, stage 5): the file service in the service host. The first route group is the watch.
+// Sprint 712 (connection refactor, stage 5): the file service in the service host. The first route
+// group is the watch.
 //
-// A window host asks for a workspace's watch over its link to this host (main makes one MessageChannelMain per window, sprint 712).
-// The host answers with the bytes of the Server-Sent-Events body `daemon/workspace/routes_read.py` `session_files_watch` writes, so the window host reads
-// them with the parser it reads the daemon's stream with, and the page's `EventSource` cannot tell the two apart:
-//   event: ready\ndata: {"files":N,"truncated":B}\n\n     once, first: the file count of the first snapshot and whether the walk stopped at the cap
-//   data: {"changes":[{"path":P,"change":C}, ...]}\n\n    each time the workspace changed: C is created, modified or deleted; sorted by path
+// A window host asks for a workspace's watch over its link to this host (main makes one
+// MessageChannelMain per window, sprint 712). The host answers with the bytes of the
+// Server-Sent-Events body `daemon/workspace/routes_read.py` `session_files_watch` writes, so the
+// window host reads them with the parser it reads the daemon's stream with, and the page's
+// `EventSource` cannot tell the two apart:
+//   event: ready\ndata: {"files":N,"truncated":B}\n\n     once, first: the file count of the first
+//   snapshot and whether the walk stopped at the cap
+//   data: {"changes":[{"path":P,"change":C}, ...]}\n\n    each time the workspace changed: C is
+//   created, modified or deleted; sorted by path
 //   : ping\n\n                                            after 15 s with nothing written
 //
-// One `fs.watch` per workspace, shared by every window that watches it. Node 24.22.0's `fs.watch` takes `recursive: true` on macOS
-// (FSEvents for a directory; the Node `fs` documentation, "Availability", and its history: Linux added in v19.1.0). It reports a name,
-// not what happened to it, so an event only says a walk is due: the walk is the daemon's (`_workspace_snapshot`: each file's
-// modified nanoseconds and size, links listed as files and not followed, `.git` folders and `.substrate-write-*` files left out, cut
-// at 20,000 files), and a subscriber's changes are the difference between its last snapshot and the new one (`_workspace_changes`). The
-// daemon found changes by walking every 0.5 s whether or not anything moved; here a walk follows an event, `SETTLE_MS` after the first of
-// a burst. Events read by the ignore rules of the daemon's walk (a path under `.git`, a `.substrate-write-*` name) start no walk.
+// One `fs.watch` per workspace, shared by every window that watches it. Node 24.22.0's `fs.watch`
+// takes `recursive: true` on macOS (FSEvents for a directory; the Node `fs` documentation,
+// "Availability", and its history: Linux added in v19.1.0). It reports a name, not what happened to
+// it, so an event only says a walk is due: the walk is the daemon's (`_workspace_snapshot`: each
+// file's modified nanoseconds and size, links listed as files and not followed, `.git` folders and
+// `.substrate-write-*` files left out, cut at 20,000 files), and a subscriber's changes are the
+// difference between its last snapshot and the new one (`_workspace_changes`). The daemon found
+// changes by walking every 0.5 s whether or not anything moved; here a walk follows an event,
+// `SETTLE_MS` after the first of a burst. Events read by the ignore rules of the daemon's walk (a
+// path under `.git`, a `.substrate-write-*` name) start no walk.
 //
-// What the host does not do yet: it answers a workspace only by the absolute path the window host names. A session the daemon does not know,
-// a session with no workspace and a workspace that is not a folder are the daemon's answers (they carry its refusal text and its trace); the
-// host answers `refused` and the window host asks the daemon, which still routes the watch until stage 9.
+// What the host does not do yet: it answers a workspace only by the absolute path the window host
+// names. A session the daemon does not know, a session with no workspace and a workspace that is
+// not a folder are the daemon's answers (they carry its refusal text and its trace); the host
+// answers `refused` and the window host asks the daemon, which still routes the watch until
+// stage 9.
 //
-// The host's trace: FILES_WATCH_OPENED when a subscriber's ready is sent, FILES_WATCH_CLOSED when it ends, as the daemon wrote them. The
-// host cannot write the trace (main does, until stage 8), so it reports each to main, which writes it (`report`).
+// The host's trace: FILES_WATCH_OPENED when a subscriber's ready is sent, FILES_WATCH_CLOSED when
+// it ends, as the daemon wrote them. The host cannot write the trace (main does, until stage 8), so
+// it reports each to main, which writes it (`report`).
 //
-// Sprint 713: the read group. `GET /api/session/<id>/file`, `/lines` and `/bytes` are answered here with the daemon's exact JSON
-// (`daemon/workspace/read.py` `workspace_read`, `workspace_lines`, `workspace_bytes`; the daemon's `msgspec.json.encode` writes no spaces, and a Python
-// float keeps its `.0`). The window host sends `{ op: "read", id, route, session, root, query }`: `root` is the session's workspace from
-// the daemon's manifest and `query` is the request's query string, read as Python's `parse_qs` reads it. The host answers only a read that
-// succeeds. Everything the daemon refuses (an unknown session, a path outside the workspace or not a file, a number that is negative or
-// not a number, a file the host cannot read) it answers `refused`, and the window host asks the daemon, which gives the refusal its own
-// text, its status and its API_REFUSED or SERVER_FAULTED tag. Each success reports FILE_READ, FILE_LINES_READ or FILE_BYTES_READ, as the
-// daemon wrote them. The answer's head has the daemon's `Content-Type`, `Content-Length` and `Cache-Control`; its `Server` and `Date`
-// lines are the daemon's own software and clock, which nothing reads, and are left out.
+// Sprint 713: the read group. `GET /api/session/<id>/file`, `/lines` and `/bytes` are answered here
+// with the daemon's exact JSON (`daemon/workspace/read.py` `workspace_read`, `workspace_lines`,
+// `workspace_bytes`; the daemon's `msgspec.json.encode` writes no spaces, and a Python float keeps
+// its `.0`). The window host sends `{ op: "read", id, route, session, root, query }`: `root` is the
+// session's workspace from the daemon's manifest and `query` is the request's query string, read as
+// Python's `parse_qs` reads it. The host answers only a read that succeeds. Everything the daemon
+// refuses (an unknown session, a path outside the workspace or not a file, a number that is
+// negative or not a number, a file the host cannot read) it answers `refused`, and the window host
+// asks the daemon, which gives the refusal its own text, its status and its API_REFUSED or
+// SERVER_FAULTED tag. Each success reports FILE_READ, FILE_LINES_READ or FILE_BYTES_READ, as the
+// daemon wrote them. The answer's head has the daemon's `Content-Type`, `Content-Length` and
+// `Cache-Control`; its `Server` and `Date` lines are the daemon's own software and clock, which
+// nothing reads, and are left out.
 //
-// Sprint 715: the diff group (`GET /api/session/<id>/diff`, with `?path=` one file's hunks) rides the same `read` op with route `diff` and is answered by
-// `git.ts`, the one group that runs git. A `cancel` for a read aborts it (the runs of git it has started are killed); the other groups never look at the signal.
+// Sprint 715: the diff group (`GET /api/session/<id>/diff`, with `?path=` one file's hunks) rides
+// the same `read` op with route `diff` and is answered by `git.ts`, the one group that runs git. A
+// `cancel` for a read aborts it (the runs of git it has started are killed); the other groups never
+// look at the signal.
 //
-// Sprint 716: the search group (`GET /api/session/<id>/search`, `POST …/search` with a JSON body and `POST …/search/replace`) rides the same `read` op with route
-// `search` and `replace` and a `body` (the request's body as the page sent it, a string with no size cap: the daemon refuses a body over 4 MiB with a 413 and the
-// port carries any size). It is answered by `search.ts`.
-// Sprint 718: the search and the replace run in a Worker thread (`search.ts` `SearchWorkers`, entry `search_worker.ts`), not on this loop: a pattern that backtracks
-// without end holds the thread it runs on, and this loop serves every window's watch and reads. The reader below hands the Worker the job unparsed and awaits it; the
-// `cancel` that aborts a read ends the Worker's thread. `FileServiceOptions.searchRunner` names another runner (a harness plants the loop's own).
+// Sprint 716: the search group (`GET /api/session/<id>/search`, `POST …/search` with a JSON body
+// and `POST …/search/replace`) rides the same `read` op with route `search` and `replace` and a
+// `body` (the request's body as the page sent it, a string with no size cap: the daemon refuses a
+// body over 4 MiB with a 413 and the port carries any size). It is answered by `search.ts`. Sprint
+// 718: the search and the replace run in a Worker thread (`search.ts` `SearchWorkers`, entry
+// `search_worker.ts`), not on this loop: a pattern that backtracks without end holds the thread it
+// runs on, and this loop serves every window's watch and reads. The reader below hands the Worker
+// the job unparsed and awaits it; the `cancel` that aborts a read ends the Worker's thread.
+// `FileServiceOptions.searchRunner` names another runner (a harness plants the loop's own).
 //
-// Sprint 717: the write group (`PUT /api/session/<id>/file`) rides the same `read` op with route `write`, the request's query (`path=`) and its body (the save, a string of any
-// size) and is answered by `write.ts`, the one group that changes a file. The service host writes the file and asks the daemon, which owns the record, to put the edit on it
-// (`FileServiceOptions.appender`, `POST /api/session/<id>/file/written`). Its answer carries a status when it is the daemon's own refusal of that ask (a busy record is a 503).
+// Sprint 717: the write group (`PUT /api/session/<id>/file`) rides the same `read` op with route
+// `write`, the request's query (`path=`) and its body (the save, a string of any size) and is
+// answered by `write.ts`, the one group that changes a file. The service host writes the file and
+// asks the daemon, which owns the record, to put the edit on it (`FileServiceOptions.appender`,
+// `POST /api/session/<id>/file/written`). Its answer carries a status when it is the daemon's own
+// refusal of that ask (a busy record is a 503).
 //
-// Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) rides the same `read` op with route `files`, `list` and `find`
-// and is answered by `listing.ts`; this file only routes to it (`readers`). What both groups share, the daemon's own forms (JSON text, a Python float,
-// `Path.resolve`, code-point order), is in `daemon_forms.ts`, which imports nothing from here or from `listing.ts`.
+// Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) rides
+// the same `read` op with route `files`, `list` and `find` and is answered by `listing.ts`; this
+// file only routes to it (`readers`). What both groups share, the daemon's own forms (JSON text, a
+// Python float, `Path.resolve`, code-point order), is in `daemon_forms.ts`, which imports nothing
+// from here or from `listing.ts`.
 
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
-import { lstat, open as openFile, readdir, readFile, realpath, stat, type FileHandle } from "node:fs/promises";
+import {
+  lstat,
+  open as openFile,
+  readdir,
+  readFile,
+  realpath,
+  stat,
+  type FileHandle,
+} from "node:fs/promises";
 import * as path from "node:path";
 import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
-import { PyFloat, WRITE_TEMP_PREFIX, byCodePoint, decodeAny, decodeWide, hasUtf8Mark, jsonText, modifiedSeconds, resolveInside, type DecodedName } from "./daemon_forms";
+import {
+  PyFloat,
+  WRITE_TEMP_PREFIX,
+  byCodePoint,
+  decodeAny,
+  decodeWide,
+  hasUtf8Mark,
+  jsonText,
+  modifiedSeconds,
+  resolveInside,
+  type DecodedName,
+} from "./daemon_forms";
 import { readDiff, type DiffReport } from "./git";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
 import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
 
-/** `daemon/workspace/routes_read.py` WATCH_MAX_FILES: a walk stops at this many files and says so. */
+/** `daemon/workspace/routes_read.py` WATCH_MAX_FILES: a walk stops at this many files and says so.
+ */
 export const WATCH_MAX_FILES = 20_000;
-/** `daemon/workspace/routes_read.py` `session_files_watch`: a comment after this long with nothing written keeps the stream open. */
+/** `daemon/workspace/routes_read.py` `session_files_watch`: a comment after this long with nothing
+ * written keeps the stream open. */
 export const WATCH_PING_MS = 15_000;
-/** The floor under FSEvents: a walk at least this often, the daemon's own poll (`daemon/workspace/routes_read.py` `WATCH_POLL_S = 0.5`). FSEvents can coalesce or drop
- *  events (Apple's File System Events guide: `kFSEventStreamEventFlagMustScanSubDirs`), so an event starts a walk at once and this timer
- *  catches what no event announced; the watch never sees less than the daemon's poll did. */
+/** The floor under FSEvents: a walk at least this often, the daemon's own poll
+ *  (`daemon/workspace/routes_read.py` `WATCH_POLL_S = 0.5`). FSEvents can coalesce or drop events
+ *  (Apple's File System Events guide: `kFSEventStreamEventFlagMustScanSubDirs`), so an event starts
+ *  a walk at once and this timer catches what no event announced; the watch never sees less than
+ *  the daemon's poll did. */
 export const WATCH_FLOOR_MS = 500;
-/** How long after the first event of a burst the walk starts, so a rename and the writes around it are one walk. The daemon's own
- *  poll was 500 ms (`WATCH_POLL_S`); a change is reported at most this long plus the walk after it lands. */
+/** How long after the first event of a burst the walk starts, so a rename and the writes around it
+ *  are one walk. The daemon's own poll was 500 ms (`WATCH_POLL_S`); a change is reported at most
+ *  this long plus the walk after it lands. */
 export const SETTLE_MS = 50;
 
 /** What the host uses of a link's port: Electron's `MessagePortMain` has all of it. */
@@ -85,33 +134,56 @@ export interface LinkPort {
   close(): void;
 }
 
-/** What the host tells main to write: a trace tag of the watch, for the window whose subscriber it was. */
+/** What the host tells main to write: a trace tag of the watch, for the window whose subscriber it
+ * was. */
 export type TraceReport =
-  | { window: number; name: Signal.FILES_WATCH_OPENED; payload: SignalPayloads[Signal.FILES_WATCH_OPENED] }
-  | { window: number; name: Signal.FILES_WATCH_CLOSED; payload: SignalPayloads[Signal.FILES_WATCH_CLOSED] }
+  | {
+      window: number;
+      name: Signal.FILES_WATCH_OPENED;
+      payload: SignalPayloads[Signal.FILES_WATCH_OPENED];
+    }
+  | {
+      window: number;
+      name: Signal.FILES_WATCH_CLOSED;
+      payload: SignalPayloads[Signal.FILES_WATCH_CLOSED];
+    }
   | ({ window: number } & ReadReport);
 
-/** The head of the answer a window host reconstructs: `daemon/exchange.py` `Exchange.begin_stream` less `Connection`, which is the socket's. */
+/** The head of the answer a window host reconstructs: `daemon/exchange.py` `Exchange.begin_stream`
+ * less `Connection`, which is the socket's. */
 export const WATCH_HEAD: ReadonlyArray<readonly [string, string]> = [
   ["content-type", "text/event-stream"],
   ["cache-control", "no-cache"],
   ["x-accel-buffering", "no"],
 ];
 
-// ── the walk ──────────────────────────────────────────────────────────────────────────────────────
+// ── the walk
+// ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Each file's path (relative, "/"-separated) with its modified nanoseconds and size, as `_workspace_snapshot` keys them. */
+/** Each file's path (relative, "/"-separated) with its modified nanoseconds and size, as
+ * `_workspace_snapshot` keys them. */
 export type Snapshot = Map<string, string>;
 
-/** A directory's entries as `os.walk` splits them: the names it lists as files (every link, and every non-folder), and the folders it
- *  descends into (not a link, not `.git`). A link that is named `.git` and points at a folder is left out whole, as `os.walk` listed it
- *  among the folders and the daemon dropped it from there. */
-async function sortEntries(dir: string, entries: fs.Dirent[]): Promise<{ files: string[]; folders: string[] }> {
+/** A directory's entries as `os.walk` splits them: the names it lists as files (every link, and
+ *  every non-folder), and the folders it descends into (not a link, not `.git`). A link that is
+ *  named `.git` and points at a folder is left out whole, as `os.walk` listed it among the folders
+ *  and the daemon dropped it from there. */
+async function sortEntries(
+  dir: string,
+  entries: fs.Dirent[],
+): Promise<{ files: string[]; folders: string[] }> {
   const files: string[] = [];
   const folders: string[] = [];
   for (const entry of entries) {
     if (entry.isSymbolicLink()) {
-      if (entry.name === ".git" && (await stat(path.join(dir, entry.name)).then((s) => s.isDirectory(), () => false))) continue;
+      if (
+        entry.name === ".git" &&
+        (await stat(path.join(dir, entry.name)).then(
+          (s) => s.isDirectory(),
+          () => false,
+        ))
+      )
+        continue;
       files.push(entry.name);
     } else if (entry.isDirectory()) {
       if (entry.name !== ".git") folders.push(entry.name);
@@ -120,16 +192,27 @@ async function sortEntries(dir: string, entries: fs.Dirent[]): Promise<{ files: 
   return { files: files.sort(byCodePoint), folders: folders.sort(byCodePoint) };
 }
 
-/** `_workspace_snapshot`: each file under `base` (a resolved folder) in the daemon's walk order, and whether the walk stopped at `maxFiles`. */
-export async function takeSnapshot(base: string, maxFiles: number = WATCH_MAX_FILES): Promise<{ files: Snapshot; truncated: boolean }> {
+/** `_workspace_snapshot`: each file under `base` (a resolved folder) in the daemon's walk order,
+ * and whether the walk stopped at `maxFiles`. */
+export async function takeSnapshot(
+  base: string,
+  maxFiles: number = WATCH_MAX_FILES,
+): Promise<{ files: Snapshot; truncated: boolean }> {
   const files: Snapshot = new Map();
-  /** Walks one folder, files first, then its folders in order; true when the cap stopped the walk. */
+  /** Walks one folder, files first, then its folders in order; true when the cap stopped the walk.
+   */
   const visit = async (dir: string, rel: string): Promise<boolean> => {
     let entries: fs.Dirent[];
-    try { entries = await readdir(dir, { withFileTypes: true }); } catch { return false; } // `os.walk` skips a folder it cannot read
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return false;
+    } // `os.walk` skips a folder it cannot read
     const { files: names, folders } = await sortEntries(dir, entries);
     const kept = names.filter((name) => !name.startsWith(WRITE_TEMP_PREFIX));
-    const stats = await Promise.all(kept.map((name) => lstat(path.join(dir, name), { bigint: true }).catch(() => null)));
+    const stats = await Promise.all(
+      kept.map((name) => lstat(path.join(dir, name), { bigint: true }).catch(() => null)),
+    );
     for (const [index, name] of kept.entries()) {
       const st = stats[index];
       if (!st) continue;
@@ -137,7 +220,8 @@ export async function takeSnapshot(base: string, maxFiles: number = WATCH_MAX_FI
       if (files.size >= maxFiles) return true;
     }
     for (const folder of folders) {
-      if (await visit(path.join(dir, folder), rel === "" ? folder : `${rel}/${folder}`)) return true;
+      if (await visit(path.join(dir, folder), rel === "" ? folder : `${rel}/${folder}`))
+        return true;
     }
     return false;
   };
@@ -145,9 +229,13 @@ export async function takeSnapshot(base: string, maxFiles: number = WATCH_MAX_FI
   return { files, truncated };
 }
 
-export interface Change { path: string; change: "created" | "modified" | "deleted" }
+export interface Change {
+  path: string;
+  change: "created" | "modified" | "deleted";
+}
 
-/** `_workspace_changes`: created, modified (time or size) and deleted between two snapshots, sorted by path, then change. */
+/** `_workspace_changes`: created, modified (time or size) and deleted between two snapshots, sorted
+ * by path, then change. */
 export function snapshotChanges(before: Snapshot, after: Snapshot): Change[] {
   const out: Change[] = [];
   for (const [file, stamp] of after) {
@@ -155,29 +243,39 @@ export function snapshotChanges(before: Snapshot, after: Snapshot): Change[] {
     if (was === undefined) out.push({ path: file, change: "created" });
     else if (was !== stamp) out.push({ path: file, change: "modified" });
   }
-  for (const file of before.keys()) if (!after.has(file)) out.push({ path: file, change: "deleted" });
+  for (const file of before.keys())
+    if (!after.has(file)) out.push({ path: file, change: "deleted" });
   return out.sort((a, b) => byCodePoint(a.path, b.path) || byCodePoint(a.change, b.change));
 }
 
-// ── the stream's bytes ────────────────────────────────────────────────────────────────────────────
+// ── the stream's bytes
+// ────────────────────────────────────────────────────────────────────────────
 
 /** The ready event, as `msgspec.json.encode` writes `{"files": n, "truncated": b}` (no spaces). */
-export const readyFrame = (files: number, truncated: boolean): string => `event: ready\ndata: ${JSON.stringify({ files, truncated })}\n\n`;
+export const readyFrame = (files: number, truncated: boolean): string =>
+  `event: ready\ndata: ${JSON.stringify({ files, truncated })}\n\n`;
 /** A change event. */
-export const changesFrame = (changes: Change[]): string => `data: ${JSON.stringify({ changes })}\n\n`;
+export const changesFrame = (changes: Change[]): string =>
+  `data: ${JSON.stringify({ changes })}\n\n`;
 export const PING_FRAME = ": ping\n\n";
 
-// ── the read group (sprint 713) ───────────────────────────────────────────────────────────────────
+// ── the read group (sprint 713)
+// ───────────────────────────────────────────────────────────────────
 
-/** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/` (sprint 713), the listing group's `/files`, `/files/list`
- *  and `/files/find` (sprint 714; `listing.ts`), the diff group's `/diff` (sprint 715; `git.ts`) and the search group's `/search` and `/search/replace`
- *  (sprint 716; `search.ts`) and the write group's `PUT /file` (sprint 717; `write.ts`). */
-export type ReadRoute = "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace" | "write";
+/** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/`
+ *  (sprint 713), the listing group's `/files`, `/files/list` and `/files/find` (sprint 714;
+ *  `listing.ts`), the diff group's `/diff` (sprint 715; `git.ts`) and the search group's `/search`
+ *  and `/search/replace` (sprint 716; `search.ts`) and the write group's `PUT /file` (sprint 717;
+ *  `write.ts`). */
+export type ReadRoute =
+  "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace" | "write";
 
 /** `daemon/workspace/read.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
 export const BYTES_MAX = 256 * 1024;
-/** `daemon/workspace/read.py` LINES_STEP, LINES_MAX, LINE_PIECE, `_LINE_BLOCK` and `_LINE_INDEX_KEEP`: an offset is kept for every 1,024th line, a request
- *  gives at most 2,000 lines, a line is sent in pieces of 64 KiB, a file is scanned in 1 MiB blocks, and 8 line indexes are kept. */
+/** `daemon/workspace/read.py` LINES_STEP, LINES_MAX, LINE_PIECE, `_LINE_BLOCK` and
+ *  `_LINE_INDEX_KEEP`: an offset is kept for every 1,024th line, a request gives at most 2,000
+ *  lines, a line is sent in pieces of 64 KiB, a file is scanned in 1 MiB blocks, and 8 line indexes
+ *  are kept. */
 export const LINES_STEP = 1024;
 export const LINES_MAX = 2000;
 export const LINE_PIECE = 64 * 1024;
@@ -195,29 +293,42 @@ export type ReadReport =
   | SearchReport
   | WriteReport;
 
-/** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. A write answers the daemon's own refusal of its ask for the record as it was
- *  given (`status` and `statusText`, no tag); an answer with no `status` is a 200. */
-export interface ReadSuccess { body: string; report: ReadReport | null; status?: number; statusText?: string }
+/** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. A write answers
+ *  the daemon's own refusal of its ask for the record as it was given (`status` and `statusText`,
+ *  no tag); an answer with no `status` is a 200. */
+export interface ReadSuccess {
+  body: string;
+  report: ReadReport | null;
+  status?: number;
+  statusText?: string;
+}
 
-/** The first value of each name in a query string, a pair with no value dropped, as Python's `parse_qs(urlparse(path).query)[name][0]` reads it. */
+/** The first value of each name in a query string, a pair with no value dropped, as Python's
+ * `parse_qs(urlparse(path).query)[name][0]` reads it. */
 export function queryValues(search: string): Map<string, string> {
   const values = new Map<string, string>();
-  for (const [key, value] of new URLSearchParams(search)) if (value !== "" && !values.has(key)) values.set(key, value);
+  for (const [key, value] of new URLSearchParams(search))
+    if (value !== "" && !values.has(key)) values.set(key, value);
   return values;
 }
 
-/** `int(text)` for the plain integers a client sends (an optional sign, up to 15 digits); the default when there is no text. Anything else
- *  (a letter, a space, an underscore, a number past a safe integer) is Python's to read and the daemon's to answer: null. */
+/** `int(text)` for the plain integers a client sends (an optional sign, up to 15 digits); the
+ *  default when there is no text. Anything else (a letter, a space, an underscore, a number past a
+ *  safe integer) is Python's to read and the daemon's to answer: null. */
 function wholeNumber(text: string | undefined, fallback: number): number | null {
   if (text === undefined) return fallback;
   return /^[+-]?[0-9]{1,15}$/.test(text) ? Number(text) : null;
 }
 
 /** A file of the workspace: its resolved path and its facts. */
-interface Found { target: string; info: fs.BigIntStats }
+interface Found {
+  target: string;
+  info: fs.BigIntStats;
+}
 
-/** The file `rel` names inside `base`, or null when it is not a file in the workspace (the daemon's 404) or the host cannot be sure of it: the
- *  resolved path must be the path `realpath` gives, so a name the filesystem reads differently (a case or a Unicode form) is the daemon's. */
+/** The file `rel` names inside `base`, or null when it is not a file in the workspace (the
+ *  daemon's 404) or the host cannot be sure of it: the resolved path must be the path `realpath`
+ *  gives, so a name the filesystem reads differently (a case or a Unicode form) is the daemon's. */
 async function fileIn(base: string, rel: string): Promise<Found | null> {
   const target = await resolveInside(base, rel);
   if (target === null) return null;
@@ -226,8 +337,12 @@ async function fileIn(base: string, rel: string): Promise<Found | null> {
   return (await realpath(target).catch(() => null)) === target ? { target, info } : null;
 }
 
-/** The file API's name for an encoding (`FILE_ENCODINGS`) and FILE_READ's name for it (`FILE_READ_ENCODING`). */
-interface Encoding { api: string; tag: FileReadEncoding }
+/** The file API's name for an encoding (`FILE_ENCODINGS`) and FILE_READ's name for it
+ * (`FILE_READ_ENCODING`). */
+interface Encoding {
+  api: string;
+  tag: FileReadEncoding;
+}
 const ENCODINGS: Record<"utf-8" | "utf-8-bom" | "utf-16" | "latin-1" | "binary", Encoding> = {
   "utf-8": { api: "utf-8", tag: FileReadEncoding.UTF8 },
   "utf-8-bom": { api: "utf-8-bom", tag: FileReadEncoding.UTF8_BOM },
@@ -253,7 +368,12 @@ function lineEndings(text: string): string | null {
 }
 
 /** `workspace_read`: a file's facts and its text at any size. */
-export async function readWhole(base: string, rel: string, asLatin1: boolean, session: string): Promise<ReadSuccess | null> {
+export async function readWhole(
+  base: string,
+  rel: string,
+  asLatin1: boolean,
+  session: string,
+): Promise<ReadSuccess | null> {
   const found = await fileIn(base, rel);
   if (found === null) return null;
   const data = await readFile(found.target).catch(() => null);
@@ -273,10 +393,17 @@ export async function readWhole(base: string, rel: string, asLatin1: boolean, se
     text,
     read_only: decoded === null && !asLatin1,
   });
-  return { body, report: { name: Signal.FILE_READ, payload: { session_id: session, bytes: size, encoding: encoding.tag } } };
+  return {
+    body,
+    report: {
+      name: Signal.FILE_READ,
+      payload: { session_id: session, bytes: size, encoding: encoding.tag },
+    },
+  };
 }
 
-// ── bytes ─────────────────────────────────────────────────────────────────────────────────────────
+// ── bytes
+// ─────────────────────────────────────────────────────────────────────────────────────────
 
 /** Up to `size` bytes of the file from `position`, as many as the file has. */
 async function readFull(handle: FileHandle, position: number, size: number): Promise<Buffer> {
@@ -291,7 +418,13 @@ async function readFull(handle: FileHandle, position: number, size: number): Pro
 }
 
 /** `workspace_bytes`: up to 256 KiB of a file from `offset`, with the file's size, as base64. */
-export async function readBytes(base: string, rel: string, offset: number, length: number, session: string): Promise<ReadSuccess | null> {
+export async function readBytes(
+  base: string,
+  rel: string,
+  offset: number,
+  length: number,
+  session: string,
+): Promise<ReadSuccess | null> {
   if (offset < 0 || length < 0) return null;
   const found = await fileIn(base, rel);
   if (found === null) return null;
@@ -301,13 +434,25 @@ export async function readBytes(base: string, rel: string, offset: number, lengt
   try {
     const data = await readFull(handle, Math.min(offset, size), Math.min(length, BYTES_MAX));
     const body = jsonText({ size, offset, length: data.length, data: data.toString("base64") });
-    return { body, report: { name: Signal.FILE_BYTES_READ, payload: { session_id: session, offset, length: data.length } } };
-  } catch { return null; } finally { await handle.close(); }
+    return {
+      body,
+      report: {
+        name: Signal.FILE_BYTES_READ,
+        payload: { session_id: session, offset, length: data.length },
+      },
+    };
+  } catch {
+    return null;
+  } finally {
+    await handle.close();
+  }
 }
 
-// ── lines ─────────────────────────────────────────────────────────────────────────────────────────
+// ── lines
+// ─────────────────────────────────────────────────────────────────────────────────────────
 
-/** A file read as Python's buffered reader reads one: a position, `readline(limit)` and `read(count)`. */
+/** A file read as Python's buffered reader reads one: a position, `readline(limit)` and
+ * `read(count)`. */
 class Reader {
   private chunk: Buffer = Buffer.alloc(0);
   private chunkAt = 0;
@@ -315,16 +460,22 @@ class Reader {
 
   constructor(private readonly handle: FileHandle) {}
 
-  tell(): number { return this.chunkAt + this.used; }
+  tell(): number {
+    return this.chunkAt + this.used;
+  }
 
   seek(position: number): void {
-    if (position >= this.chunkAt && position <= this.chunkAt + this.chunk.length) { this.used = position - this.chunkAt; return; }
+    if (position >= this.chunkAt && position <= this.chunkAt + this.chunk.length) {
+      this.used = position - this.chunkAt;
+      return;
+    }
     this.chunk = Buffer.alloc(0);
     this.chunkAt = position;
     this.used = 0;
   }
 
-  /** The bytes of the current chunk not yet taken, reading the next chunk when it is used up; none at the end of the file. */
+  /** The bytes of the current chunk not yet taken, reading the next chunk when it is used up; none
+   * at the end of the file. */
   private async unread(): Promise<Buffer> {
     if (this.used >= this.chunk.length) {
       const next = this.chunkAt + this.chunk.length;
@@ -369,30 +520,47 @@ class Reader {
 
 type Codec = "utf-8" | "latin-1" | "utf-16-le" | "utf-16-be";
 
-/** A text file's lines (`_LineIndex`): its encoding as the file API names it, the codec its lines decode with, the bytes before the first line (a
- *  byte-order mark), its line break in bytes, its line count (line breaks plus one), and the byte offset of every 1,024th line. */
-interface LineIndex { encoding: string; codec: Codec; start: number; newline: Buffer; lines: number; marks: number[] }
+/** A text file's lines (`_LineIndex`): its encoding as the file API names it, the codec its lines
+ *  decode with, the bytes before the first line (a byte-order mark), its line break in bytes, its
+ *  line count (line breaks plus one), and the byte offset of every 1,024th line. */
+interface LineIndex {
+  encoding: string;
+  codec: Codec;
+  start: number;
+  newline: Buffer;
+  lines: number;
+  marks: number[];
+}
 
 const LF = Buffer.from([0x0a]);
 
-/** The first line feed in `data` from `from` that starts on a code unit (an even offset), or -1: UTF-16's line break. */
+/** The first line feed in `data` from `from` that starts on a code unit (an even offset), or -1:
+ * UTF-16's line break. */
 function alignedFind(data: Buffer, newline: Buffer, from: number): number {
   let at = data.indexOf(newline, from);
   while (at >= 0 && at % 2 === 1) at = data.indexOf(newline, at + 1);
   return at;
 }
 
-/** What a file's first bytes say: where its lines start, its line break, its codec and the name the file API gives it. */
+/** What a file's first bytes say: where its lines start, its line break, its codec and the name the
+ * file API gives it. */
 function formOf(head: Buffer): { start: number; newline: Buffer; codec: Codec; name: string } {
-  if (head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) return { start: 3, newline: LF, codec: "utf-8", name: "utf-8-bom" };
-  if (head[0] === 0xff && head[1] === 0xfe) return { start: 2, newline: Buffer.from([0x0a, 0x00]), codec: "utf-16-le", name: "utf-16" };
-  if (head[0] === 0xfe && head[1] === 0xff) return { start: 2, newline: Buffer.from([0x00, 0x0a]), codec: "utf-16-be", name: "utf-16" };
+  if (head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf)
+    return { start: 3, newline: LF, codec: "utf-8", name: "utf-8-bom" };
+  if (head[0] === 0xff && head[1] === 0xfe)
+    return { start: 2, newline: Buffer.from([0x0a, 0x00]), codec: "utf-16-le", name: "utf-16" };
+  if (head[0] === 0xfe && head[1] === 0xff)
+    return { start: 2, newline: Buffer.from([0x00, 0x0a]), codec: "utf-16-be", name: "utf-16" };
   return { start: 0, newline: LF, codec: "utf-8", name: "utf-8" };
 }
 
-interface Scan { breaks: number; marks: number[] }
+interface Scan {
+  breaks: number;
+  marks: number[];
+}
 
-/** Counts the line feeds of a block at `pos` in a one-byte-break file, keeping the offset after every 1,024th. */
+/** Counts the line feeds of a block at `pos` in a one-byte-break file, keeping the offset after
+ * every 1,024th. */
 function scanNarrow(block: Buffer, pos: number, scan: Scan): void {
   for (let at = block.indexOf(0x0a); at >= 0; at = block.indexOf(0x0a, at + 1)) {
     scan.breaks += 1;
@@ -400,7 +568,8 @@ function scanNarrow(block: Buffer, pos: number, scan: Scan): void {
   }
 }
 
-/** The same for a UTF-16 file: a break is two bytes on a code unit; an odd byte left over waits for the next block, which is returned. */
+/** The same for a UTF-16 file: a break is two bytes on a code unit; an odd byte left over waits for
+ * the next block, which is returned. */
 function scanWide(block: Buffer, carry: Buffer, pos: number, newline: Buffer, scan: Scan): Buffer {
   const data = Buffer.concat([carry, block]);
   const base = pos - carry.length;
@@ -415,7 +584,12 @@ function scanWide(block: Buffer, carry: Buffer, pos: number, newline: Buffer, sc
 
 /** True while the blocks read so far are UTF-8. */
 function stillUtf8(check: TextDecoder, block: Buffer | null): boolean {
-  try { check.decode(block ?? undefined, { stream: block !== null }); return true; } catch { return false; }
+  try {
+    check.decode(block ?? undefined, { stream: block !== null });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** `_scan_lines`: one pass over a text file, 1 MiB at a time. */
@@ -423,12 +597,17 @@ async function scanLines(target: string): Promise<LineIndex> {
   const handle = await openFile(target, "r");
   try {
     const form = formOf(await readFull(handle, 0, 3));
-    const check = form.name === "utf-8" ? new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }) : null;
+    const check =
+      form.name === "utf-8" ? new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }) : null;
     let valid = true;
     const scan: Scan = { breaks: 0, marks: [form.start] };
     let pos = form.start;
     let carry: Buffer = Buffer.alloc(0);
-    for (let block = await readFull(handle, pos, LINE_BLOCK); block.length > 0; block = await readFull(handle, pos, LINE_BLOCK)) {
+    for (
+      let block = await readFull(handle, pos, LINE_BLOCK);
+      block.length > 0;
+      block = await readFull(handle, pos, LINE_BLOCK)
+    ) {
       if (check !== null && valid) valid = stillUtf8(check, block);
       if (form.newline.length === 1) scanNarrow(block, pos, scan);
       else carry = scanWide(block, carry, pos, form.newline, scan);
@@ -436,13 +615,30 @@ async function scanLines(target: string): Promise<LineIndex> {
     }
     if (check !== null && valid) valid = stillUtf8(check, null);
     return valid
-      ? { encoding: form.name, codec: form.codec, start: form.start, newline: form.newline, lines: scan.breaks + 1, marks: scan.marks }
-      : { encoding: "latin-1", codec: "latin-1", start: form.start, newline: form.newline, lines: scan.breaks + 1, marks: scan.marks };
-  } finally { await handle.close(); }
+      ? {
+          encoding: form.name,
+          codec: form.codec,
+          start: form.start,
+          newline: form.newline,
+          lines: scan.breaks + 1,
+          marks: scan.marks,
+        }
+      : {
+          encoding: "latin-1",
+          codec: "latin-1",
+          start: form.start,
+          newline: form.newline,
+          lines: scan.breaks + 1,
+          marks: scan.marks,
+        };
+  } finally {
+    await handle.close();
+  }
 }
 
-/** The line indexes the host keeps: one per version of a file (path, size, modified time), the last eight. A second read of a version scans
- *  nothing; two reads of one version at once share one scan. */
+/** The line indexes the host keeps: one per version of a file (path, size, modified time), the last
+ *  eight. A second read of a version scans nothing; two reads of one version at once share one
+ *  scan. */
 export class LineIndexes {
   /** Passes made over a file so far, for the tests. */
   scans = 0;
@@ -455,7 +651,9 @@ export class LineIndexes {
     this.scans += 1;
     const made = scanLines(target);
     this.kept.set(key, made);
-    void made.catch(() => { this.kept.delete(key); });
+    void made.catch(() => {
+      this.kept.delete(key);
+    });
     for (const oldest of this.kept.keys()) {
       if (this.kept.size <= LINE_INDEX_KEEP) break;
       this.kept.delete(oldest);
@@ -464,10 +662,12 @@ export class LineIndexes {
   }
 }
 
-/** `_read_line` for a one-byte break: the line's first 64 KiB and the count of its bytes past them; the file is left after the break. */
+/** `_read_line` for a one-byte break: the line's first 64 KiB and the count of its bytes past them;
+ * the file is left after the break. */
 async function readNarrow(reader: Reader): Promise<{ piece: Buffer; more: number }> {
   const piece = await reader.readline(LINE_PIECE);
-  if (piece.length > 0 && piece[piece.length - 1] === 0x0a) return { piece: piece.subarray(0, -1), more: 0 };
+  if (piece.length > 0 && piece[piece.length - 1] === 0x0a)
+    return { piece: piece.subarray(0, -1), more: 0 };
   if (piece.length < LINE_PIECE) return { piece, more: 0 };
   let more = 0;
   for (;;) {
@@ -492,7 +692,10 @@ async function readWide(reader: Reader, newline: Buffer): Promise<{ piece: Buffe
     got.push(kept);
     have += kept.length;
     more += Math.max(0, take.length - kept.length);
-    if (at >= 0) { reader.seek(here + at + newline.length); return { piece: Buffer.concat(got), more }; }
+    if (at >= 0) {
+      reader.seek(here + at + newline.length);
+      return { piece: Buffer.concat(got), more };
+    }
     if (chunk.length < LINE_PIECE) return { piece: Buffer.concat(got), more };
   }
 }
@@ -515,7 +718,8 @@ function wholeUtf16(piece: Buffer, bigEndian: boolean): number {
   return high >= 0xd8 && high <= 0xdb ? even - 2 : even;
 }
 
-/** `_whole_characters`: how many of `piece`'s bytes end on a whole character (Latin-1: all of them). */
+/** `_whole_characters`: how many of `piece`'s bytes end on a whole character (Latin-1: all of
+ * them). */
 function wholeCharacters(piece: Buffer, codec: Codec): number {
   if (codec === "latin-1") return piece.length;
   return codec === "utf-8" ? wholeUtf8(piece) : wholeUtf16(piece, codec === "utf-16-be");
@@ -528,23 +732,39 @@ function decodeReplace(piece: Buffer, codec: Codec): string {
   return decodeWide(piece, codec === "utf-16-be").text;
 }
 
-interface LineOut { text: string; more: number; rest?: number }
+interface LineOut {
+  text: string;
+  more: number;
+  rest?: number;
+}
 
-/** One line as `workspace_lines` sends it: its text without its break or a `\r` before it; a line past 64 KiB in part, cut on a whole character,
- *  with the count of bytes past it and the byte its unsent part starts at. */
+/** One line as `workspace_lines` sends it: its text without its break or a `\r` before it; a line
+ *  past 64 KiB in part, cut on a whole character, with the count of bytes past it and the byte its
+ *  unsent part starts at. */
 async function oneLine(reader: Reader, index: LineIndex): Promise<LineOut> {
   const at = reader.tell();
-  const { piece, more } = index.newline.length === 1 ? await readNarrow(reader) : await readWide(reader, index.newline);
+  const { piece, more } =
+    index.newline.length === 1 ? await readNarrow(reader) : await readWide(reader, index.newline);
   if (more === 0) {
     const text = decodeReplace(piece, index.codec);
     return { text: text.endsWith("\r") ? text.slice(0, -1) : text, more: 0 };
   }
   const kept = wholeCharacters(piece, index.codec);
-  return { text: decodeReplace(piece.subarray(0, kept), index.codec), more: more + piece.length - kept, rest: at + kept };
+  return {
+    text: decodeReplace(piece.subarray(0, kept), index.codec),
+    more: more + piece.length - kept,
+    rest: at + kept,
+  };
 }
 
-/** Lines `first` to `end - 1`: seek to the nearest kept line, read on to `first`, then read the lines. */
-async function readRange(target: string, index: LineIndex, first: number, end: number): Promise<LineOut[]> {
+/** Lines `first` to `end - 1`: seek to the nearest kept line, read on to `first`, then read the
+ * lines. */
+async function readRange(
+  target: string,
+  index: LineIndex,
+  first: number,
+  end: number,
+): Promise<LineOut[]> {
   const handle = await openFile(target, "r");
   try {
     const reader = new Reader(handle);
@@ -556,11 +776,21 @@ async function readRange(target: string, index: LineIndex, first: number, end: n
     const lines: LineOut[] = [];
     for (let left = end - first; left > 0; left -= 1) lines.push(await oneLine(reader, index));
     return lines;
-  } finally { await handle.close(); }
+  } finally {
+    await handle.close();
+  }
 }
 
-/** `workspace_lines`: lines `first` to `first + count - 1` (at most 2,000) of a text file, at any size. */
-export async function readLines(indexes: LineIndexes, base: string, rel: string, first: number, count: number, session: string): Promise<ReadSuccess | null> {
+/** `workspace_lines`: lines `first` to `first + count - 1` (at most 2,000) of a text file, at any
+ * size. */
+export async function readLines(
+  indexes: LineIndexes,
+  base: string,
+  rel: string,
+  first: number,
+  count: number,
+  session: string,
+): Promise<ReadSuccess | null> {
   if (first < 0 || count < 0) return null;
   const found = await fileIn(base, rel);
   if (found === null) return null;
@@ -570,17 +800,36 @@ export async function readLines(indexes: LineIndexes, base: string, rel: string,
   const end = Math.min(index.lines, from + Math.min(count, LINES_MAX));
   const lines = end > from ? await readRange(found.target, index, from, end).catch(() => null) : [];
   if (lines === null) return null;
-  const body = jsonText({ size: Number(found.info.size), encoding: index.encoding, codec: index.codec, total: index.lines, from, lines });
-  return { body, report: { name: Signal.FILE_LINES_READ, payload: { session_id: session, from, count: lines.length } } };
+  const body = jsonText({
+    size: Number(found.info.size),
+    encoding: index.encoding,
+    codec: index.codec,
+    total: index.lines,
+    from,
+    lines,
+  });
+  return {
+    body,
+    report: {
+      name: Signal.FILE_LINES_READ,
+      payload: { session_id: session, from, count: lines.length },
+    },
+  };
 }
 
-// ── the shared watch ──────────────────────────────────────────────────────────────────────────────
+// ── the shared watch
+// ──────────────────────────────────────────────────────────────────────────────
 
 /** `fs.watch` as the service uses it. A test passes a counting one. */
-export type WatchFn = (root: string, options: { recursive: true; persistent: false }, listener: (event: string, name: string | null) => void) => fs.FSWatcher;
+export type WatchFn = (
+  root: string,
+  options: { recursive: true; persistent: false },
+  listener: (event: string, name: string | null) => void,
+) => fs.FSWatcher;
 
-/** An event under `.git`, or one that names a `.substrate-write-*` entry, is one the walk leaves out. A last component named `.git` is a
- *  file or folder the walk decides about (a `.git` file is listed; a `.git` folder is not), so it is not filtered here. */
+/** An event under `.git`, or one that names a `.substrate-write-*` entry, is one the walk leaves
+ *  out. A last component named `.git` is a file or folder the walk decides about (a `.git` file is
+ *  listed; a `.git` folder is not), so it is not filtered here. */
 export function ignoredEvent(name: string | null): boolean {
   if (name === null) return false;
   const parts = name.split(path.sep).filter((part) => part !== "");
@@ -596,7 +845,8 @@ interface Subscriber {
   readonly window: number;
   /** Tells the window host the stream ended because the host's watch did. */
   end(why: string): void;
-  /** What this subscriber has been told of the workspace: the next change event is the difference from it. */
+  /** What this subscriber has been told of the workspace: the next change event is the difference
+   * from it. */
   before: Snapshot;
   /** Change events sent: FILES_WATCH_CLOSED's `change_events`. */
   sent: number;
@@ -617,15 +867,23 @@ class Watcher {
   private dirty = false;
   private dead = false;
 
-  constructor(readonly root: string, private readonly service: FileService) {}
+  constructor(
+    readonly root: string,
+    private readonly service: FileService,
+  ) {}
 
-  /** Starts the `fs.watch`, then walks once: an event during the first walk marks it dirty and a second walk follows. */
+  /** Starts the `fs.watch`, then walks once: an event during the first walk marks it dirty and a
+   * second walk follows. */
   async open(): Promise<void> {
-    this.fsw = this.service.watchFn(this.root, { recursive: true, persistent: false }, (_event, name) => {
-      if (ignoredEvent(name)) return;
-      this.dirty = true;
-      this.schedule();
-    });
+    this.fsw = this.service.watchFn(
+      this.root,
+      { recursive: true, persistent: false },
+      (_event, name) => {
+        if (ignoredEvent(name)) return;
+        this.dirty = true;
+        this.schedule();
+      },
+    );
     this.service.fsWatchOpened += 1;
     this.fsw.on("error", () => this.die("the watch failed"));
     this.walking = true;
@@ -636,12 +894,19 @@ class Watcher {
     this.truncated = first.truncated;
     this.walking = false;
     if (this.dirty) this.schedule();
-    if (!this.dead) this.floor = setInterval(() => { this.dirty = true; this.schedule(); }, this.service.floorMs);
+    if (!this.dead)
+      this.floor = setInterval(() => {
+        this.dirty = true;
+        this.schedule();
+      }, this.service.floorMs);
   }
 
   private schedule(): void {
     if (this.timer || this.walking || this.dead) return;
-    this.timer = setTimeout(() => { this.timer = null; void this.walk(); }, this.service.settleMs);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.walk();
+    }, this.service.settleMs);
   }
 
   /** One walk: every subscriber is told what changed since it last was. */
@@ -650,7 +915,13 @@ class Watcher {
     this.walking = true;
     this.dirty = false;
     let next: { files: Snapshot; truncated: boolean };
-    try { next = await takeSnapshot(this.root, this.service.maxFiles); } catch { this.walking = false; this.die("the walk failed"); return; }
+    try {
+      next = await takeSnapshot(this.root, this.service.maxFiles);
+    } catch {
+      this.walking = false;
+      this.die("the walk failed");
+      return;
+    }
     this.service.walks += 1;
     this.walking = false;
     if (this.dead) return;
@@ -666,7 +937,8 @@ class Watcher {
     if (this.dirty) this.schedule();
   }
 
-  /** The watch cannot go on: every subscriber's stream ends, and the page's `EventSource` reconnects. */
+  /** The watch cannot go on: every subscriber's stream ends, and the page's `EventSource`
+   * reconnects. */
   die(why: string): void {
     if (this.dead) return;
     for (const sub of [...this.subscribers]) this.service.endSubscriber(sub, why);
@@ -680,7 +952,10 @@ class Watcher {
     this.timer = null;
     if (this.floor) clearInterval(this.floor);
     this.floor = null;
-    if (this.fsw) { this.fsw.close(); this.service.fsWatchClosed += 1; }
+    if (this.fsw) {
+      this.fsw.close();
+      this.service.fsWatchClosed += 1;
+    }
     this.fsw = null;
     if (this.service.watchers.get(this.root) === this) this.service.watchers.delete(this.root);
   }
@@ -695,29 +970,81 @@ export interface FileServiceOptions {
   maxFiles?: number;
   /** What runs a search or a replace (sprint 718); the default is the pool of Worker threads. */
   searchRunner?: SearchRunner;
-  /** What puts a save's edit on the record (sprint 717); the default asks the daemon over its socket. */
+  /** What puts a save's edit on the record (sprint 717); the default asks the daemon over its
+   * socket. */
   appender?: RecordAppender;
 }
 
-/** What the service has done: watches held now, `fs.watch` calls opened and closed, subscribers, walks. */
-export interface FileServiceStats { watchers: number; subscribers: number; fsWatchOpened: number; fsWatchClosed: number; walks: number }
-
-/** The messages a window host sends over its link. */
-interface WatchMessage { op: "watch"; id: string; session: string; root: string }
-/** A read (sprint 713): the route, the session and its workspace folder (from the daemon's manifest), and the request's query string. */
-export interface ReadMessage { op: "read"; id: string; route: ReadRoute; session: string; root: string; query: string; body?: string }
-
-const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>(["file", "lines", "bytes", "files", "list", "find", "diff", "search", "replace", "write"]);
-
-/** A well-formed `read` message, or null: the window host is this link's only peer, and each field is still checked. */
-function readMessage(m: Record<string, unknown>): ReadMessage | null {
-  const { op, id, route, session, root, query, body } = m;
-  if (op !== "read" || typeof id !== "string" || typeof session !== "string" || typeof root !== "string" || typeof query !== "string") return null;
-  if (body !== undefined && typeof body !== "string") return null;
-  return READ_ROUTES.has(route) ? { op, id, route: route as ReadRoute, session, root, query, ...(body === undefined ? {} : { body }) } : null;
+/** What the service has done: watches held now, `fs.watch` calls opened and closed, subscribers,
+ * walks. */
+export interface FileServiceStats {
+  watchers: number;
+  subscribers: number;
+  fsWatchOpened: number;
+  fsWatchClosed: number;
+  walks: number;
 }
 
-/** The head of a read's answer: what `daemon/exchange.py` `Exchange.send` writes for a JSON body, less `Server` and `Date`. */
+/** The messages a window host sends over its link. */
+interface WatchMessage {
+  op: "watch";
+  id: string;
+  session: string;
+  root: string;
+}
+/** A read (sprint 713): the route, the session and its workspace folder (from the daemon's
+ * manifest), and the request's query string. */
+export interface ReadMessage {
+  op: "read";
+  id: string;
+  route: ReadRoute;
+  session: string;
+  root: string;
+  query: string;
+  body?: string;
+}
+
+const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>([
+  "file",
+  "lines",
+  "bytes",
+  "files",
+  "list",
+  "find",
+  "diff",
+  "search",
+  "replace",
+  "write",
+]);
+
+/** A well-formed `read` message, or null: the window host is this link's only peer, and each field
+ * is still checked. */
+function readMessage(m: Record<string, unknown>): ReadMessage | null {
+  const { op, id, route, session, root, query, body } = m;
+  if (
+    op !== "read" ||
+    typeof id !== "string" ||
+    typeof session !== "string" ||
+    typeof root !== "string" ||
+    typeof query !== "string"
+  )
+    return null;
+  if (body !== undefined && typeof body !== "string") return null;
+  return READ_ROUTES.has(route)
+    ? {
+        op,
+        id,
+        route: route as ReadRoute,
+        session,
+        root,
+        query,
+        ...(body === undefined ? {} : { body }),
+      }
+    : null;
+}
+
+/** The head of a read's answer: what `daemon/exchange.py` `Exchange.send` writes for a JSON body,
+ * less `Server` and `Date`. */
 export const readHead = (bodyBytes: number): Array<[string, string]> => [
   ["content-type", "application/json"],
   ["content-length", String(bodyBytes)],
@@ -757,7 +1084,13 @@ export class FileService {
   stats(): FileServiceStats {
     let subscribers = 0;
     for (const watcher of this.watchers.values()) subscribers += watcher.subscribers.size;
-    return { watchers: this.watchers.size, subscribers, fsWatchOpened: this.fsWatchOpened, fsWatchClosed: this.fsWatchClosed, walks: this.walks };
+    return {
+      watchers: this.watchers.size,
+      subscribers,
+      fsWatchOpened: this.fsWatchOpened,
+      fsWatchClosed: this.fsWatchClosed,
+      walks: this.walks,
+    };
   }
 
   /** The folder `root` names, resolved, or null when it is not an absolute path to a folder. */
@@ -766,7 +1099,9 @@ export class FileService {
     try {
       const real = await realpath(root);
       return (await stat(real)).isDirectory() ? real : null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
   private async watcherFor(real: string): Promise<Watcher> {
@@ -781,49 +1116,102 @@ export class FileService {
       return watcher;
     })();
     this.opening.set(real, made);
-    try { return await made; } finally { this.opening.delete(real); }
+    try {
+      return await made;
+    } finally {
+      this.opening.delete(real);
+    }
   }
 
-  /** One read of the groups: the daemon's body, or null for whatever the daemon is to answer (a refusal, a fault, a number or a name the host does
-   *  not read as Python does). */
-  async read(m: ReadMessage, signal: AbortSignal = new AbortController().signal): Promise<ReadSuccess | null> {
+  /** One read of the groups: the daemon's body, or null for whatever the daemon is to answer (a
+   *  refusal, a fault, a number or a name the host does not read as Python does). */
+  async read(
+    m: ReadMessage,
+    signal: AbortSignal = new AbortController().signal,
+  ): Promise<ReadSuccess | null> {
     const base = await this.folder(m.root);
     if (base === null) return null;
-    try { return await this.readers[m.route](base, queryValues(m.query), m.session, signal, m.body); } catch { return null; }
+    try {
+      return await this.readers[m.route](base, queryValues(m.query), m.session, signal, m.body);
+    } catch {
+      return null;
+    }
   }
 
-  /** Each route's read, by name: the read group here, the listing group in `listing.ts`, the diff group in `git.ts`, the search group in `search.ts`. */
-  private readonly readers: Record<ReadRoute, (base: string, query: Map<string, string>, session: string, signal: AbortSignal, body: string | undefined) => Promise<ReadSuccess | null>> = {
-    file: (base, query, session) => readWhole(base, query.get("path") ?? "", query.get("as") === "latin-1", session),
+  /** Each route's read, by name: the read group here, the listing group in `listing.ts`, the diff
+   * group in `git.ts`, the search group in `search.ts`. */
+  private readonly readers: Record<
+    ReadRoute,
+    (
+      base: string,
+      query: Map<string, string>,
+      session: string,
+      signal: AbortSignal,
+      body: string | undefined,
+    ) => Promise<ReadSuccess | null>
+  > = {
+    file: (base, query, session) =>
+      readWhole(base, query.get("path") ?? "", query.get("as") === "latin-1", session),
     lines: (base, query, session) => this.readLinesOf(base, query, session),
     bytes: (base, query, session) => this.readBytesOf(base, query, session),
     files: (base, query, session) => listFolder(base, query.get("dir") ?? "", session),
     list: (base, _query, session) => listAll(base, session),
-    find: (base, query, session) => findNames(base, query.get("q") ?? "", query.get("fuzzy") === "1", session),
-    diff: (base, query, session, signal) => readDiff(base, query.get("path") ?? "", session, signal),
-    search: (base, query, session, signal, body) => this.searchRunner({ kind: "search", base, query, body, session }, signal),
-    replace: (base, query, session, signal, body) => (body === undefined ? Promise.resolve(null) : this.searchRunner({ kind: "replace", base, query, body, session }, signal)),
-    write: (base, query, session, signal, body) => (body === undefined ? Promise.resolve(null) : writeInWorkspace(base, query.get("path") ?? "", body, session, this.appender, signal)),
+    find: (base, query, session) =>
+      findNames(base, query.get("q") ?? "", query.get("fuzzy") === "1", session),
+    diff: (base, query, session, signal) =>
+      readDiff(base, query.get("path") ?? "", session, signal),
+    search: (base, query, session, signal, body) =>
+      this.searchRunner({ kind: "search", base, query, body, session }, signal),
+    replace: (base, query, session, signal, body) =>
+      body === undefined
+        ? Promise.resolve(null)
+        : this.searchRunner({ kind: "replace", base, query, body, session }, signal),
+    write: (base, query, session, signal, body) =>
+      body === undefined
+        ? Promise.resolve(null)
+        : writeInWorkspace(base, query.get("path") ?? "", body, session, this.appender, signal),
   };
 
-  private async readLinesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {
+  private async readLinesOf(
+    base: string,
+    query: Map<string, string>,
+    session: string,
+  ): Promise<ReadSuccess | null> {
     const first = wholeNumber(query.get("from"), 0);
     const count = wholeNumber(query.get("count"), LINES_MAX);
-    return first === null || count === null ? null : readLines(this.lineIndexes, base, query.get("path") ?? "", first, count, session);
+    return first === null || count === null
+      ? null
+      : readLines(this.lineIndexes, base, query.get("path") ?? "", first, count, session);
   }
 
-  private readBytesOf(base: string, query: Map<string, string>, session: string): Promise<ReadSuccess | null> {
+  private readBytesOf(
+    base: string,
+    query: Map<string, string>,
+    session: string,
+  ): Promise<ReadSuccess | null> {
     const offset = wholeNumber(query.get("offset"), 0);
     const length = wholeNumber(query.get("length"), BYTES_MAX);
-    return Promise.resolve(offset === null || length === null ? null : readBytes(base, query.get("path") ?? "", offset, length, session));
+    return Promise.resolve(
+      offset === null || length === null
+        ? null
+        : readBytes(base, query.get("path") ?? "", offset, length, session),
+    );
   }
 
-  /** One window's link: answers `ping` and serves `watch`, `read` and `cancel`. A link that closes ends every watch its window holds. */
+  /** One window's link: answers `ping` and serves `watch`, `read` and `cancel`. A link that closes
+   * ends every watch its window holds. */
   attachHostLink(window: number, port: LinkPort): void {
     const streams = new Map<string, Subscriber | "opening">();
-    /** The reads asked and not yet answered, so a cancel (or a closed link) drops an answer nobody waits for and stops the work a diff has started. */
+    /** The reads asked and not yet answered, so a cancel (or a closed link) drops an answer nobody
+     * waits for and stops the work a diff has started. */
     const reads = new Map<string, AbortController>();
-    const post = (message: unknown): void => { try { port.postMessage(message); } catch { /* the port closed */ } };
+    const post = (message: unknown): void => {
+      try {
+        port.postMessage(message);
+      } catch {
+        /* the port closed */
+      }
+    };
     const bytes = (text: string): ArrayBuffer => {
       const buf = Buffer.from(text);
       return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
@@ -841,41 +1229,98 @@ export class FileService {
       const done = await this.read(m, abort.signal);
       if (done?.report) this.report({ window, ...done.report });
       if (!reads.delete(m.id)) return; // cancelled while it read
-      if (done === null) { post({ id: m.id, ev: "refused", reason: "the daemon answers this read" }); return; }
-      post({ id: m.id, ev: "answer", status: done.status ?? 200, statusText: done.statusText ?? "OK", headers: readHead(Buffer.byteLength(done.body)), bytes: bytes(done.body) });
+      if (done === null) {
+        post({ id: m.id, ev: "refused", reason: "the daemon answers this read" });
+        return;
+      }
+      post({
+        id: m.id,
+        ev: "answer",
+        status: done.status ?? 200,
+        statusText: done.statusText ?? "OK",
+        headers: readHead(Buffer.byteLength(done.body)),
+        bytes: bytes(done.body),
+      });
     };
     const watch = async (m: WatchMessage): Promise<void> => {
       streams.set(m.id, "opening");
       const real = await this.folder(m.root);
-      if (real === null) { if (streams.delete(m.id)) post({ id: m.id, ev: "refused", reason: "not a folder" }); return; }
+      if (real === null) {
+        if (streams.delete(m.id)) post({ id: m.id, ev: "refused", reason: "not a folder" });
+        return;
+      }
       let watcher: Watcher;
-      try { watcher = await this.watcherFor(real); } catch (err) {
-        if (streams.delete(m.id)) post({ id: m.id, ev: "refused", reason: err instanceof Error ? err.message : "the watch did not start" });
+      try {
+        watcher = await this.watcherFor(real);
+      } catch (err) {
+        if (streams.delete(m.id))
+          post({
+            id: m.id,
+            ev: "refused",
+            reason: err instanceof Error ? err.message : "the watch did not start",
+          });
         return;
       }
       if (streams.get(m.id) !== "opening") return; // cancelled while it opened
       const sub: Subscriber = {
-        watcher, session: m.session, window, before: watcher.snapshot, sent: 0, lastWrite: Date.now(), ping: null, closed: false,
-        send: (text) => { sub.lastWrite = Date.now(); this.arm(sub); post({ id: m.id, ev: "bytes", bytes: bytes(text) }); },
-        end: (why) => { streams.delete(m.id); post({ id: m.id, ev: "end", reason: why }); },
+        watcher,
+        session: m.session,
+        window,
+        before: watcher.snapshot,
+        sent: 0,
+        lastWrite: Date.now(),
+        ping: null,
+        closed: false,
+        send: (text) => {
+          sub.lastWrite = Date.now();
+          this.arm(sub);
+          post({ id: m.id, ev: "bytes", bytes: bytes(text) });
+        },
+        end: (why) => {
+          streams.delete(m.id);
+          post({ id: m.id, ev: "end", reason: why });
+        },
       };
       streams.set(m.id, sub);
       watcher.subscribers.add(sub);
       post({ id: m.id, ev: "open", head: { status: 200, headers: WATCH_HEAD } });
-      this.report({ window, name: Signal.FILES_WATCH_OPENED, payload: { session_id: m.session, files: watcher.snapshot.size, truncated: watcher.truncated } });
+      this.report({
+        window,
+        name: Signal.FILES_WATCH_OPENED,
+        payload: {
+          session_id: m.session,
+          files: watcher.snapshot.size,
+          truncated: watcher.truncated,
+        },
+      });
       sub.send(readyFrame(watcher.snapshot.size, watcher.truncated));
     };
     const ops = new Map<string, (m: Record<string, unknown>, id: string) => void>([
       ["ping", (m, id) => post({ id, ev: "pong", t: m.t, pid: process.pid })],
-      ["watch", (m, id) => { if (typeof m.session === "string" && typeof m.root === "string" && !streams.has(id)) void watch({ op: "watch", id, session: m.session, root: m.root }); }],
-      ["read", (m, id) => { const read = readMessage(m); if (read && !reads.has(id)) void answerRead(read); }],
+      [
+        "watch",
+        (m, id) => {
+          if (typeof m.session === "string" && typeof m.root === "string" && !streams.has(id))
+            void watch({ op: "watch", id, session: m.session, root: m.root });
+        },
+      ],
+      [
+        "read",
+        (m, id) => {
+          const read = readMessage(m);
+          if (read && !reads.has(id)) void answerRead(read);
+        },
+      ],
       ["cancel", (_m, id) => cancel(id)],
     ]);
     port.on("message", (ev) => {
       const m = ev.data as Record<string, unknown> | null;
       if (m && typeof m.id === "string" && typeof m.op === "string") ops.get(m.op)?.(m, m.id);
     });
-    port.on("close", () => { for (const id of [...reads.keys()]) cancel(id); for (const id of [...streams.keys()]) cancel(id); });
+    port.on("close", () => {
+      for (const id of [...reads.keys()]) cancel(id);
+      for (const id of [...streams.keys()]) cancel(id);
+    });
     port.start();
   }
 
@@ -890,13 +1335,15 @@ export class FileService {
     }, this.pingMs);
   }
 
-  /** The subscriber's stream ends because the host's watch did: the window host is told, then the subscriber closes. */
+  /** The subscriber's stream ends because the host's watch did: the window host is told, then the
+   * subscriber closes. */
   endSubscriber(sub: Subscriber, why: string): void {
     sub.end(why);
     this.closeSubscriber(sub);
   }
 
-  /** A subscriber is done: its closing tag is reported, and the last one out closes the `fs.watch`. */
+  /** A subscriber is done: its closing tag is reported, and the last one out closes the `fs.watch`.
+   */
   private closeSubscriber(sub: Subscriber): void {
     if (sub.closed) return;
     sub.closed = true;
@@ -904,7 +1351,11 @@ export class FileService {
     sub.ping = null;
     const watcher = sub.watcher;
     watcher.subscribers.delete(sub);
-    this.report({ window: sub.window, name: Signal.FILES_WATCH_CLOSED, payload: { session_id: sub.session, change_events: sub.sent } });
+    this.report({
+      window: sub.window,
+      name: Signal.FILES_WATCH_CLOSED,
+      payload: { session_id: sub.session, change_events: sub.sent },
+    });
     if (watcher.subscribers.size === 0) watcher.release();
   }
 }

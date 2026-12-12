@@ -3,7 +3,13 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { displayedCursor, jumpToLive, paneFlow, pauseReveal, policyCursor } from "../transcript/reveal_text";
+import {
+  displayedCursor,
+  jumpToLive,
+  paneFlow,
+  pauseReveal,
+  policyCursor,
+} from "../transcript/reveal_text";
 import type { RevealPolicy } from "../../app/state/settings";
 
 const POLICIES: RevealPolicy[] = ["strict", "offset", "realtime"];
@@ -18,7 +24,10 @@ void test("paused freezes the displayed cursor under every policy, real-time inc
 
 void test("not paused, the displayed cursor is the policy's clamp; never above the total", () => {
   for (const policy of POLICIES) {
-    assert.strictEqual(displayedCursor(40, 100, false, policy, 20), policyCursor(40, 100, policy, 20));
+    assert.strictEqual(
+      displayedCursor(40, 100, false, policy, 20),
+      policyCursor(40, 100, policy, 20),
+    );
     assert.ok(displayedCursor(250, 100, false, policy, 20) <= 100);
     assert.ok(displayedCursor(250, 100, true, policy, 20) <= 100);
   }

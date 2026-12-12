@@ -12,7 +12,7 @@ export const TranscriptRole = {
   Warning: "warning",
 } as const;
 
-export type TranscriptRoleValue = typeof TranscriptRole[keyof typeof TranscriptRole];
+export type TranscriptRoleValue = (typeof TranscriptRole)[keyof typeof TranscriptRole];
 
 /** One envelope on the SSE record stream, mirrored from substrate-side. */
 export interface RecordEnvelope {
@@ -28,7 +28,8 @@ export interface RecordEnvelope {
 export interface TranscriptRow {
   seq: number;
   kind: string;
-  role: "user" | "model" | "system" | "tool" | "park" | "ended" | "warning" | "compacted" | "thinking";
+  role:
+    "user" | "model" | "system" | "tool" | "park" | "ended" | "warning" | "compacted" | "thinking";
   text: string;
   toolName?: string;
   toolOk?: boolean;
@@ -52,8 +53,8 @@ export interface TranscriptRow {
   toolRoute?: string;
   /** UI sprint 162: `/help`'s list, one entry per command, drawn as rows. */
   helpRows?: { usage: string; about: string }[];
-  /** Sprint 452: a user message's chips: the echo's from the bar, then the record's attachments (with `text`, what the
-   *  model read: content or the reference line). */
+  /** Sprint 452: a user message's chips: the echo's from the bar, then the record's attachments
+   *  (with `text`, what the model read: content or the reference line). */
   attachments?: { kind: string; label: string; ref: string; text?: string }[];
 }
 

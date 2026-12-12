@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The editor's ground is the look's (sprint 516; roadmap 2026-11-17-daily-driver-fixes E1). Sprint 537
-// reverted sprint 516's two colour values (the Architect, 2026-11-21: sprint 516 "turned the entire editor
-// pane black … we just need to revert that change"), so `new` carries the same ground and raised step as
-// `original`. Decodes the pixels (ADDENDUMS.md A2): under both looks the code area, the terminal's header
-// and the folded sill read the gray #212327, and the rendered Markdown's code block reads the raised step
+// The editor's ground is the look's (sprint 516; roadmap 2026-11-17-daily-driver-fixes E1). Sprint
+// 537 reverted sprint 516's two colour values (the Architect, 2026-11-21: sprint 516 "turned the
+// entire editor pane black … we just need to revert that change"), so `new` carries the same ground
+// and raised step as `original`. Decodes the pixels (ADDENDUMS.md A2): under both looks the code
+// area, the terminal's header and the folded sill read the gray #212327, and the rendered
+// Markdown's code block reads the raised step
 // #1a1c20. The deterministic driver. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { readFileSync } from "node:fs";
@@ -21,27 +22,38 @@ import { buildKind } from "../library/trace_reading";
 import { setContentSize } from "../library/main_process_driving";
 
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
-const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const hex = (h: string): Rgb => [
+  parseInt(h.slice(1, 3), 16),
+  parseInt(h.slice(3, 5), 16),
+  parseInt(h.slice(5, 7), 16),
+];
 const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const INSET = hex("#1a1c20");
 const RAISED = hex("#212327");
 
-interface Rect { x: number; y: number; width: number; height: number }
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /** The element's box in CSS pixels; null when absent. */
-const rectOf = (win: Page, selector: string) => win.evaluate(`(function () {
+const rectOf = (win: Page, selector: string) =>
+  win.evaluate(`(function () {
   var el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null;
   var r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height };
 })()`) as Promise<Rect | null>;
 
 /** The code scroller's box (it lives in the editor's shadow root). */
-const scrollerOf = (win: Page) => win.evaluate(() => {
-  const root = document.querySelector("[data-editor-code]")?.shadowRoot;
-  const el = root?.querySelector(".cm-scroller");
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-}) as Promise<Rect | null>;
+const scrollerOf = (win: Page) =>
+  win.evaluate(() => {
+    const root = document.querySelector("[data-editor-code]")?.shadowRoot;
+    const el = root?.querySelector(".cm-scroller");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  }) as Promise<Rect | null>;
 
 async function main(): Promise<void> {
   const packaged = buildKind() === "packaged";
@@ -64,14 +76,29 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await win.waitForFunction(() => {
-      const vm = (window as unknown as { __vm?: { get(n: number): { snapshot(): { parkReason: string | null } } | null } }).__vm;
-      return !!vm?.get(1)?.snapshot().parkReason;
-    }, undefined, { timeout: 30_000 });
+    await win.waitForFunction(
+      () => {
+        const vm = (
+          window as unknown as {
+            __vm?: { get(n: number): { snapshot(): { parkReason: string | null } } | null };
+          }
+        ).__vm;
+        return !!vm?.get(1)?.snapshot().parkReason;
+      },
+      undefined,
+      { timeout: 30_000 },
+    );
     await win.keyboard.press("Meta+Shift+E");
-    await win.locator('[data-tree-row="tiny.py"]').first().waitFor({ state: "visible", timeout: 30_000 });
+    await win
+      .locator('[data-tree-row="tiny.py"]')
+      .first()
+      .waitFor({ state: "visible", timeout: 30_000 });
     await win.locator('[data-tree-row="tiny.py"]').first().click();
-    await win.waitForFunction(() => document.querySelector("[data-status-language]")?.textContent === "Python", undefined, { timeout: 20_000 });
+    await win.waitForFunction(
+      () => document.querySelector("[data-status-language]")?.textContent === "Python",
+      undefined,
+      { timeout: 20_000 },
+    );
     await settled(win);
 
     const shoot = async () => {
@@ -79,12 +106,27 @@ async function main(): Promise<void> {
       return { img, scale: img.width / (await win.evaluate(() => window.innerWidth)) };
     };
     /** One sample off a selector, at an offset from its top left. */
-    const probe = async (name: string, selector: string, dx: number, dy: number, want: Rgb, img: Image, scale: number) => {
+    const probe = async (
+      name: string,
+      selector: string,
+      dx: number,
+      dy: number,
+      want: Rgb,
+      img: Image,
+      scale: number,
+    ) => {
       const r = await rectOf(win, selector);
-      if (!r) { errs.push(`${name}: no ${selector}`); return; }
+      if (!r) {
+        errs.push(`${name}: no ${selector}`);
+        return;
+      }
       const got = averageColour(img, scale, { x: r.x + dx, y: r.y + dy, width: 8, height: 6 });
-      // A box outside the screenshot reads undefined and averages to NaN; NaN fails no comparison, so it fails here.
-      if (!Number.isFinite(got[0] + got[1] + got[2])) { errs.push(`${name}: the sample box fell outside the screenshot`); return; }
+      // A box outside the screenshot reads undefined and averages to NaN; NaN fails no comparison,
+      // so it fails here.
+      if (!Number.isFinite(got[0] + got[1] + got[2])) {
+        errs.push(`${name}: the sample box fell outside the screenshot`);
+        return;
+      }
       const d = dist(got, want);
       report.push(`${name} rgb(${got.join(",")}) Δ ${d.toFixed(1)}`);
       if (d >= 6) errs.push(`${name} decodes rgb(${got.join(",")}), want rgb(${want.join(",")})`);
@@ -92,18 +134,34 @@ async function main(): Promise<void> {
     /** The code area's ground, sampled below the last line of tiny.py. */
     const codeGround = async (name: string, want: Rgb, img: Image, scale: number) => {
       const sc = await scrollerOf(win);
-      if (!sc) { errs.push(`${name}: no .cm-scroller`); return; }
-      const got = averageColour(img, scale, { x: sc.x + 200, y: sc.y + sc.height - 40, width: 60, height: 20 });
+      if (!sc) {
+        errs.push(`${name}: no .cm-scroller`);
+        return;
+      }
+      const got = averageColour(img, scale, {
+        x: sc.x + 200,
+        y: sc.y + sc.height - 40,
+        width: 60,
+        height: 20,
+      });
       const d = dist(got, want);
       report.push(`${name} rgb(${got.join(",")}) Δ ${d.toFixed(1)}`);
       if (d >= 6) errs.push(`${name} decodes rgb(${got.join(",")}), want rgb(${want.join(",")})`);
     };
 
-    // The `new` look (reverted to the gray in sprint 537): the code area's ground below the text, and the
-    // open terminal's header.
+    // The `new` look (reverted to the gray in sprint 537): the code area's ground below the text,
+    // and the open terminal's header.
     let shot = await shoot();
     await codeGround("new code ground", RAISED, shot.img, shot.scale);
-    await probe("new terminal head", "[data-editor-terminal-head]", 300, 3, RAISED, shot.img, shot.scale);
+    await probe(
+      "new terminal head",
+      "[data-editor-terminal-head]",
+      300,
+      3,
+      RAISED,
+      shot.img,
+      shot.scale,
+    );
 
     // The folded sill.
     await win.keyboard.press("Meta+j");
@@ -117,12 +175,15 @@ async function main(): Promise<void> {
     // The rendered Markdown: the view's ground (its padding) and a code block's raised step.
     await win.locator('[data-tree-row="README-substrate-ui.md"]').first().click();
     await settled(win);
-    await win.locator('[data-editor-tab="README-substrate-ui.md"]').first().click({ button: "right" });
+    await win
+      .locator('[data-editor-tab="README-substrate-ui.md"]')
+      .first()
+      .click({ button: "right" });
     await win.locator('[data-context-item="show rendered"]').click();
     await win.locator("[data-md-view]").waitFor({ state: "visible", timeout: 10_000 });
     await win.locator("[data-md-code]").first().waitFor({ state: "visible", timeout: 10_000 });
-    // The README's first fenced block can sit below the fold; a probe off a scrolled-off element reads
-    // past the screenshot's edge (the NaN samples of the first run).
+    // The README's first fenced block can sit below the fold; a probe off a scrolled-off element
+    // reads past the screenshot's edge (the NaN samples of the first run).
     await win.locator("[data-md-code]").first().scrollIntoViewIfNeeded();
     await settled(win);
     shot = await shoot();
@@ -145,7 +206,9 @@ async function main(): Promise<void> {
 
     await win.screenshot({ path: join(shots, "ground.png") });
     if (errs.length) throw new Error(errs.join("; "));
-    console.log(`editor_ground: ok — ${report.join("; ")}; packaged=${String(packaged)}; screenshots ${shots}`);
+    console.log(
+      `editor_ground: ok — ${report.join("; ")}; packaged=${String(packaged)}; screenshots ${shots}`,
+    );
     code = 0;
   } catch (e) {
     console.error(`editor_ground: FAIL — ${(e as Error).message}`);

@@ -8,7 +8,15 @@
 import * as React from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { chrome } from "./state/chrome";
-import { addWorkspace, canAddWorkspace, currentRecords, loadMore, openSession, recordsState, toggleWorkspace } from "./state/records";
+import {
+  addWorkspace,
+  canAddWorkspace,
+  currentRecords,
+  loadMore,
+  openSession,
+  recordsState,
+  toggleWorkspace,
+} from "./state/records";
 import { shell } from "./state/shell";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import { PageDrawnPage, Signal } from "../vocabulary/signals.gen";
@@ -33,7 +41,9 @@ export function RecordsPage(): React.ReactElement {
   const { groups, flat } = currentRecords(now);
   // PAGE_DRAWN (sprint 372): the rows the page draws, a workspace's and each session's shown, when
   // the page opens and when their count changes.
-  useEffect(() => { emitSignal(Signal.PAGE_DRAWN, { page: PageDrawnPage.RECORDS, rows: flat.length }); }, [flat.length]);
+  useEffect(() => {
+    emitSignal(Signal.PAGE_DRAWN, { page: PageDrawnPage.RECORDS, rows: flat.length });
+  }, [flat.length]);
   const onListScroll = (path: string, hasMore: boolean) => (ev: React.UIEvent<HTMLDivElement>) => {
     if (!hasMore) return;
     const el = ev.currentTarget;
@@ -44,40 +54,146 @@ export function RecordsPage(): React.ReactElement {
     <div data-records-column="1">
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
         <div style={{ fontSize: 10, letterSpacing: ".14em", color: "#62676f" }}>WORKSPACES</div>
-        {canAddWorkspace()
-          ? <span className="hover-records-add" onClick={() => { void addWorkspace(); }} style={{ marginLeft: "auto", fontSize: 10.5, color: "#82a5c8", border: "1px solid rgba(255,255,255,.09)", borderRadius: 4, padding: "2px 9px", cursor: "pointer", userSelect: "none" }}>+ add workspace</span>
-          : null}
+        {canAddWorkspace() ? (
+          <span
+            className="hover-records-add"
+            onClick={() => {
+              void addWorkspace();
+            }}
+            style={{
+              marginLeft: "auto",
+              fontSize: 10.5,
+              color: "#82a5c8",
+              border: "1px solid rgba(255,255,255,.09)",
+              borderRadius: 4,
+              padding: "2px 9px",
+              cursor: "pointer",
+              userSelect: "none",
+            }}
+          >
+            + add workspace
+          </span>
+        ) : null}
       </div>
-      {/* UI sprint 153: the workspace bar's box (picker box border, radius, background; rows at 14px). */}
-      <div data-records-workspaces="1" style={{ border: "1px solid rgba(255,255,255,.13)", borderRadius: 6, background: "#1a1c20", padding: "0 0 16px" }}>
+      {/* UI sprint 153: the workspace bar's box (picker box border, radius, background; rows at
+       * 14px). */}
+      <div
+        data-records-workspaces="1"
+        style={{
+          border: "1px solid rgba(255,255,255,.13)",
+          borderRadius: 6,
+          background: "#1a1c20",
+          padding: "0 0 16px",
+        }}
+      >
         {groups.map((ws) => (
           <div key={ws.path} style={{ marginTop: 16 }}>
-            <div onClick={() => toggleWorkspace(ws.path)} data-records-lit={ws.lit ? "1" : "0"} className="hover-records-workspace" style={{ color: "#d7dade", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "baseline", gap: 8, padding: "0 14px", background: ws.lit ? "#2e3138" : "transparent" }}>
-              <span style={{ color: "#62676f", fontSize: 11, width: 12 }}>{ws.expanded ? "▾" : "▸"}</span>
+            <div
+              onClick={() => toggleWorkspace(ws.path)}
+              data-records-lit={ws.lit ? "1" : "0"}
+              className="hover-records-workspace"
+              style={{
+                color: "#d7dade",
+                fontSize: 13,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "baseline",
+                gap: 8,
+                padding: "0 14px",
+                background: ws.lit ? "#2e3138" : "transparent",
+              }}
+            >
+              <span style={{ color: "#62676f", fontSize: 11, width: 12 }}>
+                {ws.expanded ? "▾" : "▸"}
+              </span>
               <span>{ws.path}</span>
               <span style={{ color: "#62676f", fontSize: 11 }}>{ws.shapeLabel}</span>
-              <span style={{ marginLeft: "auto", color: "#62676f", fontSize: 11 }}>{ws.countLabel}</span>
+              <span style={{ marginLeft: "auto", color: "#62676f", fontSize: 11 }}>
+                {ws.countLabel}
+              </span>
             </div>
             {ws.expanded ? (
-              <div onScroll={onListScroll(ws.path, ws.hasMore)} style={{ margin: "6px 14px 0 34px", maxHeight: 340, overflowY: "auto", border: "1px solid rgba(255,255,255,.05)", borderRadius: 6, background: "rgba(0,0,0,.12)", padding: "4px 0" }}>
+              <div
+                onScroll={onListScroll(ws.path, ws.hasMore)}
+                style={{
+                  margin: "6px 14px 0 34px",
+                  maxHeight: 340,
+                  overflowY: "auto",
+                  border: "1px solid rgba(255,255,255,.05)",
+                  borderRadius: 6,
+                  background: "rgba(0,0,0,.12)",
+                  padding: "4px 0",
+                }}
+              >
                 {ws.sessions.map((s) => (
-                  <div key={s.row.sessionId} onClick={() => openSession(s.row)} data-records-session="1" data-records-lit={s.lit ? "1" : "0"} className="hover-records-session" style={{ padding: "8px 14px", fontSize: 12, display: "flex", gap: 9, alignItems: "center", cursor: "pointer", background: s.lit ? "#2e3138" : "transparent" }}>
-                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: s.dotColor, flex: "none" }} />
+                  <div
+                    key={s.row.sessionId}
+                    onClick={() => openSession(s.row)}
+                    data-records-session="1"
+                    data-records-lit={s.lit ? "1" : "0"}
+                    className="hover-records-session"
+                    style={{
+                      padding: "8px 14px",
+                      fontSize: 12,
+                      display: "flex",
+                      gap: 9,
+                      alignItems: "center",
+                      cursor: "pointer",
+                      background: s.lit ? "#2e3138" : "transparent",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: "50%",
+                        background: s.dotColor,
+                        flex: "none",
+                      }}
+                    />
                     <span style={{ color: "#e2e5e9" }}>{s.name}</span>
-                    <span style={{ color: "#62676f", fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.statusLabel} · {s.driver} · {s.when}</span>
-                    <span style={{ marginLeft: "auto", color: "#62676f", fontSize: 11, flex: "none" }}>{s.idShort} · open ▸</span>
+                    <span
+                      style={{
+                        color: "#62676f",
+                        fontSize: 11,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {s.statusLabel} · {s.driver} · {s.when}
+                    </span>
+                    <span
+                      style={{ marginLeft: "auto", color: "#62676f", fontSize: 11, flex: "none" }}
+                    >
+                      {s.idShort} · open ▸
+                    </span>
                   </div>
                 ))}
-                {ws.hasMore
-                  ? <div onClick={() => loadMore(ws.path)} className="hover-records-more" style={{ padding: "8px 14px", color: "#82a5c8", fontSize: 11.5, cursor: "pointer", textAlign: "center" }}>{ws.remainingLabel}</div>
-                  : null}
+                {ws.hasMore ? (
+                  <div
+                    onClick={() => loadMore(ws.path)}
+                    className="hover-records-more"
+                    style={{
+                      padding: "8px 14px",
+                      color: "#82a5c8",
+                      fontSize: 11.5,
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    {ws.remainingLabel}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>
         ))}
-        {groups.length === 0
-          ? <div style={{ padding: "8px 14px", color: "#62676f", fontSize: 11.5 }}>no workspaces on record — open one via + add workspace</div>
-          : null}
+        {groups.length === 0 ? (
+          <div style={{ padding: "8px 14px", color: "#62676f", fontSize: 11.5 }}>
+            no workspaces on record — open one via + add workspace
+          </div>
+        ) : null}
       </div>
     </div>
   );

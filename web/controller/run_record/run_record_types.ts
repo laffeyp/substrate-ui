@@ -20,7 +20,7 @@ export interface OpenSessionAck {
 export interface BackgroundTaskRow {
   task_id: string;
   command: string;
-  status: TaskStatusValue;  // generated from the kernel (UI sprint 107)
+  status: TaskStatusValue; // generated from the kernel (UI sprint 107)
   exit: number | null;
   runtime_s: number;
   stopped_because: string | null;
@@ -31,7 +31,7 @@ export interface RunSessionRow {
   session_id: string;
   role: string;
   record_root: string;
-  driven: boolean;  // the topology, not a person, writes the session's next message
+  driven: boolean; // the topology, not a person, writes the session's next message
 }
 
 export interface RunRow {
@@ -39,5 +39,5 @@ export interface RunRow {
   topology: string;
   sessions: RunSessionRow[];
   running: boolean;
-  outcome: string | null;  // set once the run ended
+  outcome: string | null; // set once the run ended
 }

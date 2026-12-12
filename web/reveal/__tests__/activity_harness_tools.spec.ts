@@ -13,20 +13,35 @@ const t0 = Date.now() / 1000 - 5;
 const um = { seq: 10, kind: EnvelopeKind.UserMessage, t: t0, payload: { turn_index: 3 } };
 
 test("a live harness turn counts its calls and names the one still running", () => {
-  const a = liveActivity({ lastUserMessage: um, lastTurnEnd: null, turnToolCount: 2, turnLiveToolName: "Read" });
+  const a = liveActivity({
+    lastUserMessage: um,
+    lastTurnEnd: null,
+    turnToolCount: 2,
+    turnLiveToolName: "Read",
+  });
   assert.strictEqual(a?.kind, "live");
   assert.match(a!.restText, /· 2 tools · Read ·/);
 });
 
 test("a finished harness turn's recap counts its calls", () => {
   const done = { seq: 20, kind: EnvelopeKind.Returned, t: t0 + 4, payload: { reason: "replied" } };
-  const a = liveActivity({ lastUserMessage: um, lastTurnEnd: done, turnToolCount: 2, turnLiveToolName: "" });
+  const a = liveActivity({
+    lastUserMessage: um,
+    lastTurnEnd: done,
+    turnToolCount: 2,
+    turnLiveToolName: "",
+  });
   assert.strictEqual(a?.kind, "recap");
   assert.match(a!.restText, /· 2 tools ·/);
 });
 
 test("the scan runs once per snapshot; the clock moves only the seconds (F350)", () => {
-  const snap = { lastUserMessage: um, lastTurnEnd: null, turnToolCount: 1, turnLiveToolName: "Bash" };
+  const snap = {
+    lastUserMessage: um,
+    lastTurnEnd: null,
+    turnToolCount: 1,
+    turnLiveToolName: "Bash",
+  };
   const a = liveActivity(snap, t0 + 7);
   const b = liveActivity(snap, t0 + 70);
   assert.ok(a!.restText.startsWith(`${formatClock(7)} · 1 tool · Bash`), a!.restText);

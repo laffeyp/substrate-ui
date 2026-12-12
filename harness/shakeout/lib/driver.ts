@@ -7,7 +7,7 @@
 export async function pickRealDriver(baseUrl: string): Promise<string> {
   const r = await fetch(baseUrl + "/api/models");
   if (!r.ok) throw new Error(`/api/models failed: ${r.status}`);
-  const body = await r.json() as { models: string[]; default?: string };
+  const body = (await r.json()) as { models: string[]; default?: string };
   const roster = (body.models || []).filter((m) => m !== "deterministic");
   const declared = body.default;
   if (declared && declared !== "deterministic" && roster.includes(declared)) {
@@ -19,8 +19,8 @@ export async function pickRealDriver(baseUrl: string): Promise<string> {
   return roster[0];
 }
 
-/** The driver an Axis A flow opens its session on. Axis A checks the app, not a model, so it runs on
- * the deterministic driver unless SHAKEOUT_DRIVER names one; SHAKEOUT_DRIVER=default takes the
+/** The driver an Axis A flow opens its session on. Axis A checks the app, not a model, so it runs
+ * on the deterministic driver unless SHAKEOUT_DRIVER names one; SHAKEOUT_DRIVER=default takes the
  * server's real default (release.sh does, so a release still drives a real model through Axis A).
  * Axis B, which checks that a model can use each tool, always calls pickRealDriver. */
 export async function sessionDriver(baseUrl: string): Promise<string> {

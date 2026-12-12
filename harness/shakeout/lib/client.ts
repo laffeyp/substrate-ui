@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The harness's one NodeSubstrateClient (vm_smoke.ts imports it; UI sprint 107 removed its copy):
-// HTTP fetch + a tiny SSE reader over Node's http module. Lets each flow build a RunController and drive it
-// without a browser in the loop.
+// HTTP fetch + a tiny SSE reader over Node's http module. Lets each flow build a RunController and
+// drive it without a browser in the loop.
 
 import http from "node:http";
 import type {
-  FetchOpts, FetchResult, StreamHandlers, SubstrateClient, Unsubscribe,
+  FetchOpts,
+  FetchResult,
+  StreamHandlers,
+  SubstrateClient,
+  Unsubscribe,
 } from "../../../web/transport/substrate_client";
 
 export class NodeSubstrateClient implements SubstrateClient {
@@ -36,32 +40,56 @@ export class NodeSubstrateClient implements SubstrateClient {
     } catch (err) {
       const detail = ac.signal.aborted
         ? `timed out after ${timeoutMs} ms (${method} ${pathPart})`
-        : err instanceof Error ? err.message : String(err);
-      return { ok: false, status: 0, failureClass: ac.signal.aborted ? "timeout" : "network", detail };
+        : err instanceof Error
+          ? err.message
+          : String(err);
+      return {
+        ok: false,
+        status: 0,
+        failureClass: ac.signal.aborted ? "timeout" : "network",
+        detail,
+      };
     } finally {
       clearTimeout(timer);
     }
     if (!response.ok) {
-      let failureClass = "http_error"; let detail = text;
+      let failureClass = "http_error";
+      let detail = text;
       try {
         const parsed = JSON.parse(text) as { failure_class?: string; detail?: string };
         if (parsed && typeof parsed.failure_class === "string") failureClass = parsed.failure_class;
         if (parsed && typeof parsed.detail === "string") detail = parsed.detail;
-      } catch { /* keep raw */ }
+      } catch {
+        /* keep raw */
+      }
       return { ok: false, status: response.status, failureClass, detail };
     }
     if (!text) return { ok: true, data: null as unknown as T };
-    try { return { ok: true, data: JSON.parse(text) as T }; }
-    catch (err) { return { ok: false, status: response.status, failureClass: "json_parse", detail: String(err) }; }
+    try {
+      return { ok: true, data: JSON.parse(text) as T };
+    } catch (err) {
+      return {
+        ok: false,
+        status: response.status,
+        failureClass: "json_parse",
+        detail: String(err),
+      };
+    }
   }
 
   streamRecord(sessionId: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe {
-    return this._openSse(`/api/session/${encodeURIComponent(sessionId)}/events?since_seq=${sinceSeq}`, handlers);
+    return this._openSse(
+      `/api/session/${encodeURIComponent(sessionId)}/events?since_seq=${sinceSeq}`,
+      handlers,
+    );
   }
 
   /** Streams a record given its filesystem path (delegate descent). */
   streamRecordByPath(recordRoot: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe {
-    return this._openSse(`/api/records/by-path/events?path=${encodeURIComponent(recordRoot)}&since_seq=${sinceSeq}`, handlers);
+    return this._openSse(
+      `/api/records/by-path/events?path=${encodeURIComponent(recordRoot)}&since_seq=${sinceSeq}`,
+      handlers,
+    );
   }
 
   private _openSse(pathPart: string, handlers: StreamHandlers): Unsubscribe {
@@ -77,46 +105,62 @@ export class NodeSubstrateClient implements SubstrateClient {
     // handleStreamClose in run_controller.ts expect.
     let sawRunFinalised = false;
     let unsubscribed = false;
-    const request = http.get({
-      hostname: url.hostname,
-      port: url.port,
-      path: url.pathname + url.search,
-      headers: { Accept: "text/event-stream" },
-    }, (response) => {
-      if (response.statusCode !== 200) {
-        handlers.onError?.(new Error(`sse status ${response.statusCode}`));
-        response.resume();
-        return;
-      }
-      handlers.onOpen?.();
-      let buffer = "";
-      response.setEncoding("utf8");
-      response.on("data", (chunk) => {
-        buffer += chunk;
-        let idx;
-        while ((idx = buffer.indexOf("\n\n")) >= 0) {
-          const frame = buffer.slice(0, idx);
-          buffer = buffer.slice(idx + 2);
-          const dataLine = frame.split("\n").find((line) => line.startsWith("data:"));
-          if (!dataLine) continue;
-          const payload = dataLine.slice(5).trimStart();
-          try {
-            const env = JSON.parse(payload);
-            if (env && typeof env === "object" && (env as { kind?: string }).kind === "substrate.RunFinalised") {
-              sawRunFinalised = true;
-            }
-            handlers.onEnvelope(env);
-          } catch (err) { handlers.onError?.(err); }
+    const request = http.get(
+      {
+        hostname: url.hostname,
+        port: url.port,
+        path: url.pathname + url.search,
+        headers: { Accept: "text/event-stream" },
+      },
+      (response) => {
+        if (response.statusCode !== 200) {
+          handlers.onError?.(new Error(`sse status ${response.statusCode}`));
+          response.resume();
+          return;
         }
-      });
-      response.on("end", () => {
-        if (unsubscribed) return;
-        if (sawRunFinalised) handlers.onClose?.();
-        else handlers.onError?.(new Error("sse socket closed before RunFinalised"));
-      });
-      response.on("error", (err) => { if (!unsubscribed) handlers.onError?.(err); });
+        handlers.onOpen?.();
+        let buffer = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk) => {
+          buffer += chunk;
+          let idx;
+          while ((idx = buffer.indexOf("\n\n")) >= 0) {
+            const frame = buffer.slice(0, idx);
+            buffer = buffer.slice(idx + 2);
+            const dataLine = frame.split("\n").find((line) => line.startsWith("data:"));
+            if (!dataLine) continue;
+            const payload = dataLine.slice(5).trimStart();
+            try {
+              const env = JSON.parse(payload);
+              if (
+                env &&
+                typeof env === "object" &&
+                (env as { kind?: string }).kind === "substrate.RunFinalised"
+              ) {
+                sawRunFinalised = true;
+              }
+              handlers.onEnvelope(env);
+            } catch (err) {
+              handlers.onError?.(err);
+            }
+          }
+        });
+        response.on("end", () => {
+          if (unsubscribed) return;
+          if (sawRunFinalised) handlers.onClose?.();
+          else handlers.onError?.(new Error("sse socket closed before RunFinalised"));
+        });
+        response.on("error", (err) => {
+          if (!unsubscribed) handlers.onError?.(err);
+        });
+      },
+    );
+    request.on("error", (err) => {
+      if (!unsubscribed) handlers.onError?.(err);
     });
-    request.on("error", (err) => { if (!unsubscribed) handlers.onError?.(err); });
-    return () => { unsubscribed = true; request.destroy(); };
+    return () => {
+      unsubscribed = true;
+      request.destroy();
+    };
   }
 }

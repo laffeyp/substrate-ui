@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What the controller's collaborators may do to it: the snapshot, a tag, the transport; and the state the row folds keep.
+// What the controller's collaborators may do to it: the snapshot, a tag, the transport; and the
+// state the row folds keep.
 
 import type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
 import type { PaneView } from "./pane_view";
@@ -27,7 +28,13 @@ export interface SessionWorkHost extends SnapshotHost {
   controlRow(text: string, refused: boolean): void;
 }
 
-export interface TurnAttachment { kind: string; label: string; ref: string; span?: number[]; text?: string }
+export interface TurnAttachment {
+  kind: string;
+  label: string;
+  ref: string;
+  span?: number[];
+  text?: string;
+}
 
 export interface SendTurnOptions {
   skill?: string;
@@ -189,7 +196,8 @@ export class RowState {
    *  into one dimmed row (the kernel emits one frame under 64 KiB, several above it). */
   thinkingRowSeq = new Map<string, number>();
   replyRowSeq = new Map<string, number>();
-  // The open delegate calls with their record time (a child created at or after an open call's time is that call's).
+  // The open delegate calls with their record time (a child created at or after an open call's time
+  // is that call's).
   delegateCalls = new Map<string, number>();
   // The last compaction cut shown, so a repeated cut adds no row (session vocabulary § S.4).
   lastCompactionCut: string | null = null;

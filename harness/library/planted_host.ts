@@ -34,8 +34,14 @@ export function plantedApp(plant: Plant): string {
   writeFileSync(main, plant.edit(readFileSync(main, "utf8")));
   cpSync(join(REPO_ROOT, "package.json"), join(ui, "package.json"));
   const skip = new Set([
-    "dist-main", "package.json", ".git", "runs", "dist-electron", "dist-electron-next",
-    "coverage", "reports",
+    "dist-main",
+    "package.json",
+    ".git",
+    "runs",
+    "dist-electron",
+    "dist-electron-next",
+    "coverage",
+    "reports",
   ]);
   for (const name of readdirSync(REPO_ROOT)) {
     if (!skip.has(name)) symlinkSync(join(REPO_ROOT, name), join(ui, name));

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // ESLint flat config for web/, harness/ and electron/. It holds:
 //   1. `id-length` — no short names except `_`.
-//   2. `max-len` — no line over 100 columns (URLs excepted).
+//   2. `max-len` — no line over 100 columns (URLs and strings excepted).
 //   3. `complexity` — cyclomatic complexity at most 10.
 //   4. `no-restricted-syntax` — every raw envelope-kind string must
 //      go through `EnvelopeKind.*`. The enum is the source of truth;
@@ -79,7 +79,20 @@ export default [
         exceptions: ["_"],
         properties: "never",
       }],
-      "max-len": ["error", { code: 100, ignoreUrls: true }],
+      // Prettier wraps the code and substrate's scripts/wrap_comments.py the comments, both at commit.
+      // A string is data and keeps its length; a directive and its reason stay on one line.
+      "max-len": [
+        "error",
+        {
+          code: 100,
+          ignoreUrls: true,
+          ignoreStrings: true,
+          ignoreTemplateLiterals: true,
+          ignoreRegExpLiterals: true,
+          // A comment of one word (a long path) has nowhere to break.
+          ignorePattern: "eslint-disable|^\\s*//\\s*\\S+$",
+        },
+      ],
       // Cyclomatic complexity at most 10, McCabe's limit (NIST SP 500-235 as quoted by
       // the plan's source document; ESLint's own default is 20). The functions over 10 on the day
       // this landed are the baseline, held in eslint-suppressions.json (written by
@@ -89,6 +102,11 @@ export default [
       // lint until `eslint web/ --prune-suppressions` removes it.
       complexity: ["error", 10],
     },
+  },
+  {
+    // Written by a script, and left unformatted (.prettierignore).
+    files: ["**/*.gen.ts"],
+    rules: { "max-len": "off" },
   },
   {
     // web/ only: the hooks rules.

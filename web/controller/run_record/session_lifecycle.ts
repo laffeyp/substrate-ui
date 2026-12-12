@@ -14,7 +14,10 @@ export class SessionLifecycle {
   async validateSpec(spec: Record<string, unknown>): Promise<{ valid: boolean; error?: string }> {
     const name = typeof spec.name === "string" ? spec.name : "";
     this.host.emit(Signal.SPEC_VALIDATE_REQUESTED, name ? { topology_name: name } : {});
-    const result = await this.host.client.fetchJson<{ valid: boolean; error?: string }>("/api/validate", { method: "POST", body: spec });
+    const result = await this.host.client.fetchJson<{ valid: boolean; error?: string }>(
+      "/api/validate",
+      { method: "POST", body: spec },
+    );
     if (!result.ok) {
       const err = `validate: ${result.detail}`;
       this.host.emit(Signal.SPEC_VALIDATED, { valid: false, error: err });
@@ -30,16 +33,24 @@ export class SessionLifecycle {
    * so a bad spec never reaches the runtime. Returns whatever the
    * server produced on success or an error string. Emits the SPEC_BUILD
    * pair or SPEC_BUILD_REJECTED. */
-  async buildSpec(spec: Record<string, unknown>): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> {
+  async buildSpec(
+    spec: Record<string, unknown>,
+  ): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> {
     const name = typeof spec.name === "string" ? spec.name : "";
     this.host.emit(Signal.SPEC_BUILD_REQUESTED, name ? { topology_name: name } : {});
-    const v = await this.host.client.fetchJson<{ valid: boolean; error?: string }>("/api/validate", { method: "POST", body: spec });
+    const v = await this.host.client.fetchJson<{ valid: boolean; error?: string }>(
+      "/api/validate",
+      { method: "POST", body: spec },
+    );
     if (!v.ok || !v.data.valid) {
       const err = !v.ok ? `validate: ${v.detail}` : String(v.data.error ?? "invalid spec");
       this.host.emit(Signal.SPEC_BUILD_REJECTED, { reason: err });
       return { ok: false, error: err };
     }
-    const r = await this.host.client.fetchJson<Record<string, unknown>>("/api/build", { method: "POST", body: spec });
+    const r = await this.host.client.fetchJson<Record<string, unknown>>("/api/build", {
+      method: "POST",
+      body: spec,
+    });
     if (!r.ok) {
       const err = `build: ${r.detail}`;
       this.host.emit(Signal.SPEC_BUILD_REJECTED, { reason: err });

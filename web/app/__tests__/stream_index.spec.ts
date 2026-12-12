@@ -1,35 +1,67 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 724: the stream index (web/app/derive/stream_index.ts) answers as the whole-record functions it replaced did.
-// Every case grows one envelope array in place by random batches, as the controller does, and after each batch compares the
-// index with `streamRows`, `streamSpans`, `eventTimes`, `laneCells`, `connector`, `lensRows`, `sideLanes` and `sideAxis` run
-// over a copy of the whole array.
+// Sprint 724: the stream index (web/app/derive/stream_index.ts) answers as the whole-record
+// functions it replaced did. Every case grows one envelope array in place by random batches, as the
+// controller does, and after each batch compares the index with `streamRows`, `streamSpans`,
+// `eventTimes`, `laneCells`, `connector`, `lensRows`, `sideLanes` and `sideAxis` run over a copy of
+// the whole array.
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import { connector, findText, laneCells, lensRows, PLUMBING, sideAxis, sideLanes, streamRows, streamSpans, type RawEnvelope } from "../derive/stream";
+import {
+  connector,
+  findText,
+  laneCells,
+  lensRows,
+  PLUMBING,
+  sideAxis,
+  sideLanes,
+  streamRows,
+  streamSpans,
+  type RawEnvelope,
+} from "../derive/stream";
 import { StreamIndex, streamIndexFor } from "../derive/stream_index";
 import { eventTimes } from "../../reveal/timeline";
 
 function rng(seed: number): () => number {
   let state = seed >>> 0;
-  return () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2 ** 32; };
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 2 ** 32;
+  };
 }
 
 const KINDS = [
-  EnvelopeKind.SessionStarted, EnvelopeKind.UserMessage, EnvelopeKind.TriggerFired, EnvelopeKind.TriggerFired, EnvelopeKind.ProducerStarted,
-  EnvelopeKind.ProducerStarted, EnvelopeKind.ProducerCompleted, EnvelopeKind.ProducerCompleted, EnvelopeKind.ToolCall, EnvelopeKind.ToolCall,
-  EnvelopeKind.ToolResult, EnvelopeKind.ToolResult, EnvelopeKind.Returned, EnvelopeKind.Park, EnvelopeKind.ModelReply, EnvelopeKind.ToolProgress,
-  EnvelopeKind.SessionEnded, EnvelopeKind.FinalAnswer, EnvelopeKind.RunStarted, EnvelopeKind.LanguageProfile,
+  EnvelopeKind.SessionStarted,
+  EnvelopeKind.UserMessage,
+  EnvelopeKind.TriggerFired,
+  EnvelopeKind.TriggerFired,
+  EnvelopeKind.ProducerStarted,
+  EnvelopeKind.ProducerStarted,
+  EnvelopeKind.ProducerCompleted,
+  EnvelopeKind.ProducerCompleted,
+  EnvelopeKind.ToolCall,
+  EnvelopeKind.ToolCall,
+  EnvelopeKind.ToolResult,
+  EnvelopeKind.ToolResult,
+  EnvelopeKind.Returned,
+  EnvelopeKind.Park,
+  EnvelopeKind.ModelReply,
+  EnvelopeKind.ToolProgress,
+  EnvelopeKind.SessionEnded,
+  EnvelopeKind.FinalAnswer,
+  EnvelopeKind.RunStarted,
+  EnvelopeKind.LanguageProfile,
 ];
 
-/** A random envelope: call ids and producer instances repeat (ids repeat per turn in a real record), a few carry no time. */
+/** A random envelope: call ids and producer instances repeat (ids repeat per turn in a real
+ * record), a few carry no time. */
 function envelope(seq: number, rand: () => number): RawEnvelope {
   const kind = KINDS[Math.floor(rand() * KINDS.length)];
-  const pick = <T,>(list: T[]): T => list[Math.floor(rand() * list.length)];
+  const pick = <T>(list: T[]): T => list[Math.floor(rand() * list.length)];
   const producerKind = pick(["model", "bash", "return", "delegate", "park"]);
   const instance = pick(["m1", "m2", "b1", "d1", "r1"]);
   const payload: Record<string, unknown> = {
@@ -50,9 +82,16 @@ function envelope(seq: number, rand: () => number): RawEnvelope {
   return env;
 }
 
-function same<T>(actual: T, expected: T, what: string): void { assert.deepStrictEqual(actual, expected, what); }
+function same<T>(actual: T, expected: T, what: string): void {
+  assert.deepStrictEqual(actual, expected, what);
+}
 
-function check(index: StreamIndex, envs: readonly RawEnvelope[], rand: () => number, label: string): void {
+function check(
+  index: StreamIndex,
+  envs: readonly RawEnvelope[],
+  rand: () => number,
+  label: string,
+): void {
   const copy = [...envs];
   const rows = streamRows(copy);
   const spans = streamSpans(rows);
@@ -70,14 +109,31 @@ function check(index: StreamIndex, envs: readonly RawEnvelope[], rand: () => num
   for (const app of [false, true]) {
     const input = { sel, app, query };
     const expected = lensRows(rows, spans, eventTimes(copy), input);
-    const actual = Array.from({ length: index.shownCount(app) }, (_, i) => index.lensRow(index.shownRow(app, i), input));
+    const actual = Array.from({ length: index.shownCount(app) }, (_, i) =>
+      index.lensRow(index.shownRow(app, i), input),
+    );
     same(actual, expected, `${label}: lens rows, app ${app}`);
-    for (let i = 0; i < expected.length; i++) assert.strictEqual(index.shownPosition(app, expected[i].seq), i, `${label}: position of seq ${expected[i].seq}`);
+    for (let i = 0; i < expected.length; i++)
+      assert.strictEqual(
+        index.shownPosition(app, expected[i].seq),
+        i,
+        `${label}: position of seq ${expected[i].seq}`,
+      );
   }
   const hidden = rows.find((r) => PLUMBING.has(r.rawKind));
-  if (hidden) assert.strictEqual(index.shownPosition(true, hidden.seq), -1, `${label}: a hidden row has no position`);
+  if (hidden)
+    assert.strictEqual(
+      index.shownPosition(true, hidden.seq),
+      -1,
+      `${label}: a hidden row has no position`,
+    );
   assert.strictEqual(index.shownPosition(false, -999), -1);
-  if (query) assert.strictEqual(index.matches(query), rows.filter((r) => findText(r).includes(query)).length, `${label}: matches`);
+  if (query)
+    assert.strictEqual(
+      index.matches(query),
+      rows.filter((r) => findText(r).includes(query)).length,
+      `${label}: matches`,
+    );
 }
 
 void test("the index equals the whole-record functions after every batch of a growing array", () => {
@@ -105,7 +161,11 @@ void test("the index starts over when the array is another one, and is shared by
   assert.notStrictEqual(second, first);
   check(second, b, rand, "another array");
   a.push(envelope(40, rand));
-  assert.strictEqual(streamIndexFor(a).rows.length, 41, "a grown array is read from where the index stopped");
+  assert.strictEqual(
+    streamIndexFor(a).rows.length,
+    41,
+    "a grown array is read from where the index stopped",
+  );
   const shorter = new StreamIndex();
   shorter.sync(a);
   const kept = a.splice(10);
@@ -115,14 +175,26 @@ void test("the index starts over when the array is another one, and is shared by
 });
 
 void test("a cell is found by a binary search over a long run of nested spans", () => {
-  // 3,000 calls open together and close in reverse: nested delegation spans, the case a prefix maximum must read.
+  // 3,000 calls open together and close in reverse: nested delegation spans, the case a prefix
+  // maximum must read.
   const envs: RawEnvelope[] = [{ seq: 0, kind: EnvelopeKind.SessionStarted, payload: {} }];
-  for (let i = 0; i < 3000; i++) envs.push({ seq: 1 + i, kind: EnvelopeKind.ToolCall, payload: { call_id: `c${i}`, tool: "bash" } });
-  for (let i = 2999; i >= 0; i--) envs.push({ seq: 3001 + (2999 - i), kind: EnvelopeKind.ToolResult, payload: { call_id: `c${i}`, tool: "bash", ok: true } });
+  for (let i = 0; i < 3000; i++)
+    envs.push({
+      seq: 1 + i,
+      kind: EnvelopeKind.ToolCall,
+      payload: { call_id: `c${i}`, tool: "bash" },
+    });
+  for (let i = 2999; i >= 0; i--)
+    envs.push({
+      seq: 3001 + (2999 - i),
+      kind: EnvelopeKind.ToolResult,
+      payload: { call_id: `c${i}`, tool: "bash", ok: true },
+    });
   const index = new StreamIndex();
   index.sync(envs);
   const rows = streamRows(envs);
   const spans = streamSpans(rows);
-  for (const row of rows.filter((_, i) => i % 97 === 0)) same(index.cellsFor(row), laneCells(row, spans), `cells at seq ${row.seq}`);
+  for (const row of rows.filter((_, i) => i % 97 === 0))
+    same(index.cellsFor(row), laneCells(row, spans), `cells at seq ${row.seq}`);
   same(index.sideLanes(), sideLanes(rows, spans), "side lanes");
 });

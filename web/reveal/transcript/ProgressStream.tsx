@@ -9,8 +9,8 @@ import * as React from "react";
 import { TerminalText } from "./ToolText";
 import { needsTerminal } from "../tool_format";
 
-/** Sprint 505: past this, a stream redrawn on every chunk is drawn plain rather than through the terminal model.
- *  Exported for sprint 517's plain block, which draws the stream the same way. */
+/** Sprint 505: past this, a stream redrawn on every chunk is drawn plain rather than through the
+ *  terminal model. Exported for sprint 517's plain block, which draws the stream the same way. */
 export const TERMINAL_MAX = 200_000;
 
 interface Props {
@@ -26,17 +26,27 @@ const ProgressStreamInner: React.FC<Props> = ({ progressText, eof, droppedLines 
         streaming{eof ? <span style={{ color: "#4a4e55" }}> · eof</span> : null}
       </div>
       {(droppedLines ?? 0) > 0 ? (
-        <div style={{ color: "#62676f", fontSize: 11, padding: "2px 12px 0" }}>{droppedLines} earlier lines not shown</div>
+        <div style={{ color: "#62676f", fontSize: 11, padding: "2px 12px 0" }}>
+          {droppedLines} earlier lines not shown
+        </div>
       ) : null}
-      <div style={{
-        background: "#1a1c20",
-        borderRadius: 5,
-        padding: "8px 12px",
-        maxHeight: 220,
-        overflow: "auto",
-        color: "#7fb3b8",
-        whiteSpace: "pre-wrap",
-      }}>{needsTerminal(progressText) && progressText.length <= TERMINAL_MAX ? <TerminalText text={progressText} /> : progressText}</div>
+      <div
+        style={{
+          background: "#1a1c20",
+          borderRadius: 5,
+          padding: "8px 12px",
+          maxHeight: 220,
+          overflow: "auto",
+          color: "#7fb3b8",
+          whiteSpace: "pre-wrap",
+        }}
+      >
+        {needsTerminal(progressText) && progressText.length <= TERMINAL_MAX ? (
+          <TerminalText text={progressText} />
+        ) : (
+          progressText
+        )}
+      </div>
     </>
   );
 };

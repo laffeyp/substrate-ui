@@ -10,14 +10,15 @@ import { sessionStatusLook } from "../../reveal/session_status";
 import type { TreeItem } from "./tree_key";
 import { PaneDrawnPickerLine } from "../../vocabulary/signals.gen";
 
-/** The shared sandbox as the UI names it. The server reads this exact string as the sandbox under its
- *  own state root (daemon/workspace/target.py `resolve_workspace_arg`), so a gate's home keeps its own (F337: the
- *  string was typed out in five places). */
+/** The shared sandbox as the UI names it. The server reads this exact string as the sandbox under
+ *  its own state root (daemon/workspace/target.py `resolve_workspace_arg`), so a gate's home keeps
+ *  its own (F337: the string was typed out in five places). */
 export const SHARED_SANDBOX = "~/.substrate/sandbox";
 
 /** A pane's workspace shape before the server reports one: the default per-session sandbox, the
- *  shared sandbox, or a folder the user picked. The server's own shapes are `worktree` (a folder with
- *  a git repository), `sandbox` and `path` (daemon/sessions/workspaces.py `_classify_workspace_shape`). */
+ *  shared sandbox, or a folder the user picked. The server's own shapes are `worktree` (a folder
+ *  with a git repository), `sandbox` and `path` (daemon/sessions/workspaces.py
+ *  `_classify_workspace_shape`). */
 export type PaneShape = "isolated" | "sandbox" | "flat";
 
 export function paneShape(ws: string, isDefault: boolean): PaneShape {
@@ -34,14 +35,19 @@ export function shapeLabel(shape: string): string {
 /** Rows the picker never offers: the per-session sandboxes' collapse, scratch folders, the shared
  *  sandbox (it has its own row). Those live on the records page. */
 export function skipInPicker(row: WorkspaceRow | null | undefined): boolean {
-  return !row || typeof row.path !== "string" || !row.path
-    || row.shape === "per-session-sandboxes"
-    || /\.substrate\/sessions\//.test(row.path)
-    || /^\/var\/folders\//.test(row.path)
-    || /^\/tmp\//.test(row.path)
-    || /substrate-walkthrough-/.test(row.path)
-    || /substrate-harness-/.test(row.path)
-    || row.path === SHARED_SANDBOX || row.path.endsWith("/.substrate/sandbox");
+  return (
+    !row ||
+    typeof row.path !== "string" ||
+    !row.path ||
+    row.shape === "per-session-sandboxes" ||
+    /\.substrate\/sessions\//.test(row.path) ||
+    /^\/var\/folders\//.test(row.path) ||
+    /^\/tmp\//.test(row.path) ||
+    /substrate-walkthrough-/.test(row.path) ||
+    /substrate-harness-/.test(row.path) ||
+    row.path === SHARED_SANDBOX ||
+    row.path.endsWith("/.substrate/sandbox")
+  );
 }
 
 export type RowKind = "typed" | "default" | "inherit" | "sandbox" | "recent" | "choose";
@@ -96,15 +102,66 @@ export const ROW_SESSIONS = 5;
 
 export function workspaceRows(input: PickerInput): { rows: PickerRow[]; flat: PickerFlat[] } {
   const perSession = input.recentWorkspaces.find((r) => r && r.shape === "per-session-sandboxes");
-  const base: { kind: RowKind; path: string; meta: string; expandable: boolean; expandKey: string; key: string }[] = [];
-  if (input.typed) base.push({ kind: "typed", path: input.typed, meta: "typed — ↵ picks the folder", expandable: false, expandKey: input.typed, key: "↵" });
-  base.push({ kind: "default", path: "per session sandbox", meta: "substrate manages · isolated", expandable: !!perSession, expandKey: perSession ? perSession.path : "per session sandbox", key: "" });
-  if (input.inherit) base.push({ kind: "inherit", path: input.inherit.path, meta: "inherit · from " + (input.inherit.name || "split"), expandable: false, expandKey: input.inherit.path, key: "" });
-  base.push({ kind: "sandbox", path: SHARED_SANDBOX, meta: "sandbox · shared across sessions", expandable: true, expandKey: SHARED_SANDBOX, key: "" });
+  const base: {
+    kind: RowKind;
+    path: string;
+    meta: string;
+    expandable: boolean;
+    expandKey: string;
+    key: string;
+  }[] = [];
+  if (input.typed)
+    base.push({
+      kind: "typed",
+      path: input.typed,
+      meta: "typed — ↵ picks the folder",
+      expandable: false,
+      expandKey: input.typed,
+      key: "↵",
+    });
+  base.push({
+    kind: "default",
+    path: "per session sandbox",
+    meta: "substrate manages · isolated",
+    expandable: !!perSession,
+    expandKey: perSession ? perSession.path : "per session sandbox",
+    key: "",
+  });
+  if (input.inherit)
+    base.push({
+      kind: "inherit",
+      path: input.inherit.path,
+      meta: "inherit · from " + (input.inherit.name || "split"),
+      expandable: false,
+      expandKey: input.inherit.path,
+      key: "",
+    });
+  base.push({
+    kind: "sandbox",
+    path: SHARED_SANDBOX,
+    meta: "sandbox · shared across sessions",
+    expandable: true,
+    expandKey: SHARED_SANDBOX,
+    key: "",
+  });
   for (const r of input.recentWorkspaces.filter((row) => !skipInPicker(row)).slice(0, 2)) {
-    base.push({ kind: "recent", path: r.path, meta: "recent", expandable: true, expandKey: r.path, key: "" });
+    base.push({
+      kind: "recent",
+      path: r.path,
+      meta: "recent",
+      expandable: true,
+      expandKey: r.path,
+      key: "",
+    });
   }
-  base.push({ kind: "choose", path: "choose folder…", meta: "", expandable: false, expandKey: "choose folder…", key: "⌘O" });
+  base.push({
+    kind: "choose",
+    path: "choose folder…",
+    meta: "",
+    expandable: false,
+    expandKey: "choose folder…",
+    key: "⌘O",
+  });
 
   const onModel = input.pickerHalf === PaneDrawnPickerLine.MODEL;
   const flat: PickerFlat[] = [];
@@ -113,25 +170,47 @@ export function workspaceRows(input: PickerInput): { rows: PickerRow[]; flat: Pi
     const expanded = b.expandable && !!input.expanded[b.expandKey];
     flat.push({ kind: "row", at, expandable: b.expandable, expanded, parent: null });
     const paged = b.expandable ? input.paged[b.expandKey] : undefined;
-    const sessions = expanded && paged ? paged.rows.slice(0, ROW_SESSIONS).map((s): PickerSession => {
-      const sNav = flat.length;
-      flat.push({ kind: "session", at, row: s, expandable: false, expanded: false, parent: nav });
-      const look = sessionStatusLook(s.status);
-      return {
-        row: s, name: s.name || (s.sessionId || "").slice(0, 8), idShort: (s.sessionId || "").slice(0, 12), driver: s.driver || "?",
-        statusLabel: look.label, dotColor: look.dot, lit: !onModel && sNav === input.sel,
-      };
-    }) : [];
-    const armed = !!(input.armed && (b.kind === "default" ? input.armed.isDefault : (!input.armed.isDefault && input.armed.ws === b.path)));
+    const sessions =
+      expanded && paged
+        ? paged.rows.slice(0, ROW_SESSIONS).map((s): PickerSession => {
+            const sNav = flat.length;
+            flat.push({
+              kind: "session",
+              at,
+              row: s,
+              expandable: false,
+              expanded: false,
+              parent: nav,
+            });
+            const look = sessionStatusLook(s.status);
+            return {
+              row: s,
+              name: s.name || (s.sessionId || "").slice(0, 8),
+              idShort: (s.sessionId || "").slice(0, 12),
+              driver: s.driver || "?",
+              statusLabel: look.label,
+              dotColor: look.dot,
+              lit: !onModel && sNav === input.sel,
+            };
+          })
+        : [];
+    const armed = !!(
+      input.armed &&
+      (b.kind === "default"
+        ? input.armed.isDefault
+        : !input.armed.isDefault && input.armed.ws === b.path)
+    );
     const lit = onModel ? armed : nav === input.sel;
-    return { ...b, expanded, armed, lit, key: armed ? "→" : (b.key || (lit ? "↵" : "")), sessions };
+    return { ...b, expanded, armed, lit, key: armed ? "→" : b.key || (lit ? "↵" : ""), sessions };
   });
   return { rows, flat };
 }
 
 /** ⇥ fills the typed box from the nearest recent, inherited or sandbox folder; null when none. */
 export function tabFill(rows: readonly PickerRow[]): string | null {
-  const first = rows.find((r) => r.kind === "recent" || r.kind === "inherit" || r.kind === "sandbox");
+  const first = rows.find(
+    (r) => r.kind === "recent" || r.kind === "inherit" || r.kind === "sandbox",
+  );
   return first ? first.path : null;
 }
 

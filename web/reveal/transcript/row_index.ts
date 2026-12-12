@@ -1,21 +1,24 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 723: what the windowed transcript (Transcript.tsx, sprint 529) keeps between renders, so a frame that appends
-// a few rows costs the same at 190,000 rows as at 190. Before, each render filtered the whole transcript, rebuilt a
-// seq-to-key map of every row and summed row heights from the top three times (`computeVisibleRange`): 186 ms of a
-// 174 ms frame's profile at 193,605 envelopes (runs/packaged/stage-7-fold-cost/profile_before_193605.log).
+// Sprint 723: what the windowed transcript (Transcript.tsx, sprint 529) keeps between renders, so a
+// frame that appends a few rows costs the same at 190,000 rows as at 190. Before, each render
+// filtered the whole transcript, rebuilt a seq-to-key map of every row and summed row heights from
+// the top three times (`computeVisibleRange`): 186 ms of a 174 ms frame's profile at 193,605
+// envelopes (runs/packaged/stage-7-fold-cost/profile_before_193605.log).
 //
-// `RowIndex` reads the controller's transcript array, which grows in place (web/controller/run_controller.ts), only from
-// where it stopped, and starts over when the controller replaces the array. It holds the rows that are drawn (a tool
-// result is drawn inside its call's card, not as a row), their keys, and a Fenwick tree of their heights, so the first
-// row at a scroll offset, the height above a row and the height below it are each found in O(log n).
+// `RowIndex` reads the controller's transcript array, which grows in place
+// (web/controller/run_controller.ts), only from where it stopped, and starts over when the
+// controller replaces the array. It holds the rows that are drawn (a tool result is drawn inside
+// its call's card, not as a row), their keys, and a Fenwick tree of their heights, so the first row
+// at a scroll offset, the height above a row and the height below it are each found in O(log n).
 //
-// Sprint 724: the index is no longer built row by row with two maps of every row. Card 676 left `sync` walking every row on a
-// pane's first mount (a Map entry for every seq and for every key, 21 ms for 134,800 drawn rows, a 33 ms worst frame at
-// 193,605 envelopes against 10 ms at 37,606). A row's key and height are now looked up only for the rows drawn (the caller names
-// them to `setHeight`), the heights of a long backlog are put into the tree in one linear build, and a row never measured takes
-// its estimate without a lookup. `totalHeight()` is the sum of all heights, which the first mount reads instead of rebuilding it
-// from the last window.
+// Sprint 724: the index is no longer built row by row with two maps of every row. Card 676 left
+// `sync` walking every row on a pane's first mount (a Map entry for every seq and for every key, 21
+// ms for 134,800 drawn rows, a 33 ms worst frame at 193,605 envelopes against 10 ms at 37,606). A
+// row's key and height are now looked up only for the rows drawn (the caller names them to
+// `setHeight`), the heights of a long backlog are put into the tree in one linear build, and a row
+// never measured takes its estimate without a lookup. `totalHeight()` is the sum of all heights,
+// which the first mount reads instead of rebuilding it from the last window.
 
 import type { TranscriptRow } from "../../controller";
 import { isToolResultRow } from "../../controller";
@@ -36,14 +39,18 @@ export class HeightTree {
   /** 1-based Fenwick tree: tree[i] is the sum of the `i & -i` values ending at index i - 1. */
   private tree: number[] = [0];
 
-  get length(): number { return this.values.length; }
+  get length(): number {
+    return this.values.length;
+  }
 
   reset(): void {
     this.values.length = 0;
     this.tree.length = 1;
   }
 
-  heightAt(index: number): number { return this.values[index]; }
+  heightAt(index: number): number {
+    return this.values[index];
+  }
 
   append(height: number): void {
     this.values.push(height);
@@ -53,16 +60,22 @@ export class HeightTree {
     this.tree.push(sum);
   }
 
-  /** Appends every height. A run that is long and at least half the heights held is put in with one linear build of the tree (each
-   *  entry added to the one that covers it), where `append` costs O(log n) a height. A smaller run, such as a frame's rows while a
-   *  long record folds, is appended one by one: building the whole tree again for each frame allocated 3 GB over a fold and left the
-   *  collector working long after it (a frame at 193,605 envelopes cost 20 ms against 6). */
+  /** Appends every height. A run that is long and at least half the heights held is put in with one
+   *  linear build of the tree (each entry added to the one that covers it), where `append` costs
+   *  O(log n) a height. A smaller run, such as a frame's rows while a long record folds, is
+   *  appended one by one: building the whole tree again for each frame allocated 3 GB over a fold
+   *  and left the collector working long after it (a frame at 193,605 envelopes cost 20 ms against
+   *  6). */
   appendAll(heights: readonly number[]): void {
-    if (heights.length <= BULK_MIN || heights.length * 2 < this.values.length) { for (const height of heights) this.append(height); return; }
+    if (heights.length <= BULK_MIN || heights.length * 2 < this.values.length) {
+      for (const height of heights) this.append(height);
+      return;
+    }
     for (const height of heights) this.values.push(height);
     const n = this.values.length;
-    // The array grows by push: setting its length far past its capacity turns it into a dictionary, and every later read and write
-    // of the tree is then a hash lookup (a frame at 193,605 envelopes cost 20 ms against 6 ms).
+    // The array grows by push: setting its length far past its capacity turns it into a dictionary,
+    // and every later read and write of the tree is then a hash lookup (a frame at 193,605
+    // envelopes cost 20 ms against 6 ms).
     this.tree.length = 1;
     for (let i = 1; i <= n; i++) this.tree.push(this.values[i - 1]);
     for (let i = 1; i <= n; i++) {
@@ -85,7 +98,8 @@ export class HeightTree {
     return sum;
   }
 
-  /** The smallest index whose height ends past `offset` (prefix(i + 1) > offset); the last index when none does. */
+  /** The smallest index whose height ends past `offset` (prefix(i + 1) > offset); the last index
+   * when none does. */
   firstBeyond(offset: number): number {
     const n = this.values.length;
     let pos = 0;
@@ -94,7 +108,10 @@ export class HeightTree {
     while (top * 2 <= n) top *= 2;
     for (let step = top; step > 0; step >>= 1) {
       const next = pos + step;
-      if (next <= n && this.tree[next] <= rest) { pos = next; rest -= this.tree[next]; }
+      if (next <= n && this.tree[next] <= rest) {
+        pos = next;
+        rest -= this.tree[next];
+      }
     }
     return Math.min(pos, n - 1);
   }
@@ -126,13 +143,14 @@ export class RowIndex {
 
   constructor(private readonly measured: ReadonlyMap<string, number>) {}
 
-  /** Brings the index up to `source`: the rows appended since the last call, or all of them when `source` is another
-   *  array than the last. */
+  /** Brings the index up to `source`: the rows appended since the last call, or all of them when
+   *  `source` is another array than the last. */
   sync(source: readonly TranscriptRow[]): void {
     if (source !== this.source || source.length < this.read) this.reset(source);
     if (this.read === source.length) return;
     const heights: number[] = [];
-    // A height is measured for a row once it is drawn, so a pane that never drew a row has none to look up.
+    // A height is measured for a row once it is drawn, so a pane that never drew a row has none to
+    // look up.
     const looked = this.measured.size > 0;
     for (let i = this.read; i < source.length; i++) {
       const row = source[i];
@@ -161,12 +179,16 @@ export class RowIndex {
     return this.heights.prefix(this.rows.length);
   }
 
-  /** The tool results of `source` not read before, in order (all of them when `source` is another array). The caller
-   *  dedupes by seq, as a result already counted is not counted again. */
+  /** The tool results of `source` not read before, in order (all of them when `source` is another
+   *  array). The caller dedupes by seq, as a result already counted is not counted again. */
   takeFolded(source: readonly TranscriptRow[]): TranscriptRow[] {
-    if (source !== this.foldedSource || source.length < this.foldedRead) { this.foldedSource = source; this.foldedRead = 0; }
+    if (source !== this.foldedSource || source.length < this.foldedRead) {
+      this.foldedSource = source;
+      this.foldedRead = 0;
+    }
     const out: TranscriptRow[] = [];
-    for (let i = this.foldedRead; i < source.length; i++) if (isToolResultRow(source[i])) out.push(source[i]);
+    for (let i = this.foldedRead; i < source.length; i++)
+      if (isToolResultRow(source[i])) out.push(source[i]);
     this.foldedRead = source.length;
     return out;
   }

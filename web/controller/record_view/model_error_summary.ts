@@ -16,18 +16,20 @@ export function summariseModelError(raw: string): string {
   if (http) {
     const [, code, reason] = http;
     if (code === "429") return `provider rate limited (429 ${reason})`;
-    if (code === "502" || code === "503" || code === "504") return `provider unavailable (${code} ${reason})`;
+    if (code === "502" || code === "503" || code === "504")
+      return `provider unavailable (${code} ${reason})`;
     return `provider returned ${code} ${reason}`;
   }
   // Timeout signature.
-  // The count is the responder's own (`OllamaResponder(<model>) failed after <max_retries> attempts`,
-  // substrate adapters/models.py). A timeout whose text carries no count reads as 3.
+  // The count is the responder's own (`OllamaResponder(<model>) failed after <max_retries>
+  // attempts`, substrate adapters/models.py). A timeout whose text carries no count reads as 3.
   if (/(timeout|timed out|deadline exceeded)/i.test(raw)) {
     const tries = raw.match(/failed after (\d+) attempts/);
     return `provider timed out — no response after ${tries ? tries[1] : "3"} attempts`;
   }
   // Anti-spin bail (loop guarded).
-  if (/stopped after \d+ failed tool call/i.test(raw)) return `tool bail: model called the same failing tool repeatedly and was stopped`;
+  if (/stopped after \d+ failed tool call/i.test(raw))
+    return `tool bail: model called the same failing tool repeatedly and was stopped`;
   // Fallback: strip Python-wrapper crust and cap at 200 chars.
   const stripped = raw
     .replace(/^RuntimeError\(['"](.+?)['"]\)$/s, "$1")

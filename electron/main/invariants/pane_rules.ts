@@ -41,10 +41,10 @@ const closeEditor = (hit: Hit): void => {
 };
 
 const outsideRun = (hit: Hit): boolean =>
-  hit.record.name.startsWith("EDITOR_")
-  && hit.tag !== Signal.EDITOR_KEY_REFUSED
-  && hit.tag !== Signal.EDITOR_SAVED_FOR_SEND
-  && !hit.state.editor;
+  hit.record.name.startsWith("EDITOR_") &&
+  hit.tag !== Signal.EDITOR_KEY_REFUSED &&
+  hit.tag !== Signal.EDITOR_SAVED_FOR_SEND &&
+  !hit.state.editor;
 
 const editorRun = (hit: Hit): void => {
   if (hit.tag === Signal.EDITOR_OPENED) {
@@ -76,8 +76,8 @@ const followMarks = (hit: Hit): void => {
   if (hit.tag === Signal.EDITOR_FOLLOW_MARKED) {
     mark(hit);
   } else if (
-    hit.tag === Signal.EDITOR_FOLLOW_CONFIRMED
-    || hit.tag === Signal.EDITOR_FOLLOW_WITHDRAWN
+    hit.tag === Signal.EDITOR_FOLLOW_CONFIRMED ||
+    hit.tag === Signal.EDITOR_FOLLOW_WITHDRAWN
   ) {
     resolveMark(hit);
   }

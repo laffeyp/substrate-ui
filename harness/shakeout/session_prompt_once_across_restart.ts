@@ -11,7 +11,8 @@
 //
 // Steps, in the Electron app with its own SUBSTRATE_HOME, on the deterministic driver:
 //   1. open a session, send "one", wait for the reply, quit the app;
-//   2. reopen the app on the same SUBSTRATE_HOME, attach the session, send "two", wait for the reply;
+//   2. reopen the app on the same SUBSTRATE_HOME, attach the session, send "two", wait for the
+//      reply;
 //   3. read the session's record from disk: two RunStarted, the second's previous_run_id the
 //      first's run_id; at least one PromptFragment, every one written before the UserMessage
 //      "one"; the "two" turn's prompt names the same fragments.
@@ -34,30 +35,48 @@ type Vm = { get(id: number): Pane | null };
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 
 async function replies(win: Page): Promise<number> {
-  return win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript.filter((r) => r.role === "model").length);
+  return win.evaluate(
+    () =>
+      (window as unknown as { __vm: Vm }).__vm
+        .get(1)!
+        .snapshot()
+        .transcript.filter((r) => r.role === "model").length,
+  );
 }
 
 async function waitForReplies(win: Page, n: number): Promise<void> {
   await win.waitForFunction(
-    (want) => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript.filter((r) => r.role === "model").length >= want,
-    n, { timeout: 20_000 },
+    (want) =>
+      (window as unknown as { __vm: Vm }).__vm
+        .get(1)!
+        .snapshot()
+        .transcript.filter((r) => r.role === "model").length >= want,
+    n,
+    { timeout: 20_000 },
   );
 }
 
 function readRecord(state: string, sid: string): Env[] {
   const dir = join(state, "sessions", sid, "record");
-  const files = readdirSync(dir).filter((f) => /^events-\d+.*\.jsonl$/.test(f)).sort();
+  const files = readdirSync(dir)
+    .filter((f) => /^events-\d+.*\.jsonl$/.test(f))
+    .sort();
   // A large payload is stored as {"$blob": "sha256:<hex>"} under blobs/sha256/<hex[0:2]>/<hex>;
   // the default bundle (UI sprint 121) makes PromptComposed large enough to be one.
   const resolve = (env: Env): Env => {
     const ref = (env.payload as { $blob?: string } | undefined)?.$blob;
     if (typeof ref !== "string" || !ref.startsWith("sha256:")) return env;
     const hex = ref.slice("sha256:".length);
-    const payload = JSON.parse(readFileSync(join(dir, "blobs", "sha256", hex.slice(0, 2), hex), "utf8"));
+    const payload = JSON.parse(
+      readFileSync(join(dir, "blobs", "sha256", hex.slice(0, 2), hex), "utf8"),
+    );
     return { ...env, payload } as Env;
   };
   return files.flatMap((f) =>
-    readFileSync(join(dir, f), "utf8").split("\n").filter(Boolean).map((l) => resolve(JSON.parse(l) as Env)),
+    readFileSync(join(dir, f), "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => resolve(JSON.parse(l) as Env)),
   );
 }
 
@@ -82,14 +101,18 @@ function assertRecord(envs: Env[], sid: string): string {
   if (!fragments.length) throw new Error("no PromptFragment on the record");
   const late = fragments.filter((f) => f.seq > one.seq);
   if (late.length) {
-    throw new Error(`PromptFragment after the first message at seqs ${late.map((f) => f.seq).join(", ")}`);
+    throw new Error(
+      `PromptFragment after the first message at seqs ${late.map((f) => f.seq).join(", ")}`,
+    );
   }
   const prompt = envs.filter((e) => e.kind === "PromptComposed" && e.seq > two.seq).pop();
   const used = ((prompt?.payload.fragment_seqs as number[] | undefined) ?? []).slice();
   used.sort((a, b) => a - b);
   const all = fragments.map((f) => f.seq);
   if (JSON.stringify(used) !== JSON.stringify(all)) {
-    throw new Error(`turn two's prompt used fragments ${used.join(", ")}; the record holds ${all.join(", ")}`);
+    throw new Error(
+      `turn two's prompt used fragments ${used.join(", ")}; the record holds ${all.join(", ")}`,
+    );
   }
   return (
     `session_prompt_once_across_restart: ok — ${fragments.length} fragments at seqs ` +
@@ -120,9 +143,13 @@ async function main(): Promise<void> {
     app = await electron.launch({ ...launch.options, timeout: 60_000 });
     win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await win.evaluate(async (id) => { await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id); }, sid);
+    await win.evaluate(async (id) => {
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id);
+    }, sid);
     const before = await replies(win);
-    await win.evaluate(async () => { await (window as unknown as { __vm: Vm }).__vm.get(1)!.sendTurn("two"); });
+    await win.evaluate(async () => {
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.sendTurn("two");
+    });
     await waitForReplies(win, before + 1);
     await closeWithin(app, 15_000);
     app = undefined;

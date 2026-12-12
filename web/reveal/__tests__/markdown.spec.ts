@@ -97,9 +97,18 @@ test("renderBlock: heading level 1 → 17px", () => {
 });
 
 test("renderBlock: heading level 2 → 15px, level 3+ → 13px", () => {
-  assert.strictEqual(renderBlock({ kind: "heading", level: 2, inlines: [{ t: "H" }] }).hSize, "15px");
-  assert.strictEqual(renderBlock({ kind: "heading", level: 3, inlines: [{ t: "H" }] }).hSize, "13px");
-  assert.strictEqual(renderBlock({ kind: "heading", level: 4, inlines: [{ t: "H" }] }).hSize, "13px");
+  assert.strictEqual(
+    renderBlock({ kind: "heading", level: 2, inlines: [{ t: "H" }] }).hSize,
+    "15px",
+  );
+  assert.strictEqual(
+    renderBlock({ kind: "heading", level: 3, inlines: [{ t: "H" }] }).hSize,
+    "13px",
+  );
+  assert.strictEqual(
+    renderBlock({ kind: "heading", level: 4, inlines: [{ t: "H" }] }).hSize,
+    "13px",
+  );
 });
 
 test("renderBlock: code block carries lang + text + hasLang", () => {
@@ -115,7 +124,8 @@ test("mdBlocks: a fence's language may hold +, - and the like (sprint 343, F358)
     const blocks = mdBlocks("```" + lang + "\nx = 1\n```");
     assert.deepStrictEqual(blocks, [{ kind: "code_block", lang, text: "x = 1", closed: true }]);
   }
-  // A ``` line the fence rule refuses is a paragraph, and the parser goes on past it (it hung here).
+  // A ``` line the fence rule refuses is a paragraph, and the parser goes on past it (it hung
+  // here).
   const odd = mdBlocks("```js title=x\nbody");
   assert.strictEqual(odd[0].kind, "p");
   assert.strictEqual(odd.length <= 2, true);
@@ -123,21 +133,47 @@ test("mdBlocks: a fence's language may hold +, - and the like (sprint 343, F358)
 
 test("sprint 503: links read only when asked; the transcript's parse is unchanged", () => {
   const line = "See [the guide](docs/guide.md#intro) and `code`.";
-  assert.deepEqual(mdInlines(line), [{ t: "See [the guide](docs/guide.md#intro) and " }, { t: "code", code: true }, { t: "." }]);
-  assert.deepEqual(mdInlines(line, { links: true }), [{ t: "See " }, { t: "the guide", href: "docs/guide.md#intro" }, { t: " and " }, { t: "code", code: true }, { t: "." }]);
+  assert.deepEqual(mdInlines(line), [
+    { t: "See [the guide](docs/guide.md#intro) and " },
+    { t: "code", code: true },
+    { t: "." },
+  ]);
+  assert.deepEqual(mdInlines(line, { links: true }), [
+    { t: "See " },
+    { t: "the guide", href: "docs/guide.md#intro" },
+    { t: " and " },
+    { t: "code", code: true },
+    { t: "." },
+  ]);
   const blocks = mdBlocks("- [a](a.md)\n- b", { links: true });
-  assert.deepEqual(blocks[0], { kind: "ul", items: [{ inlines: [{ t: "a", href: "a.md" }] }, { inlines: [{ t: "b" }] }] });
+  assert.deepEqual(blocks[0], {
+    kind: "ul",
+    items: [{ inlines: [{ t: "a", href: "a.md" }] }, { inlines: [{ t: "b" }] }],
+  });
 });
 
 test("sprint 503: an image reads as one segment in link mode, not as a stray ! and a link", () => {
-  assert.deepEqual(mdInlines("![alt text](docs/a.png) after", { links: true }), [{ t: "alt text", image: "docs/a.png" }, { t: " after" }]);
+  assert.deepEqual(mdInlines("![alt text](docs/a.png) after", { links: true }), [
+    { t: "alt text", image: "docs/a.png" },
+    { t: " after" },
+  ]);
   assert.deepEqual(mdInlines("![alt text](docs/a.png)"), [{ t: "![alt text](docs/a.png)" }]);
 });
 
 test("sprint 512: an open fence is a code block, not closed, with its language and lines so far", () => {
   const open = mdBlocks("Here:\n\n```rust\nfn main() {\n    let x = 1;");
-  assert.deepStrictEqual(open[1], { kind: "code_block", lang: "rust", text: "fn main() {\n    let x = 1;", closed: false });
+  assert.deepStrictEqual(open[1], {
+    kind: "code_block",
+    lang: "rust",
+    text: "fn main() {\n    let x = 1;",
+    closed: false,
+  });
   const shut = mdBlocks("Here:\n\n```rust\nfn main() {\n    let x = 1;\n```\nafter");
-  assert.deepStrictEqual(shut[1], { kind: "code_block", lang: "rust", text: "fn main() {\n    let x = 1;", closed: true });
+  assert.deepStrictEqual(shut[1], {
+    kind: "code_block",
+    lang: "rust",
+    text: "fn main() {\n    let x = 1;",
+    closed: true,
+  });
   assert.equal(renderBlock(open[1]).closed, false);
 });

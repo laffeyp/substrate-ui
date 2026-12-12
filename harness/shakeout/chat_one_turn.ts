@@ -71,7 +71,10 @@ export const flow: Flow = {
     // Any transcript row that stringifies as "[object Object]" is the
     // classic UI-side render defect from finding 40.
     for (const row of afterTurn.transcript) {
-      const s = typeof (row as unknown as { text?: unknown }).text === "string" ? (row as { text: string }).text : "";
+      const s =
+        typeof (row as unknown as { text?: unknown }).text === "string"
+          ? (row as { text: string }).text
+          : "";
       if (s.includes("[object Object]")) {
         defects.push({
           category: "object_object_transcript",

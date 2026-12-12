@@ -13,7 +13,10 @@ import { sessionStatusLook } from "../../reveal/session_status";
 
 export const PAGE = 50;
 
-export interface Paged { rows: SessionRow[]; total: number; }
+export interface Paged {
+  rows: SessionRow[];
+  total: number;
+}
 
 export interface RecordsInput {
   workspaces: readonly WorkspaceRow[];
@@ -53,15 +56,20 @@ export type FlatRow =
   | { kind: "workspace"; path: string; expanded: boolean; parent: null }
   | { kind: "session"; row: SessionRow; parent: number };
 
-export interface Records { groups: WorkspaceGroup[]; flat: FlatRow[]; }
+export interface Records {
+  groups: WorkspaceGroup[];
+  flat: FlatRow[];
+}
 
 /** Scratch folders are not workspaces: per-session sandboxes, temp dirs, harness fixtures. */
 export function isScratchPath(path: string): boolean {
-  return /\.substrate\/sessions\/[^/]+\/workspace$/.test(path)
-    || /^\/var\/folders\//.test(path)
-    || /^\/tmp\//.test(path)
-    || /substrate-walkthrough-/.test(path)
-    || /substrate-harness-/.test(path);
+  return (
+    /\.substrate\/sessions\/[^/]+\/workspace$/.test(path) ||
+    /^\/var\/folders\//.test(path) ||
+    /^\/tmp\//.test(path) ||
+    /substrate-walkthrough-/.test(path) ||
+    /substrate-harness-/.test(path)
+  );
 }
 
 /** As the dc-runtime template (`web/reveal.html` at `d4322e1`) wrote it: the floored clock less
@@ -106,7 +114,7 @@ export function records(input: RecordsInput): Records {
     const countKey = ws.shape === "per-session-sandboxes" ? SANDBOXES : ws.path;
     const paged = input.pagedByWs[ws.path];
     const expanded = !!input.expandedWs[ws.path];
-    const total = paged ? paged.total : counts.get(countKey) ?? 0;
+    const total = paged ? paged.total : (counts.get(countKey) ?? 0);
     const at = flat.length;
     flat.push({ kind: "workspace", path: ws.path, expanded, parent: null });
     const sessions = (expanded && paged ? paged.rows : []).map((row): SessionLine => {
@@ -114,9 +122,14 @@ export function records(input: RecordsInput): Records {
       const lit = flat.length === input.sel;
       flat.push({ kind: "session", row, parent: at });
       return {
-        row, name: row.name || (row.sessionId || "").slice(0, 12), driver: row.driver || "?",
-        statusLabel: look.label, dotColor: look.dot, idShort: (row.sessionId || "").slice(0, 12),
-        when: relTime(row.createdAt, input.now), lit,
+        row,
+        name: row.name || (row.sessionId || "").slice(0, 12),
+        driver: row.driver || "?",
+        statusLabel: look.label,
+        dotColor: look.dot,
+        idShort: (row.sessionId || "").slice(0, 12),
+        when: relTime(row.createdAt, input.now),
+        lit,
       };
     });
     groups.push({
@@ -127,7 +140,9 @@ export function records(input: RecordsInput): Records {
       lit: at === input.sel,
       sessions,
       hasMore: !!(expanded && paged && paged.rows.length < paged.total),
-      remainingLabel: paged ? `load next ${Math.min(PAGE, Math.max(0, paged.total - paged.rows.length))}` : "",
+      remainingLabel: paged
+        ? `load next ${Math.min(PAGE, Math.max(0, paged.total - paged.rows.length))}`
+        : "",
     });
   }
   return { groups, flat };

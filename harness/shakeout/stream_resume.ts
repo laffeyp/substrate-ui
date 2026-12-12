@@ -4,8 +4,8 @@
 //
 // Two reconnect paths carry the resume cursor; this gate proves both, plus the server contract they
 // rely on. It owns its own server.py (ServerHandle) so it can drop the SSE the way the reconnect
-// code exists to handle — a SIGKILL that RSTs the socket — which CDP network emulation cannot do to a
-// loopback connection.
+// code exists to handle — a SIGKILL that RSTs the socket — which CDP network emulation cannot do to
+// a loopback connection.
 //
 //   Part A — server contract (plain HTTP). Opens the session's SSE endpoint and proves the server
 //     stamps `id: <seq>` on every frame and honours a `Last-Event-ID` request header over a stale
@@ -16,10 +16,10 @@
 //     parks; the server is SIGKILLed so the socket RSTs (onError → STREAM_RECONNECTING → the 1 s
 //     reconnect timer); the server restarts on the same port; the controller's fresh connection
 //     resumes through the `since_seq` query parameter (a new EventSource cannot set an initial
-//     Last-Event-ID). A second turn then grows the record past the pre-drop cursor. Asserts: a second
-//     STREAM_ATTACHED, STREAM_RECONNECTING, a STREAM_BATCH_FOLDED whose first_seq is past the pre-drop
-//     last_seq, and no duplicate transcript rows — the resume drew the new envelopes once, not a
-//     replay leaning on seenSeqs.
+//     Last-Event-ID). A second turn then grows the record past the pre-drop cursor. Asserts: a
+//     second STREAM_ATTACHED, STREAM_RECONNECTING, a STREAM_BATCH_FOLDED whose first_seq is past
+//     the pre-drop last_seq, and no duplicate transcript rows — the resume drew the new envelopes
+//     once, not a replay leaning on seenSeqs.
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./lib/client";
@@ -38,11 +38,17 @@ async function until(cond: () => boolean, timeoutMs: number): Promise<boolean> {
   return cond();
 }
 
-interface Emitted { tag: string; payload: Record<string, unknown> }
+interface Emitted {
+  tag: string;
+  payload: Record<string, unknown>;
+}
 
 /** Read up to `maxFrames` SSE frames from `url`, parsing each frame's `id:` and `data:` seq. */
 async function readSse(
-  url: string, headers: Record<string, string>, maxFrames: number, timeoutMs: number,
+  url: string,
+  headers: Record<string, string>,
+  maxFrames: number,
+  timeoutMs: number,
 ): Promise<{ id: number | null; seq: number }[]> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
@@ -69,7 +75,10 @@ async function readSse(
         }
         if (data && data !== "end") {
           const env = JSON.parse(data) as { seq?: number };
-          frames.push({ id: id != null && id !== "" ? Number(id) : null, seq: typeof env.seq === "number" ? env.seq : -1 });
+          frames.push({
+            id: id != null && id !== "" ? Number(id) : null,
+            seq: typeof env.seq === "number" ? env.seq : -1,
+          });
         }
       }
     }
@@ -89,7 +98,7 @@ async function main(): Promise<void> {
 
   const client = new NodeSubstrateClient(base);
   const controller = new RunController(client);
-  controller.paneId = 1;  // noteSkipped / batch-skip summaries only fire for a bound pane
+  controller.paneId = 1; // noteSkipped / batch-skip summaries only fire for a bound pane
   const emitted: Emitted[] = [];
   controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
   const attaches = () => emitted.filter((e) => e.tag === "STREAM_ATTACHED").length;
@@ -107,7 +116,7 @@ async function main(): Promise<void> {
 
   try {
     // A short streaming script the deterministic driver plays on each turn.
-    const streamCmd = "seq 1 300 | awk '{ print \"line \" $1 \": \" $1*7 }'";
+    const streamCmd = 'seq 1 300 | awk \'{ print "line " $1 ": " $1*7 }\'';
     const script: [string, string[]][] = [
       ["bash", ["echo start"]],
       ["bash", [streamCmd]],
@@ -122,10 +131,11 @@ async function main(): Promise<void> {
 
     // Turn 1 — the record the resume will pick up past.
     await controller.sendTurn("run the script");
-    if (!await until(() => controller.snapshot().parkReason != null, PARK_TIMEOUT_MS)) {
+    if (!(await until(() => controller.snapshot().parkReason != null, PARK_TIMEOUT_MS))) {
       throw new Error("turn 1 never parked");
     }
-    const maxSeq = (es: { seq?: number }[]) => es.reduce((m, e) => (typeof e.seq === "number" && e.seq > m ? e.seq : m), -1);
+    const maxSeq = (es: { seq?: number }[]) =>
+      es.reduce((m, e) => (typeof e.seq === "number" && e.seq > m ? e.seq : m), -1);
     const preDropLastSeq = maxSeq(controller.snapshot().rawEnvelopes);
 
     // DROP — SIGKILL the server so the socket RSTs (not a graceful SessionEnded). The client's
@@ -133,25 +143,43 @@ async function main(): Promise<void> {
     await server.kill();
     await server.start();
     await server.waitHealthy(10_000);
-    if (!await until(() => attaches() >= 2, REATTACH_TIMEOUT_MS)) {
+    if (!(await until(() => attaches() >= 2, REATTACH_TIMEOUT_MS))) {
       throw new Error(`stream did not re-attach: ${attaches()} STREAM_ATTACHED`);
     }
 
     // GROW — a second turn resumes the session; its envelopes carry seq past the pre-drop cursor,
     // so the controller folds a STREAM_BATCH_FOLDED with first_seq > preDropLastSeq.
     await controller.sendTurn("run the script again");
-    if (!await until(() => (controller.snapshot().parkReason != null) && maxSeq(controller.snapshot().rawEnvelopes) > preDropLastSeq, PARK_TIMEOUT_MS)) {
+    if (
+      !(await until(
+        () =>
+          controller.snapshot().parkReason != null &&
+          maxSeq(controller.snapshot().rawEnvelopes) > preDropLastSeq,
+        PARK_TIMEOUT_MS,
+      ))
+    ) {
       throw new Error(`turn 2 did not grow the record past ${preDropLastSeq}`);
     }
     await sleep(500);
 
     // ── Part B assertions ──────────────────────────────────────────────────────
     if (attaches() >= 2) checks.second_stream_attached = "pass";
-    if (emitted.some((e) => e.tag === "STREAM_RECONNECTING")) checks.reconnecting_signalled = "pass";
-    if (emitted.some((e) => e.tag === "STREAM_BATCH_FOLDED" && typeof e.payload.first_seq === "number" && (e.payload.first_seq as number) > preDropLastSeq)) {
+    if (emitted.some((e) => e.tag === "STREAM_RECONNECTING"))
+      checks.reconnecting_signalled = "pass";
+    if (
+      emitted.some(
+        (e) =>
+          e.tag === "STREAM_BATCH_FOLDED" &&
+          typeof e.payload.first_seq === "number" &&
+          (e.payload.first_seq as number) > preDropLastSeq,
+      )
+    ) {
       checks.resume_past_last = "pass";
     }
-    const rowSeqs = controller.snapshot().transcript.map((r) => r.seq).filter((s): s is number => typeof s === "number");
+    const rowSeqs = controller
+      .snapshot()
+      .transcript.map((r) => r.seq)
+      .filter((s): s is number => typeof s === "number");
     if (rowSeqs.length === new Set(rowSeqs).size) checks.no_duplicate_rows = "pass";
     const dupSkips = emitted
       .filter((e) => e.tag === "TRANSCRIPT_ROWS_SKIPPED")
@@ -161,29 +189,50 @@ async function main(): Promise<void> {
       }, 0);
 
     // ── Part A: server contract over plain HTTP ────────────────────────────────
-    const seqs = controller.snapshot().rawEnvelopes.map((e) => e.seq).filter((s): s is number => typeof s === "number");
+    const seqs = controller
+      .snapshot()
+      .rawEnvelopes.map((e) => e.seq)
+      .filter((s): s is number => typeof s === "number");
     const recordMin = seqs[0];
     const recordMid = seqs[Math.floor(seqs.length / 2)];
     const eventsUrl = `${base}/api/session/${sessionId}/events?since_seq=-1`;
 
     const full = await readSse(eventsUrl, { Origin: base }, 3, 8000);
     const everyHasId = full.length > 0 && full.every((f) => f.id != null);
-    const firstIsRecordMin = full.length > 0 && full[0].seq === recordMin && full[0].id === full[0].seq;
+    const firstIsRecordMin =
+      full.length > 0 && full[0].seq === recordMin && full[0].id === full[0].seq;
     if (everyHasId && firstIsRecordMin) checks.id_frames = "pass";
 
-    const resumed = await readSse(eventsUrl, { Origin: base, "Last-Event-ID": String(recordMid) }, 1, 8000);
+    const resumed = await readSse(
+      eventsUrl,
+      { Origin: base, "Last-Event-ID": String(recordMid) },
+      1,
+      8000,
+    );
     if (resumed.length > 0 && resumed[0].seq > recordMid) checks.last_event_id_honored = "pass";
 
-    const malformed = await readSse(eventsUrl, { Origin: base, "Last-Event-ID": "not-a-number" }, 1, 8000);
-    if (malformed.length > 0 && malformed[0].seq === recordMin) checks.malformed_id_full_stream = "pass";
+    const malformed = await readSse(
+      eventsUrl,
+      { Origin: base, "Last-Event-ID": "not-a-number" },
+      1,
+      8000,
+    );
+    if (malformed.length > 0 && malformed[0].seq === recordMin)
+      checks.malformed_id_full_stream = "pass";
 
     detail = `preDropLastSeq=${preDropLastSeq} recordSeqs=[${recordMin}..${maxSeq(controller.snapshot().rawEnvelopes)}] rows=${rowSeqs.length} attaches=${attaches()} dupSeqSkips=${dupSkips} sse(full first seq/id=${full[0]?.seq}/${full[0]?.id}, resumed first seq=${resumed[0]?.seq} > mid ${recordMid}, malformed first seq=${malformed[0]?.seq})`;
   } finally {
-    try { controller.disconnect(); } catch { /* ok */ }
+    try {
+      controller.disconnect();
+    } catch {
+      /* ok */
+    }
     await server.stop().catch(() => undefined);
   }
 
-  const line = Object.entries(checks).map(([k, v]) => `${k}: ${v}`).join(", ");
+  const line = Object.entries(checks)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join(", ");
   if (Object.values(checks).every((v) => v === "pass")) {
     console.log(`stream_resume: PASS — ${line}; ${detail}`);
     process.exit(0);
@@ -192,4 +241,7 @@ async function main(): Promise<void> {
   process.exit(1);
 }
 
-main().catch((err) => { console.error(err); process.exit(1); });
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

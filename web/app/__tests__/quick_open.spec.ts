@@ -6,10 +6,26 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { quickMatches } from "../derive/quick_open";
 
-const FILES = ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx", "src/cartography/map.ts", "docs/c-a-r-t.md", "src/lib/menu.ts"];
+const FILES = [
+  "src/lib/cart.ts",
+  "tests/cart.test.ts",
+  "src/ui/CartDrawer.tsx",
+  "src/cartography/map.ts",
+  "docs/c-a-r-t.md",
+  "src/lib/menu.ts",
+];
 
 test("name matches first, letters together before apart, earlier, shorter", () => {
-  assert.deepEqual(quickMatches(FILES, "cart").map((m) => m.path), ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx", "docs/c-a-r-t.md", "src/cartography/map.ts"]);
+  assert.deepEqual(
+    quickMatches(FILES, "cart").map((m) => m.path),
+    [
+      "src/lib/cart.ts",
+      "tests/cart.test.ts",
+      "src/ui/CartDrawer.tsx",
+      "docs/c-a-r-t.md",
+      "src/cartography/map.ts",
+    ],
+  );
 });
 
 test("the lit letters are indexes in the path", () => {
@@ -21,5 +37,8 @@ test("the lit letters are indexes in the path", () => {
 
 test("no query, no match; case ignored", () => {
   assert.deepEqual(quickMatches(FILES, ""), []);
-  assert.deepEqual(quickMatches(FILES, "MENU").map((m) => m.path), ["src/lib/menu.ts"]);
+  assert.deepEqual(
+    quickMatches(FILES, "MENU").map((m) => m.path),
+    ["src/lib/menu.ts"],
+  );
 });

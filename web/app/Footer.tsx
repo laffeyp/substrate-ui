@@ -17,12 +17,37 @@ export function Footer(): React.ReactElement {
   const ch = useSyncExternalStore(chrome.subscribe, chrome.getSnapshot, chrome.getSnapshot);
   const snaps = useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot);
   const snap = snaps.snapshots[ch.focusedPane] ?? null;
-  const showing = useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot).showing;
+  const showing = useSyncExternalStore(
+    editor.subscribe,
+    editor.getSnapshot,
+    editor.getSnapshot,
+  ).showing;
   const sel = useSyncExternalStore(meta.subscribe, meta.getSnapshot, meta.getSnapshot).sel;
-  const text = footerText({ unbound: ch.unbound, title: ch.title, surfaceOpen: ch.surfaceOpen, editorOpen: ch.editorOpen, recordSeq: showing === "meta" ? sel : null, rateLimited: ch.rateLimited, snapshot: snap });
+  const text = footerText({
+    unbound: ch.unbound,
+    title: ch.title,
+    surfaceOpen: ch.surfaceOpen,
+    editorOpen: ch.editorOpen,
+    recordSeq: showing === "meta" ? sel : null,
+    rateLimited: ch.rateLimited,
+    snapshot: snap,
+  });
   return (
-    <div data-footer="1" style={{ display: "flex", gap: 16, padding: "7px 16px", background: "#2a2d33", fontSize: 11, color: "#62676f", flex: "none" }}>
-      <span data-footer-status="1" style={{ color: text.statusColor }}>{text.status}</span>
+    <div
+      data-footer="1"
+      style={{
+        display: "flex",
+        gap: 16,
+        padding: "7px 16px",
+        background: "#2a2d33",
+        fontSize: 11,
+        color: "#62676f",
+        flex: "none",
+      }}
+    >
+      <span data-footer-status="1" style={{ color: text.statusColor }}>
+        {text.status}
+      </span>
       <span>{text.record}</span>
       <span style={{ marginLeft: "auto" }}>{text.hint}</span>
     </div>

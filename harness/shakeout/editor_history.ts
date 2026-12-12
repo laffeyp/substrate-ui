@@ -1,22 +1,29 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// HISTORY's step back and forward (sprint 429; roadmap 2026-11-09-code-editor r10, E6; BLACKBOARD 2026-11-09,
-// the undo boundary; frame 24a). A real repository; src/cart.ts at T0 is saved by hand three times (T1, T2,
-// T3). With the buffer clean, Edit ▸ Undo steps HISTORY back and Redo forward. These agree:
-//   truth  — the file on disk after each step is T2, T1, T0, then T1, T2, T3; the kernel record holds the
-//            three saves (view "editor") and one FileWritten per step (view "history") with those texts;
-//   DOM    — HISTORY keeps three rows and "opened" (a step adds no row); the lit row is the one the file's
-//            text is (T3, T2, T1, then "opened" at T0); the footer reads "⌘Z steps back · ⌘⇧Z forward";
-//            past the oldest and the newest a step goes nowhere and the file stays;
-//   signals — UNDO_ROUTED undo→history ×3, undo→none, redo→history ×3, redo→none; no EDITOR_FILE_SAVED for a step.
-// The three saves are made in the order a loaded machine produced by holding the answers to the page's re-reads of the file and its diff
-// where they reach the page: on the window's port (`HOLD_SCRIPT`, sprint 713). The daemon's socket was the place until sprint 713 (a stub on
-// lib/window_load.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes those requests, so the page route that held them
-// never fired and the gate passed with nothing held); the service host now answers the file read, which the socket never sees, and each later
-// stage-5 card moves another route there. The answer is made at once and delivered late, whoever makes it. A gate whose hold served no read
-// of the file, or none of the diff, fails. Since sprint 715 the diff is the service host's too: a relay in front of the daemon's socket must have seen no
-// `/file` or `/diff` request.
-// SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// HISTORY's step back and forward (sprint 429; roadmap 2026-11-09-code-editor r10, E6; BLACKBOARD
+// 2026-11-09, the undo boundary; frame 24a). A real repository; src/cart.ts at T0 is saved by hand
+// three times (T1, T2, T3). With the buffer clean, Edit ▸ Undo steps HISTORY back and Redo forward.
+// These agree:
+//   truth  — the file on disk after each step is T2, T1, T0, then T1, T2, T3; the kernel record
+//          holds the
+//            three saves (view "editor") and one FileWritten per step (view "history") with those
+//            texts;
+//   DOM    — HISTORY keeps three rows and "opened" (a step adds no row); the lit row is the one the
+//          file's
+//            text is (T3, T2, T1, then "opened" at T0); the footer reads "⌘Z steps back · ⌘⇧Z
+//            forward"; past the oldest and the newest a step goes nowhere and the file stays;
+//   signals — UNDO_ROUTED undo→history ×3, undo→none, redo→history ×3, redo→none; no
+//   EDITOR_FILE_SAVED for a step.
+// The three saves are made in the order a loaded machine produced by holding the answers to the
+// page's re-reads of the file and its diff where they reach the page: on the window's port
+// (`HOLD_SCRIPT`, sprint 713). The daemon's socket was the place until sprint 713 (a stub on
+// lib/window_load.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes those
+// requests, so the page route that held them never fired and the gate passed with nothing held);
+// the service host now answers the file read, which the socket never sees, and each later stage-5
+// card moves another route there. The answer is made at once and delivered late, whoever makes it.
+// A gate whose hold served no read of the file, or none of the diff, fails. Since sprint 715 the
+// diff is the service host's too: a relay in front of the daemon's socket must have seen no `/file`
+// or `/diff` request. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,14 +41,20 @@ import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const T0 = "export const a = 1;\nexport const b = 2;\n";
-async function historyDrawn(win: Page): Promise<{ rows: string[]; lit: string | null; footer: string | null }> {
-  return win.evaluate(`(() => { var rows = Array.from(document.querySelectorAll("[data-history-row]")); var lit = rows.filter(function (e) { return e.getAttribute("data-lit") === "1"; }); var f = document.querySelector("[data-history-footer]"); return { rows: rows.map(function (e) { return e.getAttribute("data-history-row"); }), lit: lit.length === 1 ? lit[0].getAttribute("data-history-row") : null, footer: f ? f.textContent : null }; })()`);
+async function historyDrawn(
+  win: Page,
+): Promise<{ rows: string[]; lit: string | null; footer: string | null }> {
+  return win.evaluate(
+    `(() => { var rows = Array.from(document.querySelectorAll("[data-history-row]")); var lit = rows.filter(function (e) { return e.getAttribute("data-lit") === "1"; }); var f = document.querySelector("[data-history-footer]"); return { rows: rows.map(function (e) { return e.getAttribute("data-history-row"); }), lit: lit.length === 1 ? lit[0].getAttribute("data-history-row") : null, footer: f ? f.textContent : null }; })()`,
+  );
 }
 
-/** The hold, in the page. A `fetch` the window posts on its port is noted by its id; the answer's message is held when the request is a GET of the
- *  file or its diff for a path, and delivered when a save's reply has been delivered 10 ms before, or after a second. A save's own reply is delivered
- *  at once and lets the held answers go 10 ms later (sprint 438: after a save the page reads the file again; the answer to that read reaches the page
- *  after the next save's reply, before the next keys). Installed by the first `fetch` the port carries after the script runs. */
+/** The hold, in the page. A `fetch` the window posts on its port is noted by its id; the answer's
+ *  message is held when the request is a GET of the file or its diff for a path, and delivered when
+ *  a save's reply has been delivered 10 ms before, or after a second. A save's own reply is
+ *  delivered at once and lets the held answers go 10 ms later (sprint 438: after a save the page
+ *  reads the file again; the answer to that read reaches the page after the next save's reply,
+ *  before the next keys). Installed by the first `fetch` the port carries after the script runs. */
 const HOLD_SCRIPT = `(function () {
   var holds = { file: 0, diff: 0, releases: [] };
   window.__holds = holds;
@@ -104,24 +117,66 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await win.waitForFunction(() => !!(window as unknown as { __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } } }).__vm?.get(1)?.snapshot().parkReason, undefined, { timeout: 30_000 });
-    const sid = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string } } } }).__vm.get(1).snapshot().sessionId);
-    const ws = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { workspacePath: string } } } }).__vm.get(1).snapshot().workspacePath);
+    await win.waitForFunction(
+      () =>
+        !!(
+          window as unknown as {
+            __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } };
+          }
+        ).__vm
+          ?.get(1)
+          ?.snapshot().parkReason,
+      undefined,
+      { timeout: 30_000 },
+    );
+    const sid = await win.evaluate(
+      () =>
+        (
+          window as unknown as { __vm: { get(n: number): { snapshot(): { sessionId: string } } } }
+        ).__vm
+          .get(1)
+          .snapshot().sessionId,
+    );
+    const ws = await win.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __vm: { get(n: number): { snapshot(): { workspacePath: string } } };
+          }
+        ).__vm
+          .get(1)
+          .snapshot().workspacePath,
+    );
     const cart = join(ws, "src/cart.ts");
     const disk = () => readFileSync(cart, "utf8");
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
 
-    // Three saves by hand, in the order a loaded machine produced (sprint 438; BLACKBOARD 2026-11-10): after a
-    // save its FileWritten reaches the page, which reads the file again; the server answers that read at once,
-    // but the answer reaches the page only 10 ms after the next save's reply, before the next keys. The stale
-    // read must not put back the text and hash the newer save replaced. A last hold is let go after a second.
-    // The hold is on the window's port (sprint 713, `HOLD_SCRIPT`): a read's answer is made at once and delivered when it is let go; a save's reply is delivered
-    // at once and lets the held answers go 10 ms after it.
+    // Three saves by hand, in the order a loaded machine produced (sprint 438; BLACKBOARD
+    // 2026-11-10): after a save its FileWritten reaches the page, which reads the file again; the
+    // server answers that read at once, but the answer reaches the page only 10 ms after the next
+    // save's reply, before the next keys. The stale read must not put back the text and hash the
+    // newer save replaced. A last hold is let go after a second. The hold is on the window's port
+    // (sprint 713, `HOLD_SCRIPT`): a read's answer is made at once and delivered when it is let go;
+    // a save's reply is delivered at once and lets the held answers go 10 ms after it.
     const holdsInstalled = await win.evaluate<string>(HOLD_SCRIPT);
-    if (holdsInstalled !== "installed") throw new Error(`the hold did not install: ${holdsInstalled}`);
-    const fileWrittenOnPage = () => win.evaluate((kind) => ((window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes?: { kind: string }[] } } } }).__vm.get(1).snapshot().rawEnvelopes ?? []).filter((e) => e.kind === kind).length, EnvelopeKind.FileWritten);
+    if (holdsInstalled !== "installed")
+      throw new Error(`the hold did not install: ${holdsInstalled}`);
+    const fileWrittenOnPage = () =>
+      win.evaluate(
+        (kind) =>
+          (
+            (
+              window as unknown as {
+                __vm: { get(n: number): { snapshot(): { rawEnvelopes?: { kind: string }[] } } };
+              }
+            ).__vm
+              .get(1)
+              .snapshot().rawEnvelopes ?? []
+          ).filter((e) => e.kind === kind).length,
+        EnvelopeKind.FileWritten,
+      );
     const texts = [T0];
     for (const mark of ["A ", "B ", "C "]) {
       await win.locator("[data-editor-code] .cm-line").first().click();
@@ -130,22 +185,57 @@ async function main(): Promise<void> {
       await clickMenuItem(app, "menu-save");
       const want = mark + texts[texts.length - 1];
       texts.push(want);
-      await untilSettled(win, `the disk after saving ${mark.trim()}`, disk, (t) => t === want, 10_000);
-      await untilSettled(win, `the FileWritten of ${mark.trim()} on the page`, fileWrittenOnPage, (n) => n === texts.length - 1, 10_000);
+      await untilSettled(
+        win,
+        `the disk after saving ${mark.trim()}`,
+        disk,
+        (t) => t === want,
+        10_000,
+      );
+      await untilSettled(
+        win,
+        `the FileWritten of ${mark.trim()} on the page`,
+        fileWrittenOnPage,
+        (n) => n === texts.length - 1,
+        10_000,
+      );
     }
-    // A hold that served no read is not a witness of the race (Addendum A4, B4): the gate fails the step it serves.
-    const held = await win.evaluate<{ file: number; diff: number }>("({ file: window.__holds.file, diff: window.__holds.diff })");
-    if (held.file === 0 || held.diff === 0) throw new Error(`the hold served no read: ${held.file} re-read(s) of the file and ${held.diff} of its diff were held on the window's port`);
-    const saved = await untilSettled(win, "HISTORY after three saves", () => historyDrawn(win), (h) => h.rows.length === 4 && h.lit === h.rows[0], 10_000);
+    // A hold that served no read is not a witness of the race (Addendum A4, B4): the gate fails the
+    // step it serves.
+    const held = await win.evaluate<{ file: number; diff: number }>(
+      "({ file: window.__holds.file, diff: window.__holds.diff })",
+    );
+    if (held.file === 0 || held.diff === 0)
+      throw new Error(
+        `the hold served no read: ${held.file} re-read(s) of the file and ${held.diff} of its diff were held on the window's port`,
+      );
+    const saved = await untilSettled(
+      win,
+      "HISTORY after three saves",
+      () => historyDrawn(win),
+      (h) => h.rows.length === 4 && h.lit === h.rows[0],
+      10_000,
+    );
     const [r3, r2, r1] = saved.rows;
-    if (saved.footer !== "⌘Z steps back · ⌘⇧Z forward") throw new Error(`the footer reads ${JSON.stringify(saved.footer)}`);
+    if (saved.footer !== "⌘Z steps back · ⌘⇧Z forward")
+      throw new Error(`the footer reads ${JSON.stringify(saved.footer)}`);
 
     // Back three, then nowhere.
-    const back: [string, string][] = [[texts[2], r2], [texts[1], r1], [texts[0], "opened"]];
+    const back: [string, string][] = [
+      [texts[2], r2],
+      [texts[1], r1],
+      [texts[0], "opened"],
+    ];
     for (const [want, lit] of back) {
       await clickMenuItem(app, "menu-undo");
       await untilSettled(win, "the disk after a step back", disk, (t) => t === want, 10_000);
-      const h = await untilSettled(win, "HISTORY after a step back", () => historyDrawn(win), (d) => d.lit === lit, 10_000);
+      const h = await untilSettled(
+        win,
+        "HISTORY after a step back",
+        () => historyDrawn(win),
+        (d) => d.lit === lit,
+        10_000,
+      );
       if (h.rows.length !== 4) throw new Error(`a step added a row: ${JSON.stringify(h.rows)}`);
     }
     const shot = join(shots, "history-opened.png");
@@ -154,40 +244,66 @@ async function main(): Promise<void> {
     await settled(win);
     if (disk() !== texts[0]) throw new Error("a step back past the opening text changed the file");
     // Forward three, then nowhere.
-    const forward: [string, string][] = [[texts[1], r1], [texts[2], r2], [texts[3], r3]];
+    const forward: [string, string][] = [
+      [texts[1], r1],
+      [texts[2], r2],
+      [texts[3], r3],
+    ];
     for (const [want, lit] of forward) {
       await clickMenuItem(app, "menu-redo");
       await untilSettled(win, "the disk after a step forward", disk, (t) => t === want, 10_000);
-      await untilSettled(win, "HISTORY after a step forward", () => historyDrawn(win), (d) => d.lit === lit && d.rows.length === 4, 10_000);
+      await untilSettled(
+        win,
+        "HISTORY after a step forward",
+        () => historyDrawn(win),
+        (d) => d.lit === lit && d.rows.length === 4,
+        10_000,
+      );
     }
     await clickMenuItem(app, "menu-redo");
     await settled(win);
     if (disk() !== texts[3]) throw new Error("a step forward past the newest changed the file");
 
     // The kernel record.
-    const record = (await sessionApi(new URL(win.url()).origin).get(`/api/session/${encodeURIComponent(sid)}`)).record as string;
+    const record = (
+      await sessionApi(new URL(win.url()).origin).get(`/api/session/${encodeURIComponent(sid)}`)
+    ).record as string;
     await app.close();
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const envs = readEnvelopes(record);
-    const written = envs.filter((e) => e.kind === EnvelopeKind.FileWritten).map((e) => [String(e.payload.view), String(e.payload.new_text)]);
+    const written = envs
+      .filter((e) => e.kind === EnvelopeKind.FileWritten)
+      .map((e) => [String(e.payload.view), String(e.payload.new_text)]);
     const wantWritten = [
       ...[1, 2, 3].map((i) => ["editor", texts[i]]),
       ...[2, 1, 0, 1, 2, 3].map((i) => ["history", texts[i]]),
     ];
-    if (JSON.stringify(written) !== JSON.stringify(wantWritten)) throw new Error(`the record's FileWritten: ${JSON.stringify(written)}`);
+    if (JSON.stringify(written) !== JSON.stringify(wantWritten))
+      throw new Error(`the record's FileWritten: ${JSON.stringify(written)}`);
     const recs = windowRecords(launch);
-    const routed = recs.filter((r) => r.name === String(Signal.UNDO_ROUTED)).map((r) => `${String(r.payload.direction)}→${String(r.payload.to)}`);
+    const routed = recs
+      .filter((r) => r.name === String(Signal.UNDO_ROUTED))
+      .map((r) => `${String(r.payload.direction)}→${String(r.payload.to)}`);
     const step = (direction: UndoRoutedDirection, to: UndoRoutedTo) => `${direction}→${to}`;
     const wantRouted = [
-      step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.UNDO, UndoRoutedTo.NONE),
-      step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY), step(UndoRoutedDirection.REDO, UndoRoutedTo.NONE),
+      step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY),
+      step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY),
+      step(UndoRoutedDirection.UNDO, UndoRoutedTo.HISTORY),
+      step(UndoRoutedDirection.UNDO, UndoRoutedTo.NONE),
+      step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY),
+      step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY),
+      step(UndoRoutedDirection.REDO, UndoRoutedTo.HISTORY),
+      step(UndoRoutedDirection.REDO, UndoRoutedTo.NONE),
     ];
-    if (JSON.stringify(routed) !== JSON.stringify(wantRouted)) throw new Error(`UNDO_ROUTED ${JSON.stringify(routed)}`);
+    if (JSON.stringify(routed) !== JSON.stringify(wantRouted))
+      throw new Error(`UNDO_ROUTED ${JSON.stringify(routed)}`);
     const saves = recs.filter((r) => r.name === String(Signal.EDITOR_FILE_SAVED)).length;
     if (saves !== 3) throw new Error(`EDITOR_FILE_SAVED ${saves}; a step is not a save`);
     const booted = bootedPayload(launch.state);
-    console.log(`editor_history: ok — 3 saves; ⌘Z ×3 to T2, T1, T0 (opened lit), a 4th nowhere; ⌘⇧Z ×3 to T3, a 4th nowhere; the disk each time; 3 rows throughout; record: 3 editor + 6 history FileWritten; UNDO_ROUTED ${routed.join(", ")}; EDITOR_FILE_SAVED 3; packaged=${String(booted.packaged)}; screenshot ${shot}`);
+    console.log(
+      `editor_history: ok — 3 saves; ⌘Z ×3 to T2, T1, T0 (opened lit), a 4th nowhere; ⌘⇧Z ×3 to T3, a 4th nowhere; the disk each time; 3 rows throughout; record: 3 editor + 6 history FileWritten; UNDO_ROUTED ${routed.join(", ")}; EDITOR_FILE_SAVED 3; packaged=${String(booted.packaged)}; screenshot ${shot}`,
+    );
     status = 0;
   } catch (e) {
     console.error(`editor_history: FAIL — ${(e as Error).message}`);

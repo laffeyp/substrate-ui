@@ -3,10 +3,10 @@
 // What the top bar shows, and what its controls do (sprint 228; plan
 // PLAN-2026-11-04-shell-to-react-r5.md, B3).
 //
-// The bar shows the focused pane: its status dot, its name, its driver and workspace chips and their
-// cards, and the page and view buttons. App owns the panes, the open page and the view, so it computes
-// these fields after each render and writes them here, with the actions the bar's controls call. The
-// bar (web/app/TopBar.tsx) draws them.
+// The bar shows the focused pane: its status dot, its name, its driver and workspace chips and
+// their cards, and the page and view buttons. App owns the panes, the open page and the view, so it
+// computes these fields after each render and writes them here, with the actions the bar's controls
+// call. The bar (web/app/TopBar.tsx) draws them.
 
 import { createStore } from "../store";
 
@@ -57,29 +57,62 @@ export interface TopBarActions {
 }
 
 const INITIAL: TopBarState = {
-  dotBg: "transparent", dot: "#4a4e55", crumb: "", editing: false, nameVal: "",
-  showChips: true, showDriverChip: false, driverName: "",
-  modelCardOpen: false, model: "—", modelVersion: "default", guidance: "auto", length: "", tone: "",
-  wsLabel: "⌥ —", wsCardOpen: false, workspace: "", shape: "", branch: "",
-  escHint: "", recordsColor: "#9aa0a8", studioColor: "#9aa0a8", revealLabel: "meta", revealColor: "#9aa0a8", revealBg: "#3d434c",
+  dotBg: "transparent",
+  dot: "#4a4e55",
+  crumb: "",
+  editing: false,
+  nameVal: "",
+  showChips: true,
+  showDriverChip: false,
+  driverName: "",
+  modelCardOpen: false,
+  model: "—",
+  modelVersion: "default",
+  guidance: "auto",
+  length: "",
+  tone: "",
+  wsLabel: "⌥ —",
+  wsCardOpen: false,
+  workspace: "",
+  shape: "",
+  branch: "",
+  escHint: "",
+  recordsColor: "#9aa0a8",
+  studioColor: "#9aa0a8",
+  revealLabel: "meta",
+  revealColor: "#9aa0a8",
+  revealBg: "#3d434c",
 };
 
 const NO_ACTIONS: TopBarActions = {
-  startEdit() {}, finishEdit() {}, toggleModelCard() {}, toggleWsCard() {}, openRecords() {}, openStudio() {}, toggleReveal() {},
+  startEdit() {},
+  finishEdit() {},
+  toggleModelCard() {},
+  toggleWsCard() {},
+  openRecords() {},
+  openStudio() {},
+  toggleReveal() {},
 };
 
 // One instance per window, as in shell.ts (sprint 212).
-interface Shared { store: ReturnType<typeof createStore<TopBarState>>; actions: { current: TopBarActions }; }
+interface Shared {
+  store: ReturnType<typeof createStore<TopBarState>>;
+  actions: { current: TopBarActions };
+}
 const KEY = "__substrateTopBar";
 const scope = globalThis as unknown as Record<string, Shared | undefined>;
-const shared: Shared = scope[KEY] ?? (scope[KEY] = { store: createStore<TopBarState>(INITIAL), actions: { current: NO_ACTIONS } });
+const shared: Shared =
+  scope[KEY] ??
+  (scope[KEY] = { store: createStore<TopBarState>(INITIAL), actions: { current: NO_ACTIONS } });
 
 export const topBar = shared.store;
 
 /** App registers its actions after each render; the returned function removes them. */
 export function setTopBarActions(actions: TopBarActions): () => void {
   shared.actions.current = actions;
-  return () => { if (shared.actions.current === actions) shared.actions.current = NO_ACTIONS; };
+  return () => {
+    if (shared.actions.current === actions) shared.actions.current = NO_ACTIONS;
+  };
 }
 
 export function topBarActions(): TopBarActions {

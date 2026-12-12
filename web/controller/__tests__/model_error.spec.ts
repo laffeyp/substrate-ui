@@ -9,7 +9,20 @@ import assert from "node:assert";
 import { summariseModelError } from "../record_view/model_error_summary";
 
 test("a timeout names the attempts the responder made; with no count it reads as before", () => {
-  assert.strictEqual(summariseModelError("RuntimeError('OllamaResponder(llama3.2) failed after 5 attempts: ReadTimeout: timed out')"), "provider timed out — no response after 5 attempts");
-  assert.strictEqual(summariseModelError("RuntimeError('OllamaResponder(llama3.2) failed after 1 attempts: ReadTimeout: timed out')"), "provider timed out — no response after 1 attempts");
-  assert.strictEqual(summariseModelError("deadline exceeded"), "provider timed out — no response after 3 attempts");
+  assert.strictEqual(
+    summariseModelError(
+      "RuntimeError('OllamaResponder(llama3.2) failed after 5 attempts: ReadTimeout: timed out')",
+    ),
+    "provider timed out — no response after 5 attempts",
+  );
+  assert.strictEqual(
+    summariseModelError(
+      "RuntimeError('OllamaResponder(llama3.2) failed after 1 attempts: ReadTimeout: timed out')",
+    ),
+    "provider timed out — no response after 1 attempts",
+  );
+  assert.strictEqual(
+    summariseModelError("deadline exceeded"),
+    "provider timed out — no response after 3 attempts",
+  );
 });

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The window's open view (sprint 346; plan process/planning/2026-11-05-editor-shared-work/, item 0(a)):
-// one field naming what the window shows, `panes`, `meta` or a page (records, assays, studio), and the
-// view a page returns to when it closes. It replaces App's `revealed` and `surface` pair with the same
-// transitions, one for one, so the editor view (round 11) can be one more value. A refactor: nothing a
-// user sees or does changes. Sprint 405 (roadmap 2026-11-09-code-editor r6, R1): the editor is that
-// value, a third base view (spec r6 §4, D86, sheet frame 24h).
+// The window's open view (sprint 346; plan process/planning/2026-11-05-editor-shared-work/, item
+// 0(a)): one field naming what the window shows, `panes`, `meta` or a page (records, assays,
+// studio), and the view a page returns to when it closes. It replaces App's `revealed` and
+// `surface` pair with the same transitions, one for one, so the editor view (round 11) can be one
+// more value. A refactor: nothing a user sees or does changes. Sprint 405 (roadmap
+// 2026-11-09-code-editor r6, R1): the editor is that value, a third base view (spec r6 §4, D86,
+// sheet frame 24h).
 
 export const Surface = {
   Records: "records",
@@ -66,7 +67,8 @@ export function closePage(st: ViewState): ViewState {
   return { view: st.base, base: st.base };
 }
 
-/** A split, the design tool's `view` prop, and Escape in the editor (to panes): a base view, with no page. */
+/** A split, the design tool's `view` prop, and Escape in the editor (to panes): a base view, with
+ * no page. */
 export function show(base: Base): ViewState {
   return { view: base, base };
 }

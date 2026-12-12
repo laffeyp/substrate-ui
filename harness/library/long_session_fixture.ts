@@ -13,7 +13,10 @@ const WORDS = (
 ).split(" ");
 
 function text(i: number, n: number): string {
-  return Array.from({ length: n }, (_, k) => `${WORDS[(i + k) % WORDS.length]}${(i * 7 + k) % 101}`).join(" ");
+  return Array.from(
+    { length: n },
+    (_, k) => `${WORDS[(i + k) % WORDS.length]}${(i * 7 + k) % 101}`,
+  ).join(" ");
 }
 
 /** Write a Claude Code session file (JSONL) with `turns` exchanges.  Each exchange: a user
@@ -21,38 +24,59 @@ function text(i: number, n: number): string {
  *  reply.  The shape matches `tests/test_esc_while_a_long_session_loads.py`'s `_session_file`. */
 export function writeSessionFile(path: string, turns: number): void {
   const lines: string[] = [];
-  lines.push(JSON.stringify({ type: "system", subtype: "compact_boundary", content: "Conversation compacted" }));
-  lines.push(JSON.stringify({
-    type: "user",
-    isCompactSummary: true,
-    message: { role: "user", content: "SUMMARY: a long piece of work so far." },
-  }));
+  lines.push(
+    JSON.stringify({
+      type: "system",
+      subtype: "compact_boundary",
+      content: "Conversation compacted",
+    }),
+  );
+  lines.push(
+    JSON.stringify({
+      type: "user",
+      isCompactSummary: true,
+      message: { role: "user", content: "SUMMARY: a long piece of work so far." },
+    }),
+  );
   for (let i = 0; i < turns; i++) {
-    lines.push(JSON.stringify({
-      type: "user",
-      message: { role: "user", content: `message ${i}: ${text(i, 30)}` },
-    }));
-    lines.push(JSON.stringify({
-      type: "assistant",
-      message: {
-        role: "assistant",
-        content: [
-          { type: "text", text: `Looking. ${text(i + 1, 10)}` },
-          { type: "tool_use", id: `toolu_${i}`, name: "Bash", input: { command: `grep -rn term${i} src` } },
-        ],
-      },
-    }));
-    lines.push(JSON.stringify({
-      type: "user",
-      message: {
-        role: "user",
-        content: [{ type: "tool_result", tool_use_id: `toolu_${i}`, content: text(i + 2, 60) }],
-      },
-    }));
-    lines.push(JSON.stringify({
-      type: "assistant",
-      message: { role: "assistant", content: [{ type: "text", text: `reply ${i}` }] },
-    }));
+    lines.push(
+      JSON.stringify({
+        type: "user",
+        message: { role: "user", content: `message ${i}: ${text(i, 30)}` },
+      }),
+    );
+    lines.push(
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          role: "assistant",
+          content: [
+            { type: "text", text: `Looking. ${text(i + 1, 10)}` },
+            {
+              type: "tool_use",
+              id: `toolu_${i}`,
+              name: "Bash",
+              input: { command: `grep -rn term${i} src` },
+            },
+          ],
+        },
+      }),
+    );
+    lines.push(
+      JSON.stringify({
+        type: "user",
+        message: {
+          role: "user",
+          content: [{ type: "tool_result", tool_use_id: `toolu_${i}`, content: text(i + 2, 60) }],
+        },
+      }),
+    );
+    lines.push(
+      JSON.stringify({
+        type: "assistant",
+        message: { role: "assistant", content: [{ type: "text", text: `reply ${i}` }] },
+      }),
+    );
   }
   writeFileSync(path, lines.join("\n") + "\n");
 }
@@ -65,7 +89,10 @@ export function writeSessionFile(path: string, turns: number): void {
  *  so this produces 10,000+ ToolProgress chunks.
  *
  *  Returns `{ workspace, script }` for `POST /api/session`. */
-export function buildToolScript(stateDir: string): { workspace: string; script: [string, string[]][] } {
+export function buildToolScript(stateDir: string): {
+  workspace: string;
+  script: [string, string[]][];
+} {
   const ws = join(stateDir, "gate-ws");
   mkdirSync(ws, { recursive: true });
   writeFileSync(join(ws, "sample.py"), "def hello():\n    return 'world'\n");
@@ -73,14 +100,17 @@ export function buildToolScript(stateDir: string): { workspace: string; script: 
 
   // The streaming command must stream OVER TIME, not dump and exit.  The kernel bash tool
   // (../substrate/.../tool_loop/tools.py `_pump`) reads stdout and emits one per-line ToolProgress
-  // every 50 ms only WHILE the process is alive, with a single 1 MiB pump after it exits.  A command
-  // that writes all its output and exits at once yields only ~1 MiB of per-line ToolProgress (≈7,900
+  // every 50 ms only WHILE the process is alive, with a single 1 MiB pump after it exits.  A
+  // command that writes all its output and exits at once yields only ~1 MiB of per-line
+  // ToolProgress (≈7,900
   // lines); the rest lands in the final result, under the 10,000-chunk / 2 MB minimum.  So awk
-  // flushes and sleeps every 200 lines: 25,000 lines x ~133 bytes = ~3.3 MB streamed over ~4 s, which
+  // flushes and sleeps every 200 lines: 25,000 lines x ~133 bytes = ~3.3 MB streamed over ~4 s,
+  // which
   // the kernel pumps into ~25,000 ToolProgress chunks.  This also matches the real hazard — the
-  // 2.65 MB bash on 2026-11-18 streamed over time, the only way the kernel emits tens of thousands of
-  // per-line ToolProgress envelopes.
-  const streamCmd = "seq 1 25000 | awk '{ printf \"line %05d: \", $1; for (i=0;i<12;i++) printf \"abcdefghij\"; print \"\"; if ($1 % 200 == 0) { fflush(); system(\"sleep 0.03\") } }'";
+  // 2.65 MB bash on 2026-11-18 streamed over time, the only way the kernel emits tens of thousands
+  // of per-line ToolProgress envelopes.
+  const streamCmd =
+    'seq 1 25000 | awk \'{ printf "line %05d: ", $1; for (i=0;i<12;i++) printf "abcdefghij"; print ""; if ($1 % 200 == 0) { fflush(); system("sleep 0.03") } }\'';
 
   const script: [string, string[]][] = [
     ["read_file", ["sample.py"]],

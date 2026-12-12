@@ -36,12 +36,11 @@ export const flow: Flow = {
     controller.pickDriver(driver);
     await controller.openSession({ driver });
 
-    const prompt = (
+    const prompt =
       "Use the delegate tool ONCE with a `children` list of three entries. " +
       "Each entry should have a small task like 'compute 6 * 7' or 'say hello' " +
       `and the driver ${driver}. Wait for the ToolResult and report what ` +
-      "came back. Do not call delegate more than once."
-    );
+      "came back. Do not call delegate more than once.";
     await controller.sendTurn(prompt);
 
     const deadline = Date.now() + TURN_TIMEOUT_MS;
@@ -63,8 +62,9 @@ export const flow: Flow = {
 
     // Assert ONE ToolCall(tool="delegate") with children on the transcript.
     const delegateCalls = snap.transcript.filter(
-      (r) => (r as unknown as { kind?: string }).kind === "ToolCall"
-        && (r as unknown as { toolName?: string }).toolName === "delegate"
+      (r) =>
+        (r as unknown as { kind?: string }).kind === "ToolCall" &&
+        (r as unknown as { toolName?: string }).toolName === "delegate",
     );
     if (delegateCalls.length === 0) {
       defects.push({
@@ -108,8 +108,9 @@ export const flow: Flow = {
 
     // Assert a paired ToolResult exists.
     const results = snap.transcript.filter(
-      (r) => (r as unknown as { kind?: string }).kind === "ToolResult"
-        && (r as unknown as { toolName?: string }).toolName === "delegate"
+      (r) =>
+        (r as unknown as { kind?: string }).kind === "ToolResult" &&
+        (r as unknown as { toolName?: string }).toolName === "delegate",
     );
     if (results.length === 0) {
       defects.push({

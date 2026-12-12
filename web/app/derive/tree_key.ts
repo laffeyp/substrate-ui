@@ -7,8 +7,16 @@
 // ↑ ↓ move and wrap; → opens a closed row; ← folds an open row, and on a session lights its row and
 // folds it (UI sprint 152); ⇧↵ or ⌥↵ opens or folds; ↵ picks.
 
-export interface TreeItem { expandable: boolean; expanded: boolean; parent: number | null; }
-export interface TreeKeyEvent { key: string; shiftKey: boolean; altKey: boolean; }
+export interface TreeItem {
+  expandable: boolean;
+  expanded: boolean;
+  parent: number | null;
+}
+export interface TreeKeyEvent {
+  key: string;
+  shiftKey: boolean;
+  altKey: boolean;
+}
 
 export type TreeStep =
   | { move: number }
@@ -26,7 +34,8 @@ export function treeKey(flat: readonly TreeItem[], cur: number, ev: TreeKeyEvent
   if (ev.key === "ArrowLeft" && item.expandable && item.expanded) return { toggle: cur };
   if (ev.key === "ArrowLeft" && item.parent !== null) return { fold: item.parent };
   // ⇧↵ on a session is taken and does nothing: the lit row stays.
-  if (ev.key === "Enter" && (ev.shiftKey || ev.altKey)) return item.expandable ? { toggle: cur } : { move: cur };
+  if (ev.key === "Enter" && (ev.shiftKey || ev.altKey))
+    return item.expandable ? { toggle: cur } : { move: cur };
   if (ev.key === "Enter") return { pick: cur };
   return null;
 }

@@ -18,19 +18,16 @@ interface Wait {
 type Ends = (record: CheckedRecord, waiting: Wait) => boolean;
 
 const paneClosed: Ends = (record, waiting) =>
-  isWindow(record, waiting.window_id)
-  && waiting.pane_id !== null
-  && paneOf(record) === waiting.pane_id;
+  isWindow(record, waiting.window_id) &&
+  waiting.pane_id !== null &&
+  paneOf(record) === waiting.pane_id;
 
 const windowReloaded: Ends = (record, waiting) => isWindow(record, waiting.window_id);
 
 const windowClosed: Ends = (record, waiting) =>
-  record.process === "main"
-  && waiting.window_id !== null
-  && record.window_id === waiting.window_id;
+  record.process === "main" && waiting.window_id !== null && record.window_id === waiting.window_id;
 
-const quitRequested: Ends = (record, waiting) =>
-  record.process === "main" && waiting.rule !== "T3";
+const quitRequested: Ends = (record, waiting) => record.process === "main" && waiting.rule !== "T3";
 
 const serverExited: Ends = (record, waiting) =>
   record.process === "main" && (waiting.rule === "T1" || waiting.rule === "T2");
@@ -112,10 +109,14 @@ export function createTimingRules(context: TimingContext): TimingRules {
         break;
       case Signal.SERVER_BOUND:
         if (!serverHasPort(payload.port)) {
-          open("T2", record, (other) =>
-            other.process === "server"
-            && tagOf(other) === Signal.SERVER_STARTED
-            && other.payload?.port === payload.port);
+          open(
+            "T2",
+            record,
+            (other) =>
+              other.process === "server" &&
+              tagOf(other) === Signal.SERVER_STARTED &&
+              other.payload?.port === payload.port,
+          );
         }
         break;
     }
@@ -123,11 +124,13 @@ export function createTimingRules(context: TimingContext): TimingRules {
 
   function openFromPane(record: CheckedRecord, tag: Signal | null): void {
     const paneId = paneOf(record);
-    const answeredBy = (answers: ReadonlySet<string>) => (other: CheckedRecord): boolean =>
-      other.process === "window"
-      && other.window_id === record.window_id
-      && answers.has(other.name)
-      && paneOf(other) === paneId;
+    const answeredBy =
+      (answers: ReadonlySet<string>) =>
+      (other: CheckedRecord): boolean =>
+        other.process === "window" &&
+        other.window_id === record.window_id &&
+        answers.has(other.name) &&
+        paneOf(other) === paneId;
     switch (tag) {
       case Signal.SESSION_OPEN_REQUESTED:
         open("T5", record, answeredBy(OPEN_ANSWERS));

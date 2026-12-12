@@ -7,8 +7,12 @@
 
 import { createStore } from "../store";
 import { emit } from "../../instrumentation/signal_emitter";
-import { FindClosedCause, FindOpenedScope, FindScopeSetScope,
-  Signal } from "../../vocabulary/signals.gen";
+import {
+  FindClosedCause,
+  FindOpenedScope,
+  FindScopeSetScope,
+  Signal,
+} from "../../vocabulary/signals.gen";
 
 export type FindScope = "transcript" | "stream";
 
@@ -22,12 +26,26 @@ export interface FindState {
 
 // One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateFind";
-const scope = globalThis as unknown as Record<string, ReturnType<typeof createStore<FindState>> | undefined>;
-export const find = scope[KEY] ?? (scope[KEY] = createStore<FindState>({ open: false, q: "", scope: "transcript", streamMatches: 0 }));
+const scope = globalThis as unknown as Record<
+  string,
+  ReturnType<typeof createStore<FindState>> | undefined
+>;
+export const find =
+  scope[KEY] ??
+  (scope[KEY] = createStore<FindState>({
+    open: false,
+    q: "",
+    scope: "transcript",
+    streamMatches: 0,
+  }));
 
-const SCOPE_OF: Record<FindScope, FindOpenedScope> = { transcript: FindOpenedScope.TRANSCRIPT, stream: FindOpenedScope.STREAM };
+const SCOPE_OF: Record<FindScope, FindOpenedScope> = {
+  transcript: FindOpenedScope.TRANSCRIPT,
+  stream: FindOpenedScope.STREAM,
+};
 
-/** ⌘F: opens find, or closes it; either way the query starts empty. FIND_OPENED or FIND_CLOSED (v0.24). */
+/** ⌘F: opens find, or closes it; either way the query starts empty. FIND_OPENED or FIND_CLOSED
+ * (v0.24). */
 export function toggleFind(): void {
   const was = find.getSnapshot();
   find.set((s) => ({ open: !s.open, q: "" }));
@@ -53,7 +71,10 @@ export function setFindQuery(q: string): void {
 export function setFindScope(next: FindScope): void {
   const was = find.getSnapshot().scope;
   find.set({ scope: next });
-  if (next !== was) emit(Signal.FIND_SCOPE_SET, { scope: next === "stream" ? FindScopeSetScope.STREAM : FindScopeSetScope.TRANSCRIPT });
+  if (next !== was)
+    emit(Signal.FIND_SCOPE_SET, {
+      scope: next === "stream" ? FindScopeSetScope.STREAM : FindScopeSetScope.TRANSCRIPT,
+    });
 }
 
 /** The query as matched: lowercased and trimmed, empty while find is closed. */

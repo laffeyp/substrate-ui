@@ -30,16 +30,27 @@ export const flow: Flow = {
         await waitForApp(win);
         await win.evaluate(() => {
           (window as unknown as { __deepLinks: string[] }).__deepLinks = [];
-          const nb = (window as unknown as { native?: { onDeepLink?: (cb: (u: string) => void) => void } }).native;
+          const nb = (
+            window as unknown as { native?: { onDeepLink?: (cb: (u: string) => void) => void } }
+          ).native;
           if (!nb?.onDeepLink) throw new Error("window.native.onDeepLink is missing");
-          nb.onDeepLink((u) => (window as unknown as { __deepLinks: string[] }).__deepLinks.push(u));
+          nb.onDeepLink((u) =>
+            (window as unknown as { __deepLinks: string[] }).__deepLinks.push(u),
+          );
         });
-        await app.evaluate((m, u) => m.app.emit("open-url", { preventDefault: Boolean }, u), TEST_URL);
-        await win.waitForFunction(
-          (u) => ((window as unknown as { __deepLinks: string[] }).__deepLinks || []).includes(u),
+        await app.evaluate(
+          (m, u) => m.app.emit("open-url", { preventDefault: Boolean }, u),
           TEST_URL,
-          { timeout: 5_000 },
-        ).catch(() => { throw new Error("warm: renderer did not receive deep-link " + TEST_URL); });
+        );
+        await win
+          .waitForFunction(
+            (u) => ((window as unknown as { __deepLinks: string[] }).__deepLinks || []).includes(u),
+            TEST_URL,
+            { timeout: 5_000 },
+          )
+          .catch(() => {
+            throw new Error("warm: renderer did not receive deep-link " + TEST_URL);
+          });
       } catch (err) {
         defects.push({
           category: "electron_deeplink_warm_failed",
@@ -60,22 +71,40 @@ export const flow: Flow = {
       const stderrBuf: string[] = [];
       app.process().stderr?.on("data", (c) => stderrBuf.push(c.toString()));
       try {
-        await app.evaluate((m, u) => m.app.emit("open-url", { preventDefault: Boolean }, u), TEST_URL);
+        await app.evaluate(
+          (m, u) => m.app.emit("open-url", { preventDefault: Boolean }, u),
+          TEST_URL,
+        );
         const win = await app.firstWindow({ timeout: 20_000 });
         await waitForApp(win);
         const flushed = () => {
           const m = stderrBuf.join("").match(/flushing (\d+) buffered deep-link/);
           return !!m && Number(m[1]) >= 1;
         };
-        await untilSettled(win, "cold: main-side buffered-flush log line not observed", flushed, Boolean, 10_000);
+        await untilSettled(
+          win,
+          "cold: main-side buffered-flush log line not observed",
+          flushed,
+          Boolean,
+          10_000,
+        );
         // Sprint 374: main holds a record asked for before its trace opens, and writes it after
         // APP_BOOTED, which stays main's first record (S1); the link is in the trace, not dropped.
         await app.close();
         const traces = join(launch.state, "electron", "logs", "traces");
         const boot = readdirSync(traces).sort().pop()!;
-        const names = readFileSync(join(traces, boot, "main.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => (JSON.parse(l) as { name: string }).name);
-        if (names[0] !== "APP_BOOTED" || !names.includes("DEEP_LINK_RECEIVED") || names.includes("INVARIANT_BROKEN")) {
-          throw new Error(`cold: main.jsonl opens ${names.slice(0, 4).join(", ")}; want APP_BOOTED first, a DEEP_LINK_RECEIVED, no INVARIANT_BROKEN`);
+        const names = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => (JSON.parse(l) as { name: string }).name);
+        if (
+          names[0] !== "APP_BOOTED" ||
+          !names.includes("DEEP_LINK_RECEIVED") ||
+          names.includes("INVARIANT_BROKEN")
+        ) {
+          throw new Error(
+            `cold: main.jsonl opens ${names.slice(0, 4).join(", ")}; want APP_BOOTED first, a DEEP_LINK_RECEIVED, no INVARIANT_BROKEN`,
+          );
         }
       } catch (err) {
         defects.push({

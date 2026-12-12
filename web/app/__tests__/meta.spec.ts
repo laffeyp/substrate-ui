@@ -7,7 +7,17 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { GraphDirection, GraphMode, RevealLevel } from "../state/meta";
-import { meta, pickSeq, selectSeq, setDir, setLevel, setMode, splitAfterDrag, SPLIT_MAX, SPLIT_MIN } from "../state/meta";
+import {
+  meta,
+  pickSeq,
+  selectSeq,
+  setDir,
+  setLevel,
+  setMode,
+  splitAfterDrag,
+  SPLIT_MAX,
+  SPLIT_MIN,
+} from "../state/meta";
 import { clearBuffer, bufferedSignals } from "../../instrumentation/signal_emitter";
 import { SeqSelectedHow, Signal } from "../../vocabulary/signals.gen";
 
@@ -17,7 +27,10 @@ test("leaving the stream resets the direction to down; the stream keeps it", () 
   setMode(GraphMode.Stream, 1, null);
   assert.strictEqual(meta.getSnapshot().dir, GraphDirection.Side);
   setMode(GraphMode.Structure, 1, null);
-  assert.deepStrictEqual([meta.getSnapshot().mode, meta.getSnapshot().dir], [GraphMode.Structure, GraphDirection.Down]);
+  assert.deepStrictEqual(
+    [meta.getSnapshot().mode, meta.getSnapshot().dir],
+    [GraphMode.Structure, GraphDirection.Down],
+  );
 });
 
 test("a pick toggles the seq; a select sets it", () => {

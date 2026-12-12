@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Selecting text in code highlights its other occurrences in view (sprint 484; the Architect, 2026-11-11: "every time
-// I like highlight like a function or like an object dot function call every object dot function call In the editor
-// should become highlighted, maybe it should be highlighted a little less"). Real files from `harness/fixtures/code/`.
-// The deterministic driver. These agree:
-//   code   — in models.py, a double-click on `Responder` selects it; the marked occurrences (.cm-selectionMatch) are
-//            the other occurrences of `Responder` in the lines on screen (between the fully and the partly visible
-//            lines' count), the selection itself unmarked; in the screenshot each mark's box holds a tint over the
-//            ground (its commonest colour is not the ground — #1a1c20 under the `new` look, sprint 516);
-//   prose  — in README-substrate-ui.md (Markdown) a double-click on a word seen several times marks nothing;
-//   off    — with Settings › match highlight off, the same double-click in models.py marks nothing; on again, it marks.
+// Selecting text in code highlights its other occurrences in view (sprint 484; the Architect,
+// 2026-11-11: "every time I like highlight like a function or like an object dot function call
+// every object dot function call In the editor should become highlighted, maybe it should be
+// highlighted a little less"). Real files from `harness/fixtures/code/`. The deterministic driver.
+// These agree:
+//   code   — in models.py, a double-click on `Responder` selects it; the marked occurrences
+//          (.cm-selectionMatch) are
+//            the other occurrences of `Responder` in the lines on screen (between the fully and the
+//            partly visible lines' count), the selection itself unmarked; in the screenshot each
+//            mark's box holds a tint over the ground (its commonest colour is not the ground —
+//            #1a1c20 under the `new` look, sprint 516);
+//   prose  — in README-substrate-ui.md (Markdown) a double-click on a word seen several times marks
+//          nothing;
+//   off    — with Settings › match highlight off, the same double-click in models.py marks nothing;
+//          on again, it marks.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { readFileSync } from "node:fs";
@@ -27,7 +32,9 @@ import { setContentSize } from "../library/main_process_driving";
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 
 /** The centre of the first on-screen occurrence of `word` that stands as a word, in CSS pixels. */
-const wordAt = (win: Page, word: string) => win.evaluate(`(function (word) {
+const wordAt = (win: Page, word: string) =>
+  win.evaluate(
+    `(function (word) {
   var root = document.querySelector("[data-editor-code]").shadowRoot; var sc = root.querySelector(".cm-scroller").getBoundingClientRect();
   var walker = document.createTreeWalker(root.querySelector(".cm-content"), NodeFilter.SHOW_TEXT); var node;
   while ((node = walker.nextNode())) {
@@ -43,10 +50,13 @@ const wordAt = (win: Page, word: string) => win.evaluate(`(function (word) {
     }
   }
   return null;
-})(${JSON.stringify("__WORD__")})`.replace(JSON.stringify("__WORD__"), JSON.stringify(word))) as Promise<{ x: number; y: number } | null>;
+})(${JSON.stringify("__WORD__")})`.replace(JSON.stringify("__WORD__"), JSON.stringify(word)),
+  ) as Promise<{ x: number; y: number } | null>;
 
 /** The marks drawn, and the occurrences of `word` in the fully and the partly visible lines. */
-const marks = (win: Page, word: string) => win.evaluate(`(function (word) {
+const marks = (win: Page, word: string) =>
+  win.evaluate(
+    `(function (word) {
   var root = document.querySelector("[data-editor-code]").shadowRoot; var sc = root.querySelector(".cm-scroller").getBoundingClientRect();
   var count = function (t) { var n = 0, at = t.indexOf(word); while (at >= 0) { n++; at = t.indexOf(word, at + 1); } return n; };
   var full = 0, part = 0;
@@ -57,11 +67,23 @@ const marks = (win: Page, word: string) => win.evaluate(`(function (word) {
   var m = Array.from(root.querySelectorAll(".cm-selectionMatch"));
   return { marks: m.length, texts: m.map(function (e) { return e.textContent; }), boxes: m.map(function (e) { var r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }), full: full, part: part,
     selected: String(root.getSelection ? root.getSelection() : document.getSelection()) };
-})(${JSON.stringify("__WORD__")})`.replace(JSON.stringify("__WORD__"), JSON.stringify(word))) as Promise<{ marks: number; texts: string[]; boxes: number[][]; full: number; part: number; selected: string }>;
+})(${JSON.stringify("__WORD__")})`.replace(JSON.stringify("__WORD__"), JSON.stringify(word)),
+  ) as Promise<{
+    marks: number;
+    texts: string[];
+    boxes: number[][];
+    full: number;
+    part: number;
+    selected: string;
+  }>;
 
 async function open(win: Page, file: string, language: string): Promise<void> {
   await win.locator(`[data-tree-row="${file}"]`).first().click();
-  await win.waitForFunction((l) => document.querySelector("[data-status-language]")?.textContent === l, language, { timeout: 20_000 });
+  await win.waitForFunction(
+    (l) => document.querySelector("[data-status-language]")?.textContent === l,
+    language,
+    { timeout: 20_000 },
+  );
   for (let k = 0; k < 10; k++) await settled(win);
 }
 
@@ -75,7 +97,12 @@ async function dbl(win: Page, word: string): Promise<void> {
 async function setMatches(win: Page, on: "on" | "off"): Promise<void> {
   await win.keyboard.press("Meta+,");
   await win.locator(`[data-setting-matches="${on}"]`).first().click();
-  await win.waitForFunction((o) => document.querySelector(`[data-setting-matches="${o}"]`)?.getAttribute("data-lit") === "1", on, { timeout: 5_000 });
+  await win.waitForFunction(
+    (o) =>
+      document.querySelector(`[data-setting-matches="${o}"]`)?.getAttribute("data-lit") === "1",
+    on,
+    { timeout: 5_000 },
+  );
   await win.keyboard.press("Escape");
   await settled(win);
 }
@@ -99,27 +126,47 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     for (let k = 0; k < 100; k++) await settled(win);
     await win.keyboard.press("Meta+Shift+E");
-    await win.locator('[data-tree-row="models.py"]').first().waitFor({ state: "visible", timeout: 30_000 });
+    await win
+      .locator('[data-tree-row="models.py"]')
+      .first()
+      .waitFor({ state: "visible", timeout: 30_000 });
     const report: string[] = [];
 
     // Code: the other occurrences in view are marked, softly.
     await open(win, "models.py", "Python");
     await dbl(win, "Responder");
     const code = await marks(win, "Responder");
-    report.push(`models.py "${code.selected}": ${code.marks} marked, ${code.full - 1}–${code.part - 1} other occurrences on screen`);
-    if (code.selected !== "Responder") throw new Error(`the double-click selected ${JSON.stringify(code.selected)}`);
-    if (code.marks < 2 || code.marks < code.full - 1 || code.marks > code.part - 1 || code.texts.some((t) => t !== "Responder")) throw new Error(`models.py: ${code.marks} marks (${JSON.stringify(code.texts)}); on screen ${code.full - 1} to ${code.part - 1} other occurrences`);
+    report.push(
+      `models.py "${code.selected}": ${code.marks} marked, ${code.full - 1}–${code.part - 1} other occurrences on screen`,
+    );
+    if (code.selected !== "Responder")
+      throw new Error(`the double-click selected ${JSON.stringify(code.selected)}`);
+    if (
+      code.marks < 2 ||
+      code.marks < code.full - 1 ||
+      code.marks > code.part - 1 ||
+      code.texts.some((t) => t !== "Responder")
+    )
+      throw new Error(
+        `models.py: ${code.marks} marks (${JSON.stringify(code.texts)}); on screen ${code.full - 1} to ${code.part - 1} other occurrences`,
+      );
     const png = decodePng(await win.screenshot({ path: join(shots, "models.png") }));
     const scale = png.width / (await win.evaluate(() => window.innerWidth));
     let tinted = 0;
     for (const [x, y, w, h] of code.boxes) {
       const counts = new Map<string, number>();
-      for (let yy = Math.ceil(y * scale); yy < Math.floor((y + h) * scale); yy++) for (let xx = Math.ceil(x * scale); xx < Math.floor((x + w) * scale); xx++) { const i = (yy * png.width + xx) * 4; const k = `${png.data[i]},${png.data[i + 1]},${png.data[i + 2]}`; counts.set(k, (counts.get(k) ?? 0) + 1); }
+      for (let yy = Math.ceil(y * scale); yy < Math.floor((y + h) * scale); yy++)
+        for (let xx = Math.ceil(x * scale); xx < Math.floor((x + w) * scale); xx++) {
+          const i = (yy * png.width + xx) * 4;
+          const k = `${png.data[i]},${png.data[i + 1]},${png.data[i + 2]}`;
+          counts.set(k, (counts.get(k) ?? 0) + 1);
+        }
       const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
       if (top && top !== "26,28,32") tinted++;
     }
     report.push(`${tinted}/${code.boxes.length} marks tinted on screen`);
-    if (tinted !== code.boxes.length) throw new Error(`only ${tinted} of ${code.boxes.length} marks hold a tint over the ground`);
+    if (tinted !== code.boxes.length)
+      throw new Error(`only ${tinted} of ${code.boxes.length} marks hold a tint over the ground`);
 
     // Prose: nothing marked.
     await open(win, "README-substrate-ui.md", "Markdown");
@@ -127,8 +174,10 @@ async function main(): Promise<void> {
     const prose = await marks(win, "the");
     report.push(`README "${prose.selected}": ${prose.marks} marked (${prose.part} on screen)`);
     await win.screenshot({ path: join(shots, "readme.png") });
-    if (prose.selected !== "the") throw new Error(`the double-click in Markdown selected ${JSON.stringify(prose.selected)}`);
-    if (prose.part < 2 || prose.marks !== 0) throw new Error(`Markdown: ${prose.marks} marks for "the" (${prose.part} on screen)`);
+    if (prose.selected !== "the")
+      throw new Error(`the double-click in Markdown selected ${JSON.stringify(prose.selected)}`);
+    if (prose.part < 2 || prose.marks !== 0)
+      throw new Error(`Markdown: ${prose.marks} marks for "the" (${prose.part} on screen)`);
 
     // Off, then on again.
     await setMatches(win, "off");
@@ -145,7 +194,9 @@ async function main(): Promise<void> {
 
     await app.close();
     const booted = bootedPayload(launch.state);
-    console.log(`editor_selection_matches: ok — ${report.join("; ")}; packaged=${String(booted.packaged)}; screenshots in ${shots}`);
+    console.log(
+      `editor_selection_matches: ok — ${report.join("; ")}; packaged=${String(booted.packaged)}; screenshots in ${shots}`,
+    );
     status = 0;
   } catch (e) {
     console.error(`editor_selection_matches: FAIL — ${(e as Error).message}`);

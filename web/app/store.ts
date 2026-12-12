@@ -3,8 +3,9 @@
 // The store pattern each area of the window keeps its state in (sprint 201; plan
 // PLAN-2026-11-04-shell-to-react-r4.md, "One store pattern, one store file per area").
 //
-// Each area's state lives in its own file under web/app/state/, made with createStore. Components read
-// it with useSyncExternalStore(store.subscribe, store.getSnapshot); App and the area's actions write it.
+// Each area's state lives in its own file under web/app/state/, made with createStore. Components
+// read it with useSyncExternalStore(store.subscribe, store.getSnapshot); App and the area's actions
+// write it.
 
 export type Listener = () => void;
 export type Patch<T> = Partial<T> | ((state: T) => Partial<T>);
@@ -32,7 +33,9 @@ export function createStore<T extends object>(initial: T): Store<T> {
     },
     subscribe(listener) {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 }

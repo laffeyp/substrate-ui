@@ -33,12 +33,19 @@ export const flow: Flow = {
       // Bind as a user does. The launch's roster is offline, so the one model row is
       // `deterministic`, the driver this turn runs on.
       await bindPaneAsUser(win);
-      const prompt = win.locator('[data-input-bar]').first();
+      const prompt = win.locator("[data-input-bar]").first();
       await prompt.click();
       await prompt.type("hello", { delay: 5 });
       await win.keyboard.press("Enter");
       await win.waitForFunction(
-        () => (window as unknown as { __vm?: { get(id: number): { snapshot(): { parkReason?: unknown } } | null } }).__vm?.get(1)?.snapshot().parkReason != null,
+        () =>
+          (
+            window as unknown as {
+              __vm?: { get(id: number): { snapshot(): { parkReason?: unknown } } | null };
+            }
+          ).__vm
+            ?.get(1)
+            ?.snapshot().parkReason != null,
         undefined,
         { timeout: 30_000 },
       );

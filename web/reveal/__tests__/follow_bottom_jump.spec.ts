@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Peter Laffey
 // A selection inside the meta stream holds while it follows the bottom (sprint 710).
 //
-// A click on a stream row (or a side-graph segment) opens the seq's inspector under the row. The stream scroller was
-// still following, so the rows it drew carried the view to the bottom: in the gate's run the row moved 298 px up the
-// view. `stopFollowingStream` ends the follow before the selection, as `openSeq` (the editor's ◂) already did through
-// `stopFollowing`. This pins, over a scroller whose layout the spec controls (jsdom has none): growth under a following
-// scroller carries the view down; after `stopFollowingStream` it does not; a scroll back to the bottom follows again;
-// and the scroller found is the one in the same meta view, not another pane's.
+// A click on a stream row (or a side-graph segment) opens the seq's inspector under the row. The
+// stream scroller was still following, so the rows it drew carried the view to the bottom: in the
+// gate's run the row moved 298 px up the view. `stopFollowingStream` ends the follow before the
+// selection, as `openSeq` (the editor's ◂) already did through `stopFollowing`. This pins, over a
+// scroller whose layout the spec controls (jsdom has none): growth under a following scroller
+// carries the view down; after `stopFollowingStream` it does not; a scroll back to the bottom
+// follows again; and the scroller found is the one in the same meta view, not another pane's.
 //
 // Run: `npm run test:unit`
 
@@ -18,13 +19,20 @@ import { JSDOM } from "jsdom";
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
 const globals = globalThis as unknown as Record<string, unknown>;
 for (const name of ["window", "document", "HTMLElement", "Node", "MutationObserver", "Event"]) {
-  if (!(name in globals) || name === "window" || name === "document") globals[name] = (dom.window as unknown as Record<string, unknown>)[name];
+  if (!(name in globals) || name === "window" || name === "document")
+    globals[name] = (dom.window as unknown as Record<string, unknown>)[name];
 }
 // jsdom has no ResizeObserver; the module only observes, and the spec drives the layout itself.
-globals.ResizeObserver = class { observe(): void {} unobserve(): void {} disconnect(): void {} };
+globals.ResizeObserver = class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
 
 let mod: typeof import("../follow_bottom");
-before(async () => { mod = await import("../follow_bottom"); });
+before(async () => {
+  mod = await import("../follow_bottom");
+});
 
 const CLIENT_HEIGHT = 200;
 const settleMutations = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
@@ -33,7 +41,8 @@ interface Rig {
   view: HTMLElement;
   scroller: HTMLElement;
   row: HTMLElement;
-  /** An inspector's worth of content opens under the row: the scroller grows, as a selection makes it. */
+  /** An inspector's worth of content opens under the row: the scroller grows, as a selection makes
+   * it. */
   grow(by: number): Promise<void>;
   /** The person scrolls to `top`: the view moves and its scroll event fires. */
   scrollTo(top: number): void;
@@ -58,15 +67,20 @@ function rig(height: number): Rig {
   Object.defineProperty(scroller, "clientHeight", { get: () => CLIENT_HEIGHT, configurable: true });
   Object.defineProperty(scroller, "scrollTop", {
     get: () => top,
-    set: (v: number) => { top = Math.max(0, Math.min(v, content - CLIENT_HEIGHT)); },
+    set: (v: number) => {
+      top = Math.max(0, Math.min(v, content - CLIENT_HEIGHT));
+    },
     configurable: true,
   });
   mod.followBottom(scroller); // at the bottom: scrollTop = scrollHeight - CLIENT_HEIGHT
   return {
-    view, scroller, row,
+    view,
+    scroller,
+    row,
     async grow(by: number) {
       content += by;
-      scroller.appendChild(doc.createElement("div")); // the inspector's nodes: the mutation the follow reacts to
+      // the inspector's nodes: the mutation the follow reacts to
+      scroller.appendChild(doc.createElement("div"));
       await settleMutations();
     },
     scrollTo(to: number) {

@@ -29,8 +29,9 @@ export interface EventTime {
   turn: number | null;
 }
 
-/** Each event's time, by seq, as events are added in order (sprint 724: the stream lens keeps one of these and adds the
- *  events a frame appended, where `eventTimes` walked the whole record). Events with no `t` are left out. */
+/** Each event's time, by seq, as events are added in order (sprint 724: the stream lens keeps one
+ *  of these and adds the events a frame appended, where `eventTimes` walked the whole record).
+ *  Events with no `t` are left out. */
 export class TimeFold {
   readonly times = new Map<number, EventTime>();
   private start: number | null = null;

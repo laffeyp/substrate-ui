@@ -4,8 +4,8 @@
 // "Code": "-- NORMAL -- · file · line:col · +2 −1 vs main"; frame 24a). No I/O, no state.
 // - the mode, under vim only: `-- NORMAL --`, `-- INSERT --`, `-- VISUAL --` (`-- VISUAL LINE --`,
 //   `-- VISUAL BLOCK --` as vim names them), `-- REPLACE --`;
-// - `+N −M vs <base>`: the buffer as typed against the base. The base's text is the file as read with
-//   its hunks (git diff -U0 against the base, sprint 418) undone, so no second read is needed.
+// - `+N −M vs <base>`: the buffer as typed against the base. The base's text is the file as read
+//   with its hunks (git diff -U0 against the base, sprint 418) undone, so no second read is needed.
 
 import { lineDelta, type Hunk } from "./inspector";
 

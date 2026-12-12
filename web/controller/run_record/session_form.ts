@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What the person picks before a session opens: the model and its version, the login card, controls, bundle and folder.
+// What the person picks before a session opens: the model and its version, the login card,
+// controls, bundle and folder.
 
 import { Signal } from "../../vocabulary/signals.gen";
 import type { PicksHost } from "../host";
@@ -42,7 +43,10 @@ export class SessionForm {
         `/api/cli/${encodeURIComponent(cli)}/status`,
       );
       // CLI_STATUS_CHECKED: authed is null when the probe gave no answer.
-      this.host.emit(Signal.CLI_STATUS_CHECKED, { driver: cli, authed: res.ok ? res.data.authed : null });
+      this.host.emit(Signal.CLI_STATUS_CHECKED, {
+        driver: cli,
+        authed: res.ok ? res.data.authed : null,
+      });
       if (!res.ok) return;
       if (res.data.authed === false) this.openAuthPrompt(cli);
     } catch {
@@ -63,15 +67,17 @@ export class SessionForm {
       text: cli,
     });
     const paneId = this.host.paneId();
-    if (paneId !== null) this.host.emit(Signal.CLI_LOGIN_PROMPTED, { pane_id: paneId, driver: cli });
+    if (paneId !== null)
+      this.host.emit(Signal.CLI_LOGIN_PROMPTED, { pane_id: paneId, driver: cli });
   }
 
   /** The Length and Tone positions for the session the bar opens.
    * Silent no-op after a session opens: a change then is a PATCH, recorded as SessionChanged. */
   pickControls(length: string | null, tone: string | null): void {
     if (this.host.snapshot().sessionId) return;
-    // The pick travels in POST /api/session and lands on the manifest and, as SessionStarted.length/
-    // tone and the `control` fragments, on the record; CONTROLS_PICKED writes it when made.
+    // The pick travels in POST /api/session and lands on the manifest and, as
+    // SessionStarted.length/ tone and the `control` fragments, on the record; CONTROLS_PICKED
+    // writes it when made.
     this.host.patch({ length, tone });
     const paneId = this.host.paneId();
     if (paneId !== null) this.host.emit(Signal.CONTROLS_PICKED, { pane_id: paneId, length, tone });

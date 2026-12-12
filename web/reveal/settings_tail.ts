@@ -24,7 +24,8 @@ const HANDOFF_NOTE =
 const THINK_NOTE =
   "whether the model's thinking output is asked for: on, off, or auto (the per-model probe decides); /think on|off|auto";
 
-/** The text between two settings; sprint 461: the bar line may wrap at it, and nowhere else in the tail. */
+/** The text between two settings; sprint 461: the bar line may wrap at it, and nowhere else in the
+ * tail. */
 export const TAIL_SEPARATOR = " · ";
 
 export function settingsTail(opts: {
@@ -45,7 +46,10 @@ export function settingsTail(opts: {
   ];
   const view = opts.language;
   const since = Math.max(opts.clearedSeq, ...(view?.changes || []).map((c) => c.seq));
-  const shifts = opts.off || !view ? [] : view.shifts.filter((sh) => sh.stream === LanguageStreamId.Model && sh.seq > since);
+  const shifts =
+    opts.off || !view
+      ? []
+      : view.shifts.filter((sh) => sh.stream === LanguageStreamId.Model && sh.seq > since);
   const segs: TailSeg[] = [];
   for (const [group, value] of settings) {
     segs.push({ text: TAIL_SEPARATOR, color: NAME, title: "", shift: false });
@@ -55,7 +59,9 @@ export function settingsTail(opts: {
     const color = GROUP_COLOR[group];
     const position = group === LanguageGroup.GUIDANCE ? null : value;
     if (mine.length > MAX_LISTED) {
-      const title = mine.map((sh) => shiftNote(sh.measure, sh.direction, sh.turn, position)).join(" ");
+      const title = mine
+        .map((sh) => shiftNote(sh.measure, sh.direction, sh.turn, position))
+        .join(" ");
       segs.push({ text: " ", color: NAME, title: "", shift: false });
       segs.push({ text: `${mine.length} shifts`, color, title, shift: true });
       continue;
@@ -64,7 +70,9 @@ export function settingsTail(opts: {
       segs.push({ text: " ", color: NAME, title: "", shift: false });
       segs.push({
         text: `${LANGUAGE_MEASURES[sh.measure].short} ${sh.direction === "up" ? "↑" : "↓"}`,
-        color, title: shiftNote(sh.measure, sh.direction, sh.turn, position), shift: true,
+        color,
+        title: shiftNote(sh.measure, sh.direction, sh.turn, position),
+        shift: true,
       });
     }
   }

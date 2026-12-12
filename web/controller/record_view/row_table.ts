@@ -1,18 +1,47 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The table from envelope kind to the projection that makes its rows, how the transcript treats each kind (drawn or hidden), and the call that runs it.
+// The table from envelope kind to the projection that makes its rows, how the transcript treats
+// each kind (drawn or hidden), and the call that runs it.
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { EnvelopeKindValue } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "./record_types";
 import type { RowHost, RowState } from "../host";
-import { projectSessionStarted, projectUserMessage, projectModelReply, projectModelThinking, projectModelReplyFragment, projectFinalAnswer, projectPark, projectSessionEnded } from "./turn_rows";
-import { projectToolCall, projectHarnessToolCall, projectHarnessToolResult, projectToolProgress, projectToolResult } from "./tool_rows";
-import { projectBackgroundTaskEnded, projectTopologyRunStarted, projectTopologyRunEnded, projectReportWritten, projectSessionChanged, projectSessionWarning, projectTranscriptCompacted, projectInputBuildFailed, projectRunFinalised, projectPredicateQuarantined, projectProducerEmittedInvalidEvent } from "./notice_rows";
+import {
+  projectSessionStarted,
+  projectUserMessage,
+  projectModelReply,
+  projectModelThinking,
+  projectModelReplyFragment,
+  projectFinalAnswer,
+  projectPark,
+  projectSessionEnded,
+} from "./turn_rows";
+import {
+  projectToolCall,
+  projectHarnessToolCall,
+  projectHarnessToolResult,
+  projectToolProgress,
+  projectToolResult,
+} from "./tool_rows";
+import {
+  projectBackgroundTaskEnded,
+  projectTopologyRunStarted,
+  projectTopologyRunEnded,
+  projectReportWritten,
+  projectSessionChanged,
+  projectSessionWarning,
+  projectTranscriptCompacted,
+  projectInputBuildFailed,
+  projectRunFinalised,
+  projectPredicateQuarantined,
+  projectProducerEmittedInvalidEvent,
+} from "./notice_rows";
 
-// Every generated envelope kind is classified here: `rendered` (handleEnvelope has a case that shows it) or
-// `ignored` (bookkeeping the transcript does not show). The Record type makes tsc fail when the generator
-// adds a kind this table does not name (TypeScript Handbook, exhaustiveness checking).
+// Every generated envelope kind is classified here: `rendered` (handleEnvelope has a case that
+// shows it) or `ignored` (bookkeeping the transcript does not show). The Record type makes tsc fail
+// when the generator adds a kind this table does not name (TypeScript Handbook, exhaustiveness
+// checking).
 const KIND_DISPOSITION: Record<EnvelopeKindValue, "rendered" | "ignored"> = {
   [EnvelopeKind.SessionStarted]: "rendered",
   [EnvelopeKind.BackgroundTaskEnded]: "rendered",
@@ -95,9 +124,17 @@ const ROW_FOLDS = new Map<string, RowFold>([
 ]);
 
 /** The envelope's effect on the snapshot: a transcript row, a state change, or nothing. */
-export function rowsFor(host: RowHost, state: RowState, sessionId: string, env: RecordEnvelope): void {
+export function rowsFor(
+  host: RowHost,
+  state: RowState,
+  sessionId: string,
+  env: RecordEnvelope,
+): void {
   const fold = ROW_FOLDS.get(env.kind);
-  if (fold) { fold(host, state, sessionId, env); return; }
+  if (fold) {
+    fold(host, state, sessionId, env);
+    return;
+  }
   if (!(env.kind in KIND_DISPOSITION_BY_VALUE)) {
     // A kind the generated vocabulary does not know: the kernel emits something
     // scripts/gen_kinds.py did not see. Loud in the console, not silent.

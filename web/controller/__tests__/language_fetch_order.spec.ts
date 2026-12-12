@@ -20,7 +20,10 @@ function view(last_seq: number): LanguageView {
 test("an earlier fetch that resolves last does not replace the later view", async () => {
   const pending: ((r: FetchResult<unknown>) => void)[] = [];
   const client = {
-    fetchJson: () => new Promise<FetchResult<unknown>>((resolve) => { pending.push(resolve); }),
+    fetchJson: () =>
+      new Promise<FetchResult<unknown>>((resolve) => {
+        pending.push(resolve);
+      }),
     streamRecord: () => () => undefined,
     streamRecordByPath: () => () => undefined,
   } as unknown as SubstrateClient;

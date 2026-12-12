@@ -1,13 +1,22 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The controller's reads of the daemon's catalogs: drivers, sessions, topology, assays, workspaces and bundles.
+// The controller's reads of the daemon's catalogs: drivers, sessions, topology, assays, workspaces
+// and bundles.
 
 import { Signal, WorkspaceAddedOutcome } from "../../vocabulary/signals.gen";
 import type { SnapshotHost } from "../host";
 import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom } from "./catalog_wire";
 import type {
-  AssayReport, AssayRow, BundleRow, ModelsRoster, RawBundleRow, RawSession, RecentWorkspaceRow,
-  SessionBuckets, SessionRow, WorkspaceRow,
+  AssayReport,
+  AssayRow,
+  BundleRow,
+  ModelsRoster,
+  RawBundleRow,
+  RawSession,
+  RecentWorkspaceRow,
+  SessionBuckets,
+  SessionRow,
+  WorkspaceRow,
 } from "./catalog_wire";
 
 export class Catalog {
@@ -19,16 +28,29 @@ export class Catalog {
 
   async loadDriverRoster(): Promise<void> {
     const result = await this.host.client.fetchJson<ModelsRoster>("/api/models");
-    if (!result.ok) { this.host.patch({ lastError: `driver_roster: ${result.detail}` }); return; }
-    const { roster, defaultDriver, driverGroups, cliLoginSupported, cliVersions, reasoningLevels } = rosterFrom(result.data);
+    if (!result.ok) {
+      this.host.patch({ lastError: `driver_roster: ${result.detail}` });
+      return;
+    }
+    const { roster, defaultDriver, driverGroups, cliLoginSupported, cliVersions, reasoningLevels } =
+      rosterFrom(result.data);
     this.cliLoginSupported = cliLoginSupported;
-    this.host.patch({ driverRoster: roster, driverDefault: defaultDriver, driverGroups, cliVersions, reasoningLevels });
+    this.host.patch({
+      driverRoster: roster,
+      driverDefault: defaultDriver,
+      driverGroups,
+      cliVersions,
+      reasoningLevels,
+    });
     this.host.emit(Signal.DRIVER_ROSTER_LOADED, { count: roster.length, default: defaultDriver });
   }
 
   async loadLiveSessions(): Promise<void> {
     const result = await this.host.client.fetchJson<SessionBuckets>("/api/session");
-    if (!result.ok) { this.host.patch({ lastError: `sessions: ${result.detail}` }); return; }
+    if (!result.ok) {
+      this.host.patch({ lastError: `sessions: ${result.detail}` });
+      return;
+    }
     const rows: SessionRow[] = [];
     for (const s of result.data.live ?? []) rows.push(rowFrom(s, "live"));
     for (const s of result.data.parked ?? []) rows.push(rowFrom(s, "parked"));
@@ -42,7 +64,10 @@ export class Catalog {
    * machine's, not this pane's, so it is not kept in the snapshot. */
   async loadAssays(): Promise<AssayRow[]> {
     const result = await this.host.client.fetchJson<unknown[]>("/api/assays");
-    if (!result.ok) { this.host.patch({ lastError: `assays: ${result.detail}` }); return []; }
+    if (!result.ok) {
+      this.host.patch({ lastError: `assays: ${result.detail}` });
+      return [];
+    }
     const rows = (Array.isArray(result.data) ? result.data : []).filter(isRecord).map(assayRowFrom);
     this.host.emit(Signal.ASSAYS_LOADED, { count: rows.length });
     return rows;
@@ -50,8 +75,13 @@ export class Catalog {
 
   /** One assay's report, from /api/assay/<name>; null when the server has none by that name. */
   async loadAssayReport(name: string): Promise<AssayReport | null> {
-    const result = await this.host.client.fetchJson<Record<string, unknown>>(`/api/assay/${encodeURIComponent(name)}`);
-    if (!result.ok) { this.host.patch({ lastError: `assay ${name}: ${result.detail}` }); return null; }
+    const result = await this.host.client.fetchJson<Record<string, unknown>>(
+      `/api/assay/${encodeURIComponent(name)}`,
+    );
+    if (!result.ok) {
+      this.host.patch({ lastError: `assay ${name}: ${result.detail}` });
+      return null;
+    }
     const report = assayReportFrom(result.data);
     this.host.emit(Signal.ASSAY_REPORT_LOADED, { name: report.name, arms: report.arms.length });
     return report;
@@ -65,8 +95,9 @@ export class Catalog {
       return;
     }
     const rows: WorkspaceRow[] = Array.isArray(result.data)
-      ? result.data.filter((r): r is RecentWorkspaceRow => !!r && typeof r.path === "string")
-        .map((r) => ({ path: r.path, shape: r.shape ?? "flat" }))
+      ? result.data
+          .filter((r): r is RecentWorkspaceRow => !!r && typeof r.path === "string")
+          .map((r) => ({ path: r.path, shape: r.shape ?? "flat" }))
       : [];
     this.host.patch({ recentWorkspaces: rows });
     this.host.emit(Signal.WORKSPACES_LOADED, { count: rows.length });
@@ -77,18 +108,27 @@ export class Catalog {
    *  its shape. Response carries the fresh workspace list, which this
    *  patches into snapshot.recentWorkspaces on success. */
   async addWorkspace(path: string): Promise<void> {
-    const result = await this.host.client.fetchJson<{ ok: boolean; workspaces?: RecentWorkspaceRow[] }>(
-      // The client encodes the body; a body encoded here as well reaches the server as a JSON string,
-      // which it refuses (400).
-      "/api/workspaces", { method: "POST", body: { path } },
+    const result = await this.host.client.fetchJson<{
+      ok: boolean;
+      workspaces?: RecentWorkspaceRow[];
+    }>(
+      // The client encodes the body; a body encoded here as well reaches the server as a JSON
+      // string, which it refuses (400).
+      "/api/workspaces",
+      { method: "POST", body: { path } },
     );
     const added = result.ok && !!result.data?.ok;
     const paneId = this.host.paneId();
-    if (paneId !== null) this.host.emit(Signal.WORKSPACE_ADDED, { pane_id: paneId, outcome: added ? WorkspaceAddedOutcome.ADDED : WorkspaceAddedOutcome.REFUSED });
+    if (paneId !== null)
+      this.host.emit(Signal.WORKSPACE_ADDED, {
+        pane_id: paneId,
+        outcome: added ? WorkspaceAddedOutcome.ADDED : WorkspaceAddedOutcome.REFUSED,
+      });
     if (!added) return;
     const rows: WorkspaceRow[] = Array.isArray(result.data.workspaces)
-      ? result.data.workspaces.filter((r): r is RecentWorkspaceRow => !!r && typeof r.path === "string")
-        .map((r) => ({ path: r.path, shape: r.shape ?? "flat" }))
+      ? result.data.workspaces
+          .filter((r): r is RecentWorkspaceRow => !!r && typeof r.path === "string")
+          .map((r) => ({ path: r.path, shape: r.shape ?? "flat" }))
       : [];
     this.host.patch({ recentWorkspaces: rows });
   }
@@ -98,28 +138,43 @@ export class Catalog {
    *  {rows: SessionRow[], total, offset, limit}. Does not touch
    *  Snapshot; the caller owns pagination state. */
   async loadSessionsByWorkspace(
-    workspacePath: string, offset: number, limit: number,
+    workspacePath: string,
+    offset: number,
+    limit: number,
   ): Promise<{ rows: SessionRow[]; total: number; offset: number; limit: number }> {
-    const url = `/api/sessions/by-workspace?path=${encodeURIComponent(workspacePath)}`
-      + `&offset=${offset}&limit=${limit}`;
+    const url =
+      `/api/sessions/by-workspace?path=${encodeURIComponent(workspacePath)}` +
+      `&offset=${offset}&limit=${limit}`;
     return this.fetchPaged(url, offset, limit);
   }
 
   private async fetchPaged(
-    url: string, offset: number, limit: number,
+    url: string,
+    offset: number,
+    limit: number,
   ): Promise<{ rows: SessionRow[]; total: number; offset: number; limit: number }> {
-    const result = await this.host.client.fetchJson<{ rows: RawSession[]; total: number; offset: number; limit: number }>(url);
+    const result = await this.host.client.fetchJson<{
+      rows: RawSession[];
+      total: number;
+      offset: number;
+      limit: number;
+    }>(url);
     if (!result.ok) return { rows: [], total: 0, offset, limit };
     const raw = result.data;
     const rows = Array.isArray(raw.rows)
-      ? raw.rows.map((s) => rowFrom(s, (s as unknown as { status?: SessionRow["status"] }).status ?? "ended"))
+      ? raw.rows.map((s) =>
+          rowFrom(s, (s as unknown as { status?: SessionRow["status"] }).status ?? "ended"),
+        )
       : [];
     return { rows, total: raw.total ?? 0, offset: raw.offset ?? offset, limit: raw.limit ?? limit };
   }
 
   async loadBundleRoster(): Promise<void> {
     const result = await this.host.client.fetchJson<RawBundleRow[]>("/api/bundles");
-    if (!result.ok) { this.host.patch({ lastError: `bundle_roster: ${result.detail}` }); return; }
+    if (!result.ok) {
+      this.host.patch({ lastError: `bundle_roster: ${result.detail}` });
+      return;
+    }
     const raw = Array.isArray(result.data) ? result.data : [];
     const rows: BundleRow[] = raw
       .filter((r): r is RawBundleRow => !!r && typeof r.name === "string")

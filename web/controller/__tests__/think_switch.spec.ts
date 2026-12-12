@@ -13,7 +13,10 @@ import assert from "node:assert";
 import { RunController } from "../run_controller";
 import type { FetchOpts, FetchResult, SubstrateClient } from "../../transport/substrate_client";
 
-interface Call { path: string; opts?: FetchOpts }
+interface Call {
+  path: string;
+  opts?: FetchOpts;
+}
 
 function controller(replies: FetchResult<unknown>[]): { ctl: RunController; calls: Call[] } {
   const calls: Call[] = [];
@@ -32,16 +35,23 @@ const bind = (ctl: RunController) =>
   (ctl as unknown as { patch(d: { sessionId: string }): void }).patch({ sessionId: "s_test" });
 
 const roster = (
-  ctl: RunController, driver: string,
+  ctl: RunController,
+  driver: string,
   entry: { levels: string[]; default: string | null; can_disable: boolean },
 ) =>
-  (ctl as unknown as { patch(d: { driver: string; reasoningLevels: Record<string, typeof entry> }): void })
-    .patch({ driver, reasoningLevels: { [driver]: entry } });
+  (
+    ctl as unknown as {
+      patch(d: { driver: string; reasoningLevels: Record<string, typeof entry> }): void;
+    }
+  ).patch({ driver, reasoningLevels: { [driver]: entry } });
 
 void test("/think off merges over the session's current driver_params", async () => {
   const { ctl, calls } = controller([
     { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768 } } },
-    { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768, think: false } } },
+    {
+      ok: true,
+      data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768, think: false } },
+    },
   ]);
   bind(ctl);
   await ctl.setThink("off");
@@ -49,7 +59,9 @@ void test("/think off merges over the session's current driver_params", async ()
   assert.strictEqual(calls[0].opts?.method ?? "GET", "GET");
   assert.strictEqual(calls[1].opts?.method, "PATCH");
   assert.deepStrictEqual((calls[1].opts?.body as { driver_params: unknown }).driver_params, {
-    driver_version: "opus-4-8", num_ctx: 32768, think: false,
+    driver_version: "opus-4-8",
+    num_ctx: 32768,
+    think: false,
   });
   assert.strictEqual(ctl.snapshot().think, false);
 });
@@ -61,7 +73,9 @@ void test("/think auto deletes think and leaves the other keys alone", async () 
   ]);
   bind(ctl);
   await ctl.setThink("auto");
-  assert.deepStrictEqual((calls[1].opts?.body as { driver_params: unknown }).driver_params, { driver_version: "gpt-5" });
+  assert.deepStrictEqual((calls[1].opts?.body as { driver_params: unknown }).driver_params, {
+    driver_version: "gpt-5",
+  });
   assert.strictEqual(ctl.snapshot().think, null);
 });
 
@@ -89,7 +103,11 @@ void test("/think offers the model's advertised levels, auto current until a pic
 void test("a boolean-only model offers off/auto/on; a non-thinking model offers only auto", () => {
   const { ctl } = controller([]);
   roster(ctl, "b", { levels: ["on"], default: "on", can_disable: true });
-  assert.deepStrictEqual(ctl.slashCatalog().find((c) => c.name === "think")?.choices, ["off", "auto", "on"]);
+  assert.deepStrictEqual(ctl.slashCatalog().find((c) => c.name === "think")?.choices, [
+    "off",
+    "auto",
+    "on",
+  ]);
   roster(ctl, "n", { levels: [], default: null, can_disable: false });
   const nonThinking = ctl.slashCatalog().find((c) => c.name === "think");
   assert.deepStrictEqual(nonThinking?.choices, ["auto"]);
@@ -129,7 +147,8 @@ void test("a model's level routes through /think to reasoning_effort", async () 
   const last = calls[calls.length - 1];
   assert.strictEqual(last.opts?.method, "PATCH");
   assert.deepStrictEqual((last.opts?.body as { driver_params: unknown }).driver_params, {
-    driver_version: "x", reasoning_effort: "high",
+    driver_version: "x",
+    reasoning_effort: "high",
   });
   assert.strictEqual(ctl.snapshot().reasoningEffort, "high");
 });
@@ -142,15 +161,24 @@ void test("a boolean-only model routes /think on to think true", async () => {
   roster(ctl, "b", { levels: ["on"], default: "on", can_disable: true });
   bind(ctl);
   await ctl.submitLine("/think on");
-  const patched = (calls[calls.length - 1].opts?.body as { driver_params: Record<string, unknown> }).driver_params;
+  const patched = (calls[calls.length - 1].opts?.body as { driver_params: Record<string, unknown> })
+    .driver_params;
   assert.deepStrictEqual(patched, { think: true });
   assert.strictEqual(ctl.snapshot().think, true);
 });
 
 void test("/think high sets reasoning_effort and clears think, snapshot shows the level", async () => {
   const { ctl, calls } = controller([
-    { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768, think: true } } },
-    { ok: true, data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768, reasoning_effort: "high" } } },
+    {
+      ok: true,
+      data: { driver_params: { driver_version: "opus-4-8", num_ctx: 32768, think: true } },
+    },
+    {
+      ok: true,
+      data: {
+        driver_params: { driver_version: "opus-4-8", num_ctx: 32768, reasoning_effort: "high" },
+      },
+    },
   ]);
   bind(ctl);
   await ctl.setReasoningEffort("high");
@@ -158,7 +186,9 @@ void test("/think high sets reasoning_effort and clears think, snapshot shows th
   assert.strictEqual(calls[0].opts?.method ?? "GET", "GET");
   assert.strictEqual(calls[1].opts?.method, "PATCH");
   assert.deepStrictEqual((calls[1].opts?.body as { driver_params: unknown }).driver_params, {
-    driver_version: "opus-4-8", num_ctx: 32768, reasoning_effort: "high",
+    driver_version: "opus-4-8",
+    num_ctx: 32768,
+    reasoning_effort: "high",
   });
   assert.strictEqual(ctl.snapshot().reasoningEffort, "high");
   assert.strictEqual(ctl.snapshot().think, null);
@@ -172,7 +202,8 @@ void test("/think off clears a level: PATCH has think false and no reasoning_eff
   bind(ctl);
   await ctl.setThink("off");
   assert.deepStrictEqual((calls[1].opts?.body as { driver_params: unknown }).driver_params, {
-    driver_version: "opus-4-8", think: false,
+    driver_version: "opus-4-8",
+    think: false,
   });
   assert.strictEqual(ctl.snapshot().think, false);
   assert.strictEqual(ctl.snapshot().reasoningEffort, null);
@@ -214,7 +245,10 @@ void test("a level the model does not advertise is refused with the offered list
   await ctl.submitLine("/think minimal");
   assert.strictEqual(calls.length, 0);
   const last = ctl.snapshot().transcript[ctl.snapshot().transcript.length - 1];
-  assert.strictEqual(last.text, 'think: unknown option "minimal". use /think <off|auto|low|high|max>.');
+  assert.strictEqual(
+    last.text,
+    'think: unknown option "minimal". use /think <off|auto|low|high|max>.',
+  );
   assert.strictEqual(last.kind, "ControlRefused");
 });
 

@@ -24,7 +24,10 @@ export function readServerRecords(folder: string, onRecord: (record: unknown) =>
     const bytes = Buffer.concat([...rest, chunk]);
     const end = bytes.lastIndexOf(10);
     rest = [bytes.subarray(end + 1)];
-    for (const line of bytes.subarray(0, end + 1).toString("utf8").split("\n")) {
+    for (const line of bytes
+      .subarray(0, end + 1)
+      .toString("utf8")
+      .split("\n")) {
       if (!line) continue;
       let record: unknown;
       try {

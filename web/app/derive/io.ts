@@ -6,9 +6,18 @@
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RawEnvelope } from "./stream";
 
-export interface IoDoc { seq: number; title: string; text: string; }
+export interface IoDoc {
+  seq: number;
+  title: string;
+  text: string;
+}
 
-const IO_KINDS: ReadonlySet<string> = new Set([EnvelopeKind.UserMessage, EnvelopeKind.ModelReply, EnvelopeKind.FinalAnswer, EnvelopeKind.ToolResult]);
+const IO_KINDS: ReadonlySet<string> = new Set([
+  EnvelopeKind.UserMessage,
+  EnvelopeKind.ModelReply,
+  EnvelopeKind.FinalAnswer,
+  EnvelopeKind.ToolResult,
+]);
 
 /** A tool's output as text: a string as it is, else its stdout or text, else its JSON. */
 function outputText(output: unknown): string {
@@ -19,13 +28,23 @@ function outputText(output: unknown): string {
 }
 
 export function ioDocs(envs: readonly RawEnvelope[]): IoDoc[] {
-  return envs.filter((env) => env && env.payload && IO_KINDS.has(env.kind)).map((env) => {
-    const p = env.payload ?? {};
-    const tool = env.kind === EnvelopeKind.ToolResult;
-    const title = env.kind === EnvelopeKind.UserMessage ? "UserMessage · input"
-      : env.kind === EnvelopeKind.ModelReply ? "ModelReply · output"
-      : env.kind === EnvelopeKind.FinalAnswer ? "FinalAnswer · output"
-      : `ToolResult · ${(typeof p.tool === "string" && p.tool) || "tool"}`;
-    return { seq: env.seq, title, text: tool ? outputText(p.output) : String(p.text || p.assembled_prompt || "") };
-  });
+  return envs
+    .filter((env) => env && env.payload && IO_KINDS.has(env.kind))
+    .map((env) => {
+      const p = env.payload ?? {};
+      const tool = env.kind === EnvelopeKind.ToolResult;
+      const title =
+        env.kind === EnvelopeKind.UserMessage
+          ? "UserMessage · input"
+          : env.kind === EnvelopeKind.ModelReply
+            ? "ModelReply · output"
+            : env.kind === EnvelopeKind.FinalAnswer
+              ? "FinalAnswer · output"
+              : `ToolResult · ${(typeof p.tool === "string" && p.tool) || "tool"}`;
+      return {
+        seq: env.seq,
+        title,
+        text: tool ? outputText(p.output) : String(p.text || p.assembled_prompt || ""),
+      };
+    });
 }

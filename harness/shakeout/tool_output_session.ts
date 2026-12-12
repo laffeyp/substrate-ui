@@ -25,19 +25,26 @@ export async function chooseToolView(win: Page, view: ToolView): Promise<void> {
 }
 
 export async function openToolOutputSession(
-  win: Page, workspace: string, script: unknown[], view?: ToolView,
+  win: Page,
+  workspace: string,
+  script: unknown[],
+  view?: ToolView,
 ): Promise<ToolOutputSession> {
   const daemon = daemonOf(win);
   const made = await daemon.post("/api/session", {
-    driver: "deterministic", workspace, driver_params: { script },
+    driver: "deterministic",
+    workspace,
+    driver_params: { script },
   });
   const sessionId = made.session_id as string;
-  await win.evaluate([
-    "(function () {",
-    "  var vm = window.__vm;",
-    `  return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)});`,
-    "})()",
-  ].join("\n"));
+  await win.evaluate(
+    [
+      "(function () {",
+      "  var vm = window.__vm;",
+      `  return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)});`,
+      "})()",
+    ].join("\n"),
+  );
   const attached = `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`;
   await waitForExpression(win, attached, { timeout: 15_000 });
   await renderEveryTranscriptRow(win);
@@ -46,7 +53,10 @@ export async function openToolOutputSession(
 }
 
 export async function revealedInk(
-  win: Page, element: Locator, ground: Rgb, cut = 25,
+  win: Page,
+  element: Locator,
+  ground: Rgb,
+  cut = 25,
 ): Promise<Ink> {
   await revealByWheel(win, element);
   return inkOf(decodePng(await element.screenshot()), ground, cut);

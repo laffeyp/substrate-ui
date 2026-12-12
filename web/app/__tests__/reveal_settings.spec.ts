@@ -3,7 +3,14 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { pickRevealUnit, readSaved, REVEAL_RATE_MAX, setRevealRate, setRevealRateThinking, settings } from "../state/settings";
+import {
+  pickRevealUnit,
+  readSaved,
+  REVEAL_RATE_MAX,
+  setRevealRate,
+  setRevealRateThinking,
+  settings,
+} from "../state/settings";
 import { revealRateFor } from "../../reveal/transcript/reveal_text";
 
 const stored = new Map<string, string>();
@@ -28,8 +35,14 @@ void test("the reasoning rate, the reply rate and the unit survive a save and a 
 });
 
 void test("a saved reasoning rate that is negative or not a number is left at its default", () => {
-  assert.strictEqual(readSaved(JSON.stringify({ revealRateThinking: -1 })).revealRateThinking, undefined);
-  assert.strictEqual(readSaved(JSON.stringify({ revealRateThinking: "fast" })).revealRateThinking, undefined);
+  assert.strictEqual(
+    readSaved(JSON.stringify({ revealRateThinking: -1 })).revealRateThinking,
+    undefined,
+  );
+  assert.strictEqual(
+    readSaved(JSON.stringify({ revealRateThinking: "fast" })).revealRateThinking,
+    undefined,
+  );
   assert.strictEqual(readSaved(JSON.stringify({ revealRateThinking: 0 })).revealRateThinking, 0);
 });
 

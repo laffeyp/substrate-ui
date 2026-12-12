@@ -38,7 +38,8 @@ async function main(): Promise<void> {
     if (!sid) throw new Error("no session opened");
     await controller.sendTurn("hello from inside a session");
     const deadline = Date.now() + 15_000;
-    while (Date.now() < deadline && !controller.snapshot().parkReason) await new Promise((r) => setTimeout(r, 100));
+    while (Date.now() < deadline && !controller.snapshot().parkReason)
+      await new Promise((r) => setTimeout(r, 100));
     if (!controller.snapshot().parkReason) throw new Error("the turn did not park within 15 s");
     await controller.endSession("trace_inherit_done");
     controller.disconnect();
@@ -47,9 +48,13 @@ async function main(): Promise<void> {
     if (existsSync(leaked)) {
       const rows = readFileSync(leaked, "utf8").split("\n").filter(Boolean);
       const boots = new Set(rows.map((r) => (JSON.parse(r) as { boot_id?: string }).boot_id));
-      throw new Error(`${rows.length} records written into the inherited trace folder (boot ids ${[...boots].join(", ")})`);
+      throw new Error(
+        `${rows.length} records written into the inherited trace folder (boot ids ${[...boots].join(", ")})`,
+      );
     }
-    console.log(`trace_inherit: ok — session ${sid} ran one turn to its park; the inherited trace folder holds no server.jsonl; packaged=${String(!!process.env.SHAKEOUT_APP)}`);
+    console.log(
+      `trace_inherit: ok — session ${sid} ran one turn to its park; the inherited trace folder holds no server.jsonl; packaged=${String(!!process.env.SHAKEOUT_APP)}`,
+    );
     status = 0;
   } catch (e) {
     console.error(`trace_inherit: FAIL — ${(e as Error).message}`);

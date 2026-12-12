@@ -32,47 +32,89 @@ export const flow: Flow = {
     await controller.openSession({ driver });
     const sid = controller.snapshot().sessionId;
     if (!sid) {
-      fail("no_session", "openSession left no session id", "a session to drive the slashes against");
+      fail(
+        "no_session",
+        "openSession left no session id",
+        "a session to drive the slashes against",
+      );
       controller.disconnect();
       return { emitted, defects };
     }
     const rows = () => controller.snapshot().transcript;
 
     await controller.submitLine("/help");
-    // UI sprint 162 (fcc9ace) made /help one SlashHelp row with its commands in helpRows, as vm_smoke reads it.
+    // UI sprint 162 (fcc9ace) made /help one SlashHelp row with its commands in helpRows, as
+    // vm_smoke reads it.
     const help = rows().find((r) => r.kind === "SlashHelp") as { helpRows?: unknown[] } | undefined;
-    if (!help?.helpRows?.length) fail("help_no_listing", help ? "a SlashHelp row with no commands" : "no SlashHelp row", "/help lists the commands");
+    if (!help?.helpRows?.length)
+      fail(
+        "help_no_listing",
+        help ? "a SlashHelp row with no commands" : "no SlashHelp row",
+        "/help lists the commands",
+      );
 
     await controller.submitLine("/model deterministic");
-    if (controller.snapshot().driver !== "deterministic") fail("model_not_set", `driver ${controller.snapshot().driver}`, "/model sets the driver");
+    if (controller.snapshot().driver !== "deterministic")
+      fail("model_not_set", `driver ${controller.snapshot().driver}`, "/model sets the driver");
 
     await controller.submitLine("/name shakeout-slash");
-    const named = await client.fetchJson<{ name?: string | null }>(`/api/session/${encodeURIComponent(sid)}`, { method: "GET" });
-    if (!named.ok || named.data.name !== "shakeout-slash") fail("name_not_persisted", JSON.stringify(named), "/name renames the session on the server");
+    const named = await client.fetchJson<{ name?: string | null }>(
+      `/api/session/${encodeURIComponent(sid)}`,
+      { method: "GET" },
+    );
+    if (!named.ok || named.data.name !== "shakeout-slash")
+      fail("name_not_persisted", JSON.stringify(named), "/name renames the session on the server");
 
     await controller.submitLine("/list");
-    if (!rows().some((r) => r.kind === "SlashListed")) fail("list_no_row", "no SlashListed row", "/list appends the session list");
+    if (!rows().some((r) => r.kind === "SlashListed"))
+      fail("list_no_row", "no SlashListed row", "/list appends the session list");
 
     await controller.submitLine("/interrupt");
 
     await controller.submitLine("/clear");
-    if (rows().length !== 0) fail("clear_left_rows", `${rows().length} rows after /clear`, "/clear empties the transcript");
+    if (rows().length !== 0)
+      fail(
+        "clear_left_rows",
+        `${rows().length} rows after /clear`,
+        "/clear empties the transcript",
+      );
 
     for (const line of UNKNOWN) await controller.submitLine(line);
-    const unknown = new Set(emitted.filter((e) => e.tag === "SLASH_UNKNOWN").map((e) => String(e.payload.cmd)));
+    const unknown = new Set(
+      emitted.filter((e) => e.tag === "SLASH_UNKNOWN").map((e) => String(e.payload.cmd)),
+    );
     for (const line of UNKNOWN) {
-      if (!unknown.has(line.slice(1))) fail("unknown_not_flagged", `${line} fired no SLASH_UNKNOWN`, "every unknown command is flagged");
+      if (!unknown.has(line.slice(1)))
+        fail(
+          "unknown_not_flagged",
+          `${line} fired no SLASH_UNKNOWN`,
+          "every unknown command is flagged",
+        );
     }
     for (const known of ["help", "model", "name", "list", "interrupt", "clear"]) {
-      if (unknown.has(known)) fail("known_flagged_unknown", `/${known} fired SLASH_UNKNOWN`, "known commands are dispatched");
+      if (unknown.has(known))
+        fail(
+          "known_flagged_unknown",
+          `/${known} fired SLASH_UNKNOWN`,
+          "known commands are dispatched",
+        );
     }
 
     await controller.submitLine("/exit");
     const deadline = Date.now() + 10_000;
-    while (Date.now() < deadline && controller.snapshot().sessionId !== null) await new Promise((r) => setTimeout(r, 100));
-    const ended = await client.fetchJson<{ status?: string }>(`/api/session/${encodeURIComponent(sid)}`, { method: "GET" });
+    while (Date.now() < deadline && controller.snapshot().sessionId !== null)
+      await new Promise((r) => setTimeout(r, 100));
+    const ended = await client.fetchJson<{ status?: string }>(
+      `/api/session/${encodeURIComponent(sid)}`,
+      { method: "GET" },
+    );
     const endedStatus = ended.ok ? ended.data.status : `HTTP ${ended.status}`;
-    if (endedStatus !== "ended") fail("exit_not_ended", `server status ${endedStatus}`, "/exit ends the session on the server");
+    if (endedStatus !== "ended")
+      fail(
+        "exit_not_ended",
+        `server status ${endedStatus}`,
+        "/exit ends the session on the server",
+      );
 
     controller.disconnect();
     return { emitted, defects };

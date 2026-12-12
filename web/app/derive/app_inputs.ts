@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // What the window's React root draws from the pane snapshots (sprint 531; roadmap
-// 2026-11-18-window-productionizing r1, W9). App (web/app/App.tsx) subscribes to the shell store and
-// today re-renders and re-runs publish() on every pane's every snapshot. From the snapshots App draws
-// only a thin projection: for each pane whether it shows a session (showsBinding) and its
+// 2026-11-18-window-productionizing r1, W9). App (web/app/App.tsx) subscribes to the shell store
+// and today re-renders and re-runs publish() on every pane's every snapshot. From the snapshots App
+// draws only a thin projection: for each pane whether it shows a session (showsBinding) and its
 // driver/name/connection/turn state, and for the focused pane the stream inputs computeViews reads
-// (rawEnvelopes, topologyGraph, language) and the roster/top-bar fields the picker and top bar read.
-// A non-focused pane that streams thousands of ToolProgress envelopes changes none of that.
+// (rawEnvelopes, topologyGraph, language) and the roster/top-bar fields the picker and top bar
+// read. A non-focused pane that streams thousands of ToolProgress envelopes changes none of that.
 //
 // appInputs names exactly those fields; sameAppInputs compares them so App renders only when one
-// changed. The focused pane's rawEnvelopes grows in place (sprint 723), so it compares by its version,
-// which the controller raises when a batch appends or a patch replaces the array, and by reference, which
-// changes when another session or pane's array stands in; the scalar binding fields compare by value.
-// No React import; no side effects.
+// changed. The focused pane's rawEnvelopes grows in place (sprint 723), so it compares by its
+// version, which the controller raises when a batch appends or a patch replaces the array, and by
+// reference, which changes when another session or pane's array stands in; the scalar binding
+// fields compare by value. No React import; no side effects.
 
 import type { PaneView } from "../../controller/pane_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
@@ -22,8 +22,9 @@ import type { ConnectionState } from "../../controller/record_view/record_follow
 
 type Snapshots = Record<number, PaneView>;
 
-/** The fields appInputs reads from a pane for showsBinding and paneDriver (App.tsx holds the rest of a
- *  pane's state — its picker typing, its armed folder — which changes through setState, not a snapshot). */
+/** The fields appInputs reads from a pane for showsBinding and paneDriver (App.tsx holds the rest
+ *  of a pane's state — its picker typing, its armed folder — which changes through setState, not a
+ *  snapshot). */
 export interface PaneRef {
   id: number;
   unbound: boolean;
@@ -41,11 +42,13 @@ export interface PaneInput {
   sessionName: string | null;
   connection: ConnectionState | null;
   endedReason: string | null;
-  /** The top bar's `running` flag reads `!parkReason` (App.tsx topBarView): a parked focused session
-   *  must drop the render even when connection stays CONNECTED and no turn-end lands in the snapshot. */
+  /** The top bar's `running` flag reads `!parkReason` (App.tsx topBarView): a parked focused
+   *  session must drop the render even when connection stays CONNECTED and no turn-end lands in the
+   *  snapshot. */
   parkReason: string | null;
-  /** The turn/activity state PANE_DRAWN reads through liveActivity, from sprint 530's indexed fields —
-   *  the seqs and kind that set the turn's kind (running / parked / failed), not the live seconds. */
+  /** The turn/activity state PANE_DRAWN reads through liveActivity, from sprint 530's indexed
+   *  fields — the seqs and kind that set the turn's kind (running / parked / failed), not the live
+   *  seconds. */
   umSeq: number;
   turnEndSeq: number;
   turnEndKind: string;
@@ -56,11 +59,12 @@ export interface PaneInput {
   languageOpenTick: number;
 }
 
-/** The focused pane's fields the stream view, the picker and the top bar read; the arrays and maps are
- *  replaced on the controller patch that changes them, so they compare by reference. */
+/** The focused pane's fields the stream view, the picker and the top bar read; the arrays and maps
+ *  are replaced on the controller patch that changes them, so they compare by reference. */
 export interface FocusedInput {
   rawEnvelopes: RecordEnvelope[] | null;
-  /** The snapshot's `envelopesVersion`: the array grows in place, so its reference does not say it changed. */
+  /** The snapshot's `envelopesVersion`: the array grows in place, so its reference does not say it
+   * changed. */
   envelopesVersion: number;
   topologyGraph: TopologyGraph | null;
   language: LanguageView | null;
@@ -87,8 +91,13 @@ function paneDriverOf(pane: PaneRef, snap: PaneView | undefined): string | null 
   return pane.driver || null;
 }
 
-/** The projection of what App draws, from the pane snapshots, the focused pane id and the pane list. */
-export function appInputs(snapshots: Snapshots, focused: number, panes: readonly PaneRef[]): AppInputs {
+/** The projection of what App draws, from the pane snapshots, the focused pane id and the pane
+ * list. */
+export function appInputs(
+  snapshots: Snapshots,
+  focused: number,
+  panes: readonly PaneRef[],
+): AppInputs {
   const paneInputs = panes.map((p): PaneInput => {
     const snap = snapshots[p.id];
     return {
@@ -129,42 +138,48 @@ export function appInputs(snapshots: Snapshots, focused: number, panes: readonly
 }
 
 /** True when two projections draw the same window. Scalars by value; the roster maps by reference;
- *  rawEnvelopes by version and reference, so a batch that appended to the array in place counts as changed. */
+ *  rawEnvelopes by version and reference, so a batch that appended to the array in place counts as
+ *  changed. */
 export function sameAppInputs(a: AppInputs, b: AppInputs): boolean {
   if (a.focused !== b.focused) return false;
   if (a.panes.length !== b.panes.length) return false;
   for (let i = 0; i < a.panes.length; i++) {
     const pa = a.panes[i];
     const pb = b.panes[i];
-    if (pa.id !== pb.id
-      || pa.showsSession !== pb.showsSession
-      || pa.sessionId !== pb.sessionId
-      || pa.driver !== pb.driver
-      || pa.sessionName !== pb.sessionName
-      || pa.connection !== pb.connection
-      || pa.endedReason !== pb.endedReason
-      || pa.parkReason !== pb.parkReason
-      || pa.umSeq !== pb.umSeq
-      || pa.turnEndSeq !== pb.turnEndSeq
-      || pa.turnEndKind !== pb.turnEndKind
-      || pa.turnFailAtT !== pb.turnFailAtT
-      || pa.turnToolCount !== pb.turnToolCount
-      || pa.turnLiveToolName !== pb.turnLiveToolName
-      || pa.languageOpenTick !== pb.languageOpenTick) return false;
+    if (
+      pa.id !== pb.id ||
+      pa.showsSession !== pb.showsSession ||
+      pa.sessionId !== pb.sessionId ||
+      pa.driver !== pb.driver ||
+      pa.sessionName !== pb.sessionName ||
+      pa.connection !== pb.connection ||
+      pa.endedReason !== pb.endedReason ||
+      pa.parkReason !== pb.parkReason ||
+      pa.umSeq !== pb.umSeq ||
+      pa.turnEndSeq !== pb.turnEndSeq ||
+      pa.turnEndKind !== pb.turnEndKind ||
+      pa.turnFailAtT !== pb.turnFailAtT ||
+      pa.turnToolCount !== pb.turnToolCount ||
+      pa.turnLiveToolName !== pb.turnLiveToolName ||
+      pa.languageOpenTick !== pb.languageOpenTick
+    )
+      return false;
   }
   const fa = a.focusedInput;
   const fb = b.focusedInput;
-  return Object.is(fa.rawEnvelopes, fb.rawEnvelopes)
-    && fa.envelopesVersion === fb.envelopesVersion
-    && Object.is(fa.topologyGraph, fb.topologyGraph)
-    && Object.is(fa.language, fb.language)
-    && Object.is(fa.recentWorkspaces, fb.recentWorkspaces)
-    && Object.is(fa.driverGroups, fb.driverGroups)
-    && Object.is(fa.driverRoster, fb.driverRoster)
-    && Object.is(fa.cliVersions, fb.cliVersions)
-    && Object.is(fa.driverVersion, fb.driverVersion)
-    && fa.bundleSlug === fb.bundleSlug
-    && fa.length === fb.length
-    && fa.tone === fb.tone
-    && fa.workspacePath === fb.workspacePath;
+  return (
+    Object.is(fa.rawEnvelopes, fb.rawEnvelopes) &&
+    fa.envelopesVersion === fb.envelopesVersion &&
+    Object.is(fa.topologyGraph, fb.topologyGraph) &&
+    Object.is(fa.language, fb.language) &&
+    Object.is(fa.recentWorkspaces, fb.recentWorkspaces) &&
+    Object.is(fa.driverGroups, fb.driverGroups) &&
+    Object.is(fa.driverRoster, fb.driverRoster) &&
+    Object.is(fa.cliVersions, fb.cliVersions) &&
+    Object.is(fa.driverVersion, fb.driverVersion) &&
+    fa.bundleSlug === fb.bundleSlug &&
+    fa.length === fb.length &&
+    fa.tone === fb.tone &&
+    fa.workspacePath === fb.workspacePath
+  );
 }

@@ -6,7 +6,8 @@ import type { Page } from "playwright";
 export const KEY_MS = 60;
 export const CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 
-// ── the sampler, installed in the page (plain strings: tsx's helper wrapper does not exist there) ──
+// ── the sampler, installed in the page (plain strings: tsx's helper wrapper does not exist there)
+// ──
 
 export const FRAME_SAMPLER = `(function () {
   var df = window.__df = { frames: [], keys: [], long: [], marks: {}, folded: null, target: null, waiting: [], recording: false };
@@ -49,7 +50,8 @@ export const WATCH_EDITOR = `(function () {
   return null;
 })()`;
 
-/** Installed once: a keydown's stamp, the `input` event that follows it, and the draw after the next frame; and a stream of frames into pane 2. */
+/** Installed once: a keydown's stamp, the `input` event that follows it, and the draw after the
+ * next frame; and a stream of frames into pane 2. */
 export const VIEW_SAMPLER = `(function () {
   var vf = window.__vf = { keys: [], waiting: [], on: false, timer: null, seq: 0, n: 0 };
   document.addEventListener("keydown", function (ev) {
@@ -86,18 +88,45 @@ export const VIEW_SAMPLER = `(function () {
   return null;
 })()`;
 
-interface KeyStamp { key: string; stamp: number; handled: number; dom: number | null; drawn: number | null }
-export interface SamplerReading { frames: number[]; keys: KeyStamp[]; long: number[]; marks: Record<string, number>; folded: number | null; longError?: string }
-export const readSampler = (win: Page) => win.evaluate<string>("JSON.stringify({ frames: window.__df.frames, keys: window.__df.keys, long: window.__df.long, marks: window.__df.marks, folded: window.__df.folded, longError: window.__df.longError })").then((text) => JSON.parse(text) as SamplerReading);
+interface KeyStamp {
+  key: string;
+  stamp: number;
+  handled: number;
+  dom: number | null;
+  drawn: number | null;
+}
+export interface SamplerReading {
+  frames: number[];
+  keys: KeyStamp[];
+  long: number[];
+  marks: Record<string, number>;
+  folded: number | null;
+  longError?: string;
+}
+export const readSampler = (win: Page) =>
+  win
+    .evaluate<string>(
+      "JSON.stringify({ frames: window.__df.frames, keys: window.__df.keys, long: window.__df.long, marks: window.__df.marks, folded: window.__df.folded, longError: window.__df.longError })",
+    )
+    .then((text) => JSON.parse(text) as SamplerReading);
 export const pageNow = (win: Page) => win.evaluate<number>("performance.now()");
 
 export const between = (values: number[], from: number, to: number): number[] => {
   const out: number[] = [];
-  for (let i = 0; i + 1 < values.length; i += 2) if (values[i] >= from && values[i] <= to) out.push(values[i + 1]);
+  for (let i = 0; i + 1 < values.length; i += 2)
+    if (values[i] >= from && values[i] <= to) out.push(values[i + 1]);
   return out;
 };
-export const keyLatency = (keys: KeyStamp[], from: number, to: number): { late: number[]; undrawn: number; delay: number[] } => {
+export const keyLatency = (
+  keys: KeyStamp[],
+  from: number,
+  to: number,
+): { late: number[]; undrawn: number; delay: number[] } => {
   const inPhase = keys.filter((k) => k.stamp >= from && k.stamp <= to);
-  return { late: inPhase.filter((k) => k.drawn !== null).map((k) => (k.drawn as number) - k.stamp), undrawn: inPhase.filter((k) => k.drawn === null).length, delay: inPhase.map((k) => k.handled - k.stamp) };
+  return {
+    late: inPhase.filter((k) => k.drawn !== null).map((k) => (k.drawn as number) - k.stamp),
+    undrawn: inPhase.filter((k) => k.drawn === null).length,
+    delay: inPhase.map((k) => k.handled - k.stamp),
+  };
 };
 export const slowest = (values: number[]) => Math.max(0, ...values);

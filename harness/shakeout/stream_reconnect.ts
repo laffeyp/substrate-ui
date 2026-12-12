@@ -60,7 +60,10 @@ export const flow: Flow = {
     await ctx.server.start();
     await ctx.server.waitHealthy(5000);
     // The reconnect timer fires and the stream re-attaches: a second STREAM_ATTACHED.
-    await until(() => emitted.filter((e) => e.tag === "STREAM_ATTACHED").length >= 2, REATTACH_TIMEOUT_MS);
+    await until(
+      () => emitted.filter((e) => e.tag === "STREAM_ATTACHED").length >= 2,
+      REATTACH_TIMEOUT_MS,
+    );
 
     const defects: Defect[] = [];
     if (!emitted.some((e) => e.tag === "STREAM_RECONNECTING")) {
@@ -84,8 +87,11 @@ export const flow: Flow = {
     }
 
     // End the session; a stuck sendTurn should not block cleanup.
-    try { await controller.endSession("shakeout_reconnect_done"); }
-    catch { /* endSession refuses if the turn is still queued; that's fine */ }
+    try {
+      await controller.endSession("shakeout_reconnect_done");
+    } catch {
+      /* endSession refuses if the turn is still queued; that's fine */
+    }
     const endDeadline = Date.now() + END_TIMEOUT_MS;
     while (Date.now() < endDeadline) {
       if (controller.snapshot().sessionId === null) break;

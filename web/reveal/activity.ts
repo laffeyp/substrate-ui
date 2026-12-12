@@ -30,12 +30,15 @@ type Scan =
   | { kind: "live"; turnWord: string; umT: number | null; tools: number; liveToolName: string };
 const scans = new WeakMap<object, Scan | null>();
 
-/** What the strip shows at `nowSec` (unix seconds), from a pane's snapshot. The parameter is untyped,
- *  as it was when the dc-runtime component passed it. */
+/** What the strip shows at `nowSec` (unix seconds), from a pane's snapshot. The parameter is
+ *  untyped, as it was when the dc-runtime component passed it. */
 export function liveActivity(snap: any, nowSec: number = Date.now() / 1000): Activity | null {
   if (!snap || typeof snap !== "object") return null;
   let scan = scans.get(snap);
-  if (scan === undefined) { scan = scanActivity(snap); scans.set(snap, scan); }
+  if (scan === undefined) {
+    scan = scanActivity(snap);
+    scans.set(snap, scan);
+  }
   if (!scan) return null;
   if (scan.kind === "done") return scan.activity;
   const secs = scan.umT === null ? 0 : Math.max(0, Math.floor(nowSec - scan.umT));
@@ -43,14 +46,20 @@ export function liveActivity(snap: any, nowSec: number = Date.now() / 1000): Act
   // tool count, running tool (if any) — so the strip never gains or loses columns as a turn
   // progresses. Zero tools reads "no tools"; the field is always present.
   const restParts = [formatClock(secs)];
-  restParts.push(scan.tools === 0 ? "no tools" : `${scan.tools} tool${scan.tools === 1 ? "" : "s"}`);
+  restParts.push(
+    scan.tools === 0 ? "no tools" : `${scan.tools} tool${scan.tools === 1 ? "" : "s"}`,
+  );
   if (scan.liveToolName) restParts.push(scan.liveToolName);
   restParts.push("ctrl+c to stop");
   const restText = restParts.join(" · ");
   return {
-    kind: "live", verb: scan.liveToolName, seconds: secs,
-    turnWord: scan.turnWord, turnColor: "#82a5c8",
-    restText, hasRest: restText.length > 0,
+    kind: "live",
+    verb: scan.liveToolName,
+    seconds: secs,
+    turnWord: scan.turnWord,
+    turnColor: "#82a5c8",
+    restText,
+    hasRest: restText.length > 0,
     color: "#9aa0a8",
     pulseOn: true,
   };
@@ -63,7 +72,10 @@ function scanActivity(snap: any): Scan | null {
   const umSeq = typeof lastUM.seq === "number" ? lastUM.seq : -1;
   const parkSeq = lastPark && typeof lastPark.seq === "number" ? lastPark.seq : -1;
   const turnIsLive = !lastPark || umSeq > parkSeq;
-  const turnIdx = lastUM.payload && typeof lastUM.payload.turn_index === "number" ? lastUM.payload.turn_index : null;
+  const turnIdx =
+    lastUM.payload && typeof lastUM.payload.turn_index === "number"
+      ? lastUM.payload.turn_index
+      : null;
   const lastParkKind = lastPark ? lastPark.kind : "";
   const fail = snap.turnFailure;
   const umTime: number | null = typeof lastUM.t === "number" ? lastUM.t : null;
@@ -73,18 +85,29 @@ function scanActivity(snap: any): Scan | null {
     const ranTxt = formatDuration(ran);
     const toolTxt = failTools === 0 ? "no tools" : `${failTools} tool${failTools === 1 ? "" : "s"}`;
     const detail = String(fail.detail).slice(0, 140);
-    return { kind: "done", activity: {
-      kind: "failed",
-      turnWord: turnIdx !== null ? `turn ${turnIdx}` : "turn", turnColor: "#c86464",
-      restText: `${ranTxt} · ${toolTxt} · ended: ${detail}`, hasRest: true,
-      color: "#c86464",
-      pulseOn: false,
-    } };
+    return {
+      kind: "done",
+      activity: {
+        kind: "failed",
+        turnWord: turnIdx !== null ? `turn ${turnIdx}` : "turn",
+        turnColor: "#c86464",
+        restText: `${ranTxt} · ${toolTxt} · ended: ${detail}`,
+        hasRest: true,
+        color: "#c86464",
+        pulseOn: false,
+      },
+    };
   }
   if (turnIsLive) {
     const tools = typeof snap.turnToolCount === "number" ? snap.turnToolCount : 0;
     const liveToolName = typeof snap.turnLiveToolName === "string" ? snap.turnLiveToolName : "";
-    return { kind: "live", turnWord: turnIdx !== null ? `turn ${turnIdx}` : "turn", umT: umTime, tools, liveToolName };
+    return {
+      kind: "live",
+      turnWord: turnIdx !== null ? `turn ${turnIdx}` : "turn",
+      umT: umTime,
+      tools,
+      liveToolName,
+    };
   }
   // Recap for the completed turn between lastUM and lastPark.
   const tools = typeof snap.turnToolCount === "number" ? snap.turnToolCount : 0;
@@ -93,17 +116,23 @@ function scanActivity(snap: any): Scan | null {
   const elapsed = Math.max(0, endT - startT);
   const elapsedTxt = formatDuration(elapsed);
   const parkReason = (lastPark.payload && lastPark.payload.reason) || "";
-  const parkLabel = lastParkKind === EnvelopeKind.SessionEnded
-    ? "session ended"
-    : `${lastParkKind === EnvelopeKind.Returned ? "returned" : "parked"}${parkReason ? " (" + parkReason + ")" : ""}`;
+  const parkLabel =
+    lastParkKind === EnvelopeKind.SessionEnded
+      ? "session ended"
+      : `${lastParkKind === EnvelopeKind.Returned ? "returned" : "parked"}${parkReason ? " (" + parkReason + ")" : ""}`;
   const toolLabel = tools === 0 ? "no tools" : `${tools} tool${tools === 1 ? "" : "s"}`;
   const turnWord = turnIdx !== null ? `turn ${turnIdx}` : "turn";
   const restText = `${elapsedTxt} · ${toolLabel} · ${parkLabel}`;
-  return { kind: "done", activity: {
-    kind: "recap",
-    turnWord, turnColor: "#62676f",
-    restText, hasRest: true,
-    color: "#62676f",
-    pulseOn: false,
-  } };
+  return {
+    kind: "done",
+    activity: {
+      kind: "recap",
+      turnWord,
+      turnColor: "#62676f",
+      restText,
+      hasRest: true,
+      color: "#62676f",
+      pulseOn: false,
+    },
+  };
 }

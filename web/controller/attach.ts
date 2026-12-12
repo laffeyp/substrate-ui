@@ -3,8 +3,12 @@
 // The session's life on the wire: open, attach a session or a record, end, and the stream's close.
 
 import { SessionStatus } from "../vocabulary/statuses.gen";
-import { PaneDrawnConnection, RecordOpenedHow, RecordOpenedOutcome,
-  Signal } from "../vocabulary/signals.gen";
+import {
+  PaneDrawnConnection,
+  RecordOpenedHow,
+  RecordOpenedOutcome,
+  Signal,
+} from "../vocabulary/signals.gen";
 import type { AttachHost } from "./host";
 import type { OpenSessionAck } from "./run_record/run_record_types";
 
@@ -32,7 +36,9 @@ export class Attach {
   constructor(private readonly host: AttachHost) {}
 
   /** Stop waiting on an end, for a pane that is dropped. */
-  dispose(): void { this.disposed = true; }
+  dispose(): void {
+    this.disposed = true;
+  }
 
   async openSession(request: OpenSessionRequest = {}): Promise<void> {
     if (this.host.snapshot().sessionId) return;
@@ -53,8 +59,10 @@ export class Attach {
     }
     // A thinking pick made before the session opened rides the open. An explicit
     // request.driverParams.think wins; the snapshot holds the tri-state pick.
-    if (this.host.snapshot().think !== null && params.think == null) params.think = this.host.snapshot().think;
-    if (this.host.snapshot().reasoningEffort !== null && params.reasoning_effort == null) params.reasoning_effort = this.host.snapshot().reasoningEffort;
+    if (this.host.snapshot().think !== null && params.think == null)
+      params.think = this.host.snapshot().think;
+    if (this.host.snapshot().reasoningEffort !== null && params.reasoning_effort == null)
+      params.reasoning_effort = this.host.snapshot().reasoningEffort;
     if (Object.keys(params).length > 0) body.driver_params = params;
     // The picker sets snap.workspacePath via pickWorkspace when the user picks a real
     // folder. Fall back to that if the caller passed no explicit request.workspace, so a
@@ -76,11 +84,24 @@ export class Attach {
     if (name) body.name = name;
     if (request.isolate) body.isolate = request.isolate;
     this.host.patch({ connection: PaneDrawnConnection.CONNECTING, lastError: null, driver });
-    this.host.emit(Signal.SESSION_OPEN_REQUESTED, { driver, workspace: request.workspace ?? null, bundle: request.bundle ?? null });
-    const result = await this.host.client.fetchJson<OpenSessionAck>("/api/session", { method: "POST", body });
+    this.host.emit(Signal.SESSION_OPEN_REQUESTED, {
+      driver,
+      workspace: request.workspace ?? null,
+      bundle: request.bundle ?? null,
+    });
+    const result = await this.host.client.fetchJson<OpenSessionAck>("/api/session", {
+      method: "POST",
+      body,
+    });
     if (!result.ok) {
-      this.host.patch({ connection: PaneDrawnConnection.CLOSED, lastError: `session_open: ${result.detail}` });
-      this.host.emit(Signal.SESSION_OPEN_REFUSED, { failure_class: result.failureClass, detail: result.detail });
+      this.host.patch({
+        connection: PaneDrawnConnection.CLOSED,
+        lastError: `session_open: ${result.detail}`,
+      });
+      this.host.emit(Signal.SESSION_OPEN_REFUSED, {
+        failure_class: result.failureClass,
+        detail: result.detail,
+      });
       return;
     }
     const ack = result.data;
@@ -120,13 +141,20 @@ export class Attach {
       // The thinking switch as the open left it. A pre-session pick rode the POST and
       // the server echoes it back in the ack's driver_params; a non-bool reads as "auto".
       think: typeof ack.driver_params?.think === "boolean" ? ack.driver_params.think : null,
-      reasoningEffort: typeof ack.driver_params?.reasoning_effort === "string" ? ack.driver_params.reasoning_effort : null,
+      reasoningEffort:
+        typeof ack.driver_params?.reasoning_effort === "string"
+          ? ack.driver_params.reasoning_effort
+          : null,
       endedReason: null,
     });
     this.host.attachStream(ack.session_id);
     // No graph fetch here: a fresh session has no record until its first turn, so a request now
     // would 404. The SessionStarted handler fetches it once it exists.
-    this.host.emit(Signal.SESSION_OPEN_ACKED, { session_id: ack.session_id, name: ack.name ?? null, driver });
+    this.host.emit(Signal.SESSION_OPEN_ACKED, {
+      session_id: ack.session_id,
+      name: ack.name ?? null,
+      driver,
+    });
   }
 
   /** Show a run's session in this pane. Its topology writes its messages, so the
@@ -142,10 +170,11 @@ export class Attach {
     });
   }
 
-  /** Attach a record read-only by its filesystem path (a run's record, or a delegate child's `child_root`
-   *  from ToolResult.payload), replaying its envelopes into the snapshot the way `attachExisting` does for a
-   *  session. `how` is the path that asked (RECORD_OPENED), which is written once: attached when the record's
-   *  stream opens, refused when it errors or closes first (a missing record's 404 closes the EventSource). */
+  /** Attach a record read-only by its filesystem path (a run's record, or a delegate child's
+   *  `child_root` from ToolResult.payload), replaying its envelopes into the snapshot the way
+   *  `attachExisting` does for a session. `how` is the path that asked (RECORD_OPENED), which is
+   *  written once: attached when the record's stream opens, refused when it errors or closes first
+   *  (a missing record's 404 closes the EventSource). */
   async attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
     this.request += 1;
     this.host.closeStream();
@@ -187,17 +216,33 @@ export class Attach {
       const paneId = this.host.paneId();
       if (paneId !== null) this.host.emit(Signal.RECORD_OPENED, { pane_id: paneId, how, outcome });
     };
-    this.host.bindStream(this.host.client.streamRecordByPath(recordRoot, -1, {
-      onOpen: () => { this.host.patch({ connection: PaneDrawnConnection.CONNECTED }); this.host.emit(Signal.STREAM_ATTACHED, { record_root: recordRoot }); decide(RecordOpenedOutcome.ATTACHED); },
-      onEnvelope: (env) => this.host.handleEnvelope(recordRoot, env),
-      onClose: () => { this.host.patch({ connection: PaneDrawnConnection.CLOSED }); this.host.emit(Signal.STREAM_CLOSED, { record_root: recordRoot }); decide(RecordOpenedOutcome.REFUSED); },
-      onError: () => { this.host.patch({ connection: PaneDrawnConnection.RECONNECTING }); this.host.emit(Signal.STREAM_RECONNECTING, { record_root: recordRoot }); decide(RecordOpenedOutcome.REFUSED); },
-    }));
+    this.host.bindStream(
+      this.host.client.streamRecordByPath(recordRoot, -1, {
+        onOpen: () => {
+          this.host.patch({ connection: PaneDrawnConnection.CONNECTED });
+          this.host.emit(Signal.STREAM_ATTACHED, { record_root: recordRoot });
+          decide(RecordOpenedOutcome.ATTACHED);
+        },
+        onEnvelope: (env) => this.host.handleEnvelope(recordRoot, env),
+        onClose: () => {
+          this.host.patch({ connection: PaneDrawnConnection.CLOSED });
+          this.host.emit(Signal.STREAM_CLOSED, { record_root: recordRoot });
+          decide(RecordOpenedOutcome.REFUSED);
+        },
+        onError: () => {
+          this.host.patch({ connection: PaneDrawnConnection.RECONNECTING });
+          this.host.emit(Signal.STREAM_RECONNECTING, { record_root: recordRoot });
+          decide(RecordOpenedOutcome.REFUSED);
+        },
+      }),
+    );
   }
 
   /** Plan-named alias for `attachExisting`. Kept for the two-shell
    * parity harness which reads action names off the plan doc. */
-  async openRecord(sessionId: string): Promise<void> { return this.attachExisting(sessionId); }
+  async openRecord(sessionId: string): Promise<void> {
+    return this.attachExisting(sessionId);
+  }
 
   /** Attach to an existing session (opened by another client or by an
    * earlier boot). Replays every envelope from seq 0 so the visible
@@ -207,8 +252,8 @@ export class Attach {
     this.host.emit(Signal.SESSION_ATTACH_STARTED, { session_id: sessionId });
     const request = ++this.request;
     // A pane switching to another session stops drawing the one it held now, not when the manifest
-    // arrives; otherwise the old session's rows stay under the new one's attach for the length of this
-    // fetch.
+    // arrives; otherwise the old session's rows stay under the new one's attach for the length of
+    // this fetch.
     const held = this.host.snapshot().sessionId;
     const leaving = held !== null && held !== sessionId;
     if (leaving) {
@@ -256,8 +301,12 @@ export class Attach {
       handoff: manifest.handoff ?? null,
       // The thinking switch read from the manifest's driver_params. A non-bool (unset,
       // or a record that predates the key) reads as null, the tri-state's "auto".
-      think: typeof manifest.driver_params?.think === "boolean" ? manifest.driver_params.think : null,
-      reasoningEffort: typeof manifest.driver_params?.reasoning_effort === "string" ? manifest.driver_params.reasoning_effort : null,
+      think:
+        typeof manifest.driver_params?.think === "boolean" ? manifest.driver_params.think : null,
+      reasoningEffort:
+        typeof manifest.driver_params?.reasoning_effort === "string"
+          ? manifest.driver_params.reasoning_effort
+          : null,
       languageEnabled: manifest.language ?? true,
       workspacePath: manifest.workspace ?? null,
       workspaceShape: manifest.workspace_shape ?? null,
@@ -281,9 +330,10 @@ export class Attach {
       turnFailure:
         manifest.status && manifest.status !== SessionStatus.RUNNING
           ? {
-              detail: manifest.status === SessionStatus.INTERRUPTED
-                ? "the app stopped during this turn; a message continues the session"
-                : `the turn ended without parking (session ${manifest.status})`,
+              detail:
+                manifest.status === SessionStatus.INTERRUPTED
+                  ? "the app stopped during this turn; a message continues the session"
+                  : `the turn ended without parking (session ${manifest.status})`,
               atT: Date.now() / 1000,
             }
           : null,
@@ -308,8 +358,8 @@ export class Attach {
     this.host.emit(Signal.SESSION_END_REQUESTED, { session_id: sessionId, reason });
     const result = await this.host.client.fetchJson<unknown>(
       `/api/session/${encodeURIComponent(sessionId)}/end`,
-      // The server reads `source` (server.py, the /end route) onto the record's SessionEndRequested;
-      // a body key `reason` would record every end as "user_end".
+      // The server reads `source` (server.py, the /end route) onto the record's
+      // SessionEndRequested; a body key `reason` would record every end as "user_end".
       { method: "POST", body: { source: reason } },
     );
     if (!result.ok) {

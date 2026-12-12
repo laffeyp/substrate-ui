@@ -7,8 +7,8 @@ import { Signal, type SignalPayloads } from "../../electron/signals.gen";
 
 /** Read a JSONL file line by line without building one giant string. A streaming window trace can
  *  exceed V8's ~512 MB string limit, so `readFileSync(file, "utf8").split("\n")` throws
- *  ERR_STRING_TOO_LONG; reading the file as a Buffer and slicing on newline bytes decodes one line at
- *  a time instead. */
+ *  ERR_STRING_TOO_LONG; reading the file as a Buffer and slicing on newline bytes decodes one line
+ *  at a time instead. */
 export function forEachJsonlLine(file: string, fn: (line: string) => void): void {
   const buf = readFileSync(file);
   let start = 0;
@@ -35,7 +35,9 @@ export function writtenRecords<T>(launch: { state: string }, file: string): T[] 
   const path = join(traces, readdirSync(traces).sort().pop() as string, file);
   if (!existsSync(path)) return [];
   const out: T[] = [];
-  forEachJsonlLine(path, (line) => { out.push(JSON.parse(line) as T); });
+  forEachJsonlLine(path, (line) => {
+    out.push(JSON.parse(line) as T);
+  });
   return out;
 }
 
@@ -43,7 +45,10 @@ export function writtenRecords<T>(launch: { state: string }, file: string): T[] 
  *  order written. */
 export function traceRecords<T>(state: string, file: string): T[] {
   const text = readFileSync(join(traceFolder(state), file), "utf8");
-  return text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as T);
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as T);
 }
 
 export interface InvariantBreak {
@@ -102,11 +107,19 @@ export function brokenRules(state: string): string[] {
 
 /** A window's records from the launch's latest boot (sprint 360). Read after the app has closed, so
  *  the file is complete. */
-export interface WindowRecord { proc_seq: number; pane_id: number | null; name: string; payload: Record<string, unknown> }
+export interface WindowRecord {
+  proc_seq: number;
+  pane_id: number | null;
+  name: string;
+  payload: Record<string, unknown>;
+}
 export function windowRecords(launch: { state: string }, windowId = 1): WindowRecord[] {
   const traces = join(launch.state, "electron", "logs", "traces");
   const boot = readdirSync(traces).sort().pop()!;
-  return readFileSync(join(traces, boot, `window-${windowId}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as WindowRecord);
+  return readFileSync(join(traces, boot, `window-${windowId}.jsonl`), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as WindowRecord);
 }
 
 export function bootedPayload(state: string): Record<string, unknown> {

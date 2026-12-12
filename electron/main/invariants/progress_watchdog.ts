@@ -46,10 +46,12 @@ export function createProgressWatchdog(context: WatchdogContext): ProgressWatchd
   }
 
   function stalled(progress: Progress, time: number, within: number): boolean {
-    return progress.from !== null
-      && progress.maxAppended > progress.maxAnswered
-      && !progress.broke
-      && time - progress.lastProgress > within;
+    return (
+      progress.from !== null &&
+      progress.maxAppended > progress.maxAnswered &&
+      !progress.broke &&
+      time - progress.lastProgress > within
+    );
   }
 
   function check(out: Broken[]): void {

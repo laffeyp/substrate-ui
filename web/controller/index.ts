@@ -7,7 +7,12 @@
 
 export type { ConnectionState } from "./record_view/record_follower";
 export type {
-  LanguageLane, LanguageLine, LanguageView, ProducerNode, TopologyGraph, TriggerEdge,
+  LanguageLane,
+  LanguageLine,
+  LanguageView,
+  ProducerNode,
+  TopologyGraph,
+  TriggerEdge,
 } from "./projections/projection_types";
 export type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
 export type { SessionRow, WorkspaceRow } from "./catalog/catalog_wire";

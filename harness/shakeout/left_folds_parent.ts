@@ -37,7 +37,10 @@ async function main(): Promise<void> {
     await waitForApp(win);
     const input = win.locator("input[data-ws-input]").first();
     await input.waitFor({ state: "visible", timeout: 15_000 });
-    await win.locator('[data-model-row="cli agents"]').first().waitFor({ state: "attached", timeout: 20_000 });
+    await win
+      .locator('[data-model-row="cli agents"]')
+      .first()
+      .waitFor({ state: "attached", timeout: 20_000 });
     await input.click();
     let s = await press(win, "Enter");
     if (s.armed !== "1" || s.lit !== "cli agents") throw new Error(`↵ gave ${JSON.stringify(s)}`);
@@ -45,12 +48,21 @@ async function main(): Promise<void> {
     if (!s.open) throw new Error(`→ did not open cli agents: ${JSON.stringify(s)}`);
     s = await press(win, "ArrowDown");
     const agent = s.lit;
-    if (!agent || agent === "cli agents" || agent === "ollama · cloud") throw new Error(`↓ under cli agents lit ${JSON.stringify(s)}`);
+    if (!agent || agent === "cli agents" || agent === "ollama · cloud")
+      throw new Error(`↓ under cli agents lit ${JSON.stringify(s)}`);
     s = await press(win, "ArrowLeft");
-    if (s.armed !== "1" || s.lit !== "cli agents" || s.open) throw new Error(`← on ${agent} gave ${JSON.stringify(s)}; want cli agents lit and folded, still armed`);
+    if (s.armed !== "1" || s.lit !== "cli agents" || s.open)
+      throw new Error(
+        `← on ${agent} gave ${JSON.stringify(s)}; want cli agents lit and folded, still armed`,
+      );
     s = await press(win, "ArrowLeft");
-    if (s.armed !== "0") throw new Error(`← on a folded cli agents gave ${JSON.stringify(s)}; want the workspace column`);
-    console.log(`left_folds_parent: ok — ← on ${agent} folded cli agents and lit it; ← again went back to the workspace column`);
+    if (s.armed !== "0")
+      throw new Error(
+        `← on a folded cli agents gave ${JSON.stringify(s)}; want the workspace column`,
+      );
+    console.log(
+      `left_folds_parent: ok — ← on ${agent} folded cli agents and lit it; ← again went back to the workspace column`,
+    );
     code = 0;
   } catch (e) {
     console.error(`left_folds_parent: FAIL — ${(e as Error).message}`);

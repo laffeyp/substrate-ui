@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// 256-colour and truecolor SGR in the login card's terminal (web/reveal/transcript/ansi.ts; sprint 342,
-// plan row F7, F357).
+// 256-colour and truecolor SGR in the login card's terminal (web/reveal/transcript/ansi.ts; sprint
+// 342, plan row F7, F357).
 //
 // Run: `npm run test:unit`
 
@@ -10,7 +10,11 @@ import assert from "node:assert";
 import { AnsiTerminal, color256 } from "../transcript/ansi";
 
 const ESC = "\u001b";
-const sgrOf = (text: string) => { const t = new AnsiTerminal(); t.write(text); return t.snapshot().rows[0].runs[0].sgr; };
+const sgrOf = (text: string) => {
+  const t = new AnsiTerminal();
+  t.write(text);
+  return t.snapshot().rows[0].runs[0].sgr;
+};
 
 test("the 256-colour palette: the theme's 16, the cube, the grey ramp", () => {
   assert.strictEqual(color256(1), "#c26058");

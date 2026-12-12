@@ -26,7 +26,9 @@ test("the snapshot is the same object until a field changes", () => {
 test("listeners run once per change and not on a set that changes nothing", () => {
   const s = make();
   let calls = 0;
-  s.subscribe(() => { calls += 1; });
+  s.subscribe(() => {
+    calls += 1;
+  });
   s.set({ theme: "dark" });
   s.set({});
   assert.strictEqual(calls, 0);
@@ -44,8 +46,13 @@ test("a patch can be a function of the current state", () => {
 test("unsubscribe stops the listener, including from inside a notification", () => {
   const s = make();
   const seen: string[] = [];
-  const stopA = s.subscribe(() => { seen.push("a"); stopA(); });
-  s.subscribe(() => { seen.push("b"); });
+  const stopA = s.subscribe(() => {
+    seen.push("a");
+    stopA();
+  });
+  s.subscribe(() => {
+    seen.push("b");
+  });
   s.set({ theme: "light" });
   s.set({ theme: "dark" });
   assert.deepStrictEqual(seen, ["a", "b", "b"]);

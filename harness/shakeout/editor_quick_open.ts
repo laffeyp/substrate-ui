@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Quick open (sprint 441; roadmap r10 E9; frame 24i). A repository written here: src/lib/cart.ts (changed since
-// HEAD), tests/cart.test.ts, src/ui/CartDrawer.tsx, src/lib/menu.ts, and build/cart.js ignored by .gitignore.
-// The change and build/cart.js are written into the session's worktree, uncommitted (sprint 483). These agree:
+// Quick open (sprint 441; roadmap r10 E9; frame 24i). A repository written here: src/lib/cart.ts
+// (changed since HEAD), tests/cart.test.ts, src/ui/CartDrawer.tsx, src/lib/menu.ts, and
+// build/cart.js ignored by .gitignore. The change and build/cart.js are written into the session's
+// worktree, uncommitted (sprint 483). These agree:
 //   ⌘P in the editor opens the box with its field focused (EDITOR_QUICK_OPENED);
-//   `cart` lists src/lib/cart.ts, tests/cart.test.ts, src/ui/CartDrawer.tsx in that order, "cart" lit in the
-//   first, the dot on the changed file, build/cart.js absent;
+//   `cart` lists src/lib/cart.ts, tests/cart.test.ts, src/ui/CartDrawer.tsx in that order, "cart"
+//   lit in the first, the dot on the changed file, build/cart.js absent;
 //   ↓ ↵ opens tests/cart.test.ts (how=quick_open) and the code has the focus;
 //   with menu.ts opened from the tree, ⌘P shows RECENT with tests/cart.test.ts;
 //   `cartd` ⌘↵ adds CartDrawer.tsx's tab and menu.ts stays shown;
-//   Escape closes the box and the editor stays; Go ▸ Quick Open opens it; the box inside the centre;
-//   FILES_LISTED_ALL lists 5 files each time (the service host's since sprint 714, written by main: read from main.jsonl and
-//   server.jsonl; a relay in front of the daemon's socket saw no `/files/list` request); KEY_ROUTED Meta+p quick-open.
+//   Escape closes the box and the editor stays; Go ▸ Quick Open opens it; the box inside the
+//   centre; FILES_LISTED_ALL lists 5 files each time (the service host's since sprint 714, written
+//   by main: read from main.jsonl and server.jsonl; a relay in front of the daemon's socket saw no
+//   `/files/list` request); KEY_ROUTED Meta+p quick-open.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -28,7 +30,10 @@ import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const rows = (win: Page, kind: string) => win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="${kind}"]')).map(function (e) { return e.getAttribute("data-path"); })`) as Promise<string[]>;
+const rows = (win: Page, kind: string) =>
+  win.evaluate(
+    `Array.from(document.querySelectorAll('[data-quick-row="${kind}"]')).map(function (e) { return e.getAttribute("data-path"); })`,
+  ) as Promise<string[]>;
 const boxOpen = (win: Page) => win.locator("[data-quick-open]").count();
 
 async function main(): Promise<void> {
@@ -42,9 +47,9 @@ async function main(): Promise<void> {
       "tests/cart.test.ts": "test();\n",
     },
   });
-  // The kernel gives the session a worktree from the repository's HEAD (editor_dots). Sprint 483: the change is
-  // compared with the branch's last commit, so it is written uncommitted into the session's workspace once it exists,
-  // with the ignored copy.
+  // The kernel gives the session a worktree from the repository's HEAD (editor_dots). Sprint 483:
+  // the change is compared with the branch's last commit, so it is written uncommitted into the
+  // session's workspace once it exists, with the ignored copy.
   const launch = launchArgs();
   const relay = watchDaemon(launch, "editor_quick_open");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -57,8 +62,28 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await win.waitForFunction(() => !!(window as unknown as { __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } } }).__vm?.get(1)?.snapshot().parkReason, undefined, { timeout: 30_000 });
-    const ws = await win.evaluate(() => (window as unknown as { __vm: { get(n: number): { snapshot(): { workspacePath: string } } } }).__vm.get(1).snapshot().workspacePath);
+    await win.waitForFunction(
+      () =>
+        !!(
+          window as unknown as {
+            __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } };
+          }
+        ).__vm
+          ?.get(1)
+          ?.snapshot().parkReason,
+      undefined,
+      { timeout: 30_000 },
+    );
+    const ws = await win.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __vm: { get(n: number): { snapshot(): { workspacePath: string } } };
+          }
+        ).__vm
+          .get(1)
+          .snapshot().workspacePath,
+    );
     mkdirSync(join(ws, "build"), { recursive: true });
     writeFileSync(join(ws, "src/lib/cart.ts"), "export const total = 2;\n");
     writeFileSync(join(ws, "build/cart.js"), "x\n"); // ignored by .gitignore
@@ -67,13 +92,41 @@ async function main(): Promise<void> {
 
     // ⌘P: the box, focused; `cart` in the expected order, lit, dotted, the ignored copy absent.
     await win.keyboard.press("Meta+p");
-    await untilSettled(win, "the box focused", () => win.evaluate(`document.activeElement && document.activeElement.getAttribute("data-quick-input")`), (v) => v === "1", 10_000);
+    await untilSettled(
+      win,
+      "the box focused",
+      () =>
+        win.evaluate(
+          `document.activeElement && document.activeElement.getAttribute("data-quick-input")`,
+        ),
+      (v) => v === "1",
+      10_000,
+    );
     await win.keyboard.type("cart");
-    await untilSettled(win, "the matches", () => rows(win, "match"), (r) => same(r, ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx"]), 10_000);
-    const lit = await win.evaluate(`Array.from(document.querySelectorAll('[data-quick-row="match"][data-path="src/lib/cart.ts"] span span')).map(function (e) { return e.textContent; }).join("")`);
+    await untilSettled(
+      win,
+      "the matches",
+      () => rows(win, "match"),
+      (r) => same(r, ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx"]),
+      10_000,
+    );
+    const lit = await win.evaluate(
+      `Array.from(document.querySelectorAll('[data-quick-row="match"][data-path="src/lib/cart.ts"] span span')).map(function (e) { return e.textContent; }).join("")`,
+    );
     if (lit !== "cart") throw new Error(`lit letters ${JSON.stringify(lit)}`);
-    await untilSettled(win, "the dot on the changed file", () => win.evaluate(`Array.from(document.querySelectorAll("[data-quick-dot]")).map(function (e) { return e.getAttribute("data-quick-dot"); })`) as Promise<string[]>, (d) => same(d, ["src/lib/cart.ts"]), 10_000);
-    const inside = await win.evaluate(`(function () { var c = document.querySelector("[data-editor-centre-column]").getBoundingClientRect(), b = document.querySelector("[data-quick-open]").getBoundingClientRect(); return b.left >= c.left && b.right <= c.right && b.top >= c.top; })()`);
+    await untilSettled(
+      win,
+      "the dot on the changed file",
+      () =>
+        win.evaluate(
+          `Array.from(document.querySelectorAll("[data-quick-dot]")).map(function (e) { return e.getAttribute("data-quick-dot"); })`,
+        ) as Promise<string[]>,
+      (d) => same(d, ["src/lib/cart.ts"]),
+      10_000,
+    );
+    const inside = await win.evaluate(
+      `(function () { var c = document.querySelector("[data-editor-centre-column]").getBoundingClientRect(), b = document.querySelector("[data-quick-open]").getBoundingClientRect(); return b.left >= c.left && b.right <= c.right && b.top >= c.top; })()`,
+    );
     if (!inside) throw new Error("the box is not inside the centre");
     const shot = join(shots, "quick-open.png");
     await win.screenshot({ path: shot });
@@ -81,8 +134,23 @@ async function main(): Promise<void> {
     // ↓ ↵: the second match opens, the code focused.
     await win.keyboard.press("ArrowDown");
     await win.keyboard.press("Enter");
-    await untilSettled(win, "tests/cart.test.ts shown", () => editorSnapshot(win), (s) => s.active === "tests/cart.test.ts", 10_000);
-    await untilSettled(win, "the code focused", () => win.evaluate(`!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`) as Promise<boolean>, (v) => v, 10_000);
+    await untilSettled(
+      win,
+      "tests/cart.test.ts shown",
+      () => editorSnapshot(win),
+      (s) => s.active === "tests/cart.test.ts",
+      10_000,
+    );
+    await untilSettled(
+      win,
+      "the code focused",
+      () =>
+        win.evaluate(
+          `!!(document.activeElement && document.activeElement.hasAttribute("data-editor-code"))`,
+        ) as Promise<boolean>,
+      (v) => v,
+      10_000,
+    );
     if (await boxOpen(win)) throw new Error("the box stayed open after ↵");
 
     // RECENT, after menu.ts opens from the tree.
@@ -115,31 +183,66 @@ async function main(): Promise<void> {
       10_000,
     );
     await win.keyboard.press("Meta+Enter");
-    await untilSettled(win, "the tab behind", () => editorSnapshot(win), (s) => s.tabs.includes("src/ui/CartDrawer.tsx") && s.active === "src/lib/menu.ts", 10_000);
+    await untilSettled(
+      win,
+      "the tab behind",
+      () => editorSnapshot(win),
+      (s) => s.tabs.includes("src/ui/CartDrawer.tsx") && s.active === "src/lib/menu.ts",
+      10_000,
+    );
 
     // Escape closes the box and keeps the editor; Go ▸ Quick Open opens it.
     await win.keyboard.press("Meta+p");
-    await untilSettled(win, "the box again", () => boxOpen(win), (n) => n === 1, 10_000);
+    await untilSettled(
+      win,
+      "the box again",
+      () => boxOpen(win),
+      (n) => n === 1,
+      10_000,
+    );
     await win.keyboard.press("Escape");
-    await untilSettled(win, "the box closed", () => boxOpen(win), (n) => n === 0, 10_000);
-    if (!(await win.locator("[data-editor-view]").count())) throw new Error("Escape in the box left the editor");
+    await untilSettled(
+      win,
+      "the box closed",
+      () => boxOpen(win),
+      (n) => n === 0,
+      10_000,
+    );
+    if (!(await win.locator("[data-editor-view]").count()))
+      throw new Error("Escape in the box left the editor");
     await clickMenuItem(app, "menu-quick-open");
-    await untilSettled(win, "Go ▸ Quick Open", () => boxOpen(win), (n) => n === 1, 10_000);
+    await untilSettled(
+      win,
+      "Go ▸ Quick Open",
+      () => boxOpen(win),
+      (n) => n === 1,
+      10_000,
+    );
     await app.close();
 
     const recs = windowRecords(launch);
     const quick = recs.filter((r) => r.name === "EDITOR_QUICK_OPENED").length;
     if (quick !== 4) throw new Error(`EDITOR_QUICK_OPENED ${quick}, want 4`);
-    const opened = recs.filter((r) => r.name === "EDITOR_FILE_OPENED").map((r) => String(r.payload.how));
-    if (!same(opened, ["quick_open", "tree", "quick_open"])) throw new Error(`EDITOR_FILE_OPENED ${JSON.stringify(opened)}`);
-    const routed = recs.filter((r) => r.name === "KEY_ROUTED" && r.payload.action === "quick-open").length;
+    const opened = recs
+      .filter((r) => r.name === "EDITOR_FILE_OPENED")
+      .map((r) => String(r.payload.how));
+    if (!same(opened, ["quick_open", "tree", "quick_open"]))
+      throw new Error(`EDITOR_FILE_OPENED ${JSON.stringify(opened)}`);
+    const routed = recs.filter(
+      (r) => r.name === "KEY_ROUTED" && r.payload.action === "quick-open",
+    ).length;
     if (routed !== 3) throw new Error(`KEY_ROUTED quick-open ${routed}`);
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    const listed = fileServiceRecords(launch, [Signal.FILES_LISTED_ALL]).map((r) => Number(r.payload.files));
-    if (listed.length !== 4 || listed.some((n) => n !== 5)) throw new Error(`FILES_LISTED_ALL ${JSON.stringify(listed)}`);
+    const listed = fileServiceRecords(launch, [Signal.FILES_LISTED_ALL]).map((r) =>
+      Number(r.payload.files),
+    );
+    if (listed.length !== 4 || listed.some((n) => n !== 5))
+      throw new Error(`FILES_LISTED_ALL ${JSON.stringify(listed)}`);
     const booted = bootedPayload(launch.state);
-    console.log(`editor_quick_open: ok — ⌘P focused the box; cart → cart.ts (lit, dotted), cart.test.ts, CartDrawer.tsx, build/ ignored; ↓↵ opened cart.test.ts with the code focused; RECENT cart.test.ts; ⌘↵ added CartDrawer.tsx behind menu.ts; Escape kept the editor; Go ▸ Quick Open opened it; EDITOR_QUICK_OPENED 4, FILES_LISTED_ALL 5 ×4; packaged=${String(booted.packaged)}; screenshot ${shot}`);
+    console.log(
+      `editor_quick_open: ok — ⌘P focused the box; cart → cart.ts (lit, dotted), cart.test.ts, CartDrawer.tsx, build/ ignored; ↓↵ opened cart.test.ts with the code focused; RECENT cart.test.ts; ⌘↵ added CartDrawer.tsx behind menu.ts; Escape kept the editor; Go ▸ Quick Open opened it; EDITOR_QUICK_OPENED 4, FILES_LISTED_ALL 5 ×4; packaged=${String(booted.packaged)}; screenshot ${shot}`,
+    );
     status = 0;
   } catch (e) {
     console.error(`editor_quick_open: FAIL — ${(e as Error).message}`);

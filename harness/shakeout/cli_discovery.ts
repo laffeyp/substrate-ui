@@ -50,7 +50,9 @@ export const flow: Flow = {
           console.log(`    cli_discovery: ${driver} is not authenticated; skipped`);
           continue;
         }
-      } catch { /* status probe unreachable — try the turn anyway */ }
+      } catch {
+        /* status probe unreachable — try the turn anyway */
+      }
       const client = new NodeSubstrateClient(BASE_URL);
       const controller = new RunController(client);
       controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
@@ -77,7 +79,10 @@ export const flow: Flow = {
         const modelRow = snap.transcript.find((r) => r.kind === "ModelReply");
         // A CLI that failed ends the turn with Returned model_error and a ModelError row naming its
         // exception (run_controller.ts); that is the CLI's failure, not an empty reply.
-        const failed = snap.parkReason === "model_error" ? snap.transcript.find((r) => r.kind === "ModelError") : undefined;
+        const failed =
+          snap.parkReason === "model_error"
+            ? snap.transcript.find((r) => r.kind === "ModelError")
+            : undefined;
         if (failed) {
           defects.push({
             category: "cli_model_error",

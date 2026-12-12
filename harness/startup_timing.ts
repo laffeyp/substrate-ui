@@ -32,15 +32,22 @@ function backendsFor(state: string): number[] {
   return backendPids(state);
 }
 
-async function launchOnce(userDataDir: string, checkSecondInstance: boolean): Promise<Record<string, unknown>> {
+async function launchOnce(
+  userDataDir: string,
+  checkSecondInstance: boolean,
+): Promise<Record<string, unknown>> {
   const marks: Record<string, number> = {};
   const t0 = Date.now();
-  const mark = (k: string) => { if (!(k in marks)) marks[k] = Date.now() - t0; };
+  const mark = (k: string) => {
+    if (!(k in marks)) marks[k] = Date.now() - t0;
+  };
   // STARTUP_APP=<Substrate.app> times a packaged bundle instead of `electron .`.
   const bundle = process.env.STARTUP_APP;
   const app: ElectronApplication = await electron.launch({
     ...(bundle ? { executablePath: path.join(bundle, "Contents", "MacOS", "Substrate") } : {}),
-    args: bundle ? ["--user-data-dir=" + userDataDir] : [REPO_ROOT, "--user-data-dir=" + userDataDir],
+    args: bundle
+      ? ["--user-data-dir=" + userDataDir]
+      : [REPO_ROOT, "--user-data-dir=" + userDataDir],
     env: { ...process.env, SUBSTRATE_HOME: STATE } as Record<string, string>,
   });
   const logLines: string[] = [];
@@ -53,7 +60,11 @@ async function launchOnce(userDataDir: string, checkSecondInstance: boolean): Pr
     if (s.includes("server bound port")) mark("port_readback");
     if (s.includes("server up on")) mark("health_ok");
     const m = s.match(/boot_scan: (\d+) manifest\(s\) in ([\d.]+)s/);
-    if (m) { mark("boot_scan_done"); marks.boot_scan_manifests = Number(m[1]); marks.boot_scan_reported_ms = Math.round(Number(m[2]) * 1000); }
+    if (m) {
+      mark("boot_scan_done");
+      marks.boot_scan_manifests = Number(m[1]);
+      marks.boot_scan_reported_ms = Math.round(Number(m[2]) * 1000);
+    }
   };
   app.process().stderr?.on("data", onText);
   app.process().stdout?.on("data", onText);
@@ -70,7 +81,8 @@ async function launchOnce(userDataDir: string, checkSecondInstance: boolean): Pr
     mark("prompt_visible_bound");
   }
   const deadline = Date.now() + 120_000;
-  while (!("boot_scan_done" in marks) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
+  while (!("boot_scan_done" in marks) && Date.now() < deadline)
+    await new Promise((r) => setTimeout(r, 100));
 
   let second: Record<string, unknown> | undefined;
   if (checkSecondInstance) {
@@ -78,11 +90,18 @@ async function launchOnce(userDataDir: string, checkSecondInstance: boolean): Pr
     const electronBin = require("electron") as unknown as string;
     const t1 = Date.now();
     const child = spawn(electronBin, [REPO_ROOT, "--user-data-dir=" + userDataDir], {
-      env: { ...process.env, SUBSTRATE_HOME: STATE }, stdio: "ignore",
+      env: { ...process.env, SUBSTRATE_HOME: STATE },
+      stdio: "ignore",
     });
     const exitCode: number | null = await new Promise((resolve) => {
-      const timer = setTimeout(() => { child.kill("SIGKILL"); resolve(null); }, 15_000);
-      child.on("exit", (code) => { clearTimeout(timer); resolve(code); });
+      const timer = setTimeout(() => {
+        child.kill("SIGKILL");
+        resolve(null);
+      }, 15_000);
+      child.on("exit", (code) => {
+        clearTimeout(timer);
+        resolve(code);
+      });
     });
     await new Promise((r) => setTimeout(r, 2_000));
     second = {
@@ -102,9 +121,21 @@ async function launchOnce(userDataDir: string, checkSecondInstance: boolean): Pr
     }
     return backendsFor(STATE).length;
   })();
-  for (const pid of backendsFor(STATE)) { try { process.kill(pid, "SIGKILL"); } catch { /* gone */ } }
-  if (process.env.STARTUP_LOG) require("node:fs").writeFileSync(`${process.env.STARTUP_LOG}-${t0}.log`, logLines.join("\n"));
-  return { ...marks, quit_to_no_backend_ms: Date.now() - tq, backends_left_after_quit: pidsLeft, second_instance: second };
+  for (const pid of backendsFor(STATE)) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      /* gone */
+    }
+  }
+  if (process.env.STARTUP_LOG)
+    require("node:fs").writeFileSync(`${process.env.STARTUP_LOG}-${t0}.log`, logLines.join("\n"));
+  return {
+    ...marks,
+    quit_to_no_backend_ms: Date.now() - tq,
+    backends_left_after_quit: pidsLeft,
+    second_instance: second,
+  };
 }
 
 (async () => {
@@ -113,4 +144,7 @@ async function launchOnce(userDataDir: string, checkSecondInstance: boolean): Pr
     const r = await launchOnce(userDataDir, i === 0);
     console.log(JSON.stringify({ run: i + 1, state: STATE, ...r }));
   }
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

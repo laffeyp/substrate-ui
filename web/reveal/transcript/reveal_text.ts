@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Peter Laffey
 
 import * as React from "react";
-import { settings, type RevealPolicy, type RevealUnit, type SettingsState } from "../../app/state/settings";
+import {
+  settings,
+  type RevealPolicy,
+  type RevealUnit,
+  type SettingsState,
+} from "../../app/state/settings";
 import type { TranscriptRow } from "../../controller";
 
 export interface RevealStep {
@@ -34,7 +39,13 @@ function wordTarget(text: string, held: number, due: number): { cursor: number; 
   return { cursor, steps };
 }
 
-export function advanceReveal(text: string, cursor: number, elapsedMs: number, rate: number, unit: RevealUnit): RevealStep {
+export function advanceReveal(
+  text: string,
+  cursor: number,
+  elapsedMs: number,
+  rate: number,
+  unit: RevealUnit,
+): RevealStep {
   const arrived = text.length;
   const held = Math.min(Math.max(0, Math.floor(cursor)), arrived);
   if (!Number.isFinite(rate) || rate <= 0) return { cursor: arrived, spentMs: 0 };
@@ -77,7 +88,12 @@ export function tailVisible(rows: readonly TailRow[], cursor: number): number[] 
   });
 }
 
-export function advanceTail(rows: readonly TailRow[], cursor: number, elapsedMs: number, unit: RevealUnit): TailStep {
+export function advanceTail(
+  rows: readonly TailRow[],
+  cursor: number,
+  elapsedMs: number,
+  unit: RevealUnit,
+): TailStep {
   let held = Math.min(Math.max(0, Math.floor(cursor)), tailLength(rows));
   let remaining = Math.max(0, elapsedMs);
   let spent = 0;
@@ -96,7 +112,12 @@ export function advanceTail(rows: readonly TailRow[], cursor: number, elapsedMs:
   return { cursor: held, spentMs: spent, visible: tailVisible(rows, held) };
 }
 
-export function policyCursor(metered: number, total: number, policy: RevealPolicy, cap: number): number {
+export function policyCursor(
+  metered: number,
+  total: number,
+  policy: RevealPolicy,
+  cap: number,
+): number {
   switch (policy) {
     case "realtime":
       return total;
@@ -107,7 +128,13 @@ export function policyCursor(metered: number, total: number, policy: RevealPolic
   }
 }
 
-export function displayedCursor(held: number, total: number, paused: boolean, policy: RevealPolicy, cap: number): number {
+export function displayedCursor(
+  held: number,
+  total: number,
+  paused: boolean,
+  policy: RevealPolicy,
+  cap: number,
+): number {
   const clamped = Math.min(Math.max(0, held), total);
   return paused ? clamped : policyCursor(clamped, total, policy, cap);
 }
@@ -184,13 +211,20 @@ function subscribeSettings(listener: () => void): () => void {
   return settings.subscribe(listener);
 }
 
-export function revealRateFor(revealKey: string, state: Pick<SettingsState, "revealRate" | "revealRateThinking">): number {
+export function revealRateFor(
+  revealKey: string,
+  state: Pick<SettingsState, "revealRate" | "revealRateThinking">,
+): number {
   return revealKey.split(":", 1)[0] === "thinking" ? state.revealRateThinking : state.revealRate;
 }
 
 function resumeCursor(paneKey: string, turn: string, total: number, jumps: number): TailCursor {
   const saved = cursorByPane.get(paneKey);
-  return { turn, jumps, cursor: saved && saved.turn === turn ? Math.min(saved.cursor, total) : total };
+  return {
+    turn,
+    jumps,
+    cursor: saved && saved.turn === turn ? Math.min(saved.cursor, total) : total,
+  };
 }
 
 export function useTailReveal(paneKey: string, turn: string, live: readonly LiveRow[]): number[] {
@@ -198,7 +232,9 @@ export function useTailReveal(paneKey: string, turn: string, live: readonly Live
   const rows = live.map((row) => ({ text: row.text, rate: revealRateFor(row.key, state) }));
   const total = tailLength(rows);
   const flow = React.useSyncExternalStore(subscribeFlow, () => paneFlow(paneKey));
-  const [held, setHeld] = React.useState<TailCursor>(() => resumeCursor(paneKey, turn, total, flow.jumps));
+  const [held, setHeld] = React.useState<TailCursor>(() =>
+    resumeCursor(paneKey, turn, total, flow.jumps),
+  );
   let current = held;
   if (held.turn !== turn || held.jumps !== flow.jumps) {
     current = { turn, jumps: flow.jumps, cursor: total };
@@ -207,7 +243,15 @@ export function useTailReveal(paneKey: string, turn: string, live: readonly Live
   const policy = state.revealPolicy;
   const cap = state.revealOffsetCap;
   const cursor = displayedCursor(current.cursor, total, flow.paused, policy, cap);
-  const latest = React.useRef({ rows, unit: state.revealUnit, policy, cap, turn: current.turn, jumps: current.jumps, cursor });
+  const latest = React.useRef({
+    rows,
+    unit: state.revealUnit,
+    policy,
+    cap,
+    turn: current.turn,
+    jumps: current.jumps,
+    cursor,
+  });
   React.useEffect(() => {
     latest.current.rows = rows;
     latest.current.unit = state.revealUnit;

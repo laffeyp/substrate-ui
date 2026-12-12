@@ -27,8 +27,15 @@ export async function leaveEditor(win: Page): Promise<void> {
 }
 
 export async function focusPane(win: Page, pane: number): Promise<void> {
-  await win.locator(`[data-pane="${pane}"]`).first().click({ position: { x: 40, y: 80 } });
-  await waitForExpression(win, `window.__vm.activePaneId === ${pane} || document.querySelector('[data-pane="${pane}"][data-focused="1"]') !== null`, { timeout: 5_000 }).catch(() => undefined);
+  await win
+    .locator(`[data-pane="${pane}"]`)
+    .first()
+    .click({ position: { x: 40, y: 80 } });
+  await waitForExpression(
+    win,
+    `window.__vm.activePaneId === ${pane} || document.querySelector('[data-pane="${pane}"][data-focused="1"]') !== null`,
+    { timeout: 5_000 },
+  ).catch(() => undefined);
   await settled(win);
 }
 
@@ -40,22 +47,46 @@ export async function openFile(win: Page, root: string, rel: string): Promise<vo
     const dir = parts.slice(0, i).join("/");
     const row = win.locator(`[data-tree-row="${dir}"]`).first();
     await row.waitFor({ state: "visible", timeout: 10_000 });
-    if (!(await win.locator(`[data-tree-row^="${dir}/"]`).first().isVisible().catch(() => false))) await row.click();
+    if (
+      !(await win
+        .locator(`[data-tree-row^="${dir}/"]`)
+        .first()
+        .isVisible()
+        .catch(() => false))
+    )
+      await row.click();
   }
   await win.locator(`[data-tree-row="${rel}"]`).first().click();
-  const want = readFileSync(join(root, rel), "utf8").split("\n").find((l) => l.trim().length > 12)!.trim().slice(0, 40);
-  await win.waitForFunction(([w, r]) => {
-    const tab = document.querySelector(`[data-editor-tab="${r}"][data-active="1"]`);
-    const text = document.querySelector("[data-editor-code]")?.shadowRoot?.querySelector(".cm-content")?.textContent ?? "";
-    return !!tab && text.includes(w);
-  }, [want, rel], { timeout: 15_000 });
+  const want = readFileSync(join(root, rel), "utf8")
+    .split("\n")
+    .find((l) => l.trim().length > 12)!
+    .trim()
+    .slice(0, 40);
+  await win.waitForFunction(
+    ([w, r]) => {
+      const tab = document.querySelector(`[data-editor-tab="${r}"][data-active="1"]`);
+      const text =
+        document.querySelector("[data-editor-code]")?.shadowRoot?.querySelector(".cm-content")
+          ?.textContent ?? "";
+      return !!tab && text.includes(w);
+    },
+    [want, rel],
+    { timeout: 15_000 },
+  );
 }
 
-/** Choose the editor's key binding in the settings dialog (⌘,), as a person does (sprint 427: standard
- *  is the default; vim and nano are options), and wait for the code to take it. */
-export async function chooseKeyLayout(win: Page, binding: "standard" | "vim" | "nano"): Promise<void> {
+/** Choose the editor's key binding in the settings dialog (⌘,), as a person does (sprint 427:
+ *  standard is the default; vim and nano are options), and wait for the code to take it. */
+export async function chooseKeyLayout(
+  win: Page,
+  binding: "standard" | "vim" | "nano",
+): Promise<void> {
   await win.keyboard.press("Meta+,");
   await win.locator(`[data-setting-binding="${binding}"]`).first().click();
   await win.keyboard.press("Escape");
-  await win.waitForFunction((b) => document.querySelector("[data-editor-code]")?.getAttribute("data-binding") === b, binding, { timeout: 10_000 });
+  await win.waitForFunction(
+    (b) => document.querySelector("[data-editor-code]")?.getAttribute("data-binding") === b,
+    binding,
+    { timeout: 10_000 },
+  );
 }

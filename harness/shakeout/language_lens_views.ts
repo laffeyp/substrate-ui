@@ -28,12 +28,19 @@ async function type(win: Page, text: string): Promise<void> {
 }
 
 async function turn(win: Page, text: string): Promise<void> {
-  const before = await win.evaluate(`window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`) as number;
+  const before = (await win.evaluate(
+    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`,
+  )) as number;
   await type(win, text);
-  await waitForExpression(win, `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`, { timeout: 20_000 });
+  await waitForExpression(
+    win,
+    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`,
+    { timeout: 20_000 },
+  );
 }
 
-const visible = (attr: string) => `Array.from(document.querySelectorAll('[${attr}]')).filter((e) => e.offsetParent !== null || e.getClientRects().length)`;
+const visible = (attr: string) =>
+  `Array.from(document.querySelectorAll('[${attr}]')).filter((e) => e.offsetParent !== null || e.getClientRects().length)`;
 
 const BAR_MAX = LANE_W - 14;
 const PER_SD = BAR_MAX / 2 / 4;
@@ -55,11 +62,22 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win);
-    for (let i = 0; i < 23; i++) await turn(win, Array(3 + ((i * 7) % 11)).fill(`w${i}`).join(" "));
-    const sid = await win.evaluate(`window.__vm.get(1).snapshot().sessionId`) as string;
-    const view = await daemonOf(win).json<{ lanes: { user: Record<string, { warmup_span: number | null; points: Point[] }> } }>(`/api/session/${sid}/language`);
+    for (let i = 0; i < 23; i++)
+      await turn(
+        win,
+        Array(3 + ((i * 7) % 11))
+          .fill(`w${i}`)
+          .join(" "),
+      );
+    const sid = (await win.evaluate(`window.__vm.get(1).snapshot().sessionId`)) as string;
+    const view = await daemonOf(win).json<{
+      lanes: { user: Record<string, { warmup_span: number | null; points: Point[] }> };
+    }>(`/api/session/${sid}/language`);
     const words = view.lanes.user.words;
-    if (words.warmup_span === null) throw new Error("the user's words lane never finished its warm-up; the check would prove nothing");
+    if (words.warmup_span === null)
+      throw new Error(
+        "the user's words lane never finished its warm-up; the check would prove nothing",
+      );
 
     await win.keyboard.press("Meta+m");
     await win.getByText("language", { exact: true }).first().click();
@@ -67,24 +85,54 @@ async function main(): Promise<void> {
     await win.locator('[data-lang-view="deviation"]').first().click();
     await waitForExpression(win, `${visible("data-lang-row")}.length === 23`, { timeout: 15_000 });
     const dev = await bars(win);
-    const wantDev = words.points.map((p) => (p.deviation === null ? 0 : Math.max(1, Math.round(Math.min(4, Math.abs(p.deviation)) * PER_SD))));
-    if (JSON.stringify(dev.map((d) => d.bar)) !== JSON.stringify(wantDev)) throw new Error(`deviation widths ${JSON.stringify(dev.map((d) => d.bar))}; from the route ${JSON.stringify(wantDev)}`);
-    const readout = await win.evaluate(`${visible("data-lang-value")}.map((e) => (e.textContent || "").trim())[0]`) as string;
+    const wantDev = words.points.map((p) =>
+      p.deviation === null
+        ? 0
+        : Math.max(1, Math.round(Math.min(4, Math.abs(p.deviation)) * PER_SD)),
+    );
+    if (JSON.stringify(dev.map((d) => d.bar)) !== JSON.stringify(wantDev))
+      throw new Error(
+        `deviation widths ${JSON.stringify(dev.map((d) => d.bar))}; from the route ${JSON.stringify(wantDev)}`,
+      );
+    const readout = (await win.evaluate(
+      `${visible("data-lang-value")}.map((e) => (e.textContent || "").trim())[0]`,
+    )) as string;
     const last = words.points[words.points.length - 1];
-    if (readout.replace(/ [▲▼]$/, "") !== fmtSigned(last.deviation)) throw new Error(`readout ${readout}; the route's last deviation ${last.deviation}`);
+    if (readout.replace(/ [▲▼]$/, "") !== fmtSigned(last.deviation))
+      throw new Error(`readout ${readout}; the route's last deviation ${last.deviation}`);
 
     await win.locator('[data-lang-view="ribbons"]').first().click();
     await settled(win);
     const rib = await bars(win);
     const top = niceCeil(Math.max(...words.points.flatMap((p) => [p.value, p.window ?? 0])));
     const scale = (v: number) => Math.max(0, Math.min(1, v / top));
-    const unitTitle = await win.evaluate(`${visible("data-lang-unit")}.find((e) => e.getAttribute("data-lang-unit") === "words")?.getAttribute("title")`);
-    if (unitTitle !== `A full bar is ${fmt(top)} words: the highest value so far, rounded up. The scale grows when a value passes it.`) throw new Error(`the words unit's hover reads ${JSON.stringify(unitTitle)}; the route's top is ${top}`);
-    const wantRib = words.points.map((p) => (p.window === null ? 0 : Math.round(scale(p.window) * BAR_MAX)));
-    if (JSON.stringify(rib.map((r) => r.bar)) !== JSON.stringify(wantRib)) throw new Error(`ribbon widths ${JSON.stringify(rib.map((r) => r.bar))}; from the route's windows ${JSON.stringify(wantRib)}`);
-    const wantHair = words.points.map((p) => Math.max(p.value === 0 ? 0 : 1, Math.round(scale(p.value) * BAR_MAX)));
-    if (JSON.stringify(rib.map((r) => r.hair)) !== JSON.stringify(wantHair)) throw new Error(`hairline widths ${JSON.stringify(rib.map((r) => r.hair))}; from the route's values ${JSON.stringify(wantHair)}`);
-    console.log(`language_lens_views: ok — 23 messages; deviation widths match the route (warm-up ${words.warmup_span} values, last ${fmtSigned(last.deviation)} SD); ribbon and hairline widths match the route's windows and values on a scale of 0–${top} (${sid})`);
+    const unitTitle = await win.evaluate(
+      `${visible("data-lang-unit")}.find((e) => e.getAttribute("data-lang-unit") === "words")?.getAttribute("title")`,
+    );
+    if (
+      unitTitle !==
+      `A full bar is ${fmt(top)} words: the highest value so far, rounded up. The scale grows when a value passes it.`
+    )
+      throw new Error(
+        `the words unit's hover reads ${JSON.stringify(unitTitle)}; the route's top is ${top}`,
+      );
+    const wantRib = words.points.map((p) =>
+      p.window === null ? 0 : Math.round(scale(p.window) * BAR_MAX),
+    );
+    if (JSON.stringify(rib.map((r) => r.bar)) !== JSON.stringify(wantRib))
+      throw new Error(
+        `ribbon widths ${JSON.stringify(rib.map((r) => r.bar))}; from the route's windows ${JSON.stringify(wantRib)}`,
+      );
+    const wantHair = words.points.map((p) =>
+      Math.max(p.value === 0 ? 0 : 1, Math.round(scale(p.value) * BAR_MAX)),
+    );
+    if (JSON.stringify(rib.map((r) => r.hair)) !== JSON.stringify(wantHair))
+      throw new Error(
+        `hairline widths ${JSON.stringify(rib.map((r) => r.hair))}; from the route's values ${JSON.stringify(wantHair)}`,
+      );
+    console.log(
+      `language_lens_views: ok — 23 messages; deviation widths match the route (warm-up ${words.warmup_span} values, last ${fmtSigned(last.deviation)} SD); ribbon and hairline widths match the route's windows and values on a scale of 0–${top} (${sid})`,
+    );
     code = 0;
   } catch (e) {
     console.error(`language_lens_views: FAIL — ${(e as Error).message}`);

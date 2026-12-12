@@ -1,0 +1,11 @@
+# Generated, frozen or archived: written by a script, read as given by a gate, or kept as it was.
+*.gen.ts
+harness/fixtures/
+_deprecated/
+process/
+runs/
+web/dist/
+dist-main/
+dist-electron/
+dist-electron-next/
+build/

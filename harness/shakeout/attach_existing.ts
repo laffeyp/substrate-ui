@@ -14,11 +14,7 @@ const PARK_TIMEOUT_MS = 60_000;
 
 export const flow: Flow = {
   name: "attach_existing",
-  declared: [
-    "SESSION_ATTACH_STARTED",
-    "STREAM_ATTACHED",
-    "STREAM_BATCH_FOLDED",
-  ],
+  declared: ["SESSION_ATTACH_STARTED", "STREAM_ATTACHED", "STREAM_BATCH_FOLDED"],
   async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const driver = await sessionDriver(BASE_URL);
 
@@ -38,13 +34,15 @@ export const flow: Flow = {
     if (!sessionId) {
       return {
         emitted: [],
-        defects: [{
-          category: "no_session_to_attach",
-          observed: "opener never got a session_id",
-          expected: "openSession returns a session_id",
-          reproduces: true,
-          severity: "high",
-        }],
+        defects: [
+          {
+            category: "no_session_to_attach",
+            observed: "opener never got a session_id",
+            expected: "openSession returns a session_id",
+            reproduces: true,
+            severity: "high",
+          },
+        ],
       };
     }
 

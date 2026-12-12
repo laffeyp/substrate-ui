@@ -21,9 +21,21 @@ import { daemonAt } from "../library/daemon_client";
 
 const PARK_TIMEOUT_MS = 90_000;
 
-interface Pin { id: string; label: string }
-interface Family { id: string; label: string; default_pin: string | null; pins: Pin[] }
-interface CliVersionsEntry { families: Family[]; default_family: string | null; source: string }
+interface Pin {
+  id: string;
+  label: string;
+}
+interface Family {
+  id: string;
+  label: string;
+  default_pin: string | null;
+  pins: Pin[];
+}
+interface CliVersionsEntry {
+  families: Family[];
+  default_family: string | null;
+  source: string;
+}
 
 export const flow: Flow = {
   name: "cli_version_picker",
@@ -33,7 +45,10 @@ export const flow: Flow = {
     const defects: Defect[] = [];
 
     const daemon = daemonAt(BASE_URL);
-    const roster = await daemon.json<{ cli?: string[]; cli_versions?: Record<string, CliVersionsEntry> }>("/api/models");
+    const roster = await daemon.json<{
+      cli?: string[];
+      cli_versions?: Record<string, CliVersionsEntry>;
+    }>("/api/models");
     const cli = Array.isArray(roster.cli) ? roster.cli : [];
     const versions = roster.cli_versions || {};
 
@@ -48,7 +63,9 @@ export const flow: Flow = {
           console.log(`    cli_version_picker: ${driver} is not authenticated; skipped`);
           continue;
         }
-      } catch { /* fall through */ }
+      } catch {
+        /* fall through */
+      }
 
       // Pick the first non-default pin from the first family with more
       // than one pin. If none, fall back to the family's default pin.
@@ -56,13 +73,18 @@ export const flow: Flow = {
       let pickLabel = "";
       for (const fam of tree.families) {
         const alt = (fam.pins || []).find((p) => p.id !== fam.default_pin);
-        if (alt) { pickId = alt.id; pickLabel = `${fam.label} ${alt.label}`; break; }
+        if (alt) {
+          pickId = alt.id;
+          pickLabel = `${fam.label} ${alt.label}`;
+          break;
+        }
       }
       if (!pickId) {
         const fam = tree.families[0];
         const p = fam.pins?.[0];
         if (!p) continue;
-        pickId = p.id; pickLabel = `${fam.label} ${p.label}`;
+        pickId = p.id;
+        pickLabel = `${fam.label} ${p.label}`;
       }
 
       // Open the session directly against the HTTP API — this is what
@@ -89,11 +111,18 @@ export const flow: Flow = {
           continue;
         }
         const sid = create.data.session_id;
-        emitted.push({ tag: "SESSION_OPEN_ACKED", payload: { session_id: sid, driver, pick: pickId } });
+        emitted.push({
+          tag: "SESSION_OPEN_ACKED",
+          payload: { session_id: sid, driver, pick: pickId },
+        });
 
         const turnRes = await client.fetchJson<unknown>(
           `/api/session/${encodeURIComponent(sid)}/turn`,
-          { method: "POST", body: { text: "in five words, what model are you?" }, timeoutMs: PARK_TIMEOUT_MS },
+          {
+            method: "POST",
+            body: { text: "in five words, what model are you?" },
+            timeoutMs: PARK_TIMEOUT_MS,
+          },
         );
         if (!turnRes.ok) {
           defects.push({
@@ -113,7 +142,10 @@ export const flow: Flow = {
         let sawModelReply = false;
         let sawPark = false;
         await new Promise<void>((resolve) => {
-          const timer = setTimeout(() => { stop(); resolve(); }, PARK_TIMEOUT_MS);
+          const timer = setTimeout(() => {
+            stop();
+            resolve();
+          }, PARK_TIMEOUT_MS);
           const stop = client.streamRecord(sid, -1, {
             onEnvelope: (env: { kind?: string; payload?: Record<string, unknown> }) => {
               emitted.push({ tag: "STREAM_BATCH_FOLDED", payload: { kind: env.kind } });
@@ -123,13 +155,18 @@ export const flow: Flow = {
               }
               if (env.kind === "Returned" || env.kind === "Park" || env.kind === "SessionEnded") {
                 sawPark = true;
-                clearTimeout(timer); stop(); resolve();
+                clearTimeout(timer);
+                stop();
+                resolve();
               }
             },
-            onError: () => { /* keep waiting until the deadline */ },
+            onError: () => {
+              /* keep waiting until the deadline */
+            },
           });
         });
-        if (sawPark) emitted.push({ tag: "TURN_PARKED", payload: { session_id: sid, pick: pickId } });
+        if (sawPark)
+          emitted.push({ tag: "TURN_PARKED", payload: { session_id: sid, pick: pickId } });
         if (!sawModelReply) {
           defects.push({
             category: "cli_version_no_reply",
@@ -141,10 +178,10 @@ export const flow: Flow = {
         }
 
         // Clean up.
-        await client.fetchJson<unknown>(
-          `/api/session/${encodeURIComponent(sid)}/end`,
-          { method: "POST", body: { source: "smoke_done" } },
-        );
+        await client.fetchJson<unknown>(`/api/session/${encodeURIComponent(sid)}/end`, {
+          method: "POST",
+          body: { source: "smoke_done" },
+        });
       } catch (err) {
         defects.push({
           category: "cli_version_probe_crashed",

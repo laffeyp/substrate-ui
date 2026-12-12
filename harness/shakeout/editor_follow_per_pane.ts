@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Scenario S8 (sprint 500; SCENARIOS-2026-11-14-multi-pane.md): a session's live edits are marked in the
-// pane that shows that session's editor, and in no other. Two scripted deterministic sessions (driver
-// params `script`, UI sprint 182), each making one `edit_file` per turn on a large fixture; turns are
-// posted over the server's API while pane 2's editor is on screen. These agree:
+// Scenario S8 (sprint 500; SCENARIOS-2026-11-14-multi-pane.md): a session's live edits are marked
+// in the pane that shows that session's editor, and in no other. Two scripted deterministic
+// sessions (driver params `script`, UI sprint 182), each making one `edit_file` per turn on a large
+// fixture; turns are posted over the server's API while pane 2's editor is on screen. These agree:
 //   other — session A's turn writes its file on disk; pane 2 writes no EDITOR_FOLLOW_MARKED and its
 //           shown buffer is unchanged;
-//   own   — session B's turn marks pane 2's file: EDITOR_FOLLOW_MARKED for pane 2 naming the call's seq,
+//   own   — session B's turn marks pane 2's file: EDITOR_FOLLOW_MARKED for pane 2 naming the call's
+//         seq,
 //           then its CONFIRMED; pane 2's buffer holds the edit.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -24,15 +25,33 @@ import { setContentSize } from "../library/main_process_driving";
 import { daemonAt } from "../library/daemon_client";
 
 let at = "start";
-const read = (win: Page, label: string, pane: number, shots: string) => { at = label; return readStep(win, label, pane, shots); };
+const read = (win: Page, label: string, pane: number, shots: string) => {
+  at = label;
+  return readStep(win, label, pane, shots);
+};
 const MARK = "SPRINT_500_S8_MARKER";
 
-/** A workspace whose `rel` holds one marker line, and a session whose every turn adds a line under it. */
-async function scripted(base: string, root: string, rel: string, added: string, readFirst: boolean): Promise<string> {
+/** A workspace whose `rel` holds one marker line, and a session whose every turn adds a line under
+ * it. */
+async function scripted(
+  base: string,
+  root: string,
+  rel: string,
+  added: string,
+  readFirst: boolean,
+): Promise<string> {
   writeFileSync(join(root, rel), `// ${MARK}\n` + readFileSync(join(root, rel), "utf8"));
-  // A reads its file first, so its calls sit at other seqs than B's and a mark names whose call it is.
-  const script = [...(readFirst ? [["read_file", [rel]]] : []), ["edit_file", [rel, `// ${MARK}`, `// ${MARK}\n${added}`]]];
-  const made = await daemonAt(base).post("/api/session", { driver: "deterministic", workspace: root, driver_params: { script } });
+  // A reads its file first, so its calls sit at other seqs than B's and a mark names whose call it
+  // is.
+  const script = [
+    ...(readFirst ? [["read_file", [rel]]] : []),
+    ["edit_file", [rel, `// ${MARK}`, `// ${MARK}\n${added}`]],
+  ];
+  const made = await daemonAt(base).post("/api/session", {
+    driver: "deterministic",
+    workspace: root,
+    driver_params: { script },
+  });
   return made.session_id as string;
 }
 
@@ -41,8 +60,14 @@ async function turn(base: string, sid: string): Promise<void> {
 }
 
 async function attach(win: Page, pane: number, sid: string): Promise<void> {
-  await win.evaluate(`(function () { var vm = window.__vm; return (vm.get(${pane}) || vm.spawn(${pane})).attachExisting(${JSON.stringify(sid)}); })()`);
-  await waitForExpression(win, `window.__vm.get(${pane}) && window.__vm.get(${pane}).snapshot().sessionId === ${JSON.stringify(sid)}`, { timeout: 15_000 });
+  await win.evaluate(
+    `(function () { var vm = window.__vm; return (vm.get(${pane}) || vm.spawn(${pane})).attachExisting(${JSON.stringify(sid)}); })()`,
+  );
+  await waitForExpression(
+    win,
+    `window.__vm.get(${pane}) && window.__vm.get(${pane}).snapshot().sessionId === ${JSON.stringify(sid)}`,
+    { timeout: 15_000 },
+  );
 }
 
 function editSeqs(state: string, sid: string): number[] {
@@ -51,12 +76,18 @@ function editSeqs(state: string, sid: string): number[] {
     .map((envelope) => envelope.seq);
 }
 
-const codeText = (win: Page) => win.evaluate(`(function () { var r = document.querySelector("[data-editor-code]"); var c = r && r.shadowRoot && r.shadowRoot.querySelector(".cm-content"); return c ? c.textContent : ""; })()`) as Promise<string>;
+const codeText = (win: Page) =>
+  win.evaluate(
+    `(function () { var r = document.querySelector("[data-editor-code]"); var c = r && r.shadowRoot && r.shadowRoot.querySelector(".cm-content"); return c ? c.textContent : ""; })()`,
+  ) as Promise<string>;
 
 async function main(): Promise<void> {
-  const A = bigWorkspace("alpha"), B = bigWorkspace("beta");
-  const fileA = A.files.find((f) => f.endsWith("tools.py"))!, fileB = B.files.find((f) => f.endsWith("strings.go"))!;
-  const lineA = "// session A's edit, sprint 500", lineB = "// session B's edit, sprint 500";
+  const A = bigWorkspace("alpha"),
+    B = bigWorkspace("beta");
+  const fileA = A.files.find((f) => f.endsWith("tools.py"))!,
+    fileB = B.files.find((f) => f.endsWith("strings.go"))!;
+  const lineA = "// session A's edit, sprint 500",
+    lineB = "// session B's edit, sprint 500";
   const launch = launchArgs();
   const shots = runFolder("sprint-500-follow", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -77,7 +108,11 @@ async function main(): Promise<void> {
 
     await attach(win, 1, sidA);
     await win.keyboard.press("Meta+d");
-    await win.waitForFunction(() => document.querySelectorAll("[data-pane]").length === 2, undefined, { timeout: 10_000 });
+    await win.waitForFunction(
+      () => document.querySelectorAll("[data-pane]").length === 2,
+      undefined,
+      { timeout: 10_000 },
+    );
     await attach(win, 2, sidB);
     await focusPane(win, 2);
     await openEditor(win);
@@ -88,16 +123,26 @@ async function main(): Promise<void> {
     await turn(base, sidA);
     await settled(win);
     const countA1 = readFileSync(join(A.root, fileA), "utf8").split(lineA).length - 1;
-    if (countA1 !== countA0 + 1) errs.push(`session A's turn: ${fileA} holds its line ${countA1} times, was ${countA0}`);
+    if (countA1 !== countA0 + 1)
+      errs.push(`session A's turn: ${fileA} holds its line ${countA1} times, was ${countA0}`);
     const afterA = await codeText(win);
     if (afterA !== before) errs.push("pane 2's shown buffer changed on session A's turn");
     steps.push(await read(win, "S8 after session A's turn", 2, shots));
 
     await turn(base, sidB);
-    await win.waitForFunction((l) => {
-      const r = document.querySelector("[data-editor-code]");
-      return (r?.shadowRoot?.querySelector(".cm-content")?.textContent ?? "").split(l).length - 1 >= 2;
-    }, lineB, { timeout: 15_000 }).catch(() => errs.push("session B's edit did not reach pane 2's buffer"));
+    await win
+      .waitForFunction(
+        (l) => {
+          const r = document.querySelector("[data-editor-code]");
+          return (
+            (r?.shadowRoot?.querySelector(".cm-content")?.textContent ?? "").split(l).length - 1 >=
+            2
+          );
+        },
+        lineB,
+        { timeout: 15_000 },
+      )
+      .catch(() => errs.push("session B's edit did not reach pane 2's buffer"));
     steps.push(await read(win, "S8 after session B's turn", 2, shots));
     await app.close();
 
@@ -105,19 +150,36 @@ async function main(): Promise<void> {
     const marked = recs.filter((r) => r.name === "EDITOR_FOLLOW_MARKED");
     const confirmed = recs.filter((r) => r.name === "EDITOR_FOLLOW_CONFIRMED");
     const wrong = marked.filter((r) => r.pane_id !== 2);
-    seen.push(`EDITOR_FOLLOW_MARKED: ${marked.map((r) => `pane ${String(r.pane_id)} seq ${String(r.payload.seq)}`).join(", ") || "none"}; CONFIRMED: ${confirmed.length}`);
-    if (wrong.length) errs.push(`follow marks in another pane: ${JSON.stringify(wrong.map((r) => r.pane_id))}`);
-    if (marked.length !== 1) errs.push(`${marked.length} EDITOR_FOLLOW_MARKED; one edit was made in pane 2's session while its editor was open`);
-    if (confirmed.length !== marked.length) errs.push(`${confirmed.length} CONFIRMED for ${marked.length} marks`);
-    const callsB = editSeqs(launch.state, sidB), callsA = editSeqs(launch.state, sidA);
-    seen.push(`edit_file calls: session A seqs ${JSON.stringify(callsA)}, session B seqs ${JSON.stringify(callsB)}`);
-    if (marked.length === 1 && Number(marked[0].payload.seq) !== callsB[callsB.length - 1]) errs.push(`pane 2's mark names seq ${String(marked[0].payload.seq)}; session B's last edit_file is seq ${String(callsB[callsB.length - 1])}`);
+    seen.push(
+      `EDITOR_FOLLOW_MARKED: ${marked.map((r) => `pane ${String(r.pane_id)} seq ${String(r.payload.seq)}`).join(", ") || "none"}; CONFIRMED: ${confirmed.length}`,
+    );
+    if (wrong.length)
+      errs.push(`follow marks in another pane: ${JSON.stringify(wrong.map((r) => r.pane_id))}`);
+    if (marked.length !== 1)
+      errs.push(
+        `${marked.length} EDITOR_FOLLOW_MARKED; one edit was made in pane 2's session while its editor was open`,
+      );
+    if (confirmed.length !== marked.length)
+      errs.push(`${confirmed.length} CONFIRMED for ${marked.length} marks`);
+    const callsB = editSeqs(launch.state, sidB),
+      callsA = editSeqs(launch.state, sidA);
+    seen.push(
+      `edit_file calls: session A seqs ${JSON.stringify(callsA)}, session B seqs ${JSON.stringify(callsB)}`,
+    );
+    if (marked.length === 1 && Number(marked[0].payload.seq) !== callsB[callsB.length - 1])
+      errs.push(
+        `pane 2's mark names seq ${String(marked[0].payload.seq)}; session B's last edit_file is seq ${String(callsB[callsB.length - 1])}`,
+      );
     errs.push(...report("editor_follow_per_pane", steps, recs));
     if (errs.length) throw new Error(errs.slice(0, 6).join("; "));
-    console.log(`editor_follow_per_pane: ok — session A's edit written to disk, pane 2 unchanged; ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`);
+    console.log(
+      `editor_follow_per_pane: ok — session A's edit written to disk, pane 2 unchanged; ${seen.join("; ")}; packaged=${String(buildKind() === "packaged")}; screenshots ${shots}`,
+    );
     code = 0;
   } catch (e) {
-    console.error(`editor_follow_per_pane: FAIL at "${at}" — ${(e as Error).message.split("\n").slice(0, 4).join(" / ")}`);
+    console.error(
+      `editor_follow_per_pane: FAIL at "${at}" — ${(e as Error).message.split("\n").slice(0, 4).join(" / ")}`,
+    );
   } finally {
     await app.close().catch(() => undefined);
     launch.cleanup({ keep: code !== 0 });

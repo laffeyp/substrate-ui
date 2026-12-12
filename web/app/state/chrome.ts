@@ -3,8 +3,8 @@
 // What the window's chrome reads about the focused pane (sprint 220; plan
 // PLAN-2026-11-04-shell-to-react-r5.md, B2).
 //
-// App owns the pane grid, so it writes these fields after each render; the footer reads them, and the
-// pane's snapshot from shell.ts. A write that changes nothing notifies no one (store.ts).
+// App owns the pane grid, so it writes these fields after each render; the footer reads them, and
+// the pane's snapshot from shell.ts. A write that changes nothing notifies no one (store.ts).
 
 import { createStore } from "../store";
 
@@ -25,5 +25,17 @@ export interface ChromeState {
 
 // One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateChrome";
-const scope = globalThis as unknown as Record<string, ReturnType<typeof createStore<ChromeState>> | undefined>;
-export const chrome = scope[KEY] ?? (scope[KEY] = createStore<ChromeState>({ focusedPane: 1, unbound: true, title: null, surfaceOpen: false, editorOpen: false, rateLimited: false }));
+const scope = globalThis as unknown as Record<
+  string,
+  ReturnType<typeof createStore<ChromeState>> | undefined
+>;
+export const chrome =
+  scope[KEY] ??
+  (scope[KEY] = createStore<ChromeState>({
+    focusedPane: 1,
+    unbound: true,
+    title: null,
+    surfaceOpen: false,
+    editorOpen: false,
+    rateLimited: false,
+  }));

@@ -3,8 +3,8 @@
 // web/transport/substrate_client.ts — the SubstrateClient port.
 //
 // The Presentation Model talks to substrate through this interface. The page plugs in
-// `ElectronSubstrateClient` (web/transport/pane_port_client.ts); a test harness plugs in its own adapter
-// without touching the controller.
+// `ElectronSubstrateClient` (web/transport/pane_port_client.ts); a test harness plugs in its own
+// adapter without touching the controller.
 
 import type { RecordEnvelope } from "../controller/record_view/record_types";
 
@@ -18,8 +18,7 @@ export interface FetchOpts {
 
 /** Result shape carried by every network call so failures are typed. */
 export type FetchResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number; failureClass: string; detail: string };
+  { ok: true; data: T } | { ok: false; status: number; failureClass: string; detail: string };
 
 /** Callback pair a Controller registers with `streamRecord`. */
 export interface StreamHandlers {
