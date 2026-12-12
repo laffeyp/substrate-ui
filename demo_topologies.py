@@ -7,19 +7,24 @@ continuation (stage2) to a terminal — the same record, the same dense seq sequ
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
 from substrate_boundary import (
+    FinalAnswer,
     Initial,
     PerEvent,
     Producer,
+    Tool,
+    ToolCall,
     Topology,
     Trigger,
     any_of,
     pause_await_input,
     quiescence,
+    tool_loop_topology,
 )
 
 
@@ -84,3 +89,54 @@ def resumable_topology() -> Topology:
 def approval_event() -> ApprovalGranted:
     """The external event that resumes a paused resumable_topology run."""
     return ApprovalGranted(approved=True)
+
+
+_NUMBER_PAIR = {
+    "type": "object",
+    "properties": {"a": {"type": "number"}, "b": {"type": "number"}},
+    "required": ["a", "b"],
+}
+
+CALCULATOR_TOOLS: dict[str, Tool] = {
+    "add": Tool(
+        "add",
+        "add(a, b) -> a+b",
+        True,
+        lambda arguments, _context=None: int(arguments[0]) + int(arguments[1]),
+        _NUMBER_PAIR,
+    ),
+    "mul": Tool(
+        "mul",
+        "mul(a, b) -> a*b",
+        True,
+        lambda arguments, _context=None: int(arguments[0]) * int(arguments[1]),
+        _NUMBER_PAIR,
+    ),
+}
+
+
+def scripted_model_step(script: list[tuple[str, list[Any]]]) -> Any:
+    """A tool-loop model step that makes the scripted (tool, arguments) calls in order, then
+    answers with the last tool output."""
+
+    async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
+        step = int(inp.get("step", 0))
+        results = list(inp.get("results", []))
+        if step < len(script) and not inp.get("final", False):
+            tool, call_arguments = script[step]
+            yield ToolCall(call_id=f"c{step}", tool=tool, args=list(call_arguments), step=step)
+        else:
+            yield FinalAnswer(
+                text=str(results[-1].get("output", "")) if results else "", steps=step
+            )
+
+    return model
+
+
+def calculator_topology() -> Topology:
+    """The tool loop over add and mul: (2 + 3) * 4."""
+    return tool_loop_topology(
+        model_step=scripted_model_step([("add", [2, 3]), ("mul", [5, 4])]),
+        tools=CALCULATOR_TOOLS,
+        max_steps=4,
+    )

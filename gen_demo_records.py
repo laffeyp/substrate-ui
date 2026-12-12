@@ -43,7 +43,7 @@ from substrate_boundary import (
 from substrate_boundary import tool_loop_topology
 from substrate_boundary import Tool
 
-from demo_topologies import resumable_topology
+from demo_topologies import calculator_topology, resumable_topology, scripted_model_step
 
 
 class Ping(Struct, frozen=True):
@@ -191,7 +191,7 @@ async def main(runs: Path) -> None:
         c = RUNS / f"{cn}.record"
         if c.exists():
             shutil.rmtree(c)
-        await Runtime(c).run(tool_loop_topology(max_steps=4))  # a calculator child ((2+3)*4 = 20)
+        await Runtime(c).run(calculator_topology())  # a calculator child ((2+3)*4 = 20)
         for lock in c.rglob(".lock"):
             lock.unlink()
         children.append(c)
@@ -215,7 +215,9 @@ async def main(runs: Path) -> None:
         shutil.rmtree(parent)
     await Runtime(parent).run(
         tool_loop_topology(
-            script=[("delegate", ["compute (2+3)*4"]), ("delegate", ["compute (4+1)*4"])],
+            model_step=scripted_model_step(
+                [("delegate", ["compute (2+3)*4"]), ("delegate", ["compute (4+1)*4"])]
+            ),
             tools={"delegate": delegate_tool},
             max_steps=4,
         )

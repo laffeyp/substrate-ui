@@ -1,0 +1,6 @@
+{
+  "file_size": {
+    "substrate/tests/topologies/tool_loop/test_tool_loop_topology.py": 746
+  },
+  "reason": "Sprint 144 moves the calculator demo to examples: every tool_loop_topology call in test_tool_loop_topology now passes its model step and its tools, which adds 21 lines to a file already held at 725."
+}
