@@ -1,7 +1,7 @@
 ---
 id: 129
 card: building blocks R2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `9e0218d5`: `run_swebench_one` takes an `environment` (default `os.environ`); `assay/swebench.py` no longer imports `cli.interpreter`; the layers contract loses that exception. 49 tests in the 8 importing files pass. The daemon passes the packaged interpreter's environment later (building-blocks plan section 5 item 3). The merge also spelled out `ctx` in sprint 118's `run_terminator.py`.

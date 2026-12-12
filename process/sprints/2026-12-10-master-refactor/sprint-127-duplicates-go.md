@@ -1,7 +1,7 @@
 ---
 id: 127
 card: building blocks E4
-status: pending
+status: split
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Split 2026-12-11. The row retargets `r1_ensemble_declared`'s tests at `examples/spec_references/ensemble.py`, which E1 (stage 5) creates, and the shipped `r1_ensemble` differs in names and arguments, so that half waits for E1. The `best_of_n` half (two factories with no caller) is sprint 133.
