@@ -10,7 +10,7 @@ from baselines.entries import apply_counts, apply_products, entry_files, load_en
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINES = ROOT / "scripts" / "baselines"
-COUNT_NAMES = ("file_size", "names", "private_imports")
+COUNT_NAMES = ("e501", "file_size", "names", "private_imports")
 PRODUCT_LIST = ROOT / "harness" / "library" / "product_imports.json"
 
 
