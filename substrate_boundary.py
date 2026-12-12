@@ -15,7 +15,8 @@ from substrate.models import (
 )
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
-from substrate.models.models import OllamaResponder, ollama_base_url
+from substrate.agents.ollama.connection import ollama_base_url
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.kernel.envelope import Subscription
 from substrate.kernel.trigger import PerEvent
 from substrate import (
