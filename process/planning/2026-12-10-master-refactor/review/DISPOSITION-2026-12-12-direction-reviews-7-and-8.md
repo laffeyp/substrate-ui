@@ -1,0 +1,19 @@
+# Disposition — direction reviews 7 and 8, 2026-12-12
+
+Review 7 read the kit, the plan, its README and dispositions 1 to 6 in full, sprint 160 in full, and the closes of sprints 157 to 159 by extract. Review 8 read the same and sprints 157 to 161 and `scripts/check_e501_list.py` in full. Each finding was checked against the code.
+
+**Sprint 160 (A18's stage-4 half), unmerged on substrate `card/tool-names-full-words` at `aa11fda4`.**
+
+1. **Its long lines.** The renames lengthened docstrings and comments; the branch adds 21 lines over 100 columns in 11 files (review 8's count, after the builder's own rewrap of five files in `aa11fda4`). The rule is that they are fixed, not held. The session's permission classifier refused the builder's scripted rewrap twice. Review 7 argued the project's rules settle it and a hand rewrap with the edit tool is a different act; that is rejected: the refusal said not to redo the action another way, and only the Architect can lift it. The question is put to the Architect; sprint 160, and so the end of stage 4, waits on the answer.
+2. **Stale citations in renamed comments** (line numbers, "Sprint 437"): accepted; cut to what the code does when sprint 160 is finished.
+3. **No observation contract for the changed model-facing text:** accepted; the close shows the calculator record replaying unchanged and a byte diff of the tool schemas in which only the background-task description changed.
+4. **`TOOL_NAME_LIST_DIR`:** accepted; the constant takes the full word, the wire value `"list_dir"` stays.
+5. **`tests/fixtures/characterization/mcp_write_file.frames.json` edited by hand:** accepted; the close says whether it was regenerated (with the command) or edited by hand with the token count recomputed.
+6. **substrate-ui's half** (the `CliResponder` rename in `substrate_boundary.py`, the daemon's drivers and three tests) sits in a saved patch: committed when sprint 160 finishes.
+
+**The added-line check.**
+
+7. **Review 7: new long lines hide in E501-exempted files.** Accepted; sprint 161 (`ac24d006`) fails an added line over 100 columns, in substrate-ui's hook.
+8. **Review 8: that check never sees a substrate commit, checks nothing in CI, and reads the main checkout's index from a card worktree.** Accepted; sprint 162 runs it in substrate's hook, adds a commit-range mode for CI, takes the substrate path for card pairs, and measures columns as ruff does. Review 8's note on the docstring's short line in `check_e501_list.py` predates sprint 161 and is fixed when that file is next edited.
+
+Stage 4 remains: sprint 160, sprint 162, then the full suite and every gate once (T27.4).
