@@ -1,7 +1,7 @@
 ---
 id: 91
 card: building blocks B4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -60,3 +60,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11 through sprint 110.

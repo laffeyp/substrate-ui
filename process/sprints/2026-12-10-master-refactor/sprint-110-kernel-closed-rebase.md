@@ -1,7 +1,7 @@
 ---
 id: 110
 card: building blocks B4, rebased after sprint 108
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ Do not merge either. Never `--no-verify`, never bare `git stash`. Commit message
 ## signal report
 
 Both commit hashes; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. substrate `94dc2a83` merged onto the tip with B7 and B14: `kind_buffer` in `views.py`, `Embedded` in `composition.py` (satisfying `EmbeddedShape`; recorded decision: `Embedded` itself satisfies it, revisit if B15 or B16 move the shape), `quiescence` in `kernel/termination.py`; the three `ignore_imports` rows gone; the "kernel is closed" contract kept. The merge repointed the conflicting test imports to `record_views` and `record_reader`, and made `kebab` and `always` public (with the `"always"` name string in `trigger.py` so default trigger ids are unchanged). substrate-ui `d2001143`: the boundary imports `quiescence` from `kernel.termination`. `tool_loop/__init__.py` takes 1 import line (692 to 693). On the merged pair: `mypy --strict`, three import contracts, conformance, 801 kernel, record, conformance, command-line, boundary and SWE-bench solver tests, and the size, name and private-import checks pass.
