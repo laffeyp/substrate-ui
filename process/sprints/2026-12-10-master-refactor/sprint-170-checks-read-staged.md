@@ -1,7 +1,7 @@
 ---
 id: 170
 card: direction review 15, sprint 169's two checks read what is committed, not the working tree
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ For each check, in this worktree and never committed: stage a violation, then re
 ## signal report
 
 The commit hash; the CI run id and its result per job; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-12 on CI evidence. substrate `fde362b3`: `check_package_names.py` reads each tracked file through `git show :<path>` (`_indexed_source`), and `check_string_loads.sh` runs `git grep --cached`, so both read the index (the staged contents in the hook, the commit otherwise) and never the working tree; output and exit codes are unchanged, and the shell script's header now says what it reads. Proofs, never committed, in `src/substrate/__init__.py`: a staged violation with the disk restored made each check exit 1 naming the file; a clean index with a violation left on disk made each exit 0. Card-branch run 48999035071 and merged-branch run 48999928847 passed all six jobs.
