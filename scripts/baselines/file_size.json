@@ -22,7 +22,7 @@
   "substrate/src/substrate/session/transcript.py": 591,
   "substrate/src/substrate/session/vocabulary.py": 624,
   "substrate/src/substrate/tools/tools.py": 1247,
-  "substrate/src/substrate/topologies/tool_loop/__init__.py": 694,
+  "substrate/src/substrate/topologies/tool_loop/__init__.py": 637,
   "substrate/src/substrate/topologies/tool_loop/substrate_tools.py": 930,
   "substrate/tests/support/delegate_pre_seam_434.py": 504,
   "substrate/tests/support/substrate_tools_pre_seam_436.py": 834,
