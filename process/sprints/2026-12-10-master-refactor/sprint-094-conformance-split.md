@@ -13,7 +13,7 @@ The plan's row, verbatim (`process/planning/2026-12-10-master-refactor/layers/PL
 
 > **B13. `conformance/conformance.py` into three; `conformance_perf.py` renamed.** Move. Gate: `substrate conformance` prints the same seventeen lines with the same statuses.
 
-This card does that and nothing else. Line numbers in the row date from the plan's full read; where the code has moved since, re-read the file, and if the code contradicts the row, stop and report it (master plan section 9 item 1).
+This card does that and nothing else, with the plan's amendment of 2026-12-11 (building-blocks plan, mapping row for `conformance/conformance.py`): `Status`, `CheckResult` and `ConformanceReport` go to `conformance/result.py`; `report.py` holds `_CHECKS` and `run_conformance`; `run_checks.py` and `record_checks.py` import the result types from `result.py`, and the shared fixtures (`_BASIC`, `_COUNTER`, `CountReached`, `FailReason`) stay in `run_checks.py`. Callers follow: `cli/conformance.py:12`, `tests/conformance/test_conformance.py:12, 44-65` (its monkeypatch targets `run_checks.replay`), `tests/kernel/test_composition.py:387`, `tests/conformance/test_perf.py:32`, and check 15's local import of the perf module under its new name. Capture all seventeen lines of `uv run substrate conformance` before the change, not a tail. Line numbers in the row date from the plan's full read; where the code has moved since, re-read the file, and if the code contradicts the row, stop and report it (master plan section 9 item 1).
 
 ## context_files
 

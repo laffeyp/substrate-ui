@@ -191,7 +191,7 @@ One row per file in the part, 139 rows, paths exactly as listed. Targets in `sub
 | `substrate/src/substrate/cli/validate.py` | `cli/validate.py` | move. |
 | `substrate/src/substrate/composition.py` | `composition.py`, which also takes `Embedded` from `kernel/producer.py:64-103` | move, card B4. Docstring states which nesting it is (card B15). |
 | `substrate/src/substrate/conformance/__init__.py` | `conformance/__init__.py` | move. |
-| `substrate/src/substrate/conformance/conformance.py` | `conformance/report.py` (`Status`, `CheckResult`, `ConformanceReport`, `_CHECKS`, `run_conformance`, lines 70-119, 647-697), `conformance/run_checks.py` (fixtures and checks 1-9, 121-419), `conformance/record_checks.py` (checks 10-17, 421-644) | move, card B13. 702 lines; every check moves unchanged. |
+| `substrate/src/substrate/conformance/conformance.py` | `conformance/result.py` (`Status`, `CheckResult`, `ConformanceReport`, lines 70-119: the result every check returns), `conformance/report.py` (`_CHECKS`, `run_conformance`, 647-697), `conformance/run_checks.py` (fixtures and checks 1-9, 121-419), `conformance/record_checks.py` (checks 10-17, 421-644) | move, card B13. 702 lines; every check moves unchanged. Amended 2026-12-11: the result types take a module of their own, because the checks import them and `report.py` imports the checks; with both in `report.py` the move is an import cycle (sprint 94's builder, from `tests/kernel/test_composition.py:387`). |
 | `substrate/src/substrate/conformance/conformance_perf.py` | `conformance/performance.py` | move, card B13. |
 | `substrate/src/substrate/joins.py` | `joins.py` | move. |
 | `substrate/src/substrate/kernel/__init__.py` | `kernel/__init__.py` | move. |
