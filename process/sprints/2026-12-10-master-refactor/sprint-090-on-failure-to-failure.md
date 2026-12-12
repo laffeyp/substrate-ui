@@ -1,7 +1,7 @@
 ---
 id: 90
 card: building blocks B3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -53,3 +53,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11. Commit `7d1d8c58`: `on_failure` moved verbatim from `kernel/errors.py` to `substrate/failure.py`, its docstring naming no model; the three callers and `test_on_failure_455.py` follow. 394 tests in 39 files pass. Registry: `failure.py`, the failure path, hides how a body's exception becomes one declared event (catching `Exception` only), writes no state; `kernel/errors.py`, the kernel's error types and `describe_error`, writes no state. Checks pass on the merged tree.
