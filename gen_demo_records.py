@@ -191,7 +191,10 @@ async def main(runs: Path) -> None:
         if c.exists():
             shutil.rmtree(c)
         suite = file_and_shell_suite(
-            RUNS, owner="demo", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+            RUNS,
+            owner="demo",
+            tasks=TaskTable(RUNS / "bash"),
+            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
         )
         listing = {"list_dir": suite["list_dir"]}
         await Runtime(c).run(scripted_calls_topology([("list_dir", {"path": "."})], listing))
