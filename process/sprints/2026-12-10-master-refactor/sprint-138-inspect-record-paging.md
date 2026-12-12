@@ -1,7 +1,7 @@
 ---
 id: 138
 card: A22
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ The row's gates; the test files that import a module this card changes directly;
 ## signal report
 
 Commit hashes; each command's exit code and last line; the test files run.
+
+## close
+
+Closed 2026-12-11. Commit `cf775b58`: the `inspect_record` cursor carries `time_range`, so paging keeps the filter; a tampered cursor or one signed with another key raises `ValueError("inspect_record: invalid cursor")` instead of answering `ok: false`. Tests written first and seen failing: `test_tampered_cursor_raises`, `test_cursor_signed_with_another_key_raises`, `test_paging_keeps_time_range`; the four tampered-cursor rows of `tests/fixtures/tool_args/substrate_tools.json` pin the raise. 222 tests in the three importing files pass; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Checks pass on the merged tree.
