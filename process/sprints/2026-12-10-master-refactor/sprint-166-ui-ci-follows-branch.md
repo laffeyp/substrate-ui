@@ -1,7 +1,7 @@
 ---
 id: 166
 card: direction review 11, substrate-ui's CI checks out substrate's matching branch and keeps every push run
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ Push the card branch and read its CI run with `gh`: show from the job log which 
 ## signal report
 
 The commit hash; the documentation pages cited; the CI run id and each step's result; each command's exit code.
+
+## close
+
+Closed 2026-12-12 on CI evidence. Commit `0024a5c1`: each substrate checkout in `.github/workflows/ci.yml` takes substrate's branch of the same name when `git ls-remote` finds it, else the default branch; push runs get a concurrency group per commit, pull requests stay grouped by ref. Grounds: the `actions/checkout` README and `action.yml` (`ref`), docs.github.com workflow syntax (`concurrency`) and contexts. The card branch's own run, 48975478271, took substrate `main` as designed. The merge's push run, 48975773453, logged `substrate ref: modular-refactor` in both jobs; `secrets` and `audit` passed; in `web` every pre-commit hook passed except `ruff-check`, which flags 21 lines in the three tracked Python files under `runs/packaged/sprint-722/`; `server tests` collected and ran, failing only the coverage floor (73%, floor 74%). Both remaining failures go to sprint 167.
