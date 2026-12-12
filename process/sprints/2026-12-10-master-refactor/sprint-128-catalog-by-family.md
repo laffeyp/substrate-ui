@@ -1,7 +1,7 @@
 ---
 id: 128
 card: building blocks L1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Closed 2026-12-11. substrate `e7547f0d`, substrate-ui `014bfe8d`: `language/catalog.py` became `language/catalog/`: `__init__.py` (assembles `CATALOG`, holds `RELATION_LANES` and `LSM_MIN_WORDS`), `measure.py` (`Group`, `Family`, `Measure`, `measure_entry`; a fifth module the plan did not list, which breaks the import cycle the four-module layout makes), `form.py`, `lexicon.py`, `relation.py`. `language_measures.gen.ts` renders byte-identical; the catalog test passes; `mypy --strict`, three import contracts and ruff pass. The E501 exemption for `catalog.py` moved to the three family files with the same 32 long lines; the size baseline entry for `catalog.py` is gone. Checks pass on the merged tree.
