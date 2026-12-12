@@ -1,7 +1,7 @@
 ---
 id: 104
 card: building blocks B12
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -39,3 +39,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `b0f08497`: `kernel/topology.py` split into `registration.py` (`Registration` and its four parts, `Budget`, `Cap`, `RegistrationError`, `Registrable`, the name registry) and `topology.py` (`Initial`, `Fragment`, `Topology` and the lowering); 34 importers follow; no import cycle. 1,437 tests in the 206 importing files pass; `mypy --strict` and three import contracts pass; `substrate validate` passes on 16 of 18 bundled topologies. Found, older than this card: `substrate validate` exits 64 on `daily` and `session`, whose triggers on external kinds (`InterruptRequested`, `SessionEndRequested`, `Park`) its lint refuses; recorded for stage 5, where both move. Registry rows edited in place. Checks pass on the merged tree.
