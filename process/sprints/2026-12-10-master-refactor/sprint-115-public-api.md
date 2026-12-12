@@ -1,7 +1,7 @@
 ---
 id: 115
 card: building blocks B16
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -48,3 +48,7 @@ Edit the existing rows in substrate's `process/WORKING_AGREEMENT.md` for every m
 ## signal report
 
 Each commit hash; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. substrate `1ae1c469`, `c5b448cc`: `substrate/__init__.py` exports 68 names (the nine importable nouns, `ExternalEvent`, `Runtime`, `RunResult`, `Decision`, the standard Views and `kind_buffer`, `Join`, `completed`, the termination recipes and `quiescence`, the composition names, `on_failure`, `substrate_home`, `replay`, `assert_replayable`, the ten record Views, `read_record`, `attach`, `Record`, and the error types); `docs/api.md` names each and no other (C8); research uses public names only (C9). substrate-ui `dcd9c808`: `substrate_boundary.py` imports what the root exports from `substrate`. `mypy --strict`, three import contracts, the boundary contract and the command-line tests pass. Open, sprint 117: the API lacks types its own names need (`Initial`, `Slot`, `Ctx`, `Budget`, `Cap`, the firing policies; `LiveRecord`, `ReplayResult`, `NarrationLine`, `TopologyGraph`).
