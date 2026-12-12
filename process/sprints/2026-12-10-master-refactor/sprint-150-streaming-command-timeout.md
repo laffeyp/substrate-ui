@@ -1,7 +1,7 @@
 ---
 id: 150
 card: A16
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. Commit `dbc432e7`: `CliResponder.astream` in `agents/command_line/responder.py` takes one deadline from its timeout; each stdout read, the exit wait and the stderr read run against what is left, and on expiry the process group is killed and the call raises "timed out after Ns". The stdin writer task is held, cancelled on the kill path and awaited on every path. A streaming `arespond` inherits both. Tests written first, two of them hanging to pytest's 30 s limit before the fix: a sleeping CLI times out; one given a 20 MB prompt times out and leaves no stray task; one that finishes in time replies. The 16 files that import the responder pass (76); `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Checks pass on the merged tree.
