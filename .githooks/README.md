@@ -20,6 +20,8 @@ Per-clone (git tracks the setting in `.git/config`, not in the tree).
 6. `ruff-format` — `uv run --project ../substrate ruff format --check` on the staged Python files.
 7. `gen-kinds` — `uv run --project ../substrate python scripts/gen_kinds.py --check`: the generated kernel names are current.
 
+`pre-merge-commit` runs that same `pre-commit` hook before git records a merge commit (git runs it, not `pre-commit`, for a merge).
+
 Any hook fails, the commit aborts. The same list on the whole tree: `uvx pre-commit@4.7.0 run --all-files`. Do not run `pre-commit install`; git reads this directory through `core.hooksPath`.
 
 ## Bypass
