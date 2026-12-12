@@ -1,7 +1,7 @@
 ---
 id: 154
 card: A20
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. Commit `4e527027`: on `final=True`, `model_step` in `agents/tool_loop/model_step.py` sends one `respond` with the task, the results so far and a line saying the budget is spent and no tool may be called, and offers no tools; the reply is the `FinalAnswer`, for native and text responders alike, as the docstrings said. Test written first in a new file, `tests/topologies/tool_loop/test_tool_loop_wrap_up.py` (red before the fix: `[2] != [wrapped up: the sum is 2]`), so `test_tool_loop_topology.py` stays under its 725-line baseline. No committed record changed; the golden master passes (17). `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Open for stage 5: `session/topology.py:537` keeps its own wrap-up, which returns the last tool output. Checks pass on the merged tree.
