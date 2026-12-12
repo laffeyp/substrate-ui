@@ -1,7 +1,7 @@
 ---
 id: 142
 card: A10
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `5c0c5046`, `0bac6b98`; substrate-ui `3b338a7c`: `agents/tool_loop/` gains `model_step.py` (`model_step`), `tool_runner.py` (`tool_runner`, `emit_tool_progress`, `build_tool_context`) and `topology.py` (`tool_loop_topology`, tools required). `topologies/tool_loop/__init__.py` falls from 607 lines to a wrapper that supplies the calculator as default tools; the name lives twice until A8 moves the calculator and deletes the wrapper. The demo policies (`script`, `walkthrough`, the calculator branch) stay in `model_step` until A8. The committed calculator record is regenerated; only two producer qualnames change, and a name-mapped replay shows zero divergences. 83 tests in the 14 named and importing files pass; `smallest_test_set.ts` picks nothing; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass on the merged pair.
