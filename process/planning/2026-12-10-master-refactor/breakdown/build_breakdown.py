@@ -115,6 +115,15 @@ with (FOLDER / "GAPS-2026-12-10-master-refactor.md").open("w") as gaps:
             if "?" in row[field]:
                 gaps.write(f"- {card_id}, {field}: {row[field]}\n")
     gaps.write("\n## Cards run one after the other because they write a common file\n\n" + "\n".join(shared) + "\n")
+open_cards = [
+    line for part in sorted(FOLDER.glob("OPEN-*.txt")) for line in part.read_text().splitlines() if line and not line.startswith("#")
+]
+problems += [f"{card_id}: listed as open, but no card has that id" for card_id in open_cards if card_id not in cards]
+if "--start-stage" in sys.argv:
+    start = int(sys.argv[sys.argv.index("--start-stage") + 1])
+    for card_id in open_cards:
+        if card_id in cards and stage_of(cards[card_id]) < start:
+            problems.append(f"stage {start} cannot start: {card_id} (stage {cards[card_id]['stage']}) is open")
 unknown = sum(1 for row in cards.values() for field in ("needs", "writes", "checks") if "?" in row[field])
 print(f"cards {len(cards)}; fields with '?' {unknown}; ordered by a shared file {len(shared)}; problems {len(problems)}")
 for problem in problems:
