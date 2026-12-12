@@ -1,7 +1,7 @@
 ---
 id: 124
 card: agent library A3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Closed 2026-12-11. substrate `52a57d81` and a comment fix; substrate-ui `e79bf0ce`. `Tool`, `ToolContext` and `ToolCancelled` move to `agents/tools/tool.py`; 29 importers and `substrate_boundary.py` follow; the argument Structs stay with their bodies in `tools/tools.py` until A6. The moved comments now name no program concept and say where the schema helpers live. 726 tests in the 24 importing files pass; `mypy --strict`, three import contracts, ruff and the boundary contract pass. Baselines: one import line each in `delegate.py`, `substrate_tools.py` and `test_tool_loop_topology.py`, all split later by the plan; `args_type`'s held name moves to `tool.py`.
