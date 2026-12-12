@@ -15,3 +15,4 @@ The reviewer read the kit's text files, the plan and its README in full with the
    - The pattern tests under `tests/topologies/` (sprint 143): ended by 2-R1, sprint 145.
    - `models/harness_streams.py` holding the MCP names (sprint 125): ended by A5, stage 5.
    - `tests/agents/patterns/test_code_review_declared.py` importing the private `substrate.topologies._code_review` (sprint 145): ended by R2.
+   - `session/topology.py:537` wrapping up with the last tool output while `agents/tool_loop/model_step.py` calls the model (sprint 154): ended when the session topology moves to orchestration in stage 5 and takes the library's wrap-up.
