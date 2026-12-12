@@ -1,7 +1,7 @@
 ---
 id: 135
 card: master ruling 5 brought forward (daemon DM9.4's assay half), so R1 can merge
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -27,3 +27,7 @@ The tests of the files this card changes (`tests/assay/test_assay_cells.py`, the
 ## signal report
 
 Both commit hashes; each command's exit code and last line; the route comparison result.
+
+## close
+
+Closed 2026-12-11. substrate `f5cac5de`, substrate-ui `4996ca7b`: `assay_format` gains `ReportFile`, `report_path`, `write_report` and `read_report`; the research writes the report beside its cells; the daemon's `_assay_report` reads it and imports no research. The route served byte-identical JSON for all 8 committed assays before and after. A cells file named `cells.jsonl` takes `report.json` beside it; any other takes `<name>.report.json`, because a daemon results folder is flat.

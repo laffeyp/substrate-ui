@@ -1,7 +1,7 @@
 ---
 id: 132
 card: building blocks R1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Closed 2026-12-11 with sprint 135. substrate `6c1d6a50`, substrate-ui `3994180e`: the research leaves `src/substrate` for `research/` (assay, swebench, the solver); the `swebench_repair` topology leaves the registry, which holds 17; `assay.cells` leaves the boundary, and `read_meta` and `read_rows` from `assay_format` join it. On the merge `research/assay/coding.py` regained E2's `own_interpreter_env` import, and the `assay.coding` layers exception went with the package. `tests/assay`, `tests/topologies/swebench_solver`, the boundary contract and `test_to_registration_464` pass (530); `mypy --strict`, three import contracts, ruff and the size, name and private-import checks pass. Plan check C11 line 3 still hits the research's `coding_flow` and `best_of_n` imports until E5; line 4 hits scripts until R6.
