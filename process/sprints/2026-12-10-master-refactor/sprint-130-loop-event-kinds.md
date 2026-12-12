@@ -1,7 +1,7 @@
 ---
 id: 130
 card: agent library A2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Closed 2026-12-11. substrate `808f8041`, substrate-ui `84604cf3`: the loop's event kinds (`ToolCall`, `ToolResult`, `FinalAnswer`, `ToolProgress`, `ToolCallOrigin`, `INJECTED_EVENT_KINDS` and the three kind names) move to `agents/tool_loop/events.py` with no field changed and no re-export; every importer follows; the committed calculator record replays with zero divergences. `tool_loop/__init__.py` shrinks to 637. `ToolCall.args`, a recorded field, keeps its name and its held count. 197 tests in the importing files pass; `mypy --strict`, three import contracts, ruff, `gen_kinds.py --check` and the size, name and private-import checks pass on the merged pair.
