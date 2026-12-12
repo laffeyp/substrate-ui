@@ -1,7 +1,7 @@
 ---
 id: 120
 card: substrate-ui imports substrate's public names only (a contract)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 Each commit hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `605d0176`: `.importlinter` gains the contract `public-names-only`: `daemon/`, `scripts/`, `tests/` and `harness/` import no `substrate.kernel`, `substrate.record_views` or underscore-named substrate module (`substrate.cli._common`, `substrate.cli._daemon`, `substrate.topologies._shared`, listed because import-linter takes no partial wildcards). A planted forbidden import in each of the four folders broke it; restored, it passes (3 kept). Limit: import-linter maps packages only, so top-level modules (`server.py`, `substrate_boundary.py`) are outside it; by hand, `substrate_boundary.py` is the only file importing substrate directly. Underscore names inside public modules stay with `check_private_imports.py`. Checks pass on the merged tree.
