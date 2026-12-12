@@ -18,7 +18,7 @@
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
-import { launchArgs } from "../library/launch";
+import { closeWithin, launchArgs } from "../library/launch";
 import { waitForApp, waitForReattached } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
@@ -60,7 +60,6 @@ function assertRunsOnRecord(envelopes: RecordEnvelope[]): void {
 async function main(): Promise<void> {
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
-  const child = app.process();
   let code = 1;
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
@@ -120,7 +119,7 @@ async function main(): Promise<void> {
 
     // Sprint 377: after the reload, pane 1 is opened before its session is attached (Layer 3), in the
     // trace read once the app has closed.
-    await app.close();
+    await closeWithin(app, 15_000);
     const recs = windowRecords(launch);
     const boots = recs.map((r, i) => (r.name === "WINDOW_BOOTED" ? i : -1)).filter((i) => i >= 0);
     const after = recs.slice(boots[boots.length - 1]).filter((r) => r.pane_id === 1 && (r.name === "PANE_OPENED" || r.name === "SESSION_ATTACH_STARTED")).map((r) => r.name);
@@ -130,9 +129,7 @@ async function main(): Promise<void> {
   } catch (e) {
     console.error(`graph_model_lane_on_resume: FAIL — ${(e as Error).message}`);
   } finally {
-    const gaveUp = new Promise((done) => setTimeout(done, 15_000));
-    await Promise.race([app.close().catch(() => undefined), gaveUp]);
-    child.kill("SIGKILL");
+    await closeWithin(app, 15_000);
     launch.cleanup();
   }
   process.exit(code);

@@ -20,7 +20,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
-import { launchArgs } from "../library/launch";
+import { closeWithin, launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 
 type Row = { role: string; text: string };
@@ -42,13 +42,6 @@ async function waitForReplies(win: Page, n: number): Promise<void> {
     (want) => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript.filter((r) => r.role === "model").length >= want,
     n, { timeout: 20_000 },
   );
-}
-
-async function closeWithin(app: ElectronApplication, limitMs: number): Promise<void> {
-  const child = app.process();
-  const gaveUp = new Promise((done) => setTimeout(done, limitMs));
-  await Promise.race([app.close().catch(() => undefined), gaveUp]);
-  child.kill("SIGKILL");
 }
 
 function readRecord(state: string, sid: string): Env[] {

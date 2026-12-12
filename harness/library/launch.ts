@@ -8,6 +8,8 @@ import { brokenRules } from "./trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 
+import type { ElectronApplication } from "playwright";
+
 export interface Launch {
   options: { args: string[]; env: Record<string, string>; executablePath?: string; bypassCSP: boolean };
   state: string;
@@ -62,4 +64,17 @@ export function launchArgs(opts: { roster?: "offline" | "live"; csp?: "bypass" |
       }
     },
   };
+}
+
+/** Closes the app, waiting at most `limitMs` for Electron to quit, then kills its main process. */
+export async function closeWithin(app: ElectronApplication, limitMs: number): Promise<void> {
+  let child;
+  try {
+    child = app.process();
+  } catch {
+    return;
+  }
+  const gaveUp = new Promise((done) => setTimeout(done, limitMs));
+  await Promise.race([app.close().catch(() => undefined), gaveUp]);
+  child.kill("SIGKILL");
 }
