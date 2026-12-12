@@ -1,7 +1,7 @@
 ---
 id: 136
 card: disposition 3 item 4 and direction review 4 item 4, the E501 exemption list only shrinks
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ The new check run on today's tree (exit 0), run once with a file added to a list
 ## signal report
 
 The commit hash; each command's exit code and last line; the baseline's entry count per repository.
+
+## close
+
+Closed 2026-12-11. Commit `f311def9`: `scripts/check_e501_list.py` with `scripts/baselines/e501.json` (83 substrate-ui files, 237 substrate, 1959 long lines), a pre-commit hook beside the size check, and `e501` in `fold_entries.py`. It fails on a listed file the baseline lacks, on a count above its baseline, and on card entries that raise the total; run against an added file and an added long line it exits 1. On the merge the check also fails on a baseline entry for a file no longer listed, so a delisted file cannot return at its old count.
