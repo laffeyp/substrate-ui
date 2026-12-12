@@ -1,7 +1,7 @@
 ---
 id: 140
 card: A13
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. Commit `617a5180`: each capability Protocol's docstring names only its members; `DriverMetadata` is `CommandMetadata` (callers in `session/topology.py`, `session/transcript.py` and two tests follow); `DeterministicResponder` and `CliResponder` report `type(self).__name__` as the usage model; the session, daemon and stage wording leaves `model_capabilities.py`, `deterministic_responder.py` and `command_line/responder.py`. The two gate files pass (10); 465 tests in the 99 importing files pass; `test_realmodel_tool_spawn.py`'s delegate test failed 2 of 7 times on a live model hitting its 220-token cap, a path this card does not touch. `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Check 6 still hits the renames A18 owns. Checks pass on the merged tree.
