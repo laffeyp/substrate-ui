@@ -1,7 +1,7 @@
 ---
 id: 102
 card: building blocks B6 with agent library A1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -39,3 +39,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. substrate `5ff28d18`: `ModelUsage`, `ModelRequest`, `ModelResponse`, `Responder` and `joined_prompt` to `agents/model_call.py`; `token_count.py` and `tokenizers/` to `agents/`; `kernel/event.py` removed; 67 importers follow; `substrate.agents` joins the layers contract. substrate-ui `d9a7f5b9`: the boundary takes the three records from `agents.model_call`. The kernel holds no model type (check 2). `tool_loop/__init__.py` takes 1 import line (693 to 694). The card branches were merged locally, since the builder's branch push was refused. On the merged pair: `mypy --strict`, three import contracts, 514 model, kernel, command-line and boundary tests, and the size, name and private-import checks pass.
