@@ -1,7 +1,7 @@
 ---
 id: 98
 card: test harness 2a T2A-11
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -37,3 +37,7 @@ Nothing else.
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11 through sprint 113.
