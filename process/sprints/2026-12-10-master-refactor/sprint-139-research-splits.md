@@ -1,7 +1,7 @@
 ---
 id: 139
 card: R3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ The row's gates; the test files that import a module this card changes directly;
 ## signal report
 
 Commit hashes; each command's exit code and last line; the test files run.
+
+## close
+
+Closed 2026-12-11. substrate `887ac36d`, substrate-ui `f0877c2d`: `research/swebench/harness.py` splits into `predictions.py`, `harness.py`, `oracles.py` and `batch_grade.py`; `suite.py` gives its arms to `arms.py`; `assay/report.py` gives its per-arm measures to `arm_measures.py`; `assay/coding_problems.py` becomes a package of a problem module and six families. 14 importers follow; nothing is re-exported. The bank is the same 71 problems in the same order; three stored cells files report byte-identical. Files over 500 lines fall from 29 to 25; the long-line total falls by one. 214 tests in the 22 importing files pass (4 skipped: no swebench package, no Docker tier); `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass on the merged pair. `_repair_and_grade_topology_from_payload` moved unchanged into `arms.py`; R4 deletes it.
