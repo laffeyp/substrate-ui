@@ -1,7 +1,7 @@
 ---
 id: 107
 card: building blocks R6, the library half of assay_swebench_confirmatory.py (brought forward)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -35,3 +35,7 @@ Report a row for `research/swebench/confirmatory.py` and for the script: path, n
 ## signal report
 
 The commit hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `2e17e805` with a rename follow-up (`msg` and `params` became `message` and `parameters`). `research/swebench/confirmatory.py` holds `classify_cell_error`, `shape_row`, `build_arms_for_mode` and `write_cases_sidecar` (public, because the script imports them), taking as parameters what they once read from script globals. The script falls from 851 to 522 lines; its size baseline falls with it. The report on a stored cells file is byte-identical (sha256 `d01a0ada...`). The two tests that import the moved code now run where they skipped before; 11 pass. Recorded: the script inserts the repository root on `sys.path`, because `research/` is not installed; R6 or the packaging replaces that. `pyproject.toml` lets `research/**` use `assert`, as `scripts/**` does. Registry: `research/swebench/confirmatory.py`, the confirmatory run's wire shapes, hides how a cell exception, verdict and mode become a reason, a row and an arm set, and writes the cases sidecar; the script, the confirmatory runner process, hides the sweep's environment, pre-pull, pre-flight and resume rules, and writes the cells, meta and per-cell records. Checks pass on the merged tree.
