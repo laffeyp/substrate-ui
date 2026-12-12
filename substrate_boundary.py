@@ -22,11 +22,11 @@ from substrate.kernel.envelope import Subscription
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
+from substrate.kernel.termination import quiescence
 from substrate.termination import (
     all_completed,
     any_of,
     pause_await_input,
-    quiescence,
     threshold_count,
 )
 from substrate.session.registry import (
