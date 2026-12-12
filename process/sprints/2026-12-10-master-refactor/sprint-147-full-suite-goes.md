@@ -1,7 +1,7 @@
 ---
 id: 147
 card: A7
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `dd4133a9`, substrate-ui `210ddddb`: `full_suite` and `FULL_SUITE` are gone; every caller in both repositories builds `file_and_shell_suite(root, owner=, tasks=, environment_exclusions=)`, with `SUBSTRATE_LAUNCH_VARS` public in `substrate.tools` until stage 5. The row gates and the files that import the changed modules pass (260, 290); `smallest_test_set.ts` ran 64 substrate-ui tests, all passing; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. On the merge: `tests/test_assay_report_route.py` (sprint 135) imported `substrate.assay_format` past the boundary, which `test_substrate_import_boundary.py` caught; the boundary now exports `ReportFile` and `write_report`, substrate's boundary list carries the four assay report names (123), and the test passes. Sprint 146's new prompt line was over 100 columns and now fits. The landing scripts run `check_e501_list.py`.
