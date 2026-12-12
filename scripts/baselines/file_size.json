@@ -17,7 +17,6 @@
   "substrate/src/substrate/session/topology.py": 2031,
   "substrate/src/substrate/session/transcript.py": 591,
   "substrate/src/substrate/session/vocabulary.py": 624,
-  "substrate/src/substrate/topologies/tool_loop/__init__.py": 637,
   "substrate/tests/support/delegate_pre_seam_434.py": 504,
   "substrate/tests/support/substrate_tools_pre_seam_436.py": 834,
   "substrate/tests/topologies/tool_loop/test_tool_args_substrate_tools_436.py": 509,

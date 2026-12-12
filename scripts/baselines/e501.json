@@ -241,7 +241,6 @@
   "substrate/src/substrate/topologies/r1_ensemble_declared/__init__.py": 1,
   "substrate/src/substrate/topologies/r2_pipeline/__init__.py": 6,
   "substrate/src/substrate/topologies/recursive_decomposition/__init__.py": 1,
-  "substrate/src/substrate/topologies/tool_loop/__init__.py": 30,
   "substrate/src/substrate/topologies/tool_loop/agency.py": 9,
   "substrate/src/substrate/topologies/tool_loop/substrate_tools.py": 2,
   "substrate/src/substrate/topologies/walkthrough/__init__.py": 10,
