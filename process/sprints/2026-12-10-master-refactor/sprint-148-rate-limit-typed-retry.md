@@ -1,7 +1,7 @@
 ---
 id: 148
 card: A15
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. Commit `49463e40`: `agents/rate_limit.py` retries on `ProviderStatusError` alone, sleeping its `retry_after` or 1 s doubling to 60 s; the text-matched `RuntimeError` branch and the dead `httpx.HTTPStatusError` branch are gone, so the limiter classifies an error one way. Tests written first, red (4 failed) before the fix: a 429 in a 400 body, a 503 in a connection error and an `httpx.HTTPStatusError` each raise after one attempt; a 400 with "429" in its body through `RateLimitedResponder` over `OllamaResponder` makes one POST, not three. The three files that import `rate_limit` pass (32); `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Ends disposition 5's interim state for `ProviderStatusError`. Checks pass on the merged tree.
