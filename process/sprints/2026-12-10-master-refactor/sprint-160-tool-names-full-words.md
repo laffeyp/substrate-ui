@@ -1,7 +1,7 @@
 ---
 id: 160
 card: A18 (stage-4 half)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,12 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+## close
+
+Closed 2026-12-12. substrate merge `31f6f99c`, then the last constant in full (`TOOL_NAME_LIST_DIRECTORY`; the wire value stays `list_dir`) and the capability test's docstring without its old line numbers. substrate-ui `bab9286d`: `CommandLineResponder` in `substrate_boundary.py`, the daemon's drivers and three tests.
+
+The tool schemas were written out from `618afb2f` and from the finished branch and compared: one line differs, the `bash_tasks` description ("this session's background tasks" is now "the background tasks bash has started"). `tests/agents/tool_loop/test_tool_loop_declared.py`, `tests/record/test_golden_master_18_360.py` (the calculator record replays unchanged) and `tests/agents/tools/`: 294 passed. `tests/agents/models/test_capability_protocols.py` passed.
+
+`tests/fixtures/characterization/mcp_write_file.frames.json` was edited by hand to the new description and its token count.
+
+The stage-end check of the breakdown against the code found two misses, fixed in substrate: the agency scorer still counted `a/main.py` then `b/main.py` as one file (A23's half of A21), and `research/scripts/assay_swebench_confirmatory.py` was 519 lines, now 471 (R6).
