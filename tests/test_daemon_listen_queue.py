@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 674: the daemon accepts every connection a host opens at once.
 
-`socketserver` gives a listening socket a backlog of `request_queue_size`, 5 by default. A client with
-no per-origin cap (a Node `http.Agent`, `maxSockets` Infinity) that opens more connections than the
-backlog holds before the accept loop drains it has the surplus refused. The prototype of card 661
-saw about 30 of 50 simultaneous connects to `daemon.sock` refused with ECONNREFUSED.
+`socketserver` gives a listening socket a backlog of `request_queue_size`, 5 by default. A client
+with no per-origin cap (a Node `http.Agent`, `maxSockets` Infinity) that opens more connections than
+the backlog holds before the accept loop drains it has the surplus refused. The prototype of card
+661 saw about 30 of 50 simultaneous connects to `daemon.sock` refused with ECONNREFUSED.
 
 Each test builds one of the two listeners the way `main()` builds it (`UnixHTTPServer(path, app)`,
 `AppHTTPServer((host, 0), app)`), with its serve loop not yet running. One asyncio loop starts 100
@@ -21,8 +21,8 @@ backlog whatever the accept loop's speed. The same burst against the same classe
 fail; against the classes as they are, none.
 
 On a Unix socket a full backlog turns a connect away at once, in a form that depends on the kernel:
-macOS refuses it (ECONNREFUSED); Linux returns EAGAIN for a nonblocking Unix socket (connect(2)), and
-the connection then fails at its first read (CI run 47966728146: 94 `read failed: OSError`, 6
+macOS refuses it (ECONNREFUSED); Linux returns EAGAIN for a nonblocking Unix socket (connect(2)),
+and the connection then fails at its first read (CI run 47966728146: 94 `read failed: OSError`, 6
 answered, none refused). On TCP the kernel drops the SYN and the connect hangs until it retransmits,
 a second or more later, so a TCP connection "not through" is one still unconnected at the deadline.
 """

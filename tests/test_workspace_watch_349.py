@@ -2,9 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """Watching a session's workspace (UI sprint 349; editor shared work 0(c)).
 
-A snapshot maps each file to its modified time and size, links not followed, cut at a cap it reports;
-`.git` folders are left out; two snapshots give the files created, modified and deleted. The watch route streams a `ready` event,
-then one event per poll that found changes.
+A snapshot maps each file to its modified time and size, links not followed, cut at a cap it
+reports; `.git` folders are left out; two snapshots give the files created, modified and deleted.
+The watch route streams a `ready` event, then one event per poll that found changes.
 """
 
 from __future__ import annotations

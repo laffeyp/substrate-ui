@@ -117,7 +117,8 @@ def test_full_record_endpoint_has_events_and_manifest(base: str) -> None:
 
 def test_failure_statuses_serialize_over_the_wire(base: str) -> None:
     # review #32 finding 2: the §7.2 failure states must serialize correctly over HTTP, on REAL
-    # records (the bundled set is all clean). gen_demo_records.py produces these by running topologies.
+    # records (the bundled set is all clean). gen_demo_records.py produces these by running
+    # topologies.
     failed = get(base, "/api/records/demo_failed/run_graph")
     assert failed["status"] == "failed" and failed["final_reason"] == "view_failure"
     paused = get(base, "/api/records/demo_paused/run_graph")
@@ -155,8 +156,9 @@ def test_io_endpoint_derives_input_and_outputs(base: str) -> None:
     assert [o["kind"] for o in solo["outputs"]] == ["Message"]
     cr = get(base, "/api/records/code_review/io")
     assert cr["input"] is None  # no runtime seed (parameterized at build), honestly null
-    # substrate review C-7 (2026-08-03): code_review now METERS each model call, so a ModelUsage precedes
-    # each reviewer's critique and the judge's verdict on the record — the I/O outputs interleave them.
+    # substrate review C-7 (2026-08-03): code_review now METERS each model call, so a ModelUsage
+    # precedes each reviewer's critique and the judge's verdict on the record — the I/O outputs
+    # interleave them.
     assert [o["kind"] for o in cr["outputs"]] == [
         "ModelUsage",
         "CritiquePosted",
@@ -250,9 +252,9 @@ def test_topology_runs_are_records_with_their_real_status(app: server.App, base:
 
 def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) -> None:
     # B: git-worktree-per-session. Driving against a repo puts the session in its OWN worktree — a
-    # checkout on branch substrate/<session>, adjacent to the repo, so the agent works isolated from the
-    # user's working tree and its changes are a diffable branch. Idempotent. (Base monkeypatched so it
-    # doesn't pollute ~/.substrate.)
+    # checkout on branch substrate/<session>, adjacent to the repo, so the agent works isolated from
+    # the user's working tree and its changes are a diffable branch. Idempotent. (Base monkeypatched
+    # so it doesn't pollute ~/.substrate.)
     import subprocess
 
     _sb = tmp_path / "sessions"
@@ -281,7 +283,8 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     ).stdout.strip()
     assert head == "substrate/sess-abc"  # on the session branch, not the repo's working tree
     assert workspace.make_worktree(repo, branch, _sb / "wt" / "sess-abc") == wt  # idempotent
-    # the diff surface: what the agent changed in the worktree — an edit AND a new (write_file'd) file.
+    # the diff surface: what the agent changed in the worktree — an edit AND a new (write_file'd)
+    # file.
     (wt / "a.txt").write_text("changed")
     (wt / "new.py").write_text("print('hi')\n")
     d = records.session_worktree_diff(wt)
@@ -339,19 +342,20 @@ def test_models_endpoint_lists_drivers_with_a_default(
 
 
 def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
-    # review #43: protect the UI->substrate boundary MECHANICALLY. substrate enforces its own kernel/app
-    # boundary with a CI gate (import-linter + an AST test); the UI's was convention + a grep. The UI may
-    # import ONLY substrate's PUBLIC surfaces — the kernel surfaces, the Responders in
-    # substrate.models, the bundled topologies, and the assay PROJECTION readers — never a kernel
+    # review #43: protect the UI->substrate boundary MECHANICALLY. substrate enforces its own
+    # kernel/app boundary with a CI gate (import-linter + an AST test); the UI's was convention + a
+    # grep. The UI may import ONLY substrate's PUBLIC surfaces — the kernel surfaces, the Responders
+    # in substrate.models, the bundled topologies, and the assay PROJECTION readers — never a kernel
     # internal (runtime/sequencer/record/encoding/attach/...).
     #
-    # C-3 (2026-08-03): this test used to scan `Path(__file__).parent` == tests/, which holds only this
-    # file — so it opened NOTHING it was meant to check and stayed green over an empty scan (Addendum B4:
-    # verify the verifier). It now scans the actual UI source at the REPO ROOT. That immediately surfaced
-    # server.py's real dependency on `substrate.assay.cells`; `substrate.assay` is added to the sanctioned
-    # set as a decision, not a workaround — its `cells` module is a READ-ONLY projection over committed
-    # assay result files (read_meta / read_rows / report_from_cells), the same kind of public read surface
-    # as records, and the assay VIEW (sprint 013/014) legitimately consumes it. Kernel internals stay out.
+    # C-3 (2026-08-03): this test used to scan `Path(__file__).parent` == tests/, which holds only
+    # this file — so it opened NOTHING it was meant to check and stayed green over an empty scan
+    # (Addendum B4: verify the verifier). It now scans the actual UI source at the REPO ROOT. That
+    # immediately surfaced server.py's real dependency on `substrate.assay.cells`; `substrate.assay`
+    # is added to the sanctioned set as a decision, not a workaround — its `cells` module is a
+    # READ-ONLY projection over committed assay result files (read_meta / read_rows /
+    # report_from_cells), the same kind of public read surface as records, and the assay VIEW
+    # (sprint 013/014) legitimately consumes it. Kernel internals stay out.
     import ast
 
     sanctioned = {

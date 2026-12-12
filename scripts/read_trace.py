@@ -3,29 +3,30 @@
 """Print one launch's signals for an AI reader (plan 2026-11-05-sdd-signals item 6, sprint 378).
 
 A launch writes <logs>/traces/<boot_id>/: main.jsonl, server.jsonl and window-<id>.jsonl, one record
-per line (electron/main.ts, daemon/trace.py _Trace). This prints them as one listing in foundation 02's
-format_for_ai shape: a header, the count, then the records in order under a "### <category>" line
+per line (electron/main.ts, daemon/trace.py _Trace). This prints them as one listing in foundation
+02's format_for_ai shape: a header, the count, then the records in order under a "### <category>"
+line
 each time the category changes, each record as `t=<s>  TAG  [where]  field=value ...`.
 
 Order. Within one file the order key is proc_seq. Across files the reader keeps the causal pairs the
 trace states: the server's SESSION_CREATED before the window's SESSION_OPEN_ACKED of that session,
 the server's k-th TURN_ACCEPTED of a session before the window's k-th TURN_ACK of it, main's k-th
 SERVER_SPAWNED before the server's k-th SERVER_STARTED, main's WINDOW_OPENED before that window's
-first record. Records those leave unordered go by their wall time, which never overrides an order the
-trace states. t is seconds from the launch's first wall time, for reading only.
+first record. Records those leave unordered go by their wall time, which never overrides an order
+the trace states. t is seconds from the launch's first wall time, for reading only.
 
-Join. A record that names a session and a seq (TRANSCRIPT_ROW_DRAWN, whose session is the pane's last
-acked or attached one) is followed by
+Join. A record that names a session and a seq (TRANSCRIPT_ROW_DRAWN, whose session is the pane's
+last acked or attached one) is followed by
 the kernel's entry at that seq, read with substrate's read_record from the record_root the session's
 manifest names: `↳ kernel seq=<n> <kind> producer=<p> <payload, cut to 120 characters>`. An entry
 that is not there prints as `↳ kernel seq=<n> not in the record of <session> (... ends at seq <m>)`
 (evidence E7); a session with no manifest, or whose record cannot be read, says that instead.
 
-Damage and closing. A line that is not a whole JSON record (a launch killed mid-write leaves its last
-line cut short) is skipped and counted in the header by file and line number. The header also says
-whether the launch closed: APP_QUIT_COMPLETED is main's last record (rule S2); a launch that does not
-end with it either is still running or ended without closing, and when a later launch is in the same
-folder it has ended, so S2 is broken. The INVARIANT_BROKEN records are counted by rule.
+Damage and closing. A line that is not a whole JSON record (a launch killed mid-write leaves its
+last line cut short) is skipped and counted in the header by file and line number. The header also
+says whether the launch closed: APP_QUIT_COMPLETED is main's last record (rule S2); a launch that
+does not end with it either is still running or ended without closing, and when a later launch is in
+the same folder it has ended, so S2 is broken. The INVARIANT_BROKEN records are counted by rule.
 
 Usage, from substrate-ui/:
   uv run --project ../substrate python scripts/read_trace.py [--boot ID] [--home DIR]
@@ -58,8 +59,8 @@ from substrate_boundary import read_record  # noqa: E402
 
 VOCAB = ROOT / "web" / "vocabulary" / "signals" / "versions" / "current.json"
 # Sprint 532: STREAM_ENVELOPE_APPENDED and TRANSCRIPT_ROW_SKIPPED became per-batch summaries
-# (STREAM_BATCH_FOLDED, TRANSCRIPT_ROWS_SKIPPED) that carry no single per-row seq or session, so only
-# the per-row TRANSCRIPT_ROW_DRAWN joins to the kernel record.
+# (STREAM_BATCH_FOLDED, TRANSCRIPT_ROWS_SKIPPED) that carry no single per-row seq or session, so
+# only the per-row TRANSCRIPT_ROW_DRAWN joins to the kernel record.
 JOINED = {"TRANSCRIPT_ROW_DRAWN"}
 
 
@@ -149,7 +150,8 @@ def merge(chains: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
         heads[c] += 1
         for k in range(len(chains)):
             offer(k)
-    # A pair the trace cannot satisfy (a dependency never written) leaves records; they follow in file order.
+    # A pair the trace cannot satisfy (a dependency never written) leaves records; they follow in
+    # file order.
     for c, chain in enumerate(chains):
         out.extend(chain[heads[c] :])
     return out
@@ -177,7 +179,8 @@ class Kernel:
             return f"the record of {session_id} at {root} could not be read ({type(exc).__name__})"
 
     def entry(self, session_id: str, seq: int) -> tuple[dict[str, Any] | None, str]:
-        """The entry at seq, or None and why: the seq is not in the record, or the record is not there."""
+        """The entry at seq, or None and why: the seq is not in the record, or the record is not
+        there."""
         if session_id not in self.cache:
             self.cache[session_id] = self._load(session_id)
         got = self.cache[session_id]

@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The search reads the editor's unsaved buffers (UI sprint 436; research RESEARCH-2026-11-10-editor-search-r2,
-VS Code's getOpenEditorResults). A plain folder written here: a buffer's text is searched in place of the file
-on disk, and the disk's matches for that file are dropped; a buffer outside the walk is not searched; a replace
-works from the buffer, returns the text before it, the disk's hash and buffer true.
+"""The search reads the editor's unsaved buffers (UI sprint 436; research
+RESEARCH-2026-11-10-editor-search-r2, VS Code's getOpenEditorResults). A plain folder written here:
+a buffer's text is searched in place of the file on disk, and the disk's matches for that file are
+dropped; a buffer outside the walk is not searched; a replace works from the buffer, returns the
+text before it, the disk's hash and buffer true.
 """
 
 from __future__ import annotations

@@ -254,7 +254,8 @@ def test_other_requests_are_not_slowed_while_a_view_is_computed(
 
 
 class _InThisInterpreter:
-    """A planted fault: the same work and the same view, computed by the daemon's own interpreter."""
+    """A planted fault: the same work and the same view, computed by the daemon's own
+    interpreter."""
 
     def compute(self, record_root: Path, abandoned: Any) -> dict[str, Any]:
         busy_work(SORTS)

@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """A message is never refused for what it carries (UI sprint 446; roadmap r13 E10.1;
-ADD-TO-MESSAGE-2026-11-10-r3 rules 1-8). Each attachment reaches the record as content, opened by its
-workspace path, or as one reference line saying why; TURN_ACCEPTED counts the references. Only a path
-outside the workspace and a malformed attachment are refused. The files are written here by hand."""
+ADD-TO-MESSAGE-2026-11-10-r3 rules 1-8). Each attachment reaches the record as content, opened by
+its workspace path, or as one reference line saying why; TURN_ACCEPTED counts the references. Only a
+path outside the workspace and a malformed attachment are refused. The files are written here by
+hand."""
 
 from __future__ import annotations
 
@@ -69,7 +70,8 @@ def _send(base: str, sid: str, attachments: list[dict[str, Any]]) -> tuple[int, 
 
 def _last_attachments(app: server.App, sid: str) -> list[dict[str, Any]]:
     root = app.registry.get(sid).record_root  # type: ignore[union-attr]
-    # A large message is offloaded to the record's blob store; the kernel's prompt reads it resolved.
+    # A large message is offloaded to the record's blob store; the kernel's prompt reads it
+    # resolved.
     return [
         e["payload"] for e in read_record(root, resolve_blobs=True) if e["kind"] == "UserMessage"
     ][-1]["attachments"]

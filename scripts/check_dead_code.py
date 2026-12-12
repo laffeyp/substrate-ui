@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Fail when a dead export, file, dependency or Python name is not one the baseline holds (Sprint 626).
+"""Fail when a dead export, file, dependency or Python name is not one the baseline holds (Sprint
+626).
 
 knip (TypeScript) and vulture (Python) each hold a finding in a coarser unit than the finding:
 knip's `ignoreIssues` turns an issue type off for a whole file, and vulture has no way to hold an
@@ -28,8 +29,8 @@ one. When the baseline file does not exist, `--prune` writes every current findi
 the first baseline is made. An entry's `note` (why it is held) is kept as written.
 
 Baselines follow code: a card that moves a finding carries its entry to the new path in the same
-change. knip is the copy in node_modules (`npm ci`); vulture runs through `uvx` at the pinned version,
-as pre-commit does. Run through the kernel's locked environment, as the other scripts are:
+change. knip is the copy in node_modules (`npm ci`); vulture runs through `uvx` at the pinned
+version, as pre-commit does. Run through the kernel's locked environment, as the other scripts are:
 
   uv run --project ../substrate python scripts/check_dead_code.py          # check
   uv run --project ../substrate python scripts/check_dead_code.py --prune  # rewrite the baseline
@@ -65,8 +66,8 @@ VULTURE = [
     "scripts",
     "vulture_whitelist.py",
 ]
-# vulture's exit codes (its README, "Exit codes"): 0 no dead code, 3 dead code found; 1 invalid input
-# and 2 invalid command line arguments are failures of the tool.
+# vulture's exit codes (its README, "Exit codes"): 0 no dead code, 3 dead code found; 1 invalid
+# input and 2 invalid command line arguments are failures of the tool.
 VULTURE_OK = {0, 3}
 REPORT = re.compile(
     r"^(?P<path>.+?):(?P<line>\d+): (?P<message>.+) \(\d+% confidence(?:, \d+ lines?)?\)$"

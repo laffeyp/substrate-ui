@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A stand-in for a CLI's login command, run inside the server's pty by the pty-route characterization
-(sprint 653).
+"""A stand-in for a CLI's login command, run inside the server's pty by the pty-route
+characterization (sprint 653).
 
-`tests/test_pty_routes_characterization.py` writes a one-line wrapper on PATH, named for the CLI under
-test, that runs this file with one argument, the mode. Each mode is one login shape the card must show:
+`tests/test_pty_routes_characterization.py` writes a one-line wrapper on PATH, named for the CLI
+under test, that runs this file with one argument, the mode. Each mode is one login shape the card
+must show:
 
 - `echo`: print a prompt, read one line from stdin, print it back, exit 0.
 - `exit3`: print one line, exit 3 (a login that fails).
@@ -12,8 +13,8 @@ test, that runs this file with one argument, the mode. Each mode is one login sh
 - `flood`: print more bytes than the server's pty buffer holds, ending in `END`.
 - `env`: print the value `NO_OPEN_BROWSER` has in this process's environment.
 
-Every write is flushed at once: the server reads the pty as the child writes, and the test pins the order
-of what arrives.
+Every write is flushed at once: the server reads the pty as the child writes, and the test pins the
+order of what arrives.
 """
 
 from __future__ import annotations

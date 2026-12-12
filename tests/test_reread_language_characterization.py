@@ -63,8 +63,8 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
     assert [(x["stream"], x.get("turn"), x.get("pairing")) for x in lines] == turn(0, 7) + turn(
         1, 2
     )
-    # Each line's seq and t are its frame's. A relation line carries the seq of the reply it measures,
-    # as its LanguageProfile's `source_seq`.
+    # Each line's seq and t are its frame's. A relation line carries the seq of the reply it
+    # measures, as its LanguageProfile's `source_seq`.
     by_seq = {f["seq"]: f for f in frames}
     seqs = {
         stream: [x["seq"] for x in lines if x["stream"] == stream]
@@ -168,7 +168,8 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
         "lsm",
         "window_lsm",
     ]
-    # Lanes: the user and model streams, each with the thirteen watched measures; one point per text.
+    # Lanes: the user and model streams, each with the thirteen watched measures; one point per
+    # text.
     assert list(view["lanes"]) == ["user", "model"]
     for stream in ("user", "model"):
         assert list(view["lanes"][stream]) == WATCHED
@@ -190,8 +191,9 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
 
 
 def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_path: Path) -> None:
-    """Twenty-two short user messages warm the detector up (20 values); a 300-word one raises an alarm
-    on `words` and on `sentence_length_mean`, each recorded as a LanguageDrift and answered as a shift."""
+    """Twenty-two short user messages warm the detector up (20 values); a 300-word one raises an
+    alarm on `words` and on `sentence_length_mean`, each recorded as a LanguageDrift and answered as
+    a shift."""
     app.install_registry(base=tmp_path / "sessions")
     with serving(app) as base:
         _s, made = call(
@@ -225,7 +227,8 @@ def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_
         {"seq": drifts[0]["seq"], "measure": "words", **common},
         {"seq": drifts[1]["seq"], "measure": "sentence_length_mean", **common},
     ]
-    # A shift row is the drift frame's payload, with its seq and the turn its source text belongs to.
+    # A shift row is the drift frame's payload, with its seq and the turn its source text belongs
+    # to.
     for shift, frame in zip(view["shifts"], drifts, strict=True):
         assert {k: v for k, v in shift.items() if k not in ("seq", "turn")} == frame["payload"]
     # The lane's warm-up is the first 20 values.

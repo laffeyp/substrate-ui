@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Every file that is not text opens as its bytes, at any size (UI sprint 463; roadmap r13 E14). The bytes route
-sends a slice of any file, up to 256 KB, as base64 with the file's size; a file over the read limit that is not
-text is still named binary, so the editor opens it in the bytes view. FILE_BYTES_READ names each read. The files
-are written here by hand."""
+"""Every file that is not text opens as its bytes, at any size (UI sprint 463; roadmap r13 E14). The
+bytes route sends a slice of any file, up to 256 KB, as base64 with the file's size; a file over the
+read limit that is not text is still named binary, so the editor opens it in the bytes view.
+FILE_BYTES_READ names each read. The files are written here by hand."""
 
 from __future__ import annotations
 
@@ -38,7 +38,8 @@ def test_a_large_file_that_is_not_text_is_named_binary_and_a_large_text_file_is_
 ) -> None:
     big = workspace_read(ws, "big.bin")
     assert (big["encoding"], big["read_only"], big["text"]) == ("binary", True, None)
-    # Sprint 471: at any size a text file reads as text, and a file that is not text as Latin-1 when asked.
+    # Sprint 471: at any size a text file reads as text, and a file that is not text as Latin-1 when
+    # asked.
     txt = workspace_read(ws, "big.txt")
     assert (txt["encoding"], txt["text"]) == (
         "utf-8",

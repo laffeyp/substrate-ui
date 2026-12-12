@@ -50,8 +50,8 @@ _TEST_HOME = tempfile.mkdtemp(prefix="substrate-test-home-")
 os.environ["SUBSTRATE_HOME"] = _TEST_HOME
 _USER_HOME = tempfile.mkdtemp(prefix="substrate-test-user-home-")
 os.environ["HOME"] = _USER_HOME
-# Sprint 357: the server's trace is on in every test, so each request a test makes writes its records
-# (TRACE_PRINT=1 prints the tags the tests drove).
+# Sprint 357: the server's trace is on in every test, so each request a test makes writes its
+# records (TRACE_PRINT=1 prints the tags the tests drove).
 _TEST_TRACE = tempfile.mkdtemp(prefix="substrate-test-trace-")
 os.environ["SUBSTRATE_TRACE_DIR"] = _TEST_TRACE
 os.environ["SUBSTRATE_BOOT_ID"] = "pytest"

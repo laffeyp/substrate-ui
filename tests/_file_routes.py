@@ -3,15 +3,16 @@
 """What each file route and the watch answer today (sprint 652; connection refactor stage 1).
 
 Stage 5 moves these routes to the service host and proves their answers unchanged. This file is that
-proof's other half: it states each answer as `server.py` gives it now, errors included, so a moved route
-that answers differently fails here. Nothing is asserted that the code does not do today; where today's
-answer looks odd, the test says what it is and pins it all the same.
+proof's other half: it states each answer as `server.py` gives it now, errors included, so a moved
+route that answers differently fails here. Nothing is asserted that the code does not do today;
+where today's answer looks odd, the test says what it is and pins it all the same.
 
-The routes: GET `/files`, `/file`, `/files/list`, `/files/find`, `/lines`, `/bytes`, `/diff`, `/search`;
-PUT `/file`; POST `/search` and `/search/replace`; and the watch, GET `/files/watch`, a Server-Sent Events
-stream. Each is read over HTTP from a real `AppHTTPServer` against a workspace `tests/fixtures/
-workspace_builder.py` writes: text, a file that is not UTF-8, a file with a NUL byte, a nested folder,
-files an ignore file hides, a link out of the workspace, and a git repository with one change.
+The routes: GET `/files`, `/file`, `/files/list`, `/files/find`, `/lines`, `/bytes`, `/diff`,
+`/search`; PUT `/file`; POST `/search` and `/search/replace`; and the watch, GET `/files/watch`, a
+Server-Sent Events stream. Each is read over HTTP from a real `AppHTTPServer` against a workspace
+`tests/fixtures/ workspace_builder.py` writes: text, a file that is not UTF-8, a file with a NUL
+byte, a nested folder, files an ignore file hides, a link out of the workspace, and a git repository
+with one change.
 
 Beside each answer the test pins the server's trace for the route (FILES_LISTED, FILE_READ, ... and
 API_REFUSED with its area and status), because the service host takes those over with the route. An
@@ -56,7 +57,8 @@ def trace_records(mark: int) -> list[dict[str, Any]]:
 
 
 def traced_events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str, Any]]]:
-    """The named trace tags since `mark`, each with its payload less `session_id`, which must be `sid`."""
+    """The named trace tags since `mark`, each with its payload less `session_id`, which must be
+    `sid`."""
     out: list[tuple[str, dict[str, Any]]] = []
     for rec in trace_records(mark):
         if rec["name"] in names:
@@ -67,7 +69,8 @@ def traced_events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str,
 
 
 def traced_refusals(mark: int) -> list[tuple[str, int]]:
-    """Each API_REFUSED since `mark` as (area, status). The `cause` (handler and line) is not pinned."""
+    """Each API_REFUSED since `mark` as (area, status). The `cause` (handler and line) is not
+    pinned."""
     return [
         (r["payload"]["area"], r["payload"]["status"])
         for r in trace_records(mark)
@@ -118,7 +121,8 @@ def open_session(base: str, ws: Path, **extra: object) -> str:
 
 
 def workspace_files(ws: Path) -> dict[str, bytes]:
-    """Every file under `ws` outside `.git`, by path, as bytes: what a refused request must leave as it was."""
+    """Every file under `ws` outside `.git`, by path, as bytes: what a refused request must leave as
+    it was."""
     return {
         p.relative_to(ws).as_posix(): p.read_bytes()
         for p in sorted(ws.rglob("*"))

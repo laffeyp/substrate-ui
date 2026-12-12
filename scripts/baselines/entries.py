@@ -18,7 +18,8 @@ def load_entries() -> list[dict]:
 
 
 def apply_counts(shared: dict[str, int], changes: dict[str, int | None]) -> dict[str, int]:
-    """The counts with each changed path set to its new count, or dropped when the change is null."""
+    """The counts with each changed path set to its new count, or dropped when the change is
+    null."""
     result = dict(shared)
     for path, count in changes.items():
         if count is None:

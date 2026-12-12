@@ -2,22 +2,22 @@
 # Copyright (C) 2026 Peter Laffey
 """What the four CLI sign-in pty routes answer today (sprint 653; connection refactor stage 1).
 
-Stage 6 moves sign-in to the service host and proves the move changed nothing. This file is that proof's
-other half: it states each answer as `server.py` gives it now, errors included, so a moved route that
-answers differently fails here. Nothing is asserted that the code does not do today.
+Stage 6 moves sign-in to the service host and proves the move changed nothing. This file is that
+proof's other half: it states each answer as `server.py` gives it now, errors included, so a moved
+route that answers differently fails here. Nothing is asserted that the code does not do today.
 
 The routes, all under `/api/cli/<name>/pty/`: POST `start` (spawn the CLI's `login_command` in a
-pseudo-terminal, answer `{"sid", "cli"}`), GET `stream/<sid>` (Server-Sent Events: each `data:` frame holds
-the child's new bytes in base64; a last `event: exit` frame holds `{"exit_code"}`), POST `stdin/<sid>`
-(the body's bytes go to the pty), POST `close/<sid>` (kill the child, drop the session).
-`web/reveal/transcript/AuthPromptCard.tsx` is the one caller: it reads `sid` from the start answer, decodes
-each frame's base64, ends on the `exit` event, posts each key as a raw stdin body, and posts close when the
-card goes.
+pseudo-terminal, answer `{"sid", "cli"}`), GET `stream/<sid>` (Server-Sent Events: each `data:`
+frame holds the child's new bytes in base64; a last `event: exit` frame holds `{"exit_code"}`), POST
+`stdin/<sid>` (the body's bytes go to the pty), POST `close/<sid>` (kill the child, drop the
+session). `web/reveal/transcript/AuthPromptCard.tsx` is the one caller: it reads `sid` from the
+start answer, decodes each frame's base64, ends on the `exit` event, posts each key as a raw stdin
+body, and posts close when the card goes.
 
-The CLI is a script the test writes on PATH under the test's own name (`tests/fixtures/fake_cli.py` behind a
-one-line wrapper), registered in `cli_adapters.KNOWN_CLI_ADAPTERS` for the test and put back after. A server trace
-of each refusal (API_REFUSED, area `cli`) is pinned beside its answer, because the service host takes the
-refusals over with the routes.
+The CLI is a script the test writes on PATH under the test's own name (`tests/fixtures/fake_cli.py`
+behind a one-line wrapper), registered in `cli_adapters.KNOWN_CLI_ADAPTERS` for the test and put
+back after. A server trace of each refusal (API_REFUSED, area `cli`) is pinned beside its answer,
+because the service host takes the refusals over with the routes.
 """
 
 from __future__ import annotations
@@ -62,7 +62,8 @@ def _mark() -> int:
 
 
 def _refusals(mark: int) -> list[tuple[str, int]]:
-    """Each API_REFUSED since `mark` as (area, status). The `cause` (handler and line) is not pinned."""
+    """Each API_REFUSED since `mark` as (area, status). The `cause` (handler and line) is not
+    pinned."""
     records = [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
     return [
         (r["payload"]["area"], r["payload"]["status"])
@@ -185,8 +186,8 @@ def _reap(app: server.App) -> Iterator[None]:
 
 @pytest.fixture
 def cli(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[..., str]:
-    """`cli(name, mode)` writes an executable `name` on PATH that runs `fake_cli.py` in `mode`, registers
-    it as an adapter with that `login_command`, and returns the name."""
+    """`cli(name, mode)` writes an executable `name` on PATH that runs `fake_cli.py` in `mode`,
+    registers it as an adapter with that `login_command`, and returns the name."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
@@ -243,7 +244,8 @@ def test_start_refuses_a_cli_it_cannot_spawn(
         ("not-a-cli", 400, {"error": "unknown cli 'not-a-cli'"}),
         ("no-login", 400, {"error": "cli 'no-login' has no login_command"}),
         ("no-binary", 404, {"error": "cli 'no-binary' binary not found"}),
-        # A login_command that is not an argv list is a catalog fault: the do_POST boundary answers 500.
+        # A login_command that is not an argv list is a catalog fault: the do_POST boundary
+        # answers 500.
         (
             "shell-string",
             500,
@@ -258,7 +260,8 @@ def test_start_refuses_a_cli_it_cannot_spawn(
 def test_start_gives_cursor_agent_a_flag_that_keeps_its_login_url_in_the_terminal(
     base: str, cli: Callable[..., str]
 ) -> None:
-    # `NO_OPEN_BROWSER=1` is set for cursor-agent alone; every other CLI inherits the server's environment.
+    # `NO_OPEN_BROWSER=1` is set for cursor-agent alone; every other CLI inherits the server's
+    # environment.
     for name, shown in (
         ("cursor-agent", b"NO_OPEN_BROWSER=1\r\n"),
         ("fake-login", b"NO_OPEN_BROWSER=unset\r\n"),
@@ -384,7 +387,8 @@ def test_stdin_to_a_finished_session_is_answered_not_written(
     sid = _start(base, name)
     with Stream(base, name, sid) as stream:
         stream.read_to_end()
-    # The session lingers after its exit, so the route finds it; the pty is closed, so nothing is written.
+    # The session lingers after its exit, so the route finds it; the pty is closed, so nothing is
+    # written.
     assert _post(base, f"/api/cli/{name}/pty/stdin/{sid}", b"abc\n") == (
         200,
         {"ok": False, "wrote": 0},

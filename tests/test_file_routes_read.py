@@ -102,7 +102,8 @@ def test_file_names_a_file_with_a_nul_byte_binary_and_gives_it_as_latin_1_on_req
         200,
         {**facts, "text": None, "read_only": True},
     )
-    # `as=latin-1` is the editor's text form of a file that is not text: one character a byte, editable.
+    # `as=latin-1` is the editor's text form of a file that is not text: one character a byte,
+    # editable.
     assert daemon.get("file?path=data/pic.bin&as=latin-1") == (
         200,
         {**facts, "text": pic.decode("latin-1"), "read_only": False},

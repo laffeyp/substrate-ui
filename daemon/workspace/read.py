@@ -76,8 +76,8 @@ WORKSPACE_BYTES_MAX = 256 * 1024
 
 
 def workspace_bytes(root: Path, rel: str, offset: int, length: int) -> dict[str, object]:
-    """Up to WORKSPACE_BYTES_MAX bytes of a file from `offset`: the file's size, the count read, and the bytes
-    as base64."""
+    """Up to WORKSPACE_BYTES_MAX bytes of a file from `offset`: the file's size, the count read, and
+    the bytes as base64."""
     import base64
 
     target = workspace_target(root, rel)
@@ -138,8 +138,9 @@ def _aligned_find(data: bytes, nl: bytes, at: int = 0) -> int:
 
 
 def _scan_lines(target: Path) -> _LineIndex:
-    """One pass over `target`: its line breaks counted, every LINES_STEP-th line's offset kept, and, with no
-    byte-order mark, its bytes checked as UTF-8 (a file that fails is Latin-1, by `decode_any`'s rule)."""
+    """One pass over `target`: its line breaks counted, every LINES_STEP-th line's offset kept, and,
+    with no byte-order mark, its bytes checked as UTF-8 (a file that fails is Latin-1, by
+    `decode_any`'s rule)."""
     global line_index_scans
     line_index_scans += 1
     with target.open("rb") as fh:
@@ -181,7 +182,8 @@ def _scan_lines(target: Path) -> _LineIndex:
                         i = block.find(nl, i + 1)
                 pos += len(block)
                 continue
-            # UTF-16: a break is two bytes on a code unit; an odd byte left over waits for the next block.
+            # UTF-16: a break is two bytes on a code unit; an odd byte left over waits for the next
+            # block.
             data, base = carry + block, pos - len(carry)
             even = len(data) - len(data) % 2
             i = _aligned_find(data[:even], nl)
@@ -203,7 +205,8 @@ def _scan_lines(target: Path) -> _LineIndex:
 
 
 def _line_index(target: Path) -> _LineIndex:
-    """`target`'s line index, built once per version (path, size, modified time); the last few are kept."""
+    """`target`'s line index, built once per version (path, size, modified time); the last few are
+    kept."""
     st = target.stat()
     key = (str(target), st.st_size, st.st_mtime_ns)
     with _LINE_INDEX_LOCK:

@@ -63,7 +63,8 @@ NO_MATCH = {
 
 
 def _searched(**counts: object) -> dict[str, object]:
-    """FILES_SEARCHED's payload less the session: the flags and counts of an answer, no query and no path."""
+    """FILES_SEARCHED's payload less the session: the flags and counts of an answer, no query and no
+    path."""
     return {
         "regex": False,
         "word": False,
@@ -182,7 +183,8 @@ def test_post_search_answers_as_get_does_and_searches_the_buffers_it_is_sent(
         200,
         {**NO_MATCH, "files": NEEDLE_FILES[:1], "lines": 1, "matches": 1},
     )
-    # An unsaved buffer is searched in place of its file; a buffer for a file the walk does not reach is not.
+    # An unsaved buffer is searched in place of its file; a buffer for a file the walk does not
+    # reach is not.
     buffers = {"src/deep/nested/util.py": "OTHER = 9\nOTHER\n", "new.txt": "OTHER"}
     status, out = daemon.post("search", {"q": "OTHER", "buffers": buffers})
     assert (status, out) == (

@@ -32,7 +32,8 @@ if TYPE_CHECKING:
 
 
 def _assays_index() -> list[dict[str, object]]:
-    """The assay rail: each cells file + its provenance (fingerprint/models/margin/trials) + counts."""
+    """The assay rail: each cells file + its provenance (fingerprint/models/margin/trials) +
+    counts."""
     from substrate_boundary import read_meta, read_rows
 
     out: list[dict[str, object]] = []

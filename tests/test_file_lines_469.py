@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A text file of any size is read by line range (UI sprint 469; roadmap r13 E14; the Architect, 2026-11-11: "they could
-just scroll down and see the whole file"). One pass indexes a file version's lines; a request reads lines from the
-nearest kept line. Lines are counted as the editor counts them, sent without their break or a `\\r` before it, and a
-line past 64 KB is sent in part with the count of bytes past it. FILE_LINES_READ names each read. The files are written
-here by hand."""
+"""A text file of any size is read by line range (UI sprint 469; roadmap r13 E14; the Architect,
+2026-11-11: "they could just scroll down and see the whole file"). One pass indexes a file version's
+lines; a request reads lines from the nearest kept line. Lines are counted as the editor counts
+them, sent without their break or a `\\r` before it, and a line past 64 KB is sent in part with the
+count of bytes past it. FILE_LINES_READ names each read. The files are written here by hand."""
 
 from __future__ import annotations
 
@@ -105,7 +105,8 @@ def test_a_line_past_64_kb_is_sent_in_part(ws: Path) -> None:
 
 
 def test_a_line_sent_in_part_is_cut_on_a_whole_character(ws: Path) -> None:
-    # "x" then two-byte characters: byte 65,535 is the first byte of one, so the cut keeps 65,535 bytes.
+    # "x" then two-byte characters: byte 65,535 is the first byte of one, so the cut keeps 65,535
+    # bytes.
     data = ("x" + "é" * 40_000 + "\nnext\n").encode()
     (ws / "accents.txt").write_bytes(data)
     out = workspace_lines(ws, "accents.txt", 0, 2)

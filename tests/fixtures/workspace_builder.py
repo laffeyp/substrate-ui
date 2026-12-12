@@ -2,14 +2,14 @@
 # Copyright (C) 2026 Peter Laffey
 """The fixture workspaces of the file-route characterization (sprint 652), written by the test.
 
-`build_repo_workspace` makes one git repository holding every shape the file routes read: text, a file
-that is not UTF-8, a file with a NUL byte, a nested folder, a file past the lines route's page, files and
-a folder an ignore file hides, a folder the search's walk always skips, a link out of the workspace, and
-exactly one change since the last commit. `build_plain_workspace` makes a folder outside every
-repository, `build_workspace_of_repositories` a plain folder holding one repository with one change, and
-`build_uncommitted_workspace` a repository with no commit. Nothing is copied from a
-machine: every byte is written here, and every modified time is set to FIXED_MTIME so the listings'
-answers do not move between runs.
+`build_repo_workspace` makes one git repository holding every shape the file routes read: text, a
+file that is not UTF-8, a file with a NUL byte, a nested folder, a file past the lines route's page,
+files and a folder an ignore file hides, a folder the search's walk always skips, a link out of the
+workspace, and exactly one change since the last commit. `build_plain_workspace` makes a folder
+outside every repository, `build_workspace_of_repositories` a plain folder holding one repository
+with one change, and `build_uncommitted_workspace` a repository with no commit. Nothing is copied
+from a machine: every byte is written here, and every modified time is set to FIXED_MTIME so the
+listings' answers do not move between runs.
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ COMMITTED: dict[str, bytes] = {
     "big_lines.txt": b"".join(b"line %d\n" % n for n in range(1, 2501)),
 }
 
-#: Present on disk but hidden from git and from the walks: the ignore file's `*.log` and `build/`, and
-#: `node_modules/`, which the walk skips by name as well.
+#: Present on disk but hidden from git and from the walks: the ignore file's `*.log` and `build/`,
+#: and `node_modules/`, which the walk skips by name as well.
 IGNORED: dict[str, bytes] = {
     "debug.log": b"needle in an ignored log\n",
     "build/out.js": b"needle in an ignored folder\n",
@@ -76,8 +76,8 @@ def _write(root: Path, files: dict[str, bytes]) -> None:
 
 
 def _fix_times(root: Path) -> None:
-    """Every file, folder and link under `root` (and `root`) gets FIXED_MTIME, deepest first, so a listing's
-    `modified` is the same number on every run."""
+    """Every file, folder and link under `root` (and `root`) gets FIXED_MTIME, deepest first, so a
+    listing's `modified` is the same number on every run."""
     for dirpath, dirnames, filenames in os.walk(root, topdown=False, followlinks=False):
         for name in [*filenames, *dirnames]:
             os.utime(Path(dirpath) / name, (FIXED_MTIME, FIXED_MTIME), follow_symlinks=False)
@@ -85,8 +85,9 @@ def _fix_times(root: Path) -> None:
 
 
 def build_repo_workspace(root: Path, outside: Path) -> Path:
-    """A git repository at `root` with the committed files, the changed one, the ignored ones and a link
-    named LINK_NAME to the folder `outside` (which the caller owns and which holds `secret.txt`)."""
+    """A git repository at `root` with the committed files, the changed one, the ignored ones and a
+    link named LINK_NAME to the folder `outside` (which the caller owns and which holds
+    `secret.txt`)."""
     root.mkdir(parents=True)
     outside.mkdir(parents=True, exist_ok=True)
     (outside / "secret.txt").write_text("outside the workspace\n")
@@ -109,8 +110,8 @@ def build_plain_workspace(root: Path) -> Path:
 
 
 def build_workspace_of_repositories(root: Path) -> Path:
-    """A folder outside every repository that holds `proj`, a repository with `x.py` changed since its commit,
-    and a loose file beside it."""
+    """A folder outside every repository that holds `proj`, a repository with `x.py` changed since
+    its commit, and a loose file beside it."""
     _write(root, {"loose.txt": b"loose\n"})
     inner = root / "proj"
     inner.mkdir()

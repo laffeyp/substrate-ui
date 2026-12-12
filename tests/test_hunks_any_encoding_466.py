@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A file not in plain UTF-8 compares with its base in the text the editor shows (UI sprint 466; roadmap r13 E14).
-git diffs bytes: a NUL byte or UTF-16 gives "Binary files differ" and no hunk, and a Latin-1 diff does not decode as
-UTF-8. Each side is decoded by the file API's rule (a file that is not text every byte one character, Latin-1) and git
-compares the texts, so the ranges are git's own. Real git repositories; the files are written here by hand."""
+"""A file not in plain UTF-8 compares with its base in the text the editor shows (UI sprint 466;
+roadmap r13 E14). git diffs bytes: a NUL byte or UTF-16 gives "Binary files differ" and no hunk, and
+a Latin-1 diff does not decode as UTF-8. Each side is decoded by the file API's rule (a file that is
+not text every byte one character, Latin-1) and git compares the texts, so the ranges are git's own.
+Real git repositories; the files are written here by hand."""
 
 from __future__ import annotations
 
@@ -64,7 +65,8 @@ def test_a_file_that_is_not_text_compares_byte_for_character(ws: Path) -> None:
     edited = bytearray(BLOB)
     edited[0x41] = 0x42
     (ws / "blob.bin").write_bytes(bytes(edited))
-    # Line 2 is bytes 11 to 255 (the one \n is byte 10); its \r byte (13) stays in the line, as in the editor.
+    # Line 2 is bytes 11 to 255 (the one \n is byte 10); its \r byte (13) stays in the line, as in
+    # the editor.
     old, new = BLOB[11:].decode("latin-1"), bytes(edited[11:]).decode("latin-1")
     assert "\r" in old
     assert _hunks(ws, "blob.bin") == [(2, 1, 2, 1, ["-" + old, "+" + new])]

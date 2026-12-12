@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Quick open's file list (UI sprint 441): the search's walk, in or out of a git repository, ignore files
-applied, and its route in the files area."""
+"""Quick open's file list (UI sprint 441): the search's walk, in or out of a git repository, ignore
+files applied, and its route in the files area."""
 
 from __future__ import annotations
 

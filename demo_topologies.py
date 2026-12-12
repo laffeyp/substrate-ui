@@ -39,7 +39,8 @@ class Stage2Done(Struct, frozen=True):
 
 
 class ApprovalGranted(Struct, frozen=True):
-    """The external resume event a resume Trigger subscribes to (externally supplied, producer=null)."""
+    """The external resume event a resume Trigger subscribes to (externally supplied,
+    producer=null)."""
 
     approved: bool
 

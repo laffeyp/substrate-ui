@@ -18,7 +18,8 @@ from pathlib import Path
 
 # Run as a script from this folder (`controls_mid_session`), sys.path[0] is lib/, not the repo root,
 # so `substrate_boundary` (sprints 541-543 routed the kernel imports through it) is not importable.
-# Put the root on the path first; the same fix `scripts/gen_kinds.py` carries (BLACKBOARD 2026-11-28).
+# Put the root on the path first; the same fix `scripts/gen_kinds.py` carries (BLACKBOARD
+# 2026-11-28).
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from substrate_boundary import api

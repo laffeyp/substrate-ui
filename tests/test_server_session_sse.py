@@ -5,8 +5,8 @@
 The endpoint holds the connection open and writes `data: <json>\\n\\n` per
 envelope on the record's growing tail. Closes on client disconnect or on a
 `substrate.RunFinalised` past `since_seq` (since 2026-09-29: a RunFinalised at or
-before the cursor keeps the stream open, so a resumed ended session streams on). Filters by `since_seq` so a reconnecting client
-resumes without re-reading the whole record.
+before the cursor keeps the stream open, so a resumed ended session streams on). Filters by
+`since_seq` so a reconnecting client resumes without re-reading the whole record.
 
 Testing shape: the tests fire the SSE reader from a background thread against
 a real running ThreadingHTTPServer, then either (a) let a POST /turn populate

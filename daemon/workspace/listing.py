@@ -50,8 +50,9 @@ class SearchQueryError(ValueError):
 
 
 def _glob_regex(pat: str) -> str:
-    """A gitignore(5) glob as a regex over a /-separated path: `*` and `?` stop at `/`, `**/` is any run of
-    folders, a trailing `**` everything below, `[...]` a class (`[!...]` negated), `\\x` the literal x."""
+    """A gitignore(5) glob as a regex over a /-separated path: `*` and `?` stop at `/`, `**/` is any
+    run of folders, a trailing `**` everything below, `[...]` a class (`[!...]` negated), `\\x` the
+    literal x."""
     out: list[str] = []
     i = 0
     while i < len(pat):
@@ -90,8 +91,9 @@ def _glob_regex(pat: str) -> str:
 
 
 class _Glob:
-    """One gitignore-style pattern, read from a file in folder `base` (or given as a search glob, base "").
-    A pattern with a `/` before its end is anchored to `base`; one without matches a name at any depth."""
+    """One gitignore-style pattern, read from a file in folder `base` (or given as a search glob,
+    base ""). A pattern with a `/` before its end is anchored to `base`; one without matches a name
+    at any depth."""
 
     def __init__(self, line: str, base: str) -> None:
         self.negate = line.startswith("!")
@@ -143,8 +145,8 @@ def _ignored(rules: list[_Glob], rel: str, is_dir: bool) -> bool:
 
 
 def _globs(spec: str) -> list[_Glob]:
-    """VS Code's "files to include / exclude": comma-separated globs, read as ripgrep's -g reads them, the
-    way .gitignore patterns are read; a leading `./` anchors to the workspace."""
+    """VS Code's "files to include / exclude": comma-separated globs, read as ripgrep's -g reads
+    them, the way .gitignore patterns are read; a leading `./` anchors to the workspace."""
     out: list[_Glob] = []
     for part in spec.split(","):
         p = part.strip()
@@ -161,9 +163,10 @@ def _globs(spec: str) -> list[_Glob]:
 def workspace_files(
     root: Path, include: str = "", exclude: str = "", unreadable: list[str] | None = None
 ) -> tuple[list[str], bool]:
-    """The workspace's searchable files, relative and /-separated, in path order, and whether the walk
-    stopped at WORKSPACE_WALK_MAX_FILES. An include glob keeps a file when it or one of its folders matches.
-    A folder the walk cannot read is added to `unreadable` (its relative path) and skipped."""
+    """The workspace's searchable files, relative and /-separated, in path order, and whether the
+    walk stopped at WORKSPACE_WALK_MAX_FILES. An include glob keeps a file when it or one of its
+    folders matches. A folder the walk cannot read is added to `unreadable` (its relative path) and
+    skipped."""
     base = root.resolve(strict=True)
     inc, exc = _globs(include), _globs(exclude)
     found: list[str] = []

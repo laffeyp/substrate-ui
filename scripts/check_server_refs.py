@@ -2,7 +2,8 @@
 # Copyright (C) 2026 Peter Laffey
 """Fail when a comment or string puts `server.py` beside a name that now lives under `daemon/`.
 
-Prints `path:line: name` for each such line in a tracked `.py`, `.ts`, `.tsx` or `.md` file and exits 1.
+Prints `path:line: name` for each such line in a tracked `.py`, `.ts`, `.tsx` or `.md` file and
+exits 1.
 
   uv run --project ../substrate python scripts/check_server_refs.py [root]
 """

@@ -5,15 +5,15 @@
 `language_view` reads a record whole and measures every text in it: 19 s on a 8.3 MB record, 128 to
 235 s on real ones. Run in the daemon's interpreter it holds the interpreter lock for the length of
 each long call, and every other request in every window slows with it (Python `threading`
-documentation: the GIL lets one thread run Python code at a time). Run in a child process the daemon's
-interpreter stays free; the daemon's thread waits on a pipe, which holds no lock.
+documentation: the GIL lets one thread run Python code at a time). Run in a child process the
+daemon's interpreter stays free; the daemon's thread waits on a pipe, which holds no lock.
 
 Two halves live here. `LanguageChildren` is the daemon's: it starts the child with the interpreter
 the daemon runs under (`sys.executable`; in the packaged app the bundled one, with the `PYTHONHOME`
 `release_python_home` set aside), reads its answer without holding any lock, and kills it when the
 daemon stops, when the request that started it is gone, or when the daemon's thread leaves the wait.
-`main` is the child's entry: it loads the record, calls the same `language_view`, and writes the view
-as JSON on stdout (exit 0) or the exception, with its causes, as JSON on stdout (exit 1).
+`main` is the child's entry: it loads the record, calls the same `language_view`, and writes the
+view as JSON on stdout (exit 0) or the exception, with its causes, as JSON on stdout (exit 1).
 
 The child ends itself when its parent does (it polls `os.getppid`), so a daemon that exits with
 `os._exit` or is killed leaves none behind.
@@ -35,15 +35,15 @@ import msgspec
 
 from substrate_boundary import language_view, own_interpreter_env
 
-# A record whose files hold this many bytes or fewer, blobs included, is computed in the daemon's own
-# interpreter: `language_view` keeps the interpreter for about 14 ms at a time there (median of 5
-# runs: 14.3 ms at 435,398 bytes, 11.3 ms at 195,290; 20 ms is crossed between 1,075,414 and
+# A record whose files hold this many bytes or fewer, blobs included, is computed in the daemon's
+# own interpreter: `language_view` keeps the interpreter for about 14 ms at a time there (median of
+# 5 runs: 14.3 ms at 435,398 bytes, 11.3 ms at 195,290; 20 ms is crossed between 1,075,414 and
 # 1,235,427). 500,000 keeps a margin under 20 ms: at 993,909 bytes a request waited up to 45.2 ms
-# against a 54.1 ms limit. Starting a child costs about 0.4 s, against a computation of 0.4 s or more
-# above this size. A larger record goes to a child. The bytes are the record's
+# against a 54.1 ms limit. Starting a child costs about 0.4 s, against a computation of 0.4 s or
+# more above this size. A larger record goes to a child. The bytes are the record's
 # files all told, because the largest text in a record is a blob and the keyed size the cache uses
-# (top-level files) stays near 86,000 for a record holding a million-character message that keeps the
-# interpreter 28 ms. Table: `runs/packaged/sprint-722/threshold.py` and `threshold.json`.
+# (top-level files) stays near 86,000 for a record holding a million-character message that keeps
+# the interpreter 28 ms. Table: `runs/packaged/sprint-722/threshold.py` and `threshold.json`.
 LANGUAGE_IN_PROCESS_MAX_BYTES = 500_000
 
 # How often the daemon's thread asks whether the request that started the child is still there, and

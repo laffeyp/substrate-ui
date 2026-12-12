@@ -4,9 +4,9 @@
 
 `old` holds what a session wrote before vocabulary v0.3 (ModelReply, FinalAnswer, Park); `new`
 holds the v0.3 shape (a tool-only ModelReply, ModelReply per call with stop_reason and usage,
-Returned), opened by the SessionWarning a failed prompt source writes since kernel K263. Both carry the same two turns. Each record is written by the kernel itself: a one-producer
-topology yields the events, so the record is valid and attachable. Prints the two session ids as
-JSON on stdout.
+Returned), opened by the SessionWarning a failed prompt source writes since kernel K263. Both carry
+the same two turns. Each record is written by the kernel itself: a one-producer topology yields the
+events, so the record is valid and attachable. Prints the two session ids as JSON on stdout.
 """
 
 from __future__ import annotations
@@ -22,10 +22,10 @@ from typing import Any
 
 from msgspec import Struct
 
-# Run as a script (`uv run ... python harness/shakeout/fixtures/write_session_shapes.py`), sys.path[0]
-# is fixtures/, not the repo root, so `substrate_boundary` (sprints 541-543 routed the kernel imports
-# through it) is not importable. Put the root on the path first; the same fix `scripts/gen_kinds.py`
-# carries (BLACKBOARD 2026-11-28).
+# Run as a script (`uv run ... python harness/shakeout/fixtures/write_session_shapes.py`),
+# sys.path[0] is fixtures/, not the repo root, so `substrate_boundary` (sprints 541-543 routed the
+# kernel imports through it) is not importable. Put the root on the path first; the same fix
+# `scripts/gen_kinds.py` carries (BLACKBOARD 2026-11-28).
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from substrate_boundary import all_completed, api

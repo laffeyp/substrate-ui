@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The server's own write files stay out of the workspace's listings (UI sprint 467; roadmap r13 E14). A write puts its
-bytes in a temp file beside the target, appends FileWritten, then renames; the window re-lists inside that span. The
-tree's listing, the watch's snapshot and the search walk (quick open's list) skip a name with the write's prefix and
-list every other name, dot-files included. The files are written here by hand."""
+"""The server's own write files stay out of the workspace's listings (UI sprint 467; roadmap r13
+E14). A write puts its bytes in a temp file beside the target, appends FileWritten, then renames;
+the window re-lists inside that span. The tree's listing, the watch's snapshot and the search walk
+(quick open's list) skip a name with the write's prefix and list every other name, dot-files
+included. The files are written here by hand."""
 
 from __future__ import annotations
 

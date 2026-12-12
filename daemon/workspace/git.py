@@ -154,7 +154,8 @@ def _diff_base(root: Path) -> tuple[DiffReadBase, str | None]:
 @contextlib.contextmanager
 def _scratch_index(root: Path) -> Iterator[dict[str, str]]:
     """An environment whose GIT_INDEX_FILE is a scratch copy of the workspace's index with every new
-    file marked intent-to-add, so a diff counts new files and the workspace's own index is untouched."""
+    file marked intent-to-add, so a diff counts new files and the workspace's own index is
+    untouched."""
     index = (_git_out(root, "rev-parse", "--git-path", "index") or "").strip()
     index_path = Path(index) if Path(index).is_absolute() else root / index
     with tempfile.TemporaryDirectory(prefix="substrate-ui-diff-") as tmp:
@@ -218,8 +219,8 @@ def workspace_hunks(root: Path, rel: str) -> dict[str, object]:
 
 
 def _parse_hunks(lines: Iterable[str]) -> list[dict[str, object]]:
-    """`git diff -U0`'s hunks: each header's ranges (a count of 0 for a pure insertion or removal) and its `-` and
-    `+` lines."""
+    """`git diff -U0`'s hunks: each header's ranges (a count of 0 for a pure insertion or removal)
+    and its `-` and `+` lines."""
     hunks: list[dict[str, object]] = []
     for line in lines:
         m = _HUNK_HEADER.match(line)

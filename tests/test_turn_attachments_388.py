@@ -7,8 +7,8 @@ the turn's UserMessage with their text read at that moment: a file's text, a lin
 event's kind and payload; a folder and an image carry none. TURN_ACCEPTED counts them (vocabulary
 v0.27) with no path or text (E1). A bad attachment is a 400 before the turn queues.
 
-Sprint 446 (roadmap r13 E10.1): each text now opens with its workspace path, a folder is its listing, and
-a missing, binary or non-UTF-8 file goes as its reference line instead of a 400
+Sprint 446 (roadmap r13 E10.1): each text now opens with its workspace path, a folder is its
+listing, and a missing, binary or non-UTF-8 file goes as its reference line instead of a 400
 (`test_turn_attachments_446.py`)."""
 
 from __future__ import annotations

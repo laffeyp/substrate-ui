@@ -76,7 +76,8 @@ def test_tasks_answer_one_row_per_background_command_in_start_order(busy: Busy) 
         None,
         "stopped from the app",
     )
-    # A task that ended reports what its BackgroundTaskEnded frame holds; the one still running has none.
+    # A task that ended reports what its BackgroundTaskEnded frame holds; the one still running has
+    # none.
     ended = {
         f["payload"]["task_id"]: f["payload"]
         for f in frames_of_kind(busy.frames, "BackgroundTaskEnded")

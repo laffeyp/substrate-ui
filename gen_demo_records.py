@@ -17,7 +17,8 @@ Written to the runs directory named on the command line; nothing has a default, 
 record of the same name there is deleted first and the user's own `~/.substrate/runs` is the
 server's live store (lens audit F341). The test suite generates them into its own temp state root
 (tests/conftest.py). To preview them in a running console, point it at a scratch home:
-    SUBSTRATE_HOME=/tmp/demo-home uv run python ../substrate-ui/gen_demo_records.py /tmp/demo-home/runs
+    SUBSTRATE_HOME=/tmp/demo-home uv run python ../substrate-ui/gen_demo_records.py
+    /tmp/demo-home/runs
 """
 
 from __future__ import annotations
@@ -101,7 +102,8 @@ async def boomer(_inp: Any) -> Any:
 
 
 class BoomView:
-    """A View whose update() raises — the run dies with reason=view_failure (a run-level failure)."""
+    """A View whose update() raises — the run dies with reason=view_failure (a run-level
+    failure)."""
 
     subscription = Subscription(kinds=frozenset({"Ping"}))
     deterministic = False
@@ -180,11 +182,11 @@ async def main(runs: Path) -> None:
     seg.write_text("\n".join(lines) + "\n")
     print(f"  demo_torn      -> truncated to {len(lines)} frames (no terminal)")
 
-    # W2.2: a delegate PARENT that splits its task across TWO children (the plan's scenario), each a real
-    # tool_loop run that lists the runs folder. The scripted `delegate` tool's ToolResult carries each child's ABSOLUTE
-    # record path as `child_root` — the shape a real delegate emits. Both children live under runs/ (served),
-    # so the server's resolve_child_name matches each child_root -> a name and the UI renders TWO navigable
-    # child branches, one per delegation.
+    # W2.2: a delegate PARENT that splits its task across TWO children (the plan's scenario), each a
+    # real tool_loop run that lists the runs folder. The scripted `delegate` tool's ToolResult
+    # carries each child's ABSOLUTE record path as `child_root` — the shape a real delegate emits.
+    # Both children live under runs/ (served), so the server's resolve_child_name matches each
+    # child_root -> a name and the UI renders TWO navigable child branches, one per delegation.
     children = []
     for cn in ("demo_delegate_child", "demo_delegate_child2"):
         c = RUNS / f"{cn}.record"

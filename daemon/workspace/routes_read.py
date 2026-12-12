@@ -40,7 +40,8 @@ WATCH_POLL_S = 0.5
 def _workspace_snapshot(
     root: Path, max_files: int = WATCH_MAX_FILES
 ) -> tuple[dict[str, tuple[int, int]], bool]:
-    """Each file under `root` with its (modified ns, size); True when the walk stopped at the cap."""
+    """Each file under `root` with its (modified ns, size); True when the walk stopped at the
+    cap."""
     base = root.resolve(strict=True)
     files: dict[str, tuple[int, int]] = {}
     for dirpath, dirnames, filenames in os.walk(base, followlinks=False):

@@ -46,9 +46,9 @@ def decode_as(data: bytes, encoding: str) -> str:
 
 
 def encode_as(text: str, encoding: str, old: bytes) -> bytes:
-    """`text` written in `encoding`: UTF-8 with its mark; UTF-16 with its mark in the old file's byte order
-    (little-endian for a new file); Latin-1 one byte a character, so a file that is not text saves byte
-    for byte. A character the encoding cannot hold raises UnicodeEncodeError."""
+    """`text` written in `encoding`: UTF-8 with its mark; UTF-16 with its mark in the old file's
+    byte order (little-endian for a new file); Latin-1 one byte a character, so a file that is not
+    text saves byte for byte. A character the encoding cannot hold raises UnicodeEncodeError."""
     if encoding == "utf-8-bom":
         return b"\xef\xbb\xbf" + text.encode("utf-8")
     if encoding == "utf-16":

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/check_dead_code.py (sprint 626): each verdict of the dead-code gate on fixture data. knip's
-JSON and vulture's lines are fixtures in the test, never a run of either tool: `subprocess.run` is
-replaced by a fake that returns canned output, or `current_findings` is replaced."""
+"""scripts/check_dead_code.py (sprint 626): each verdict of the dead-code gate on fixture data.
+knip's JSON and vulture's lines are fixtures in the test, never a run of either tool:
+`subprocess.run` is replaced by a fake that returns canned output, or `current_findings` is
+replaced."""
 
 from __future__ import annotations
 
@@ -39,7 +40,8 @@ def _fake_tools(
     knip_code: int = 0,
     vulture_code: int = 0,
 ) -> list[list[str]]:
-    """Replace subprocess.run: `uvx ...` answers as vulture, anything else as knip. Returns the commands run."""
+    """Replace subprocess.run: `uvx ...` answers as vulture, anything else as knip. Returns the
+    commands run."""
     commands: list[list[str]] = []
 
     def run(command: list[str], **kwargs: object) -> SimpleNamespace:

@@ -6,8 +6,8 @@ The 217a shutdown path flips a fresh session's manifest to `"ended"` at
 the daemon layer without opening a record. `_scan_record_status` returns
 `"parked"` for a missing record dir and `"interrupted"` for a torn one —
 both would overwrite the terminal `"ended"` state if boot_scan
-re-derived unconditionally. session_registry.py `_scan`'s `if manifest.status == SessionStatus.ENDED` branch short-circuits
-`"ended"` before re-derive.
+re-derived unconditionally. session_registry.py `_scan`'s `if manifest.status ==
+SessionStatus.ENDED` branch short-circuits `"ended"` before re-derive.
 
 Only `test_fresh_session_transitions_to_ended_and_survives_reboot`
 exercises the branch end-to-end. This file isolates it: two direct tests

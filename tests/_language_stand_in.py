@@ -86,8 +86,8 @@ def stand_in(
     exit_code: int | None = None,
 ) -> StandIn:
     """A `StandIn` that waits `delay` seconds, runs `busy_work(sorts)`, then either ends with
-    `exit_code` and no answer, raises `raises` (the text after `raise`, such as `ValueError("x")`) in
-    place of the view, or answers as the real child does."""
+    `exit_code` and no answer, raises `raises` (the text after `raise`, such as `ValueError("x")`)
+    in place of the view, or answers as the real child does."""
     return StandIn(folder, delay=delay, sorts=sorts, raises=raises, exit_code=exit_code)
 
 

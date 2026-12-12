@@ -43,8 +43,9 @@ def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -
     status, root = daemon.get("files")
     assert status == 200
     assert root["dir"] == ""
-    # Directories first, then the rest, each group by lower-cased name; the link is listed, not followed;
-    # ignored files and folders are listed too (the walk-based routes hide them, this one does not).
+    # Directories first, then the rest, each group by lower-cased name; the link is listed, not
+    # followed; ignored files and folders are listed too (the walk-based routes hide them, this one
+    # does not).
     assert [(e["name"], e["kind"]) for e in root["entries"]] == [
         (".git", "dir"),
         ("build", "dir"),
@@ -122,7 +123,8 @@ def test_a_session_unknown_or_without_its_folder_has_no_files(
         status, body = call("GET", f"{base}/api/session/{sid}/files")
         assert (status, body) == (404, {"error": f"the workspace {str(ws)!r} does not exist"})
         assert call("GET", f"{base}/api/session/{sid}/files/watch")[0] == 404
-    # The files routes refuse under `files`; `/lines` and `/bytes` are in no area of the table, so `session`.
+    # The files routes refuse under `files`; `/lines` and `/bytes` are in no area of the table, so
+    # `session`.
     assert traced_refusals(mark) == [(FILES, 404)] * 9 + [(SESSION, 404)] * 2 + [(FILES, 404)] * 2
 
 

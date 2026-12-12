@@ -3,8 +3,9 @@
 """Sprint 115: a one-shot application's CLI roles run in the run's folder, not the server's.
 
 The CLI is a stand-in that prints its working directory. A reviewer (kernel K331) runs in its own
-worktree of the repository under review; best_of_n_verified's roles run in a folder the launcher makes for the run and removes when
-the run ends. Before the sprint every role ran in the server's directory.
+worktree of the repository under review; best_of_n_verified's roles run in a folder the launcher
+makes for the run and removes when the run ends. Before the sprint every role ran in the server's
+directory.
 """
 
 from __future__ import annotations

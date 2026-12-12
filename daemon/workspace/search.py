@@ -32,8 +32,8 @@ def _read_text(path: Path) -> tuple[str, str] | None:
 
 
 def search_regex(query: str, *, regex: bool, case: bool, word: bool) -> re.Pattern[str]:
-    """The query as Python's `re` reads it: a pattern, or the text escaped. Whole word adds `\\b` at an end
-    that is a word character, as VS Code's createRegExp does."""
+    """The query as Python's `re` reads it: a pattern, or the text escaped. Whole word adds `\\b` at
+    an end that is a word character, as VS Code's createRegExp does."""
     src = query if regex else re.escape(query)
     if word:
         src = (
@@ -139,10 +139,10 @@ WORKSPACE_SEARCH_MAX_NAMES = 500
 
 
 def _name_matches(paths: list[str], rx: re.Pattern[str]) -> list[dict[str, object]]:
-    """The walked files and their folders whose name or path the query matches: `{path, kind, ranges}`, kind
-    `file` or `dir`, ranges the matches in the path in UTF-16 units. A match in the name ranks above one only
-    in the folders, a shorter path above a longer one, then the path's order; at most
-    WORKSPACE_SEARCH_MAX_NAMES. A binary file's name is matched like any other."""
+    """The walked files and their folders whose name or path the query matches: `{path, kind,
+    ranges}`, kind `file` or `dir`, ranges the matches in the path in UTF-16 units. A match in the
+    name ranks above one only in the folders, a shorter path above a longer one, then the path's
+    order; at most WORKSPACE_SEARCH_MAX_NAMES. A binary file's name is matched like any other."""
     dirs = sorted({"/".join(p.split("/")[:n]) for p in paths for n in range(1, p.count("/") + 1)})
     found: list[tuple[int, int, str, dict[str, object]]] = []
     for path, kind in [*((d, "dir") for d in dirs), *((f, "file") for f in paths)]:
@@ -168,8 +168,8 @@ def _name_matches(paths: list[str], rx: re.Pattern[str]) -> list[dict[str, objec
 
 
 def _expand_replacement(template: str, m: re.Match[str]) -> str:
-    """A regex replacement as editors write it: `$1`–`$99`, `$<name>`, `$&` the match, `$$` a dollar, and
-    `\\n`, `\\t`, `\\\\`; anything else as written."""
+    """A regex replacement as editors write it: `$1`–`$99`, `$<name>`, `$&` the match, `$$` a
+    dollar, and `\\n`, `\\t`, `\\\\`; anything else as written."""
     out: list[str] = []
     i = 0
     while i < len(template):
@@ -215,8 +215,9 @@ def _replaced(
     line: int | None = None,
     index: int | None = None,
 ) -> tuple[str, int]:
-    """The text with its matches replaced line by line, as the search found them (so `^` and `$` are each
-    line's), and how many: every match, the matches on one line, or the index-th match on that line."""
+    """The text with its matches replaced line by line, as the search found them (so `^` and `$` are
+    each line's), and how many: every match, the matches on one line, or the index-th match on that
+    line."""
     out: list[str] = []
     done = 0
     for n, (body, end) in enumerate(_lines(text), 1):

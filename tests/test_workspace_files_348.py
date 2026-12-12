@@ -94,7 +94,8 @@ def test_the_routes_serve_a_sessions_workspace(app: server.App, tmp_path: Path, 
 
 
 def test_file_api_responses_are_not_cached(app: server.App, tmp_path: Path, ws: Path) -> None:
-    """Sprint 514: the browser must not serve a stale JSON listing after a workspace reorganization."""
+    """Sprint 514: the browser must not serve a stale JSON listing after a workspace
+    reorganization."""
     from urllib.request import urlopen
 
     app.install_registry(tmp_path / "sessions")

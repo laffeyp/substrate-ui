@@ -123,7 +123,7 @@ Each contract runs in CI and in the commit hook. A card that breaks one does not
   - No host imports another host.
   - The host link protocol is a neutral module that the hosts, main and the page import.
   - Gates import only their own folder, their library and a named list of product modules.
-- **Every file.** Under 500 lines at 100 columns (`check_file_size.py`). No abbreviated name (`check_names.py`). Prettier and ruff `E501` at 100 columns.
+- **Every file.** Under 500 lines at 100 columns (`check_file_size.py`). No abbreviated name (`check_names.py`). Prettier at 100 columns. In Python, the commit hooks wrap code, comments and docstrings at 100 (substrate's `scripts/format_staged.sh`) and ruff `W505` checks the comments and docstrings; strings are data and are left alone.
 - **The research's findings, as checks.**
   - One route follows a record.
   - One attach in the controller.

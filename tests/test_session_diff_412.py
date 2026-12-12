@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The workspace's changes since its branch's last commit (UI sprint 412, D48; sprint 483: HEAD on any branch).
+"""The workspace's changes since its branch's last commit (UI sprint 412, D48; sprint 483: HEAD on
+any branch).
 
 Real git repositories in a temporary folder: a branch ahead of main with a committed change, a
 working-tree edit, a new file, a deleted file and an ignored file; a repository with no main; one
@@ -59,7 +60,8 @@ def feature(tmp_path: Path) -> Path:
 def test_a_branch_lists_its_uncommitted_edits_new_and_deleted_files_not_its_commits(
     feature: Path,
 ) -> None:
-    # Sprint 483: the base is the branch's own last commit; menu.ts, committed on the branch, is not a change.
+    # Sprint 483: the base is the branch's own last commit; menu.ts, committed on the branch, is not
+    # a change.
     index_before = (feature / ".git" / "index").read_bytes()
     out = workspace_diff(feature)
     assert out["base"] == "head"
@@ -107,7 +109,8 @@ def test_no_main_compares_with_the_last_commit(tmp_path: Path) -> None:
 
 
 def test_a_repository_with_no_commit_has_no_base(tmp_path: Path) -> None:
-    # Sprint 450: git's empty tree as the base marked every line added, and the editor drew the text teal.
+    # Sprint 450: git's empty tree as the base marked every line added, and the editor drew the text
+    # teal.
     root = repo(tmp_path / "empty")
     (root / "x.txt").write_text("x\n")
     assert workspace_diff(root) == {"base": "no_commit", "files": [], "repos": [""]}

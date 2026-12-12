@@ -2,11 +2,11 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 698: the daemon raises its open-file limit and refuses no connection at full load.
 
-A process launchd starts has a soft limit of 256 (`launchctl limit maxfiles`). Every connection a window
-host holds is a descriptor in the daemon, so 300 held at once need more than 256. The test starts the real
-daemon as `ulimit -S -n 256` leaves it, holds 300 connections open against it and sends a request on
-each. Planted: the same launch with `server.raise_open_file_limit` replaced by a no-op (the raise removed),
-which must leave connections unanswered, so the test can fail.
+A process launchd starts has a soft limit of 256 (`launchctl limit maxfiles`). Every connection a
+window host holds is a descriptor in the daemon, so 300 held at once need more than 256. The test
+starts the real daemon as `ulimit -S -n 256` leaves it, holds 300 connections open against it and
+sends a request on each. Planted: the same launch with `server.raise_open_file_limit` replaced by a
+no-op (the raise removed), which must leave connections unanswered, so the test can fail.
 
 The test process needs 300 descriptors of its own, so it raises its own soft limit for the run.
 """
@@ -35,8 +35,9 @@ LAUNCHD_SOFT_LIMIT = 256
 CONNECTIONS = 300
 ANSWER_WITHIN_S = 8.0
 
-# What `ulimit -S -n 256` then `server.main()` does, with or without the raise. The launcher prints the limit it
-# started with, so the test reads the number the daemon began at from the daemon itself.
+# What `ulimit -S -n 256` then `server.main()` does, with or without the raise. The launcher prints
+# the limit it started with, so the test reads the number the daemon began at from the daemon
+# itself.
 _LAUNCHER = """\
 import resource, sys
 sys.path.insert(0, {repo!r})
@@ -87,8 +88,9 @@ class _Daemon:
             "SUBSTRATE_HOME": str(home),
             "SUBSTRATE_DAEMON_SOCK": str(tmp_path / "d.sock"),
         }
-        # `ulimit -S -n 256` in the shell that execs the daemon: soft 256 and the hard limit untouched, the
-        # state launchd hands a process. sh's plain `ulimit -n` would lower the hard limit too.
+        # `ulimit -S -n 256` in the shell that execs the daemon: soft 256 and the hard limit
+        # untouched, the state launchd hands a process. sh's plain `ulimit -n` would lower the hard
+        # limit too.
         self.proc = subprocess.Popen(
             [
                 "/bin/sh",
@@ -132,8 +134,8 @@ class _Daemon:
         raise AssertionError(f"no launcher line in {self.lines}")
 
     def stop(self) -> None:
-        # SIGKILL: a daemon at its descriptor limit cannot run its shutdown path. Everything it wrote is
-        # already in the pipe (the launcher's observers flush).
+        # SIGKILL: a daemon at its descriptor limit cannot run its shutdown path. Everything it
+        # wrote is already in the pipe (the launcher's observers flush).
         if self.proc.poll() is None:
             self.proc.kill()
         self.proc.wait(timeout=15)
@@ -147,8 +149,9 @@ def _emfile_lines(daemon: _Daemon) -> list[str]:
 
 
 def _hold_connections(port: int, count: int) -> tuple[int, int, list[str]]:
-    """Open `count` connections to the daemon and keep them all open; send `GET /api/applications` on each;
-    wait up to ANSWER_WITHIN_S for the answers. Returns (connected, answered with 200, error kinds)."""
+    """Open `count` connections to the daemon and keep them all open; send `GET /api/applications`
+    on each; wait up to ANSWER_WITHIN_S for the answers. Returns (connected, answered with 200,
+    error kinds)."""
     held: list[socket.socket] = []
     errors: list[str] = []
     try:
@@ -210,8 +213,8 @@ def _hold_connections(port: int, count: int) -> tuple[int, int, list[str]]:
 
 
 def test_the_raise_is_a_function_of_the_limits_it_finds() -> None:
-    """In this process, whatever it started with: the call never lowers the soft limit, never passes the
-    cap, the hard limit or kern.maxfilesperproc, and its line names both limits."""
+    """In this process, whatever it started with: the call never lowers the soft limit, never passes
+    the cap, the hard limit or kern.maxfilesperproc, and its line names both limits."""
     before, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     try:
         line = server.raise_open_file_limit()

@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate the vocabulary's names and payload types from web/vocabulary/signals/versions/current.json.
+"""Generate the vocabulary's names and payload types from
+web/vocabulary/signals/versions/current.json.
 
 The tag names and enum values are written in current.json and nowhere else; the code names them
 through these files (sprint 363):
 
-  web/vocabulary/signals.gen.ts, electron/signals.gen.ts  `Signal` and one string enum per enum field,
+  web/vocabulary/signals.gen.ts, electron/signals.gen.ts  `Signal` and one string enum per enum
+                                                          field,
                                                    `SignalPayloads` (each tag's payload type),
                                                    `TEMPORAL_WITHIN_MS` (each timing rule's window)
   signals_gen.py                                   `Signal` and one StrEnum per enum field
@@ -62,10 +64,10 @@ def live_tags(vocab: dict) -> list[dict]:
 
 def enum_fields(vocab: dict) -> list[tuple[dict, str, list[str]]]:
     # All tags, not only live ones (sprint 532): a deprecated tag's enum values stay part of the
-    # vocabulary and are still referenced by the replacement code (TranscriptRowSkippedReason, from the
-    # retired TRANSCRIPT_ROW_SKIPPED, names the keys of TRANSCRIPT_ROWS_SKIPPED.reasons). The Signal
-    # enum and SignalPayloads still drop retired tags (live_tags); only the standalone field enums keep
-    # the deprecated ones.
+    # vocabulary and are still referenced by the replacement code (TranscriptRowSkippedReason, from
+    # the retired TRANSCRIPT_ROW_SKIPPED, names the keys of TRANSCRIPT_ROWS_SKIPPED.reasons). The
+    # Signal enum and SignalPayloads still drop retired tags (live_tags); only the standalone field
+    # enums keep the deprecated ones.
     out = []
     for t in vocab["tags"]:
         for f, spec in t.get("field_types", {}).items():
@@ -89,7 +91,8 @@ def render_ts(vocab: dict) -> str:
     q = json.dumps
     lines = [*("// " + h for h in HEADER.splitlines()), *("// " + n for n in NOTE.splitlines()), ""]
     lines.append(f"export const VOCAB_VERSION = {q(vocab['vocabulary_version'])};")
-    # Each Layer-4 rule's window, by id, for the runtime checker (electron/main/invariants, sprint 375).
+    # Each Layer-4 rule's window, by id, for the runtime checker (electron/main/invariants, sprint
+    # 375).
     windows = ", ".join(
         f"{i['id']}: {i['within_ms']}" for i in vocab["temporal_invariants"]["invariants"]
     )

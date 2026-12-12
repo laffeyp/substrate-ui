@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 111: server configuration has one source, and what a session is created with reaches it.
+"""UI sprint 111: server configuration has one source, and what a session is created with reaches
+it.
 
 Each test is one lens-audit finding:
 - F316 / N004: a session's role prompt reaches its record, resolved against its own workspace;

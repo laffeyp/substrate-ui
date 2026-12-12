@@ -75,7 +75,8 @@ def qualified_names(path: Path) -> dict[int, str]:
 
 
 def run_ruff() -> list[dict]:
-    """Ruff's C901 findings as parsed JSON. `--exit-zero` so a nonzero exit means ruff itself failed."""
+    """Ruff's C901 findings as parsed JSON. `--exit-zero` so a nonzero exit means ruff itself
+    failed."""
     files = [
         *MODULES,
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "daemon").rglob("*.py")),

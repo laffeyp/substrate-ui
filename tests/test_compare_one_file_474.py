@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A file's comparison reads that file, not the whole workspace (UI sprint 474; BLACKBOARD 2026-11-11, the editor
-broken in use and the missed hunk). One file is compared with `git diff <base> -- <path>` against the workspace's own
-index, read-only, with no scratch index; a new file reads as all added and an ignored one has none. A file rewritten in
-the second it was committed, at the same size, shows its change: in the one file's hunks and in the tree's list, whose
-scratch index keeps the index's modification time. Real git repositories, written here by hand."""
+"""A file's comparison reads that file, not the whole workspace (UI sprint 474; BLACKBOARD
+2026-11-11, the editor broken in use and the missed hunk). One file is compared with `git diff
+<base> -- <path>` against the workspace's own index, read-only, with no scratch index; a new file
+reads as all added and an ignored one has none. A file rewritten in the second it was committed, at
+the same size, shows its change: in the one file's hunks and in the tree's list, whose scratch index
+keeps the index's modification time. Real git repositories, written here by hand."""
 
 from __future__ import annotations
 
@@ -38,10 +39,11 @@ def repo(root: Path) -> Path:
 
 
 def test_a_same_second_same_size_edit_is_always_seen(tmp_path: Path) -> None:
-    # The edit lands in the second the index was written, at the same size; the comparison runs a second later, as
-    # an editor's does. Measured 2026-11-11: the index copied with a new time missed the change 8 times in 8, in the
-    # one file's diff and in the tree's list; the index's own time kept, and the own index read, 0 in 8. The pause is
-    # the precondition (the clock must pass a second), not a wait on the app.
+    # The edit lands in the second the index was written, at the same size; the comparison runs a
+    # second later, as an editor's does. Measured 2026-11-11: the index copied with a new time
+    # missed the change 8 times in 8, in the one file's diff and in the tree's list; the index's own
+    # time kept, and the own index read, 0 in 8. The pause is the precondition (the clock must pass
+    # a second), not a wait on the app.
     roots = []
     for k in range(3):
         root = repo(tmp_path / f"ws{k}")

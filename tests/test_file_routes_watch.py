@@ -47,7 +47,8 @@ def _open_watch(
 
 
 def _close_watch(conn: http.client.HTTPConnection, resp: Any) -> None:
-    """Close the response and the connection: the server sees the hang-up only when the socket is gone."""
+    """Close the response and the connection: the server sees the hang-up only when the socket is
+    gone."""
     resp.close()
     conn.close()
 
@@ -63,7 +64,8 @@ def _read_ready(resp: Any) -> dict[str, Any]:
 def _read_changes(
     resp: Any, until: Callable[[list[dict[str, str]]], bool]
 ) -> list[list[dict[str, str]]]:
-    """The `changes` of each data event, in order, until `until` holds of everything read; comments skipped."""
+    """The `changes` of each data event, in order, until `until` holds of everything read; comments
+    skipped."""
     events: list[list[dict[str, str]]] = []
     while not until([c for ev in events for c in ev]):
         line = resp.readline()
@@ -85,8 +87,9 @@ def test_the_watch_streams_ready_then_the_changes_found_every_half_second(daemon
         # Every file the walk reaches counts: the ignored three and the link too, `.git` not.
         assert _read_ready(resp) == {"files": 12, "truncated": False}
         ws, outside = daemon.ws, daemon.ws.parent / "outside"
-        # What the watch leaves out first, then what it reports, last `src/app.py`: a poll sees the leftovers
-        # in no later event than the last change, so the events read up to it show whether it reported them.
+        # What the watch leaves out first, then what it reports, last `src/app.py`: a poll sees the
+        # leftovers in no later event than the last change, so the events read up to it show whether
+        # it reported them.
         (ws / ".git" / "note").write_text("git's own\n")
         (ws / ".substrate-write-x").write_text("the server's own temporary file\n")
         # Each change lands whole (written outside, then renamed in), so no poll sees half of one.
@@ -98,8 +101,8 @@ def test_the_watch_streams_ready_then_the_changes_found_every_half_second(daemon
             (outside / name).write_text(text)
             (outside / name).rename(ws / target)
         (ws / "README.md").unlink()
-        # The last, in the folder the walk reads first: a poll that reports it read the folder after every
-        # change above, so the events read up to it hold everything the watch reports of them.
+        # The last, in the folder the walk reads first: a poll that reports it read the folder after
+        # every change above, so the events read up to it hold everything the watch reports of them.
         (outside / "last").write_text("last\n")
         (outside / "last").rename(ws / "zz_last.txt")
         events = _read_changes(resp, lambda seen: any(c["path"] == "zz_last.txt" for c in seen))
