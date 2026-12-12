@@ -1,7 +1,7 @@
 ---
 id: 106
 card: building blocks V1, its invariant half
-status: pending
+status: closed
 pass_kind: docs
 ---
 
@@ -35,3 +35,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 The commit hash; each command's exit code and output.
+
+## close
+
+Closed 2026-12-11. Commit `b2deebe0`: 0.8 states the run boundary per run, in `state_transitions` RUN-BOUNDARY (not `temporal_invariants`, as the card said) and the Run stratum note; proposal `P-RUN-BOUNDARY-PER-RUN` (INVARIANT_PROPOSED) ratified into 0.8. A follow-up fixes a test sprint 97 broke and ran no test to see: `test_topology_manifest_461.py` pinned the current vocabulary at 0.7; it now asserts 0.8, both 0.8 proposals ratified, `previous_run_id` on `RunStarted`, and the emitted stamp still 0.4. 62 tests pass. A card that changes a vocabulary file runs the tests that read it.
