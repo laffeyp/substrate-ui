@@ -1,7 +1,7 @@
 ---
 id: 119
 card: bus.py under 500 lines; dead input code deleted
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 Each commit hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `2f711283` with a rename follow-up: `kernel/payload_resolution.py` holds `Emission`, `Lifecycle`, `resolve_pending` and `offload_payload` (how a message off the inbox becomes a frame; writes only the blob store), out of `bus.py`, which falls from 504 to 394 lines and leaves the size baseline; `_resolved_input_fields`, which had no caller, is deleted. Conformance checks 1, 2, 8, 14, 17 pass; kernel and conformance tests pass; `mypy --strict`, three import contracts and the size, name and private-import checks pass.
