@@ -17,17 +17,17 @@
   "substrate/src/substrate/cli/chat.py": 513,
   "substrate/src/substrate/conformance/conformance.py": 699,
   "substrate/src/substrate/models/models.py": 1094,
-  "substrate/src/substrate/session/delegate.py": 528,
+  "substrate/src/substrate/session/delegate.py": 529,
   "substrate/src/substrate/session/registry.py": 2226,
   "substrate/src/substrate/session/topology.py": 2031,
   "substrate/src/substrate/session/transcript.py": 591,
   "substrate/src/substrate/session/vocabulary.py": 624,
   "substrate/src/substrate/tools/tools.py": 1247,
   "substrate/src/substrate/topologies/tool_loop/__init__.py": 694,
-  "substrate/src/substrate/topologies/tool_loop/substrate_tools.py": 929,
+  "substrate/src/substrate/topologies/tool_loop/substrate_tools.py": 930,
   "substrate/tests/support/delegate_pre_seam_434.py": 504,
   "substrate/tests/support/substrate_tools_pre_seam_436.py": 834,
   "substrate/tests/topologies/tool_loop/test_tool_args_rest_of_suite_433.py": 864,
   "substrate/tests/topologies/tool_loop/test_tool_args_substrate_tools_436.py": 634,
-  "substrate/tests/topologies/tool_loop/test_tool_loop_topology.py": 723
+  "substrate/tests/topologies/tool_loop/test_tool_loop_topology.py": 724
 }
