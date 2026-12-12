@@ -1,7 +1,7 @@
 ---
 id: 163
 card: direction review 9 items 1 to 3, the added-line check covers merges and pushes
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ In a scratch clone of each repository: a merge (without `--no-verify`) of a bran
 ## signal report
 
 Both commit hashes; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-12. substrate `0962a185`, substrate-ui `9ee15d60`: each repository's `.githooks/pre-merge-commit` runs its `pre-commit`; substrate-ui's CI runs the added-line check on push, with `--base` the push's `before` commit, or the merge base with the default branch when `before` is all zeros or absent from the clone; `check_e501_list.py`'s docstring no longer breaks short. Runs: in a scratch clone of each repository, a merge adding a 120-column line stops at the hook, naming the line; one adding a 90-column line merges; the workflow parses; the push step's `run` text on three sample payloads (normal, new branch, unknown `before`) picks the right base and exits 0. On the merged pair: the added-line check over each merge's range in both repositories, `check_e501_list.py`, `check_file_size.py`, `check_names.py` and `check_private_imports.py` pass. Open: CI's push step checks substrate-ui only, because CI's substrate checkout is a shallow copy of its default branch; substrate's pushes are checked only by its hooks and by the supervisor's merge scripts.
