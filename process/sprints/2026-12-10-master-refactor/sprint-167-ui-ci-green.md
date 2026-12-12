@@ -1,7 +1,7 @@
 ---
 id: 167
 card: direction review 11, substrate-ui's CI is green on modular-refactor
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ substrate-ui branch `card/ui-ci-green` from `modular-refactor`, worktree `../car
 ## signal report
 
 The commit hash; the ruff page cited; ruff's result on `runs/packaged/sprint-722/` with the files named; the coverage numbers before and after, by file for any file that moved; each command's exit code.
+
+## close
+
+Closed 2026-12-12 on CI evidence. Commit `f054c669`. Ruff: `ruff.toml` `extend-exclude` gains `runs/**` (a bare `runs` would also have hidden `daemon/runs/`); the hook already passes `--force-exclude`, so tracked run output under `runs/` is skipped when named. Grounds: docs.astral.sh/ruff/settings (`extend-exclude`, `force-exclude`). Coverage: the drop from 82% (main run 48384946743) to 73% came from eleven check scripts added during the refactor at 0%, not from the daemon move (server.py and `daemon/` together: 83.3% of lines, against server.py's 80.8% before). `tests/test_check_baseline_gates.py` (19 tests, in-process, throwaway repositories) brings `source_files.py`, `check_file_size.py`, `check_private_imports.py` and `check_names.py` to 94-98%; the floor is unchanged. Proof: the merge's push run, 48977208284, passed every job (audit, secrets, web, server tests) with coverage at 77% against `fail-under=74`; the first green run on `modular-refactor` since 48764863859 on 2026-12-11. Still at 0%: `check_code_unchanged`, `check_e501_list`, `check_gate_index`, `check_layer_plan_rows`, `check_server_refs`, `check_shape`, `fold_entries`.
