@@ -6,7 +6,6 @@
   "substrate-ui/tests/test_hunks_any_encoding_466.py": 1,
   "substrate-ui/tests/test_session_registry_first_turn_uses_run.py": 1,
   "substrate-ui/tests/test_session_search_435.py": 1,
-  "substrate/src/substrate/assay/swebench_suite.py": 4,
   "substrate/src/substrate/cli/__init__.py": 1,
   "substrate/src/substrate/cli/builder.py": 2,
   "substrate/src/substrate/cli/bundle.py": 1,
