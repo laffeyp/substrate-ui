@@ -19,7 +19,7 @@
   "substrate/src/substrate/language/catalog.py": 859,
   "substrate/src/substrate/models/models.py": 1094,
   "substrate/src/substrate/session/delegate.py": 528,
-  "substrate/src/substrate/session/registry.py": 2219,
+  "substrate/src/substrate/session/registry.py": 2226,
   "substrate/src/substrate/session/topology.py": 2031,
   "substrate/src/substrate/session/transcript.py": 591,
   "substrate/src/substrate/session/vocabulary.py": 624,
