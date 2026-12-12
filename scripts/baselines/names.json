@@ -488,7 +488,6 @@
   "substrate/src/substrate/models/harness_streams.py": 2,
   "substrate/src/substrate/models/models.py": 7,
   "substrate/src/substrate/models/rate_limit.py": 1,
-  "substrate/src/substrate/record.py": 9,
   "substrate/src/substrate/session/ci.py": 1,
   "substrate/src/substrate/session/context_slice.py": 2,
   "substrate/src/substrate/session/context_windows.py": 1,
