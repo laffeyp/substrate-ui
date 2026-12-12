@@ -12,3 +12,9 @@ The review was run on the kit, the master plan and the last 80 commits. Each fin
 8. **Kit hard rule 6 (two files) broken by move cards.** Recorded: a move of one module into its parts is one concept; the cards that must land in one commit are named by ruling 21. The one-hour stop is the rescope trigger.
 9. **T21 not landed.** Rejected: T21 is sprint 3, closed.
 10. **Later-stage behaviour proof and the two-repository lock unowned.** Recorded for the stage-5 and stage-6 card writing.
+
+## Added during stage 3, wave 1
+
+- **Parallel moves collide on their callers.** The breakdown's `writes` column lists a move's source and target files but not the callers it repoints. B1 (85 importers) and B7 (202 importers) ran beside B2, B13 and B14a, and each conflicted on merge (15 and 8 files). From here, a card that repoints importers runs alone in its wave, after the cards before it have merged, as master section 10 requires for cards that write a common file.
+- **Checks a card cannot run from its worktree.** The size, name and private-import checks read the main checkouts, so a card worktree cannot run them; three merges failed them. The merge runs them on the merged tree, and the fix lands in the merge before push.
+- **The size, name and private-import checks read the working tree, not the commit.** One merge (B8) pushed a tree whose rename commit had failed its hook, because the checks read the uncommitted file. The merge commits before it checks.
