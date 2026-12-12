@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The console consumes substrate as a LIBRARY, through its public surfaces only. CI mirrors the
 # documented local run model: check out both repos side by side, install substrate editable into a
