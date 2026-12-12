@@ -30,10 +30,9 @@
 //   - dist-electron/mac-arm64/Substrate.app/Contents/MacOS/Substrate
 //     exists and is executable.
 //   - It is signed with the expected Apple team (ZVL8XB9XGU).
-//   - It is fresher than every input that could have changed the bundle
-//     since it was built: electron/**, web/dist/**, server.py and its
-//     three siblings, electron-builder.config.js, build/entitlements.mac.plist,
-//     scripts/fetch-python-runtime.sh, build/python/**.
+//   - It is fresher than every input the builder configuration packs: its
+//     `files` list, the `from` of its extraResources and extraFiles, the
+//     mac icon and entitlements, and electron-builder.config.js itself.
 //
 // Preconditions asserted after launch:
 //   - `process.resourcesPath` in the main process points at
@@ -63,17 +62,19 @@
 
 import { _electron as electron } from "playwright";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { existsSync, rmSync, statSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { scratchDir } from "../library/scratch_folders";
 import { bindPaneAsUser } from "../library/binding";
 import { daemonOf } from "../library/daemon_client";
 import { backendPids as backendPidsFor } from "../library/process_lookup";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
-// SMOKE_APP points the smoke at another copy of the bundle, e.g. the
+const CONFIG_PATH = join(REPO_ROOT, "electron-builder.config.js");
+// SHAKEOUT_APP points the smoke at another copy of the bundle, e.g. the
 // installed /Applications/Substrate.app.
-const APP_ROOT = process.env.SMOKE_APP || join(REPO_ROOT, "dist-electron", "mac-arm64", "Substrate.app");
+const APP_ROOT = process.env.SHAKEOUT_APP || join(REPO_ROOT, "dist-electron", "mac-arm64", "Substrate.app");
 const APP_EXE = join(APP_ROOT, "Contents", "MacOS", "Substrate");
 const APP_RESOURCES = join(APP_ROOT, "Contents", "Resources");
 const EXPECTED_TEAM = "ZVL8XB9XGU";
@@ -108,14 +109,39 @@ const die: Fail = (msg) => {
   throw new Error(msg);
 };
 
+type BuilderConfig = {
+  files: string[];
+  extraResources?: { from: string }[];
+  extraFiles?: { from: string }[];
+  mac?: { icon?: string; entitlements?: string };
+};
+
+/** The sources `npm run build` and `pack:runtime` compile into the packed folders. */
+const BUILD_SOURCES = ["electron", "scripts/fetch-python-runtime.sh"];
+
+function bundleInputs(): string[] {
+  const config = createRequire(__filename)(CONFIG_PATH) as BuilderConfig;
+  const globStart = /[*?{[]|$/;
+  const packed = config.files
+    .filter((entry) => !entry.startsWith("!"))
+    .map((entry) => entry.slice(0, entry.search(globStart)));
+  const sources = [...(config.extraResources ?? []), ...(config.extraFiles ?? [])]
+    .map((entry) => entry.from);
+  const named = [config.mac?.icon, config.mac?.entitlements]
+    .filter((name): name is string => name !== undefined);
+  const inputs = [...packed, ...sources, ...named, ...BUILD_SOURCES];
+  return inputs.map((rel) => join(REPO_ROOT, rel)).concat(CONFIG_PATH);
+}
+
 function newestMtime(paths: string[]): { path: string; mtimeMs: number } {
   let best = { path: paths[0], mtimeMs: 0 };
   const walk = (p: string) => {
     if (!existsSync(p)) return;
     const s = statSync(p);
     if (s.isDirectory()) {
+      if (basename(p) === "__pycache__") return;
       for (const name of readdirSync(p)) walk(join(p, name));
-    } else if (s.mtimeMs > best.mtimeMs) {
+    } else if (s.mtimeMs > best.mtimeMs && !p.endsWith(".pyc")) {
       best = { path: p, mtimeMs: s.mtimeMs };
     }
   };
@@ -143,19 +169,7 @@ async function checkBundle(): Promise<void> {
   //    packaging regressions, and running against last week's .app
   //    proves nothing.
   const bundleMtime = statSync(APP_EXE).mtimeMs;
-  const inputs = [
-    join(REPO_ROOT, "electron"),
-    join(REPO_ROOT, "web", "dist"),
-    join(REPO_ROOT, "server.py"),
-    join(REPO_ROOT, "session_errors.py"),
-    join(REPO_ROOT, "builder.py"),
-    join(REPO_ROOT, "demo_topologies.py"),
-    join(REPO_ROOT, "electron-builder.config.js"),
-    join(REPO_ROOT, "build", "entitlements.mac.plist"),
-    join(REPO_ROOT, "scripts", "fetch-python-runtime.sh"),
-    join(REPO_ROOT, "build", "python"),
-  ];
-  const newest = newestMtime(inputs);
+  const newest = newestMtime(bundleInputs());
   if (newest.mtimeMs > bundleMtime) {
     die("stale build: " + newest.path + " is newer than the bundle. rebuild with `npm run pack:dev`");
   }
