@@ -10,6 +10,7 @@ export interface GateEntry {
   kind: GateKind;
   sets: string[];
   env?: Record<string, string>;
+  args?: string[];
   drives?: string[];
 }
 
@@ -1070,6 +1071,7 @@ export const gateIndex: GateEntry[] = [
     path: "harness/golden_master.ts",
     kind: "gate",
     sets: [],
+    args: ["--compare"],
   },
   {
     name: "measure_window",

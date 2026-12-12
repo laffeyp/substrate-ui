@@ -12,7 +12,8 @@ function argumentOf(flag: string): string | undefined {
 
 function runEntry(entry: GateEntry): boolean {
   const env = { ...process.env, ...entry.env };
-  const done = spawnSync("npx", ["tsx", entry.path], { env, stdio: "inherit" });
+  const command = ["tsx", entry.path, ...(entry.args ?? [])];
+  const done = spawnSync("npx", command, { env, stdio: "inherit" });
   return done.status === 0;
 }
 
