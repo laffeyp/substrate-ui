@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-Branch `card/record-reader-writer` (commit `9e614972`, sprint 103) splits `kernel/log/record.py` into `record_writer.py` and `record_reader.py` and repoints 202 importers. It was cut before B1, B2, B13 and the others merged, and merging it conflicts. After sprint 108 (B1 rebased) has merged, rebase this branch onto `origin/modular-refactor` so every move holds: imports of the record's names point at `record_reader` or `record_writer`; imports B1 and B2 moved stay where they went; B7's edits to the deleted `conformance/conformance.py` land in the conformance modules that hold that code now. Import lines only, beyond what sprint 103 already did.
+Branch `card/record-reader-writer` (commit `9e614972`, sprint 103) splits `kernel/log/record.py` into `record_writer.py` and `record_reader.py` and repoints 202 importers. It was cut before B1, B2, B13 and the others merged, and merging it conflicts. After sprints 108 (B1 rebased) and 110 (B4 rebased) have merged, rebase this branch onto `origin/modular-refactor` so every move holds: imports of the record's names point at `record_reader` or `record_writer`; imports B1 and B2 moved stay where they went; B7's edits to the deleted `conformance/conformance.py` land in the conformance modules that hold that code now. Import lines only, beyond what sprint 103 already did.
 
 Then substrate-ui follows in its own branch: `substrate_boundary.py` lines near 22 and 170 import `read_record` and `read_last_envelope` from `substrate.kernel.log.record`; point them at `record_reader`. Grep substrate-ui's tracked Python for any other `substrate.kernel.log.record` import.
 
