@@ -8,15 +8,20 @@ listed file with more lines over 100 columns than its baseline count, on a basel
 file no longer listed, and on a baseline whose
 counts, with the card entries applied, sum to more than the committed baseline file's: a file split
 into several takes its count with it, so the new files' counts sum to no more than the old one's.
+It also fails, by path and line number, on every line over 100 columns that the staged diff against
+`HEAD` adds to a Python file of either repository, exempted or not, outside the generated and frozen
+paths `source_files.skipped` names.
 """
 
 import json
+import re
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
 from baselines.entries import merged
-from source_files import REPOSITORIES, absolute
+from source_files import REPOSITORIES, absolute, skipped
 
 BASELINE = Path(__file__).resolve().parent / "baselines" / "e501.json"
 NAME = "e501"
@@ -27,6 +32,10 @@ CONFIGS = {
     "substrate": ("pyproject.toml", ("tool", "ruff", "lint", "per-file-ignores")),
 }
 GLOB_CHARACTERS = "*?["
+HUNK_HEADER = re.compile(r"^@@ -\S+ \+(\d+)")
+STAGED_DIFF = (
+    "git -c core.quotepath=off diff --cached --unified=0 --no-color --diff-filter=ACMR HEAD -- *.py"
+)
 
 
 def per_file_ignores(name: str) -> dict[str, list[str]]:
@@ -67,6 +76,43 @@ def current_counts() -> dict[str, int]:
     return {path: long_lines(path) for name in CONFIGS for path in exempted_files(name)}
 
 
+def added_lines(name: str) -> list[tuple[str, int, str]]:
+    diff = subprocess.run(
+        STAGED_DIFF.split(),
+        cwd=REPOSITORIES[name],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    ).stdout
+    found = []
+    path = ""
+    number = 0
+    in_header = False
+    for line in diff.split("\n"):
+        if line.startswith("diff --git "):
+            in_header = True
+        elif in_header and line.startswith("+++ "):
+            path = line.removeprefix("+++ b/").rstrip("\t")
+        elif hunk := HUNK_HEADER.match(line):
+            in_header = False
+            number = int(hunk.group(1))
+        elif not in_header and line.startswith("+"):
+            if not skipped(path):
+                found.append((f"{name}/{path}", number, line[1:].rstrip("\r")))
+            number += 1
+    return found
+
+
+def added_long_lines() -> list[str]:
+    return [
+        f"{path}:{number}: added line is {len(text)} columns, over {COLUMNS}"
+        for name in CONFIGS
+        for path, number, text in added_lines(name)
+        if len(text) > COLUMNS
+    ]
+
+
 def problems_for(
     current: dict[str, int], held: dict[str, int], shared: dict[str, int]
 ) -> list[str]:
@@ -88,7 +134,7 @@ def problems_for(
 def main() -> int:
     shared = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
     held = merged(NAME, shared)
-    problems = problems_for(current_counts(), held, shared)
+    problems = problems_for(current_counts(), held, shared) + added_long_lines()
     for problem in problems:
         print(problem)
     if not problems:

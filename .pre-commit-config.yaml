@@ -119,7 +119,7 @@ repos:
         pass_filenames: false
       - id: e501-list
         name: e501-list
-        description: no file added to an E501 exemption list and no exempted file with more lines over 100 columns
+        description: no file added to an E501 exemption list, no exempted file with more lines over 100 columns, no added line over 100 columns
         entry: uv run --project ../substrate python scripts/check_e501_list.py
         language: unsupported
         pass_filenames: false
