@@ -2,9 +2,10 @@
 # which had linted at different line lengths and formatted only one of them.
 target-version = "py312"
 line-length = 100
-# _deprecated/ holds archived code kept for the audit trail, and process/ the planning documents and code set
-# aside in them (sprint 459); neither is built, shipped or tested.
-extend-exclude = ["_deprecated", "process"]
+# _deprecated/ holds archived code kept for the audit trail, process/ the planning documents and code set
+# aside in them (sprint 459), and runs/ the output of builds and gates (master plan section 7); none is built,
+# shipped or tested, and none can fail a check.
+extend-exclude = ["_deprecated", "process", "runs/**"]
 
 [lint]
 # ruff's defaults plus BLE (blind except) and S (bandit), as the kernel (lens audit F008).
