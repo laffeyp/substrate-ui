@@ -45,8 +45,8 @@ from substrate.session import workspace
 from substrate.session.language_view import language_view
 from substrate.cli.interpreter import own_interpreter_env, release_python_home
 from substrate.assay.cells import read_meta, read_rows, report_from_cells
-from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED
-from substrate.kernel.constants import ViewName
+from substrate.kernel.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED
+from substrate.kernel.names import ViewName
 from substrate.kernel.producer import Producer
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.trigger import Ctx, Trigger
@@ -150,14 +150,14 @@ def session_topology(**settings):
 # local to this file.
 import types as _types  # noqa: E402
 
-from substrate.kernel.constants import (  # noqa: E402
+from substrate.home import substrate_home as _substrate_home  # noqa: E402
+from substrate.kernel.kinds import (  # noqa: E402
     LIFECYCLE_KINDS as _LIFECYCLE_KINDS,
     PRODUCER_CANCELLED as _PRODUCER_CANCELLED,
     RUN_FINALISED as _RUN_FINALISED,
     RUN_STARTED as _RUN_STARTED,
     TRIGGER_FIRED as _TRIGGER_FIRED,
     RunStatus as _RunStatus,
-    substrate_home as _substrate_home,
 )
 from substrate.kernel.errors import (  # noqa: E402
     FsyncError as _FsyncError,
