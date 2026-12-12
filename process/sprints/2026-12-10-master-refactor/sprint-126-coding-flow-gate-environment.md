@@ -1,7 +1,7 @@
 ---
 id: 126
 card: building blocks E2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `fad5c506`: `coding_flow/gate.py`'s `gate_environment(environment)` builds PATH from the running interpreter and no longer imports `cli.interpreter`; `run_gate`, `coding_flow_topology` and `code_evolution_topology` take an `environment`; `assay/coding.py` passes `own_interpreter_env()`, the one layers exception left (`assay.coding -> cli.interpreter`) until R1 and B17. No daemon code runs a gate today. A new test shows the gate runs in the environment it is given; the coding-flow, interpreter-home and assay-coding tests pass on the merged tree; `mypy --strict`, three import contracts, ruff and the size, name and private-import checks pass.
