@@ -7,22 +7,24 @@ continuation (stage2) to a terminal — the same record, the same dense seq sequ
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import json
 from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
 from substrate_boundary import (
-    FinalAnswer,
     Initial,
+    ModelRequest,
+    ModelResponse,
+    ModelUsage,
     PerEvent,
     Producer,
     Tool,
-    ToolCall,
     Topology,
     Trigger,
     any_of,
     pause_await_input,
+    model_step,
     quiescence,
     tool_loop_topology,
 )
@@ -91,54 +93,30 @@ def approval_event() -> ApprovalGranted:
     return ApprovalGranted(approved=True)
 
 
-_NUMBER_PAIR = {
-    "type": "object",
-    "properties": {"a": {"type": "number"}, "b": {"type": "number"}},
-    "required": ["a", "b"],
-}
+class ScriptedCalls:
+    """A text responder that answers each model call with the next scripted tool call as a JSON
+    object, then with `done` once the script is spent."""
 
-CALCULATOR_TOOLS: dict[str, Tool] = {
-    "add": Tool(
-        "add",
-        "add(a, b) -> a+b",
-        True,
-        lambda arguments, _context=None: int(arguments[0]) + int(arguments[1]),
-        _NUMBER_PAIR,
-    ),
-    "mul": Tool(
-        "mul",
-        "mul(a, b) -> a*b",
-        True,
-        lambda arguments, _context=None: int(arguments[0]) * int(arguments[1]),
-        _NUMBER_PAIR,
-    ),
-}
+    def __init__(self, calls: list[tuple[str, dict[str, Any]]]) -> None:
+        self._replies = [json.dumps({"name": tool, "arguments": named}) for tool, named in calls]
+        self._served = 0
+
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        text = self._replies[self._served] if self._served < len(self._replies) else "done"
+        self._served += 1
+        usage = ModelUsage(
+            model="ScriptedCalls", prompt_tokens=0, completion_tokens=0, wall_ms=0, estimated=True
+        )
+        return ModelResponse(text=text, usage=usage)
 
 
-def scripted_model_step(script: list[tuple[str, list[Any]]]) -> Any:
-    """A tool-loop model step that makes the scripted (tool, arguments) calls in order, answers
-    with the last tool output, and stops at the first failed call."""
-
-    async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
-        step = int(inp.get("step", 0))
-        results = list(inp.get("results", []))
-        if results and not results[-1].get("ok", True):
-            error = results[-1].get("error", "tool failed")
-            yield FinalAnswer(text=f"stopped after 1 failed tool call(s): {error}", steps=step)
-        elif step < len(script) and not inp.get("final", False):
-            tool, call_arguments = script[step]
-            yield ToolCall(call_id=f"c{step}", tool=tool, args=list(call_arguments), step=step)
-        else:
-            answer = str(results[-1].get("output", "")) if results else "no result"
-            yield FinalAnswer(text=answer, steps=step)
-
-    return model
-
-
-def calculator_topology() -> Topology:
-    """The tool loop over add and mul: (2 + 3) * 4."""
+def scripted_calls_topology(
+    calls: list[tuple[str, dict[str, Any]]], tools: dict[str, Tool]
+) -> Topology:
+    """The tool loop making the scripted calls of `tools`, in order."""
     return tool_loop_topology(
-        model_step=scripted_model_step([("add", [2, 3]), ("mul", [5, 4])]),
-        tools=CALCULATOR_TOOLS,
+        model_step=model_step(ScriptedCalls(calls), tools, "make the scripted calls"),
+        tools=tools,
+        deterministic=False,
         max_steps=4,
     )
