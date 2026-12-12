@@ -1,7 +1,7 @@
 ---
 id: 101
 card: building blocks B5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -39,3 +39,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `c152c3ff` merged onto the tip: `kernel/bus.py` keeps admission, the cycle and the append path; `subscription_index.py` holds `SubscriptionIndex`; `firing.py` holds `Firing` (the six firing fields, evaluation and quarantine), which writes the Bus's queues only through two callables; `producer_input.py` holds `producer_input`. The merge pointed the new modules at B1's `kinds` and B7's `record_writer`, and spelled out `blob_reference`. Conformance checks 1, 2, 8, 14 and 17 pass; 564 kernel, conformance, record and command-line tests pass; `mypy --strict`, three import contracts and the size, name and private-import checks pass. `_resolved_input_fields` has no caller: a delete for a later card.
