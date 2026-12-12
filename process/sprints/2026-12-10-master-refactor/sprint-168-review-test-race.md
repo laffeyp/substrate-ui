@@ -1,7 +1,7 @@
 ---
 id: 168
 card: defect, substrate CI run 48978832205, a test that passes or fails by timing
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -18,3 +18,7 @@ substrate branch `card/review-test-race` from `modular-refactor`, worktree `../c
 ## signal report
 
 The cause with file and line; whether it predates the refactor; the commit hash; the 50-run result; each command's exit code.
+
+## close
+
+Closed 2026-12-12 on CI evidence. substrate `70e342cd` (fix and test), `194df0ac` (move). Cause: `session/topology.py` drained each ended run once and put its notice in one prompt only, and `TopologyRunEnded` was missing from `TURN_EVENT_KINDS` (`session/transcript.py`), so later prompts rebuilt from the record never showed it; a review that ended before the caller's next model step was lost to the turn after. Predates the refactor (`b2a7e2aa`, 2026-12-04). Fix: the transcript renders an ended run from the record, as it already rendered an ended background task. The new case reproduced CI's assertion before the fix; 50 of 50 runs passed after it; the 104 importing test files pass. To keep `transcript.py` at its 591-line baseline the notices moved to `session/notices.py` (a move inside a defect card; recorded in disposition 7-8 item 13); `session/topology.py` fell from 2,023 lines to 1,971, and its baseline from 2,031 to 1,972. Run 48980273126 on `modular-refactor` passed all six jobs.

@@ -41,3 +41,5 @@ After sprint 167 (closed 2026-12-12): substrate-ui's CI is green on `modular-ref
 14. **Sprint 168 merged before its card branch's CI finished.** Accepted. For substrate, whose CI does not depend on substrate-ui, a card merges only after its branch's CI run is green; the merged branch's run is then the second proof. substrate-ui's card branches pair with substrate's default branch, so for substrate-ui the merged run is the proof.
 15. **The defect's test did not land red in its own commit.** Accepted as a lapse against sprint 168's card: the builder ran the new case red before the fix (CI's exact assertion), but `70e342cd` holds test and fix together. Defect cards from here commit the failing test first.
 16. **Sprint 168's card reads `status: pending`.** Rejected: `2db4d172` is the commit that wrote the card; it stays open until the merged branch's CI run is green, as do sprint 165's.
+
+After sprints 165 and 168 (closed 2026-12-12): both repositories' CI is green on `modular-refactor`: substrate run 48980273126 (six jobs), substrate-ui run 48977208284 (four jobs). Stage 3, whose cards merged while CI was red, is finished by the plan's CI contract with this run.
