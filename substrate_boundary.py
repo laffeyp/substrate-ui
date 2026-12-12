@@ -145,7 +145,7 @@ def session_topology(**settings):
 
 
 # `api` — a namespace that stands in for the retired `substrate.api` facade. Substrate's
-# public types now live in their owning modules (kernel/, record, replay, termination,
+# public types now live in their owning modules (kernel/, record_views, replay, termination,
 # etc.); substrate-ui's server.py reads them through this one handle so the rename stays
 # local to this file.
 import types as _types  # noqa: E402
@@ -175,13 +175,19 @@ from substrate.kernel.runtime import (  # noqa: E402
     RecordNotAtRestError as _RecordNotAtRestError,
     Runtime as _Runtime,
 )
-from substrate.record import (  # noqa: E402
-    explain_producer as _explain_producer,
+from substrate.record_views.divergence import (  # noqa: E402
     first_divergence as _first_divergence,
-    narrate as _narrate,
-    narration_summary as _narration_summary,
+)
+from substrate.record_views.graph import (  # noqa: E402
     run_graph as _run_graph,
     topology_graph as _topology_graph,
+)
+from substrate.record_views.narration import (  # noqa: E402
+    narrate as _narrate,
+    narration_summary as _narration_summary,
+)
+from substrate.record_views.provenance import (  # noqa: E402
+    explain_producer as _explain_producer,
     trace_ancestry as _trace_ancestry,
 )
 from substrate.session.bundles import (  # noqa: E402
