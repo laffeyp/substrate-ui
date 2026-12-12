@@ -1,7 +1,7 @@
 ---
 id: 103
 card: building blocks B7
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -39,3 +39,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11 through sprint 109, which rebased commit `9e614972` onto the merged tree.

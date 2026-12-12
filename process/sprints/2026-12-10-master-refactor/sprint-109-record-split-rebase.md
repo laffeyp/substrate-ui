@@ -1,7 +1,7 @@
 ---
 id: 109
 card: building blocks B7, rebased after sprint 108
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -33,3 +33,7 @@ Do not merge either. Never `--no-verify`, never bare `git stash`. Commit message
 ## signal report
 
 Both commit hashes; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. substrate `9200d7d9` plus a rename (`blob_ref` to `blob_reference`): `kernel/log/record.py` became `record_writer.py` and `record_reader.py`, 205 importers repointed on top of B1, B2 and B13; `ref`, `env`, `buf` and `tmp` renamed. substrate-ui `3c628c51`: `substrate_boundary.py` imports from `record_reader`. `record.py`'s size and names baseline entries are removed. On the merged pair: `mypy --strict` and the import contracts pass; 676 command-line, kernel, record and boundary tests pass; `test_coding_flow.py` passes (10), so sprint 103's failure there did not reproduce; the size, name and private-import checks pass. Registry rows in `substrate/process/WORKING_AGREEMENT.md`.
