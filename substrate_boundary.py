@@ -17,14 +17,15 @@ from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.models.models import OllamaResponder, ollama_base_url
 from substrate.kernel.envelope import Subscription
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
-from substrate.kernel.termination import quiescence
-from substrate.termination import (
+from substrate import (
+    RecordGapError,
+    Runtime,
     all_completed,
     any_of,
     pause_await_input,
+    quiescence,
+    read_record,
     threshold_count,
 )
 from substrate.session.registry import (
@@ -45,11 +46,9 @@ from substrate.cli.interpreter import own_interpreter_env, release_python_home
 from substrate.assay.cells import read_meta, read_rows, report_from_cells
 from substrate.kernel.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED
 from substrate.kernel.names import ViewName
-from substrate.kernel.producer import Producer
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.trigger import Ctx, Trigger
-from substrate.kernel.view import View
-from substrate.kernel.errors import RecordGapError
+from substrate import Producer, Topology, Trigger, View
+from substrate.kernel.topology import Initial
+from substrate.kernel.trigger import Ctx
 from substrate.kernel.lifecycle import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
 from substrate import topologies as bundled
@@ -148,7 +147,21 @@ def session_topology(**settings):
 # local to this file.
 import types as _types  # noqa: E402
 
-from substrate.home import substrate_home as _substrate_home  # noqa: E402
+from substrate import (  # noqa: E402
+    FsyncError as _FsyncError,
+    ProducerNotFound as _ProducerNotFound,
+    RecordNotAtRestError as _RecordNotAtRestError,
+    SequenceOutOfRange as _SequenceOutOfRange,
+    attach as _attach,
+    explain_producer as _explain_producer,
+    first_divergence as _first_divergence,
+    narrate as _narrate,
+    narration_summary as _narration_summary,
+    run_graph as _run_graph,
+    substrate_home as _substrate_home,
+    topology_graph as _topology_graph,
+    trace_ancestry as _trace_ancestry,
+)
 from substrate.kernel.kinds import (  # noqa: E402
     LIFECYCLE_KINDS as _LIFECYCLE_KINDS,
     PRODUCER_CANCELLED as _PRODUCER_CANCELLED,
@@ -157,36 +170,9 @@ from substrate.kernel.kinds import (  # noqa: E402
     TRIGGER_FIRED as _TRIGGER_FIRED,
     RunStatus as _RunStatus,
 )
-from substrate.kernel.errors import (  # noqa: E402
-    FsyncError as _FsyncError,
-    ProducerNotFound as _ProducerNotFound,
-    RecordGapError as _RecordGapError,
-    SequenceOutOfRange as _SequenceOutOfRange,
-    describe_error as _describe_error,
-)
-from substrate.kernel.log.live import attach as _attach  # noqa: E402
+from substrate.kernel.errors import describe_error as _describe_error  # noqa: E402
 from substrate.kernel.log.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
-    read_record as _read_record,
-)
-from substrate.kernel.external_event import (  # noqa: E402
-    RecordNotAtRestError as _RecordNotAtRestError,
-)
-from substrate.kernel.runtime import Runtime as _Runtime  # noqa: E402
-from substrate.record_views.divergence import (  # noqa: E402
-    first_divergence as _first_divergence,
-)
-from substrate.record_views.graph import (  # noqa: E402
-    run_graph as _run_graph,
-    topology_graph as _topology_graph,
-)
-from substrate.record_views.narration import (  # noqa: E402
-    narrate as _narrate,
-    narration_summary as _narration_summary,
-)
-from substrate.record_views.provenance import (  # noqa: E402
-    explain_producer as _explain_producer,
-    trace_ancestry as _trace_ancestry,
 )
 from substrate.session.bundles import (  # noqa: E402
     BundleNotFoundError as _BundleNotFoundError,
@@ -203,14 +189,14 @@ api = _types.SimpleNamespace(
     substrate_home=_substrate_home,
     FsyncError=_FsyncError,
     ProducerNotFound=_ProducerNotFound,
-    RecordGapError=_RecordGapError,
+    RecordGapError=RecordGapError,
     SequenceOutOfRange=_SequenceOutOfRange,
     describe_error=_describe_error,
     attach=_attach,
     read_last_envelope=_read_last_envelope,
-    read_record=_read_record,
+    read_record=read_record,
     RecordNotAtRestError=_RecordNotAtRestError,
-    Runtime=_Runtime,
+    Runtime=Runtime,
     explain_producer=_explain_producer,
     first_divergence=_first_divergence,
     narrate=_narrate,
