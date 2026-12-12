@@ -1,7 +1,7 @@
 ---
 id: 117
 card: building blocks B16, completed
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ C8 (`docs/api.md` names equal `substrate.__all__`); `uv run mypy --strict src/su
 ## signal report
 
 The commit hash; each command's exit code and last line; the names added.
+
+## close
+
+Closed 2026-12-11. Commit `a1334c7b` with a follow-up: `__all__` grows from 68 to 84: the types a topology needs (`Initial`, `Slot`, `Ctx`, `Budget`, `Cap`, `Once`, `PerEvent`, `PerKey`, `WhileTrue`) and the types the public functions return (`LiveRecord`, `ReplayResult`, `NarrationLine`, `NarrationSummary`, `TopologyGraph`, and in the follow-up `RunGraph` and `Explanation`); each has a line in `docs/api.md`; C8 holds. The boundary names file states its true counts (118 pairs, 39 paths). `mypy --strict`, three import contracts and the boundary contract pass.
