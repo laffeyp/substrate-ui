@@ -16,3 +16,9 @@ The reviewer read the kit's text files, the plan and its README in full with the
    - `models/harness_streams.py` holding the MCP names (sprint 125): ended by A5, stage 5.
    - `tests/agents/patterns/test_code_review_declared.py` importing the private `substrate.topologies._code_review` (sprint 145): ended by R2.
    - `session/topology.py:537` wrapping up with the last tool output while `agents/tool_loop/model_step.py` calls the model (sprint 154): ended when the session topology moves to orchestration in stage 5 and takes the library's wrap-up.
+   - `SUBSTRATE_LAUNCH_VARS` public in `substrate.tools` (sprint 147): ended when the program's tools leave for orchestration in stage 5.
+   - `session` and `daily` out of the bundled registry (sprint 144): ended by orchestration's applications in stage 5 (ruling 2).
+   - The calculator's committed record with no generator (sprint 144): ended by E1, which rewrites `gen_topology_records.py`.
+   - E4's `r1_ensemble` half (sprint 127): ended by E1.
+   - `substrate_boundary.py` gaining exports (`ReportFile`, `write_report`, `file_and_shell_suite`, sprints 147 and 135): ended by O-16, which deletes the file.
+   - `make_regression_planner`, `regression_held` and `regression_passed`, used only by tests and `_deprecated/` (sprint 149): ended by the card that deletes `_deprecated/`.
