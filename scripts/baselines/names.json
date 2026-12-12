@@ -474,7 +474,6 @@
   "substrate/src/substrate/kernel/log/inputs.py": 1,
   "substrate/src/substrate/kernel/log/live.py": 2,
   "substrate/src/substrate/kernel/log/read_model.py": 1,
-  "substrate/src/substrate/kernel/log/record.py": 9,
   "substrate/src/substrate/kernel/runtime.py": 7,
   "substrate/src/substrate/kernel/supervisor.py": 3,
   "substrate/src/substrate/kernel/termination.py": 3,
