@@ -118,8 +118,8 @@ from substrate.session.delegate import (
     make_delegate,
     prefix_context_slice,
 )
+from substrate.agents.tools.record_tools import make_inspect_record
 from substrate.topologies.tool_loop.substrate_tools import (
-    make_inspect_record,
     make_list_applications,
     make_list_records,
     make_list_sessions,
