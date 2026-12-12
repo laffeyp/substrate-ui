@@ -17,6 +17,7 @@ from substrate_boundary import (
     DriverContextCache,
     SessionRegistry,
     TaskTable,
+    api,
     run_hold,
 )
 
@@ -29,7 +30,7 @@ class App:
     registry: SessionRegistry | None = None
     # The bash tool's background tasks and the topology runs a session holds, by session id.
     # The session build binds them into its tools; `install_registry` stops them at session end.
-    tasks: TaskTable = field(default_factory=TaskTable)
+    tasks: TaskTable = field(default_factory=lambda: TaskTable(api.substrate_home() / "bash"))
     runs: run_hold.RunTable = field(default_factory=run_hold.RunTable)
     # Application manifests (`GET /api/applications`); empty answers `[]`, not 500.
     applications: dict[str, Any] = field(default_factory=dict)
