@@ -17,7 +17,7 @@
   "substrate/src/substrate/cli/chat.py": 513,
   "substrate/src/substrate/conformance/conformance.py": 699,
   "substrate/src/substrate/kernel/bus.py": 773,
-  "substrate/src/substrate/kernel/runtime.py": 899,
+  "substrate/src/substrate/kernel/runtime.py": 560,
   "substrate/src/substrate/language/catalog.py": 859,
   "substrate/src/substrate/models/models.py": 1094,
   "substrate/src/substrate/session/delegate.py": 528,
