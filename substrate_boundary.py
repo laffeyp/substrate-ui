@@ -12,10 +12,8 @@ from substrate.models import (
     CliResponder,
     DeterministicResponder,
     DriverParamKey,
-    ModelRequest,
-    ModelResponse,
-    ModelUsage,
 )
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.models.models import OllamaResponder, ollama_base_url
 from substrate.kernel.envelope import Subscription
