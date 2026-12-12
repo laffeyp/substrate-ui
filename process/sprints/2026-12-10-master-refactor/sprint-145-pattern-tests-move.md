@@ -1,6 +1,6 @@
 ---
 id: 145
-card: R1
+card: substrate tests 2-R1
 status: closed
 pass_kind: functional
 ---

@@ -1,7 +1,7 @@
 ---
 id: 122
 card: the line-width contract in force (master plan section 7)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 The commit hash(es); each command's exit code and last line; the count of listed files.
+
+## close
+
+Closed 2026-12-11, recorded late. Merged in stage 3 as substrate `1bb84343` (`card/line-width`): ruff selects E501 at 100 columns, with the files then over it listed in `per-file-ignores` (`3e6f668a`). Sprint 136 added the check that the list only shrinks.
