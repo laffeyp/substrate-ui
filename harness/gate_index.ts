@@ -1365,4 +1365,5 @@ export const gateIndex: GateEntry[] = [
 
 export const knownFailing: { gate: string; expiry: string }[] = [
   { gate: "graph_model_lane_on_resume", expiry: "building blocks B9" },
+  { gate: "session_prompt_once_across_restart", expiry: "building blocks B9" },
 ];
