@@ -1,7 +1,7 @@
 ---
 id: 108
 card: building blocks B1, rebased onto the merged stage-3 cards
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -31,3 +31,7 @@ Do not merge either. Never `--no-verify`, never bare `git stash`. If the commit 
 ## signal report
 
 Both commit hashes; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. substrate `272d2123`: `kernel/constants.py` into `constants.py` (the limits), `kinds.py` (the kind vocabulary), `names.py` (the naming rule) and `home.py` (`substrate_home`), with every importer repointed on top of B2, B3, B8, B13, B14a and the confirmatory split. substrate-ui `1f1e8fba`: `substrate_boundary.py` imports from the new homes. On the merged tree: `mypy --strict` and the import contracts pass; 317 kernel, conformance and command-line tests pass; the boundary imports; the size, name and private-import checks pass. Registry rows in `substrate/process/WORKING_AGREEMENT.md`.
