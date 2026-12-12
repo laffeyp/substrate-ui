@@ -1,7 +1,7 @@
 ---
 id: 105
 card: test harness 2d D12
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -32,3 +32,7 @@ In `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/m
 ## signal report
 
 The commit hash; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. Commit `16c26202`: `session_prompt_once_across_restart.ts` asserts two `RunStarted`, the second naming the first in `previous_run_id`, with the fragment assertions unchanged; it is in `knownFailing` with expiry B9 and fails today by its own assertion ("1 RunStarted on the record; B9 writes 2"). Its teardown races each `app.close()` against 15 seconds, then kills the process. The gate runner reports it known failing; the gate index and lint pass. Checks pass on the merged tree.
