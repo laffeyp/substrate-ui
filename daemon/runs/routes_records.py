@@ -59,28 +59,31 @@ def _assays_index() -> list[dict[str, object]]:
     return out
 
 
-# build_report runs a 5000-sample bootstrap (~8s on 71×10 cells), so cache by (name, file mtime): a
-# DONE run computes once then serves instantly; a LIVE run's file mtime changes as it grows, so it
-# recomputes only when there is new data — never stale, never recomputing the unchanged.
+# The report is read from a file the research wrote, so cache by (name, report file mtime): a report
+# rewritten after the cells changed is served fresh, an unchanged one is parsed once.
 
 
 def _assay_report(app: App, name: str) -> dict[str, object]:
-    """The arm matrix: report_from_cells -> the per-arm read (both currencies, deltas, margin
-    verdict)."""
-    from substrate_boundary import report_from_cells
+    """The arm matrix: the report the research wrote beside the cells file (both currencies,
+    deltas, margin verdict), read through `read_report`. A cells file with no report answers
+    as a missing assay."""
+    from substrate_boundary import read_report, report_path
 
     cells = bench_results() / f"{name}.jsonl"
-    if not SAFE_RECORD_NAME.match(name) or not cells.exists():
-        return {"error": f"no assay {name!r}"}
-    mtime = cells.stat().st_mtime
+    missing: dict[str, object] = {"error": f"no assay {name!r}"}
+    if not SAFE_RECORD_NAME.match(name) or not cells.exists() or not report_path(cells).exists():
+        return missing
+    mtime = report_path(cells).stat().st_mtime
     cached = app.assay_cache.get(name)
     if cached and cached[0] == mtime:
         return cached[1]
-    report, meta = report_from_cells(cells)
+    stored = read_report(cells)
+    if stored is None:
+        return missing
     result: dict[str, object] = {
         "name": name,
-        "meta": meta,
-        "report": to_builtins(report),
+        "meta": stored["meta"],
+        "report": stored["report"],
     }
     app.assay_cache[name] = (mtime, result)
     return result

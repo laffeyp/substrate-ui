@@ -44,7 +44,7 @@ from substrate.language import catalog as language_catalog, drift as language_dr
 from substrate.session import workspace
 from substrate.session.language_view import language_view
 from substrate.cli.interpreter import own_interpreter_env, release_python_home
-from substrate.assay.cells import read_meta, read_rows, report_from_cells
+from substrate.assay_format import read_meta, read_report, read_rows, report_path
 from substrate.kernel.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED
 from substrate.kernel.names import ViewName
 from substrate import Producer, Topology, Trigger, View
@@ -316,9 +316,10 @@ __all__ = [
     "quiescence",
     "read_meta",
     "read_record",
+    "read_report",
     "read_rows",
     "release_python_home",
-    "report_from_cells",
+    "report_path",
     "research_sweep_topology",
     "resolve_driver_context",
     "resolve_role_prompt",
