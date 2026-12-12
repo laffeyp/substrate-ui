@@ -128,6 +128,10 @@ jobs:
       - name: The pre-commit list (every hook, whole tree)
         working-directory: substrate-ui
         run: uvx pre-commit@4.7.0 run --all-files
+      - name: Lines a pull request adds over 100 columns (both repositories, against origin/main)
+        if: github.event_name == 'pull_request'
+        working-directory: substrate-ui
+        run: uv run --project ../substrate python scripts/check_e501_list.py --added-only --base origin/main --substrate ../substrate
       # Sprint 621: the three measuring steps below (jscpd, client-spec coverage, LCOV diff-cover) come
       # before the build. A step runs only while every earlier step succeeded (the default `success()`
       # status check, docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions:
