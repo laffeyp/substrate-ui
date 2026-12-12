@@ -1,7 +1,7 @@
 ---
 id: 121
 card: substrate validate admits ExternalEvent kinds
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 Each commit hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `3cdb9627`: `Registration.external_kinds` carries the kinds a topology declares in `Topology.external`, which `to_registration()` used to drop; `substrate validate` admits them as Trigger and Route subscriptions and still refuses any kind nothing declares. The new test failed on the old code ("subscribes to kind FailEvent, which no Producer declares", exit 64) and passes now; the old fixture that expected 64 for a declared external kind is rewritten, and the refusal is tested on a hand-built registration. All 18 bundled topologies validate, `daily` and `session` included. `mypy --strict` and 318 command-line and kernel tests pass. Registry row edited in place. Checks pass on the merged tree.
