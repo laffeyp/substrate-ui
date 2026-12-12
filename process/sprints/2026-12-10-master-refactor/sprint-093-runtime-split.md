@@ -1,7 +1,7 @@
 ---
 id: 93
 card: building blocks B11
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -63,3 +63,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11. Commit `09a8d7cd` merged onto the tip: `run_manifest.py`, `run_result.py` and `external_event.py` leave `runtime.py`; the comments naming the daemon and the program state the contract only. The merge pointed the three modules at B1, B2 and B7's homes, made `CURRENT_RUNTIME` public (other modules import it), and spelled out two names. substrate-ui's boundary imports `RecordNotAtRestError` from `external_event`; `session/registry.py` takes 1 import line (2218 to 2219). Conformance passes (checks 5, 9, 14 and 16 among them); 477 kernel, conformance and record tests, 484 session and tool-loop tests, and 215 command-line and boundary tests pass; `mypy --strict`, three import contracts and the size, name and private-import checks pass. Sprint 100 finishes `runtime.py`.
