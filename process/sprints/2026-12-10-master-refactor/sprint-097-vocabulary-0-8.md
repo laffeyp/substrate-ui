@@ -1,7 +1,7 @@
 ---
 id: 97
 card: building blocks V1
-status: pending
+status: closed
 pass_kind: docs
 ---
 
@@ -39,3 +39,7 @@ Nothing else.
 ## signal report
 
 Each commit's hash; each command's exit code and output.
+
+## close
+
+Closed 2026-12-11. Commit `89a2a2dc`: `process/signals/0.8.json` (0.7 with `RunStarted.previous_run_id: str | null`, optional), `0.8-rationale.md`, proposal `P-RUNSTARTED-PREVIOUS-RUN-ID` (PAYLOAD_FIELD_PROPOSED, agent-resolved on ruling 6, kit hard rule 2, PRINCIPLES commitment 3) in `proposals.json`, `current.json` to 0.8. Diff against 0.7: only `RunStarted` and the header fields. No BLACKBOARD entry (the Architect's rule). Open: 0.8's RUN-BOUNDARY invariant and the Run stratum note still say one `RunStarted` at seq 0; sprint 106 restates them per run before B9. Checks pass on the merged tree.
