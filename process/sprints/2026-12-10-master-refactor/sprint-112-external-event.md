@@ -1,7 +1,7 @@
 ---
 id: 112
 card: building blocks B10
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the existing `external_event.py` row in `process/WORKING_AGREEMENT.md` to n
 ## signal report
 
 The commit hash; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. Commit `dbdf061b`: `kernel/external_event.py` holds `ExternalEvent(event, entry)` with its one check (reserved kind, then canonical form); `Runtime.resume`, `_resume_bootstrap`, `inject_event` and `append_at_rest` each build one, so four copies of the check are one. No behaviour change. New `tests/kernel/test_external_event.py`: one event through resume, inject and at-rest append writes byte-identical frames (seq, t and crc aside). 840 tests in the 150 importing files pass; the three B9 xfails stay; `mypy --strict`, three import contracts and the size, name and private-import checks pass.
