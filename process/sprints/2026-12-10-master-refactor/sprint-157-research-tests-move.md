@@ -1,7 +1,7 @@
 ---
 id: 157
 card: substrate tests 1-M4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `9b22c432`, substrate-ui `7d6a4d77`: 44 research test files and their three data files move by `git mv` to `research/tests/{assay,swebench,swebench/solver}`; `tests/assay/` and `tests/topologies/swebench_solver/` are empty. `research/` and its test folders are packages, so a test folder named `swebench` cannot shadow the library. The per-run `SUBSTRATE_HOME` and the live event log move once to the root `conftest.py`, which both test trees use; `research/tests/conftest.py` holds the research-only fixtures. `testpaths` lists `tests` and `research/tests`. R4's and R6's gate, `uv run pytest research/tests`, passes: 365 passed, 4 skipped (no `swebench` package, no Docker tier). Test files run: the 44 under `research/tests/` (listed in the builder's report, sprint log `scratchpad/research-tests-move/`); on the merge `research/tests/assay/test_assay_oracle.py`, `research/tests/swebench/test_per_cell_timeout.py` and `tests/topologies/tool_loop/test_agency.py`. `smallest_test_set.ts` picks nothing; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. `research/tests/assay/test_assay_oracle.py` imports `tests.support.tool_loop`; sprint 158 repoints it if that module moves.
