@@ -71,7 +71,7 @@ def test_tool_filter_binds_only_the_named_tools(app: server.App, base: tuple[str
     )
     assert status == 200, body
     manifest = app.registry.get(body["session_id"])
-    session_tools = build._tools_for_manifest(manifest)
+    session_tools = build._tools_for_manifest(manifest, app.tasks)
     assert set(session_tools) == {"read_file", "grep"}
     # A tool that was NOT in the allow-list is absent — the model has
     # nothing to call and tool_loop's `parse_tool_call` returns unknown.

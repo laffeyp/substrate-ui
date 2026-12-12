@@ -40,8 +40,7 @@ from substrate_boundary import (
     quiescence,
     threshold_count,
 )
-from substrate_boundary import full_suite
-from substrate_boundary import Tool
+from substrate_boundary import SUBSTRATE_LAUNCH_VARS, TaskTable, Tool, file_and_shell_suite
 
 from demo_topologies import resumable_topology, scripted_calls_topology
 
@@ -191,7 +190,10 @@ async def main(runs: Path) -> None:
         c = RUNS / f"{cn}.record"
         if c.exists():
             shutil.rmtree(c)
-        listing = {"list_dir": full_suite(RUNS)["list_dir"]}
+        suite = file_and_shell_suite(
+            RUNS, owner="demo", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        )
+        listing = {"list_dir": suite["list_dir"]}
         await Runtime(c).run(scripted_calls_topology([("list_dir", {"path": "."})], listing))
         for lock in c.rglob(".lock"):
             lock.unlink()

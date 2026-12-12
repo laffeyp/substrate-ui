@@ -24,11 +24,13 @@ def _manifest(tmp_path: Path, sid: str, tools: tuple[str, ...] | None) -> Simple
     return SimpleNamespace(session_id=sid, workspace=str(tmp_path), tools=tools)
 
 
-def test_allow_list_with_bash_brings_the_task_tools(tmp_path: Path) -> None:
-    names = set(build._tools_for_manifest(_manifest(tmp_path, "s_x", ("bash", "read_file"))))
+def test_allow_list_with_bash_brings_the_task_tools(app: server.App, tmp_path: Path) -> None:
+    names = set(
+        build._tools_for_manifest(_manifest(tmp_path, "s_x", ("bash", "read_file")), app.tasks)
+    )
     assert names == {"bash", "bash_output", "bash_stop", "bash_tasks", "read_file"}
     assert "bash_output" not in build._tools_for_manifest(
-        _manifest(tmp_path, "s_x", ("read_file",))
+        _manifest(tmp_path, "s_x", ("read_file",)), app.tasks
     )
 
 
