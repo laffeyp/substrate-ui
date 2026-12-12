@@ -1,7 +1,7 @@
 ---
 id: 151
 card: A19
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. Commits `47f4a775`, `ca82b965`. Cause: `fetch_url_image` in `agents/tools/image_tools.py` called `read_image(root, ReadImage(tmp))` without its tool context, so every call raised "no active run record". Fix: it passes `ctx`. Test written first and seen failing: `test_fetch_url_image_in_a_run_stores_the_capture` (a stubbed Chrome writes a PNG; the real `sips` and blob store keep an 8 by 6 capture). The two files that import `image_tools` pass (196); `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Checks pass on the merged tree.
