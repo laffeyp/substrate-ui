@@ -10,6 +10,7 @@ import {
   type CheckedRecord,
   type Checker,
 } from "../invariants/checker";
+import { pairedWithServer } from "../invariants/server_pairing";
 import {
   AppBootedHomeKind,
   Signal,
@@ -106,15 +107,22 @@ function writeBroken(found: Broken[]): void {
   }
 }
 
-// The server's records are read before each record main checks, on the timer, and at the close.
+// The server's records are read on the timer, at the close, and before a record a rule counts
+// against
+// them. A main thread that was held past the timer reads them before the next record, so a wait the
+// server has already answered is not judged late.
+const SERVER_READ_MS = 250;
+let serverReadAt = 0;
+
 function readServer(): void {
   const folder = traceFolder();
   if (!folder) return;
+  serverReadAt = performance.now();
   readServerRecords(folder, (record) => writeBroken(checker.see(record as CheckedRecord)));
 }
 
 function checkRecord(record: CheckedRecord): void {
-  readServer();
+  if (pairedWithServer(record) || performance.now() - serverReadAt > SERVER_READ_MS) readServer();
   writeBroken(checker.see(record));
 }
 
@@ -129,7 +137,7 @@ export function startTrace(): void {
       readServer();
       writeBroken(checker.tick());
     }
-  }, 250).unref();
+  }, SERVER_READ_MS).unref();
 }
 
 // Main's records, typed by tag from the vocabulary (signals.gen.ts). windowId: the window a

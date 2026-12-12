@@ -20,13 +20,13 @@
   },
   "electron/main/application.ts": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "id-length": {
-      "count": 23
+      "count": 21
     },
     "max-len": {
-      "count": 215
+      "count": 209
     }
   },
   "electron/menu.ts": {
@@ -5353,7 +5353,7 @@
       "count": 1
     },
     "max-len": {
-      "count": 20
+      "count": 19
     }
   },
   "web/controller/binding/pane_registry.ts": {

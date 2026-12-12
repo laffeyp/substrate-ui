@@ -12,10 +12,25 @@ export class RunListing {
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;
   // The delegate children this pane has announced.
-  readonly childrenSeen = new Set<string>();
+  private readonly childrenSeen = new Set<string>();
   private childrenTimer: ReturnType<typeof setTimeout> | null = null;
+  private disposed = false;
 
   constructor(private readonly host: SessionWorkHost) {}
+
+  /** Forget the session's delegate children, for a pane that moves to another session. */
+  resetChildren(): void {
+    this.childrenSeen.clear();
+    if (this.childrenTimer) { clearTimeout(this.childrenTimer); this.childrenTimer = null; }
+  }
+
+  /** Stop every poll, for a pane that is dropped. A read in flight arms none when it returns. */
+  dispose(): void {
+    this.disposed = true;
+    this.resetChildren();
+    if (this.tasksTimer) { clearTimeout(this.tasksTimer); this.tasksTimer = null; }
+    if (this.runsTimer) { clearTimeout(this.runsTimer); this.runsTimer = null; }
+  }
 
   /** Reload this session's background tasks; keep polling every 3 s while any runs. */
   async refreshTasks(): Promise<void> {
@@ -24,7 +39,7 @@ export class RunListing {
     const result = await this.host.client.fetchJson<{ tasks: BackgroundTaskRow[] }>(
       `/api/session/${encodeURIComponent(sessionId)}/tasks`,
     );
-    if (!result.ok || this.host.snapshot().sessionId !== sessionId) return;
+    if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
     const tasks = result.data?.tasks ?? [];
     this.host.patch({ backgroundTasks: tasks });
     if (this.tasksTimer) { clearTimeout(this.tasksTimer); this.tasksTimer = null; }
@@ -42,7 +57,7 @@ export class RunListing {
     const result = await this.host.client.fetchJson<{ runs: RunRow[] }>(
       `/api/session/${encodeURIComponent(sessionId)}/runs`,
     );
-    if (!result.ok || this.host.snapshot().sessionId !== sessionId) return;
+    if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
     const runs = result.data?.runs ?? [];
     this.host.patch({ runs });
     if (this.runsTimer) { clearTimeout(this.runsTimer); this.runsTimer = null; }
@@ -60,7 +75,7 @@ export class RunListing {
     const result = await this.host.client.fetchJson<{ children: { session_id: string; driver: string; created_at: number }[] }>(
       `/api/session/${encodeURIComponent(sessionId)}/children`,
     );
-    if (!result.ok || this.host.snapshot().sessionId !== sessionId) return;
+    if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
     const from = Math.min(since ?? Infinity, ...this.host.delegateCalls().values());
     for (const c of result.data?.children ?? []) {
       if (this.childrenSeen.has(c.session_id) || c.created_at < from) continue;

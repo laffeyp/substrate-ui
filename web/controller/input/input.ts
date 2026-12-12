@@ -32,6 +32,15 @@ export class Input {
 
   constructor(private readonly host: TurnsHost) {}
 
+  /** Forget the echoes and their warnings, and the turn awaiting its ack unless it belongs to
+   * `nextSessionId`:
+   *  a pane that attaches its own session again still has that turn's ack to write. */
+  reset(nextSessionId: string | null): void {
+    this.waitingEchoes.length = 0;
+    this.saveWarnings.clear();
+    if (this.ackPending && this.ackPending.sessionId !== nextSessionId) this.ackPending = null;
+  }
+
   async sendTurn(text: string, opts: SendTurnOptions = {}): Promise<void> {
     const trimmed = text.trim();
     if (!trimmed) return;

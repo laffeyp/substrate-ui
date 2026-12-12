@@ -5,6 +5,8 @@
 import json
 from pathlib import Path
 
+from source_files import absolute
+
 ENTRIES = Path(__file__).resolve().parent / "entries"
 
 
@@ -41,3 +43,9 @@ def merged(name: str, shared: dict[str, int]) -> dict[str, int]:
     for entry in load_entries():
         result = apply_counts(result, entry.get(name, {}))
     return result
+
+
+def entries_without_files(held: dict[str, int]) -> list[str]:
+    """One problem per held path with no file: its allowance would pass to any new file there."""
+    gone = [path for path in sorted(held) if not absolute(Path(path)).is_file()]
+    return [f"{path}: in the baseline but the file is gone; drop its entry" for path in gone]

@@ -86,6 +86,7 @@ export class SlashCommands {
       {
         names: ["model", "driver"], usage: "/model <name>", about: "switch the model this session runs on",
         run: (rest) => {
+          if (rest && this.host.snapshot().sessionId) return this.host.setDriver(rest.trim());
           if (rest) this.host.pickDriver(rest);
           else this.host.appendTranscript({
             seq: -Math.round(Date.now()) - 2,

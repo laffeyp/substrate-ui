@@ -101,6 +101,7 @@ export class RunController {
       controlRow: (text, refused) => this.settings.controlRow(text, refused),
       endSession: (reason) => this.attach.endSession(reason),
       pickDriver: (name) => this.picks.pickDriver(name),
+      setDriver: (name) => this.settings.setDriver(name),
       renameSession: (newName) => this.settings.renameSession(newName),
       setControl: (field, value) => this.settings.setControl(field, value),
       guidanceLevel: () => this.settings.guidanceLevel(),
@@ -130,9 +131,9 @@ export class RunController {
       refreshRuns: () => this.refreshRuns(),
       loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
       refreshLanguage: () => this.refreshLanguage(),
-      waitingEchoes: this.turns.waitingEchoes,
+      resetInput: (nextSessionId) => this.turns.reset(nextSessionId),
+      resetChildren: () => this.work.resetChildren(),
       rowState: this.rowState,
-      childrenSeen: this.work.childrenSeen,
     });
     this.fold = new StreamFold({
       snapshot: () => this.snap,
@@ -236,6 +237,9 @@ export class RunController {
 
   disconnect(): void {
     this.fold.disconnect();
+    this.work.dispose();
+    this.language.dispose();
+    this.attach.dispose();
     this.listeners.clear();
   }
 

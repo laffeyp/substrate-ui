@@ -7,7 +7,7 @@ import math
 import sys
 from pathlib import Path
 
-from baselines.entries import merged
+from baselines.entries import entries_without_files, merged
 from source_files import absolute, source_files
 
 BASELINE = Path(__file__).resolve().parent / "baselines" / "file_size.json"
@@ -33,7 +33,7 @@ def main(arguments: list[str]) -> int:
         BASELINE.write_text(json.dumps(current, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     shared = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
     held = merged(NAME, shared)
-    problems = []
+    problems = entries_without_files(held)
     for path, size in sorted(current.items()):
         if path not in held:
             problems.append(f"{path}: {size} lines at {COLUMNS} columns, over {LIMIT}")

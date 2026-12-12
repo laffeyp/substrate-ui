@@ -11,13 +11,10 @@
   "substrate-ui/web/reveal/language_lens.ts": 503,
   "substrate/research/scripts/assay_swebench_confirmatory.py": 520,
   "substrate/src/substrate/cli/chat.py": 513,
-  "substrate/src/substrate/conformance/conformance.py": 699,
   "substrate/src/substrate/session/delegate.py": 529,
   "substrate/src/substrate/session/registry.py": 2226,
   "substrate/src/substrate/session/topology.py": 1972,
   "substrate/src/substrate/session/transcript.py": 591,
   "substrate/src/substrate/session/vocabulary.py": 624,
-  "substrate/tests/support/delegate_pre_seam_434.py": 504,
-  "substrate/tests/support/substrate_tools_pre_seam_436.py": 834,
   "substrate/tests/topologies/tool_loop/test_tool_args_substrate_tools_436.py": 510
 }

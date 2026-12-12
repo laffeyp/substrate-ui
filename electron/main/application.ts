@@ -9,6 +9,7 @@ import * as path from "node:path";
 import { installMenu } from "../menu";
 import { keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
 import { setupLogFile } from "./log_file";
+import { atAppOrigin, trustedSender } from "./sender_check";
 import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
 import { bootId, closeTrace, noteServerExit, noteServerLoss, noteServerSpawned, noteWindowOpened, openTrace, startTrace, traceEmit, traceFolder, writeWindowRecord } from "./trace/trace";
 import { Signal, AppQuitRequestedCause, ChildProcessGoneReason, ChildProcessGoneType, DeepLinkReceivedLinkKind, DiffReadBase, FileReadEncoding, FileWrittenEncoding, FileWrittenWritten, FilesReplacePreparedScope, MainFaultedSource, NativeDialogClosedDialog, NativeDialogClosedOutcome, NavigationBlockedTargetKind, PortClosedHost, PortClosedReason, PortOpenedHost, PortOpenedReason, RendererGoneReason, RendererRecoveryChosenAction, RequestCancelledReason, RequestCancelledRouteFamily, RendererRecoveryOfferedReason, ServiceHostStartedReason, ServiceHostStoppedReason, WindowFaultedSource, WindowHostStartedReason, WindowHostStoppedReason, WindowOpenedCause } from "../signals.gen";
@@ -224,6 +225,8 @@ function spawnServer() {
   });
   serverProc.on("exit", (code, signal) => {
     serverExited = true;
+    const diedInUse = serverUp && !quitAfterServer;
+    serverUp = false;
     noteServerExit(code);
     const lastLine = stderrTail.split("\n").map((l) => l.trim()).filter(Boolean).pop() ?? "";
     const died = /^(?:[A-Za-z_][\w.]*\.)?([A-Z]\w*(?:Error|Exception|Interrupt|Exit))(?::|$)/.exec(lastLine);
@@ -234,7 +237,7 @@ function spawnServer() {
     // UI sprint 102: the backend died while the app was in use (not quitting, not starting).
     // Nothing listened for `server:dead`, so the window sat with dead streams and failing turns
     // and no word why. Say so, and offer the two ways out.
-    if (serverUp && !quitAfterServer) void onBackendDied(code, signal);
+    if (diedInUse) void onBackendDied(code, signal);
   });
 }
 
@@ -673,22 +676,20 @@ function linksOf(windowId: number): WindowLinks {
   return links;
 }
 
-/** The window whose page sent this IPC message, when main created it and the message came from its main frame at
- *  the app's own origin; otherwise null. Complexity (11) is held in eslint-suppressions.json by sprint 711: each condition is one
- *  of the checklist's item-17 sender checks. */
-function senderWindow(event: Electron.IpcMainEvent): BrowserWindow | null {
-  const win = BrowserWindow.fromWebContents(event.sender);
-  if (!win || win.isDestroyed() || windows.get(win.id) !== win || win.webContents !== event.sender) return null;
-  const frame = event.senderFrame;
-  const main = event.sender.mainFrame;
-  if (!frame || frame.processId !== main.processId || frame.routingId !== main.routingId) return null;
-  try { return serverPort !== null && new URL(frame.url).origin === "http://127.0.0.1:" + serverPort ? win : null; } catch { return null; }
+/** The window whose page sent this IPC message, or null when it is not one to act for
+ * (`trustedSender`). Every channel
+ *  asks this before it does anything. */
+function senderWindow(
+  event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
+): BrowserWindow | null {
+  return trustedSender(event, BrowserWindow.fromWebContents(event.sender), windows, serverPort);
 }
 
-/** True when the window's main frame is showing the app's own page (`http://127.0.0.1:<serverPort>`). A port goes only
- *  to such a page, the origin test `senderWindow` applies to a message a page sends. */
+/** True when the window's main frame is showing the app's own page. A port goes only to such a
+ * page, the origin test
+ *  `senderWindow` applies to a message a page sends. */
 function showsAppPage(win: BrowserWindow): boolean {
-  try { return serverPort !== null && new URL(win.webContents.mainFrame.url).origin === "http://127.0.0.1:" + serverPort; } catch { return false; }
+  return atAppOrigin(win.webContents.mainFrame.url, serverPort);
 }
 
 /** Runs `post` when the host has spawned: at once if it has, else on its `spawn`. A host that exits first drops it. */
@@ -859,7 +860,11 @@ function closeHostLinks(host: WindowHost | ServiceHost, reason: PortClosedReason
 const hostLinkUses = (link: HostLink, host: WindowHost | ServiceHost): boolean => link.windowHost === host || link.serviceHost === host;
 
 // cause: boot, menu (File ▸ New Window) or activate (the Dock with no window open); v0.10.
+/** Opens a window on the app's page. Opens none while the backend is down (its exit dialog leaves
+ * the menu and the Dock
+ *  live): the window would load a port nothing answers. */
 function createWindow(cause: WindowOpenedCause) {
+  if (!serverUp) { log("window not opened: the backend is not running"); return; }
   noteWindowOpened();
   // Sprint 088 — the reveal shell breaks below a certain floor. Lock
   // the MINIMUM to a third of the primary display's work area; the
@@ -1056,7 +1061,27 @@ function createWindow(cause: WindowOpenedCause) {
   return win;
 }
 
-let serverUp = false; // set once the backend answered its health check
+/** Asks for a folder over the window that sent `event`: the chosen path, or null on cancel. */
+async function pickFolder(
+  event: Electron.IpcMainInvokeEvent,
+  purpose: NativeDialogClosedDialog,
+  title: string,
+  buttonLabel: string,
+): Promise<string | null> {
+  const win = senderWindow(event);
+  if (!win) return null;
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title,
+    properties: ["openDirectory"],
+    buttonLabel,
+  });
+  const picked = canceled ? null : (filePaths[0] ?? null);
+  const outcome = picked ? NativeDialogClosedOutcome.PICKED : NativeDialogClosedOutcome.CANCELLED;
+  traceEmit(Signal.NATIVE_DIALOG_CLOSED, { dialog: purpose, outcome }, win.id);
+  return picked;
+}
+
+let serverUp = false; // true from the backend's first health check to its exit
 let appLogPath: string | null = null;
 let singleInstanceLock: boolean;
 
@@ -1136,18 +1161,17 @@ export function startApplication() {
     });
   });
   ipcMain.on("native:signal", (event, record) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    writeWindowRecord(win ? win.id : null, record);
+    const win = senderWindow(event);
+    if (win) writeWindowRecord(win.id, record);
   });
   // Sprint 532: one frame's records, written in order. The window buffers its records and sends
   // them once per animation frame (web/instrumentation/signal_emitter.ts), so the per-record IPC
   // during a streaming flood becomes one send per frame. Each record is stamped, written and
   // checked exactly as a single native:signal, in the order the array holds.
   ipcMain.on("native:signals", (event, records) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const windowId = win ? win.id : null;
-    if (!Array.isArray(records)) return;
-    for (const record of records) writeWindowRecord(windowId, record);
+    const win = senderWindow(event);
+    if (!win || !Array.isArray(records)) return;
+    for (const record of records) writeWindowRecord(win.id, record);
   });
   const install = nameInstall();
   IDENTITY = install.identity;
@@ -1267,37 +1291,15 @@ export function startApplication() {
   // Sprint 085 followup — renderer asks main to close its window
   // when Cmd-W closes the last remaining pane.
   ipcMain.on("native:close-window", (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win && !win.isDestroyed()) win.close();
+    senderWindow(event)?.close();
   });
 
-  // F362: File ▸ Open Record… (⌘O) when the window has no pane picker showing. The same dialog the
-  // menu opened itself until then; the window attaches the picked record.
-  ipcMain.handle("native:open-record", async (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const r = await dialog.showOpenDialog(win as BrowserWindow, {
-      title: "Open Record",
-      properties: ["openDirectory"],
-      buttonLabel: "Open",
-    });
-    const picked = !r.canceled && r.filePaths.length > 0;
-    traceEmit(Signal.NATIVE_DIALOG_CLOSED, { dialog: NativeDialogClosedDialog.OPEN_RECORD, outcome: picked ? NativeDialogClosedOutcome.PICKED : NativeDialogClosedOutcome.CANCELLED }, win ? win.id : null);
-    return picked ? r.filePaths[0] : null;
-  });
-
-  // Sprint 086 — Records surface "Add workspace" folder picker.
-  // Returns the chosen path or null on cancel. Same shape as
-  // menu:open-record's dialog, but the picked path is a workspace not
-  // a record.
-  ipcMain.handle("native:pick-folder", async (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const r = await dialog.showOpenDialog(win as BrowserWindow, {
-      title: "Add workspace",
-      properties: ["openDirectory"],
-      buttonLabel: "Add",
-    });
-    const picked = !r.canceled && r.filePaths.length > 0;
-    traceEmit(Signal.NATIVE_DIALOG_CLOSED, { dialog: NativeDialogClosedDialog.PICK_FOLDER, outcome: picked ? NativeDialogClosedOutcome.PICKED : NativeDialogClosedOutcome.CANCELLED }, win ? win.id : null);
-    return picked ? r.filePaths[0] : null;
-  });
+  // F362: File ▸ Open Record… (⌘O) when the window has no pane picker showing; the window attaches
+  // the picked record. Sprint 086: the Records surface's "Add workspace" picks a workspace.
+  ipcMain.handle("native:open-record", (event) =>
+    pickFolder(event, NativeDialogClosedDialog.OPEN_RECORD, "Open Record", "Open"),
+  );
+  ipcMain.handle("native:pick-folder", (event) =>
+    pickFolder(event, NativeDialogClosedDialog.PICK_FOLDER, "Add workspace", "Add"),
+  );
 }

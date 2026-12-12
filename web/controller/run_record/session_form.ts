@@ -22,22 +22,16 @@ export class SessionForm {
     this.host.emit(Signal.DRIVER_VERSION_PICKED, { driver, version: versionId });
   }
 
+  /** The model for the session this pane opens. Silent no-op once a session is bound: `/model`
+   * changes that
+   *  one's (`ManifestEdit.setDriver`). */
   pickDriver(name: string): void {
-    // The picker freeze gates the UI dropdown (toggleDd), not this
-    // method. The /model slash command calls pickDriver mid-session
-    // and must always patch the driver and emit DRIVER_PICKED.
-    // AuthPromptCard rows are swept only before a session is bound; a
-    // mid-session switch cannot fire the card (guarded below).
-    if (!this.host.snapshot().sessionId) {
-      const swept = this.host.snapshot().transcript.filter((row) => row.kind !== "AuthPrompt");
-      this.host.patch({ driver: name, transcript: swept });
-    } else {
-      this.host.patch({ driver: name });
-    }
+    if (this.host.snapshot().sessionId) return;
+    const swept = this.host.snapshot().transcript.filter((row) => row.kind !== "AuthPrompt");
+    this.host.patch({ driver: name, transcript: swept });
     this.host.emit(Signal.DRIVER_PICKED, { driver: name });
-    // Auth card only fires pre-session for CLIs whose login flow fits
-    // the AuthPromptCard shape.
-    if (!this.host.snapshot().sessionId && this.host.cliLoginSupported().includes(name)) {
+    // Auth card only fires for CLIs whose login flow fits the AuthPromptCard shape.
+    if (this.host.cliLoginSupported().includes(name)) {
       this.maybeOpenAuthPrompt(name);
     }
   }

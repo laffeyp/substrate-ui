@@ -25,8 +25,14 @@ export interface OpenSessionRequest {
 
 export class Attach {
   endedEmittedFor: string | null = null;
+  /** Numbers each open and attach; only the latest one's answer is applied. */
+  private request = 0;
+  private disposed = false;
 
   constructor(private readonly host: AttachHost) {}
+
+  /** Stop waiting on an end, for a pane that is dropped. */
+  dispose(): void { this.disposed = true; }
 
   async openSession(request: OpenSessionRequest = {}): Promise<void> {
     if (this.host.snapshot().sessionId) return;
@@ -78,7 +84,8 @@ export class Attach {
       return;
     }
     const ack = result.data;
-    this.resetRecord();
+    this.request += 1;
+    this.resetRecord(ack.session_id);
     // AuthPrompt rows persist across session boundaries as a receipt that the user
     // authenticated a CLI. Every other row type is session-bound and clears with the session.
     const carryOver = this.host.snapshot().transcript.filter((row) => row.kind === "AuthPrompt");
@@ -140,8 +147,9 @@ export class Attach {
    *  session. `how` is the path that asked (RECORD_OPENED), which is written once: attached when the record's
    *  stream opens, refused when it errors or closes first (a missing record's 404 closes the EventSource). */
   async attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
+    this.request += 1;
     this.host.closeStream();
-    this.resetRecord();
+    this.resetRecord(null);
     this.host.patch({
       sessionId: null,
       sessionName: recordRoot,
@@ -197,12 +205,15 @@ export class Attach {
   async attachExisting(sessionId: string): Promise<void> {
     if (!sessionId) return;
     this.host.emit(Signal.SESSION_ATTACH_STARTED, { session_id: sessionId });
+    const request = ++this.request;
     // A pane switching to another session stops drawing the one it held now, not when the manifest
     // arrives; otherwise the old session's rows stay under the new one's attach for the length of this
     // fetch.
-    if (this.host.snapshot().sessionId && this.host.snapshot().sessionId !== sessionId) {
+    const held = this.host.snapshot().sessionId;
+    const leaving = held !== null && held !== sessionId;
+    if (leaving) {
       this.host.closeStream();
-      this.host.patch({ transcript: [], rawEnvelopes: [], envelopeCount: 0, writeCount: 0, resultByCallId: {}, lastUserMessage: null, lastTurnEnd: null, turnToolCount: 0, turnLiveToolName: "" });
+      this.clearDrawn();
     }
     // Look up the manifest so the snapshot's name/driver/workspace
     // fields carry through the same way openSession does.
@@ -221,12 +232,20 @@ export class Attach {
       driver_params?: Record<string, unknown> | null;
       next_turn_index?: number;
     }>(`/api/session/${encodeURIComponent(sessionId)}`);
+    if (request !== this.request) return;
     if (!result.ok) {
       this.host.patch({ lastError: `attach: ${result.detail}` });
+      // The pane still holds the session it was leaving: draw its record again from the start
+      // and follow it.
+      if (leaving && this.host.snapshot().sessionId === held) {
+        this.resetRecord(held);
+        this.clearDrawn();
+        this.host.attachStream(held);
+      }
       return;
     }
     const manifest = result.data;
-    this.resetRecord();
+    this.resetRecord(manifest.session_id);
     this.host.patch({
       sessionId: manifest.session_id,
       sessionName: manifest.name ?? null,
@@ -277,8 +296,6 @@ export class Attach {
       runs: [],
       viewOnly: null,
     });
-    this.host.childrenSeen.clear();
-    this.host.rowState.delegateCalls.clear();
     this.host.attachStream(manifest.session_id);
     void this.host.refreshRuns();
     this.host.loadTopologyGraph(manifest.session_id).catch(() => undefined);
@@ -310,7 +327,7 @@ export class Attach {
     // the envelope path, so callers of endSession see it only if the server
     // acknowledged with an envelope in time.
     const deadline = Date.now() + 2000;
-    while (Date.now() < deadline) {
+    while (Date.now() < deadline && !this.disposed) {
       if (this.host.snapshot().endedReason != null) break;
       await new Promise((r) => setTimeout(r, 25));
     }
@@ -341,13 +358,26 @@ export class Attach {
     this.host.patch({ sessionId: null, sessionName: null, turnIndex: 0 });
   }
 
-  private resetRecord(): void {
+  private clearDrawn(): void {
+    this.host.patch({
+      transcript: [],
+      rawEnvelopes: [],
+      progressByCallId: {},
+      envelopeCount: 0,
+      writeCount: 0,
+      resultByCallId: {},
+      lastUserMessage: null,
+      lastTurnEnd: null,
+      turnToolCount: 0,
+      turnLiveToolName: "",
+    });
+  }
+
+  private resetRecord(nextSessionId: string | null): void {
     this.host.resetFold();
-    this.host.waitingEchoes.length = 0;
-    this.host.rowState.clearCalls();
-    this.host.rowState.thinkingRowSeq.clear();
-    this.host.rowState.replyRowSeq.clear();
+    this.host.resetInput(nextSessionId);
+    this.host.resetChildren();
+    this.host.rowState.reset();
     this.endedEmittedFor = null;
-    this.host.rowState.lastCompactionCut = null;
   }
 }

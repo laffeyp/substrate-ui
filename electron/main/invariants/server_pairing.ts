@@ -11,6 +11,19 @@ const REFUSAL_AREA: Partial<Record<string, string>> = {
   [Signal.TURN_REFUSED]: "turn",
 };
 
+const PAIRED_WITH_THE_SERVERS: ReadonlySet<string> = new Set([
+  Signal.SESSION_OPEN_ACKED,
+  Signal.TURN_ACK,
+  Signal.SESSION_OPEN_REFUSED,
+  Signal.TURN_REFUSED,
+]);
+
+/** True for a window's record that S7, S8 or S9 counts against the server's, so the server's
+ * records so far must be
+ *  seen before it is. */
+export const pairedWithServer = (record: CheckedRecord): boolean =>
+  record.process === "window" && PAIRED_WITH_THE_SERVERS.has(record.name);
+
 const bump = (counts: Map<string, number>, key: string): number => {
   const count = (counts.get(key) ?? 0) + 1;
   counts.set(key, count);

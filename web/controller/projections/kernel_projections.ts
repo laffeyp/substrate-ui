@@ -14,6 +14,11 @@ export class KernelProjections {
 
   constructor(private readonly host: SnapshotHost) {}
 
+  /** Drop the fetch that waits, for a pane that is dropped. */
+  dispose(): void {
+    if (this.languageTimer) { clearTimeout(this.languageTimer); this.languageTimer = null; }
+  }
+
   /** Fetch the kernel's language view of this session's record. Calls within
    *  200 ms collapse to one (a record's backlog replays many Returned events at attach). */
   refreshLanguage(): void {

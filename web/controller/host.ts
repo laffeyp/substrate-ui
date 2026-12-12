@@ -66,12 +66,13 @@ export interface AttachHost extends SnapshotHost {
   loadTopologyGraph(sessionId: string): Promise<void>;
   /** Fetch the kernel's language view, collapsing calls within 200 ms. */
   refreshLanguage(): void;
-  /** The seqs of the local echoes still waiting for their message on the record. */
-  readonly waitingEchoes: number[];
+  /** Forget the sent messages still waiting, for a pane that moves to `nextSessionId` (null for a
+   * record). */
+  resetInput(nextSessionId: string | null): void;
+  /** Forget the delegate children the pane has announced, and stop reading for more. */
+  resetChildren(): void;
   /** What the row folds keep between envelopes. */
   readonly rowState: RowState;
-  /** The delegate children the pane has announced. */
-  readonly childrenSeen: Set<string>;
 }
 
 export interface PicksHost extends SnapshotHost {
@@ -93,8 +94,10 @@ export interface SlashHost extends SnapshotHost {
   controlRow(text: string, refused: boolean): void;
   /** End the session by `/exit`. */
   endSession(reason: string): Promise<void>;
-  /** Switch the model the session runs on. */
+  /** Pick the model for the session this pane opens. */
   pickDriver(name: string): void;
+  /** Switch the model the open session runs on. */
+  setDriver(name: string): Promise<void>;
   /** Rename the current session. */
   renameSession(newName: string): Promise<void>;
   /** Change guidance, length, tone or handoff. */
@@ -191,9 +194,13 @@ export class RowState {
   // The last compaction cut shown, so a repeated cut adds no row (session vocabulary § S.4).
   lastCompactionCut: string | null = null;
 
-  /** Forget the open calls (a session or record attach starts over). */
-  clearCalls(): void {
+  /** Forget everything, for a session or record attach that starts over. */
+  reset(): void {
     this.openCallKey.clear();
     this.harnessToolNames.clear();
+    this.thinkingRowSeq.clear();
+    this.replyRowSeq.clear();
+    this.delegateCalls.clear();
+    this.lastCompactionCut = null;
   }
 }

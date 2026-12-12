@@ -248,3 +248,14 @@ def test_names_main_fails_a_file_over_its_baseline_and_updates(repositories, cap
     assert check_names.main(["--update"]) == 0
     assert json.loads(check_names.BASELINE.read_text()) == {"substrate-ui/m.py": 6}
     assert capsys.readouterr().out == "check_names: 6 findings in 1 files held\n"
+
+
+@pytest.mark.parametrize("module", [check_file_size, check_names, check_private_imports])
+def test_a_baseline_entry_for_a_deleted_file_fails(repositories, capsys, module) -> None:
+    write_tracked(repositories["substrate-ui"], {"m.py": CLEAN})
+    write_tracked(repositories["substrate"], {})
+    module.BASELINE.write_text(json.dumps({"substrate-ui/gone.py": 600}))
+    assert module.main([]) == 1
+    assert capsys.readouterr().out == (
+        "substrate-ui/gone.py: in the baseline but the file is gone; drop its entry\n"
+    )

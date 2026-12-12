@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from baselines.entries import merged
+from baselines.entries import entries_without_files, merged
 from source_files import absolute, source_files
 
 HERE = Path(__file__).resolve().parent
@@ -124,7 +124,7 @@ def main(arguments: list[str]) -> int:
         BASELINE.write_text(json.dumps(counts, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     shared = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
     held = merged(NAME, shared)
-    problems = []
+    problems = entries_without_files(held)
     for path, count in sorted(counts.items()):
         if count > held.get(path, 0):
             problems.append(f"{path}: {count} abbreviated names, baseline {held.get(path, 0)}")

@@ -52,6 +52,22 @@ export class ManifestEdit {
     this.controlRow(`${field} set to ${value}; it applies from the next message`, false);
   }
 
+  /** Switch the model the open session runs on. The pane names the new model only when the server
+   * has it. */
+  async setDriver(name: string): Promise<void> {
+    const sessionId = this.host.snapshot().sessionId;
+    if (!sessionId) return;
+    const result = await this.host.client.fetchJson<{ driver?: string | null }>(
+      `/api/session/${encodeURIComponent(sessionId)}`,
+      { method: "PATCH", body: { driver: name } },
+    );
+    if (!result.ok) { this.controlRow(`model not changed: ${result.detail}`, true); return; }
+    const driver = result.data.driver ?? name;
+    this.host.patch({ driver });
+    this.host.emit(Signal.DRIVER_PICKED, { driver });
+    this.controlRow(`model set to ${driver}; it applies from the next message`, false);
+  }
+
   /** The model's thinking switch. PATCH /api/session/<id> replaces
    *  the whole `driver_params` dict, so this reads the session's current params first and changes
    *  the one key: a picked `driver_version` or `num_ctx` survives. `auto` deletes `think`, which
