@@ -28,3 +28,5 @@ After sprint 162 (closed 2026-12-12), four limits of the check stay open, each r
 12. **The untracked `runs/refactor/chain-F-end/` in substrate-ui.** Rejected as a blocker: it holds run logs from before this session; the plan's checks read `git ls-files` and the tests do not read `runs/`, so it cannot change the stage's full run. It is the Architect's data and stays.
 
 After sprint 163 (closed 2026-12-12): CI checks substrate-ui's pushes for added long lines; substrate's pushes are checked by its own `pre-commit` and `pre-merge-commit` hooks and by the supervisor's merge scripts, not by CI.
+
+**Direction review 10, 2026-12-12.** One new finding, checked against `ci.yml:17-19`: `cancel-in-progress: true` lets a second push cancel the first push's run, and the added-line step checks only `before...HEAD`, so a merge pushed before its sprint close went unchecked by CI. The supervisor's merge scripts check each merge's added lines locally before pushing, so no long line passed. Accepted; sprint 164 stops cancelling push runs. The review found sprint 163's hooks sound and nothing besides sprint 160 in the way of stage 4's end.
