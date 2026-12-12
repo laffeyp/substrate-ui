@@ -12,7 +12,7 @@
 | **Run record** | The Bus written to disk: checksummed, replayable JSONL at a record root. `append_at_rest` adds an Event to a record that has no live run. | `kernel/runtime.py`, `kernel/log/` |
 | **Record** (read model) | The typed read handle on an open or closed run, with projections as methods: `topology_graph`, `run_graph`, `narrate`, `explain_producer`, `trace_ancestry`, `view_at`. `SessionRecord` adds `turns()`. | `record.py`, `session/record.py` |
 | **View** | Any projection of the Bus: a count, a buffer, the latest value. Kernel Views update incrementally on matching events. | `kernel/view.py`, `views.py` |
-| **Predicate** | Reads Views and answers yes or no. | `kernel/predicate.py`, `predicates.py` |
+| **Predicate** | Reads Views and answers yes or no. | `kernel/trigger.py` (the type), `predicates.py` |
 | **Trigger** | Starts a Producer when its Predicate passes, under a firing policy. | `kernel/trigger.py` |
 | **Route** | Takes values off the Bus and stages them into a Slot as input for a later Producer. | `kernel/route.py` |
 | **TerminationPolicy** | Decides how a run ends: `CONTINUE`, `FINALISE_RUN`, `CANCEL_OTHERS` or `PAUSE_AWAIT_INPUT` (the run halts and can resume). | `kernel/termination.py` |
