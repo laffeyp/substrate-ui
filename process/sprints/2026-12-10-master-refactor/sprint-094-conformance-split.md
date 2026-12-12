@@ -1,7 +1,7 @@
 ---
 id: 94
 card: building blocks B13
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -48,3 +48,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11. Commit `9fcf4ba1` with a merge fix and one follow-up. `conformance.py` became `result.py` (Status, CheckResult, ConformanceReport), `report.py` (the check list and `run_conformance`), `run_checks.py` (the shared fixture and checks 1-9) and `record_checks.py` (checks 10-17); `conformance_perf.py` became `performance.py`. The merge took B2's `kernel.lifecycle` import. The follow-up makes the checks and the shared fixture public names (`check_N_...`, `BASIC`, `COUNTER`), because other modules import them, and renames `ctx` to `context`. 22 tests pass. All seventeen conformance lines match, except check 15, the append-rate check, which passes or fails with host load on the old code as on the new (19,590 to 50,943 appends a second with a dozen builders running); it is rerun on a quiet machine at the end of the stage. `FailReason` has no user and is left for a later delete. Registry: `result.py`, the conformance result, hides the four verdict states; `report.py`, the conformance report, hides the check order and gives each check its own temporary root; `run_checks.py` and `record_checks.py`, the checks, each writes records under its temporary root; `performance.py`, the append rate, hides the N-PERF-1 measurement. Checks pass on the merged tree.
