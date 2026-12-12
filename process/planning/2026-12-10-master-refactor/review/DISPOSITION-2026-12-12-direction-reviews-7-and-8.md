@@ -17,3 +17,5 @@ Review 7 read the kit, the plan, its README and dispositions 1 to 6 in full, spr
 8. **Review 8: that check never sees a substrate commit, checks nothing in CI, and reads the main checkout's index from a card worktree.** Accepted; sprint 162 runs it in substrate's hook, adds a commit-range mode for CI, takes the substrate path for card pairs, and measures columns as ruff does. Review 8's note on the docstring's short line in `check_e501_list.py` predates sprint 161 and is fixed when that file is next edited.
 
 Stage 4 remains: sprint 160, sprint 162, then the full suite and every gate once (T27.4).
+
+After sprint 162 (closed 2026-12-12), four limits of the check stay open, each recorded in its close: substrate-ui's hook in a card worktree reads the sibling substrate's index; CI's substrate half checks nothing while that job checks out substrate's default branch; the check counts long URLs and single-word lines that ruff exempts; substrate's hook skips, with a printed line, when `../substrate-ui` is absent.

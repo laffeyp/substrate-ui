@@ -1,7 +1,7 @@
 ---
 id: 162
 card: direction review 8 items 1, 3 and 4, the added-line check holds in both repositories and in CI
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -27,3 +27,7 @@ In substrate: a staged 120-column line in an E501-exempted file fails its commit
 ## signal report
 
 Both commit hashes; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-12. substrate `2dfbd2f9` (`.githooks/pre-commit`), substrate-ui `23e93fa9` (`scripts/check_e501_list.py`, `.github/workflows/ci.yml`); merged substrate-ui first, since substrate's hook calls the new options. The check takes `--base <commit>` (diffs `<commit>...HEAD`), `--substrate <path>`, `--added-only` and `--repository <name>`. substrate's hook runs it on substrate's own staged diff. CI runs it on pull requests against `origin/main`. Columns are display width as ruff 0.15.17 measures them (tabs to the next multiple of `indent-width`; wide characters 2; combining and format characters 0); a sweep of 152,263 characters against ruff's widths differs only on 342 rare ones (Hangul conjoining jamo, some Indic vowel signs, Arabic prepended marks). Quoted diff paths are decoded. Fix beyond the card: inside a hook, git's `GIT_DIR` and `GIT_INDEX_FILE` made sprint 161's check read the committing repository's index for both repositories; it now keeps them only for the repository they name. Runs, each in both repositories: a staged 120-column line in an exempted file exits 1 by path and line; a 90-column line exits 0; a tab line ruff counts as 101 exits 1. `--base` over a commit adding a 119-column line exits 1; base equal to `HEAD` exits 0. On the merged pair `check_e501_list.py` (both modes), `check_file_size.py`, `check_names.py` and `check_private_imports.py` pass, with `mypy --strict`, four import contracts and ruff. Open: substrate-ui's hook in a card worktree still reads the sibling substrate's index (`--substrate` fixes it on the command line only); CI's substrate half is empty, because that job checks out substrate's default branch; the check counts long URLs and single-word lines that ruff exempts; substrate's hook prints a skip line and passes when `../substrate-ui` is absent.
