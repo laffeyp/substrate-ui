@@ -1,7 +1,7 @@
 ---
 id: 116
 card: building blocks B9
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -38,3 +38,11 @@ Edit the existing rows in substrate's `process/WORKING_AGREEMENT.md` for every m
 ## signal report
 
 Each commit hash; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. substrate `ce0fcd28`, `7a1898b7`, `085e3761`, the merge fix `1564e70a` and `5df754f9`; substrate-ui `4f143ffa`. A resume, or an at-rest append, on a record whose last run finalised starts the next run: a `RunStarted` with a new `run_id`, the same manifest and `previous_run_id` naming the run before; counts start at zero; `Record.runs()` gives each run's frames; the record Views and replay read the latest run. `VOCAB_VERSION` is "0.8"; 18 records and ten frame pins regenerated (stamp only). The ruling-6 xfails pass; `knownFailing` is empty; `graph_model_lane_on_resume`, `session_prompt_once_across_restart` and `resume_ended_session` pass.
+
+Observation contract, a two-run record read frame by frame against 0.8's RUN-BOUNDARY (`state_transitions`): seq 0 `RunStarted`, stamp 0.8, no `previous_run_id` (the record's first run: holds); seq 11 `RunFinalised` closes run 1 (one per run: holds); seq 12 `RunStarted` whose `previous_run_id` names run 1 (the only frame allowed after a `RunFinalised`: holds); seq 19 `RunFinalised`, then nothing (holds). The `threshold_count` run after a `RunFinalised` counts from zero (test passes). Rubber Duck Pass: no out-of-vocabulary tag; one payload change, `previous_run_id`, ratified in V1; one timing note: none. Disposition: resolved here.
+
+The merge with sprint 119 left one `_Lifecycle` sprint 119 had renamed; every run after a finalised one failed with NameError until `1564e70a`. The guard in `SessionRegistry.append_event` keeps today's behaviour (an edit to an ended session raises) until O-18; its test is now a strict expected failure stating the target, as ruling 22 asks (`5df754f9`). `registry.py` carries the guard's 7 lines (2219 to 2226).

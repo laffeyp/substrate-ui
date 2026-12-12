@@ -2464,3 +2464,6 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
 - **2026-12-11 user** — Minimal BLACKBOARD decision entries are allowed; do not stand on ceremony.
 
 - **2026-12-11 agent-resolved** — The open question on `substrate validate` refusing `daily` and `session` is closed by sprint 121: the lint admits kinds a topology declares `external`. Grounds: B10 made `ExternalEvent` a building-block noun; `Topology.external` already declared them.
+
+- **2026-12-11 agent-resolved** — An edit to an ended session keeps today's behaviour (raises) until orchestration O-18; its test is a strict expected failure stating the ruling-6 target. A turn into an ended session already starts the next run (B9). Grounds: ruling 6, ruling 22, the 2026-11-09 user entry. Revisit at O-18.
+- **2026-12-11 built** — Stage 3 cards are all built: B9 (vocabulary 0.8, `knownFailing` empty) and `runtime.py` under 500 are merged locally; the push waits on `registry.py`'s 7-line baseline rise for B9's guard.

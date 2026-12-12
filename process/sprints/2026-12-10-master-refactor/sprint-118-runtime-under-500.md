@@ -1,7 +1,7 @@
 ---
 id: 118
 card: runtime.py under 500 lines (B11 finished)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 Each commit hash; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. Commit `2fddce28`: how a run ends moves to `RunTerminator` in `kernel/run_terminator.py`; `runtime.py` falls to 476 lines and leaves the size baseline. Conformance, 490 kernel, conformance and record tests, `mypy --strict` and three import contracts pass.

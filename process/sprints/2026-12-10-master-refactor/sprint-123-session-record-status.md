@@ -1,7 +1,7 @@
 ---
 id: 123
 card: a session record's status gets its own module
-status: pending
+status: withdrawn
 pass_kind: functional
 ---
 
@@ -28,3 +28,7 @@ Add a row for `session/record_status.py` to substrate's `process/WORKING_AGREEME
 ## signal report
 
 Both commit hashes; each command's exit code and last line; `registry.py`'s 100-column line count by the `check_file_size.py` formula.
+
+## close
+
+Withdrawn 2026-12-11. The card chose its piece by line count and would have built orchestration code (a session record's status) in substrate; the session registry belongs to orchestration and is split in stage 5 (direction review 3, finding 3). No commit of it merged.
