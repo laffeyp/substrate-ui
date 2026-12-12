@@ -14,7 +14,7 @@
   "substrate/src/substrate/conformance/conformance.py": 699,
   "substrate/src/substrate/session/delegate.py": 529,
   "substrate/src/substrate/session/registry.py": 2226,
-  "substrate/src/substrate/session/topology.py": 2031,
+  "substrate/src/substrate/session/topology.py": 1972,
   "substrate/src/substrate/session/transcript.py": 591,
   "substrate/src/substrate/session/vocabulary.py": 624,
   "substrate/tests/support/delegate_pre_seam_434.py": 504,
