@@ -50,7 +50,13 @@ Two abbreviations are kept as terms, because each is the name its reader uses: `
     | xargs -0 grep -nE 'substrate\.(models|tools|record|kernel\.log\.record)\b|import (scripts|substrate\.session)'
 ```
 
-Of C5, run the `ruff` width check and the name `find` on this card's files; the supervisor runs the size check (`check_file_size.py`) on the merged tree, because it reads the main checkout, not a card worktree. Nothing else.
+Of C5, run the `ruff` width check and the name `find` on this card's files; the supervisor runs the size check (`check_file_size.py`) on the merged tree, because it reads the main checkout, not a card worktree.
+
+Also run every test file that imports a module this card changes or creates, directly (master plan section 9 item 5): find them with `git grep -lE "(from|import) substrate\.<module path>" tests/` for each module, and run them together with `uv run pytest <files> -q`. Report the list.
+
+## the home registry (master plan section 9 item 4)
+
+The card does not close until each module it creates or changes has a row: its path, the noun it carries, the one decision it hides, and the state it writes (principle 3). Report the rows in the signal report; the supervisor writes them into `substrate-ui/WORKING_AGREEMENT.md`'s home registry when the card merges. A module that hides no decision of its own and writes no state is reported as such: under principle 3 it belongs in its caller, and the report says so instead of keeping it.
 
 ## the rules
 

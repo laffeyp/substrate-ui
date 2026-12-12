@@ -13,7 +13,7 @@ The plan's row, verbatim (`process/planning/2026-12-10-master-refactor/layers/PL
 
 > **B11. `kernel/runtime.py` under 500 lines.** Move. `_manifest` (537-624) to `run_manifest.py`; the finalisation paths (393-449, 632-694) to `run_finalisation.py`, whose functions return the decision and payload for the Runtime to write; `_bootstrap` and `_resume_bootstrap` (452-535) to `run_start.py`, which returns the restored sequence, counts and `run_id` for the Bus and Runtime to write; `append_at_rest` (801-888) to `external_event.py`; `RunResult` and `current_record_root` (84-125) to `run_result.py`. The card does not close until `check_file_size.py` passes on `runtime.py`. Comments naming the daemon, `SessionRegistry`, `runs/hold.py` and `tool_loop` (146-150, 700-713, 716-718) are rewritten to state the contract only. Gate: conformance checks 5, 9, 14, 16; C3; C5.
 
-This card does that and nothing else. Line numbers in the row date from the plan's full read; where the code has moved since, re-read the file, and if the code contradicts the row, stop and report it (master plan section 9 item 1).
+This card does the pure moves of that row and nothing else: `_manifest` to `run_manifest.py`; `RunResult` and `current_record_root` to `run_result.py`; `append_at_rest` to `external_event.py`; and the rewrite of the comments that name the daemon, `SessionRegistry`, `runs/hold.py` and `tool_loop` to state the contract only. The finalisation paths and the two bootstraps change shape (their functions return a decision for the Runtime to write), which is a rewrite under the plan's principle 4, so they are sprint 100, not this card. `runtime.py` may stay over 500 lines after this card; sprint 100 finishes the split. Line numbers in the row date from the plan's full read; where the code has moved since, re-read the file, and if the code contradicts the row, stop and report it (master plan section 9 item 1).
 
 ## context_files
 
@@ -45,7 +45,13 @@ uv run ruff check --select E501 src/substrate examples research
 
 Two abbreviations are kept as terms, because each is the name its reader uses: `cli` (the package of command-line verbs) and `ci` (continuous integration, in `ci_configurations.py` and `ci_configuration.py`). `check_names.py` takes them from an accepted-terms list, not by omission from this grep.
 
-Of C5, run the `ruff` width check and the name `find` on this card's files; the supervisor runs the size check (`check_file_size.py`) on the merged tree, because it reads the main checkout, not a card worktree. Nothing else.
+Of C5, run the `ruff` width check and the name `find` on this card's files; the supervisor runs the size check (`check_file_size.py`) on the merged tree, because it reads the main checkout, not a card worktree.
+
+Also run every test file that imports a module this card changes or creates, directly (master plan section 9 item 5): find them with `git grep -lE "(from|import) substrate\.<module path>" tests/` for each module, and run them together with `uv run pytest <files> -q`. Report the list.
+
+## the home registry (master plan section 9 item 4)
+
+The card does not close until each module it creates or changes has a row: its path, the noun it carries, the one decision it hides, and the state it writes (principle 3). Report the rows in the signal report; the supervisor writes them into `substrate-ui/WORKING_AGREEMENT.md`'s home registry when the card merges. A module that hides no decision of its own and writes no state is reported as such: under principle 3 it belongs in its caller, and the report says so instead of keeping it.
 
 ## the rules
 

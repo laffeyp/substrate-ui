@@ -26,11 +26,17 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 
 ## the tests to run
 
-uv run pytest tests/kernel/test_lifecycle_structs_366.py tests/kernel/test_vocabulary_parity_394.py -q; and `uv run substrate replay --level 2` on every committed `ci_mode.record` (find them with `git ls-files '*ci_mode.record'`), output identical before and after. Nothing else.
+uv run pytest tests/kernel/test_lifecycle_structs_366.py tests/kernel/test_vocabulary_parity_394.py -q; and `uv run substrate replay --level 2` on every committed `ci_mode.record` (find them with `git ls-files '*ci_mode.record'`), output identical before and after.
 
 
 
 
+
+Also run every test file that imports a module this card changes or creates, directly (master plan section 9 item 5): find them with `git grep -lE "(from|import) substrate\.<module path>" tests/` for each module, and run them together with `uv run pytest <files> -q`. Report the list.
+
+## the home registry (master plan section 9 item 4)
+
+The card does not close until each module it creates or changes has a row: its path, the noun it carries, the one decision it hides, and the state it writes (principle 3). Report the rows in the signal report; the supervisor writes them into `substrate-ui/WORKING_AGREEMENT.md`'s home registry when the card merges. A module that hides no decision of its own and writes no state is reported as such: under principle 3 it belongs in its caller, and the report says so instead of keeping it.
 
 ## the rules
 
