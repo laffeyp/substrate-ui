@@ -1,7 +1,7 @@
 ---
 id: 159
 card: substrate tests 2-F1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-12. substrate `7596f930`, substrate-ui `fdfa7629`: `src/substrate/agents/testing/` holds `responders.py` (`plain_respond_to`, `arespond_respond_to`, `channel_respond_to`) and `tool_arguments.py` (`positional`, `run_decoded`, `cancel_ctx`, `outcome`, `golden_tool_schema`, `assert_schema_matches_literal`); a forbidden import contract keeps product modules from importing it; 45 test files import from it, and nothing is copied or re-exported (`joined_prompt` comes from `agents/model_call.py`; the unused `scripted_respond_to.py` is gone). `call_responder_metered` stays in `tests/support/frozen_model_calls.py` as the byte-identity reference. `test_tool_args_substrate_tools_436.py`'s size baseline rises one import line, 509 to 510; part 2 R2 and R3 rewrite that file. Collected tests unchanged at 2,785. Test files run: the 48 listed in the builder's report (log `scratchpad/agents-testing-package/`), 782 passed and the existing xfail of ruling 6; on the merge `tests/agents/models/test_respond_seam.py`, `tests/agents/tools/test_tool_schemas.py` and `tests/session/test_review_331.py` (18). `smallest_test_set.ts` picks nothing; `mypy --strict`, four import contracts, ruff and the size, name, private-import and E501 checks pass.
