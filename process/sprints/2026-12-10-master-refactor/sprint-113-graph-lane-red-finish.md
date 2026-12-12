@@ -1,7 +1,7 @@
 ---
 id: 113
 card: test harness 2a T2A-11, finished
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ An earlier run of the rewritten gate printed `graph_model_lane_on_resume: FAIL â
 ## signal report
 
 The commit hash; each command's exit code and last line; what made it hang.
+
+## close
+
+Closed 2026-12-11. Commit `d28a328f` (with sprint 98's edits): `graph_model_lane_on_resume.ts` asserts B9's record (three `RunStarted`, each later one after a `RunFinalised` and naming the run before) and is in `knownFailing` with expiry B9. It fails today in about 3 seconds by its own assertion: "the record holds 1 RunStarted; B9 writes 3". The hang was the teardown: `app.close()` never returns when Electron opens no window, so the close now races a 15-second limit and then kills the process. The gate runner reports it known failing and exits 0; the gate index and lint pass. Checks pass on the merged tree.
