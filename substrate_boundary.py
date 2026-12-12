@@ -171,10 +171,10 @@ from substrate.kernel.log.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
     read_record as _read_record,
 )
-from substrate.kernel.runtime import (  # noqa: E402
+from substrate.kernel.external_event import (  # noqa: E402
     RecordNotAtRestError as _RecordNotAtRestError,
-    Runtime as _Runtime,
 )
+from substrate.kernel.runtime import Runtime as _Runtime  # noqa: E402
 from substrate.record_views.divergence import (  # noqa: E402
     first_divergence as _first_divergence,
 )
