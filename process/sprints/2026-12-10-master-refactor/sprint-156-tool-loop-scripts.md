@@ -1,7 +1,7 @@
 ---
 id: 156
 card: A26
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `7fe07993`, substrate-ui `7ee3f4f1`: `scripts/run_tool_agent.py` and `scripts/eval_agent_models.py` import only the library's public modules (`substrate.agents.tools.suite` and the rest); `run_tool_agent.py` loses `--delegate`, because delegation is the program's (its `chat`), and the registry row and `docs/applications.md` say so; both pass an empty `environment_exclusions`, since a standalone script is not the server that sets the launch variables. `run_tool_agent.py`'s long lines fall from 7 to 3. Both scripts' `--help` exit 0 on the merged tree; no test imports either; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass.
