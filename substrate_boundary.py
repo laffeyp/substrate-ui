@@ -8,11 +8,9 @@ enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 
 from typing import Final
 
-from substrate.models import (
-    CliResponder,
-    DeterministicResponder,
-    DriverParamKey,
-)
+from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.models import DriverParamKey
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.agents.ollama.connection import ollama_base_url
