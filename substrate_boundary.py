@@ -109,7 +109,8 @@ from substrate.session.registry import (
     _scan_record_status,
 )
 from substrate.agents.tool_loop.events import INJECTED_EVENT_KINDS
-from substrate.topologies.tool_loop import tool_loop_topology
+from substrate.agents.tool_loop.model_step import model_step
+from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.agents.tools.background_tasks import TaskStatus, TaskTable
 from substrate.session.delegate import (
     SESSION_ENDED_MID_DELEGATE,
@@ -306,6 +307,7 @@ __all__ = [
     "make_run_topology",
     "make_run_topology_poll",
     "make_skill_tool",
+    "model_step",
     "ollama_base_url",
     "own_interpreter_env",
     "pair_coding_application",

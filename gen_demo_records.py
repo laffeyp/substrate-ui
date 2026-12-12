@@ -40,10 +40,10 @@ from substrate_boundary import (
     quiescence,
     threshold_count,
 )
-from substrate_boundary import tool_loop_topology
+from substrate_boundary import full_suite
 from substrate_boundary import Tool
 
-from demo_topologies import resumable_topology
+from demo_topologies import resumable_topology, scripted_calls_topology
 
 
 class Ping(Struct, frozen=True):
@@ -182,7 +182,7 @@ async def main(runs: Path) -> None:
     print(f"  demo_torn      -> truncated to {len(lines)} frames (no terminal)")
 
     # W2.2: a delegate PARENT that splits its task across TWO children (the plan's scenario), each a real
-    # calculator tool_loop run. The scripted `delegate` tool's ToolResult carries each child's ABSOLUTE
+    # tool_loop run that lists the runs folder. The scripted `delegate` tool's ToolResult carries each child's ABSOLUTE
     # record path as `child_root` — the shape a real delegate emits. Both children live under runs/ (served),
     # so the server's resolve_child_name matches each child_root -> a name and the UI renders TWO navigable
     # child branches, one per delegation.
@@ -191,7 +191,8 @@ async def main(runs: Path) -> None:
         c = RUNS / f"{cn}.record"
         if c.exists():
             shutil.rmtree(c)
-        await Runtime(c).run(tool_loop_topology(max_steps=4))  # a calculator child ((2+3)*4 = 20)
+        listing = {"list_dir": full_suite(RUNS)["list_dir"]}
+        await Runtime(c).run(scripted_calls_topology([("list_dir", {"path": "."})], listing))
         for lock in c.rglob(".lock"):
             lock.unlink()
         children.append(c)
@@ -214,10 +215,9 @@ async def main(runs: Path) -> None:
     if parent.exists():
         shutil.rmtree(parent)
     await Runtime(parent).run(
-        tool_loop_topology(
-            script=[("delegate", ["compute (2+3)*4"]), ("delegate", ["compute (4+1)*4"])],
-            tools={"delegate": delegate_tool},
-            max_steps=4,
+        scripted_calls_topology(
+            [("delegate", {"task": "compute (2+3)*4"}), ("delegate", {"task": "compute (4+1)*4"})],
+            {"delegate": delegate_tool},
         )
     )
     for lock in parent.rglob(".lock"):

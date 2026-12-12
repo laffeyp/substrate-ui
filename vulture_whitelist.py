@@ -56,3 +56,7 @@ _.request_queue_size  # read by socketserver.BaseServer.server_activate
 # open by (Python `http.server` documentation); `Handler` sets it to "HTTP/1.1" (sprint 684) and nothing in this
 # repository reads it by name.
 _.protocol_version  # read by http.server.BaseHTTPRequestHandler
+
+# The tool loop's model step calls `responder.respond(ModelRequest(...))` on the Responder it was
+# given (substrate/agents/tool_loop/model_step.py); ScriptedCalls in demo_topologies.py is one.
+_.respond  # Responder.respond

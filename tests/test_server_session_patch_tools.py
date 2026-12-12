@@ -75,15 +75,15 @@ def test_patch_tools_next_turn_sees_restricted_suite(
     import substrate_boundary
 
     sid = _create(base, tmp_path / "wsp")
-    _request(base + f"/api/session/{sid}", "PATCH", {"tools": ["add", "read_file"]})
+    _request(base + f"/api/session/{sid}", "PATCH", {"tools": ["list_dir", "read_file"]})
     manifest = app.registry.get(sid)
-    assert manifest.tools == ("add", "read_file")
+    assert manifest.tools == ("list_dir", "read_file")
     captured: dict = {}
     monkeypatch.setattr(
         substrate_boundary, "session_topology", lambda **kw: captured.update(kw) or (lambda b: None)
     )
     build.build_session_topology_from_manifest(app, manifest, None)
-    assert set(captured["tools"]) == {"add", "read_file"}
+    assert set(captured["tools"]) == {"list_dir", "read_file"}
 
 
 def test_patch_tools_non_list_returns_400(base: str, tmp_path: Path) -> None:
