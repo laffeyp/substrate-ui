@@ -1,7 +1,7 @@
 ---
 id: 131
 card: agent library A9
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the rows in substrate's `process/WORKING_AGREEMENT.md` for every module thi
 ## signal report
 
 Each commit hash; each command's exit code and last line; the test files run; the registry rows.
+
+## close
+
+Closed 2026-12-11. substrate `756ee9f5`, substrate-ui `af468b09`: `make_inspect_record` and its schema, cap, filters and cursor move to `agents/tools/record_tools.py`; `run_name` and `terminal_output` to `record_views/summary.py`; `count_tokens` comes from `agents/token_count.py`. `positive_int` and `require_argument` move to `agents/tools/tool.py`, because `inspect_record` needs them and `substrate.tools` sits above `substrate.agents`. `substrate_tools.py` falls from 926 to 484 lines and leaves the size baseline. 488 tests in the importing files pass; `mypy --strict`, three import contracts, ruff and the size, name and private-import checks pass on the merged pair. The merge also deleted `process/WORKING_AGREEMENT.md-e`, a stray backup the A2 merge committed.
