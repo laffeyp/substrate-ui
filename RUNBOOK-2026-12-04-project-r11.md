@@ -326,7 +326,7 @@ Job ids and names as `.github/workflows/ci.yml` writes them. Actions: `actions/c
 | `web` | web (the pre-commit list, build, client specs) | Check out substrate-ui (all history, for diff-cover); Check out substrate; Install uv; Install substrate (locked environment, with dev extras); Set up Node; Install web deps (pinned by package-lock) | `npm ci` | `package-lock.json` |
 | | | The pre-commit list (every hook, whole tree) | `uvx pre-commit@4.7.0 run --all-files` | the table in 8A.1 |
 | | | Duplicate code (jscpd) | `npm run dup` | `threshold` 8.95 in `.jscpd.json` (8.95% duplicated, 4207 of 47014 lines, on 2026-12-03); jscpd 4.3.0 |
-| | | Client unit specs (under coverage, thresholds) | `npm run test:unit:coverage` | c8 12.0.0, `--lines 42 --branches 80 --functions 78`, `--all` over `web/` (129 files); writes `coverage/lcov.info` |
+| | | Client unit specs (under coverage, thresholds) | `npm run test:unit:coverage` | c8 12.0.0, `--lines 41 --branches 80 --functions 78`, `--all` over `web/` (129 files); writes `coverage/lcov.info` |
 | | | Coverage of changed lines (diff-cover, LCOV) | `uvx diff-cover@12.0.0 coverage/lcov.info --compare-branch=origin/main --fail-under=90` | 90% of changed TypeScript lines |
 | | | Build (tsc, eslint, vite) | `npm run build` | none |
 | `audit` | audit (audit-ci over npm audit, high and above) | Check out substrate-ui; Set up Node; Install web deps (pinned by package-lock) | `npm ci` | none |
