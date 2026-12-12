@@ -84,11 +84,11 @@ repos:
         types: [python]
       - id: import-layers
         name: import-layers
-        description: the daemon package's layers (import-linter 2.11, .importlinter)
+        description: the daemon package's layers and substrate-ui's imports of substrate's public names only (import-linter 2.11, .importlinter)
         entry: uv run --project ../substrate lint-imports
         language: unsupported
         pass_filenames: false
-        files: ^(server\.py|daemon/.*\.py|\.importlinter)$
+        files: ^(server\.py|daemon/.*\.py|scripts/.*\.py|tests/.*\.py|harness/.*\.py|\.importlinter)$
       - id: server-refs
         name: server-refs
         description: no comment places a name that lives under daemon/ in server.py

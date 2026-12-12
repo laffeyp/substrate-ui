@@ -1,5 +1,15 @@
+# root_packages: grimp 3.14 builds a graph from packages only; a top-level module such as server.py or
+# substrate_boundary.py raises NotATopLevelModule (grimp/adaptors/packagefinder.py), so those files are
+# not in the graph and no contract here can name them as a source. `substrate` is a root package so
+# that `substrate.kernel` and the other forbidden names below are modules in the graph and not the one
+# squashed external node `substrate`.
 [importlinter]
-root_package = daemon
+root_packages =
+    daemon
+    scripts
+    tests
+    harness
+    substrate
 exclude_type_checking_imports = True
 include_external_packages = True
 
@@ -24,4 +34,25 @@ type = forbidden
 source_modules =
     daemon
 forbidden_modules =
-    server
+
+# The names forbidden below are modules, because import-linter forbids modules: `from
+# substrate.session.registry import _record_state` imports the public module and is checked by
+# scripts/check_private_imports.py. A wildcard replaces a whole module name only (`substrate.**._*`
+# is refused), so the three modules whose names start with `_` are listed one by one.
+# `allow_indirect_imports` keeps the contract to what a module writes in its own import lines; a chain
+# through a public substrate module that itself imports `substrate.kernel` is not a violation.
+[importlinter:contract:public-names-only]
+name = substrate-ui imports substrate through public names only
+type = forbidden
+source_modules =
+    daemon
+    scripts
+    tests
+    harness
+forbidden_modules =
+    substrate.kernel
+    substrate.record_views
+    substrate.cli._common
+    substrate.cli._daemon
+    substrate.topologies._shared
+allow_indirect_imports = True
