@@ -1,7 +1,7 @@
 ---
 id: 146
 card: defect, direction review 5 item 2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ The two tests above, ten runs each; the test files that import a module this car
 ## signal report
 
 The cause, with file and line; the commit hash; the ten-run result; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. Commit `0ef501ef`. Cause: both tests run `session/topology.py`'s model step with an `OllamaResponder` capped at 200 (`test_realmodel_tool_comprehension.py:75`) and 220 tokens (`test_realmodel_tool_spawn.py:57`); a prompt that invites the model to quote long temporary paths can pass the cap, `agents/ollama/responder.py:154` raises on `done_reason` "length", and the turn ends with no reply. Shown for the listing test (6 of 10 failed; a failed run's prompt replayed uncapped gave a 212-token reply); inferred for the delegate test, which passed 13 of 13 before the change. Fix: each prompt asks for one short sentence; the caps are unchanged. The listing reply fell from 126-138 tokens to 9. After the fix each test passed 10 of 10. `mypy --strict`, three import contracts and ruff pass. Checks pass on the merged tree.
