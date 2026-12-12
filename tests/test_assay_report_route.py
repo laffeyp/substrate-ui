@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from daemon.runs.routes_records import assay_get
-from substrate.assay_format import ReportFile, report_path, write_report
+from substrate_boundary import ReportFile, report_path, write_report
 
 
 class _Answer:
