@@ -1,7 +1,7 @@
 ---
 id: 111
 card: building blocks B14
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -44,3 +44,7 @@ Report a row per module under `record_views/`: path, noun, the one decision it h
 ## signal report
 
 Both commit hashes; each command's exit code and last line; the registry rows.
+
+## close
+
+Closed 2026-12-11. substrate `b15bffd7` with renames (`ref`, `env`, `env_a`, `env_b` spelled out): `record.py` became `record_views/` (graph, provenance, divergence, narration); the `attach` re-export and the method bindings are gone; 38 importers repointed. substrate-ui `1224a2a1`: `substrate_boundary.py` imports from `record_views`. `inspect`, `narrate` and `replay --diff` printed identical output on three committed records (30 runs). `substrate_tools.py` takes 2 more import lines (927 to 929), allowed by the Architect: one or two lines from a move are fine. On the merged pair, `mypy --strict`, the import contracts, the record, command-line and boundary tests, and the size, name and private-import checks pass.
