@@ -1,7 +1,7 @@
 ---
 id: 149
 card: R4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `10c55a7d`, substrate-ui `755b7952`: deleted, because nothing but tests used them (ruling 23): `_repair_and_grade_topology_from_payload`, `solver/select.py`, `solver/reproduction.py`, `solver/reproduction_validation.py`, `solver/localize_elements.py`, `select_exec_validate_factory` with `run_one`, `resolve_regression`, `reproduction_status` and `TestRunner`, and their tests. Kept: `passed_tests` and `parse_test_outcomes` (`suite.py` calls them); `regression_held` and `regression_passed`, whose only other users are scripts under `_deprecated/`; the record types, which stored records carry. `make_regression_planner` and its helpers now have only tests and `_deprecated/` as users, for the card that deletes `_deprecated/`. The row's gate `pytest tests/research` cannot run: the research tests still live under `tests/assay/` and `tests/topologies/swebench_solver/`. 37 tests in the six importing files pass; `smallest_test_set.ts` picks nothing; `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass; the E501 list loses six files. On the merge the comments in `suite.py` and `solver/__init__.py` stop describing the deleted SELECT phase.
