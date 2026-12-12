@@ -1,7 +1,7 @@
 ---
 id: 133
 card: building blocks E4, its best_of_n half
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 ## signal report
 
 The commit hash; each command's exit code and last line; the test files run.
+
+## close
+
+Closed 2026-12-11. Commit `531d3ee4`: `seeder_factory`, `select_first_judge_factory` and the `_Factory` alias they alone used are deleted, with their `__all__` entries and docstring sentences; the registry row drops them. The name-map goldens keep their old-name keys, which only rename history; both declared tests pass. 19 tests in the five importing files pass; `mypy --strict`, three import contracts and ruff pass.
