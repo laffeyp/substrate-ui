@@ -4,7 +4,8 @@
 
 The lists are the `per-file-ignores` entries that name E501 in substrate-ui's `ruff.toml` and in
 substrate's `pyproject.toml`. The check fails on a listed file the baseline does not hold, on a
-listed file with more lines over 100 columns than its baseline count, and on a baseline whose
+listed file with more lines over 100 columns than its baseline count, on a baseline entry for a
+file no longer listed, and on a baseline whose
 counts, with the card entries applied, sum to more than the committed baseline file's: a file split
 into several takes its count with it, so the new files' counts sum to no more than the old one's.
 """
@@ -75,6 +76,8 @@ def problems_for(
             problems.append(f"{path}: exempted from {RULE} and not in the baseline")
         elif count > held[path]:
             problems.append(f"{path}: {count} lines over {COLUMNS} columns, baseline {held[path]}")
+    for path in sorted(set(held) - set(current)):
+        problems.append(f"{path}: in the baseline but no longer exempted; drop its entry")
     if sum(held.values()) > sum(shared.values()):
         problems.append(
             f"baseline entries raise the total from {sum(shared.values())} to {sum(held.values())}"
