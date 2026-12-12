@@ -1,7 +1,7 @@
 ---
 id: 114
 card: building blocks B15
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -34,3 +34,7 @@ Edit the existing rows in substrate's `process/WORKING_AGREEMENT.md` for every m
 ## signal report
 
 Each commit hash; each command's exit code and last line.
+
+## close
+
+Closed 2026-12-11. Commit `26782151`: `kernel/predicate.py` merges into `kernel/trigger.py`, its re-export gone; the `Producer` and `View` Protocols become `ProducerShape` and `ViewShape`, callers follow; `composition.py`'s docstring names an inner run inside a Producer as against a sibling record. `mypy --strict`, three import contracts, conformance and the boundary contract (119) pass; 2,021 tests pass, the one failure a live-model test that fails the same on the base. Registry rows edited in place. Checks pass on the merged tree.
