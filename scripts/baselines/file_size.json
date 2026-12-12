@@ -19,5 +19,5 @@
   "substrate/src/substrate/session/vocabulary.py": 624,
   "substrate/tests/support/delegate_pre_seam_434.py": 504,
   "substrate/tests/support/substrate_tools_pre_seam_436.py": 834,
-  "substrate/tests/topologies/tool_loop/test_tool_args_substrate_tools_436.py": 509
+  "substrate/tests/topologies/tool_loop/test_tool_args_substrate_tools_436.py": 510
 }
