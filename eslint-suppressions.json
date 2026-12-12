@@ -1869,7 +1869,7 @@
       "count": 12
     },
     "max-len": {
-      "count": 10
+      "count": 9
     }
   },
   "harness/shakeout/handoff_live.ts": {

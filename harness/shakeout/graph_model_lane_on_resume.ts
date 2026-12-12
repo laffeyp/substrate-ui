@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The graph's model lane on a session that has ended and been resumed.
+// The graph's model lane on a session whose record holds several runs.
 //
-// Reported 2026-10-09: after reattaching to a session, the model lane stops being drawn in both
-// the down graph (the left lane cell of each stream row) and the side graph. The model span ran
-// from the first envelope to the FIRST SessionEnded, and a resumed session's record holds one
-// SessionEnded per earlier end, so every row after the first end had no model bar.
+// Under master ruling 6 (building blocks B9) a turn on an ended session starts a new run: the
+// record closes each stretch with RunFinalised, and the next turn appends RunStarted with a new
+// run_id and previous_run_id naming the run before, then the event. Every row after the first
+// RunFinalised still draws a model lane cell, and the side graph still draws one model segment per
+// stretch.
 //
 // Steps, in the Electron app with its own SUBSTRATE_HOME, on the deterministic driver:
-//   1. open a session; turn "one"; end; turn "two"; end; reload (the pane reattaches); send "three";
-//   2. reveal the graph (ctrl+`), down view: every row after the first `SessionEnded` row has a
+//   1. open a session; turn "one"; end; turn "two"; end; reload (the pane reattaches); "three";
+//   2. the record holds three RunStarted, each after the first right after a RunFinalised, each
+//      with previous_run_id naming the run before it;
+//   3. reveal the graph (ctrl+`), down view: every row after the first `RunFinalised` row has a
 //      model lane cell drawn (not transparent);
-//   3. side view: the model lane holds three segments (two closed stretches and the open one).
+//   4. side view: the model lane holds three segments (two closed stretches and the open one).
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -19,6 +22,7 @@ import { launchArgs } from "../library/launch";
 import { waitForApp, waitForReattached } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
+import { readEnvelopes, sessionRecord, type RecordEnvelope } from "../library/record_reading";
 
 type Pane = {
   snapshot(): { sessionId: string | null; transcript: { role: string; text: string }[] };
@@ -27,6 +31,31 @@ type Pane = {
   attachExisting(id: string): Promise<void>;
 };
 type Vm = { get(id: number): Pane | null };
+
+const STARTED = "substrate.RunStarted";
+const FINALISED = "substrate.RunFinalised";
+
+function assertRunsOnRecord(envelopes: RecordEnvelope[]): void {
+  const starts = envelopes.filter((env) => env.kind === STARTED);
+  if (starts.length !== 3) {
+    const finals = envelopes.filter((env) => env.kind === FINALISED).length;
+    throw new Error(
+      `the record holds ${starts.length} RunStarted; B9 writes 3, a second RunStarted after each ` +
+      `RunFinalised (${finals} RunFinalised)`,
+    );
+  }
+  starts.slice(1).forEach((start, at) => {
+    const before = envelopes[envelopes.indexOf(start) - 1];
+    if (before?.kind !== FINALISED) {
+      throw new Error(`RunStarted at seq ${start.seq} follows ${before?.kind}, not ${FINALISED}`);
+    }
+    const want = String(starts[at].payload.run_id);
+    const got = String(start.payload.previous_run_id);
+    if (got !== want) {
+      throw new Error(`RunStarted at seq ${start.seq}: previous_run_id ${got}, expected ${want}`);
+    }
+  });
+}
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -58,6 +87,8 @@ async function main(): Promise<void> {
       return at >= 0 && rows.slice(at + 1).some((r) => r.role === "model");
     }, undefined, { timeout: 15_000 });
 
+    assertRunsOnRecord(readEnvelopes(sessionRecord(launch.state, sid)));
+
     await win.keyboard.press("Meta+m");
     const rowSel = 'div[title="click to inspect · click again to close"]';
     await win.locator(rowSel).first().waitFor({ state: "visible", timeout: 15_000 });
@@ -69,8 +100,8 @@ async function main(): Promise<void> {
       const kind = (el.children[3] as HTMLElement | undefined)?.innerText || "";
       return { kind: kind.trim(), model: cell ? getComputedStyle(cell).backgroundColor : "" };
     }));
-    const firstEnd = rows.findIndex((r) => r.kind === "SessionEnded");
-    if (firstEnd < 0) throw new Error(`no SessionEnded row among ${rows.length} rows`);
+    const firstEnd = rows.findIndex((r) => r.kind === "RunFinalised");
+    if (firstEnd < 0) throw new Error(`no RunFinalised row among ${rows.length} rows`);
     const blank = rows.slice(firstEnd + 1).filter((r) => r.model === "" || r.model === "rgba(0, 0, 0, 0)");
     if (blank.length) {
       throw new Error(`${blank.length} of ${rows.length - firstEnd - 1} rows after the first end have no model lane (${blank.slice(0, 4).map((r) => r.kind).join(", ")})`);
