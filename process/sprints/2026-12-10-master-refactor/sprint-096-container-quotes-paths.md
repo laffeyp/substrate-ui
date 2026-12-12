@@ -1,7 +1,7 @@
 ---
 id: 96
 card: building blocks R5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -48,3 +48,7 @@ The card does not close until each module it creates or changes has a row: its p
 ## signal report
 
 Each commit's hash; each command's exit code and its last line.
+
+## close
+
+Closed 2026-12-11. Commit `3f3bac5d` and a rename (`ws` to `workspace` in the test): `read_file` and `write_file` in `assay/swebench_container.py` shell-quote the path, and the `$(dirname ...)` result is double-quoted too, since bash word-splits it otherwise. `tests/assay/test_container_workspace_quoting.py`: 4 tests, all failing on the old code, all passing now; a path with `; touch x` reads nothing and creates no file. The test was shown red against the old code in the same card rather than landing red first. Registry: `assay/swebench_container.py`, the container workspace; hides how the eval image runs and how paths reach its shell; writes the container. Checks pass on the merged tree.
