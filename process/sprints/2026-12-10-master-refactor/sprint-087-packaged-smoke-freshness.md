@@ -1,7 +1,7 @@
 ---
 id: 87
 card: test harness 2d D11
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -40,3 +40,7 @@ Nothing else.
 ## signal report
 
 Each commit's hash; each command's exit code; the stale-build output line.
+
+## close
+
+Closed 2026-12-11. Commits `bb52f03e` and the follow-up: the smoke reads its freshness inputs from `electron-builder.config.js` (files, extraResources, extraFiles, icon, entitlements, the config itself) plus the build's sources `electron/` and `scripts/fetch-python-runtime.sh`; `__pycache__` is skipped; `SMOKE_APP` is `SHAKEOUT_APP`. A touched file under `daemon/` or `electron/` after `pack:dev` fails with "stale build"; the fresh bundle passes. `harness/fixtures/markdown/runbook.md` still names `SMOKE_APP` as sample text read by no code. Checks pass on the merged tree.
