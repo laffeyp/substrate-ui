@@ -1,7 +1,7 @@
 ---
 id: 137
 card: A12
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -22,3 +22,7 @@ The row's gates; the test files that import a module this card changes directly;
 ## signal report
 
 Commit hashes; each command's exit code and last line; the test files run.
+
+## close
+
+Closed 2026-12-11. Commit `50714275`: `agents/ollama/connection.py` holds one retry policy for `post_chat` and `stream_chat` (backoff 1, 2, 4 s on connection errors and 5xx other than 503; 429 and 503 raise `ProviderStatusError` at once with `Retry-After`; other 4xx raise at once; no retry after the first stream chunk) and one `/api/show` read, `show_model`. `post_chat_async`, the sync `post_chat` and the responder's `_chat` are gone. `ProviderStatusError` and `parse_retry_after` live in `agents/model_call.py` (the type ahead of A15, which still removes the text-matched branch); `rate_limit.py` retries on its `retry_after`. 14 new tests in `tests/models/test_ollama_connection.py`; `tests/models` and the importing files pass (176, 40 of them against a live model); `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass. Checks pass on the merged tree.
