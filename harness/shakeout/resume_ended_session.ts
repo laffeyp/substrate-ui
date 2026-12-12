@@ -3,14 +3,15 @@
 // Resume-an-ended-session flow, against source or a packaged bundle.
 //
 // The reported failure (2026-09-29): pick an ended session back up, see
-// its old transcript, type a line — the transcript vanishes and a new
-// session starts. Two causes, both fixed alongside this harness:
-//   - client: the replayed SessionEnded envelope cleared sessionId, so
-//     sendTurn opened a new session (run_controller.ts).
-//   - server: session_topology finalises on threshold_count(SessionEnded, 1)
-//     and the runtime counts the whole record on resume, so a resumed
-//     ended session finalised before the model ran (server.py
-//     _with_session_end_threshold).
+// its old transcript, type a line — the transcript vanished and a new
+// session started. Two behaviours hold it fixed:
+//   - client: the replayed SessionEnded envelope does not clear sessionId,
+//     so sendTurn continues the session (run_controller.ts).
+//   - kernel: the turn on an ended session starts a new run on the same
+//     record (master ruling 6): the runtime appends a RunStarted with a new
+//     run_id and previous_run_id naming the run that ended, then the event,
+//     with its kind counts at zero, so the resumed run does not finalise
+//     before the model runs.
 //
 // Steps, on the app's default driver (a real model: this gate checks resume end to end, so it
 // is part of the real-model tier; SMOKE_DRIVER=deterministic runs it offline):
