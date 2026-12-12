@@ -110,7 +110,7 @@ Each contract runs in CI and in the commit hook. A card that breaks one does not
   - `substrate.agents` and `substrate.language` import only the building blocks.
   - Nothing in the package imports `examples`, `research` or a name containing `daemon`, `pane` or `substrate-ui`.
   - String loads are banned by a grep for `import_module`, `__import__` and `spec_from_file_location` outside `cli/`. The `importlib` package itself is allowed: `importlib.metadata` and `importlib.resources` load no module by name (`__init__.py:20-21`, `lexicon.py:18`, `measures.py:20`).
-  - The "no `daemon` name" rule starts with a baseline holding `cli/_daemon.py` and its three importers (`cli/session.py:11`, `cli/builder.py`, `cli/chat.py:24`), which empties when B17 moves the program's verbs out.
+  - The "no `daemon` name" rule starts with a baseline of six imports, all in `cli/`, which empties when B17 moves the program's verbs out: `cli/builder.py`, `cli/chat.py`, `cli/daemon.py` and `cli/session.py` import `cli/_daemon.py`, and `cli/chat.py` and `cli/__init__.py` import `cli/daemon.py` (`substrate/scripts/check_package_names.py`, sprint 169).
 - **substrate-ui Python (`.importlinter`).**
   - The layers run `server` → `daemon.http` → `daemon.application` → `daemon.process` → `orchestration` → `substrate` (public names only). `daemon.application` holds the `App` the listeners hand each request (daemon plan, check 1). The HTTP code logs and waits through the process code (`exchange.py:20, 22`), so the two are layered, not side by side.
   - `orchestration` imports no `daemon` module.
