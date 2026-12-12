@@ -1,7 +1,7 @@
 ---
 id: 144
 card: A8
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -23,3 +23,7 @@ The row's gates; the test files that import a module this card changes directly;
 
 Commit hashes; each command's exit code and last line; the test files run.
 
+
+## close
+
+Closed 2026-12-11. substrate `56588f99`, `fcc615b1`, `05333a82`, `96f9b3db`; substrate-ui `1d11bd2f`, `60616a8a`, `038f108e`. The calculator (`Add`, `Mul`, `CALCULATOR`, the script and walkthrough policies) lives once, in `examples/tool_loop/calculator.py`, with its committed record. `tool_loop_topology` exists once, in `agents/tool_loop/topology.py`, and takes its model step and tools; `agents/tool_loop/model_step.py` is the real-model path only. `session/ci.py`'s topology takes its tools, so `session` and `daily` leave the bundled registry until stage 5; substrate-ui's demo records drive the library's `model_step` with scripted calls and need no calculator. The first build kept two more calculators and raised `test_tool_loop_topology.py`'s size baseline by 21 lines; both were sent back, and the file ends at 723, under its 725. No committed record's bytes changed; the golden master and 387 replay at zero divergences. On the merge `test_record_read_model_457` reads `examples/*/records` too. The gates, the record-counting tests and the pattern tests pass (217); `smallest_test_set.ts` runs `test_server_session_patch_tools.py` (4 passed); `mypy --strict`, three import contracts, ruff and the size, name, private-import and E501 checks pass on the merged pair. Nothing regenerates the calculator record until E1 rewrites `gen_topology_records.py`.
