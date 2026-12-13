@@ -1,7 +1,7 @@
 ---
 id: 175
 card: test harness 1 T6, then test harness 2b H2b-4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. T6: the nine flows are in `harness/flows/` (`d9084260`), two renamed in full words; their list stays in `run.ts` until 2d D7. H2b-4: the runner parts follow (`d8930d7d`), `shakeoutOutDir` to `library/run_folder.ts`; `shakeout/lib/` holds `window_load.ts` alone until 2c T2c.3 deletes it. Registry `36f1a76d`. `npm run shakeout` gives the same 10 flows and 29 tags as before, and fails as before on `cursor-agent`, which is not logged in on this machine. Checks pass on the merged tree; golden master passes with its records unchanged.
