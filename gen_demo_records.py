@@ -3,8 +3,8 @@
 # Copyright (C) 2026 Peter Laffey
 """Generate REAL non-clean run records for the UI's §7.2 surfaces (review #32 finding 2).
 
-The 9 bundled records are all clean/finalised, so the console's red-FAILED / cyan-PAUSED /
-NOT-CLEAN branches never fire against real data. This produces three REAL records — by actually
+A clean, finalised record never fires the console's red-FAILED / cyan-PAUSED / NOT-CLEAN
+branches against real data. This produces three REAL records — by actually
 running topologies, not hand-authoring — so §7.2 is demonstrable end-to-end and the failure-status
 serialization is exercised over the wire:
 

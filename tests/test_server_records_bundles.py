@@ -44,7 +44,7 @@ def _create_session(base: str, workspace: Path) -> str:
         return json.loads(r.read())["session_id"]
 
 
-def test_records_default_includes_bundled(base: str) -> None:
+def test_records_default_lists_the_runs(base: str) -> None:
     status, records = _get(base + "/api/records")
     assert status == 200
     assert isinstance(records, list)

@@ -84,11 +84,10 @@ def _last_answer(envs: list[dict[str, Any]]) -> str:
 @pytest.mark.timeout(60)
 async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
+    from orchestration.applications.catalog import load_manifests
     from orchestration.tools.listings import make_list_topologies
 
-    from substrate import topologies as bundled
-
-    tools = {"list_topologies": make_list_topologies(bundled.names())}
+    tools = {"list_topologies": make_list_topologies(sorted(load_manifests()))}
     record_root, _ws, factory = _open_session(
         tmp_path=tmp_path,
         tools=tools,

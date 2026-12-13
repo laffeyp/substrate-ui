@@ -14,6 +14,7 @@ from typing import Any, get_type_hints
 import msgspec
 import pytest
 
+from orchestration.applications.catalog import load_manifests
 from orchestration.tools.listings import (
     ListApplicationsArgs,
     ListRecordsArgs,
@@ -30,7 +31,6 @@ from orchestration.tools.run_topology import (
     make_run_topology,
     make_run_topology_poll,
 )
-from substrate import topologies as bundled
 from substrate.agents.testing.tool_arguments import at_root, mask_root, outcome, run_decoded
 from substrate.agents.tools import record_tools
 from substrate.agents.tools.record_tools import InspectRecordArgs
@@ -44,6 +44,10 @@ from substrate.agents.tools.tool_arguments import (
 )
 
 _KEY = b"k" * 32
+_APPLICATION_NAMES = sorted(load_manifests())
+CODE_REVIEW_RECORD = (
+    Path(__file__).resolve().parents[1] / "fixtures" / "records" / "code_review" / "ci_mode.record"
+)
 
 
 class _Client:
@@ -132,7 +136,7 @@ def _new_suite(
         make_run_topology_poll(client or _client()),
         record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=tokens),
         make_list_records(tmp_path or Path("/nonexistent-436")),
-        make_list_topologies(bundled.names()),
+        make_list_topologies(_APPLICATION_NAMES),
         make_list_applications({}),
         make_list_sessions(SimpleNamespace(list_all=lambda: [])),  # type: ignore[arg-type]
     ]
@@ -245,7 +249,7 @@ def test_run_topology_pinned(
 
 
 def test_run_topology_reads_a_real_terminal_record() -> None:
-    record = bundled.record_path("code_review")
+    record = CODE_REVIEW_RECORD
     assert record.exists(), f"CI record for code_review not on disk at {record}"
     response = {"run_id": "s_3", "record_root": str(record), "status": "finalised"}
     client = _Client(response, _STATUS)
@@ -287,7 +291,7 @@ def test_run_topology_poll_pinned(
 
 @pytest.fixture(scope="module")
 def record() -> Path:
-    root = bundled.record_path("code_review")
+    root = CODE_REVIEW_RECORD
     assert root.exists(), f"CI record for code_review not on disk at {root}"
     return root
 
@@ -432,7 +436,7 @@ _NO_ARGUMENT_RESULTS = {
 @pytest.mark.parametrize("name", ["list_topologies", "list_applications", "list_sessions"])
 def test_no_argument_list_tools_pinned(name: str, label: str, named: dict[str, Any]) -> None:
     makers = {
-        "list_topologies": lambda: make_list_topologies(bundled.names()),
+        "list_topologies": lambda: make_list_topologies(_APPLICATION_NAMES),
         "list_applications": lambda: make_list_applications(_specs()),
         "list_sessions": lambda: make_list_sessions(_registry()),
     }
@@ -453,7 +457,7 @@ def test_no_argument_list_tools_results_are_nonempty() -> None:
     sessions = run_decoded(make_list_sessions(_registry()), [])
     assert [e["session_id"] for e in sessions["live"]] == ["s1"]
     assert [e["session_id"] for e in sessions["parked"]] == ["s2"]
-    assert run_decoded(make_list_topologies(bundled.names()), [])["topologies"]
+    assert run_decoded(make_list_topologies(_APPLICATION_NAMES), [])["topologies"]
 
 
 @pytest.mark.parametrize(

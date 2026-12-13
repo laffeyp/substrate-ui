@@ -24,7 +24,6 @@ from substrate_boundary import (
     SessionRegistry,
     TaskTable,
     api,
-    bundled,
     run_hold,
 )
 
@@ -45,9 +44,7 @@ class App:
     responders: Responders = field(init=False)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
-    records: RecordCatalog = field(
-        default_factory=lambda: RecordCatalog(bundled.names, bundled.record_path)
-    )
+    records: RecordCatalog = field(default_factory=RecordCatalog)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
     driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
 

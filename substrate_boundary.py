@@ -30,7 +30,6 @@ from substrate import (
     Topology,
     Trigger,
     View,
-    topologies as bundled,
 )
 from orchestration.registry.name_index import NameCollision
 from orchestration.registry.record_status import record_state, scan_record_status
@@ -266,7 +265,6 @@ __all__ = [
     "assert_event",
     "assert_no_event",
     "build",
-    "bundled",
     "class_variant",
     "classify",
     "daemon_client",

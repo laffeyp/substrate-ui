@@ -41,13 +41,13 @@ class _StubRegistry:
         return list(self._manifests)
 
 
-def test_list_topologies_returns_bundled_names() -> None:
-    from substrate import topologies as bundled
+def test_list_topologies_returns_the_application_names() -> None:
+    from orchestration.applications.catalog import load_manifests
 
-    tool = make_list_topologies(bundled.names())
-    out = run_decoded(tool, [{}])
-    assert "topologies" in out
-    assert set(bundled.names()) <= set(out["topologies"])
+    names = sorted(load_manifests())
+    out = run_decoded(make_list_topologies(names), [{}])
+    assert out == {"topologies": names}
+    assert "code_review" in out["topologies"]
 
 
 def test_list_applications_returns_shipped_specs() -> None:
