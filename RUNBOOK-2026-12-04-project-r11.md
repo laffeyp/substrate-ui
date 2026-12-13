@@ -86,7 +86,7 @@ Open a file in a folder the index marks closed only when a current document poin
 | Check list (commit hook and CI) | `.pre-commit-config.yaml`, run by `.githooks/pre-commit` |
 | CI | `.github/workflows/ci.yml` (jobs `server-tests`, `web`, `audit`, `secrets`) |
 | Baselines | `eslint-suppressions.json`, `scripts/complexity_baseline.json`, `scripts/dead_code_baseline.json`, `.dependency-cruiser-known-violations.json`, `gitleaks-baseline.json` (chapter 8A) |
-| Client specs | `web/reveal/__tests__/*.spec.ts`, `web/app/__tests__/*.spec.ts`, `web/surface/__tests__/*.spec.ts`, `web/editor/__tests__/*.spec.ts`, `web/editor/codemirror/__tests__/*.spec.ts`, `web/controller/__tests__/*.spec.ts` |
+| Client specs | `web/reveal/__tests__/*.spec.ts`, `web/app/__tests__/*.spec.ts`, `web/surface/__tests__/*.spec.ts`, `web/editor/__tests__/*.spec.ts`, `web/editor/codemirror/__tests__/*.spec.ts`, `web/editor/instrumentation/__tests__/*.spec.ts`, `web/controller/__tests__/*.spec.ts` |
 | Gates | `harness/shakeout/*.ts` |
 | Local bundle (unsigned) | `dist-electron/mac-arm64/Substrate.app` |
 | Local Substrate Next bundle (unsigned) | `dist-electron-next/mac-arm64/Substrate Next.app` |
@@ -142,7 +142,7 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | 2 | `uv run --project ../substrate ruff format --check .` | 0 | Formatter. Fails if any file is out of format. The hook `ruff-format` runs it on staged files. |
 | 3 | `uv run --project ../substrate python scripts/gen_kinds.py --check` | 0 | Generated kernel-name files are current. The hook `gen-kinds` runs it. |
 | 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p electron` into a cleared `dist-main/`, mypy on `server.py`, `eslint web/ harness/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
-| 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test web/reveal/__tests__/*.spec.ts web/app/__tests__/*.spec.ts web/surface/__tests__/*.spec.ts web/editor/__tests__/*.spec.ts web/editor/codemirror/__tests__/*.spec.ts web/controller/__tests__/*.spec.ts`. CI runs the specs as `npm run test:unit:coverage` under Node 22 (chapter 8A). |
+| 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test web/reveal/__tests__/*.spec.ts web/app/__tests__/*.spec.ts web/surface/__tests__/*.spec.ts web/editor/__tests__/*.spec.ts web/editor/codemirror/__tests__/*.spec.ts web/editor/instrumentation/__tests__/*.spec.ts web/controller/__tests__/*.spec.ts`. CI runs the specs as `npm run test:unit:coverage` under Node 22 (chapter 8A). |
 | 6 | `npx tsx harness/vm_smoke.ts` | 0 | Controller against the harness's own server. |
 | 7 | `npm run test:py` | 0 | `uv run --project ../substrate python -m pytest tests/ -q -p no:cacheprovider`. |
 | 8 | `npm run pack:runtime` | 0 | `scripts/fetch-python-runtime.sh`: CPython 3.14.4, kernel wheel built from `../substrate` HEAD. A dirty kernel `src/` or `pyproject.toml` writes `build/python/VERIFICATION_BUILD` and marks the runtime not releasable. |
@@ -270,7 +270,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 ## 8. Tests only
 
 - `npm run test:py` — pytest.
-- `npm run test:unit` — vocabulary parity, then the client specs in `web/reveal/__tests__/`, `web/app/__tests__/`, `web/surface/__tests__/`, `web/editor/__tests__/`, `web/editor/codemirror/__tests__/` and `web/controller/__tests__/`.
+- `npm run test:unit` — vocabulary parity, then the client specs in `web/reveal/__tests__/`, `web/app/__tests__/`, `web/surface/__tests__/`, `web/editor/__tests__/`, `web/editor/codemirror/__tests__/`, `web/editor/instrumentation/__tests__/` and `web/controller/__tests__/`.
 - `npm run test:unit:coverage` — the same specs under c8 with the coverage thresholds; run it under Node 22 (chapter 8A.4).
 - `npx tsx harness/vm_smoke.ts` — controller against the harness's own server.
 - `npm run gates:electron` — Axis C shakeout, then the lifecycle gates, then the rest of the chained Electron gates against source, among them `csp_holds` and `electron_security` (the four window settings on every window).

@@ -2901,14 +2901,6 @@
       "count": 2
     }
   },
-  "web/app/__tests__/anchor.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    },
-    "id-length": {
-      "count": 6
-    }
-  },
   "web/app/__tests__/app_inputs.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
@@ -3086,14 +3078,6 @@
   "web/app/derive/activity_fold.ts": {
     "id-length": {
       "count": 20
-    }
-  },
-  "web/app/derive/anchor.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 41
     }
   },
   "web/app/derive/app_inputs.ts": {
@@ -3919,6 +3903,22 @@
   "web/editor/column_sizes.ts": {
     "id-length": {
       "count": 5
+    }
+  },
+  "web/editor/instrumentation/__tests__/pixel_anchor.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/editor/instrumentation/pixel_anchor.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 41
     }
   },
   "web/editor/markdown_links.ts": {
