@@ -5,12 +5,11 @@
 // placeholder, with the clicks, so a kick back to the workspace column shows what preceded it.
 // PROBE_MODEL=<model> (default kimi-k2.7-code:cloud). SHAKEOUT_APP=<Substrate.app> for a bundle.
 import { mkdirSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
 import { stubOpenDialog } from "../library/main_process_driving";
-import { copyPersonState } from "../library/person_state";
+import { copyPersonState, sourceStateFolder } from "../library/person_state";
 import { waitForApp } from "../library/window_reading";
 
 async function main(): Promise<void> {
@@ -18,7 +17,7 @@ async function main(): Promise<void> {
   mkdirSync(folder, { recursive: true });
   const target = process.env.PROBE_MODEL || "kimi-k2.7-code:cloud";
   const launch = launchArgs({ roster: "live" });
-  copyPersonState(join(homedir(), ".substrate"), launch.state);
+  copyPersonState(sourceStateFolder(process.env), launch.state);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     await stubOpenDialog(app, folder);
