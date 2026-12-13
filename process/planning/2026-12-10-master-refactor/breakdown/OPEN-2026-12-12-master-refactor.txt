@@ -5,7 +5,6 @@ controller 11
 controller 12
 controller 13
 controller 14
-controller 22
 electron-main M8
 electron-main M9
 electron-main M11
@@ -19,7 +18,6 @@ window-editor M5
 window-editor M6
 window-editor M7
 test harness 1 T20
-test harness 2a T2A-12
 test harness 2b H2b-11
 test harness 2c T2c.3
 test harness 2c T2c.5
