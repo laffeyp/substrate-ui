@@ -4,7 +4,7 @@
 // session and path.
 
 import type { EditorState, StateEffect } from "@codemirror/state";
-import type { Hunk } from "./cm/change_marks";
+import type { Hunk } from "../../views/line_diff";
 import { editor } from "../state/editor";
 import { daemonFetch } from "../../transport/daemon_requests";
 

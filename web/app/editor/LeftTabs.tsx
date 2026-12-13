@@ -12,7 +12,7 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { shell } from "../state/shell";
-import { ActivityFold } from "../derive/activity_fold";
+import { ActivityView } from "../../views/activity_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { EditorFileOpenedHow } from "../../vocabulary/signals.gen";
 import { openFile } from "./tabs";
@@ -127,8 +127,8 @@ export function ActivityTab({
   const envs = paneSnap?.rawEnvelopes ?? NO_ENVELOPES;
   // The array grows in place (sprint 723). Sprint 724: the fold reads the envelopes appended since
   // it last read, and hands back the same list until another arrives.
-  const fold = React.useRef<ActivityFold | null>(null);
-  if (fold.current === null) fold.current = new ActivityFold();
+  const fold = React.useRef<ActivityView | null>(null);
+  if (fold.current === null) fold.current = new ActivityView();
   const files = fold.current.files(envs, workspace);
   return (
     <div

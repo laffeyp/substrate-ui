@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What the editor's inspector draws for one file, derived from the session's record (sprint 421;
-// roadmap 2026-11-09-code-editor r8, E6; spec r6 §5 "Code", §5.0; frame 24a). No I/O, no state.
-//
-// - ACTIVITY: this file in the record, newest first: each turn and seq where the session read or
-//   wrote it, from ToolCall arguments (read_file, edit_file, write_file by their path; grep, bash
-//   by a text match), with a gist (24a: "edit_file · +2 −1", "read_file · 312 lines", `grep "price"
-//   · 6 matches`).
 // - HISTORY: every edit, newest first, by the session (a ToolCall to edit_file or write_file whose
 //   ToolResult is ok) or by hand (FileWritten), with + and − line counts and whether the record
 //   holds the earlier text a step back would restore (BLACKBOARD 2026-11-09, HISTORY's earlier
@@ -15,19 +8,29 @@
 //   last removed lines there, forward through each edit the record holds; a hunk's author is the
 //   newest of its lines' (a removal: its gap's). Lines whose author the record cannot show are
 //   "unattributed" (D6).
-// read_file's result is the kernel's numbered window (`<n>\t<line>`, a `… N more line(s)` marker
-// when cut; substrate/topologies/tool_loop/tools.py `_read_file`): only a whole read is the file's
-// text. The kernel's tool names come from the record itself; kinds come from envelope_kinds.gen.ts.
+//
+// Sprint 724: what the inspector draws for one file, kept between frames. `fileActivity` and
+// `fileHistoryState` (views/file_activity_view.ts, below) walked the whole record and looked up
+// each call's result from its first envelope, each frame the pane's record grew (20 ms of a
+// 193,605-envelope frame, runs/packaged/sprint-724/before_editor-inspector_193605.log).
+//
+// The fold reads the envelopes appended since it last read, and starts over when the controller
+// replaces the array. It holds
+//   - each call's ACTIVITY row, which can change when the call's result comes (a read's lines, a
+//     grep's matches), so a call that names the file or is a grep waits for its result and takes it
+//     when it lands;
+//   - the envelopes the history walk reads, those that name the file, so the walk runs over them
+//     and not the record, again only when one of them arrived or got its result.
+// `activity()` and `history()` are `fileActivity` and `fileHistoryState` over the whole array
+// (web/views/__tests__/record_folds.spec.ts).
 
-import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../controller/record_view/record_types";
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
+import type { RecordEnvelope } from "../controller";
+import { activityRow, type ActivityRow } from "./file_activity_view";
+import { diffOps, lineDelta, lines, type Hunk } from "./line_diff";
+import { recordIndexFor, resultKey, textOf, type RecordIndex } from "./record_index_view";
+import { FILE_TOOLS, HISTORY_VIEW, readResult, relPath, resultOf, turnOf } from "./workspace_calls";
 
-export interface ActivityRow {
-  seq: number;
-  turn: number | null;
-  tool: string;
-  gist: string;
-}
 export interface HistoryRow {
   seq: number;
   turn: number | null;
@@ -42,242 +45,13 @@ export interface HistoryRow {
   before: string | null;
   after: string | null;
 }
-/** A HISTORY step (sprint 429): a save with this view moves the lit row and adds no row. */
-export const HISTORY_VIEW = "history";
-/** A save made before a turn was posted (sprint 444; roadmap r13 E10.0): a hand edit, listed like
- * any save. */
-export const SEND_VIEW = "send";
+
 /** Per line of the file now, the seq of the edit that last wrote it, and per gap (before each line,
  *  and after the last) the seq of the edit that last removed lines there; null where the record
  *  cannot say. */
 export interface Authors {
   lines: (number | null)[];
   gaps: (number | null)[];
-}
-export interface Hunk {
-  old_start: number;
-  old_count: number;
-  new_start: number;
-  new_count: number;
-  lines: string[];
-}
-
-export const FILE_TOOLS = new Set(["read_file", "edit_file", "write_file"]);
-const lines = (s: string) => (s === "" ? 0 : s.replace(/\n$/, "").split("\n").length);
-/** Sprint 462: a count of lines in words, "1 line" or "N lines". */
-export const linesText = (n: number): string => `${n} line${n === 1 ? "" : "s"}`;
-
-/** A read_file result: its numbered lines, and the file's text when the window is the whole file.
- */
-export function readResult(output: string): { count: number; first: number; text: string | null } {
-  if (output === "(file is empty)") return { count: 0, first: 1, text: "" };
-  const rows = output.split("\n");
-  const cut = rows.length > 0 && rows[rows.length - 1].startsWith("… ");
-  const body: string[] = [];
-  let first = 0;
-  for (const row of cut ? rows.slice(0, -1) : rows) {
-    const m = /^(\d+)\t(.*)$/.exec(row);
-    if (!m) return { count: 0, first: 0, text: null };
-    if (!first) first = Number(m[1]);
-    body.push(m[2]);
-  }
-  return { count: body.length, first, text: !cut && first === 1 ? body.join("\n") + "\n" : null };
-}
-
-/** A tool's path argument as the workspace names it: relative, no "./", the workspace's own prefix
- * gone. */
-export function relPath(arg: unknown, workspace: string | null): string | null {
-  if (typeof arg !== "string" || !arg) return null;
-  let p = arg;
-  if (workspace && p.startsWith(workspace.replace(/\/$/, "") + "/"))
-    p = p.slice(workspace.replace(/\/$/, "").length + 1);
-  while (p.startsWith("./")) p = p.slice(2);
-  return p;
-}
-
-/** Turn index of each seq: the last UserMessage before it. */
-export function turnOf(envs: readonly RecordEnvelope[]): (seq: number) => number | null {
-  const marks = envs
-    .filter((e) => e.kind === EnvelopeKind.UserMessage)
-    .map((e) => ({ seq: e.seq, turn: Number(e.payload.turn_index) }));
-  return (seq) => {
-    let t: number | null = null;
-    for (const m of marks) {
-      if (m.seq <= seq) t = m.turn;
-      else break;
-    }
-    return t;
-  };
-}
-
-/** A call's result: the first ToolResult after it with its call_id. The kernel numbers call ids per
- *  turn (`c1`, `c2`, …), so the same id comes back in every turn (sprint 431, found by
- *  editor_follow). */
-export function resultOf(
-  envs: readonly RecordEnvelope[],
-  call: RecordEnvelope,
-): RecordEnvelope | undefined {
-  return envs.find(
-    (e) =>
-      e.kind === EnvelopeKind.ToolResult &&
-      e.seq > call.seq &&
-      e.payload.call_id === call.payload.call_id,
-  );
-}
-
-/** One call's row in a file's ACTIVITY, or null when the call does not touch the file. `res` is the
- * call's result, when it has come. */
-export function activityRow(
-  e: RecordEnvelope,
-  path: string,
-  workspace: string | null,
-  res: RecordEnvelope | undefined,
-  turn: number | null,
-): ActivityRow | null {
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  const tool = String(e.payload.tool);
-  const args = (e.payload.args as unknown[]) ?? [];
-  let gist: string | null = null;
-  if (FILE_TOOLS.has(tool)) {
-    if (relPath(args[0], workspace) !== path) return null;
-    if (res && res.payload.ok === false) gist = `${tool} · failed`;
-    else if (tool === "read_file") {
-      const r = readResult(String(res?.payload.output ?? ""));
-      gist =
-        r.first > 1
-          ? `${tool} · lines ${r.first}–${r.first + r.count - 1}`
-          : `${tool} · ${linesText(r.count)}`;
-    } else if (tool === "edit_file")
-      gist = `${tool} · +${lines(String(args[2] ?? ""))} −${lines(String(args[1] ?? ""))}`;
-    else gist = `${tool} · ${linesText(lines(String(args[1] ?? "")))}`;
-  } else if (tool === "grep") {
-    // grep's result lists its matches by file (`path:line:text`): the matches in this file (24a:
-    // `grep "price" · 6 matches`).
-    const hits = String(res?.payload.output ?? "")
-      .split("\n")
-      .filter((l) => relPath(l.split(":")[0], workspace) === path).length;
-    if (!hits) return null;
-    gist = `grep "${String(args[0] ?? "")}" · ${hits} match${hits === 1 ? "" : "es"}`;
-  } else if (tool === "bash") {
-    // A text match, labelled as one: the command names the file (roadmap r4: ACTIVITY lists bash by
-    // text match).
-    const text = args.map(String).join(" ");
-    if (!text.includes(path) && !text.includes(name)) return null;
-    gist = `bash ${String(args[0] ?? "").slice(0, 40)} · text match`;
-  } else return null;
-  return { seq: e.seq, turn, tool, gist };
-}
-
-export function fileActivity(
-  envs: readonly RecordEnvelope[],
-  path: string,
-  workspace: string | null,
-): ActivityRow[] {
-  const turn = turnOf(envs);
-  const rows: ActivityRow[] = [];
-  for (const e of envs) {
-    if (e.kind !== EnvelopeKind.ToolCall) continue;
-    const row = activityRow(e, path, workspace, resultOf(envs, e), turn(e.seq));
-    if (row) rows.push(row);
-  }
-  return rows.reverse();
-}
-
-type Op = "keep" | "del" | "ins";
-/** The line diff of two texts by longest common subsequence, as a list of keep / del / ins steps.
- *  The lines the texts share at the head and the tail are kept without the table (sprint 424: the
- *  status line diffs the buffer on each pause in typing, where only the middle differs). */
-function diffOps(prev: string, next: string): Op[] {
-  const all = (t: string) => (t === "" ? [] : t.replace(/\n$/, "").split("\n"));
-  const fa = all(prev),
-    fb = all(next);
-  let head = 0;
-  while (head < fa.length && head < fb.length && fa[head] === fb[head]) head++;
-  let tail = 0;
-  while (
-    tail < fa.length - head &&
-    tail < fb.length - head &&
-    fa[fa.length - 1 - tail] === fb[fb.length - 1 - tail]
-  )
-    tail++;
-  const a = fa.slice(head, fa.length - tail),
-    b = fb.slice(head, fb.length - tail);
-  const n = a.length,
-    m = b.length;
-  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--)
-      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-  const ops: Op[] = [];
-  let i = 0,
-    j = 0;
-  while (i < n || j < m) {
-    if (i < n && j < m && a[i] === b[j]) {
-      ops.push("keep");
-      i++;
-      j++;
-    } else if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) {
-      ops.push("ins");
-      j++;
-    } else {
-      ops.push("del");
-      i++;
-    }
-  }
-  return [...new Array<Op>(head).fill("keep"), ...ops, ...new Array<Op>(tail).fill("keep")];
-}
-
-/** The lines `next` has that `prev` does not, and the reverse. */
-export function lineDelta(prev: string, next: string): { plus: number; minus: number } {
-  const ops = diffOps(prev, next);
-  return {
-    plus: ops.filter((op) => op === "ins").length,
-    minus: ops.filter((op) => op === "del").length,
-  };
-}
-
-/** The changes from `prev` to `next` as git writes them with -U0: each run of removed and added
- *  lines, its removed lines first; a count of 0 starts at the line before (sprint 424: the centre
- *  marks the buffer). */
-export function lineHunks(prev: string, next: string): Hunk[] {
-  const all = (t: string) => (t === "" ? [] : t.replace(/\n$/, "").split("\n"));
-  const a = all(prev),
-    b = all(next);
-  const out: Hunk[] = [];
-  let i = 0,
-    j = 0,
-    run: { i: number; j: number; minus: string[]; plus: string[] } | null = null;
-  const close = () => {
-    if (!run) return;
-    const oc = run.minus.length,
-      nc = run.plus.length;
-    out.push({
-      old_start: oc ? run.i + 1 : run.i,
-      old_count: oc,
-      new_start: nc ? run.j + 1 : run.j,
-      new_count: nc,
-      lines: [...run.minus.map((l) => "-" + l), ...run.plus.map((l) => "+" + l)],
-    });
-    run = null;
-  };
-  for (const op of diffOps(prev, next)) {
-    if (op === "keep") {
-      close();
-      i++;
-      j++;
-      continue;
-    }
-    run ??= { i, j, minus: [], plus: [] };
-    if (op === "del") {
-      run.minus.push(a[i]);
-      i++;
-    } else {
-      run.plus.push(b[j]);
-      j++;
-    }
-  }
-  close();
-  return out;
 }
 
 const newer = (x: number | null, y: number | null) =>
@@ -544,13 +318,140 @@ export function authorLabel(r: HistoryRow | null): string {
   return `by the session${r.turn !== null ? ` · turn ${r.turn}` : ""} · seq ${r.seq}${r.tool ? ` ${r.tool}` : ""}`;
 }
 
-/** INFO's type line: the language by extension, as 24a writes it ("TypeScript (by extension)"). */
-/** INFO's `type` (sprint 472): the file's language as the editor highlights it, or its extension,
- * or plain text. */
-export function fileType(path: string, language: string | null): string {
-  if (language) return language;
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  return name.includes(".")
-    ? `.${name.slice(name.lastIndexOf(".") + 1).toLowerCase()} file`
-    : "plain text";
+interface Walked {
+  rows: HistoryRow[];
+  authors: Authors;
+  opened: string | null;
+}
+interface Waiting {
+  env: RecordEnvelope;
+  at: number;
+}
+
+export class FileHistoryView {
+  private source: readonly RecordEnvelope[] | null = null;
+  private read = 0;
+  private index: RecordIndex | null = null;
+  private readonly slots: { at: number; row: ActivityRow }[] = [];
+  private readonly waiting = new Map<string, Waiting[]>();
+  private readonly events: RecordEnvelope[] = [];
+  private version = 0;
+  private listed: { version: number; rows: ActivityRow[] } | null = null;
+  private walked: { version: number; current: string | null; value: Walked } | null = null;
+
+  constructor(
+    readonly path: string,
+    readonly workspace: string | null,
+  ) {}
+
+  /** Reads the envelopes appended since the last call. */
+  sync(envs: readonly RecordEnvelope[]): void {
+    const index = recordIndexFor(envs);
+    this.index = index;
+    if (envs !== this.source || envs.length < this.read) this.reset(envs);
+    for (let i = this.read; i < envs.length; i++) this.add(envs[i], i, index);
+    this.read = envs.length;
+  }
+
+  private reset(envs: readonly RecordEnvelope[]): void {
+    this.slots.length = 0;
+    this.waiting.clear();
+    this.events.length = 0;
+    this.version += 1;
+    this.listed = null;
+    this.source = envs;
+    this.read = 0;
+  }
+
+  /** The file's ACTIVITY rows, newest first. The same list until a call's row changes. */
+  activity(): ActivityRow[] {
+    if (this.listed === null)
+      this.listed = { version: this.version, rows: this.slots.map((s) => s.row).reverse() };
+    return this.listed.rows;
+  }
+
+  /** The file's HISTORY rows and authors for its text `current`. The same object while nothing
+   * changed. */
+  history(current: string | null): Walked {
+    const index = this.index as RecordIndex;
+    if (this.walked?.version !== this.version || this.walked.current !== current) {
+      const value = walkEvents(
+        this.events,
+        this.path,
+        this.workspace,
+        current,
+        (seq) => index.turnAt(seq),
+        (call) => index.resultAfter(EnvelopeKind.ToolResult, call.payload.call_id, call.seq),
+      );
+      this.walked = { version: this.version, current, value };
+    }
+    return this.walked.value;
+  }
+
+  /** Puts a call's row where its place in the record puts it, or takes it out when the call has
+   * none. */
+  private place(at: number, row: ActivityRow | null): void {
+    let lo = 0;
+    let hi = this.slots.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.slots[mid].at < at) lo = mid + 1;
+      else hi = mid;
+    }
+    const held = lo < this.slots.length && this.slots[lo].at === at;
+    if (row === null) {
+      if (held) this.slots.splice(lo, 1);
+    } else if (held) this.slots[lo].row = row;
+    else this.slots.splice(lo, 0, { at, row });
+    this.listed = null;
+  }
+
+  private add(e: RecordEnvelope, i: number, index: RecordIndex): void {
+    if (e.kind === EnvelopeKind.FileWritten) this.addWritten(e);
+    else if (e.kind === EnvelopeKind.ToolCall) this.addCall(e, i, index);
+    else if (e.kind === EnvelopeKind.ToolResult) this.land(e, index);
+  }
+
+  private addWritten(e: RecordEnvelope): void {
+    if (relPath(e.payload.path, this.workspace) !== this.path) return;
+    this.events.push(e);
+    this.version += 1;
+  }
+
+  private addCall(e: RecordEnvelope, i: number, index: RecordIndex): void {
+    const tool = textOf(e.payload.tool);
+    const args = (e.payload.args as unknown[]) ?? [];
+    const names = FILE_TOOLS.has(tool) && relPath(args[0], this.workspace) === this.path;
+    if (names) {
+      this.events.push(e);
+      this.version += 1;
+    }
+    const res = index.resultAfter(EnvelopeKind.ToolResult, e.payload.call_id, e.seq);
+    const row = activityRow(e, this.path, this.workspace, res, index.turnAt(e.seq));
+    if (row) this.place(i, row);
+    if ((names || tool === "grep") && !res) this.wait(e, i);
+  }
+
+  private wait(e: RecordEnvelope, at: number): void {
+    const key = resultKey(EnvelopeKind.ToolResult, e.payload.call_id);
+    if (key === null) return;
+    const list = this.waiting.get(key);
+    if (list) list.push({ env: e, at });
+    else this.waiting.set(key, [{ env: e, at }]);
+  }
+
+  /** A result lands: the calls waiting for it take their rows from it, and the history walk reads
+   * them again. */
+  private land(e: RecordEnvelope, index: RecordIndex): void {
+    const key = resultKey(EnvelopeKind.ToolResult, e.payload.call_id);
+    const calls = key === null ? undefined : this.waiting.get(key);
+    if (!calls || key === null) return;
+    this.waiting.delete(key);
+    for (const call of calls)
+      this.place(
+        call.at,
+        activityRow(call.env, this.path, this.workspace, e, index.turnAt(call.env.seq)),
+      );
+    this.version += 1;
+  }
 }

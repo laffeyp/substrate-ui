@@ -2893,14 +2893,6 @@
       "count": 3
     }
   },
-  "web/app/__tests__/activity_files.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 2
-    }
-  },
   "web/app/__tests__/anchor.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
@@ -2957,14 +2949,6 @@
       "count": 3
     }
   },
-  "web/app/__tests__/follow.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    },
-    "id-length": {
-      "count": 11
-    }
-  },
   "web/app/__tests__/footer.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 6
@@ -2976,14 +2960,6 @@
     },
     "id-length": {
       "count": 3
-    }
-  },
-  "web/app/__tests__/inspector.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 10
-    },
-    "id-length": {
-      "count": 5
     }
   },
   "web/app/__tests__/keymap.spec.ts": {
@@ -3043,11 +3019,6 @@
       "count": 5
     }
   },
-  "web/app/__tests__/record_folds.spec.ts": {
-    "id-length": {
-      "count": 14
-    }
-  },
   "web/app/__tests__/records.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
@@ -3098,22 +3069,6 @@
       "count": 4
     }
   },
-  "web/app/derive/activity_files.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 9
-    }
-  },
-  "web/app/derive/activity_fold.ts": {
-    "id-length": {
-      "count": 20
-    }
-  },
   "web/app/derive/anchor.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
@@ -3153,44 +3108,9 @@
       "count": 6
     }
   },
-  "web/app/derive/follow.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 4
-    }
-  },
-  "web/app/derive/follow_fold.ts": {
-    "id-length": {
-      "count": 14
-    }
-  },
   "web/app/derive/footer.ts": {
     "complexity": {
       "count": 1
-    }
-  },
-  "web/app/derive/inspector.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 13
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
-    },
-    "complexity": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 42
-    }
-  },
-  "web/app/derive/inspector_fold.ts": {
-    "id-length": {
-      "count": 9
     }
   },
   "web/app/derive/language_keys.ts": {
@@ -3227,11 +3147,6 @@
   "web/app/derive/quick_open.ts": {
     "id-length": {
       "count": 9
-    }
-  },
-  "web/app/derive/record_index.ts": {
-    "id-length": {
-      "count": 3
     }
   },
   "web/app/derive/records.ts": {
@@ -4253,6 +4168,14 @@
       "count": 10
     }
   },
+  "web/views/__tests__/activity_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
   "web/views/__tests__/event_time.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
@@ -4261,9 +4184,30 @@
       "count": 4
     }
   },
+  "web/views/__tests__/file_history_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 10
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/views/__tests__/follow_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 11
+    }
+  },
   "web/views/__tests__/input_output_and_scene_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
+    }
+  },
+  "web/views/__tests__/record_folds.spec.ts": {
+    "id-length": {
+      "count": 14
     }
   },
   "web/views/__tests__/stream_index_view.spec.ts": {
@@ -4290,9 +4234,56 @@
       "count": 5
     }
   },
+  "web/views/activity_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 28
+    }
+  },
   "web/views/event_time.ts": {
     "id-length": {
       "count": 5
+    }
+  },
+  "web/views/file_activity_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 7
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/views/file_history_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 3
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 22
+    }
+  },
+  "web/views/follow_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 18
     }
   },
   "web/views/input_output_view.ts": {
@@ -4301,6 +4292,19 @@
     },
     "id-length": {
       "count": 1
+    }
+  },
+  "web/views/line_diff.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 18
+    }
+  },
+  "web/views/record_index_view.ts": {
+    "id-length": {
+      "count": 3
     }
   },
   "web/views/scene_view.ts": {
@@ -4350,6 +4354,11 @@
     },
     "id-length": {
       "count": 19
+    }
+  },
+  "web/views/workspace_calls.ts": {
+    "id-length": {
+      "count": 7
     }
   },
   "web/workspace/file_changes.ts": {

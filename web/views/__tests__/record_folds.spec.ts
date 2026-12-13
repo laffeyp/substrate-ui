@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Sprint 724: the folds the editor's views keep between frames answer as the whole-record functions
-// they replaced did: the activity tab (`ActivityFold` and `activityFiles`), the follow effect
-// (`FollowFold` and `followItems`) and the inspector (`InspectorFold`, `fileActivity` and
+// they replaced did: the activity tab (`ActivityView` and `activityFiles`), the follow effect
+// (`FollowView` and `followItems`) and the inspector (`FileHistoryView`, `fileActivity` and
 // `fileHistoryState`). Every case grows one envelope array in place by random batches, as the
 // controller does, and after each batch compares the fold with the whole-record function run over a
 // copy of the whole array. Call ids repeat (the kernel numbers them per turn), a call's result can
@@ -13,14 +13,13 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../controller/record_view/record_types";
-import { activityFiles } from "../derive/activity_files";
-import { ActivityFold } from "../derive/activity_fold";
-import { followItems } from "../derive/follow";
-import { FollowFold } from "../derive/follow_fold";
-import { fileActivity, fileHistoryState, resultOf, turnOf } from "../derive/inspector";
-import { InspectorFold } from "../derive/inspector_fold";
-import { RecordIndex, idKey } from "../derive/record_index";
+import type { RecordEnvelope } from "../../controller";
+import { activityFiles, ActivityView } from "../activity_view";
+import { fileActivity } from "../file_activity_view";
+import { fileHistoryState, FileHistoryView } from "../file_history_view";
+import { followItems, FollowView } from "../follow_view";
+import { RecordIndex, idKey } from "../record_index_view";
+import { resultOf, turnOf } from "../workspace_calls";
 
 const WS = "/work/crumb";
 
@@ -206,7 +205,7 @@ void test("the activity fold lists the files as activityFiles does, after every 
   for (let seed = 1; seed <= 40; seed++) {
     const rand = rng(seed);
     const envs: RecordEnvelope[] = [];
-    const fold = new ActivityFold();
+    const fold = new ActivityView();
     const seq = { n: 0 };
     for (let batch = 0; batch < 10; batch++) {
       grow(envs, rand, seq);
@@ -235,7 +234,7 @@ void test("the follow fold holds the items followItems lists, and hands each ove
     const seq = { n: 0 };
     grow(envs, rand, seq);
     const after = envs[envs.length - 1].seq;
-    const fold = new FollowFold(WS, after);
+    const fold = new FollowView(WS, after);
     const delivered = new Map<number, { resultSeq: number | null; ok: boolean | null }>();
     for (let batch = 0; batch < 10; batch++) {
       grow(envs, rand, seq);
@@ -269,7 +268,7 @@ void test("the inspector fold gives a file's activity and history as the whole-r
     const envs: RecordEnvelope[] = [];
     const seq = { n: 0 };
     const path = PATHS[seed % 3];
-    const fold = new InspectorFold(path, WS);
+    const fold = new FileHistoryView(path, WS);
     for (let batch = 0; batch < 10; batch++) {
       grow(envs, rand, seq);
       fold.sync(envs);

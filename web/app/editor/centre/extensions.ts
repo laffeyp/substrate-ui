@@ -8,7 +8,7 @@ import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { setSearchQuery } from "@codemirror/search";
 import { linkAt } from "../../derive/md_links";
-import { lineHunks } from "../../derive/inspector";
+import { lineHunks } from "../../../views/line_diff";
 import { lookTheme, CONF } from "../cm/look";
 import { findCount } from "../cm/find";
 import { outlineOf } from "../cm/outline";

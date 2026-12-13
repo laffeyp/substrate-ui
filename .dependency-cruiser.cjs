@@ -48,10 +48,10 @@ module.exports = {
     },
     {
       name: "editor-cm-module-imports-outside",
-      comment: "A module under web/app/editor/cm/ holds CodeMirror extensions the centre builds its buffers with; it imports only its own folder, web/app/derive/, web/surface/appearance/look.ts and packages, never the editor's state or components.",
+      comment: "A module under web/app/editor/cm/ holds CodeMirror extensions the centre builds its buffers with; it imports only its own folder, web/app/derive/, web/views/line_diff.ts (the `Hunk` type), web/surface/appearance/look.ts and packages, never the editor's state or components.",
       severity: "error",
       from: { path: "^web/app/editor/cm/" },
-      to: { path: "^web/", pathNot: "^web/app/(editor/cm|derive)/|^web/surface/appearance/look\\.ts$" },
+      to: { path: "^web/", pathNot: "^web/app/(editor/cm|derive)/|^web/surface/appearance/look\\.ts$|^web/views/line_diff\\.ts$" },
     },
     {
       name: "harness-imports-listed-product-only",

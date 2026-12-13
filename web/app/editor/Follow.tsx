@@ -4,7 +4,7 @@
 // withdrawn at its result.
 
 import * as React from "react";
-import { FollowFold } from "../derive/follow_fold";
+import { FollowView } from "../../views/follow_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { editorFor } from "../state/editor";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
@@ -15,7 +15,7 @@ const NO_ENVELOPES: RecordEnvelope[] = [];
 
 /** A follow fold and the workspace it reads. */
 interface HeldFold {
-  fold: FollowFold;
+  fold: FollowView;
   workspace: string | null;
 }
 
@@ -24,7 +24,7 @@ interface HeldFold {
 function foldFor(held: HeldFold | null, workspace: string | null, since: number): HeldFold {
   return held !== null && held.workspace === workspace
     ? held
-    : { fold: new FollowFold(workspace, since), workspace };
+    : { fold: new FollowView(workspace, since), workspace };
 }
 
 /** Following the session: while the editor is open in the pane, each file-editing call on workspace

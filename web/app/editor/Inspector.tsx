@@ -16,17 +16,16 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { shell } from "../state/shell";
+import { fileType, type ActivityRow } from "../../views/file_activity_view";
 import {
   authorLabel,
-  fileType,
+  FileHistoryView,
   hunkAuthor,
-  linesText,
   litRow,
   stepText,
-  type ActivityRow,
-} from "../derive/inspector";
-import { InspectorFold } from "../derive/inspector_fold";
-import { envelopeBySeq } from "../derive/record_index";
+} from "../../views/file_history_view";
+import { linesText } from "../../views/line_diff";
+import { envelopeBySeq } from "../../views/record_index_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorHunkDrawnAuthor, Signal } from "../../vocabulary/signals.gen";
@@ -308,12 +307,12 @@ export function Inspector({
   // Sprint 723: the array grows in place. Sprint 724: the fold reads the envelopes appended since
   // it last read and answers with the same rows and the same history object until the record or the
   // file's text changes.
-  const fold = React.useRef<InspectorFold | null>(null);
+  const fold = React.useRef<FileHistoryView | null>(null);
   if (
     path &&
     (fold.current === null || fold.current.path !== path || fold.current.workspace !== workspace)
   )
-    fold.current = new InspectorFold(path, workspace);
+    fold.current = new FileHistoryView(path, workspace);
   if (path && fold.current) fold.current.sync(envs);
   const activity: ActivityRow[] = path && fold.current ? fold.current.activity() : NO_ROWS;
   const state = path && fold.current ? fold.current.history(file?.text ?? null) : null;
