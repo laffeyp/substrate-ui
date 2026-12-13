@@ -34,7 +34,7 @@ from daemon import paths
 from daemon.drivers import resolver
 from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.drivers.resolver import mcp_flags, write_mcp_config
-from daemon.workspace.target import resolve_workspace_arg
+from orchestration.workspace.folder import resolve_workspace_argument
 from orchestration.tools.listings import (
     make_list_applications,
     make_list_records,
@@ -78,7 +78,7 @@ def build_session_topology_from_manifest(
 
     if isinstance(manifest, msgspec.Struct) and str(cast(Any, manifest).workspace).startswith("~"):
         manifest = msgspec.structs.replace(
-            manifest, workspace=resolve_workspace_arg(cast(Any, manifest).workspace)
+            manifest, workspace=resolve_workspace_argument(cast(Any, manifest).workspace)
         )
 
     responder = resolver.daemon_driver_resolver(

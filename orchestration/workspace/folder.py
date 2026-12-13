@@ -1,21 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Holding a path inside a session's workspace folder."""
+"""The folder a client names as a session's workspace, and holding a path inside it."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from substrate_boundary import api
+from substrate import substrate_home
 
 
-def resolve_workspace_arg(raw: str) -> str:
+def resolve_workspace_argument(raw: str) -> str:
     if raw == "~/.substrate/sandbox" or raw.startswith("~/.substrate/sandbox/"):
         tail = raw[len("~/.substrate/sandbox") :].lstrip("/")
         return (
-            str(api.substrate_home() / "sandbox" / tail)
-            if tail
-            else str(api.substrate_home() / "sandbox")
+            str(substrate_home() / "sandbox" / tail) if tail else str(substrate_home() / "sandbox")
         )
     path = Path(raw).expanduser()
     if not path.is_absolute():
@@ -35,6 +33,3 @@ def workspace_target(root: Path, rel: str) -> Path:
     if target != base and base not in target.parents:
         raise WorkspaceEscapeError(f"{rel!r} resolves outside the workspace")
     return target
-
-
-WRITE_TEMP_PREFIX = ".substrate-write-"

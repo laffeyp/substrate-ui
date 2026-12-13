@@ -18,7 +18,7 @@ from daemon.exchange import Exchange
 from daemon.sessions.continuation import claude_code_continuation
 from daemon.sessions.workspaces import remember_workspace
 from daemon.trace import TRACE
-from daemon.workspace.target import resolve_workspace_arg
+from orchestration.workspace.folder import resolve_workspace_argument
 
 
 def session_create(h: Exchange) -> None:
@@ -49,7 +49,7 @@ def session_create(h: Exchange) -> None:
         _forced_session_id = _minted_sid
     elif _workspace_arg:
         try:
-            workspace = resolve_workspace_arg(str(_workspace_arg))
+            workspace = resolve_workspace_argument(str(_workspace_arg))
         except ValueError as exc:
             h.error(400, str(exc))
             return

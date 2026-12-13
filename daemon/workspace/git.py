@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import cast
 
 from daemon.text_forms import decode_any
-from daemon.workspace.target import workspace_target
+from orchestration.workspace.folder import workspace_target
 from signals_gen import DiffReadBase
 
 

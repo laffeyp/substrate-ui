@@ -1,0 +1,6 @@
+{
+  "reason": "Orchestration O-28 and O-32 move the workspace folder rules, the state folders, the record catalog and views, and the Claude Code transcript reader out of the daemon, so each baselined count follows the file that holds its code.",
+  "names": {
+    "substrate-ui/daemon/workspace/target.py": null
+  }
+}

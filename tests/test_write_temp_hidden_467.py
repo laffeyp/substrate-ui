@@ -12,7 +12,7 @@ from pathlib import Path
 
 from daemon.workspace import routes_read, routes_write
 from daemon.workspace.listing import workspace_files, workspace_list
-from daemon.workspace.target import WRITE_TEMP_PREFIX
+from daemon.workspace.listing import WRITE_TEMP_PREFIX
 
 TEMP = WRITE_TEMP_PREFIX + "x1"
 

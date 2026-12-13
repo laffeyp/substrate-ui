@@ -14,7 +14,7 @@ from daemon.trace import TRACE
 from daemon.workspace.listing import SearchQueryError, workspace_files, workspace_find_names
 from daemon.workspace.routes_read import session_workspace_root
 from daemon.workspace.search import body_buffers, workspace_replace, workspace_search
-from daemon.workspace.target import WorkspaceEscapeError
+from orchestration.workspace.folder import WorkspaceEscapeError
 
 
 def session_search(

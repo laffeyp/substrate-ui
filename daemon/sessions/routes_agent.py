@@ -16,7 +16,7 @@ from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 from daemon.exchange import Exchange
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
-from daemon.workspace.target import resolve_workspace_arg
+from orchestration.workspace.folder import resolve_workspace_argument
 from daemon.trace import TRACE
 
 
@@ -24,7 +24,7 @@ def _new_workspace(exchange: Exchange, session_name: str, named_workspace: str) 
     if not named_workspace:
         return str(paths.sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}"))
     try:
-        return resolve_workspace_arg(named_workspace)
+        return resolve_workspace_argument(named_workspace)
     except ValueError as exc:
         exchange.error(400, str(exc))
         return None
