@@ -3,5 +3,3 @@
 controller 12
 controller 13
 controller 14
-electron-main M14
-electron-main D5
