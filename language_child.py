@@ -33,7 +33,8 @@ from typing import Any, cast
 
 import msgspec
 
-from substrate_boundary import language_view, own_interpreter_env
+from orchestration.language.view import language_view
+from substrate_boundary import own_interpreter_env
 
 LANGUAGE_IN_PROCESS_MAX_BYTES = 500_000
 

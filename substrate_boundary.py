@@ -49,7 +49,7 @@ from orchestration.session.runs import build, hold as run_hold, review
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
 from orchestration.session import workspace, registry as session_registry
-from orchestration.session.language_view import language_view
+from orchestration.language.view import language_view
 from substrate.cli.interpreter import own_interpreter_env, release_python_home
 from substrate.assay_format import (
     ReportFile,

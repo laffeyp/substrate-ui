@@ -9,8 +9,7 @@ from pathlib import Path
 import click
 
 from command_line.console import console
-from orchestration.session.language_lines import language_lines
-from orchestration.session.language_lines import line_json
+from orchestration.language.lines import language_lines, line_json
 
 
 @click.command(

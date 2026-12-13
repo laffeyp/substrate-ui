@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The `language` producer (session vocabulary v0.11 § W.3).
-
-One run per turn that ends in a reply, between the final reply and Returned. Its input is the
-turn's seq range (`language_input`); it reads the turn's events, and the session's earlier
-LanguageProfile events, from its own record (`read_range`, the claim check the model step uses
-for its history, § L), so the recorded input holds three numbers and no text. It emits the turn's
-LanguageProfile events, then a LanguageDrift for each watched measure whose detector alarms on the
-newest value.
-"""
+"""The `language` Producer: a turn's profiles and drift alarms."""
 
 from __future__ import annotations
 
@@ -21,7 +13,7 @@ import msgspec
 from substrate import read_range
 from substrate.language import PREPROCESSING, profile
 from substrate.language.drift import DEFAULT_DRIFT, WATCHED, detect
-from .language_lines import relation_values
+from orchestration.language.lines import relation_values
 from orchestration.records.session_record import turn_pairings
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE, LanguagePairing, LanguageStream
 from orchestration.vocabulary.events import LanguageDrift, LanguageProfile, ModelReply, UserMessage

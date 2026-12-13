@@ -83,7 +83,7 @@ def test_the_events_round_trip() -> None:
 def test_command_lines_carry_the_same_instrument_digest() -> None:
     from pathlib import Path
 
-    from orchestration.session.language_lines import language_lines
+    from orchestration.language.lines import language_lines
 
     record = Path(__file__).resolve().parents[1] / "fixtures/records/daily/ci_mode.record"
     lines = list(language_lines(record))

@@ -1,16 +1,33 @@
 {
   "complexity": {
+    "orchestration/language/lines.py::language_lines": 16,
+    "orchestration/language/producer.py::language_producer_factory": 11,
     "orchestration/records/session_record.py::SessionRecord.turns": 12,
+    "orchestration/session/language_lines.py::language_lines": null,
+    "orchestration/session/language_producer.py::language_producer_factory": null,
     "orchestration/session/record.py::SessionRecord.turns": null
   },
   "dead_code": {
     "orchestration/records/session_record.py::unused property::pairings": "moved unchanged from substrate, where no dead-code check ran",
     "orchestration/session/record.py::unused property::pairings": null
   },
+  "file_size": {
+    "substrate-ui/orchestration/session/topology.py": 1692
+  },
   "names": {
+    "substrate-ui/orchestration/language/producer.py": 1,
     "substrate-ui/orchestration/records/context_slice.py": 2,
     "substrate-ui/orchestration/records/session_record.py": 5,
     "substrate-ui/orchestration/session/context_slice.py": null,
-    "substrate-ui/orchestration/session/record.py": null
+    "substrate-ui/orchestration/session/language_producer.py": null,
+    "substrate-ui/orchestration/session/record.py": null,
+    "substrate-ui/tests/orchestration/language/test_language_lines.py": 1,
+    "substrate-ui/tests/orchestration/language/test_language_lines_record_order.py": 1,
+    "substrate-ui/tests/orchestration/language/test_language_producer.py": 7,
+    "substrate-ui/tests/orchestration/language/test_language_view.py": 5,
+    "substrate-ui/tests/orchestration/language_view/test_language_lines.py": null,
+    "substrate-ui/tests/orchestration/language_view/test_language_lines_record_order.py": null,
+    "substrate-ui/tests/orchestration/language_view/test_language_producer.py": null,
+    "substrate-ui/tests/orchestration/language_view/test_language_view.py": null
   }
 }
