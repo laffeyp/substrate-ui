@@ -58,7 +58,7 @@ def _send(
             "POST", base + f"/api/session/{sid}/turn", {"text": "look", "attachments": attachments}
         )
         assert status == 200, body
-    root = app.registry.get(sid).record_root  # type: ignore[union-attr]
+    root = app.sessions.catalog.get(sid).record_root  # type: ignore[union-attr]
     msgs = [
         e["payload"] for e in read_record(root, resolve_blobs=True) if e["kind"] == "UserMessage"
     ]

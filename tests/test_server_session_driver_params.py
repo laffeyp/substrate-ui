@@ -51,13 +51,13 @@ def test_patch_driver_params_lands_on_manifest(app: server.App, base: str, tmp_p
     )
     assert status == 200, body
     assert body["driver_params"] == {"think": True, "max_tokens": 4096, "timeout": 600.0}
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.driver_params == {"think": True, "max_tokens": 4096, "timeout": 600.0}
 
 
 def test_patch_driver_params_null_clears(app: server.App, base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp", driver_params={"think": True})
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.driver_params == {"think": True}
     status, body = _request(
         base + f"/api/session/{sid}",
@@ -66,7 +66,7 @@ def test_patch_driver_params_null_clears(app: server.App, base: str, tmp_path: P
     )
     assert status == 200, body
     assert body["driver_params"] is None
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.driver_params is None
 
 
@@ -126,7 +126,7 @@ def test_patch_driver_params_non_dict_returns_400(base: str, tmp_path: Path) -> 
 
 def test_create_accepts_driver_params(app: server.App, base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp", driver_params={"think": True, "num_ctx": 8192})
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.driver_params == {"think": True, "num_ctx": 8192}
 
 

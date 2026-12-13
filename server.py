@@ -32,10 +32,8 @@ from signals_gen import (
 )
 from substrate_boundary import api
 
-from substrate_boundary import (
-    SessionStatus,
-    release_python_home,
-)
+from substrate_boundary import release_python_home
+from orchestration.registry.manifest import SessionStatus
 from daemon.app_state import App
 from daemon.listeners import AppHTTPServer, UnixHTTPServer
 from daemon.paths import WEB
@@ -71,7 +69,7 @@ def main() -> None:
         pass
     cfg = load_daemon_config()
     app = App()
-    registry = app.install_registry(
+    sessions = app.install_registry(
         turn_queue_cap=int(cfg["turn_queue_cap"]),
         auto_boot=False,
     )
@@ -85,8 +83,8 @@ def main() -> None:
 
     def _run_boot_scan() -> None:
         started = time.monotonic()
-        skipped = registry.boot_scan()
-        manifests = registry.list_all()
+        skipped = sessions.catalog.boot_scan()
+        manifests = sessions.catalog.list_all()
         elapsed = time.monotonic() - started
         note = (
             f"boot_scan: {len(manifests)} manifest(s) in {elapsed:.2f}s — "

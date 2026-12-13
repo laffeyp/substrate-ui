@@ -120,7 +120,7 @@ def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None
         sid = str(body["session_id"])
         code, body = call("POST", base + f"/api/session/{sid}/turn", {"text": "first"}, timeout=240)
         assert code == 200, body
-        record_root = Path(app.registry.get(sid).record_root)  # type: ignore[union-attr]
+        record_root = Path(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]
         envelopes = sum(1 for _ in read_record(record_root))
         assert envelopes > 10_000
 

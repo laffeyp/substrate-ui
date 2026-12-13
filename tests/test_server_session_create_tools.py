@@ -34,7 +34,7 @@ def test_tools_named_list_lands_on_manifest(app: server.App, base: tuple[str, Pa
     )
     assert status == 200, body
     sid = body["session_id"]
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.tools == ("read_file", "grep")
 
 
@@ -42,7 +42,7 @@ def test_tools_empty_list_stores_none(app: server.App, base: tuple[str, Path]) -
     url, _ = base
     status, body = _post(url + "/api/session", {"driver": "deterministic", "tools": []})
     assert status == 200, body
-    manifest = app.registry.get(body["session_id"])
+    manifest = app.sessions.catalog.get(body["session_id"])
     assert manifest.tools is None
 
 
@@ -50,7 +50,7 @@ def test_tools_absent_stores_none(app: server.App, base: tuple[str, Path]) -> No
     url, _ = base
     status, body = _post(url + "/api/session", {"driver": "deterministic"})
     assert status == 200, body
-    manifest = app.registry.get(body["session_id"])
+    manifest = app.sessions.catalog.get(body["session_id"])
     assert manifest.tools is None
 
 
@@ -61,7 +61,7 @@ def test_tool_filter_binds_only_the_named_tools(app: server.App, base: tuple[str
         {"driver": "deterministic", "tools": ["read_file", "grep"]},
     )
     assert status == 200, body
-    manifest = app.registry.get(body["session_id"])
+    manifest = app.sessions.catalog.get(body["session_id"])
     session_tools = build._tools_for_manifest(manifest, app.tasks)
     assert set(session_tools) == {"read_file", "grep"}
     assert "write_file" not in session_tools

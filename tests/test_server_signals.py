@@ -92,7 +92,7 @@ def test_create_turn_refusal_and_fault(
         def planted(*_a: Any, **_k: Any) -> Any:
             raise RuntimeError("planted by test_server_signals")
 
-        monkeypatch.setattr(app.registry, "turn_sync", planted)
+        monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", planted)
         status, _ = call("POST", f"{base}/api/session/{sid}/turn", {"text": "again"})
         assert status == 500
         recs = [(r["name"], r["payload"]) for r in _since(mark)]

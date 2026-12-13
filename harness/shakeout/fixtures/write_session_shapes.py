@@ -38,7 +38,7 @@ from substrate_boundary import (
     Topology,
     UserMessage,
 )
-from substrate_boundary import SessionRegistry
+from orchestration.sessions import Sessions
 
 
 class _V2:
@@ -115,13 +115,13 @@ def _topology(events: list[Any]) -> Topology:
 
 def main() -> None:
     home = Path(os.environ["SUBSTRATE_HOME"])
-    registry = SessionRegistry(base=home / "sessions")
+    sessions = Sessions(base=home / "sessions")
     ids: dict[str, str] = {}
     for label, events in (("old", _old()), ("new", _new())):
         sid = f"s_{uuid.uuid4().hex[:24]}"
         workspace = home / "sessions" / sid / "workspace"
         workspace.mkdir(parents=True, exist_ok=True)
-        manifest = registry.create(
+        manifest = sessions.catalog.create(
             session_id=sid,
             name=f"shape-{label}",
             driver="deterministic",

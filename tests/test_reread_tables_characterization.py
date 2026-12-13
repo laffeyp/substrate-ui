@@ -160,7 +160,7 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
     workspace.ensure_repository(repo)
-    caller = app.registry.create(  # type: ignore[union-attr]
+    caller = app.sessions.catalog.create(  # type: ignore[union-attr]
         session_id="s_caller_654",
         name=None,
         driver="claude",
@@ -222,7 +222,7 @@ def test_children_answer_the_delegate_children_oldest_first(busy: Busy) -> None:
     for row, result in zip(rows, delegated, strict=True):
         assert list(row) == ["session_id", "name", "driver", "created_at"]
         assert (row["name"], row["driver"]) == (None, "deterministic")
-        manifest = busy.app.registry.get(row["session_id"])  # type: ignore[union-attr]
+        manifest = busy.app.sessions.catalog.get(row["session_id"])  # type: ignore[union-attr]
         assert manifest.composite_of == busy.sid
         assert row["created_at"] == manifest.created_at and isinstance(row["created_at"], float)
         assert result["child_root"].endswith(f"{row['session_id']}/record")

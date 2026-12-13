@@ -40,7 +40,7 @@ def test_isolate_true_creates_isolated_workspace_dir(
     assert status == 200, body
     assert body["workspace_shape"] == "isolate"
     sid = body["session_id"]
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     expected = base_path / sid / "workspace"
     assert Path(manifest.workspace) == expected
     assert expected.is_dir()
@@ -58,7 +58,7 @@ def test_isolate_false_preserves_caller_workspace(
     )
     assert status == 200, body
     assert body["workspace_shape"] == "flat"
-    manifest = app.registry.get(body["session_id"])
+    manifest = app.sessions.catalog.get(body["session_id"])
     assert Path(manifest.workspace) == caller_ws
 
 
@@ -81,7 +81,7 @@ def test_isolate_write_lands_in_isolated_dir_not_caller_path(
     )
     assert status == 200, body
     sid = body["session_id"]
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     isolated_ws = Path(manifest.workspace)
     assert isolated_ws != caller_ws
     session_tools = build._tools_for_manifest(manifest, app.tasks)

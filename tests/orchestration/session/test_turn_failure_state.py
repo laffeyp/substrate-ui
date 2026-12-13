@@ -19,7 +19,7 @@ import pytest
 
 from substrate import PRODUCER_CANCELLED, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.registry import SessionRegistry
+from orchestration.turns.dispatcher import TurnDispatcher
 from orchestration.registry.manifest import SessionStatus
 from substrate.agents.testing.responders import arespond_respond_to
 from support.registry_build import build_registry, run_turn
@@ -37,13 +37,13 @@ class _SlowOnCue(DeterministicResponder):
 
 
 def test_turn_sync_has_no_default_time_limit() -> None:
-    default = inspect.signature(SessionRegistry.turn_sync).parameters["timeout_seconds"].default
+    default = inspect.signature(TurnDispatcher.turn_sync).parameters["timeout_seconds"].default
     assert default is None
 
 
 def test_a_failed_turn_leaves_honest_status_and_turn_index(tmp_path: Path) -> None:
     reg = build_registry(tmp_path, _SlowOnCue(seed=0))
-    sid = reg.create(
+    sid = reg.catalog.create(
         session_id="s_0123456789abcdef",
         name=None,
         driver="deterministic",
@@ -58,7 +58,7 @@ def test_a_failed_turn_leaves_honest_status_and_turn_index(tmp_path: Path) -> No
     with pytest.raises(TimeoutError):
         run_turn(reg, sid, "SLOW second", timeout=1.0)
 
-    after = reg.get(sid)
+    after = reg.catalog.get(sid)
     assert after is not None and after.status == SessionStatus.PARKED
     envs = list(read_record(Path(after.record_root)))
     cancelled = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]

@@ -51,13 +51,13 @@ def test_over_cap_call_returns_429_without_blocking(
     app: server.App, base_cap3: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sid = _create(base_cap3, tmp_path / "wsp", "capped")
-    real_turn_sync = app.registry.turn_sync
+    real_turn_sync = app.sessions.dispatcher.turn_sync
 
     def _slow_turn_sync(session_id: str, *args, **kwargs):
         time.sleep(1.0)
         return real_turn_sync(session_id, *args, **kwargs)
 
-    monkeypatch.setattr(app.registry, "turn_sync", _slow_turn_sync)
+    monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", _slow_turn_sync)
     outcomes: list[tuple[int, dict]] = []
     outcomes_lock = threading.Lock()
 
@@ -89,7 +89,7 @@ def test_429_returns_immediately_not_after_lock_wait(
 ) -> None:
     sid = _create(base_cap3, tmp_path / "wsp", "immediate")
 
-    real_turn_sync = app.registry.turn_sync
+    real_turn_sync = app.sessions.dispatcher.turn_sync
     entered: list[str] = []
 
     def _slow_turn_sync(session_id: str, *args, **kwargs):
@@ -97,7 +97,7 @@ def test_429_returns_immediately_not_after_lock_wait(
         time.sleep(1.0)
         return real_turn_sync(session_id, *args, **kwargs)
 
-    monkeypatch.setattr(app.registry, "turn_sync", _slow_turn_sync)
+    monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", _slow_turn_sync)
 
     def _call(text: str) -> None:
         _post_json(base_cap3 + f"/api/session/{sid}/turn", {"text": text}, timeout=30)

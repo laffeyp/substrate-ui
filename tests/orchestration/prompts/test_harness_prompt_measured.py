@@ -21,9 +21,10 @@ from substrate.agents.command_line.responder import CommandLineResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from orchestration.session.views import TurnHistory
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 
 def test_the_history_view_scales_by_the_first_call() -> None:
@@ -69,7 +70,7 @@ print(json.dumps({"type": "result", "result": "ok", "usage": dict(usage, input_t
 """
 
 
-def _registry(tmp_path: Path, driver: CommandLineResponder) -> SessionRegistry:
+def _registry(tmp_path: Path, driver: CommandLineResponder) -> Sessions:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
             config=session_config(
@@ -84,7 +85,7 @@ def _registry(tmp_path: Path, driver: CommandLineResponder) -> SessionRegistry:
             )
         )
 
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
 
 
 REPORTING_HARNESS = """
@@ -111,7 +112,7 @@ def _first_reply_usage(tmp_path: Path, harness: str, session_id: str) -> dict[st
         [sys.executable, str(script)], name="claude", stream_format="claude-stream-json"
     )
     reg = _registry(tmp_path, driver)
-    manifest = reg.create(
+    manifest = reg.catalog.create(
         session_id=session_id,
         name=None,
         driver="claude",
@@ -125,12 +126,12 @@ def _first_reply_usage(tmp_path: Path, harness: str, session_id: str) -> dict[st
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text="hello",
-            turn_index=reg.next_turn_index(session_id),
+            turn_index=reg.turn_queue.next_turn_index(session_id),
             assembled_prompt="hello",
             slash_source="user",
         )
 
-    reg.turn_sync(session_id, resume_event_builder=build)
+    reg.dispatcher.turn_sync(session_id, resume_event_builder=build)
     (reply,) = [e for e in read_record(manifest.record_root) if e["kind"] == "ModelReply"]
     return dict(reply["payload"]["usage"])
 
@@ -150,7 +151,7 @@ def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) 
     )
     reg = _registry(tmp_path, driver)
     sid = "s_00000000000000d4"
-    manifest = reg.create(
+    manifest = reg.catalog.create(
         session_id=sid,
         name=None,
         driver="claude",
@@ -166,12 +167,12 @@ def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) 
         def build(_m: SessionManifest, _root: Path, text: str = text) -> UserMessage:
             return UserMessage(
                 text=text,
-                turn_index=reg.next_turn_index(sid),
+                turn_index=reg.turn_queue.next_turn_index(sid),
                 assembled_prompt=text,
                 slash_source="user",
             )
 
-        reg.turn_sync(sid, resume_event_builder=build)
+        reg.dispatcher.turn_sync(sid, resume_event_builder=build)
     events = list(read_record(manifest.record_root))
     replies = [e["payload"]["usage"] for e in events if e["kind"] == "ModelReply"]
     assert all(isinstance(u.get("first_call_prompt_tokens"), int) for u in replies)

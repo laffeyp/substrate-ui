@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 211 — boot scan restores manifests and rewrites stale status fields.
 
-Simulates a daemon restart by constructing a second `SessionRegistry` against
+Simulates a daemon restart by constructing a second `Sessions` against
 the same base directory. The first registry created several sessions; the
 second reads by-name.json + every manifest.json off disk and rewrites the
 `status` field of any manifest whose stored status disagrees with the record's
@@ -30,8 +30,8 @@ import pytest
 from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
 from support.ci_session import calculator_ci_session
 from orchestration.registry.record_status import scan_record_status
-from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest, manifest_to_dict
+from support.registry_build import make_registry
 
 
 def scratch_ws(name: str) -> str:
@@ -75,9 +75,9 @@ async def test_boot_scan_marks_ended_from_finalised_record(tmp_path: Path) -> No
     stale = _mk_manifest(session_id, "ended-fixture", "running", str(record_root))
     _write_manifest(tmp_path, stale)
 
-    fresh = SessionRegistry(base=tmp_path)
-    fresh.boot_scan()
-    got = fresh.get(session_id)
+    fresh = make_registry(base=tmp_path)
+    fresh.catalog.boot_scan()
+    got = fresh.catalog.get(session_id)
     assert got is not None
     assert got.status == "ended"
     on_disk = json.loads((tmp_path / session_id / "manifest.json").read_text(encoding="utf-8"))
@@ -89,9 +89,9 @@ def test_boot_scan_marks_parked_when_record_root_is_absent(tmp_path: Path) -> No
     stale = _mk_manifest(session_id, "parked-fixture", "running", str(tmp_path / "nonexistent"))
     _write_manifest(tmp_path, stale)
 
-    fresh = SessionRegistry(base=tmp_path)
-    fresh.boot_scan()
-    got = fresh.get(session_id)
+    fresh = make_registry(base=tmp_path)
+    fresh.catalog.boot_scan()
+    got = fresh.catalog.get(session_id)
     assert got is not None
     assert got.status == "parked"
 
@@ -138,9 +138,9 @@ def test_boot_scan_marks_interrupted_from_torn_hot_segment(tmp_path: Path) -> No
     )
 
     assert scan_record_status(record_root) == "interrupted"
-    fresh = SessionRegistry(base=tmp_path)
-    fresh.boot_scan()
-    got = fresh.get(session_id)
+    fresh = make_registry(base=tmp_path)
+    fresh.catalog.boot_scan()
+    got = fresh.catalog.get(session_id)
     assert got is not None
     assert got.status == "interrupted"
 
@@ -157,8 +157,8 @@ def test_a_complete_frame_with_a_bad_crc_is_interrupted(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Path) -> None:
-    first = SessionRegistry(base=tmp_path)
-    first.create(
+    first = make_registry(base=tmp_path)
+    first.catalog.create(
         session_id="s_alive",
         name="alive",
         driver="deterministic",
@@ -167,7 +167,7 @@ async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Pat
         bundle=None,
         seed="hi",
     )
-    first.create(
+    first.catalog.create(
         session_id="s_ended_alt",
         name="ended-alt",
         driver="deterministic",
@@ -181,13 +181,13 @@ async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Pat
         calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_alt_run")
     )
 
-    fresh = SessionRegistry(base=tmp_path)
-    fresh.boot_scan()
-    ids = {m.session_id: m.status for m in fresh.list_all()}
+    fresh = make_registry(base=tmp_path)
+    fresh.catalog.boot_scan()
+    ids = {m.session_id: m.status for m in fresh.catalog.list_all()}
     assert ids["s_alive"] == "parked"
     assert ids["s_ended_alt"] == "ended"
-    assert fresh.by_name("alive") == "s_alive"
-    assert fresh.by_name("ended-alt") == "s_ended_alt"
+    assert fresh.names.by_name("alive") == "s_alive"
+    assert fresh.names.by_name("ended-alt") == "s_ended_alt"
 
 
 def test_boot_scan_skips_the_wt_worktree_subdir(tmp_path: Path) -> None:
@@ -196,6 +196,6 @@ def test_boot_scan_skips_the_wt_worktree_subdir(tmp_path: Path) -> None:
     m = _mk_manifest("s_real", "real-fixture", "running", str(tmp_path / "s_real" / "record"))
     _write_manifest(tmp_path, m)
 
-    fresh = SessionRegistry(base=tmp_path)
-    fresh.boot_scan()
-    assert {m.session_id for m in fresh.list_all()} == {"s_real"}
+    fresh = make_registry(base=tmp_path)
+    fresh.catalog.boot_scan()
+    assert {m.session_id for m in fresh.catalog.list_all()} == {"s_real"}

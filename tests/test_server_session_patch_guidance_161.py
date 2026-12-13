@@ -37,7 +37,7 @@ def test_a_level_sets_its_bundle(app: server.App, base: str, tmp_path: Path) -> 
     sid = _create(base, tmp_path / "wsp")
     status, body = call("PATCH", base + f"/api/session/{sid}", {"guidance": "low"}, timeout=15)
     assert status == 200, body
-    assert body["bundle"] == "standard-low" == app.registry.get(sid).bundle
+    assert body["bundle"] == "standard-low" == app.sessions.catalog.get(sid).bundle
 
 
 def test_auto_is_the_models_default(app: server.App, base: str, tmp_path: Path) -> None:
@@ -52,8 +52,8 @@ def test_auto_is_the_models_default(app: server.App, base: str, tmp_path: Path) 
 
 def test_an_unknown_level_is_refused(app: server.App, base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp")
-    before = app.registry.get(sid).bundle
+    before = app.sessions.catalog.get(sid).bundle
     status, body = call("PATCH", base + f"/api/session/{sid}", {"guidance": "loud"}, timeout=15)
     assert status == 400
     assert "loud" in body["error"] and "auto, harness, low, medium, high" in body["error"]
-    assert app.registry.get(sid).bundle == before
+    assert app.sessions.catalog.get(sid).bundle == before

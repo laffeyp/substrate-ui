@@ -53,7 +53,7 @@ def test_a_workspace_role_prompt_rides_the_record(
     sid = created["session_id"]
     status, turn = call("POST", base + f"/api/session/{sid}/turn", {"text": "hello"})
     assert status == 200, turn
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     fragments = [
         e["payload"]
         for e in api.read_record(Path(manifest.record_root), resolve_blobs=True)
@@ -135,7 +135,7 @@ def test_the_agent_bridge_refuses_an_unknown_model(app: server.App, base: str) -
     status, body = call("POST", base + "/api/agent?model=codex-typo&task=hi")
     assert status == 400, body
     assert "unknown model 'codex-typo'" in body["error"]
-    assert app.registry.list_all() == []
+    assert app.sessions.catalog.list_all() == []
     status, body = call("POST", base + "/api/agent?model=deterministic&task=hi")
     assert status == 200, body
 
@@ -147,7 +147,7 @@ def test_two_apps_share_no_state(tmp_path: Path) -> None:
     with serving(one) as url_one, serving(two) as url_two:
         status, created = call("POST", url_one + "/api/session", {"driver": "deterministic"})
         assert status == 200, created
-        assert [m.session_id for m in one.registry.list_all()] == [created["session_id"]]
-        assert two.registry.list_all() == []
+        assert [m.session_id for m in one.sessions.catalog.list_all()] == [created["session_id"]]
+        assert two.sessions.catalog.list_all() == []
         status, listed = call("GET", url_two + "/api/session")
         assert status == 200 and created["session_id"] not in str(listed)

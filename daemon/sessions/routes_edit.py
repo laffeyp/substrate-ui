@@ -6,30 +6,25 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate_boundary import (
-    Control,
-    GuidanceLevel,
-    NameCollision,
-    api,
-    guidance_bundle,
-    guidance_level,
-)
+from substrate_boundary import Control, GuidanceLevel, api, guidance_bundle, guidance_level
+from orchestration.registry.name_index import NameCollision
 from daemon.exchange import Exchange
 from orchestration.drivers.cli_versions import cache_layout_refusal
+from orchestration.runs import parent_links
 
 
 def session_delete(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    children = h.app.registry.descendants(session_id)
+    children = parent_links.descendants(h.app.sessions.catalog.list_all(), session_id)
     for child_manifest in children:
         try:
-            h.app.registry.delete(child_manifest.session_id)
+            h.app.sessions.removal.delete(child_manifest.session_id)
         except KeyError:
             pass
     try:
-        h.app.registry.delete(session_id)
+        h.app.sessions.removal.delete(session_id)
     except KeyError:
         h.error(404, f"unknown session_id {session_id!r}")
         return
@@ -39,10 +34,10 @@ def session_delete(h: Exchange, session_id: str) -> None:
 
 
 def session_patch(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    manifest = h.app.registry.get(session_id)
+    manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
@@ -85,14 +80,14 @@ def session_patch(h: Exchange, session_id: str) -> None:
         if not isinstance(driver, str) or not driver:
             h.error(400, "driver must be a non-empty string")
             return
-        updated = h.app.registry.set_driver(session_id, driver)
+        updated = h.app.sessions.manifest_edits.set_driver(session_id, driver)
     if "name" in body:
         new_name = body["name"]
         if not isinstance(new_name, str) or not new_name:
             h.error(400, "name must be a non-empty string")
             return
         try:
-            updated = h.app.registry.set_name(session_id, new_name)
+            updated = h.app.sessions.catalog.set_name(session_id, new_name)
         except Exception as exc:
             if isinstance(exc, NameCollision):
                 h.json(
@@ -110,7 +105,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
             h.error(400, "tools must be a list of non-empty strings")
             return
         tools_value: tuple[str, ...] | None = tuple(tools_raw) if tools_raw else None
-        updated = h.app.registry.set_tools(session_id, tools_value)
+        updated = h.app.sessions.manifest_edits.set_tools(session_id, tools_value)
     if "per_turn" in body:
         per_turn_raw = body["per_turn"]
         if per_turn_raw is None:
@@ -120,7 +115,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
         else:
             h.error(400, f"per_turn must be a string or null; got {type(per_turn_raw).__name__}")
             return
-        updated = h.app.registry.set_per_turn(session_id, per_turn_value)
+        updated = h.app.sessions.manifest_edits.set_per_turn(session_id, per_turn_value)
     if "bundle" in body:
         bundle_raw = body["bundle"]
         if bundle_raw is not None and not isinstance(bundle_raw, str):
@@ -128,7 +123,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
             return
         bundle_value = str(bundle_raw) if bundle_raw else None
         try:
-            updated = h.app.registry.set_bundle(session_id, bundle_value)
+            updated = h.app.sessions.manifest_edits.set_bundle(session_id, bundle_value)
         except api.BundleNotFoundError as exc:
             h.error(400, f"unknown bundle {bundle_value!r}: {exc}")
             return
@@ -146,7 +141,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
                 if level_raw == "auto"
                 else level_raw
             )
-            updated = h.app.registry.set_bundle(session_id, guidance_bundle(level))
+            updated = h.app.sessions.manifest_edits.set_bundle(session_id, guidance_bundle(level))
         except ValueError:
             levels = ", ".join(["auto", *(str(lv) for lv in GuidanceLevel)])
             h.error(400, f"unknown guidance level {level_raw!r}; one of {levels}")
@@ -156,7 +151,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
         if not isinstance(lang, bool):
             h.error(400, "language must be a boolean")
             return
-        updated = h.app.registry.set_language(session_id, lang)
+        updated = h.app.sessions.manifest_edits.set_language(session_id, lang)
     if any(control in body for control in Control):
         values: dict[str, str | None] = {
             Control.LENGTH: updated.length,
@@ -171,7 +166,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
                     return
                 values[control] = raw or None
         try:
-            updated = h.app.registry.set_controls(
+            updated = h.app.sessions.manifest_edits.set_controls(
                 session_id,
                 length=values[Control.LENGTH],
                 tone=values[Control.TONE],
@@ -194,7 +189,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
             h.error(400, refusal)
             return
         try:
-            updated = h.app.registry.set_driver_params(session_id, params_value)
+            updated = h.app.sessions.manifest_edits.set_driver_params(session_id, params_value)
         except ValueError as exc:
             h.error(400, f"driver_params: {exc}")
             return

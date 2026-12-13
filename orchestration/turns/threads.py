@@ -82,7 +82,7 @@ def run_on_worker(
         ready.wait(1.0)
         _stop_timed_out_turn(handle_out, done)
         raise TimeoutError(
-            f"SessionRegistry.turn_sync: {verb} against {record_root} exceeded "
+            f"TurnDispatcher.turn_sync: {verb} against {record_root} exceeded "
             f"{timeout_seconds}s and was cancelled"
         )
     if box.get("cancelled"):

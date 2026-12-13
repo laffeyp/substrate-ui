@@ -47,7 +47,7 @@ def test_session_end_by_name(daemon_base: str, daemon_app: tuple[Any, str]) -> N
     sid = _create("end-me")
     result = CliRunner().invoke(main, ["session", "end", "end-me"])
     assert result.exit_code == 0, result.output
-    assert daemon_app[0].registry.get(sid).status == SessionStatus.ENDED
+    assert daemon_app[0].sessions.catalog.get(sid).status == SessionStatus.ENDED
 
 
 def test_session_end_unknown_name_exits_config(daemon_base: str) -> None:
@@ -65,14 +65,14 @@ def test_session_rm_recent_without_force_refuses(daemon_base: str) -> None:
 
 def test_session_rm_with_force_deletes(daemon_base: str, daemon_app: tuple[Any, str]) -> None:
     sid = _create("rm-forced")
-    assert daemon_app[0].registry.get(sid) is not None
+    assert daemon_app[0].sessions.catalog.get(sid) is not None
     result = CliRunner().invoke(main, ["session", "rm", "rm-forced", "--force"])
     assert result.exit_code == 0, result.output
-    assert daemon_app[0].registry.get(sid) is None
+    assert daemon_app[0].sessions.catalog.get(sid) is None
 
 
 def test_session_set_name_renames(daemon_base: str, daemon_app: tuple[Any, str]) -> None:
     sid = _create("old-name")
     result = CliRunner().invoke(main, ["session", "set-name", sid, "new-name"])
     assert result.exit_code == 0, result.output
-    assert daemon_app[0].registry.get(sid).name == "new-name"
+    assert daemon_app[0].sessions.catalog.get(sid).name == "new-name"

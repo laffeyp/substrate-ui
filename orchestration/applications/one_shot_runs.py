@@ -93,13 +93,13 @@ class OneShotRuns:
         self,
         applications: Callable[[], Mapping[str, Any]],
         responders: Responders,
-        registry: Callable[[], Any],
+        catalog: Callable[[], Any],
         tail_seq: Callable[[Path], int],
         on_fault: Callable[[str, BaseException, str], None],
     ) -> None:
         self._applications = applications
         self._responders = responders
-        self._registry = registry
+        self._catalog = catalog
         self._tail_seq = tail_seq
         self._on_fault = on_fault
         self._runs: dict[str, dict[str, Any]] = {}
@@ -134,7 +134,7 @@ class OneShotRuns:
         if builder is None:
             raise NoBuilder(name)
         try:
-            builder_manifest, reviewer_manifest = builder(self._registry(), resolved)
+            builder_manifest, reviewer_manifest = builder(self._catalog(), resolved)
         except Exception as exc:
             raise BuilderFailed(describe_error(exc)) from exc
         return StartedComposite(

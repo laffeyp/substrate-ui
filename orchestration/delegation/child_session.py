@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A delegate child: a session in the registry that inherits its caller's settings, runs its task as
+"""A delegate child: a session in the catalog that inherits its caller's settings, runs its task as
 its first turn, and answers or fails in one of four classes; the caller's cancel hook interrupts
 it."""
 
@@ -12,9 +12,11 @@ from pathlib import Path
 from typing import Any
 
 from substrate import describe_error, read_record
+from orchestration.inputs.interrupt import Interrupter
 from orchestration.records.session_record import turn_replies
+from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.manifest import SessionManifest
-from orchestration.session.registry import SessionRegistry
+from orchestration.turns.dispatcher import TurnDispatcher
 from orchestration.vocabulary.events import UserMessage
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE
 
@@ -23,10 +25,10 @@ def register_nothing(hook: Callable[[], None]) -> None:
     pass
 
 
-def interrupter(registry: SessionRegistry, session_id: str) -> Callable[[], None]:
+def interrupt_hook(interrupter: Interrupter, session_id: str) -> Callable[[], None]:
 
     def stop() -> None:
-        registry.interrupt(session_id, tier="hard")
+        interrupter.interrupt(session_id, tier="hard")
 
     return stop
 
@@ -48,7 +50,9 @@ def classify_failure(error: Any) -> str:
 
 
 def session_child(
-    registry: SessionRegistry,
+    catalog: SessionCatalog,
+    dispatcher: TurnDispatcher,
+    interrupter: Interrupter,
     parent: SessionManifest,
     *,
     task: str,
@@ -63,7 +67,7 @@ def session_child(
 ) -> dict[str, Any]:
     session_id = f"s_{uuid.uuid4().hex[:24]}"
     try:
-        manifest = registry.create(
+        manifest = catalog.create(
             session_id=session_id,
             name=name,
             driver=driver,
@@ -87,9 +91,9 @@ def session_child(
             "child_root": "",
         }
 
-    register_cancel(interrupter(registry, session_id))
+    register_cancel(interrupt_hook(interrupter, session_id))
     try:
-        _final, record_root = registry.turn_sync(
+        _final, record_root = dispatcher.turn_sync(
             session_id,
             UserMessage(
                 text=task, turn_index=0, assembled_prompt="", slash_source=DELEGATE_SLASH_SOURCE
@@ -121,7 +125,7 @@ def session_child(
 
 __all__ = [
     "classify_failure",
-    "interrupter",
+    "interrupt_hook",
     "register_nothing",
     "session_child",
 ]

@@ -192,7 +192,7 @@ def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_
             status, _b = call("POST", f"{base}/api/session/{sid}/turn", {"text": text}, timeout=120)
             assert status == 200
         status, view = call("GET", f"{base}/api/session/{sid}/language")
-        frames = record_frames(app.registry.get(sid).record_root)  # type: ignore[union-attr]
+        frames = record_frames(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]
     assert status == 200
     drifts = frames_of_kind(frames, "LanguageDrift")
     assert len(drifts) == 2

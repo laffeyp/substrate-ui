@@ -34,31 +34,32 @@ from _serving import serving
 from pathlib import Path
 
 import pytest
-from substrate_boundary import SessionRegistry  # noqa: E402
+from orchestration.sessions import Sessions  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
 from daemon.sessions import lifecycle  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
-def registry(app: server.App, tmp_path: Path) -> SessionRegistry:
-    reg = SessionRegistry(
+def registry(app: server.App, tmp_path: Path) -> Sessions:
+    reg = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    app.registry = reg
+    app.sessions = reg
     return reg
 
 
 _COUNTER = 0
 
 
-def _create_fresh(registry: SessionRegistry, tmp_path: Path, name: str) -> str:
+def _create_fresh(registry: Sessions, tmp_path: Path, name: str) -> str:
     global _COUNTER
     _COUNTER += 1
     sid = f"s_shut_{_COUNTER:03d}"
-    m = registry.create(
+    m = registry.catalog.create(
         session_id=sid,
         name=name,
         driver="deterministic",
@@ -71,10 +72,10 @@ def _create_fresh(registry: SessionRegistry, tmp_path: Path, name: str) -> str:
 
 
 def test_shutdown_buckets_fresh_session_as_skipped_fresh(
-    app: server.App, registry: SessionRegistry, tmp_path: Path
+    app: server.App, registry: Sessions, tmp_path: Path
 ) -> None:
     sid = _create_fresh(registry, tmp_path, "never-opened")
-    manifest = registry.get(sid)
+    manifest = registry.catalog.get(sid)
     assert manifest is not None
     assert not Path(manifest.record_root).exists(), (
         "fresh session must have no record dir before the sweep"
@@ -93,18 +94,18 @@ def test_shutdown_buckets_fresh_session_as_skipped_fresh(
 
 
 def test_fresh_session_transitions_to_ended_and_survives_reboot(
-    app: server.App, registry: SessionRegistry, tmp_path: Path
+    app: server.App, registry: Sessions, tmp_path: Path
 ) -> None:
     sid = _create_fresh(registry, tmp_path, "fresh-then-ended")
     lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
-    assert registry.get(sid).status == "ended"
+    assert registry.catalog.get(sid).status == "ended"
 
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(sid)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(sid)
     assert reloaded is not None
     assert reloaded.status == "ended", (
         f"boot_scan lost the ended-status transition; got {reloaded.status!r}"
@@ -112,7 +113,7 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
 
 
 def test_shutdown_mixes_fresh_parked_and_ended_buckets(
-    app: server.App, registry: SessionRegistry, tmp_path: Path
+    app: server.App, registry: Sessions, tmp_path: Path
 ) -> None:
     import json as _json
     from urllib.request import Request, urlopen
@@ -131,7 +132,7 @@ def test_shutdown_mixes_fresh_parked_and_ended_buckets(
             pass
 
         ended = _create_fresh(registry, tmp_path, "ended")
-        registry.update_status(ended, "ended")
+        registry.catalog.update(ended, status="ended")
 
         outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=15.0)
     assert outcome == {

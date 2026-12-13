@@ -15,16 +15,16 @@ from pathlib import Path
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.turns.dispatcher import SessionBusy
 from support.registry_build import build_registry, run_turn
 
 SID = "s_00000000000000e3"
 
 
-def _registry(tmp_path: Path) -> SessionRegistry:
+def _registry(tmp_path: Path) -> Sessions:
     reg = build_registry(tmp_path, DeterministicResponder(seed=0), driver_context_tokens=100_000)
-    reg.create(
+    reg.catalog.create(
         session_id=SID,
         name=None,
         driver="deterministic",
@@ -55,5 +55,5 @@ def test_a_free_lock_runs_the_turn_and_is_released(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     run_turn(reg, SID, "hello", lock_timeout_seconds=0.5)
     run_turn(reg, SID, "hello", lock_timeout_seconds=0.5)
-    assert reg.next_turn_index(SID) == 2
+    assert reg.turn_queue.next_turn_index(SID) == 2
     assert not reg.turn_queue.lock_for(SID).locked()

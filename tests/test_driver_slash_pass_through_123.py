@@ -67,7 +67,9 @@ def test_the_command_goes_out_as_written_and_stays_out_of_history(
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hello"}, timeout=60)
     assert echo.prompts[0] == "/context"
     assert "/context" not in echo.prompts[1] and "ran /context" not in echo.prompts[1]
-    events = list(api.read_record(Path(app.registry.get(sid).record_root), resolve_blobs=True))
+    events = list(
+        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
+    )
     first = next(e["payload"] for e in events if e["kind"] == "PromptComposed")
     assert first["text"] == "/context" and first["system"] == ""
     replies = [e["payload"]["text"] for e in events if e["kind"] == "ModelReply"]

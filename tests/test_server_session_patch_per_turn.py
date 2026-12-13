@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def test_per_turn_set_lands_on_manifest(app: server.App, base: tuple[str, Path])
     sid = _create(url)
     status, body = _patch(url + f"/api/session/{sid}", {"per_turn": "Think step by step."})
     assert status == 200, body
-    assert app.registry.get(sid).per_turn == "Think step by step."
+    assert app.sessions.catalog.get(sid).per_turn == "Think step by step."
 
 
 def test_per_turn_null_clears_the_prefix(app: server.App, base: tuple[str, Path]) -> None:
@@ -54,7 +54,7 @@ def test_per_turn_null_clears_the_prefix(app: server.App, base: tuple[str, Path]
     _patch(url + f"/api/session/{sid}", {"per_turn": "before"})
     status, body = _patch(url + f"/api/session/{sid}", {"per_turn": None})
     assert status == 200, body
-    assert app.registry.get(sid).per_turn == ""
+    assert app.sessions.catalog.get(sid).per_turn == ""
 
 
 def test_per_turn_invalid_type_returns_400(base: tuple[str, Path]) -> None:
@@ -72,12 +72,12 @@ def test_per_turn_survives_boot_scan(
     sid = _create(url)
     _patch(url + f"/api/session/{sid}", {"per_turn": "carry-me"})
 
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=base_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(sid)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(sid)
     assert reloaded is not None
     assert reloaded.per_turn == "carry-me"
 
@@ -92,7 +92,7 @@ def test_per_turn_reaches_the_next_turns_prompt_once(
 
     from substrate_boundary import api
 
-    record_root = Path(app.registry.get(sid).record_root)
+    record_root = Path(app.sessions.catalog.get(sid).record_root)
     prompts = [
         e["payload"]["text"]
         for e in api.read_record(record_root, resolve_blobs=True)

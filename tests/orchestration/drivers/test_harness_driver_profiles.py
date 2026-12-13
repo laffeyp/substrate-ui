@@ -249,7 +249,7 @@ def test_a_commit_through_the_claude_driver_has_no_trailer(
             timeout=300,
         )
         assert status == 200, body
-        record = Path(app.registry.get(sid).record_root)
+        record = Path(app.sessions.catalog.get(sid).record_root)
     started = next(e for e in api.read_record(record) if e["kind"] == "SessionStarted")
     assert started["payload"]["driver_command"][:7] == [
         "claude",

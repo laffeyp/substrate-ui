@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.registry import SessionRegistry
 from orchestration.workspace.git_rules import ensure_repository, make_worktree, worktree_diff
+from support.registry_build import make_registry
 
 
 def _git(path: Path, *args: str) -> str:
@@ -81,11 +81,11 @@ def test_a_worktree_on_its_own_branch_and_its_diff(tmp_path: Path) -> None:
 def test_the_registry_makes_every_workspace_a_repository_and_a_branch_on_request(
     tmp_path: Path,
 ) -> None:
-    reg = SessionRegistry(base=tmp_path / "sessions")
+    reg = make_registry(base=tmp_path / "sessions")
     ws = tmp_path / "project"
     ws.mkdir()
     (ws / "main.py").write_text("x = 1\n")
-    m = reg.create(
+    m = reg.catalog.create(
         session_id="s_aaaaaaaa",
         name=None,
         driver="deterministic",
@@ -95,7 +95,7 @@ def test_the_registry_makes_every_workspace_a_repository_and_a_branch_on_request
         seed="",
     )
     assert m.workspace == str(ws) and (ws / ".git").is_dir() and _commits(ws) == 1
-    b = reg.create(
+    b = reg.catalog.create(
         session_id="s_bbbbbbbb",
         name=None,
         driver="deterministic",

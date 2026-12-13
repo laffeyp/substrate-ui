@@ -52,7 +52,7 @@ def test_turn_with_context_prefixes_assembled_prompt(
 ) -> None:
     sid = _create(base, tmp_path / "wsp")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "compute (2+3)*4"})
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     record_root = Path(manifest.record_root)
     envs = list(api.read_record(record_root))
     max_seq = max(int(e["seq"]) for e in envs)

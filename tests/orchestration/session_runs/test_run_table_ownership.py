@@ -23,7 +23,7 @@ from orchestration.session.run import RunSpec
 from orchestration.vocabulary.events import SessionEndRequested, UserMessage, RunSession
 from orchestration.session.topology import session_topology
 from orchestration.vocabulary.kinds import RunRole
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
@@ -32,6 +32,7 @@ from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from orchestration.workspace.git_rules import ensure_repository
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
+from support.registry_build import make_registry
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -43,7 +44,7 @@ _TABLES: list[run_table.RunTable] = []
 
 def _registry(
     tmp_path: Path, name: str, tools: dict[str, Any]
-) -> tuple[SessionRegistry, run_table.RunTable]:
+) -> tuple[Sessions, run_table.RunTable]:
     runs = run_table.RunTable()
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
@@ -60,8 +61,8 @@ def _registry(
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / name, session_topology_factory=factory)
-    reg.register_on_session_end(lambda sid, _because: runs.stop_owner(sid))
+    reg = make_registry(base=tmp_path / name, session_topology_factory=factory)
+    reg.end_callbacks.register(lambda sid, _because: runs.stop_owner(sid))
     _TABLES.append(runs)
     return reg, runs
 
@@ -75,8 +76,8 @@ def _cleanup() -> Any:
             runs.stop_owner(row_owner)
 
 
-def _open(reg: SessionRegistry, tmp_path: Path, sid: str) -> None:
-    reg.create(
+def _open(reg: Sessions, tmp_path: Path, sid: str) -> None:
+    reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -85,7 +86,7 @@ def _open(reg: SessionRegistry, tmp_path: Path, sid: str) -> None:
         bundle=None,
         seed="",
     )
-    reg.turn_sync(
+    reg.dispatcher.turn_sync(
         sid, UserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="user")
     )
 
@@ -129,7 +130,7 @@ def _wait(runs: run_table.RunTable, owner: str, run_id: str) -> None:
 
 def test_the_module_global_is_gone(tmp_path: Path) -> None:
     assert not hasattr(run_table, "TABLE")
-    assert not hasattr(SessionRegistry(base=tmp_path / "sessions"), "runs")
+    assert not hasattr(make_registry(base=tmp_path / "sessions"), "runs")
 
 
 def test_a_run_a_session_starts_is_listed_and_stopped_when_the_session_ends(
@@ -144,7 +145,7 @@ def test_a_run_a_session_starts_is_listed_and_stopped_when_the_session_ends(
     assert row["run_id"] == "r_447a" and row["running"] is True
     tool = tools[sid]
     assert run_decoded(tool, [{"run_id": "r_447a", "action": "events"}])["events"] is not None
-    reg.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
+    reg.dispatcher.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
     _wait(runs, sid, "r_447a")
     (row,) = runs.listing(sid)
     assert row["outcome"] == "stopped"
@@ -156,7 +157,7 @@ def test_a_run_a_session_starts_is_stopped_when_the_session_is_deleted(tmp_path:
     sid = "s_00000000000447d1"
     _open(reg, tmp_path, sid)
     _start_run(runs, tmp_path, sid, "r_447b", SLOW)
-    reg.delete(sid)
+    reg.removal.delete(sid)
     _wait(runs, sid, "r_447b")
     assert runs.listing(sid)[0]["outcome"] == "stopped"
 
@@ -179,7 +180,7 @@ def test_the_model_step_drains_the_end_from_the_registrys_table(tmp_path: Path) 
     _open(reg, tmp_path, sid)
     _start_run(runs, tmp_path, sid, "r_447d", WRITE_AND_COMMIT)
     _wait(runs, sid, "r_447d")
-    reg.turn_sync(
+    reg.dispatcher.turn_sync(
         sid, UserMessage(text="and?", turn_index=1, assembled_prompt="and?", slash_source="user")
     )
     assert runs.drain_ended(sid) == []
@@ -196,7 +197,7 @@ def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
     _open(reg_b, tmp_path, sid)
     _start_run(runs_a, tmp_path, sid, "r_447e", SLOW)
     assert runs_b.listing(sid) == []
-    reg_b.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
+    reg_b.dispatcher.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
     assert runs_a.running(sid, "r_447e"), "ending the session in registry B left A's run alone"
 
 

@@ -71,7 +71,7 @@ def _workspace_changes(
 
 
 def session_workspace_root(h: Exchange, session_id: str) -> Path | None:
-    manifest = h.app.registry.get(session_id) if h.app.registry is not None else None
+    manifest = h.app.sessions.catalog.get(session_id) if h.app.sessions is not None else None
     if manifest is None:
         h.error(404, f"unknown session {session_id!r}")
         return None

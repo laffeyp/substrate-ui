@@ -13,11 +13,12 @@ from typing import Any
 
 import pytest
 
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
+from support.registry_build import make_registry
 
 
-def _create(reg: SessionRegistry, sid: str, ws: Path, **kw: Any) -> Any:
-    return reg.create(
+def _create(reg: Sessions, sid: str, ws: Path, **kw: Any) -> Any:
+    return reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -37,7 +38,7 @@ def _folder_of_repositories(tmp_path: Path) -> Path:
 
 
 def test_a_plain_folder_stays_plain(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=lambda *a, **k: None)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=lambda *a, **k: None)
     root = _folder_of_repositories(tmp_path)
     manifest = _create(reg, "s_00000000000000d1", root, make_repository=False)
     assert manifest.workspace == str(root) and manifest.workspace_shape == "flat"
@@ -46,7 +47,7 @@ def test_a_plain_folder_stays_plain(tmp_path: Path) -> None:
 
 
 def test_the_default_still_makes_a_repository(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=lambda *a, **k: None)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=lambda *a, **k: None)
     root = tmp_path / "plain"
     root.mkdir()
     _create(reg, "s_00000000000000d2", root)
@@ -54,7 +55,7 @@ def test_the_default_still_makes_a_repository(tmp_path: Path) -> None:
 
 
 def test_a_branch_needs_a_repository(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=lambda *a, **k: None)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=lambda *a, **k: None)
     root = _folder_of_repositories(tmp_path)
     with pytest.raises(ValueError, match="a branch needs a repository"):
         _create(reg, "s_00000000000000d3", root, make_repository=False, branch="b")

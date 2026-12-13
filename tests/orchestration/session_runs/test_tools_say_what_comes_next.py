@@ -17,6 +17,7 @@ from orchestration.vocabulary.events import ReportWritten, TopologyRunEnded
 from orchestration.prompts.notices import run_notice
 from orchestration.vocabulary.kinds import RunOutcome
 from orchestration.delegation.delegate_tool import make_delegate
+from support.registry_build import delegate_owners, make_registry
 
 
 def _ended(topology: str, branch: str | None) -> TopologyRunEnded:
@@ -63,6 +64,8 @@ def test_the_run_tool_teaches_its_actions_and_lists_ids_on_a_miss() -> None:
 
 def test_delegate_says_when_build_suits_better(tmp_path: Path) -> None:
     tool = make_delegate(
-        session_registry=None, parent_session_id="s", parent_record_root=tmp_path / "r"
+        **delegate_owners(make_registry(tmp_path / "sessions")),
+        parent_session_id="s",
+        parent_record_root=tmp_path / "r",
     )
     assert "for a change you want on its own branch, use build" in tool.describe

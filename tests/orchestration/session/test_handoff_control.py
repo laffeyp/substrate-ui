@@ -14,9 +14,9 @@ import pytest
 from orchestration.records.handoff_measure import handoff_calls
 from orchestration.prompts.fragments import control_fragments
 from orchestration.vocabulary.controls import HANDOFF_TEXTS, HandoffPosition
-from orchestration.session.registry import SessionRegistry
 
 from support.session_turns import Capture, record_events, run_turn, whole_prompt
+from support.registry_build import make_registry
 
 RARE = HANDOFF_TEXTS[HandoffPosition.RARE]
 EAGER = HANDOFF_TEXTS[HandoffPosition.EAGER]
@@ -33,7 +33,7 @@ def test_each_position_writes_its_text_and_the_default_writes_none() -> None:
 
 
 def test_the_registry_keeps_and_refuses_positions(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path / "s", session_topology_factory=lambda *a: None)
+    reg = make_registry(base=tmp_path / "s", session_topology_factory=lambda *a: None)
     common: dict[str, Any] = dict(
         name=None,
         driver="d",
@@ -42,12 +42,15 @@ def test_the_registry_keeps_and_refuses_positions(tmp_path: Path) -> None:
         bundle=None,
         seed="",
     )
-    m = reg.create(session_id="s_1", handoff="eager", **common)
+    m = reg.catalog.create(session_id="s_1", handoff="eager", **common)
     assert m.handoff == "eager"
-    assert SessionRegistry(base=tmp_path / "s").get("s_1").handoff == "eager"
-    assert reg.set_controls("s_1", length=None, tone=None, handoff="rare").handoff == "rare"
+    assert make_registry(base=tmp_path / "s").catalog.get("s_1").handoff == "eager"
+    assert (
+        reg.manifest_edits.set_controls("s_1", length=None, tone=None, handoff="rare").handoff
+        == "rare"
+    )
     with pytest.raises(ValueError, match="handoff must be one of"):
-        reg.create(session_id="s_2", handoff="sometimes", **common)
+        reg.catalog.create(session_id="s_2", handoff="sometimes", **common)
 
 
 def test_the_session_opens_with_it_and_a_change_reaches_the_next_message(tmp_path: Path) -> None:

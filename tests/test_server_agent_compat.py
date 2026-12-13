@@ -44,7 +44,7 @@ def test_first_call_creates_session_and_returns_record(
     assert body["ok"] is True
     assert body["session_id"].startswith("s_")
     assert body["record"], "record path missing"
-    m = app.registry.get(body["session_id"])
+    m = app.sessions.catalog.get(body["session_id"])
     assert m is not None
     assert m.name == "demo"
 
@@ -54,7 +54,7 @@ def test_second_call_same_session_reuses_it(app: server.App, base: tuple[str, Pa
     _, first = _post(url + "/api/agent?session=demo&task=hello")
     _, second = _post(url + "/api/agent?session=demo&task=again")
     assert first["session_id"] == second["session_id"]
-    record_root = Path(app.registry.get(first["session_id"]).record_root)
+    record_root = Path(app.sessions.catalog.get(first["session_id"]).record_root)
     ums = [e for e in api.read_record(record_root) if "UserMessage" in str(e.get("kind", ""))]
     assert len(ums) == 2, f"expected two UserMessages, got {len(ums)}"
 
@@ -62,7 +62,7 @@ def test_second_call_same_session_reuses_it(app: server.App, base: tuple[str, Pa
 def test_model_param_maps_to_driver(app: server.App, base: tuple[str, Path]) -> None:
     url, _ = base
     _, body = _post(url + "/api/agent?session=det&task=hi&model=deterministic")
-    m = app.registry.get(body["session_id"])
+    m = app.sessions.catalog.get(body["session_id"])
     assert m.driver == "deterministic"
 
 
@@ -90,7 +90,7 @@ def test_concurrent_same_session_serializes(app: server.App, base: tuple[str, Pa
     t2.join(timeout=60)
     assert len(results) == 2
     assert results[0]["session_id"] == results[1]["session_id"]
-    record_root = Path(app.registry.get(results[0]["session_id"]).record_root)
+    record_root = Path(app.sessions.catalog.get(results[0]["session_id"]).record_root)
     ums = [e for e in api.read_record(record_root) if "UserMessage" in str(e.get("kind", ""))]
     assert len(ums) == 2
 

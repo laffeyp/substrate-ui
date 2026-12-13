@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 214a — POST /api/session creates a session via SessionRegistry.
+"""Sprint 214a — POST /api/session creates a session via Sessions.
 
 Two behaviors under test:
   1. A fresh POST /api/session with a body {"driver": "deterministic",
@@ -71,6 +71,6 @@ def test_post_session_anonymous_creates_without_name(base: str) -> None:
 def test_post_session_defaults_driver_to_deterministic(app: server.App, base: str) -> None:
     status, body = _post_json(base + "/api/session", {})
     assert status == 200
-    manifest = app.registry.get(body["session_id"])
+    manifest = app.sessions.catalog.get(body["session_id"])
     assert manifest is not None
     assert manifest.driver == "deterministic"

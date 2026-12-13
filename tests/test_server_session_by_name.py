@@ -4,7 +4,7 @@
 
 Response: `{"session_id": "s_...", "name": "reviewer"}` on hit; 404 with
 `{"error": "unknown session name: 'reviewer'"}` on miss. Names are case-sensitive
-(SessionRegistry's `by_name` uses a dict lookup, no normalization).
+(NameIndex's `by_name` uses a dict lookup, no normalization).
 
 """
 
@@ -31,7 +31,7 @@ def _get(url: str) -> tuple[int, dict]:
 
 
 def _create(app: server.App, sid: str, name: str) -> None:
-    app.registry.create(
+    app.sessions.catalog.create(
         session_id=sid,
         name=name,
         driver="deterministic",

@@ -36,7 +36,7 @@ def test_a_plain_folder_stays_plain(app: server.App, tmp_path: Path) -> None:
         assert status == 200, body
     assert not (root / ".git").exists()
     assert sorted(p.name for p in root.iterdir()) == ["notes.md", "one"]
-    assert app.registry.get(sid).workspace == str(root.resolve())  # type: ignore[union-attr]
+    assert app.sessions.catalog.get(sid).workspace == str(root.resolve())  # type: ignore[union-attr]
 
 
 def test_the_default_still_makes_a_repository(app: server.App, tmp_path: Path) -> None:

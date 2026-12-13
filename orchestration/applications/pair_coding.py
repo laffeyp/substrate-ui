@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from orchestration.registry.catalog import SessionCatalog
     from orchestration.registry.manifest import SessionManifest
-    from orchestration.session.registry import SessionRegistry
 
 
 _REVIEWER_TOOLS: tuple[str, ...] = ("read_file", "grep", "list_dir", "web_fetch")
@@ -45,7 +45,7 @@ say so and stop.
 
 def pair_coding_application(
     *,
-    session_registry: "SessionRegistry",
+    catalog: "SessionCatalog",
     builder_driver_model: str,
     reviewer_driver_model: str,
     workspace: str,
@@ -64,7 +64,7 @@ def pair_coding_application(
     )
     reviewer_seed = _REVIEWER_SEED_TEMPLATE.format(builder_name=builder_name)
 
-    builder_manifest = session_registry.create(
+    builder_manifest = catalog.create(
         session_id=builder_id,
         name=builder_name,
         driver=builder_driver_model,
@@ -73,7 +73,7 @@ def pair_coding_application(
         bundle=None,
         seed=builder_seed,
     )
-    reviewer_manifest = session_registry.create(
+    reviewer_manifest = catalog.create(
         session_id=reviewer_id,
         name=reviewer_name,
         driver=reviewer_driver_model,
@@ -88,9 +88,9 @@ def pair_coding_application(
     return builder_manifest, reviewer_manifest
 
 
-def build_pair_coding_sessions(session_registry: Any, inputs: dict[str, Any]) -> tuple[Any, Any]:
+def build_pair_coding_sessions(catalog: Any, inputs: dict[str, Any]) -> tuple[Any, Any]:
     return pair_coding_application(
-        session_registry=session_registry,
+        catalog=catalog,
         builder_driver_model=str(inputs["builder_driver_model"]),
         reviewer_driver_model=str(inputs["reviewer_driver_model"]),
         workspace=str(inputs["workspace"]),

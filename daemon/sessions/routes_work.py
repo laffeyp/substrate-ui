@@ -5,17 +5,18 @@
 from __future__ import annotations
 
 from daemon.exchange import Exchange
+from orchestration.runs import parent_links
 
 
 def session_tasks(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None or h.app.registry.get(session_id) is None:
+    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     h.json({"tasks": [t.describe() for t in h.app.tasks.tasks_of(session_id)]})
 
 
 def session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
-    if h.app.registry is None or h.app.registry.get(session_id) is None:
+    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     try:
@@ -28,10 +29,13 @@ def session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
 
 
 def session_children(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None or h.app.registry.get(session_id) is None:
+    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
-    children = sorted(h.app.registry.list_children(session_id), key=lambda m: m.created_at)
+    children = sorted(
+        parent_links.list_children(h.app.sessions.catalog.list_all(), session_id),
+        key=lambda m: m.created_at,
+    )
     h.json(
         {
             "children": [
@@ -48,14 +52,14 @@ def session_children(h: Exchange, session_id: str) -> None:
 
 
 def session_runs(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None or h.app.registry.get(session_id) is None:
+    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     h.json({"runs": h.app.runs.listing(session_id)})
 
 
 def session_run_stop(h: Exchange, session_id: str, run_id: str) -> None:
-    if h.app.registry is None or h.app.registry.get(session_id) is None:
+    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     try:

@@ -10,15 +10,11 @@ from typing import Any, cast
 
 from signals_gen import Signal
 from session_errors import RECORD_TORN, SESSION_DELETED, SESSION_ENDED_MID_TURN
-from substrate_boundary import (
-    SessionEndedMidTurn,
-    SessionManifest,
-    SessionRegistry,
-    SessionStatus,
-    TornRecordOnResume,
-)
+from orchestration.registry.manifest import SessionManifest, SessionStatus
+from orchestration.turns.dispatcher import SessionEndedMidTurn, TornRecordOnResume
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.inputs.attachments import resolve_attachments
+from orchestration.sessions import Sessions
 from daemon.exchange import Exchange
 from daemon.record_io import tail_seq
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
@@ -39,12 +35,12 @@ def answer_turn_refusal(h: Exchange, exc: Exception) -> None:
 
 
 def session_turn(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    manifest = h.app.registry.get(session_id)
+    manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
-        if h.app.registry.has_session_dir(session_id):
+        if h.app.sessions.catalog.has_session_dir(session_id):
             h.json(
                 {
                     "ok": False,
@@ -101,9 +97,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
             return
         slash_source = f"skill:{skill_raw}"
     if body.get("driver_command"):
-        driver_name = cast(
-            SessionManifest, cast(SessionRegistry, h.app.registry).get(session_id)
-        ).driver
+        driver_name = cast(SessionManifest, h.app.sessions.catalog.get(session_id)).driver
         if not (KNOWN_CLI_ADAPTERS.get(driver_name) or {}).get("slash_commands"):
             h.error(400, f"This driver has no slash commands ({driver_name}).")
             return
@@ -118,9 +112,9 @@ def session_turn(h: Exchange, session_id: str) -> None:
     except (ValueError, OSError) as exc:
         h.error(400, str(exc))
         return
-    admitted, position = h.app.registry.try_enqueue_turn(session_id)
+    admitted, position = h.app.sessions.turn_queue.try_enqueue_turn(session_id)
     if not admitted:
-        cap = h.app.registry.turn_queue_cap()
+        cap = h.app.sessions.turn_queue.turn_queue_cap()
         h.json(
             {
                 "ok": False,
@@ -136,7 +130,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
 
     def _build(_manifest: Any, record_root_locked: Path) -> Any:
         refuse_turn_while_stopping(h.app)
-        next_turn_index = cast(SessionRegistry, h.app.registry).next_turn_index(session_id)
+        next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)
         TRACE.emit(
             Signal.TURN_ACCEPTED,
             {
@@ -162,7 +156,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
 
     try:
         try:
-            updated_manifest, root_after = h.app.registry.turn_sync(
+            updated_manifest, root_after = h.app.sessions.dispatcher.turn_sync(
                 session_id, resume_event_builder=_build
             )
         except (DaemonStopping, SessionEndedMidTurn) as refusal:
@@ -192,11 +186,11 @@ def session_turn(h: Exchange, session_id: str) -> None:
             }
         )
     finally:
-        h.app.registry.dequeue_turn(session_id)
+        h.app.sessions.turn_queue.dequeue_turn(session_id)
 
 
 def session_mcp(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None or h.app.registry.get(session_id) is None:
+    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
     try:
@@ -204,7 +198,7 @@ def session_mcp(h: Exchange, session_id: str) -> None:
     except ValueError as exc:
         h.error(400, str(exc))
         return
-    reply = h.app.registry.channels.handle_jsonrpc(session_id, message)
+    reply = h.app.sessions.channels.handle_jsonrpc(session_id, message)
     if reply is None:
         h.send(202, b"", "application/json")
         return

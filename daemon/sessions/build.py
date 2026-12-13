@@ -18,7 +18,6 @@ from substrate_boundary import (
     LENGTH_DEFAULT,
     TONE_DEFAULT,
     SUBSTRATE_LAUNCH_VARS,
-    SessionRegistry,
     build,
     class_variant,
     file_and_shell_suite,
@@ -31,6 +30,7 @@ from substrate_boundary import (
 
 from orchestration import state_folders
 from orchestration.drivers.cli_versions import cache_layout_refusal
+from orchestration.sessions import Sessions
 from orchestration.tools.listings import (
     make_list_applications,
     make_list_records,
@@ -89,6 +89,7 @@ def build_session_topology_from_manifest(
     )
     if mcp_on:
         app.responders.write_mcp_config(manifest.driver, manifest.session_id, manifest.workspace)
+    sessions = cast(Sessions, app.sessions)
     session_tools = _tools_for_manifest(manifest, app.tasks)
     from substrate_boundary import daemon_client as _substrate_daemon
     from substrate_boundary import make_inspect_record
@@ -101,9 +102,12 @@ def build_session_topology_from_manifest(
         "list_records": make_list_records(state_folders.sessions_base()),
         "list_topologies": make_list_topologies(sorted(app.applications)),
         "list_applications": make_list_applications(app.applications),
-        "list_sessions": make_list_sessions(cast(SessionRegistry, app.registry)),
+        "list_sessions": make_list_sessions(sessions.catalog),
         "delegate": make_delegate(
-            session_registry=cast(SessionRegistry, app.registry),
+            catalog=sessions.catalog,
+            names=sessions.names,
+            dispatcher=sessions.dispatcher,
+            interrupter=sessions.interrupter,
             parent_session_id=manifest.session_id,
             parent_record_root=Path(manifest.record_root),
         ),
@@ -151,7 +155,7 @@ def build_session_topology_from_manifest(
             else None
         ),
         mcp=mcp_on,
-        channels=app.registry.channels if app.registry is not None else None,
+        channels=sessions.channels,
         tasks=app.tasks,
         runs=app.runs,
         language=manifest.language,

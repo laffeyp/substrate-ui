@@ -12,13 +12,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from orchestration.registry import record_status
-from orchestration.session import registry as sr
 from orchestration.turns import queue
+from support.registry_build import make_registry
 
 
 def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:
-    first = sr.SessionRegistry(base=tmp_path)
-    first.create(
+    first = make_registry(base=tmp_path)
+    first.catalog.create(
         session_id="s_0123456789abcdef",
         name=None,
         driver="deterministic",
@@ -31,19 +31,19 @@ def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:
     calls: list[Path] = []
     monkeypatch.setattr(queue, "next_turn_index_from_record", lambda root: calls.append(root) or 3)
 
-    reborn = sr.SessionRegistry(base=tmp_path)
-    reborn.boot_scan()
+    reborn = make_registry(base=tmp_path)
+    reborn.catalog.boot_scan()
     assert calls == [], "boot_scan must not read records for turn indexes"
 
-    assert reborn.next_turn_index("s_0123456789abcdef") == 3
-    assert reborn.next_turn_index("s_0123456789abcdef") == 3
+    assert reborn.turn_queue.next_turn_index("s_0123456789abcdef") == 3
+    assert reborn.turn_queue.next_turn_index("s_0123456789abcdef") == 3
     assert len(calls) == 1, "the record is read once, on first use"
 
-    reborn.advance_turn_index("s_0123456789abcdef")
-    assert reborn.next_turn_index("s_0123456789abcdef") == 4
+    reborn.turn_queue.advance_turn_index("s_0123456789abcdef")
+    assert reborn.turn_queue.next_turn_index("s_0123456789abcdef") == 4
     assert len(calls) == 1
 
-    assert reborn.next_turn_index("s_unknown") == 0
+    assert reborn.turn_queue.next_turn_index("s_unknown") == 0
 
 
 def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeypatch) -> None:
