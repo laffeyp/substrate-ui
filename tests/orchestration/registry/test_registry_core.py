@@ -23,12 +23,8 @@ import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import (
-    NameCollision,
-    SessionManifest,
-    SessionRegistry,
-    SessionStatus,
-)
+from orchestration.session.registry import NameCollision, SessionRegistry
+from orchestration.registry.manifest import SessionManifest, SessionStatus
 from support.session_build import session_config
 
 

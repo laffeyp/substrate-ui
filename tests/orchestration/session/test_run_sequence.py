@@ -11,8 +11,9 @@ import pytest
 
 from substrate import RUN_FINALISED, RUN_STARTED, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import SessionEndRequested
-from orchestration.session.registry import SessionManifest, SessionRegistry, SessionStatus
+from orchestration.vocabulary.events import SessionEndRequested
+from orchestration.session.registry import SessionRegistry
+from orchestration.registry.manifest import SessionManifest, SessionStatus
 from support.registry_build import build_registry, run_turn
 
 SESSION_ID = "s_00000000000000b1"

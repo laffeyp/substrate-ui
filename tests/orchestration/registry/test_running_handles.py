@@ -22,12 +22,8 @@ from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import (
-    PENDING_INTERRUPT,
-    SessionManifest,
-    SessionRegistry,
-    TurnHandle,
-)
+from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry, TurnHandle
+from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
 
 PARENT = "s_00000000000000a1"

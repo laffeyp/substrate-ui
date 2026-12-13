@@ -18,7 +18,7 @@ from command_line.daemon import ensure_daemon_running
 from substrate import narrate, read_record
 from substrate import topologies as bundled
 from substrate.replay import assert_replayable
-from orchestration.session.registry import SessionStatus
+from orchestration.registry.manifest import SessionStatus
 
 
 class ListTarget(StrEnum):

@@ -22,7 +22,8 @@ from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology, _usage_of
 from substrate.agents.model_call import ModelUsage
 from orchestration.session.views import TurnHistory
-from orchestration.session.registry import SessionManifest, SessionRegistry
+from orchestration.session.registry import SessionRegistry
+from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
 
 

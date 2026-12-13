@@ -81,7 +81,8 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     _require_model()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    from orchestration.session.registry import SessionManifest, SessionRegistry
+    from orchestration.session.registry import SessionRegistry
+    from orchestration.registry.manifest import SessionManifest
 
     def _child(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
