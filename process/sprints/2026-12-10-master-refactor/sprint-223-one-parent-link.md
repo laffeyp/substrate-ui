@@ -1,7 +1,7 @@
 ---
 id: 223
 card: O-9
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -111,3 +111,15 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. One value says who started a run. ParentLink, in orchestration/runs/run_record.py, is what a child session's manifest holds as `parent`, what a pair's reviewer gets, and the key of the run table, where a session's composite_of, the table's owner string and the delegate's result each said it their own way. RunRecord holds a record root and that link; parent_links.py reads it.
+
+The file on disk keeps its key composite_of, and registry/manifest.py alone reads and writes it, since an older app writes a manifest back with the keys it knows and would erase a new one. Four committed manifests, written by the old code, load with their parents and are written back byte for byte. Records and routes keep their fields too.
+
+Changed from the card after review: the starter and whether a person may write have no reader yet, so they come with O-34, and so does a held run's RunRecord. A one-shot application knows its record root and not who started it; O-34 gives it a parent at its start.
+
+Signal contract: no new tag; npm run signals passes at 0.86. Artifact contract: the card's search prints the manifest's two lines, the recorded or served child_root of delegate and run_topology, and two README lines; lint-imports 6 kept, ruff, mypy and the checkers pass; no baseline grew; 750 picked tests pass on the branch, 1 expected failure (O-18). Observation contract, through a served daemon before and after: a delegate child, a grandchild, a fan-out, a pair, a build, a review, the children and runs routes, the cascades on end and delete, the depth and size limits, and a state folder the old code wrote, opened by the new: all equal but for ids and times. delegate_pane exits 0.
+
+Rubber Duck Pass. A root's SessionStarted names no parent; a delegate child's names the root, and a pair's reviewer the builder, each from its link. delegate answers child_root or child_roots, and a build and a review write TopologyRunStarted and TopologyRunEnded, with the bytes they had. The depth and size refusals read as before. No observation in the six categories. The recording evens out ids, times and token counts, so it cannot show a change in those; the committed manifests pin the link's key byte for byte. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (dbdeac8d) and passed.
