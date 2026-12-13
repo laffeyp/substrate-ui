@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The rows of the record's notices: background tasks, runs, reports, warnings, compaction.
 
+import { TranscriptRole } from "./record_types";
 import type { RecordEnvelope } from "./record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
@@ -24,7 +25,7 @@ export function projectBackgroundTaskEnded(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "system",
+    role: TranscriptRole.System,
     text: `task ${id} ${how} · ${cmd}`,
   });
   return;
@@ -42,7 +43,7 @@ export function projectTopologyRunStarted(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "system",
+    role: TranscriptRole.System,
     text: `run ${runId} · ${topology} started · /run stop ${runId} stops it, /run focus ${runId} shows it`,
   });
   parts.store.emit(Signal.RUN_STARTED, { run_id: runId, topology, sessions, t: env.t ?? null });
@@ -61,7 +62,7 @@ export function projectTopologyRunEnded(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "system",
+    role: TranscriptRole.System,
     text: `run ${String(payload.run_id ?? "")} · ${String(payload.topology ?? "")} ended ${String(payload.outcome ?? "")}${said ? ` · ${said.split("\n")[0].slice(0, 160)}` : ""}`,
   });
   void parts.listing.refreshRuns();
@@ -76,7 +77,7 @@ export function projectReportWritten(
   const payload = env.payload ?? {};
   const files = Array.isArray(payload.files) ? payload.files.length : 0;
   const head = `report · ${String(payload.outcome ?? "")}${payload.branch ? ` · branch ${String(payload.branch)}` : ""} · ${files} file${files === 1 ? "" : "s"}`;
-  parts.port.append({ seq: env.seq, kind: env.kind, role: "system", text: head });
+  parts.port.append({ seq: env.seq, kind: env.kind, role: TranscriptRole.System, text: head });
   return;
 }
 
@@ -91,7 +92,7 @@ export function projectSessionChanged(
     field === "per_turn"
       ? "environment update: the reminder line beside each message changed"
       : `environment update: ${field} changed from ${String(payload.old ?? "") || "(none)"} to ${String(payload.new ?? "") || "(none)"}`;
-  parts.port.append({ seq: env.seq, kind: env.kind, role: "system", text });
+  parts.port.append({ seq: env.seq, kind: env.kind, role: TranscriptRole.System, text });
   return;
 }
 
@@ -107,7 +108,7 @@ export function projectSessionWarning(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "warning",
+    role: TranscriptRole.Warning,
     text: `warning: ${fields.join(" · ")}`,
   });
   return;
@@ -132,7 +133,7 @@ export function projectTranscriptCompacted(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "system",
+    role: TranscriptRole.System,
     text: `— prompt history: ${fields.join("; ")}`,
   });
   return;
@@ -148,7 +149,7 @@ export function projectInputBuildFailed(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "warning",
+    role: TranscriptRole.Warning,
     text: `! input build failed: ${error}`,
   });
   return;
@@ -170,7 +171,7 @@ export function projectRunFinalised(
         seq: parts.port.localSeq(),
         before: env.seq,
         kind: "OrphanedToolCall",
-        role: "warning",
+        role: TranscriptRole.Warning,
         text: `! tool call ${lastTool.toolName ?? "?"} never returned — the run ended`,
       });
     }
@@ -189,7 +190,7 @@ export function projectPredicateQuarantined(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "warning",
+    role: TranscriptRole.Warning,
     text: `! trigger ${trig} quarantined: ${why}`,
   });
   return;
@@ -206,7 +207,7 @@ export function projectProducerEmittedInvalidEvent(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "warning",
+    role: TranscriptRole.Warning,
     text: `! ${producer?.kind ?? "a producer"} emitted an invalid event${at}: ${String(payload.reason ?? "")}`,
   });
   return;

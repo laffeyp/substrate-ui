@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The rows and state changes of a session's turns: start, message, reply, thinking, park, end.
 
+import { TranscriptRole } from "./record_types";
 import type { RecordEnvelope, TranscriptRow } from "./record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
@@ -62,7 +63,7 @@ export function projectUserMessage(parts: RowParts, sessionId: string, env: Reco
   const recorded = Array.isArray(payload.attachments)
     ? (payload.attachments as { kind: string; label: string; ref: string; text?: string }[])
     : undefined;
-  const echoed = echo ?? { kind: env.kind, role: "user", text };
+  const echoed = echo ?? { kind: env.kind, role: TranscriptRole.User, text };
   const row = recorded?.length ? { ...echoed, attachments: recorded } : echoed;
   if (echo === undefined) {
     parts.port.append({ ...row, seq: env.seq });
@@ -96,7 +97,7 @@ export function projectModelReply(parts: RowParts, _sessionId: string, env: Reco
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "model",
+    role: TranscriptRole.Model,
     text: String(payload.text ?? ""),
   });
   return;
@@ -118,7 +119,7 @@ export function projectModelThinking(
     if (grown) parts.port.replace(seq, { ...grown, text: grown.text + chunk });
     return;
   }
-  parts.port.append({ seq: env.seq, kind: env.kind, role: "thinking", text: chunk });
+  parts.port.append({ seq: env.seq, kind: env.kind, role: TranscriptRole.Thinking, text: chunk });
   if (typeof env.seq === "number") parts.view.thinkingRowSeq.set(key, env.seq);
   return;
 }
@@ -142,7 +143,7 @@ export function projectModelReplyFragment(
   parts.port.append({
     seq: env.seq,
     kind: EnvelopeKind.ModelReply,
-    role: "model",
+    role: TranscriptRole.Model,
     text: chunk,
   });
   if (typeof env.seq === "number") parts.view.replyRowSeq.set(key, env.seq);
@@ -153,8 +154,8 @@ export function projectFinalAnswer(parts: RowParts, _sessionId: string, env: Rec
   const payload = env.payload ?? {};
   const text = String(payload.text ?? "");
   const last = parts.store.snapshot().transcript[parts.store.snapshot().transcript.length - 1];
-  if (!text || (last && last.role === "model" && last.text === text)) return;
-  parts.port.append({ seq: env.seq, kind: env.kind, role: "warning", text });
+  if (!text || (last && last.role === TranscriptRole.Model && last.text === text)) return;
+  parts.port.append({ seq: env.seq, kind: env.kind, role: TranscriptRole.Warning, text });
   return;
 }
 
@@ -171,14 +172,14 @@ export function projectPark(parts: RowParts, _sessionId: string, env: RecordEnve
       seq: parts.port.localSeq(),
       before: env.seq,
       kind: "ModelError",
-      role: "warning",
+      role: TranscriptRole.Warning,
       text: `! model_error: ${shaped}`,
     });
   }
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "park",
+    role: TranscriptRole.Park,
     text: parts.store.snapshot().viewOnly
       ? `· returned (${reason})`
       : `· returned (${reason}) — your turn`,
@@ -195,7 +196,7 @@ export function projectSessionEnded(parts: RowParts, sessionId: string, env: Rec
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "ended",
+    role: TranscriptRole.Ended,
     text: `session ended (${reason})`,
   });
   parts.view.markEnded(reason);

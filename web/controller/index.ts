@@ -17,7 +17,7 @@ export type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
 export type { SessionRow, WorkspaceRow } from "./catalog/catalog_wire";
 export type { ConnectionState, PaneView } from "./pane_view";
 export type { SlashCatalogEntry } from "./input/slash_commands";
-export { isToolCallRow, isToolResultRow } from "./record_view/record_types";
+export { TranscriptRole, isToolCallRow, isToolResultRow } from "./record_view/record_types";
 export type {
   FetchOpts,
   FetchResult,

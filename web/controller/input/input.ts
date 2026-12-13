@@ -3,6 +3,7 @@
 // The turns the person sends: the echo, the save before sending, the post and its acknowledgement,
 // and the interrupt.
 
+import { TranscriptRole } from "../record_view/record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
 import type { PaneView, ViewStore } from "../pane_view";
@@ -116,7 +117,7 @@ export class Input implements InputConfirmations {
     this.port.append({
       seq: echoSeq,
       kind: EnvelopeKind.UserMessage,
-      role: "user",
+      role: TranscriptRole.User,
       text: trimmed,
       ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
     });
@@ -137,7 +138,7 @@ export class Input implements InputConfirmations {
       this.port.append({
         seq: warningSeq,
         kind: "SaveRefused",
-        role: "warning",
+        role: TranscriptRole.Warning,
         text: `not saved before sending: ${before.refused.map((r) => r.why).join("; ")}`,
       });
     }
@@ -170,7 +171,7 @@ export class Input implements InputConfirmations {
       this.port.append({
         seq: this.port.localSeq(),
         kind: "TurnError",
-        role: "warning",
+        role: TranscriptRole.Warning,
         text: `turn refused: ${result.detail}`,
       });
       this.noteTurnFailure(String(result.detail));
@@ -210,7 +211,7 @@ export class Input implements InputConfirmations {
       this.port.append({
         seq: this.port.localSeq(),
         kind: "InterruptFailed",
-        role: "warning",
+        role: TranscriptRole.Warning,
         text: `interrupt failed: ${result.detail}`,
       });
       return;
@@ -242,7 +243,7 @@ export class Input implements InputConfirmations {
     this.port.append({
       seq: this.port.localSeq(),
       kind: "Interrupted",
-      role: "system",
+      role: TranscriptRole.System,
       text,
     });
     this.store.emit(Signal.TURN_INTERRUPTED, {

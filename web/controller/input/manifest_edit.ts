@@ -3,6 +3,7 @@
 // The session's name, controls and thinking switch: set before a session opens, changed by PATCH
 // after, and the rows that say so.
 
+import { TranscriptRole } from "../record_view/record_types";
 import type { PaneView, ViewStore } from "../pane_view";
 import type { TranscriptPort } from "../record_view/record_types";
 import type { SubstrateClient } from "../../transport/substrate_client";
@@ -233,7 +234,7 @@ export class ManifestEdit {
       this.port.append({
         seq: this.port.localSeq(),
         kind: "RenameFailed",
-        role: "warning",
+        role: TranscriptRole.Warning,
         text: `rename failed: ${result.detail}`,
       });
       return;
@@ -242,7 +243,7 @@ export class ManifestEdit {
     this.port.append({
       seq: this.port.localSeq(),
       kind: "Renamed",
-      role: "system",
+      role: TranscriptRole.System,
       text: `session renamed to ${result.data.name ?? newName}`,
     });
   }

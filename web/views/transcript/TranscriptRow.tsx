@@ -12,6 +12,7 @@
 //   role=tool  — <ToolCard> with args + streaming + output + descend
 //               (Sprint 074).
 
+import { TranscriptRole } from "../../controller";
 import * as React from "react";
 import type { TranscriptRow } from "../../controller";
 import { isToolCallRow } from "../../controller";
@@ -100,10 +101,10 @@ const RowInner: React.FC<RowProps> = ({
   const style = styleFor(row);
   const text = row.text ?? "";
   const revealed = shown === undefined ? text : text.slice(0, shown);
-  const isModel = row.role === "model";
-  const isTool = row.role === "tool" && isToolCallRow(row);
-  const isThinking = row.role === "thinking";
-  const isAuthPrompt = row.role === "system" && row.kind === "AuthPrompt";
+  const isModel = row.role === TranscriptRole.Model;
+  const isTool = row.role === TranscriptRole.Tool && isToolCallRow(row);
+  const isThinking = row.role === TranscriptRole.Thinking;
+  const isAuthPrompt = row.role === TranscriptRole.System && row.kind === "AuthPrompt";
   const streamingShow = progressText.length > 0;
   React.useEffect(() => {
     if (paneId === undefined) return;
@@ -165,7 +166,7 @@ const RowInner: React.FC<RowProps> = ({
       ) : (
         <span>{text}</span>
       )}
-      {row.role === "user" && row.attachments?.length ? (
+      {row.role === TranscriptRole.User && row.attachments?.length ? (
         <SentChips row={row} paneId={paneId} />
       ) : null}
     </div>

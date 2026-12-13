@@ -3,6 +3,7 @@
 // What the person picks before a session opens: the model and its version, the login card,
 // controls, bundle and folder.
 
+import { TranscriptRole } from "../record_view/record_types";
 import { Signal } from "../../vocabulary/signals.gen";
 import type { Catalog } from "../catalog/catalog";
 import type { TranscriptPort } from "../record_view/record_types";
@@ -59,7 +60,7 @@ export class SessionForm {
     this.port.append({
       seq: this.port.localSeq(),
       kind: "AuthPrompt",
-      role: "system",
+      role: TranscriptRole.System,
       text: cli,
     });
     const paneId = this.store.paneId;

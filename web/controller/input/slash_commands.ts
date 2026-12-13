@@ -3,6 +3,7 @@
 // The slash commands: the table the menu, /help and the dispatch share, and the routing of a prompt
 // line.
 
+import { TranscriptRole } from "../record_view/record_types";
 import {
   GUIDANCE_LEVEL_BUNDLES,
   HANDOFF_DEFAULT,
@@ -82,7 +83,7 @@ export class SlashCommands {
     this.port.append({
       seq: this.port.localSeq(),
       kind: "SlashUnknown",
-      role: "warning",
+      role: TranscriptRole.Warning,
       text: `unknown slash: /${cmd}. /help for the list.`,
     });
     this.store.emit(Signal.SLASH_UNKNOWN, { cmd });
@@ -132,7 +133,7 @@ export class SlashCommands {
             this.port.append({
               seq: this.port.localSeq(),
               kind: "SlashHelp",
-              role: "system",
+              role: TranscriptRole.System,
               text: this.store.snapshot().driver
                 ? `current driver: ${this.store.snapshot().driver}. use /model <name> to switch.`
                 : "no model picked yet. use /model <name> to pick one.",
@@ -151,7 +152,7 @@ export class SlashCommands {
           this.port.append({
             seq: this.port.localSeq(),
             kind: "SlashHelp",
-            role: "system",
+            role: TranscriptRole.System,
             text: `current name: ${this.store.snapshot().sessionName ?? "(unnamed)"}. use /name <new> to rename.`,
           });
         },
@@ -247,7 +248,7 @@ export class SlashCommands {
           this.port.append({
             seq: this.port.localSeq(),
             kind: "SlashListed",
-            role: "system",
+            role: TranscriptRole.System,
             text,
           });
         },
@@ -357,7 +358,7 @@ export class SlashCommands {
           this.port.append({
             seq: this.port.localSeq(),
             kind: "SlashHelp",
-            role: "system",
+            role: TranscriptRole.System,
             text: "slash commands",
             helpRows: this.slashCommands().map((c) => ({ usage: c.usage, about: c.about })),
           });

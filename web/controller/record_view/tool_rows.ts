@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The rows of a tool call: the call, its streamed progress and its result.
 
+import { TranscriptRole } from "./record_types";
 import type { RecordEnvelope } from "./record_types";
 import type { RowParts } from "./record_view";
 
@@ -21,7 +22,7 @@ export function projectToolCall(parts: RowParts, _sessionId: string, env: Record
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "tool",
+    role: TranscriptRole.Tool,
     text: preview ? `${name} ${preview}` : `call ${name}`,
     toolName,
     callId,
@@ -69,7 +70,7 @@ export function projectHarnessToolCall(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "tool",
+    role: TranscriptRole.Tool,
     text: `${toolName} (${route})${preview ? ` ${preview}` : ""}`,
     toolName,
     callId,
@@ -97,7 +98,7 @@ export function projectHarnessToolResult(
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "tool",
+    role: TranscriptRole.Tool,
     text: ok ? `${toolName} → ok` : `${toolName} → err`,
     toolName,
     callId,
@@ -150,7 +151,7 @@ export function projectToolResult(parts: RowParts, _sessionId: string, env: Reco
   parts.port.append({
     seq: env.seq,
     kind: env.kind,
-    role: "tool",
+    role: TranscriptRole.Tool,
     text: ok ? `${toolName} → ok` : `${toolName} → err ${err}`,
     toolName,
     callId,

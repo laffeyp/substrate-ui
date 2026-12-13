@@ -20,6 +20,7 @@
 // never measured takes its estimate without a lookup. `totalHeight()` is the sum of all heights,
 // which the first mount reads instead of rebuilding it from the last window.
 
+import { TranscriptRole } from "../../controller";
 import type { TranscriptRow } from "../../controller";
 import { isToolResultRow } from "../../controller";
 
@@ -111,7 +112,7 @@ export function keyForRow(row: TranscriptRow): string {
 const EST_TEXT_HEIGHT = 48;
 const EST_TOOL_HEIGHT = 200;
 export function estimateHeight(row: TranscriptRow): number {
-  return row.role === "tool" ? EST_TOOL_HEIGHT : EST_TEXT_HEIGHT;
+  return row.role === TranscriptRole.Tool ? EST_TOOL_HEIGHT : EST_TEXT_HEIGHT;
 }
 
 const OVERSCAN = 8;

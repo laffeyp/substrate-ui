@@ -37,22 +37,40 @@
       "note": "no caller"
     },
     {
+      "file": "harness/library/gate_runner.ts",
+      "kind": "files",
+      "symbol": "harness/library/gate_runner.ts",
+      "note": "no importer until a later card puts runGate in a gate (sprint 3, commit 2)"
+    },
+    {
+      "file": "harness/measurements/measure_window.ts",
+      "kind": "binaries",
+      "symbol": "footprint",
+      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+    },
+    {
+      "file": "harness/measurements/measure_window.ts",
+      "kind": "binaries",
+      "symbol": "sample",
+      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+    },
+    {
+      "file": "harness/measurements/replay_memory.ts",
+      "kind": "binaries",
+      "symbol": "footprint",
+      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+    },
+    {
+      "file": "harness/shakeout/two_installs.ts",
+      "kind": "binaries",
+      "symbol": "screencapture",
+      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+    },
+    {
       "file": "web/app/App.tsx",
       "kind": "exports",
       "symbol": "TWEAK_PROPS",
       "note": "no reader"
-    },
-    {
-      "file": "web/editor/search_rows.ts",
-      "kind": "types",
-      "symbol": "SearchSpec",
-      "note": "an interface no other file imports"
-    },
-    {
-      "file": "web/window/dialog_state.ts",
-      "kind": "exports",
-      "symbol": "openExport",
-      "note": "no caller"
     },
     {
       "file": "web/controller/index.ts",
@@ -115,40 +133,16 @@
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/controller/record_view/record_types.ts",
+      "file": "web/editor/search_rows.ts",
       "kind": "types",
-      "symbol": "TranscriptRoleValue",
-      "note": "defined beside TranscriptRole and read nowhere"
+      "symbol": "SearchSpec",
+      "note": "an interface no other file imports"
     },
     {
-      "file": "harness/library/gate_runner.ts",
-      "kind": "files",
-      "symbol": "harness/library/gate_runner.ts",
-      "note": "no importer until a later card puts runGate in a gate (sprint 3, commit 2)"
-    },
-    {
-      "file": "harness/measurements/measure_window.ts",
-      "kind": "binaries",
-      "symbol": "footprint",
-      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
-    },
-    {
-      "file": "harness/measurements/measure_window.ts",
-      "kind": "binaries",
-      "symbol": "sample",
-      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
-    },
-    {
-      "file": "harness/measurements/replay_memory.ts",
-      "kind": "binaries",
-      "symbol": "footprint",
-      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
-    },
-    {
-      "file": "harness/shakeout/two_installs.ts",
-      "kind": "binaries",
-      "symbol": "screencapture",
-      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+      "file": "web/window/dialog_state.ts",
+      "kind": "exports",
+      "symbol": "openExport",
+      "note": "no caller"
     }
   ]
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
+import { TranscriptRole } from "../../controller";
 import * as React from "react";
 import {
   settings,
@@ -139,16 +140,19 @@ export function displayedCursor(
   return paused ? clamped : policyCursor(clamped, total, policy, cap);
 }
 
-const HARD_BOUNDARY_ROLES = new Set<string>(["user", "ended"]);
+const HARD_BOUNDARY_ROLES = new Set<string>([TranscriptRole.User, TranscriptRole.Ended]);
 
 export function liveTailOf(rows: readonly TranscriptRow[]): LiveTail {
   const found: TranscriptRow[] = [];
   let boundary = Number.NEGATIVE_INFINITY;
   for (let at = rows.length - 1; at >= 0; at -= 1) {
     const row = rows[at];
-    if (row.role === "thinking" || row.role === "model") {
+    if (row.role === TranscriptRole.Thinking || row.role === TranscriptRole.Model) {
       found.push(row);
-    } else if (HARD_BOUNDARY_ROLES.has(row.role) || (row.role === "park" && found.length > 0)) {
+    } else if (
+      HARD_BOUNDARY_ROLES.has(row.role) ||
+      (row.role === TranscriptRole.Park && found.length > 0)
+    ) {
       boundary = row.seq;
       break;
     }

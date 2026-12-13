@@ -10,6 +10,8 @@ export const TranscriptRole = {
   Park: "park",
   Ended: "ended",
   Warning: "warning",
+  System: "system",
+  Thinking: "thinking",
 } as const;
 
 export type TranscriptRoleValue = (typeof TranscriptRole)[keyof typeof TranscriptRole];
@@ -27,8 +29,7 @@ export interface TranscriptRow {
   seq: number;
   before?: number;
   kind: string;
-  role:
-    "user" | "model" | "system" | "tool" | "park" | "ended" | "warning" | "compacted" | "thinking";
+  role: TranscriptRoleValue;
   text: string;
   toolName?: string;
   toolOk?: boolean;
