@@ -181,6 +181,9 @@ jobs:
       - name: Client unit specs (under coverage, thresholds)
         working-directory: substrate-ui
         run: npm run test:unit:coverage
+      - name: Harness library specs
+        working-directory: substrate-ui
+        run: npm run test:harness-library
       # Changed TypeScript lines, gated at the same 90% as the Python step in `server-tests` (sprint 617;
       # source: Google Testing Blog, "Code Coverage Best Practices", 2020). c8's LCOV (`--all`) lists every
       # file under `web/`, so a changed line in a file no spec imports counts as missing here (sprint 622).
