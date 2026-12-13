@@ -10,10 +10,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from substrate import CRCMismatchError, RecordGapError, RunStatus, Runtime, SegmentDamagedError
+from substrate import CRCMismatchError, RecordGapError, RunStatus, Runtime
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.manifest import SessionManifest, SessionStatus
+from orchestration.records.damage import damage_words
 from orchestration.registry.record_status import record_state, scan_record_status
 from orchestration.turns import threads
 from orchestration.turns.handles import RunningTurns, TurnHandle, record_root_key
@@ -40,21 +41,12 @@ class FreshSessionRequiresUserMessage(Exception):
 class TornRecordOnResume(Exception):
     def __init__(self, session_id: str, record_root: Path, cause: BaseException) -> None:
         super().__init__(
-            f"{_what_is_wrong(cause)} Nothing was written to it. "
+            f"{damage_words(cause)} Nothing was written to it. "
             f"A new session can be opened; this one can be deleted."
         )
         self.session_id = session_id
         self.record_root = record_root
         self.cause = cause
-
-
-def _what_is_wrong(cause: BaseException) -> str:
-    if isinstance(cause, SegmentDamagedError) and cause.expected_seq is not None:
-        return (
-            f"This session's record is damaged at seq {cause.expected_seq}. "
-            f"The turns before it still read."
-        )
-    return f"This session's record cannot be read to its end ({type(cause).__name__}: {cause})."
 
 
 def refuse_torn_record(
@@ -99,6 +91,23 @@ class TurnDispatcher:
     def _update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
         return self._catalog.update(session_id, status=status)
 
+    def _event_of(
+        self,
+        session_id: str,
+        live_manifest: SessionManifest,
+        record_root: Path,
+        resume_event: Any,
+        builder: Callable[[SessionManifest, Path], Any] | None,
+    ) -> Any:
+        if builder is None:
+            if resume_event is None:
+                raise ValueError("turn_sync: pass either resume_event or resume_event_builder")
+            return resume_event
+        try:
+            return builder(live_manifest, record_root)
+        except (RecordGapError, CRCMismatchError) as exc:
+            raise refuse_torn_record(self._catalog, session_id, record_root, exc) from exc
+
     def turn_sync(
         self,
         session_id: str,
@@ -132,12 +141,9 @@ class TurnDispatcher:
                 )
             self._refuse_unless_ending(resume_event)
             record_root = Path(live_manifest.record_root)
-            if resume_event_builder is not None:
-                effective_resume_event = resume_event_builder(live_manifest, record_root)
-            else:
-                if resume_event is None:
-                    raise ValueError("turn_sync: pass either resume_event or resume_event_builder")
-                effective_resume_event = resume_event
+            effective_resume_event = self._event_of(
+                session_id, live_manifest, record_root, resume_event, resume_event_builder
+            )
 
             status_of_record, torn_cause = record_state(record_root)
             if status_of_record == "torn":

@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import msgspec
+from substrate import CRCMismatchError, RecordGapError, SegmentDamagedError
 
 from orchestration.language.view import language_view
 
@@ -46,6 +47,7 @@ POLL_S = 0.25
 PARENT_POLL_S = 0.5
 CAUSE_LEVELS = 3
 STDERR_TAIL_BYTES = 2000
+DAMAGED_EXIT = 2
 
 
 class ChildAbandoned(Exception):  # noqa: N818 — a signal to the caller, not an error to report
@@ -104,9 +106,33 @@ def _rebuild(chain: list[dict[str, str]]) -> BaseException:
     return exc
 
 
+def _damage_of(exc: BaseException) -> dict[str, Any]:
+    return {
+        "message": str(exc),
+        "segment": getattr(exc, "segment", ""),
+        "line": getattr(exc, "line", None),
+        "expected_seq": getattr(exc, "expected_seq", None),
+    }
+
+
+def _rebuild_damage(said: dict[str, Any]) -> CRCMismatchError:
+    if said["expected_seq"] is None:
+        return CRCMismatchError(said["message"])
+    return SegmentDamagedError(
+        said["message"],
+        frames=[],
+        cut=0,
+        segment=said["segment"],
+        line=said["line"],
+        expected_seq=said["expected_seq"],
+    )
+
+
 def _answer(code: int, stdout: bytes, stderr: bytes) -> dict[str, Any]:
     if code == 0:
         return cast(dict[str, Any], msgspec.json.decode(stdout))
+    if code == DAMAGED_EXIT:
+        raise _rebuild_damage(msgspec.json.decode(stdout))
     if code == 1:
         raise _rebuild(msgspec.json.decode(stdout))
     tail = stderr[-STDERR_TAIL_BYTES:].decode("utf-8", errors="replace").strip()
@@ -200,6 +226,8 @@ def main(argv: list[str]) -> int:
     sys.stdout = sys.stderr
     try:
         body, code = msgspec.json.encode(language_view(record_root)), 0
+    except (RecordGapError, CRCMismatchError) as exc:
+        body, code = msgspec.json.encode(_damage_of(exc)), DAMAGED_EXIT
     except Exception as exc:  # noqa: BLE001 — every failure is reported to the daemon, which answers it
         body, code = msgspec.json.encode(_chain(exc)), 1
     answer.write(body)

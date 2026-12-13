@@ -179,7 +179,7 @@
     {
       "path": "orchestration/turns/dispatcher.py",
       "function": "TurnDispatcher.turn_sync",
-      "complexity": 19
+      "complexity": 17
     },
     {
       "path": "orchestration/workspace/recent_workspaces.py",

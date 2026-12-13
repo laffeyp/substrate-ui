@@ -207,7 +207,10 @@ def test_a_view_of_a_damaged_record_is_refused_as_damage_and_the_file_keeps_its_
         assert (status, body["error"]) == (410, RECORD_TORN), (route, body)
     assert call("GET", f"{base}/api/records/healthy/run_graph")[0] == 200
     assert next(broken.glob("events-*.open.jsonl")).read_bytes() == before
-    _refused_as_damage(call("GET", damaged.url("language")), damaged)
+    status, body = call("GET", damaged.url("language"))
+    assert (status, body["error"]) == (410, RECORD_TORN), body
+    assert f"damaged at seq {damaged.line}." in body["detail"]
+    assert damaged.hot.read_bytes() == damaged.before
 
 
 def test_a_turn_carrying_a_context_slice_is_refused_as_damage_not_faulted(
@@ -229,3 +232,13 @@ def test_the_boot_scan_keeps_every_session_when_one_record_is_damaged(
     fresh.catalog.boot_scan()
     manifests = {m.session_id: m for m in fresh.catalog.list_all()}
     assert str(manifests[damaged.session_id].status) == SessionStatus.INTERRUPTED
+
+
+def test_the_language_child_reports_damage_as_damage(
+    two_records: tuple[str, Damaged], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, damaged = two_records
+    monkeypatch.setattr("orchestration.language.child_process.LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
+    status, body = call("GET", damaged.url("language"), timeout=60)
+    assert (status, body["error"]) == (410, RECORD_TORN), body
+    assert f"damaged at seq {damaged.line}." in body["detail"]

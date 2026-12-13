@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlparse
 
 import msgspec
+from substrate import CRCMismatchError, RecordGapError
 from substrate_boundary import api
 from daemon.exchange import Exchange
 from daemon.paths import bench_results
@@ -17,6 +18,7 @@ from orchestration.workspace.git_rules import session_worktree_diff
 from orchestration import state_folders
 from orchestration.bundles.bundles import bundles_index
 from orchestration.records.catalog import SAFE_RECORD_NAME, SESSION_PREFIXES
+from orchestration.records.damage import PLAIN_RECORD, damage_words
 from orchestration.records.views import PROJECTIONS, RAW_PROJECTIONS
 
 if TYPE_CHECKING:
@@ -97,7 +99,11 @@ def record_get(h: Exchange, rest: str) -> None:
         h.error(404, f"no record {name!r}")
         return
     route = parts[1] if len(parts) > 1 else ""
-    events = list(api.read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
+    try:
+        events = list(api.read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
+    except (RecordGapError, CRCMismatchError) as exc:
+        h.record_torn(damage_words(exc, PLAIN_RECORD))
+        return
     if len(parts) == 1:
         manifest = next(
             (

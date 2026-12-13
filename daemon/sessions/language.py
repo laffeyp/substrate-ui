@@ -6,8 +6,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from substrate import CRCMismatchError, RecordGapError
+
 from daemon.exchange import Exchange
 from orchestration.language.child_process import ChildAbandoned
+from orchestration.records.damage import damage_words
 from orchestration.language.views_cache import empty_language_view
 
 LANGUAGE_WAIT_S = 0.25
@@ -29,5 +32,8 @@ def session_language(h: Exchange, session_id: str) -> None:
             Path(manifest.record_root), h.client_hung_up, LANGUAGE_WAIT_S
         )
     except ChildAbandoned:
+        return
+    except (RecordGapError, CRCMismatchError) as exc:
+        h.record_torn(damage_words(exc))
         return
     h.json(view)
