@@ -12,7 +12,6 @@ electron-main M11
 electron-main M12
 electron-main M14
 electron-main D5
-window-editor M1
 window-editor M2
 window-editor M3
 window-editor M4
