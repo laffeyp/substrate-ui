@@ -21,7 +21,8 @@
     "substrate-ui/web/editor/EditFollow.tsx": 1,
     "substrate-ui/web/editor/EditorArea.tsx": 4,
     "substrate-ui/web/editor/EditorCentre.tsx": 2,
-    "substrate-ui/web/editor/Inspector.tsx": 3,
+    "substrate-ui/web/editor/Inspector.tsx": 2,
+    "substrate-ui/web/editor/InspectorFind.tsx": 1,
     "substrate-ui/web/editor/LinesView.tsx": 2,
     "substrate-ui/web/editor/MarkdownView.tsx": 1,
     "substrate-ui/web/editor/OpenAndActivityTabs.tsx": 3,
@@ -43,7 +44,6 @@
     "substrate-ui/web/app/editor/Search.tsx": null,
     "substrate-ui/web/editor/EditorArea.tsx": 845,
     "substrate-ui/web/editor/FileTree.tsx": 580,
-    "substrate-ui/web/editor/Inspector.tsx": 640,
     "substrate-ui/web/editor/WorkspaceSearch.tsx": 777
   }
 }

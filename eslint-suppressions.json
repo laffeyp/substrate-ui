@@ -3450,15 +3450,26 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 9
+      "count": 6
     },
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "id-length": {
-      "count": 22
+      "count": 19
     },
     "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "web/editor/InspectorFind.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
       "count": 3
     }
   },
