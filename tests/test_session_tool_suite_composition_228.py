@@ -4,9 +4,9 @@
 toolkit tools (seven plus delegate) alongside the file and shell tools.
 
 The test captures the `tools` the daemon's `build_session_topology_from_manifest` hands to
-`session_topology`, so a rename in substrate_tools that the daemon does not follow, or a tool the
-daemon stops passing, fails here (lens audit F462: the old test built the dict itself and asserted
-its own construction).
+`session_topology`, so a rename in `orchestration/tools` that the daemon does not follow, or a tool
+the daemon stops passing, fails here (lens audit F462: the old test built the dict itself and
+asserted its own construction).
 """
 
 from __future__ import annotations

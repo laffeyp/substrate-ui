@@ -125,14 +125,6 @@ from substrate.session.delegate import (
     prefix_context_slice,
 )
 from substrate.agents.tools.record_tools import make_inspect_record
-from substrate.topologies.tool_loop.substrate_tools import (
-    make_list_applications,
-    make_list_records,
-    make_list_sessions,
-    make_list_topologies,
-    make_run_topology,
-    make_run_topology_poll,
-)
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
@@ -171,7 +163,9 @@ from substrate.kernel.kinds import (  # noqa: E402
     RunStatus as _RunStatus,
 )
 from substrate.kernel.errors import describe_error as _describe_error  # noqa: E402
+from substrate.kernel.log.framing import frame as _frame  # noqa: E402
 from substrate.kernel.log.record_reader import (  # noqa: E402
+    read_first_envelope as _read_first_envelope,
     read_last_envelope as _read_last_envelope,
 )
 from substrate.session.bundles import (  # noqa: E402
@@ -193,6 +187,8 @@ api = _types.SimpleNamespace(
     SequenceOutOfRange=_SequenceOutOfRange,
     describe_error=_describe_error,
     attach=_attach,
+    frame=_frame,
+    read_first_envelope=_read_first_envelope,
     read_last_envelope=_read_last_envelope,
     read_record=read_record,
     RecordNotAtRestError=_RecordNotAtRestError,
@@ -299,12 +295,6 @@ __all__ = [
     "load_manifests",
     "make_delegate",
     "make_inspect_record",
-    "make_list_applications",
-    "make_list_records",
-    "make_list_sessions",
-    "make_list_topologies",
-    "make_run_topology",
-    "make_run_topology_poll",
     "make_skill_tool",
     "model_step",
     "ollama_base_url",
