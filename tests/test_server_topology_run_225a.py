@@ -187,9 +187,20 @@ def test_clear_during_an_awaited_run_keeps_the_record_being_written(
         call("POST", base + "/api/runs/clear", None)
         assert records[0].exists()
         assert _record_kinds(records[0]) == before
+        held_status, _ = call(
+            "GET",
+            base + f"/api/topology/best_of_n_verified/status?run_id={records[0].stem}",
+        )
+        assert held_status == 404
     finally:
         gate.set()
         caller.join(timeout=30)
     assert answers and answers[0][0] == 200, answers
     assert answers[0][1]["status"] == "finalised"
     assert api.RUN_FINALISED in _record_kinds(Path(answers[0][1]["record_root"]))
+    done_status, _ = call(
+        "GET",
+        base + f"/api/topology/best_of_n_verified/status?run_id={answers[0][1]['run_id']}",
+    )
+    assert done_status == 404
+    assert answers[0][1]["run_id"] not in app.one_shot_runs.live_run_ids()
