@@ -79,27 +79,6 @@ OBSERVED: list[dict[str, Any]] = []
 
 
 class _Observed(OllamaResponder):
-    async def _async_chat(
-        self,
-        prompt: str,
-        tools: Any = None,
-        system: str = "",
-        images: tuple[str, ...] = (),
-    ) -> dict[str, object]:
-        _headers, payload = self._request(prompt, tools, system, images=images)
-        data = await super()._async_chat(prompt, tools, system, images=images)
-        OBSERVED.append(
-            {
-                "num_ctx": payload["options"]["num_ctx"],  # type: ignore[index]
-                "num_predict": payload["options"].get("num_predict"),  # type: ignore[union-attr]
-                "prompt_chars": len(prompt),
-                "prompt_eval_count": data.get("prompt_eval_count"),
-                "eval_count": data.get("eval_count"),
-                "done_reason": data.get("done_reason"),
-            }
-        )
-        return data
-
     async def astream_chat(
         self,
         prompt: str,
@@ -107,7 +86,7 @@ class _Observed(OllamaResponder):
         system: str = "",
         images: tuple[str, ...] = (),
     ) -> Any:
-        _headers, payload = self._request(prompt, tools, system, images=images)
+        _headers, payload = self.chat_request(prompt, tools, system, images=images)
         async for chunk in super().astream_chat(prompt, tools, system, images=images):
             if chunk.get("done"):
                 OBSERVED.append(
