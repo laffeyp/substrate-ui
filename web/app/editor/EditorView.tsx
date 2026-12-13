@@ -36,7 +36,7 @@ import {
   encodeAnchor3,
 } from "../../editor/instrumentation/pixel_anchor";
 import { Inspector } from "./Inspector";
-import { MetaView } from "../MetaView";
+import { MetaView } from "../../views/MetaView";
 import { ADD_HINT } from "../../surface/control_notes";
 import {
   editor as shownEditor,

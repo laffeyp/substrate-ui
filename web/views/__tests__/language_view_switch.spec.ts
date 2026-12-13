@@ -14,6 +14,7 @@
 import { before, test } from "node:test";
 import assert from "node:assert";
 import { JSDOM } from "jsdom";
+import { RunController } from "../../controller";
 
 // react-dom reads the DOM when it loads, so the DOM is set up first.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
@@ -37,16 +38,14 @@ globals.IS_REACT_ACT_ENVIRONMENT = true;
 type Mods = {
   React: typeof import("react");
   client: typeof import("react-dom/client");
-  lens: typeof import("../LanguageLens");
-  controller: typeof import("../../controller/run_controller");
+  lens: typeof import("../LanguageView");
 };
 let m: Mods;
 before(async () => {
   m = {
     React: await import("react"),
     client: await import("react-dom/client"),
-    lens: await import("../LanguageLens"),
-    controller: await import("../../controller/run_controller"),
+    lens: await import("../LanguageView"),
   };
 });
 
@@ -59,7 +58,7 @@ const answer = (data: unknown): Promise<{ ok: true; data: unknown }> =>
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 
 /** A controller bound to a session whose PATCH answers the switch the request asked for. */
-async function boundController(): Promise<InstanceType<Mods["controller"]["RunController"]>> {
+async function boundController(): Promise<RunController> {
   const fetchJson: FetchJson = (path, opts) => {
     if (opts?.method === "PATCH")
       return answer({ language: (opts.body as { language: boolean }).language });
@@ -71,15 +70,15 @@ async function boundController(): Promise<InstanceType<Mods["controller"]["RunCo
     streamRecord: () => () => undefined,
     streamRecordByPath: () => () => undefined,
   };
-  const ctl = new m.controller.RunController(
-    client as unknown as ConstructorParameters<Mods["controller"]["RunController"]>[0],
+  const ctl = new RunController(
+    client as unknown as ConstructorParameters<typeof RunController>[0],
   );
   await ctl.openSession({ driver: "d" });
   assert.strictEqual(ctl.snapshot().sessionId, "s_lens");
   return ctl;
 }
 
-function mount(ctl: InstanceType<Mods["controller"]["RunController"]>): {
+function mount(ctl: RunController): {
   header: () => string;
   renders: () => number;
   click: () => void;
@@ -100,7 +99,7 @@ function mount(ctl: InstanceType<Mods["controller"]["RunController"]>): {
             commits += 1;
           },
         },
-        React.createElement(lens.LanguageLens, { paneId: 1 }),
+        React.createElement(lens.LanguageView, { paneId: 1 }),
       ),
     );
   });

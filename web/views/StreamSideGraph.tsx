@@ -10,15 +10,15 @@
 // segment's style, and a lane that did not change is not drawn again. Styles are the side block's
 // in the dc-runtime template (`web/reveal.html` at `d4322e1`); the lanes come from
 // web/views/stream_lanes.ts, the record from web/app/state/stream.ts, the selection from
-// web/app/state/meta.ts.
+// web/views/meta_state.ts.
 
 import * as React from "react";
 import { memo, useSyncExternalStore } from "react";
-import type { SideLane, SideSeg } from "../views/stream_lanes";
-import { streamIndexFor } from "../views/stream_index_view";
-import { stream } from "./state/stream";
-import { meta, pickSeq } from "./state/meta";
-import { stopFollowingStream } from "../views/scroll_follow";
+import type { SideLane, SideSeg } from "./stream_lanes";
+import { streamIndexFor } from "./stream_index_view";
+import { stream } from "../app/state/stream";
+import { meta, pickSeq } from "./meta_state";
+import { stopFollowingStream } from "./scroll_follow";
 import { SeqSelectedHow } from "../vocabulary/signals.gen";
 import "../surface/hover.css";
 
@@ -31,7 +31,7 @@ const lanesCol: React.CSSProperties = {
 };
 const laneRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10 };
 
-/** The meta view ties the graph's scroll to the stream's (web/app/MetaView.tsx). */
+/** The meta view ties the graph's scroll to the stream's (web/views/MetaView.tsx). */
 export interface SideGraphProps {
   scrollRef: React.Ref<HTMLDivElement>;
   onScroll(el: HTMLDivElement): void;
@@ -119,7 +119,11 @@ const LaneLabel = memo(function LaneLabel({ lane }: { lane: SideLane }): React.R
   );
 });
 
-export function SideGraph({ scrollRef, onScroll, paneId }: SideGraphProps): React.ReactElement {
+export function StreamSideGraph({
+  scrollRef,
+  onScroll,
+  paneId,
+}: SideGraphProps): React.ReactElement {
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
   const sel = useSyncExternalStore(meta.subscribe, meta.getSnapshot).sel;
   // The envelopes array grows in place (sprint 723): the index reads what was appended since it

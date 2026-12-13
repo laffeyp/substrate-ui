@@ -7,12 +7,12 @@
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
-import { sceneOf } from "../views/scene_view";
-import { stream } from "./state/stream";
+import { sceneOf } from "./scene_view";
+import { stream } from "../app/state/stream";
 
 const note: React.CSSProperties = { color: "#62676f", fontSize: 11.5 };
 
-export function SceneLens(): React.ReactElement {
+export function SceneView(): React.ReactElement {
   const envs = useSyncExternalStore(stream.subscribe, stream.getSnapshot).envelopes;
   const scene = useMemo(() => sceneOf(envs), [envs]);
   return (

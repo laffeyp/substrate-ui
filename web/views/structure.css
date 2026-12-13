@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
 /* Copyright (C) 2026 Peter Laffey */
-/* Meta's structure lens (web/app/StructureLens.tsx; sprint 301, moved from reveal.html's helmet, UI   */
+/* Meta's structure lens (web/views/StructureView.tsx; sprint 301, moved from reveal.html's helmet, UI   */
 /* sprint 138): the lens keeps its tables; only when its container is narrower than 530px does each   */
 /* row stack, with labels. The query reads the lens's own width, so it holds in meta's half and in   */
 /* the editor view's right column alike (design D81).                                                */

@@ -71,7 +71,7 @@ import {
 } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
 import { panes as panesStore, type PanesView as PanesViewModel } from "./state/panes";
-import { GraphMode, meta, selectSeq, setMode } from "./state/meta";
+import { GraphMode, meta, selectSeq, setMode } from "../views/meta_state";
 import {
   closePane,
   dragCols,
@@ -83,7 +83,7 @@ import {
   type Cell,
   type SplitDir,
 } from "../surface/tiling";
-import { language, setLanguageLane } from "./state/language";
+import { language, setLanguageLane } from "../views/language_view_state";
 import { languageKey, selectedTurn } from "../views/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "./keymap";
 import { streamIndexFor } from "../views/stream_index_view";
@@ -120,7 +120,7 @@ import { FindBar } from "../surface/FindBar";
 import { FirstRun } from "./FirstRun";
 import { Footer } from "./Footer";
 import { InputBar } from "../surface/input/InputBar";
-import { MetaView } from "./MetaView";
+import { MetaView } from "../views/MetaView";
 import { PanesView } from "./PanesView";
 import { RecordsPage } from "./RecordsPage";
 import { StudioPage } from "./StudioPage";
@@ -1249,7 +1249,7 @@ export class App extends React.Component<AppProps, AppState> {
     applyShell();
     this.publish();
     this.notePaneDrawn();
-    // The left column's width follows the meta view's split (web/app/state/meta.ts, sprint 313).
+    // The left column's width follows the meta view's split (web/views/meta_state.ts, sprint 313).
     this.offs.push(meta.subscribe(() => this.setState({ metaSplit: meta.getSnapshot().split })));
     // The input bar's /exit names the pane's session (web/surface/input/input_draft.ts, sprint
     // 261).

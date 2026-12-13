@@ -3,18 +3,18 @@
 // The meta view's own state (sprint 313; plan PLAN-2026-11-04-shell-to-react-r5.md, D7): the lens
 // on show, the stream's direction and level, the selected seq, and the split between the transcript
 // and the machinery. Moved from DCLogic's state (`mode`, `dir`, `level`, `sel`, `revealL`). The
-// meta view (web/app/MetaView.tsx) and its lenses read and write it; App reads it for the language
-// keys and the transcript column's width, and writes it when `/language` opens the lens.
+// meta view (web/views/MetaView.tsx) and its lenses read and write it; App reads it for the
+// language keys and the transcript column's width, and writes it when `/language` opens the lens.
 
-import { createStore } from "../../surface/store";
-import { emit } from "../../instrumentation/signal_emitter";
+import { createStore } from "../surface/store";
+import { emit } from "../instrumentation/signal_emitter";
 import {
   LensChangedLens,
   SeqSelectedHow,
   Signal,
   StreamDirectionSetDirection,
   StreamLevelSetLevel,
-} from "../../vocabulary/signals.gen";
+} from "../vocabulary/signals.gen";
 
 export const GraphMode = {
   Stream: "stream",

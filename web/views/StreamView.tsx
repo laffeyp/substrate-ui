@@ -4,7 +4,7 @@
 // lifelines' legend, one row per envelope with its seq, time, kind and gist, and under the lit row
 // the inspector. Styles are the stream block's in the dc-runtime template (`web/reveal.html` at
 // `d4322e1`). The rows come from web/views/stream_rows.ts;
-// the record from web/app/state/stream.ts, the view's state from web/app/state/meta.ts and find's
+// the record from web/app/state/stream.ts, the view's state from web/views/meta_state.ts and find's
 // query from web/surface/find.ts.
 //
 // Sprint 724: the lens draws only the rows in view. The rows and the lanes come from `StreamIndex`
@@ -19,17 +19,17 @@
 
 import * as React from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { inspectorView, LANES, type LensRow } from "../views/stream_lanes";
-import { type StreamRow } from "../views/stream_rows";
-import { streamIndexFor, type StreamIndex } from "../views/stream_index_view";
-import { type EventTime } from "../views/event_time";
+import { inspectorView, LANES, type LensRow } from "./stream_lanes";
+import { type StreamRow } from "./stream_rows";
+import { streamIndexFor, type StreamIndex } from "./stream_index_view";
+import { type EventTime } from "./event_time";
 import { find } from "../surface/find";
-import { stream } from "./state/stream";
-import { meta, pickSeq } from "./state/meta";
-import { stopFollowingStream } from "../views/scroll_follow";
-import { STICK_PX } from "../views/scroll_follow";
+import { stream } from "../app/state/stream";
+import { meta, pickSeq } from "./meta_state";
+import { stopFollowingStream } from "./scroll_follow";
+import { STICK_PX } from "./scroll_follow";
 import { SeqSelectedHow } from "../vocabulary/signals.gen";
-import { GraphDirection, RevealLevel } from "./state/meta";
+import { GraphDirection, RevealLevel } from "./meta_state";
 import "../surface/hover.css";
 
 const LANE_W = LANES.length * 12 - 4;
@@ -350,7 +350,7 @@ function drawnRows(parts: Parts, win: RowWindow): React.ReactNode[] {
   return out;
 }
 
-export function StreamLens({ paneId }: { paneId: number }): React.ReactElement {
+export function StreamView({ paneId }: { paneId: number }): React.ReactElement {
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
   const fd = useSyncExternalStore(find.subscribe, find.getSnapshot);
   const mt = useSyncExternalStore(meta.subscribe, meta.getSnapshot);

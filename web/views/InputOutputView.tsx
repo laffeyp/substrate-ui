@@ -7,10 +7,10 @@
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
-import { ioDocs } from "../views/input_output_view";
-import { stream } from "./state/stream";
+import { ioDocs } from "./input_output_view";
+import { stream } from "../app/state/stream";
 
-export function IoLens(): React.ReactElement {
+export function InputOutputView(): React.ReactElement {
   const envs = useSyncExternalStore(stream.subscribe, stream.getSnapshot).envelopes;
   const docs = useMemo(() => ioDocs(envs), [envs]);
   return (

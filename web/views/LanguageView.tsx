@@ -3,21 +3,21 @@
 // Meta's language lens (sprint 310; plan PLAN-2026-11-04-shell-to-react-r5.md, D6; UI sprints 169,
 // 174): lanes per measure, turns down, the window as a curve, a rule per setting change, marks
 // where the drift detector fired, and one readout row for the selected turn. The geometry comes
-// from web/views/language_view.ts; the stream, view and lane from web/app/state/language.ts; the
-// language view from web/app/state/stream.ts; the selection from web/app/state/meta.ts. Styles and
-// hooks are the language block's in the dc-runtime template (`web/reveal.html` at `d4322e1`).
+// from web/views/language_view.ts; the stream, view and lane from web/views/language_view_state.ts;
+// the language view from web/app/state/stream.ts; the selection from web/views/meta_state.ts.
+// Styles and hooks are the language block's in the dc-runtime template (`web/reveal.html` at
+// `d4322e1`).
 
 import * as React from "react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { LANGUAGE_STREAM_TABS, languageView, languageViewTabs } from "../views/language_series";
-import { buildLanguageLayout } from "../views/language_view";
-import { selectedTurn } from "../views/language_keys";
-import { language, setLanguageStream, setLanguageView } from "./state/language";
-import { stream } from "./state/stream";
-import { meta, selectSeq } from "./state/meta";
+import { LANGUAGE_STREAM_TABS, languageView, languageViewTabs } from "./language_series";
+import { buildLanguageLayout } from "./language_view";
+import { selectedTurn } from "./language_keys";
+import { language, setLanguageStream, setLanguageView } from "./language_view_state";
+import { stream } from "../app/state/stream";
+import { meta, selectSeq } from "./meta_state";
 import { SeqSelectedHow } from "../vocabulary/signals.gen";
-import type { PaneRegistry } from "../controller/binding/pane_registry";
-import type { RunController } from "../controller/run_controller";
+import type { PaneRegistry, RunController } from "../controller";
 
 const ON = "#d7dade";
 const OFF = "#62676f";
@@ -48,7 +48,7 @@ function useLanguageEnabled(ctl: RunController | undefined): boolean {
   return useSyncExternalStore(subscribe, read);
 }
 
-export function LanguageLens({ paneId }: { paneId: number }): React.ReactElement {
+export function LanguageView({ paneId }: { paneId: number }): React.ReactElement {
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
   const lg = useSyncExternalStore(language.subscribe, language.getSnapshot);
   const sel = useSyncExternalStore(meta.subscribe, meta.getSnapshot).sel;

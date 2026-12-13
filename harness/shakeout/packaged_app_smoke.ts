@@ -48,7 +48,7 @@
 //   - The turn runs on a real model: the app's own default driver
 //     (`default` in /api/models; SMOKE_DRIVER overrides) and parks.
 //   - After the turn, the pane's topologyGraph holds producers: the field meta's structure lens
-//     draws (web/app/StructureLens.tsx, "no topology loaded" when empty). Review 2026-09-28,
+//     draws (web/views/StructureView.tsx, "no topology loaded" when empty). Review 2026-09-28,
 //     postmortem § 11.
 //   - Launched with launchd's PATH (/usr/bin:/bin:/usr/sbin:/sbin), as a
 //     Finder launch is, every CLI driver found on the harness's own PATH
