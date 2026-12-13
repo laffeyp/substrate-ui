@@ -119,9 +119,6 @@ def _observe(name: str, tool: Tool, named: dict[str, Any]) -> tuple[list[Any], t
             [
                 "name",
                 "inputs",
-                "bundle",
-                "baseline",
-                "context",
                 "await_completion",
                 "timeout_seconds",
             ],

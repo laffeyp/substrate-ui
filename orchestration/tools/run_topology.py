@@ -72,9 +72,6 @@ _RUN_TOPOLOGY_SCHEMA: dict[str, Any] = {
     "properties": {
         "name": {"type": "string"},
         "inputs": {"type": "object"},
-        "bundle": {"type": "string"},
-        "baseline": {"type": "object"},
-        "context": {"type": "object"},
         "await_completion": {"type": "boolean"},
         "timeout_seconds": {"type": "number"},
     },
@@ -97,9 +94,6 @@ _RUN_TOPOLOGY_POLL_SCHEMA: dict[str, Any] = {
 class RunTopologyArgs(Struct, frozen=True):
     name: Any = UNSET
     inputs: Any = UNSET
-    bundle: Any = None
-    baseline: Any = None
-    context: Any = None
     await_completion: Any = UNSET
     timeout_seconds: Any = UNSET
 
@@ -206,8 +200,8 @@ def make_run_topology(runs: ApplicationRuns) -> Tool:
     return Tool(
         name=TOOL_NAME_RUN_TOPOLOGY,
         describe=(
-            f"{TOOL_NAME_RUN_TOPOLOGY}(name, inputs, bundle?, baseline?, context?, "
-            "await_completion?=true, timeout_seconds?=600) -> "
+            f"{TOOL_NAME_RUN_TOPOLOGY}(name, inputs, await_completion?=true, "
+            "timeout_seconds?=600) -> "
             "{output, child_root, run_id} on completion OR {run_id, "
             "record_root, status:'running'} when await_completion=false"
         ),

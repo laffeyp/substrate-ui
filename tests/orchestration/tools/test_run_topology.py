@@ -148,10 +148,18 @@ def test_run_topology_async_returns_running_shape(tmp_path: Path) -> None:
     assert runs.calls == [("start", ("code_review", {"repo": "/tmp/x"}, False, None))]
 
 
-def test_run_topology_takes_bundle_baseline_context_and_starts_the_run(tmp_path: Path) -> None:
+def test_run_topology_does_not_offer_bundle_baseline_or_context(tmp_path: Path) -> None:
     runs = _StubRuns()
     runs.started = _Started("s_topo_x", tmp_path, "running")
     tool = make_run_topology(runs)
+    assert list(tool.schema["properties"]) == [  # type: ignore[index]
+        "name",
+        "inputs",
+        "await_completion",
+        "timeout_seconds",
+    ]
+    for word in ("bundle", "baseline", "context"):
+        assert word not in tool.describe
     run_decoded(
         tool,
         [

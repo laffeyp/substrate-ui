@@ -10,15 +10,6 @@
      "inputs": {
       "type": "object"
      },
-     "bundle": {
-      "type": "string"
-     },
-     "baseline": {
-      "type": "object"
-     },
-     "context": {
-      "type": "object"
-     },
      "await_completion": {
       "type": "boolean"
      },
@@ -32,7 +23,7 @@
     ],
     "x-args-passthrough": true
    },
-   "describe": "run_topology(name, inputs, bundle?, baseline?, context?, await_completion?=true, timeout_seconds?=600) -> {output, child_root, run_id} on completion OR {run_id, record_root, status:'running'} when await_completion=false",
+   "describe": "run_topology(name, inputs, await_completion?=true, timeout_seconds?=600) -> {output, child_root, run_id} on completion OR {run_id, record_root, status:'running'} when await_completion=false",
    "deterministic": false,
    "required": [
     "<args>"
