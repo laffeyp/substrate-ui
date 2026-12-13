@@ -1,7 +1,7 @@
 ---
 id: 189
 card: window-editor M6
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M6: the editor state is split by owner, its modules and components are in `web/editor/`. The standard capture gained eight editor screens (`19613b1a`): two runs of one commit differ by 0 pixels, a 1 px shift of the tree row fails the ten pictures that draw the tree, and base and branch match on 44 of 44. On the merged tree five editor gates, 429 unit specs and the golden master pass.
