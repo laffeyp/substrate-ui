@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The session registry: the daemon's facade over the catalog, the name index and the end callbacks.
+"""The session registry: the daemon's facade over the catalog, the name index, the end callbacks and
+the turns.
 
 `SessionRegistry` keeps its public methods and calls the owners: `SessionCatalog` holds the
-manifests, `NameIndex` the names and `by-name.json`, `EndCallbacks` what stops when a session ends.
-What stays here is the manifest edits, the turns, the inputs, and the interrupt and lock half of
-`delete`; the services hold a back-reference to the facade and read the turn state on it
-(`_turn_threading_locks`, `_running_handles`, `_queue_depths`, `_next_turn_index`).
+manifests, `NameIndex` the names and `by-name.json`, `EndCallbacks` what stops when a session ends,
+`RunningTurns` the running handles, `TurnQueue` the turn locks, depths and turn indices, and
+`TurnDispatcher` runs a turn. What stays here is the manifest edits, the inputs, and the interrupt
+and lock half of `delete`.
 """
 
 from __future__ import annotations
@@ -14,18 +15,13 @@ from __future__ import annotations
 import concurrent.futures
 import asyncio
 import re
-import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
 
 from substrate import (
-    CRCMismatchError,
-    RecordGapError,
     RecordNotAtRestError,
-    RunStatus,
-    Runtime,
     append_at_rest,
     read_last_envelope,
 )
@@ -38,68 +34,15 @@ from orchestration.registry.manifest import (
     check_controls,
 )
 from orchestration.registry.name_index import NameIndex
-from orchestration.registry.record_status import (
-    next_turn_index_from_record,
-    record_state,
-    scan_record_status,
-)
 from orchestration.runs import parent_links
 from orchestration.runs.run_sequence import last_run_finalised
 from orchestration.state_folders import sessions_base
 from orchestration.mcp_channel import McpChannels
-from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
-from orchestration.vocabulary.events import UserMessage
-
-if TYPE_CHECKING:
-    from substrate import Topology
-
-
-class SessionEndedMidTurn(Exception):
-    pass
-
-
-class SessionBusy(TimeoutError):
-    pass
-
-
-class FreshSessionRequiresUserMessage(Exception):
-    pass
-
-
-class TornRecordOnResume(Exception):
-    def __init__(self, session_id: str, record_root: Path, cause: BaseException) -> None:
-        super().__init__(
-            f"session {session_id!r}: record at {record_root} is torn ({type(cause).__name__}: "
-            f"{cause}); refusing to dispatch Runtime.run (would double-head) or Runtime.resume "
-            f"(would inherit the torn tail). Fix: quarantine the record and open a new session."
-        )
-        self.session_id = session_id
-        self.record_root = record_root
-        self.cause = cause
-
+from orchestration.turns.dispatcher import SessionTopologyFactory, TurnDispatcher
+from orchestration.turns.handles import RunningTurns, TurnHandle
+from orchestration.turns.queue import TurnQueue
 
 PENDING_INTERRUPT: dict[str, Any] = {"kind": "pending", "instance": "", "parent": None}
-
-
-class TurnHandle:
-    __slots__ = ("loop", "task", "runtime", "pending", "record_root_key")
-
-    def __init__(self) -> None:
-        self.record_root_key: str | None = None
-        self.loop: asyncio.AbstractEventLoop | None = None
-        self.task: asyncio.Task[Any] | None = None
-        self.runtime: Runtime | None = None
-        self.pending: tuple[str, str] | None = None
-
-
-def record_root_key(record_root: str | Path) -> str:
-    return str(Path(record_root).resolve())
-
-
-SessionTopologyFactory = Callable[
-    ["SessionManifest", Any],
-    "Topology",
-]
 
 
 class _SessionManifestStore:
@@ -243,7 +186,7 @@ class _SessionManifestStore:
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         record_root = Path(manifest.record_root)
-        threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
+        threading_lock = reg.turn_queue.lock_for(session_id)
         deadline = time.monotonic() + timeout_seconds
         while True:
             if threading_lock.acquire(blocking=False):
@@ -257,7 +200,7 @@ class _SessionManifestStore:
                     return {"written": "at_rest", "seq": append_at_rest(record_root, event)}
                 finally:
                     threading_lock.release()
-            handle = reg._running_handles.get(session_id)
+            handle = reg.running_turns.get(session_id)
             runtime = handle.runtime if handle is not None else None
             loop = handle.loop if handle is not None else None
             if runtime is not None and loop is not None:
@@ -293,199 +236,6 @@ class _SessionManifestStore:
         return self._reg._catalog.update(session_id, status=status)
 
 
-class _SessionTurnDispatcher:
-    def __init__(self, reg: "SessionRegistry") -> None:
-        self._reg = reg
-
-    def turn_sync(
-        self,
-        session_id: str,
-        resume_event: Any = None,
-        *,
-        timeout_seconds: float | None = None,
-        resume_event_builder: Callable[[SessionManifest, Path], Any] | None = None,
-        lock_timeout_seconds: float | None = None,
-    ) -> tuple[SessionManifest, Path]:
-        reg = self._reg
-        if reg._session_topology_factory is None:
-            raise RuntimeError(
-                "SessionRegistry.turn_sync: no session_topology_factory was injected at "
-                "construction. Daemon (substrate-ui/server.py) supplies one at boot; "
-                "tests must pass one to SessionRegistry(...) explicitly."
-            )
-        manifest = reg._catalog.get(session_id)
-        if manifest is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
-        if not threading_lock.acquire(
-            timeout=-1 if lock_timeout_seconds is None else lock_timeout_seconds
-        ):
-            raise SessionBusy(
-                f"session {session_id!r}: another turn held its lock past {lock_timeout_seconds}s"
-            )
-        try:
-            live_manifest = reg._catalog.get(session_id)
-            if live_manifest is None:
-                raise SessionEndedMidTurn(
-                    f"session {session_id!r} vanished before the turn started"
-                )
-            record_root = Path(live_manifest.record_root)
-            if resume_event_builder is not None:
-                effective_resume_event = resume_event_builder(live_manifest, record_root)
-            else:
-                if resume_event is None:
-                    raise ValueError("turn_sync: pass either resume_event or resume_event_builder")
-                effective_resume_event = resume_event
-
-            status_of_record, torn_cause = record_state(record_root)
-            if status_of_record == "torn":
-                if torn_cause is None:
-                    raise RuntimeError("record_state reported a torn record without its cause")
-                reg.update_status(session_id, SessionStatus.INTERRUPTED)
-                raise TornRecordOnResume(session_id, record_root, torn_cause)
-            is_fresh_record = status_of_record == "empty"
-            if is_fresh_record:
-                if not isinstance(effective_resume_event, UserMessage):
-                    raise FreshSessionRequiresUserMessage(
-                        f"session {session_id!r} has no record yet; the first-turn "
-                        f"resume event must be a UserMessage (got "
-                        f"{type(effective_resume_event).__name__!r})"
-                    )
-                factory = reg._session_topology_factory(live_manifest, effective_resume_event)
-            else:
-                factory = reg._session_topology_factory(live_manifest, None)
-            reg.update_status(session_id, SessionStatus.RUNNING)
-            turn_handle = TurnHandle()
-            turn_handle.record_root_key = record_root_key(record_root)
-            reg._running_handles[session_id] = turn_handle
-            try:
-                if is_fresh_record:
-                    result = _run_run_sync(
-                        factory,
-                        record_root,
-                        timeout_seconds=timeout_seconds,
-                        handle_out=turn_handle,
-                    )
-                else:
-                    result = _run_resume_sync(
-                        factory,
-                        record_root,
-                        effective_resume_event,
-                        timeout_seconds=timeout_seconds,
-                        handle_out=turn_handle,
-                    )
-            except (RecordGapError, CRCMismatchError) as exc:
-                reg.update_status(session_id, SessionStatus.INTERRUPTED)
-                raise TornRecordOnResume(session_id, record_root, exc) from exc
-            except BaseException:
-                reg._next_turn_index.pop(session_id, None)
-                try:
-                    reg.update_status(session_id, scan_record_status(record_root))
-                except Exception:  # noqa: BLE001, S110 — never mask the turn's own failure
-                    pass
-                raise
-            finally:
-                reg._running_handles.pop(session_id, None)
-            status_str = getattr(result, "status", "paused")
-            if status_str == RunStatus.FINALISED:
-                new_status: SessionStatus = SessionStatus.ENDED
-            elif status_str == RunStatus.FAILED:
-                new_status = SessionStatus.INTERRUPTED
-            else:
-                new_status = SessionStatus.PARKED
-            updated = reg.update_status(session_id, new_status)
-            if isinstance(effective_resume_event, UserMessage) and (
-                effective_resume_event.slash_source != CONTINUED_SLASH_SOURCE
-            ):
-                reg.advance_turn_index(session_id)
-            if new_status == SessionStatus.ENDED:
-                reg._end_callbacks.run(session_id, "its session ended")
-            return updated, record_root
-        finally:
-            threading_lock.release()
-
-    def try_enqueue_turn(self, session_id: str) -> tuple[bool, int]:
-        reg = self._reg
-        with reg._queue_depth_lock:
-            depth = reg._queue_depths.get(session_id, 0)
-            if depth >= reg._turn_queue_cap:
-                return False, reg._turn_queue_cap
-            reg._queue_depths[session_id] = depth + 1
-            return True, depth + 1
-
-    def dequeue_turn(self, session_id: str) -> None:
-        reg = self._reg
-        with reg._queue_depth_lock:
-            new_depth = reg._queue_depths.get(session_id, 0) - 1
-            if new_depth > 0:
-                reg._queue_depths[session_id] = new_depth
-            else:
-                reg._queue_depths.pop(session_id, None)
-
-    def turn_queue_cap(self) -> int:
-        return self._reg._turn_queue_cap
-
-    def next_turn_index(self, session_id: str) -> int:
-        reg = self._reg
-        cached = reg._next_turn_index.get(session_id)
-        if cached is not None:
-            return cached
-        manifest = reg._catalog.get(session_id)
-        value = next_turn_index_from_record(Path(manifest.record_root)) if manifest else 0
-        reg._next_turn_index[session_id] = value
-        return value
-
-    def advance_turn_index(self, session_id: str) -> None:
-        reg = self._reg
-        reg._next_turn_index[session_id] = reg.next_turn_index(session_id) + 1
-
-    def interrupt(
-        self,
-        session_id: str,
-        *,
-        tier: str = "hard",
-        record_root: str | None = None,
-    ) -> dict[str, Any] | None:
-        import concurrent.futures
-
-        reg = self._reg
-        if tier not in ("soft", "hard"):
-            raise ValueError(f"tier must be 'soft' or 'hard', got {tier!r}")
-        handle = reg._running_handles.get(session_id)
-        if handle is None:
-            return None
-        loop = handle.loop
-        parent_runtime = handle.runtime
-        if loop is None or parent_runtime is None:
-            if record_root is None:
-                handle.pending = (session_id, tier)
-                if handle.loop is not None and handle.runtime is not None:
-                    _schedule_cancel(session_id, handle.runtime, handle.loop, tier)
-                return dict(PENDING_INTERRUPT)
-            return None
-        if record_root is not None:
-            child_handle = reg.running_handle_at(record_root)
-            if child_handle is None:
-                return None
-            child_runtime = child_handle.runtime
-            if child_runtime is None:
-                return None
-            runtime = child_runtime
-            loop = child_runtime.loop
-            if loop is None:
-                return None
-        else:
-            runtime = parent_runtime
-
-        fut = _schedule_cancel(session_id, runtime, loop, tier, record_root)
-        if fut is None:
-            return None
-        try:
-            return fut.result(timeout=1.0)
-        except concurrent.futures.TimeoutError:
-            return dict(PENDING_INTERRUPT)
-
-
 class SessionRegistry:
     def __init__(
         self,
@@ -497,18 +247,20 @@ class SessionRegistry:
     ) -> None:
         self._base = Path(base) if base is not None else sessions_base()
         self._name_index = NameIndex(self._base)
-        self._turn_queue_cap = int(turn_queue_cap)
-        self._queue_depths: dict[str, int] = {}
-        self._queue_depth_lock = threading.Lock()
-        self._running_handles: dict[str, TurnHandle] = {}
-        self._next_turn_index: dict[str, int] = {}
-        self._turn_threading_locks: dict[str, threading.Lock] = {}
-        self._session_topology_factory: SessionTopologyFactory | None = session_topology_factory
         self.channels = McpChannels()
         self._end_callbacks = EndCallbacks()
         self._catalog = SessionCatalog(self._base, self._name_index)
         self._store = _SessionManifestStore(self)
-        self._turns = _SessionTurnDispatcher(self)
+        self.running_turns = RunningTurns()
+        self.turn_queue = TurnQueue(turn_queue_cap, self._record_root_of)
+        self._turns = TurnDispatcher(
+            catalog=self._catalog,
+            end_callbacks=self._end_callbacks,
+            running_turns=self.running_turns,
+            turn_queue=self.turn_queue,
+            session_topology_factory=session_topology_factory,
+            on_pending_interrupt=_schedule_cancel,
+        )
         self._base.mkdir(parents=True, exist_ok=True)
         if auto_boot:
             try:
@@ -524,6 +276,10 @@ class SessionRegistry:
                     "path and take manual control of hydration timing.",
                     stacklevel=2,
                 )
+
+    def _record_root_of(self, session_id: str) -> Path | None:
+        manifest = self._catalog.get(session_id)
+        return Path(manifest.record_root) if manifest else None
 
     def boot_scan(self) -> list[str]:
         return self._catalog.boot_scan()
@@ -598,7 +354,7 @@ class SessionRegistry:
             raise KeyError(f"unknown session_id {session_id!r}")
         if manifest.status == SessionStatus.RUNNING:
             self.interrupt(session_id, tier="hard")
-        threading_lock = self._turn_threading_locks.setdefault(session_id, threading.Lock())
+        threading_lock = self.turn_queue.lock_for(session_id)
         if not threading_lock.acquire(timeout=30.0):
             raise TimeoutError(
                 f"delete({session_id!r}): per-session lock not acquired within "
@@ -606,7 +362,7 @@ class SessionRegistry:
             )
         try:
             manifest = self._catalog.remove(session_id)
-            self._turn_threading_locks.pop(session_id, None)
+            self.turn_queue.discard_lock(session_id)
         finally:
             threading_lock.release()
         self._end_callbacks.run(session_id, "its session was deleted")
@@ -666,26 +422,22 @@ class SessionRegistry:
         )
 
     def try_enqueue_turn(self, session_id: str) -> tuple[bool, int]:
-        return self._turns.try_enqueue_turn(session_id)
+        return self.turn_queue.try_enqueue_turn(session_id)
 
     def dequeue_turn(self, session_id: str) -> None:
-        self._turns.dequeue_turn(session_id)
+        self.turn_queue.dequeue_turn(session_id)
 
     def turn_queue_cap(self) -> int:
-        return self._turns.turn_queue_cap()
+        return self.turn_queue.turn_queue_cap()
 
     def next_turn_index(self, session_id: str) -> int:
-        return self._turns.next_turn_index(session_id)
+        return self.turn_queue.next_turn_index(session_id)
 
     def running_handle_at(self, record_root: str | Path) -> TurnHandle | None:
-        key = record_root_key(record_root)
-        for handle in list(self._running_handles.values()):
-            if handle.record_root_key == key:
-                return handle
-        return None
+        return self.running_turns.running_handle_at(record_root)
 
     def advance_turn_index(self, session_id: str) -> None:
-        self._turns.advance_turn_index(session_id)
+        self.turn_queue.advance_turn_index(session_id)
 
     def interrupt(
         self,
@@ -694,7 +446,41 @@ class SessionRegistry:
         tier: str = "hard",
         record_root: str | None = None,
     ) -> dict[str, Any] | None:
-        return self._turns.interrupt(session_id, tier=tier, record_root=record_root)
+        if tier not in ("soft", "hard"):
+            raise ValueError(f"tier must be 'soft' or 'hard', got {tier!r}")
+        handle = self.running_turns.get(session_id)
+        if handle is None:
+            return None
+        loop = handle.loop
+        parent_runtime = handle.runtime
+        if loop is None or parent_runtime is None:
+            if record_root is None:
+                handle.pending = (session_id, tier)
+                if handle.loop is not None and handle.runtime is not None:
+                    _schedule_cancel(session_id, handle.runtime, handle.loop, tier)
+                return dict(PENDING_INTERRUPT)
+            return None
+        if record_root is not None:
+            child_handle = self.running_handle_at(record_root)
+            if child_handle is None:
+                return None
+            child_runtime = child_handle.runtime
+            if child_runtime is None:
+                return None
+            runtime = child_runtime
+            loop = child_runtime.loop
+            if loop is None:
+                return None
+        else:
+            runtime = parent_runtime
+
+        fut = _schedule_cancel(session_id, runtime, loop, tier, record_root)
+        if fut is None:
+            return None
+        try:
+            return fut.result(timeout=1.0)
+        except concurrent.futures.TimeoutError:
+            return dict(PENDING_INTERRUPT)
 
     def register_on_session_end(self, callback: Callable[[str, str], None]) -> None:
         self._end_callbacks.register(callback)
@@ -764,138 +550,6 @@ def _schedule_cancel(
     return fut
 
 
-_STOP_GRACE_S = 10.0
-
-
-def _stop_timed_out_turn(handle: TurnHandle | None, done: threading.Event) -> None:
-    if handle is None or handle.loop is None:
-        return
-    loop, task, runtime = handle.loop, handle.task, handle.runtime
-
-    def _cancel_live() -> None:
-        if runtime is None:
-            return
-        for instance in list(runtime.live_instances()):
-            runtime.cancel_producer(instance, cause="timeout", caller="turn_sync:timeout")
-
-    try:
-        loop.call_soon_threadsafe(_cancel_live)
-    except RuntimeError:
-        return
-    if done.wait(_STOP_GRACE_S):
-        return
-    if task is not None:
-        try:
-            loop.call_soon_threadsafe(task.cancel)
-        except RuntimeError:
-            return
-        done.wait(_STOP_GRACE_S)
-
-
-def _run_run_sync(
-    factory: "Topology",
-    record_root: Path,
-    *,
-    timeout_seconds: float | None,
-    handle_out: TurnHandle | None = None,
-) -> Any:
-    box: dict[str, Any] = {}
-    ready = threading.Event()
-    done = threading.Event()
-
-    def worker() -> None:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            runtime = Runtime(record_root, persistent=True)
-            task = loop.create_task(runtime.run(factory, name="session"))
-            if handle_out is not None:
-                handle_out.loop = loop
-                handle_out.task = task
-                handle_out.runtime = runtime
-                if handle_out.pending is not None:
-                    pending_sid, pending_tier = handle_out.pending
-                    _schedule_cancel(pending_sid, runtime, loop, pending_tier)
-            ready.set()
-            box["result"] = loop.run_until_complete(task)
-        except asyncio.CancelledError:
-            box["cancelled"] = True
-        except Exception as exc:  # noqa: BLE001 — carried to caller thread
-            box["error"] = exc
-        finally:
-            loop.close()
-            done.set()
-
-    threading.Thread(target=worker, daemon=True).start()
-    if not done.wait(timeout_seconds):
-        ready.wait(1.0)
-        _stop_timed_out_turn(handle_out, done)
-        raise TimeoutError(
-            f"SessionRegistry.turn_sync: run against {record_root} exceeded "
-            f"{timeout_seconds}s and was cancelled"
-        )
-    if box.get("cancelled"):
-        raise TimeoutError(f"run against {record_root} was cancelled")
-    if "error" in box:
-        raise box["error"]
-    return box["result"]
-
-
-def _run_resume_sync(
-    factory: "Topology",
-    record_root: Path,
-    resume_event: Any,
-    *,
-    timeout_seconds: float | None,
-    handle_out: TurnHandle | None = None,
-) -> Any:
-    box: dict[str, Any] = {}
-    ready = threading.Event()
-    done = threading.Event()
-
-    def worker() -> None:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            runtime = Runtime(record_root, persistent=True)
-            task = loop.create_task(runtime.resume(factory, resume_event=resume_event))
-            if handle_out is not None:
-                handle_out.loop = loop
-                handle_out.task = task
-                handle_out.runtime = runtime
-                if handle_out.pending is not None:
-                    pending_sid, pending_tier = handle_out.pending
-                    _schedule_cancel(pending_sid, runtime, loop, pending_tier)
-            ready.set()
-            box["result"] = loop.run_until_complete(task)
-        except asyncio.CancelledError:
-            box["cancelled"] = True
-        except Exception as exc:  # noqa: BLE001 — carried to caller thread; NOT BaseException so KeyboardInterrupt / SystemExit propagate to main
-            box["error"] = exc
-        finally:
-            loop.close()
-            done.set()
-
-    threading.Thread(target=worker, daemon=True).start()
-    if not done.wait(timeout_seconds):
-        ready.wait(1.0)
-        _stop_timed_out_turn(handle_out, done)
-        raise TimeoutError(
-            f"SessionRegistry.turn_sync: resume against {record_root} exceeded "
-            f"{timeout_seconds}s and was cancelled"
-        )
-    if box.get("cancelled"):
-        raise TimeoutError(f"resume against {record_root} was cancelled")
-    if "error" in box:
-        raise box["error"]
-    return box["result"]
-
-
 __all__ = [
-    "FreshSessionRequiresUserMessage",
-    "SessionBusy",
-    "SessionEndedMidTurn",
     "SessionRegistry",
-    "SessionTopologyFactory",
-    "TornRecordOnResume",
 ]
