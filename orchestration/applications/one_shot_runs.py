@@ -147,7 +147,7 @@ class OneShotRuns:
 
     def status(self, run_id: str) -> RunReport:
         handle = self._runs.get(run_id)
-        if handle is None:
+        if handle is None or handle.get("awaited"):
             raise UnknownRun(run_id)
         record_root = Path(handle["record_root"])
         status, ended, output = self._read_tail(record_root)
@@ -195,9 +195,20 @@ class OneShotRuns:
     def _run_to_end(
         self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path
     ) -> StartedRun:
+        self.register(
+            run_id,
+            {
+                "record_root": record_root,
+                "thread": threading.current_thread(),
+                "started_at": time.time(),
+                "application": name,
+                "awaited": True,
+            },
+        )
         try:
             result = asyncio.run(Runtime(record_root).run(topology_factory, name=name))
         finally:
+            self._runs.pop(run_id, None)
             shutil.rmtree(folder, ignore_errors=True)
         return StartedRun(run_id, record_root, result.status, name, self._tail_seq(record_root))
 
