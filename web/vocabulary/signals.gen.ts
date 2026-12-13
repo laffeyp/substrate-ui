@@ -176,7 +176,6 @@ export enum Signal {
   APPLICATION_RUN_STARTED = "APPLICATION_RUN_STARTED",
   APPLICATION_RUN_FINISHED = "APPLICATION_RUN_FINISHED",
   MODEL_PROBE_FAILED = "MODEL_PROBE_FAILED",
-  TRIGGER_QUARANTINED = "TRIGGER_QUARANTINED",
   EDITOR_MARKDOWN_SHOWN = "EDITOR_MARKDOWN_SHOWN",
   EDITOR_LINK_FOLLOWED = "EDITOR_LINK_FOLLOWED",
   EDITOR_GROUP_OPENED = "EDITOR_GROUP_OPENED",
@@ -868,11 +867,6 @@ export enum ApplicationRunFinishedStatus {
   FAILED = "failed",
 }
 
-export enum TriggerQuarantinedReason {
-  BUDGET = "budget",
-  EXCEPTION = "exception",
-}
-
 export enum EditorMarkdownShownForm {
   RENDERED = "rendered",
   SOURCE = "source",
@@ -1084,7 +1078,7 @@ export interface SignalPayloads {
   [Signal.SERVER_STARTED]: { port: number };
   [Signal.STORE_SCANNED]: { sessions_found: number; parked: number; interrupted: number; ended: number; skipped: number; duration_ms: number };
   [Signal.SESSION_CREATED]: { session_id: string; driver: string; workspace_shape: SessionCreatedWorkspaceShape; continued_from: SessionCreatedContinuedFrom };
-  [Signal.TURN_ACCEPTED]: { session_id: string; turn_index: number; attachments: number; by_reference: number; references?: unknown[] };
+  [Signal.TURN_ACCEPTED]: { session_id: string; turn_index: number; attachments: number; by_reference: number };
   [Signal.API_REFUSED]: { area: ApiRefusedArea; status: number; cause: string };
   [Signal.SERVER_FAULTED]: { area: ServerFaultedArea; error_type: string; where: string };
   [Signal.SERVER_STOPPED]: { ended: number; skipped: number; failed: number };
@@ -1170,7 +1164,6 @@ export interface SignalPayloads {
   [Signal.APPLICATION_RUN_STARTED]: { run_id: string; application: string; awaited: boolean };
   [Signal.APPLICATION_RUN_FINISHED]: { run_id: string; application: string; status: ApplicationRunFinishedStatus; elapsed_ms: number };
   [Signal.MODEL_PROBE_FAILED]: { driver: string; error_type: string };
-  [Signal.TRIGGER_QUARANTINED]: { session_id: string; trigger_id: string; reason: TriggerQuarantinedReason; seq: number };
   [Signal.EDITOR_MARKDOWN_SHOWN]: { form: EditorMarkdownShownForm };
   [Signal.EDITOR_LINK_FOLLOWED]: { kind: EditorLinkFollowedKind; view: EditorLinkFollowedView; found: boolean };
   [Signal.EDITOR_GROUP_OPENED]: { groups: number; dir: EditorGroupOpenedDir; how: EditorGroupOpenedHow };

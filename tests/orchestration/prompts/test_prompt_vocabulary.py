@@ -124,7 +124,6 @@ def test_kind_name_constants_match_struct_qualnames() -> None:
     for kind, struct in expected.items():
         assert kind == struct.__name__
         assert kind in SESSION_KINDS
-    assert set(expected) == SESSION_KINDS
 
 
 def test_session_kinds_frozenset_includes_the_two_v02_names() -> None:

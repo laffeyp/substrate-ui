@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """The server's tags of a session's end, delete, edit and interrupt, of a one-shot run's start and
-finish, of the pair run's two sessions, of a model probe that fails and of a turn's quarantines
+finish, of the pair run's two sessions, and of a model probe that fails
 (vocabulary 0.87), read from the trace the test session keeps on (tests/conftest.py)."""
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.registry.manifest import SessionStatus
 
 import server
-from daemon.sessions import routes_turn
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 TAGS = {
@@ -33,7 +32,6 @@ TAGS = {
     "APPLICATION_RUN_FINISHED",
     "SESSION_CREATED",
     "MODEL_PROBE_FAILED",
-    "TRIGGER_QUARANTINED",
     "API_REFUSED",
 }
 
@@ -105,6 +103,20 @@ def test_a_patch_names_its_fields_and_a_refused_patch_writes_no_edit(base: str) 
     assert [name for name, _ in _since(mark)] == ["SESSION_EDITED", "API_REFUSED"]
     assert _since(mark)[0][1] == {"session_id": session_id, "fields": ["language", "per_turn"]}
     assert "be brief" not in TRACE.read_text()
+
+
+def test_a_patch_names_only_the_fields_that_changed(base: str) -> None:
+    session_id = _open(base)
+    assert call("PATCH", f"{base}/api/session/{session_id}", {"per_turn": "be brief"})[0] == 200
+    mark = _mark()
+    status, body = call(
+        "PATCH",
+        f"{base}/api/session/{session_id}",
+        {"per_turn": "be brief", "language": False},
+    )
+    assert status == 200, body
+    assert call("PATCH", f"{base}/api/session/{session_id}", {"per_turn": "be brief"})[0] == 200
+    assert _since(mark) == [("SESSION_EDITED", {"session_id": session_id, "fields": ["language"]})]
 
 
 @pytest.mark.parametrize("tier", ["soft", "hard"])
@@ -215,23 +227,3 @@ def test_a_model_probe_that_fails_is_traced_once_until_it_answers_again(
         ("MODEL_PROBE_FAILED", {"driver": "first_model", "error_type": "URLError"}),
         ("MODEL_PROBE_FAILED", {"driver": "fourth_model", "error_type": "URLError"}),
     ]
-
-
-def test_a_turn_reports_the_quarantines_of_the_range_it_wrote(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    app.install_registry(base=tmp_path / "sessions")
-    reported: list[tuple[str, Path, int, int]] = []
-    monkeypatch.setattr(
-        routes_turn,
-        "report_quarantines",
-        lambda session_id, root, first, last: reported.append((session_id, root, first, last)),
-    )
-    with serving(app) as url:
-        session_id = _open(url)
-        manifest = app.sessions.catalog.get(session_id)
-        assert manifest is not None
-        before = routes_turn.tail_seq(Path(manifest.record_root))
-        status, body = call("POST", f"{url}/api/session/{session_id}/turn", {"text": "hello"})
-    assert status == 200, body
-    assert reported == [(session_id, Path(manifest.record_root), before + 1, body["final_seq"])]

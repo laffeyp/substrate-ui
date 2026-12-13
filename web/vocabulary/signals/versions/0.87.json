@@ -4,7 +4,7 @@
   "locked_at": "2026-12-13",
   "locked_by": "master refactor sprint 227: P-0.87-TRACE-TAGS-OF-A-SESSION",
   "supersedes": "0.86",
-  "tag_count": 183,
+  "tag_count": 182,
   "categories": [
     "session",
     "driver",
@@ -1401,17 +1401,14 @@
         "attachments",
         "by_reference"
       ],
-      "optional_payload": [
-        "references"
-      ],
-      "note": "The server accepted a turn and handed it to the kernel, with the number of attachments its UserMessage carries. v0.51: by_reference, the attachments that went as their reference line, not their content (a binary, missing, unreadable or image file, or one past the 64 KB a file or the 256 KB a message inlines; ADD-TO-MESSAGE-2026-11-10-r3). v0.87: references, one 'kind:reason' per attachment sent as its reference line, in the order sent; its length is by_reference.",
+      "optional_payload": [],
+      "note": "The server accepted a turn and handed it to the kernel, with the number of attachments its UserMessage carries. v0.51: by_reference, the attachments that went as their reference line, not their content (a binary, missing, unreadable or image file, or one past the 64 KB a file or the 256 KB a message inlines; ADD-TO-MESSAGE-2026-11-10-r3).",
       "emit_site": "daemon/sessions/routes_turn.py session_turn; daemon/sessions/routes_agent.py agent_turn",
       "field_types": {
         "session_id": "string (kernel session id)",
         "turn_index": "int (kernel)",
         "attachments": "int (count of the turn's attachments; kinds, refs and text are on the record's UserMessage)",
-        "by_reference": "int (attachments sent as a reference line; sprint 446)",
-        "references": "list (one kind:reason per attachment sent as its reference line: kind is the attachment's kind, reason one of binary, image, missing, unreadable, over_file_limit, over_message_limit, no_listing)"
+        "by_reference": "int (attachments sent as a reference line; sprint 446)"
       }
     },
     {
@@ -2840,11 +2837,11 @@
         "fields"
       ],
       "optional_payload": [],
-      "note": "The server applied a PATCH to a session's manifest. fields names what the PATCH set and never the values, since name and per_turn are a person's text. A PATCH the server refuses is an API_REFUSED. Pair: CONTROLS_PICKED or SESSION_RENAMED from a window when a window sent it; a PATCH from the CLI or an agent has none.",
+      "note": "The server applied a PATCH to a session's manifest. fields names the manifest fields the PATCH changed, never their values; a PATCH that changes none writes no tag, since name and per_turn are a person's text. A PATCH the server refuses is an API_REFUSED. Pair: CONTROLS_PICKED or SESSION_RENAMED from a window when a window sent it; a PATCH from the CLI or an agent has none.",
       "emit_site": "daemon/sessions/routes_edit.py session_patch (PATCH /api/session/<id>)",
       "field_types": {
         "session_id": "string (kernel session id)",
-        "fields": "list (the PATCH's fields by name, sorted: driver, name, tools, per_turn, bundle, guidance, language, driver_params, length, tone, handoff)"
+        "fields": "list (the manifest fields the PATCH changed, by name, sorted: driver, name, tools, per_turn, bundle, language, driver_params, length, tone, handoff)"
       }
     },
     {
@@ -2921,26 +2918,6 @@
       "field_types": {
         "driver": "string (the model's name, the first one the probe could not read)",
         "error_type": "string (exception class name)"
-      }
-    },
-    {
-      "name": "TRIGGER_QUARANTINED",
-      "category": "server",
-      "stratum": "incident",
-      "payload": [
-        "session_id",
-        "trigger_id",
-        "reason",
-        "seq"
-      ],
-      "optional_payload": [],
-      "note": "The kernel quarantined a Trigger during a turn: its predicate raised (exception) or overran its budget three evaluations in a row (budget). The session stays alive and the Trigger does nothing for the rest of the run, so a session that has stopped answering is visible here. The record holds the same fact as PredicateQuarantined at seq. The server reads the range of the record a POST /api/session/<id>/turn wrote, after the turn; a quarantine in a turn of POST /api/agent, or in a session's held run, is not reported. No pair: it is the end of a Trigger that worked.",
-      "emit_site": "daemon/trace.py report_quarantines, from daemon/sessions/routes_turn.py session_turn",
-      "field_types": {
-        "session_id": "string (kernel session id)",
-        "trigger_id": "string (the Trigger's id on the kernel record)",
-        "reason": "enum budget | exception",
-        "seq": "int (the PredicateQuarantined entry's seq on the kernel record)"
       }
     },
     {

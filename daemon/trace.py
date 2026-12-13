@@ -11,10 +11,8 @@ import sys
 import threading
 import time
 import traceback
-from pathlib import Path
 from typing import Any
 
-from orchestration.records.quarantines import quarantines_in
 from signals_gen import ApiRefusedArea, SessionCreatedContinuedFrom, Signal
 
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
@@ -192,19 +190,6 @@ def report_run_finished(run_id: str, application: str, status: str, elapsed_ms: 
 
 def report_model_probe_failed(driver: str, exc: BaseException) -> None:
     TRACE.emit(Signal.MODEL_PROBE_FAILED, {"driver": driver, "error_type": type(exc).__name__})
-
-
-def report_quarantines(session_id: str, record_root: Path, first_seq: int, last_seq: int) -> None:
-    for quarantine in quarantines_in(record_root, first_seq, last_seq):
-        TRACE.emit(
-            Signal.TRIGGER_QUARANTINED,
-            {
-                "session_id": session_id,
-                "trigger_id": quarantine.trigger_id,
-                "reason": quarantine.reason,
-                "seq": quarantine.seq,
-            },
-        )
 
 
 def install_fault_hooks() -> None:

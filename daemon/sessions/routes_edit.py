@@ -8,10 +8,35 @@ from typing import Any
 
 from signals_gen import Signal
 from substrate_boundary import Control, GuidanceLevel, api, guidance_bundle, guidance_level
+from orchestration.registry.manifest import SessionManifest
 from orchestration.registry.name_index import NameCollision
 from daemon.exchange import Exchange
 from daemon.trace import TRACE
 from orchestration.drivers.cli_versions import cache_layout_refusal
+
+
+_EDITABLE_ATTRIBUTES = (
+    "bundle",
+    "driver",
+    "driver_params",
+    "handoff",
+    "language",
+    "length",
+    "name",
+    "per_turn",
+    "tone",
+    "tools",
+)
+
+
+def _changed_fields(before: SessionManifest, after: SessionManifest) -> list[str]:
+    return [name for name in _EDITABLE_ATTRIBUTES if getattr(before, name) != getattr(after, name)]
+
+
+def _report_edit(session_id: str, before: SessionManifest, after: SessionManifest) -> None:
+    changed = _changed_fields(before, after)
+    if changed:
+        TRACE.emit(Signal.SESSION_EDITED, {"session_id": session_id, "fields": changed})
 
 
 def session_delete(h: Exchange, session_id: str) -> None:
@@ -193,10 +218,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
         except ValueError as exc:
             h.error(400, f"driver_params: {exc}")
             return
-    TRACE.emit(
-        Signal.SESSION_EDITED,
-        {"session_id": session_id, "fields": sorted(keys & _PATCHABLE)},
-    )
+    _report_edit(session_id, manifest, updated)
     h.json(
         {
             "session_id": updated.session_id,

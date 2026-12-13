@@ -1839,19 +1839,23 @@
       "layer": 1,
       "element": "TRIGGER_QUARANTINED (session_id, trigger_id, reason, seq): the kernel quarantined a Trigger during a turn",
       "source": "sprint 225 close: a quarantined Trigger is named by the record alone",
-      "rationale": "Reader: the person whose session stays alive and does nothing; the page renders the record's PredicateQuarantined (web/controller/record_view/notice_rows.ts), the server's trace said nothing. The turn route reads the record range the turn wrote and emits one tag per quarantine. A quarantine in a turn of POST /api/agent, or in a held run, is not reported; the held-run files are sprint 223's. No pair: the end of a Trigger that worked.",
-      "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+      "rationale": "Reader considered: the person whose session stays alive and does nothing.",
+      "ratified": false,
+      "refused": true,
+      "reason_refused": "The record holds PredicateQuarantined and the page renders it (web/controller/record_view/notice_rows.ts). A tag would copy that fact, at the price of reading the record again after every turn. The session's predicate budget is now 50,000 microseconds (orchestration/predicate_budget.py), so a quarantine for time should not happen.",
+      "refused_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     },
     {
       "id": "P-0.87-TURN-ACCEPTED-REFERENCES",
       "kind": "PAYLOAD_FIELD_PROPOSED",
       "layer": 2,
-      "element": "TURN_ACCEPTED.references (optional list of kind:reason, one per attachment sent as its reference line; reason one of binary, image, missing, unreadable, over_file_limit, over_message_limit, no_listing)",
+      "element": "TURN_ACCEPTED.references (a list of kind:reason, one per attachment sent as its reference line)",
       "source": "sprint 218 close: TURN_ACCEPTED counts the attachments sent by reference and does not say which or why",
-      "rationale": "Reader: the pass that finds by_reference=2 and cannot say which attachments or why; the reason is in the model-read text of the record only as prose. The count and its explanation stay in one record, so no new tag. Optional: records written under 0.86 validate under 0.87. The owner, resolve_attachments, returns the references and their count is by_reference.",
-      "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+      "rationale": "Reader considered: the pass that finds by_reference above zero.",
+      "ratified": false,
+      "refused": true,
+      "reason_refused": "The record's message already names each attachment sent by reference and why, for the model and for a person; the trace's count tells a reader to look there. Packing kind:reason into strings would make a second form of the same fact.",
+      "refused_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     },
     {
       "id": "P-0.87-COMPOSITE-SESSION-CREATED",
@@ -1889,9 +1893,9 @@
       "id": "P-0.87-RECORD-KINDS-DECLARED",
       "kind": "INVARIANT_PROPOSED",
       "layer": 5,
-      "element": "every kind the session topology registers or injects is in SESSION_KINDS and in SESSION_EXTERNAL or a Producer's declaration; a test compares them with session_topology's registration",
+      "element": "every kind a session Producer writes is in SESSION_KINDS (but the tool loop's ToolCall and ToolResult) and every kind injected is declared in SESSION_EXTERNAL; a test compares them with session_topology's registration",
       "source": "sprint 219 close: the tool Producer writes ToolProgress and declares ToolResult alone, and SESSION_KINDS holds neither ToolProgress nor ModelReplyFragment",
-      "rationale": "On the record, not the trace: no tag changes. ModelReplyFragment is declared by the model Producer; ToolProgress is injected through Runtime.inject_event, which refuses only reserved names and non-canonical payloads and so admits any kind by design, the topology's external= being where such a kind is declared. The fault is the declaration: SESSION_KINDS was a hand-written set that nothing derived from the registration, and test_kind_names compared it with a hand-written copy of itself, so it could not fail. SESSION_KINDS gains the two kinds, SESSION_EXTERNAL gains ToolProgress, and a test now reads the registration. The kernel's inject_event is not changed here (substrate).",
+      "rationale": "On the record, not the trace: no tag changes. ModelReplyFragment is declared by the model Producer; ToolProgress is injected through Runtime.inject_event, which refuses only reserved names and non-canonical payloads and so admits any kind by design, the topology's external= being where such a kind is declared. The fault is the declaration: SESSION_KINDS was a hand-written set that nothing derived from the registration, and test_kind_names compared it with a hand-written copy of itself, so it could not fail. SESSION_KINDS gains ModelReplyFragment, SESSION_EXTERNAL gains ToolProgress, and a test now compares SESSION_KINDS with what session_topology registers; the test that compared it with a copy of itself is gone. The kernel's inject_event is not changed here (substrate).",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     }

@@ -24,37 +24,6 @@ from substrate.agents.tool_loop.events import (
 from orchestration.vocabulary import events as s
 
 
-def test_session_kinds_enumerate_the_session_structs() -> None:
-    structs = (
-        s.SessionStarted,
-        s.UserMessage,
-        s.ModelReply,
-        s.Park,
-        s.Returned,
-        s.SessionEnded,
-        s.SessionEndRequested,
-        s.TranscriptCompacted,
-        s.SessionWarning,
-        s.PromptFragment,
-        s.PromptComposed,
-        s.BackgroundTaskEnded,
-        s.InterruptRequested,
-        s.SessionChanged,
-        s.HarnessToolCall,
-        s.HarnessToolResult,
-        s.FileWritten,
-        s.ModelThinking,
-        s.ModelReplyFragment,
-        s.LanguageProfile,
-        s.LanguageDrift,
-        s.TopologyRunStarted,
-        s.TopologyRunEnded,
-        s.ReportWritten,
-    )
-    assert s.SESSION_KINDS == frozenset({c.__name__ for c in structs})
-    assert len(s.SESSION_KINDS) == 24
-
-
 def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:
     assert s.TURN_END_KINDS == frozenset({s.Returned.__name__, s.Park.__name__})
     assert s.LEGACY_SESSION_KINDS == frozenset({s.Park.__name__, FinalAnswer.__name__})

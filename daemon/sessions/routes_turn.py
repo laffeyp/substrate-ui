@@ -18,7 +18,7 @@ from orchestration.sessions import Sessions
 from daemon.exchange import Exchange
 from orchestration.records.record_tail import tail_seq
 from orchestration.vocabulary.refusals import Stopping
-from daemon.trace import TRACE, report_quarantines
+from daemon.trace import TRACE
 
 
 _SKILL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
@@ -106,7 +106,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
             return
         slash_source = "driver"
     try:
-        attachments, references = resolve_attachments(
+        attachments, by_reference = resolve_attachments(
             body.get("attachments"), Path(manifest.workspace), Path(manifest.record_root)
         )
     except (ValueError, OSError) as exc:
@@ -137,8 +137,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
                 "session_id": session_id,
                 "turn_index": next_turn_index,
                 "attachments": len(attachments),
-                "by_reference": len(references),
-                "references": list(references),
+                "by_reference": by_reference,
             },
         )
         assembled_prompt = ""
@@ -178,7 +177,6 @@ def session_turn(h: Exchange, session_id: str) -> None:
             h.fault(exc)
             return
         final_seq = tail_seq(root_after)
-        report_quarantines(session_id, root_after, seq_at_start + 1, final_seq)
         h.json(
             {
                 "seq": seq_at_start,

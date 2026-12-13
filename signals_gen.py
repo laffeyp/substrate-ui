@@ -176,7 +176,6 @@ class Signal(StrEnum):
     APPLICATION_RUN_STARTED = "APPLICATION_RUN_STARTED"
     APPLICATION_RUN_FINISHED = "APPLICATION_RUN_FINISHED"
     MODEL_PROBE_FAILED = "MODEL_PROBE_FAILED"
-    TRIGGER_QUARANTINED = "TRIGGER_QUARANTINED"
     EDITOR_MARKDOWN_SHOWN = "EDITOR_MARKDOWN_SHOWN"
     EDITOR_LINK_FOLLOWED = "EDITOR_LINK_FOLLOWED"
     EDITOR_GROUP_OPENED = "EDITOR_GROUP_OPENED"
@@ -866,11 +865,6 @@ class ApplicationRunFinishedStatus(StrEnum):
     PAUSED = "paused"
     FINALISED = "finalised"
     FAILED = "failed"
-
-
-class TriggerQuarantinedReason(StrEnum):
-    BUDGET = "budget"
-    EXCEPTION = "exception"
 
 
 class EditorMarkdownShownForm(StrEnum):
