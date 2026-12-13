@@ -1,7 +1,7 @@
 ---
 id: 205
 card: orchestration O-3, O-4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -109,3 +109,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. O-3: a turn on an ended session goes straight to running, and Runtime.resume starts the next run. One behaviour changed on purpose, with its failing test committed first: a message refused before its turn starts leaves the session ended, where it was left parked. O-4: the manifest and its file are two modules of orchestration/registry/; a syntax-tree comparison found every moved definition unchanged but for its spelled-out name. registry.py went from 1,457 lines to 1,287. Rubber Duck Pass over a turn, an end and a second message: SESSION_CREATED, TURN_ACCEPTED for turn 0, TURN_ACCEPTED for turn 1; run 1 holds 35 events from RunStarted to RunFinalised and run 2 holds 29, its RunStarted naming run 1, with seq unbroken. Observations, both older than this card and deferred: no server tag says a session ended; run 2 writes TranscriptCompacted though nothing was compacted. Checks pass on the merged tree.

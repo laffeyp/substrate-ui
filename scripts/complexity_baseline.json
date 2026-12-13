@@ -174,7 +174,7 @@
     {
       "path": "orchestration/session/registry.py",
       "function": "_SessionTurnDispatcher.turn_sync",
-      "complexity": 20
+      "complexity": 19
     },
     {
       "path": "orchestration/session/session_prompt_producer.py",
