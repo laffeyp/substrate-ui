@@ -153,7 +153,6 @@
 - substrate tests 1-M5, then substrate tests 2-M1 (stage 5): both write `substrate/examples/tests/*`
 - substrate tests 1-M6, then substrate tests 2-M2 (stage 5): both write `substrate/tests/session/*`
 - orchestration O-32, then window-editor W11 (stage 5): both write `daemon/sessions/attachments.py`
-- daemon DM7, then daemon DM8 (stage 6): both write `daemon/process/trace.py`
 - daemon DM9.4, then daemon DM9.5 (stage 6): both write `daemon/application.py`
 - daemon DM9.4, then building blocks B17 (stage 6): both write `daemon/application.py`
 - daemon DM9.5, then building blocks B17 (stage 6): both write `daemon/application.py`
