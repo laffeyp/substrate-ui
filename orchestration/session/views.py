@@ -27,6 +27,13 @@ from orchestration.vocabulary.events import (
     TranscriptCompacted,
     UserMessage,
 )
+from orchestration.prompts.history_window import (
+    event_cost,
+    event_saving,
+    measured_scale,
+    turn_header_cost,
+)
+from orchestration.prompts.model_prompt import TurnRender, is_driver_turn
 from .turn import INITIAL_TURN_STATE, TurnState, advance
 from orchestration.vocabulary.controls import CONTROL_DEFAULTS
 from orchestration.vocabulary.prompt_sources import (
@@ -85,15 +92,6 @@ class TurnHistory:
         self._window: int | None = None
 
     def update(self, event: Event) -> None:
-        from .transcript import (
-            TurnRender,
-            event_cost,
-            event_saving,
-            is_driver_turn,
-            measured_scale,
-            turn_header_cost,
-        )
-
         payload = event.payload if isinstance(event.payload, dict) else {}
         if event.kind == PromptComposed.__name__:
             self._last_estimate = int(payload.get("total_tokens") or 0)

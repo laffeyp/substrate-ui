@@ -33,13 +33,12 @@ from substrate import (
 )
 from orchestration.registry.name_index import NameCollision
 from orchestration.registry.record_status import record_state, scan_record_status
-from orchestration.session.registry import (
+from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry
+from orchestration.turns.dispatcher import (
     FreshSessionRequiresUserMessage,
-    SessionEndedMidTurn,
-    SessionRegistry,
-    TornRecordOnResume,
-    PENDING_INTERRUPT,
     SessionBusy,
+    SessionEndedMidTurn,
+    TornRecordOnResume,
 )
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.session.runs import build, hold as run_hold, review
@@ -96,7 +95,7 @@ from orchestration.bundles.guidance_level import (
 from orchestration.drivers.model_class import class_variant, classify
 from orchestration.prompts.roles import resolve_role_prompt
 from orchestration.skills import make_skill_tool
-from orchestration.session.transcript import DriverContextCache, resolve_driver_context
+from orchestration.drivers.context_window import DriverContextCache, resolve_driver_context
 from orchestration.vocabulary.controls import (
     Control,
     HANDOFF_DEFAULT,

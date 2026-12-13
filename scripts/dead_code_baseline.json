@@ -163,6 +163,18 @@
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },
     {
+      "file": "orchestration/drivers/context_window.py",
+      "kind": "unused function",
+      "symbol": "resolve_driver_context_tokens",
+      "note": "tests call it; topology's re-export of it went with the move"
+    },
+    {
+      "file": "orchestration/drivers/context_window.py",
+      "kind": "unused variable",
+      "symbol": "CONTEXT_SOURCE_LIVE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
       "file": "orchestration/records/session_record.py",
       "kind": "unused property",
       "symbol": "pairings",
@@ -178,12 +190,6 @@
       "file": "orchestration/registry/name_index.py",
       "kind": "unused variable",
       "symbol": "exc_type",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "orchestration/session/context_windows.py",
-      "kind": "unused variable",
-      "symbol": "CONTEXT_SOURCE_LIVE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {

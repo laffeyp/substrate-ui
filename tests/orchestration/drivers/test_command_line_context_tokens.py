@@ -15,10 +15,8 @@ from pathlib import Path
 import pytest
 
 from substrate.agents.command_line.responder import CommandLineResponder
-from orchestration.session.context_windows import (
+from orchestration.drivers.context_window import (
     DEFAULT_CLI_CONTEXT_TOKENS as _CLI_CONTEXT_DEFAULT_TOKENS,
-)
-from orchestration.session.transcript import (
     DriverContextCache,
     resolve_driver_context_tokens,
 )

@@ -13,7 +13,7 @@ from typing import Any
 import msgspec
 
 from orchestration.vocabulary.events import HarnessToolCall, HarnessToolResult, SESSION_KINDS
-from orchestration.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
+from orchestration.prompts.model_prompt import TURN_EVENT_KINDS, compose_model_prompt
 from orchestration.vocabulary.kinds import ToolMode
 
 

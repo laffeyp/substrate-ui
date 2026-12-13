@@ -19,7 +19,7 @@ import pytest
 from substrate import Runtime, read_record
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.session_prompt_producer import control_fragments
+from orchestration.prompts.fragments import control_fragments
 from orchestration.vocabulary.controls import LENGTH_TEXTS, TONE_TEXTS, LengthPosition, TonePosition
 from orchestration.vocabulary.prompt_sources import (
     SESSION_OPEN_SOURCES,

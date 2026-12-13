@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from orchestration.session import transcript as t
+from orchestration.prompts import model_prompt as t
 
 
 def _turn(*events: tuple[str, dict[str, Any]]) -> list[dict[str, Any]]:
@@ -21,19 +21,19 @@ def _turn(*events: tuple[str, dict[str, Any]]) -> list[dict[str, Any]]:
 
 def test_a_plain_answer_renders_once() -> None:
     turn = _turn(
-        (t._KIND_USER_MESSAGE, {"text": "hello", "turn_index": 0}),
-        (t._KIND_MODEL_REPLY, {"text": "hi there"}),
-        (t._KIND_FINAL_ANSWER, {"text": "hi there"}),
+        (t.KIND_USER_MESSAGE, {"text": "hello", "turn_index": 0}),
+        (t.KIND_MODEL_REPLY, {"text": "hi there"}),
+        (t.KIND_FINAL_ANSWER, {"text": "hi there"}),
     )
-    prompt = "\n".join(t._render_turns([turn]))
+    prompt = "\n".join(t.render_turns([turn]))
     assert prompt.count("hi there") == 1, prompt
 
 
 def test_a_final_answer_that_differs_still_renders() -> None:
     turn = _turn(
-        (t._KIND_USER_MESSAGE, {"text": "sum", "turn_index": 0}),
-        (t._KIND_MODEL_REPLY, {"text": '{"final": "42"}'}),
-        (t._KIND_FINAL_ANSWER, {"text": "42"}),
+        (t.KIND_USER_MESSAGE, {"text": "sum", "turn_index": 0}),
+        (t.KIND_MODEL_REPLY, {"text": '{"final": "42"}'}),
+        (t.KIND_FINAL_ANSWER, {"text": "42"}),
     )
-    prompt = "\n".join(t._render_turns([turn]))
+    prompt = "\n".join(t.render_turns([turn]))
     assert "FINAL: 42" in prompt, prompt

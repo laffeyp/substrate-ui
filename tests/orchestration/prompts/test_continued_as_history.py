@@ -23,7 +23,7 @@ from orchestration.vocabulary.events import (
     UserMessage,
 )
 from orchestration.session.topology import session_topology
-from orchestration.session.session_prompt_producer import continued_session_events
+from orchestration.prompts.continued_session import continued_session_events
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config

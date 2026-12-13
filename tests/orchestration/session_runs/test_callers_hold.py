@@ -21,7 +21,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.runs.hold import RunTable, make_run_tool
 from orchestration.session.run import RunSpec
 from orchestration.vocabulary.events import UserMessage, RunSession
-from orchestration.session.notices import run_notice
+from orchestration.prompts.notices import run_notice
 from orchestration.session.topology import session_topology
 from orchestration.vocabulary.kinds import RunOutcome, RunRole
 from substrate.agents.tools.tool import Tool, ToolContext

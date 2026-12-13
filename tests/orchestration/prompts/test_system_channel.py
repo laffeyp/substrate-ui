@@ -20,7 +20,7 @@ from substrate.agents.model_call import ModelRequest
 from substrate.agents.testing.responders import channel_respond_to, plain_respond_to
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.transcript import head_block
+from orchestration.prompts.model_prompt import head_block
 from support.session_build import session_config
 
 

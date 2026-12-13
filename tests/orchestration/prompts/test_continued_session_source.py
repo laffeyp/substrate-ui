@@ -14,7 +14,7 @@ import asyncio
 from typing import Any
 
 from orchestration.vocabulary.events import ModelReply, PromptFragment, UserMessage
-from orchestration.session.session_prompt_producer import (
+from orchestration.prompts.session_prompt_producer import (
     session_prompt_producer_factory,
     session_prompt_sources,
 )

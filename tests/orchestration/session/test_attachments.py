@@ -15,7 +15,7 @@ from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import Attachment, UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.transcript import attachment_lines
+from orchestration.prompts.model_prompt import attachment_lines
 from support.session_build import session_config
 
 

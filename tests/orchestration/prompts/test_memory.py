@@ -13,11 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.session_prompt_producer import (
-    MEMORY_INDEX_MAX_LINES,
-    memory_fragments,
-    session_prompt_sources,
-)
+from orchestration.prompts.fragments import MEMORY_INDEX_MAX_LINES, memory_fragments
+from orchestration.prompts.session_prompt_producer import session_prompt_sources
 from orchestration.vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
 
 

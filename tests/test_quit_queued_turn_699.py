@@ -68,7 +68,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     reg.turn_sync(
         sid, UserMessage(text="hello", turn_index=0, assembled_prompt="hello", slash_source="user")
     )
-    lock = reg._turn_threading_locks.setdefault(sid, threading.Lock())
+    lock = reg.turn_queue.lock_for(sid)
     lock.acquire()
     built: list[int] = []
     raised: list[BaseException] = []
