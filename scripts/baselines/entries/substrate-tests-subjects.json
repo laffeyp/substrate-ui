@@ -3,6 +3,16 @@
     "substrate/tests/kernel/test_join_rest_of_fanin_450.py": null,
     "substrate/tests/kernel/test_joins_449.py": null,
     "substrate/tests/kernel/test_typed_topology_365.py": null,
-    "substrate/tests/library/test_joins.py": 2
+    "substrate/tests/library/test_joins.py": 2,
+    "substrate/tests/record/test_record_comparator_359.py": null,
+    "substrate/tests/record/test_record_read_model.py": 1,
+    "substrate/tests/record/test_record_read_model_457.py": null,
+    "substrate/tests/record/test_topology_manifest_461.py": null
+  },
+  "private_imports": {
+    "substrate/tests/record/test_graph_replay_inspect_on_record_459.py": null,
+    "substrate/tests/record/test_record_read_model.py": 1,
+    "substrate/tests/record/test_record_read_model_457.py": null,
+    "substrate/tests/record/test_record_sources_agree.py": 1
   }
 }
