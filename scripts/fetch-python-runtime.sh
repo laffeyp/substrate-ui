@@ -209,31 +209,29 @@ SIZE="$(du -sh "$OUT" | awk '{print $1}')"
 COUNT="$(find "$OUT" -type f | wc -l | tr -d ' ')"
 echo "[fetch-python-runtime] ready — $SIZE, $COUNT files at $OUT"
 "$PY" -c "import substrate, msgspec, rich, click, pygments; import ulid; from markdown_it import MarkdownIt; import rfc8785; print('imports ok:', substrate.__file__)"
-"$PY" -c "from substrate.language.token_count import count_tokens; n = count_tokens('hello world'); assert n == 2, n; print('token count ok: hello world =', n)"
+"$PY" -c "from substrate.agents.token_count import count_tokens; n = count_tokens('hello world'); assert n == 2, n; print('token count ok: hello world =', n)"
 
-# 8. Reachable-import gate. Every adapter module in the bundled runtime
-#    must import cleanly against the bundled site-packages — this is the
-#    check that would have caught the 2026-09-28 httpx-under-extras trap
-#    at pack time instead of at packaged-smoke time. `substrate.models`
-#    is the module the live-driver turn crosses first; if any of its
-#    files raise ImportError against this runtime, the packaged .app's
-#    daemon will 500 on the first turn and the transcript stays empty.
-#    Fail loudly here; the packaged smoke is the last line of defense,
-#    not the first.
+# 8. Reachable-import gate. Every module of the bundled kernel package must import against the
+#    bundled site-packages: a module that cannot would fail the packaged app's first turn. The
+#    test helpers (`testing`) import pytest, which the app does not ship.
 PYTHONDONTWRITEBYTECODE=1 "$PY" -c "
-import importlib, pkgutil, substrate.models, sys
+import importlib, pkgutil, substrate, sys
 failed = []
-for m in pkgutil.walk_packages(substrate.models.__path__, substrate.models.__name__ + '.'):
+checked = 0
+for module in pkgutil.walk_packages(substrate.__path__, substrate.__name__ + '.', onerror=lambda name: None):
+    if {'testing', '__main__'} & set(module.name.split('.')):
+        continue
+    checked += 1
     try:
-        importlib.import_module(m.name)
-    except Exception as e:
-        failed.append((m.name, type(e).__name__ + ': ' + str(e)))
+        importlib.import_module(module.name)
+    except Exception as error:
+        failed.append((module.name, type(error).__name__ + ': ' + str(error)))
 if failed:
     sys.stderr.write('[fetch-python-runtime] REACHABLE-IMPORT GATE FAILED:\n')
-    for name, err in failed:
-        sys.stderr.write('  ' + name + ' -> ' + err + '\n')
+    for name, why in failed:
+        sys.stderr.write('  ' + name + ' -> ' + why + '\n')
     sys.exit(1)
-print('[fetch-python-runtime] models import gate ok (' + str(sum(1 for _ in pkgutil.walk_packages(substrate.models.__path__, substrate.models.__name__ + '.'))) + ' modules)')
+print('[fetch-python-runtime] import gate ok (' + str(checked) + ' modules)')
 "
 
 # 9. Final __pycache__ sweep. The earlier prune (step 4) ran before
