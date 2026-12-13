@@ -6,7 +6,7 @@
 // meta view (web/app/MetaView.tsx) and its lenses read and write it; App reads it for the language
 // keys and the transcript column's width, and writes it when `/language` opens the lens.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import { emit } from "../../instrumentation/signal_emitter";
 import {
   LensChangedLens,

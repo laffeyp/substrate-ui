@@ -14,7 +14,7 @@
 // bar, ↑ ↓ move, ↓ off the bottom returns to the bar, ↵ picks, Escape returns.
 
 import type { SlashCatalogEntry } from "../../controller/input/slash_commands";
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import { CHOICE_NOTES } from "../derive/control_notes";
 import { slashRows, tabComplete, type SlashRow } from "../derive/slash";
 import { openEndSession } from "./dialogs";

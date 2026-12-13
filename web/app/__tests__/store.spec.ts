@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { createElement, useSyncExternalStore } from "react";
 import { renderToString } from "react-dom/server";
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 
 const make = () => createStore({ theme: "dark", fontOverride: null as number | null });
 

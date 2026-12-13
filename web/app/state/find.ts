@@ -5,7 +5,7 @@
 // (web/app/FindBar.tsx) draws them; the stream lens dims the rows that do not match; App counts the
 // stream's matches after each render and writes the count here.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import { emit } from "../../instrumentation/signal_emitter";
 import {
   FindClosedCause,

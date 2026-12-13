@@ -11,7 +11,7 @@
 // The page loaded two copies while dc-runtime ran (sprint 212); Vite now bundles one.
 
 import type { PaneView } from "../../controller/pane_view";
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 
 export interface ShellState {
   /** Each pane's latest controller snapshot, by pane id. */

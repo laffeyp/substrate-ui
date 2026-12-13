@@ -5,7 +5,7 @@
 // each pane's place, emphasis and kind here, with the focus and gutter actions.
 // web/app/PanesView.tsx draws them.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 
 type Handler = (ev?: { preventDefault(): void }) => void;
 

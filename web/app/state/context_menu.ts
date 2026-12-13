@@ -9,7 +9,7 @@
 // the window losing focus closes it (ContextMenu.tsx). Each opening is one CONTEXT_MENU_OPENED and
 // each end one CONTEXT_MENU_CLOSED.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {
   ContextMenuClosedOutcome,

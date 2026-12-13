@@ -9,7 +9,7 @@
 // before. Sprint 216 had dropped it, which a refactor may not do; sprint 334 restored it
 // (BLACKBOARD, 2026-11-05 failure entry).
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import { clearNote } from "./settings";
 import { emit } from "../../instrumentation/signal_emitter";
 import { DialogClosedOutcome, Signal } from "../../vocabulary/signals.gen";

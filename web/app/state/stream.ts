@@ -6,7 +6,7 @@
 // The meta view's own state (lens, direction, level, selection) is web/app/state/meta.ts (sprint
 // 313).
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import type { RawEnvelope } from "../derive/stream";
 import type { LanguageView, TopologyGraph } from "../../controller/projections/projection_types";
 

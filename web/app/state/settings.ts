@@ -8,7 +8,7 @@
 // App loads them at mount (`loadSettings`) and reads the type size; the settings dialog
 // (web/app/Dialogs.tsx) calls `pickTheme` and `stepFont`.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import { LOOKS, SCHEMES, type Look, type Scheme } from "../derive/look";
 import { setToolView, TOOL_VIEWS, type ToolView } from "../../display_settings/tool_view";
 import {

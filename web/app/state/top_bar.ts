@@ -8,7 +8,7 @@
 // computes these fields after each render and writes them here, with the actions the bar's controls
 // call. The bar (web/app/TopBar.tsx) draws them.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 
 export interface TopBarState {
   /** The status dot's fill and ring. */

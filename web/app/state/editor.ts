@@ -3,8 +3,8 @@
 // What the editor view's areas report for App's EDITOR_DRAWN (sprint 410): the files tree writes
 // how many rows it draws; App reads it after each commit. One instance per pane (sprint 499).
 
-import { createStore } from "../store";
-import type { Store } from "../store";
+import { createStore } from "../../surface/store";
+import type { Store } from "../../surface/store";
 import { SINGLE, type Cell, type Grid } from "../derive/panes";
 import { closeGroup, splitGroup as splitLayout } from "../derive/editor_groups";
 import type { Anchor, Anchor2, Anchor3 } from "../derive/anchor";

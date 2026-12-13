@@ -8,7 +8,7 @@
 // owns the panes, so it registers that action here.
 
 import type { SessionRow } from "../../controller/catalog/catalog_wire";
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import { PAGE, records, type Paged, type Records } from "../derive/records";
 import { treeKey } from "../derive/tree_key";
 import { chrome } from "./chrome";

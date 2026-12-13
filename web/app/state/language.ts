@@ -5,7 +5,7 @@
 // `langLane`; UI sprints 169, 174). The lens (web/app/LanguageLens.tsx) and App's language keys
 // read and write it.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 import {
   LanguageStreamId,
   LanguageViewMode,
