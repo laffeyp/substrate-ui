@@ -164,7 +164,7 @@ export class ManifestEdit {
 
   controlRow(text: string, refused: boolean): void {
     this.host.appendTranscript({
-      seq: -Math.round(Date.now()) - 11,
+      seq: this.host.localSeq(),
       kind: refused ? "ControlRefused" : "ControlSet",
       role: refused ? "warning" : "system",
       text,
@@ -197,7 +197,7 @@ export class ManifestEdit {
       });
     if (!result.ok) {
       this.host.appendTranscript({
-        seq: -Math.round(Date.now()) - 7,
+        seq: this.host.localSeq(),
         kind: "RenameFailed",
         role: "warning",
         text: `rename failed: ${result.detail}`,
@@ -206,7 +206,7 @@ export class ManifestEdit {
     }
     this.host.patch({ sessionName: result.data.name ?? newName });
     this.host.appendTranscript({
-      seq: -Math.round(Date.now()) - 8,
+      seq: this.host.localSeq(),
       kind: "Renamed",
       role: "system",
       text: `session renamed to ${result.data.name ?? newName}`,

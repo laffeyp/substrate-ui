@@ -84,6 +84,7 @@ export class RunController {
   paneId: number | null = null;
 
   constructor(private readonly client: SubstrateClient) {
+    const localSeq = (): number => this.recordView.localSeq();
     const base: SnapshotHost = {
       snapshot: () => this.snap,
       patch: (delta) => this.patch(delta),
@@ -100,6 +101,7 @@ export class RunController {
     this.language = new KernelProjections(base);
     this.turns = new Input({
       ...base,
+      localSeq,
       controlRow: (text, refused) => this.settings.controlRow(text, refused),
       openSession: () => this.openSession(),
       attachStream: (sessionId) => this.fold.attachStream(sessionId),
@@ -108,6 +110,7 @@ export class RunController {
     this.studio = new SessionLifecycle(base);
     this.slash = new SlashCommands({
       ...base,
+      localSeq,
       appendTranscript: (row) => this.fold.appendTranscript(row),
       controlRow: (text, refused) => this.settings.controlRow(text, refused),
       endSession: (reason) => this.attach.endSession(reason),
@@ -127,10 +130,12 @@ export class RunController {
     });
     this.settings = new ManifestEdit({
       ...base,
+      localSeq,
       appendTranscript: (row) => this.fold.appendTranscript(row),
     });
     this.picks = new SessionForm({
       ...base,
+      localSeq,
       cliLoginSupported: () => this.catalog.cliLoginSupported,
       appendTranscript: (row) => this.fold.appendTranscript(row),
     });
@@ -167,6 +172,7 @@ export class RunController {
       },
     });
     this.rowHost = {
+      localSeq,
       snapshot: () => this.snap,
       patch: (delta) => this.patch(delta),
       emit: <K extends Signal>(tag: K, payload: SignalPayloads[K]) => this.emit(tag, payload),

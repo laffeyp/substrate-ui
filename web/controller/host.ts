@@ -45,6 +45,8 @@ export interface SendTurnOptions {
 }
 
 export interface TurnsHost extends SnapshotHost {
+  /** A seq for a row that has no record entry of its own. */
+  localSeq(): number;
   /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
   controlRow(text: string, refused: boolean): void;
   /** Open the session the pane has picked a model for. */
@@ -84,6 +86,8 @@ export interface AttachHost extends SnapshotHost {
 }
 
 export interface PicksHost extends SnapshotHost {
+  /** A seq for a row that has no record entry of its own. */
+  localSeq(): number;
   /** The CLIs whose login flow fits the AuthPromptCard, as the daemon's roster named them. */
   cliLoginSupported(): string[];
   /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
@@ -91,11 +95,15 @@ export interface PicksHost extends SnapshotHost {
 }
 
 export interface SettingsHost extends SnapshotHost {
+  /** A seq for a row that has no record entry of its own. */
+  localSeq(): number;
   /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
   appendTranscript(row: TranscriptRow): void;
 }
 
 export interface SlashHost extends SnapshotHost {
+  /** A seq for a row that has no record entry of its own. */
+  localSeq(): number;
   /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
   appendTranscript(row: TranscriptRow): void;
   /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
@@ -131,6 +139,8 @@ export interface SlashHost extends SnapshotHost {
 }
 
 export interface RowHost {
+  /** A seq for a row that has no record entry of its own. */
+  localSeq(): number;
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
   snapshot(): PaneView;
   /** Merge `delta` into the snapshot; listeners run unless a batch drain is in progress. */

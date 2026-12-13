@@ -61,7 +61,7 @@ export class SessionForm {
     // (POST /api/cli/<cli>/pty/start, GET stream, POST stdin, POST close).
     // Negative seq keeps the row above any envelope-derived rows.
     this.host.appendTranscript({
-      seq: -Math.round(Date.now()) - 7,
+      seq: this.host.localSeq(),
       kind: "AuthPrompt",
       role: "system",
       text: cli,

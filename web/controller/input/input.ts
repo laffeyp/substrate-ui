@@ -70,18 +70,7 @@ export class Input {
       this.host.attachStream(sessionId);
     }
     // Local echo first so the shell never looks hung during a slow round-trip.
-    // The echo's seq is its identity, so it is unique among the transcript's rows, with the two
-    // seqs below it free for its refusal and save warnings (two messages sent in one millisecond
-    // must not share one).
-    let echoSeq = -Math.round(Date.now());
-    while (
-      this.host
-        .snapshot()
-        .transcript.some(
-          (row) => row.seq === echoSeq || row.seq === echoSeq - 1 || row.seq === echoSeq - 2,
-        )
-    )
-      echoSeq -= 3;
+    const echoSeq = this.host.localSeq();
     this.host.appendTranscript({
       seq: echoSeq,
       kind: EnvelopeKind.UserMessage,
@@ -103,7 +92,7 @@ export class Input {
         }))
       : NOTHING_SAVED;
     if (before.refused.length) {
-      const warningSeq = echoSeq - 2;
+      const warningSeq = this.host.localSeq();
       this.saveWarnings.set(echoSeq, warningSeq);
       this.host.appendTranscript({
         seq: warningSeq,
@@ -141,7 +130,7 @@ export class Input {
       if (waiting >= 0) this.waitingEchoes.splice(waiting, 1);
       if (this.host.snapshot().turnIndex === turnIndex + 1) this.host.patch({ turnIndex });
       this.host.appendTranscript({
-        seq: echoSeq - 1,
+        seq: this.host.localSeq(),
         kind: "TurnError",
         role: "warning",
         text: `turn refused: ${result.detail}`,
@@ -187,7 +176,7 @@ export class Input {
     });
     if (!result.ok) {
       this.host.appendTranscript({
-        seq: -Math.round(Date.now()) - 5,
+        seq: this.host.localSeq(),
         kind: "InterruptFailed",
         role: "warning",
         text: `interrupt failed: ${result.detail}`,
@@ -220,7 +209,7 @@ export class Input {
           : "^C — no turn in flight";
     }
     this.host.appendTranscript({
-      seq: -Math.round(Date.now()) - 6,
+      seq: this.host.localSeq(),
       kind: "Interrupted",
       role: "system",
       text,

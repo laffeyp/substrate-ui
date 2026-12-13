@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Peter Laffey
 
 export class RecordView {
+  /** The seq the next local row takes. Local rows (an echo, a control's outcome, a notice that
+   *  explains an entry) have no record seq; they count down from -1 and no two share one. */
+  private nextLocalSeq = -1;
   /** The seqs in `rawEnvelopes`, so a replayed envelope is found without a scan; cleared wherever
    *  `rawEnvelopes` is. */
   readonly seenSeqs = new Set<number>();
@@ -24,4 +27,8 @@ export class RecordView {
   // The last compaction cut shown, so a repeated cut adds no row (session vocabulary § S.4).
   lastCompactionCut: string | null = null;
   endedEmittedFor: string | null = null;
+
+  localSeq(): number {
+    return this.nextLocalSeq--;
+  }
 }

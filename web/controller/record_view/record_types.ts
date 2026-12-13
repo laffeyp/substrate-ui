@@ -27,6 +27,8 @@ export interface RecordEnvelope {
 /** One row a View renders for the transcript. Derived from an envelope. */
 export interface TranscriptRow {
   seq: number;
+  /** The seq of the record's entry this local row is drawn before, when it explains that entry. */
+  before?: number;
   kind: string;
   role:
     "user" | "model" | "system" | "tool" | "park" | "ended" | "warning" | "compacted" | "thinking";
