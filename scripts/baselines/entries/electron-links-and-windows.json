@@ -1,0 +1,6 @@
+{
+  "reason": "Electron main M8 moves the link table and link posting out of electron/main/application.ts, so the file's size falls to what it still holds.",
+  "file_size": {
+    "substrate-ui/electron/main/application.ts": 1044
+  }
+}

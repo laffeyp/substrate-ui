@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { app, BrowserWindow, MessageChannelMain, shell, ipcMain, dialog, screen } from "electron";
+import { app, BrowserWindow, shell, ipcMain, dialog, screen } from "electron";
 import * as path from "node:path";
 import { installMenu } from "../menu";
 import {
@@ -10,7 +10,6 @@ import {
   daemonPort,
   daemonRunning,
   daemonUp,
-  isAppUrl,
   isOutsideApp,
   markDaemonUp,
   spawnDaemon,
@@ -40,13 +39,22 @@ import {
   liveWindowHostCount,
   stopWindowHost,
   windowHostIds,
-  windowHostOf,
   windowHostsGone,
   WINDOW_HOST_EXIT_WAIT_MS,
   type WindowHost,
   type WindowHostWiring,
 } from "./hosts/window_hosts";
 import { trustedSender } from "./sender_check";
+import {
+  closeHostLink,
+  closeHostLinks,
+  closePaneLink,
+  closeWindowLinks,
+  dropWindowLinks,
+  windowLinksOf,
+  windowsLinkedToService,
+} from "./ports/link_table";
+import { openHostLink, openPaneLink, openServiceLink, openWindowLink } from "./ports/link_posting";
 import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
 import {
   closeTrace,
@@ -70,9 +78,7 @@ import {
   NativeDialogClosedDialog,
   NativeDialogClosedOutcome,
   NavigationBlockedTargetKind,
-  PortClosedHost,
   PortClosedReason,
-  PortOpenedHost,
   PortOpenedReason,
   RendererGoneReason,
   RendererRecoveryChosenAction,
@@ -153,11 +159,11 @@ function windowHostEnded(windowId: number, host: WindowHost) {
     !win.isDestroyed() &&
     mayRestartHost("window " + windowId);
   const panes = restart
-    ? [...(windowLinks.get(windowId)?.panes ?? [])]
+    ? [...(windowLinksOf(windowId)?.panes ?? [])]
         .filter(([, link]) => link.host === host)
         .map(([pane]) => pane)
     : [];
-  const hadWindowLink = restart && windowLinks.get(windowId)?.window?.host === host;
+  const hadWindowLink = restart && windowLinksOf(windowId)?.window?.host === host;
   closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
   if (restart && win) restartWindowHost(win, panes, hadWindowLink);
 }
@@ -192,7 +198,8 @@ function restartWindowHost(win: BrowserWindow, panes: number[], hadWindowLink: b
   openHostLink(win.id, PortOpenedReason.HOST_RESTARTED);
   // Sprint 689: the window's own link is re-posted too, if it had one. A window whose page has not
   // loaded yet gets its link at `did-finish-load`, from the new host.
-  if (hadWindowLink) openWindowLink(win, PortOpenedReason.HOST_RESTARTED);
+  if (hadWindowLink)
+    openWindowLink(win, windows.get(win.id) === win, PortOpenedReason.HOST_RESTARTED);
   for (const pane of panes) openPaneLink(win, pane, PortOpenedReason.HOST_RESTARTED);
 }
 
@@ -207,16 +214,6 @@ function restartServiceHost(windowIds: number[], hostLinkIds: number[]) {
     const win = windows.get(windowId);
     if (win && !win.isDestroyed()) openServiceLink(win, PortOpenedReason.HOST_RESTARTED);
   }
-}
-
-/** The windows that hold a link to this service host: the page's service port, and (sprint 712) the
- * window host's file link. */
-function windowsLinkedToService(host: ServiceHost): { service: number[]; host: number[] } {
-  const all = [...windowLinks];
-  return {
-    service: all.filter(([, links]) => links.service?.host === host).map(([windowId]) => windowId),
-    host: all.filter(([, links]) => links.host?.serviceHost === host).map(([windowId]) => windowId),
-  };
 }
 
 /** A message from the service host (sprints 712 to 717): `{ type: "trace", window, name, payload
@@ -491,66 +488,9 @@ async function stopAllHosts() {
   await serviceHostGone(WINDOW_HOST_EXIT_WAIT_MS);
 }
 
-// Sprint 679 (stage 3): a port per link. A pane's page talks to its window's host over one
-// MessagePort, and each window to the service host over another. Main makes the channel, posts one
-// end to the host with `postMessage(msg, [port])` and the other to the window with
-// `webContents.postMessage`, then relays nothing: the ports carry the traffic (design paper r5,
-// "Ports"). The preload hands the window's end to the page. The shape is the prototype's
-// (process/planning/2026-12-04-connection-architecture-refactor/prototype/main.cjs, `linkPane` and
-// `linkService`, measured in RESULTS.md section 6).
-//
-// Which windows get a port. Electron's checklist item 17 asks that an IPC message's sender be
-// checked (REVIEW-2026-12-04-electron-security-checklist.md, item 17). A port goes only to a window
-// main created: the message that asks for it must come from a `webContents` in `windows`, the table
-// createWindow fills, and from that window's main frame, at the app's own origin (`senderWindow`).
-// A page that main did not create, or a frame inside one, is given nothing.
-//
-// How main learns of a pane (card 685). The page's pane registry asks for it:
-// `native.paneLink(paneId, op)`, sent on its own channel, `native:pane-link`, where it opens or
-// closes a pane (`web/controller/binding/pane_registry.ts`). Card 679 read PANE_OPENED and
-// PANE_CLOSED off the window's trace instead, which made observation records a control channel: a
-// change to how a pane's signals are written, batched or sampled would have broken its port. A
-// signal reports what happened and does not cause it (sdd-kit-3 foundations/02, "Signal Is Not
-// Log"), so the trace records are written as before and nothing acts on them.
-//
-// Ends. The host's end closes when the page's end does: the host's `close` event is its signal
-// (prototype section 3), and a page that is gone closes its ends. Main cannot close an end it has
-// posted, so PORT_CLOSED records that main's table dropped the link, for the reason named; the page
-// closes its end when its pane or page goes.
-const HOST_PORT_CHANNEL = "host-port";
-/** A window holds at most 8 panes (web/app/derive/panes.ts MAX_PANES). Eight times that is the most
- *  links one window's messages can make main keep, so a page that sends `open` for ids it never
- *  opens cannot grow main's table or its channels without bound. */
-const MAX_PANE_LINKS_PER_WINDOW = 64;
 /** Windows main created, by BrowserWindow id: createWindow adds each, and its `closed` removes it.
  */
 const windows = new Map<number, BrowserWindow>();
-type PaneLink = { host: WindowHost; posted: boolean };
-type ServiceLink = { host: ServiceHost; posted: boolean };
-/** Sprint 689: the window's own link to its window host, for requests that belong to the window and
- * to no pane. */
-type WindowLevelLink = { host: WindowHost; posted: boolean };
-/** Sprint 712: the link between a window's window host and the service host, which carries the
- *  window host's file requests (the watch first). It has no page end and does not end when the page
- *  navigates; it ends with either host or with the window. */
-type HostLink = { windowHost: WindowHost; serviceHost: ServiceHost; posted: boolean };
-type WindowLinks = {
-  panes: Map<number, PaneLink>;
-  service: ServiceLink | null;
-  window: WindowLevelLink | null;
-  host: HostLink | null;
-};
-const windowLinks = new Map<number, WindowLinks>();
-
-function linksOf(windowId: number): WindowLinks {
-  let links = windowLinks.get(windowId);
-  if (!links) {
-    links = { panes: new Map(), service: null, window: null, host: null };
-    windowLinks.set(windowId, links);
-  }
-  return links;
-}
-
 /** The window whose page sent this IPC message, or null when it is not one to act for
  * (`trustedSender`). Every channel
  *  asks this before it does anything. */
@@ -559,256 +499,6 @@ function senderWindow(
 ): BrowserWindow | null {
   return trustedSender(event, BrowserWindow.fromWebContents(event.sender), windows, daemonPort());
 }
-
-/** True when the window's main frame is showing the app's own page. A port goes only to such a
- * page, the origin test
- *  `senderWindow` applies to a message a page sends. */
-function showsAppPage(win: BrowserWindow): boolean {
-  return isAppUrl(win.webContents.mainFrame.url);
-}
-
-/** Runs `post` when the host has spawned: at once if it has, else on its `spawn`. A host that exits
- * first drops it. */
-function whenSpawned(host: { pid: number | null; onSpawn: Array<() => void> }, post: () => void) {
-  if (host.pid !== null) post();
-  else host.onSpawn.push(post);
-}
-
-/** A pane's link to its window's host, made once per pane per page: a second `open` for a linked
- * pane is ignored. */
-function openPaneLink(
-  win: BrowserWindow,
-  pane: number,
-  reason: PortOpenedReason = PortOpenedReason.PANE_BOUND,
-) {
-  const windowId = win.id;
-  const host = windowHostOf(windowId);
-  if (!host || host.stopReason !== null) return;
-  const links = linksOf(windowId);
-  if (links.panes.has(pane)) return;
-  if (links.panes.size >= MAX_PANE_LINKS_PER_WINDOW) {
-    log(
-      "window " +
-        windowId +
-        " holds " +
-        links.panes.size +
-        " pane links; pane " +
-        pane +
-        " gets none",
-    );
-    return;
-  }
-  const link: PaneLink = { host, posted: false };
-  links.panes.set(pane, link);
-  whenSpawned(host, () => {
-    if (links.panes.get(pane) !== link || win.isDestroyed()) return;
-    const channel = new MessageChannelMain();
-    try {
-      host.proc.postMessage({ type: "pane", pane }, [channel.port1]);
-      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "pane", window: windowId, pane }, [
-        channel.port2,
-      ]);
-    } catch (err) {
-      links.panes.delete(pane);
-      log("pane link " + windowId + "/" + pane + " not posted: " + (err as Error).message);
-      return;
-    }
-    link.posted = true;
-    traceEmit(
-      Signal.PORT_OPENED,
-      { host: PortOpenedHost.WINDOW_HOST, reason, pane_id: pane },
-      windowId,
-    );
-  });
-}
-
-/** A window's link to the service host, made once per page load, when the page has loaded. */
-function openServiceLink(
-  win: BrowserWindow,
-  reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED,
-) {
-  const windowId = win.id;
-  const host = currentServiceHost();
-  if (!host || host.stopReason !== null) return;
-  const links = linksOf(windowId);
-  if (links.service) closeServiceLink(windowId, PortClosedReason.WINDOW_CLOSED);
-  const link: ServiceLink = { host, posted: false };
-  links.service = link;
-  whenSpawned(host, () => {
-    if (links.service !== link || win.isDestroyed()) return;
-    const channel = new MessageChannelMain();
-    try {
-      host.proc.postMessage({ type: "window", window: windowId }, [channel.port1]);
-      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "service", window: windowId }, [
-        channel.port2,
-      ]);
-    } catch (err) {
-      links.service = null;
-      log("service link " + windowId + " not posted: " + (err as Error).message);
-      return;
-    }
-    link.posted = true;
-    traceEmit(
-      Signal.PORT_OPENED,
-      { host: PortOpenedHost.SERVICE_HOST, reason, window_id: windowId },
-      windowId,
-    );
-  });
-}
-
-/** Sprint 689: a window's own link to its window host, made once per page load, when the page has
- *  loaded (as the service link is), and again for a new host when main restarts it. The host serves
- *  it with the handler a pane's link has; the page tells it from a pane's port by its meta, `link:
- *  "window"`. It goes only to a window main created, showing the app's page. */
-function openWindowLink(
-  win: BrowserWindow,
-  reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED,
-) {
-  const windowId = win.id;
-  if (windows.get(windowId) !== win || win.isDestroyed() || !showsAppPage(win)) return;
-  const host = windowHostOf(windowId);
-  if (!host || host.stopReason !== null) return;
-  const links = linksOf(windowId);
-  if (links.window) closeWindowLevelLink(windowId, PortClosedReason.WINDOW_CLOSED);
-  const link: WindowLevelLink = { host, posted: false };
-  links.window = link;
-  whenSpawned(host, () => {
-    if (links.window !== link || win.isDestroyed()) return;
-    const channel = new MessageChannelMain();
-    try {
-      host.proc.postMessage({ type: "window", window: windowId }, [channel.port1]);
-      win.webContents.postMessage(HOST_PORT_CHANNEL, { link: "window", window: windowId }, [
-        channel.port2,
-      ]);
-    } catch (err) {
-      links.window = null;
-      log("window link " + windowId + " not posted: " + (err as Error).message);
-      return;
-    }
-    link.posted = true;
-    traceEmit(
-      Signal.PORT_OPENED,
-      { host: PortOpenedHost.WINDOW_HOST, reason, window_id: windowId },
-      windowId,
-    );
-  });
-}
-
-function closeWindowLevelLink(windowId: number, reason: PortClosedReason) {
-  const links = windowLinks.get(windowId);
-  const link = links?.window;
-  if (!links || !link) return;
-  links.window = null;
-  if (link.posted)
-    traceEmit(
-      Signal.PORT_CLOSED,
-      { host: PortClosedHost.WINDOW_HOST, reason, window_id: windowId },
-      windowId,
-    );
-}
-
-function closePaneLink(windowId: number, pane: number, reason: PortClosedReason) {
-  const links = windowLinks.get(windowId);
-  const link = links?.panes.get(pane);
-  if (!links || !link) return;
-  links.panes.delete(pane);
-  if (link.posted)
-    traceEmit(
-      Signal.PORT_CLOSED,
-      { host: PortClosedHost.WINDOW_HOST, reason, pane_id: pane },
-      windowId,
-    );
-}
-
-function closeServiceLink(windowId: number, reason: PortClosedReason) {
-  const links = windowLinks.get(windowId);
-  const link = links?.service;
-  if (!links || !link) return;
-  links.service = null;
-  if (link.posted)
-    traceEmit(
-      Signal.PORT_CLOSED,
-      { host: PortClosedHost.SERVICE_HOST, reason, window_id: windowId },
-      windowId,
-    );
-}
-
-/** Sprint 712: a window's link between its window host and the service host, made when both hosts
- *  have spawned, and again when either is replaced. One end goes to each host as `{ type:
- *  "service_link" }` (the window host) and `{ type: "host_link", window }` (the service host); no
- *  page holds an end, so it is independent of the page's navigations. */
-function openHostLink(windowId: number, reason: PortOpenedReason) {
-  const windowHost = windowHostOf(windowId);
-  const service = currentServiceHost();
-  if (!windowHost || !service || windowHost.stopReason !== null || service.stopReason !== null)
-    return;
-  const links = linksOf(windowId);
-  if (links.host) closeHostLink(windowId, PortClosedReason.HOST_RESTARTED);
-  const link: HostLink = { windowHost, serviceHost: service, posted: false };
-  links.host = link;
-  whenSpawned(windowHost, () =>
-    whenSpawned(service, () => {
-      if (links.host !== link) return;
-      const channel = new MessageChannelMain();
-      try {
-        windowHost.proc.postMessage({ type: "service_link", window: windowId }, [channel.port1]);
-        service.proc.postMessage({ type: "host_link", window: windowId }, [channel.port2]);
-      } catch (err) {
-        links.host = null;
-        log("host link " + windowId + " not posted: " + (err as Error).message);
-        return;
-      }
-      link.posted = true;
-      traceEmit(
-        Signal.PORT_OPENED,
-        { host: PortOpenedHost.HOST_LINK, reason, window_id: windowId },
-        windowId,
-      );
-    }),
-  );
-}
-
-function closeHostLink(windowId: number, reason: PortClosedReason) {
-  const links = windowLinks.get(windowId);
-  const link = links?.host;
-  if (!links || !link) return;
-  links.host = null;
-  if (link.posted)
-    traceEmit(
-      Signal.PORT_CLOSED,
-      { host: PortClosedHost.HOST_LINK, reason, window_id: windowId },
-      windowId,
-    );
-}
-
-/** Every link of a window ends: its page navigated, or the window closed. */
-function closeWindowLinks(
-  windowId: number,
-  paneReason: PortClosedReason,
-  serviceReason: PortClosedReason,
-) {
-  const links = windowLinks.get(windowId);
-  if (!links) return;
-  for (const pane of [...links.panes.keys()]) closePaneLink(windowId, pane, paneReason);
-  closeServiceLink(windowId, serviceReason);
-  closeWindowLevelLink(windowId, serviceReason);
-}
-
-/** A host ended: every link that went to it ends with it, for `reason` (host_restarted when main
- *  replaces the host and posts new ports, host_stopped when it does not). */
-function closeHostLinks(host: WindowHost | ServiceHost, reason: PortClosedReason) {
-  for (const [windowId, links] of [...windowLinks]) {
-    for (const [pane, link] of [...links.panes])
-      if (link.host === host) closePaneLink(windowId, pane, reason);
-    if (links.service && links.service.host === host) closeServiceLink(windowId, reason);
-    if (links.window && links.window.host === host) closeWindowLevelLink(windowId, reason);
-    if (links.host && hostLinkUses(links.host, host)) closeHostLink(windowId, reason);
-  }
-}
-
-/** True when `host` is one of the two ends of the window's host link. */
-const hostLinkUses = (link: HostLink, host: WindowHost | ServiceHost): boolean =>
-  link.windowHost === host || link.serviceHost === host;
 
 // cause: boot, menu (File ▸ New Window) or activate (the Dock with no window open); v0.10.
 /** Opens a window on the app's page. Opens none while the backend is down (its exit dialog leaves
@@ -868,7 +558,7 @@ function createWindow(cause: WindowOpenedCause) {
     windows.delete(windowId);
     closeWindowLinks(windowId, PortClosedReason.WINDOW_CLOSED, PortClosedReason.WINDOW_CLOSED);
     closeHostLink(windowId, PortClosedReason.WINDOW_CLOSED);
-    windowLinks.delete(windowId);
+    dropWindowLinks(windowId);
     flushHeldRequests(windowId);
     stopWindowHost(windowId, WindowHostStoppedReason.WINDOW_CLOSED);
   });
@@ -1046,7 +736,7 @@ function createWindow(cause: WindowOpenedCause) {
   win.webContents.on("did-finish-load", () => {
     dropHeldRequests(windowId);
     openServiceLink(win);
-    openWindowLink(win);
+    openWindowLink(win, windows.get(windowId) === win);
     readyWindows.add(win);
     if (pendingDeepLinks.length > 0) {
       log("flushing " + pendingDeepLinks.length + " buffered deep-link(s)");
