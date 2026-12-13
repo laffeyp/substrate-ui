@@ -67,7 +67,7 @@ The files under `context_files`.
 
 ### Content assertions
 
-- `git grep -nE 'session[./](transcript|context_windows|session_prompt_producer|interrupt_fragment_producer|notices)\b|from \.(transcript|session_prompt_producer|interrupt_fragment_producer|notices) ' -- '*.py'` prints nothing.
+- `git grep -nP 'session[./](transcript|context_windows|session_prompt_producer|interrupt_fragment_producer|notices)\b|from \.(transcript|session_prompt_producer|interrupt_fragment_producer|notices) ' -- '*.py'` prints nothing.
 - `git grep -nE 'def model_(id|from_command)' -- orchestration` prints one line.
 - `git grep -nE '(import|from) orchestration\.(session|turns|inputs|registry)' -- orchestration/prompts orchestration/drivers` prints nothing.
 - A script compares every moved function, class and constant with the old text by syntax tree. Report every difference.

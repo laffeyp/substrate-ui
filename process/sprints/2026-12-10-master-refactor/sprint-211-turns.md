@@ -67,7 +67,7 @@ The files under `context_files`.
 
 ### Content assertions
 
-- `git grep -nE '\b_(turn_threading_locks|queue_depths|queue_depth_lock|running_handles|next_turn_index|run_run_sync|run_resume_sync)\b' -- orchestration daemon tests` prints nothing.
+- `git grep -nP '\b_(turn_threading_locks|queue_depths|queue_depth_lock|running_handles|next_turn_index|run_run_sync|run_resume_sync)\b' -- orchestration daemon tests` prints nothing.
 - `git grep -nE 'SessionRegistry|session\.registry|orchestration\.inputs' -- orchestration/turns` prints nothing but the two error texts that name `SessionRegistry.turn_sync`.
 - Each new module names in its `WORKING_AGREEMENT.md` row the state it alone writes, or none.
 - A script compares every function that moved whole with the old text by syntax tree. Report every difference.

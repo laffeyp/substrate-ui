@@ -70,7 +70,7 @@ The files under `context_files`.
 
 ### Content assertions
 
-- `git grep -nE 'session[./](delegate|runs)\b' -- '*.py' '*.js'` prints nothing.
+- `git grep -nP 'session[./](delegate|runs)\b' -- '*.py' '*.js'` prints nothing.
 - `git grep -nE 'session_runs|delegation' -- orchestration/session` prints nothing.
 - A script compares every moved function, class and constant with the old text by syntax tree. Report every difference.
 - The four review-style files have the hashes they had, and the packaged file list holds each.

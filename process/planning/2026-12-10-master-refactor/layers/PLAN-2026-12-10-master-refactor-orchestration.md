@@ -363,7 +363,7 @@ as its own fields → `catalog.py`; `_on_session_end`, `register_on_session_end`
 Gate: registry and boot-scan tests.
 
 **O-6. Manifest edits.** `_SessionManifestStore`'s seven setters → `manifest_edits.py`, writing
-through `catalog.update`. Gate: the `PATCH /api/session` tests.
+through `catalog.update`. Runs as one sprint with O-8, which deletes the class the setters leave. Gate: the `PATCH /api/session` tests.
 
 **O-7. Turns.** `TurnHandle`, `record_root_key`, `running_handle_at`, `_running_handles` →
 `handles.py`; locks, depths, cap, turn indices → `queue.py`; `_run_run_sync` and `_run_resume_sync`
@@ -371,7 +371,11 @@ through `catalog.update`. Gate: the `PATCH /api/session` tests.
 `_stop_timed_out_turn`; `turn_sync` and its four exceptions → `dispatcher.py`. Gate: turn, queue,
 timeout tests.
 
-**O-8. Inputs and the composition.** The three kinds of Input are the three modules of `inputs/`; `append_event` →
+**O-8. Inputs and the composition.** First, in a commit of its own, every test that constructs
+`SessionRegistry` (51 files) goes through `tests/orchestration/support/registry_build.py`, and
+`harness/shakeout/fixtures/write_session_shapes.py` comes into this card from test harness 2a T2A-3.
+`applications/pair_coding.py` is given the owners it needs: the contract makes it a sibling of
+`sessions.py`. The three kinds of Input are the three modules of `inputs/`; `append_event` →
 `append.py`; `interrupt`, `_cancel_step`, `_schedule_cancel`, `PENDING_INTERRUPT` →
 `interrupt.py`; the delete's interrupt-and-lock half → `session_removal.py`; `sessions.py`
 replaces `SessionRegistry`. The daemon's calls to the registry (18 files of `daemon/` and
@@ -438,7 +442,9 @@ orchestration's owners), so it cannot close
 in stage 5 as master section 8 lists it. Gate: check 3.5,
 `lint-imports`, both suites.
 
-**O-17. Defect: a manifest edit reaches the record only at the next turn.** Today `set_controls`
+**O-17. Defect: a manifest edit reaches the record only at the next turn (stage 7, after O-18;
+amended 2026-12-13).** An edit to an ended session must start its next run, which O-18 allows; an edit
+to a session with no record yet changes the manifest alone, as it does today. Today `set_controls`
 says the model step writes `SessionChanged` (`registry.py` 903–905); in fact `session_prompt`
 writes it when the next `UserMessage` arrives and `_pending_changes` sees a difference
 (`topology.py` 1277–1286, 1589–1608). Rewrite: `inputs/manifest_edit.py` appends
@@ -540,7 +546,8 @@ poll (`routes_end.py` 146-184) → `inputs/cancel_wait.py`, rewritten to read fr
 `test_stopping_refuses_queued_turn.py`, `test_end_cascades_to_children.py`,
 `test_delete_cascades_to_children.py`, `test_interrupt_while_session_loads.py`. Gate: those.
 
-**O-31. The daemon's call surface (stage 5, before daemon DM13 to DM18).** `vocabulary/refusals.py`
+**O-31. The daemon's call surface (stage 6, before daemon DM13 to DM18, which are its first callers;
+amended 2026-12-13).** `registry/initials.py` is given the role check, since `prompts/` is its sibling. `vocabulary/refusals.py`
 first, with `DaemonStopping` renamed `Stopping`. Then `registry/initials.py` (one table for
 `routes_open.py` 40-166 and `routes_edit.py` 71-232, whole-body check before any write);
 `opening/open_session.py` (workspace made last); `inputs/turn.py` (the one `UserMessage` builder,
@@ -566,7 +573,8 @@ tools to `tools/run_topology.py` and `tools/listings.py` (ruling 19). This card 
 and corrects `list_records`' docstring (`substrate_tools.py:731-733` says `payload.topology`; the
 code reads `payload.name`, 778). Gate: `lint-imports`; the three tool test files A24 moves.
 
-**O-34. One listing of the RunRecords under a RunRecord (stage 5, before daemon DM27).** Rewrite.
+**O-34. One listing of the RunRecords under a RunRecord (stage 6, before daemon DM27, its first
+caller; amended 2026-12-13).** Rewrite.
 `run_listing.py` lists a RunRecord's delegate children, pair reviewers and held runs as
 `RunRecord` values with their `ParentLink`, from `runs/parent_links.py` and
 `session_runs/run_table.py`. Bash tasks are not RunRecords and stay in `background_work.py`. Spec:
