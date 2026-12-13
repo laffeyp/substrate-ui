@@ -2,20 +2,28 @@
 // Copyright (C) 2026 Peter Laffey
 
 import { strict as assert } from "node:assert";
-import { join } from "node:path";
 import { test } from "node:test";
 import { launchArgs } from "./launch";
 
-void test("a launch keeps its daemon socket in its own state folder whatever the caller's environment names", () => {
-  const before = process.env.SUBSTRATE_DAEMON_SOCK;
-  process.env.SUBSTRATE_DAEMON_SOCK = "/elsewhere/daemon.sock";
+const SETTINGS = [
+  "SUBSTRATE_DAEMON_SOCK",
+  "SUBSTRATE_DAEMON_PORT",
+  "SUBSTRATE_DAEMON_HOST",
+  "SUBSTRATE_TRACE_DIR",
+];
+
+void test("a launch leaves out the daemon settings of the caller's environment and keeps its own state folder", () => {
+  const before = SETTINGS.map((name) => process.env[name]);
+  SETTINGS.forEach((name) => (process.env[name] = "/elsewhere/" + name));
   try {
     const launch = launchArgs();
     assert.equal(launch.options.env.SUBSTRATE_HOME, launch.state);
-    assert.equal(launch.options.env.SUBSTRATE_DAEMON_SOCK, join(launch.state, "daemon.sock"));
+    SETTINGS.forEach((name) => assert.equal(launch.options.env[name], undefined, name));
     launch.cleanup();
   } finally {
-    if (before === undefined) delete process.env.SUBSTRATE_DAEMON_SOCK;
-    else process.env.SUBSTRATE_DAEMON_SOCK = before;
+    SETTINGS.forEach((name, at) => {
+      if (before[at] === undefined) delete process.env[name];
+      else process.env[name] = before[at];
+    });
   }
 });

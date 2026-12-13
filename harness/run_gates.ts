@@ -5,6 +5,7 @@
 
 import { spawnSync } from "node:child_process";
 import { gateIndex, knownFailing, type GateEntry } from "./gate_index";
+import { withoutDaemonSettings } from "./library/app_environment";
 
 function argumentOf(flag: string): string | undefined {
   const at = process.argv.indexOf(flag);
@@ -12,7 +13,7 @@ function argumentOf(flag: string): string | undefined {
 }
 
 function runEntry(entry: GateEntry): boolean {
-  const env = { ...process.env, ...entry.env };
+  const env = { ...withoutDaemonSettings(process.env), ...entry.env };
   const command = ["tsx", entry.path, ...(entry.args ?? [])];
   const done = spawnSync("npx", command, { env, stdio: "inherit" });
   return done.status === 0;

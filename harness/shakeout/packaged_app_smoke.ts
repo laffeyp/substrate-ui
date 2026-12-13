@@ -70,6 +70,7 @@ import { scratchDir } from "../library/scratch_folders";
 import { bindPaneAsUser } from "../library/binding";
 import { daemonOf } from "../library/daemon_client";
 import { backendPids as backendPidsFor } from "../library/process_lookup";
+import { withoutDaemonSettings } from "../library/app_environment";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const CONFIG_PATH = join(REPO_ROOT, "electron-builder.config.js");
@@ -190,15 +191,19 @@ async function run(): Promise<void> {
       ? await electron.launch({
           executablePath: APP_EXE,
           args: ["--user-data-dir=" + userDataDir],
-          env: { ...process.env, PATH: LAUNCHD_PATH, SUBSTRATE_HOME: STATE } as Record<
-            string,
-            string
-          >,
+          env: {
+            ...withoutDaemonSettings(process.env),
+            PATH: LAUNCHD_PATH,
+            SUBSTRATE_HOME: STATE,
+          } as Record<string, string>,
           timeout: 30_000,
         })
       : await electron.launch({
           args: [REPO_ROOT, "--user-data-dir=" + userDataDir],
-          env: { ...process.env, SUBSTRATE_HOME: STATE } as Record<string, string>,
+          env: { ...withoutDaemonSettings(process.env), SUBSTRATE_HOME: STATE } as Record<
+            string,
+            string
+          >,
           timeout: 30_000,
         });
 
