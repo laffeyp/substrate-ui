@@ -24,35 +24,22 @@ import {
 } from "./daemon_readiness";
 import { distMain, keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
 import { log, setupLogFile } from "./log_file";
-import {
-  currentServiceHost,
-  forkServiceHost,
-  serviceHostGone,
-  stopServiceHost,
-  type ServiceHost,
-  type ServiceHostWiring,
-} from "./hosts/service_host";
+import { currentServiceHost, forkServiceHost } from "./hosts/service_host";
 import { dropHeldRequests, flushHeldRequests } from "./hosts/held_requests";
-import { mayRestartHost } from "./hosts/restart_budget";
 import {
-  forkWindowHost,
-  liveWindowHostCount,
-  stopWindowHost,
-  windowHostIds,
-  windowHostsGone,
-  WINDOW_HOST_EXIT_WAIT_MS,
-  type WindowHost,
-  type WindowHostWiring,
-} from "./hosts/window_hosts";
+  stopAllHosts,
+  stopHostsAfterWindows,
+  serviceHostWiring,
+  windowHostWiring,
+  type HostSurroundings,
+} from "./hosts/host_supervisor";
+import { forkWindowHost, liveWindowHostCount, stopWindowHost } from "./hosts/window_hosts";
 import { trustedSender } from "./sender_check";
 import {
   closeHostLink,
-  closeHostLinks,
   closePaneLink,
   closeWindowLinks,
   dropWindowLinks,
-  windowLinksOf,
-  windowsLinkedToService,
 } from "./ports/link_table";
 import { openHostLink, openPaneLink, openServiceLink, openWindowLink } from "./ports/link_posting";
 import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
@@ -84,7 +71,6 @@ import {
   RendererRecoveryChosenAction,
   RendererRecoveryOfferedReason,
   ServiceHostStartedReason,
-  ServiceHostStoppedReason,
   WindowFaultedSource,
   WindowHostStartedReason,
   WindowHostStoppedReason,
@@ -148,73 +134,12 @@ function forwardDeepLink(raw: string) {
   }
 }
 
-/** Sprint 682: a host that ends on its own while its window lives is replaced, for that window
- *  only. */
-function windowHostEnded(windowId: number, host: WindowHost) {
-  const win = windows.get(windowId);
-  const restart =
-    host.stopReason === null &&
-    !quitNoted &&
-    !!win &&
-    !win.isDestroyed() &&
-    mayRestartHost("window " + windowId);
-  const panes = restart
-    ? [...(windowLinksOf(windowId)?.panes ?? [])]
-        .filter(([, link]) => link.host === host)
-        .map(([pane]) => pane)
-    : [];
-  const hadWindowLink = restart && windowLinksOf(windowId)?.window?.host === host;
-  closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
-  if (restart && win) restartWindowHost(win, panes, hadWindowLink);
-}
-
-/** Sprint 682: a service host that ends on its own is replaced, and every window that had a
- *  service port gets a new one. */
-function serviceHostEnded(host: ServiceHost) {
-  const restart = host.stopReason === null && !quitNoted && mayRestartHost("service");
-  const linked = restart ? windowsLinkedToService(host) : { service: [], host: [] };
-  closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
-  if (restart) restartServiceHost(linked.service, linked.host);
-}
-
-const windowHostWiring = (): WindowHostWiring => ({
+const hostSurroundings = (): HostSurroundings => ({
   storeEnvironment: STORE_ENV,
-  onEnded: windowHostEnded,
-  windowOpen: (windowId) => windows.has(windowId),
+  windowOf: (windowId) => windows.get(windowId),
+  quitting: () => quitNoted,
+  onServiceReport: noteServiceReport,
 });
-
-const serviceHostWiring = (): ServiceHostWiring => ({
-  storeEnvironment: STORE_ENV,
-  onEnded: serviceHostEnded,
-  onReport: noteServiceReport,
-});
-
-/** Sprint 682: a window's host ended on its own. Main forks a new one for that window only and
- *  posts a new port to each pane that had one (the pane registry asked once; `windowLinks` holds
- *  which panes are linked). The page's end of each old port closed with the host, and its client
- *  takes the new one (`web/transport/pane_port_client.ts`). */
-function restartWindowHost(win: BrowserWindow, panes: number[], hadWindowLink: boolean) {
-  forkWindowHost(win.id, WindowHostStartedReason.RESTARTED, windowHostWiring());
-  openHostLink(win.id, PortOpenedReason.HOST_RESTARTED);
-  // Sprint 689: the window's own link is re-posted too, if it had one. A window whose page has not
-  // loaded yet gets its link at `did-finish-load`, from the new host.
-  if (hadWindowLink)
-    openWindowLink(win, windows.get(win.id) === win, PortOpenedReason.HOST_RESTARTED);
-  for (const pane of panes) openPaneLink(win, pane, PortOpenedReason.HOST_RESTARTED);
-}
-
-/** Sprint 682: the service host ended on its own. Main forks a new one and posts a new service port
- *  to each window that had one. A window whose page has not loaded yet gets its port at
- *  `did-finish-load`, from the new host. */
-function restartServiceHost(windowIds: number[], hostLinkIds: number[]) {
-  forkServiceHost(ServiceHostStartedReason.RESTARTED, serviceHostWiring());
-  // Sprint 712: each window's window host gets a new link to the new service host.
-  for (const windowId of hostLinkIds) openHostLink(windowId, PortOpenedReason.HOST_RESTARTED);
-  for (const windowId of windowIds) {
-    const win = windows.get(windowId);
-    if (win && !win.isDestroyed()) openServiceLink(win, PortOpenedReason.HOST_RESTARTED);
-  }
-}
 
 /** A message from the service host (sprints 712 to 717): `{ type: "trace", window, name, payload
  *  }`, a tag the file service reports for main to write until the trace moves to the service host
@@ -478,16 +403,6 @@ function writeWatchOpened(windowId: number, sessionId: string, files: unknown, t
     traceEmit(Signal.FILES_WATCH_OPENED, { session_id: sessionId, files, truncated }, windowId);
 }
 
-/** Ends every host, the service host after the window hosts, and waits for each exit within its own
- * bound. */
-async function stopAllHosts() {
-  for (const windowId of windowHostIds())
-    stopWindowHost(windowId, WindowHostStoppedReason.APP_QUIT);
-  await windowHostsGone(WINDOW_HOST_EXIT_WAIT_MS);
-  stopServiceHost(ServiceHostStoppedReason.APP_QUIT);
-  await serviceHostGone(WINDOW_HOST_EXIT_WAIT_MS);
-}
-
 /** Windows main created, by BrowserWindow id: createWindow adds each, and its `closed` removes it.
  */
 const windows = new Map<number, BrowserWindow>();
@@ -551,7 +466,7 @@ function createWindow(cause: WindowOpenedCause) {
   const windowId = win.id;
   windows.set(windowId, win);
   traceEmit(Signal.WINDOW_OPENED, { cause }, windowId);
-  forkWindowHost(windowId, WindowHostStartedReason.CREATED, windowHostWiring());
+  forkWindowHost(windowId, WindowHostStartedReason.CREATED, windowHostWiring(hostSurroundings()));
   openHostLink(windowId, PortOpenedReason.WINDOW_CREATED);
   win.on("closed", () => {
     traceEmit(Signal.WINDOW_CLOSED, {}, windowId);
@@ -833,9 +748,7 @@ async function onBackendDied(code: number | null, signal: NodeJS.Signals | null)
   }
   // Each destroyed window ended its host; their WINDOW_HOST_STOPPED records come with the exits,
   // then the service host's SERVICE_HOST_STOPPED, all before the closing record.
-  await windowHostsGone(WINDOW_HOST_EXIT_WAIT_MS);
-  stopServiceHost(ServiceHostStoppedReason.APP_QUIT);
-  await serviceHostGone(WINDOW_HOST_EXIT_WAIT_MS);
+  await stopHostsAfterWindows();
   closeTrace();
   if (response === 0) {
     app.relaunch();
@@ -953,7 +866,7 @@ export function startApplication() {
     // Sprint 678: the service host is forked after the login shell's PATH is restored, so it
     // inherits the PATH the daemon's child gets (the CLIs and ptys it will hold later need it), and
     // before the daemon and the first window.
-    forkServiceHost(ServiceHostStartedReason.BOOT, serviceHostWiring());
+    forkServiceHost(ServiceHostStartedReason.BOOT, serviceHostWiring(hostSurroundings()));
     spawnDaemon(
       STORE_ENV,
       () => quitAfterServer,

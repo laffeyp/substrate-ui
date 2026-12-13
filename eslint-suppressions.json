@@ -13,9 +13,6 @@
     }
   },
   "electron/main/application.ts": {
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
       "count": 15
     }
