@@ -62,7 +62,7 @@ from substrate.agents.tool_loop.events import ToolCallOrigin
 from substrate.agents.tool_loop.tool_runner import tool_runner
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite, ollama_tools, parse_tool_call
-from .notices import background_notice, run_notice
+from orchestration.prompts.notices import background_notice, run_notice
 from orchestration.vocabulary.kinds import (
     SessionProducerKind,
     SessionTriggerId,
@@ -115,11 +115,35 @@ from orchestration.vocabulary.prompt_sources import (
 )
 
 
+from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
+from orchestration.language.producer import language_input, language_producer_factory
+from orchestration.prompts.fragments import resolve_per_turn
+from orchestration.prompts.interrupt_fragment import interrupt_fragment_producer_factory
+from orchestration.prompts.session_prompt_producer import (
+    session_prompt_producer_factory,
+    session_prompt_sources,
+)
+from orchestration.skills import skill_fragment_producer_factory
+from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
+from .turn import Phase
+from orchestration.prompts.continued_session import continued_turns
+from orchestration.prompts.history_window import output_savings, plan_history, turn_cost
+from orchestration.prompts.model_prompt import TURN_EVENT_KINDS, compose_model_prompt, head_block
+from .views import (
+    FragmentCohort,
+    LiveUserTurns,
+    SessionSettings,
+    TurnHistory,
+    TurnStateView,
+)
+from .run import first_message as _run_first_message
+from .run import compose_run
+
 if TYPE_CHECKING:
     from .config import SessionConfig
     from .runs.hold import RunTable
     from substrate.agents.tools.background_tasks import TaskTable
-    from .mcp_channel import McpChannels
+    from orchestration.mcp_channel import McpChannels
 
 
 def _refuse_all_completed(policy: TerminationPolicy) -> None:
@@ -293,22 +317,6 @@ def _first_message_factory(user_message: "UserMessage") -> Callable[[], Any]:
     return lambda: _first_message
 
 
-def _continued_turns(continued: dict[str, Any] | None) -> list[list[dict[str, Any]]]:
-    if not continued:
-        return []
-    from msgspec.structs import asdict
-
-    from .session_prompt_producer import continued_session_events
-
-    events = continued_session_events(continued)
-    return _group_by_turn(
-        [
-            {"seq": i - len(events), "kind": type(e).__name__, "payload": asdict(e)}
-            for i, e in enumerate(events)
-        ]
-    )
-
-
 def _model_factory(
     *,
     driver: Responder,
@@ -323,7 +331,7 @@ def _model_factory(
     channels: McpChannels | None = None,
     tasks: TaskTable | None = None,
     runs: RunTable | None = None,
-    continued_turns: list[list[dict[str, Any]]] | None = None,
+    imported_turns: list[list[dict[str, Any]]] | None = None,
 ) -> Callable[[], Any]:
     native = isinstance(driver, ToolCallingResponder)
     if not tools:
@@ -381,7 +389,7 @@ def _model_factory(
             imported: list[dict[str, Any]] = []
             if from_seq < 0:
                 imported = [
-                    env for turn in continued_turns or [] for env in turn if env["seq"] >= from_seq
+                    env for turn in imported_turns or [] for env in turn if env["seq"] >= from_seq
                 ]
                 from_seq = int(ticket.get("live_from_seq", 0))
             history = imported + [
@@ -676,7 +684,7 @@ async def _harness_stream(
     from substrate.models.harness_streams import calls_substrate_mcp
     from substrate.agents.model_call import joined_prompt
     from substrate.agents.tools.tool_arguments import named_to_positional
-    from .mcp_channel import McpCall
+    from orchestration.mcp_channel import McpCall
 
     if system_text and driver.system_channel:
         items = driver.astream(prompt, system=system_text)
@@ -974,7 +982,6 @@ def session_topology(config: SessionConfig) -> Topology:
     if run is not None:
         if first_turn_user_message is not None:
             raise ValueError("a run session's first message comes from its topology")
-        from .run import first_message as _run_first_message
 
         first_turn_user_message = _run_first_message(run)
 
@@ -982,8 +989,8 @@ def session_topology(config: SessionConfig) -> Topology:
     claude_driver = (
         isinstance(driver, StreamingResponder) and driver.stream_format == CLAUDE_STREAM_JSON
     )
-    continued_turns = _continued_turns(continued_session)
-    continued_plan = [(t[0]["seq"], turn_cost(t), output_savings(t)) for t in continued_turns]
+    imported_turns = continued_turns(continued_session)
+    continued_plan = [(t[0]["seq"], turn_cost(t), output_savings(t)) for t in imported_turns]
 
     model_is_deterministic = isinstance(driver, DeterministicResponder)
 
@@ -1064,7 +1071,7 @@ def session_topology(config: SessionConfig) -> Topology:
             return {"fragments": fragments, "history_ref": None}
         imported = (
             continued_plan
-            if continued_turns
+            if imported_turns
             and any(
                 f.get("source") == PromptSource.CONTINUED_SESSION and f.get("text")
                 for _q, f in fragments
@@ -1172,7 +1179,7 @@ def session_topology(config: SessionConfig) -> Topology:
             channels=channels,
             tasks=tasks,
             runs=runs,
-            continued_turns=continued_turns,
+            imported_turns=imported_turns,
         )(),
         (
             ToolCall,
@@ -1595,8 +1602,6 @@ def session_topology(config: SessionConfig) -> Topology:
 
     termination = config.termination
     if run is not None:
-        from .run import compose_run
-
         run_fragment = compose_run(run, own_record=_own_record)
         producers.extend(run_fragment.producers)
         triggers.extend(run_fragment.triggers)
@@ -1624,38 +1629,6 @@ def session_topology(config: SessionConfig) -> Topology:
         external=_SESSION_EXTERNAL,
     )
 
-
-from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult  # noqa: E402
-from orchestration.language.producer import language_input, language_producer_factory  # noqa: E402  # K310
-from .interrupt_fragment_producer import (  # noqa: E402  # phase 8 item 7
-    interrupt_fragment_producer_factory,
-)
-from .session_prompt_producer import (  # noqa: E402
-    resolve_per_turn,
-    session_prompt_producer_factory,
-    session_prompt_sources,
-)
-from .skills import skill_fragment_producer_factory  # noqa: E402
-from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
-from .turn import Phase  # noqa: E402  # the phase the Triggers read via phase_is
-from .transcript import (  # noqa: E402
-    TURN_EVENT_KINDS,
-    _group_by_turn,
-    compose_model_prompt,
-    head_block,
-    output_savings,
-    plan_history,
-    resolve_driver_context,
-    resolve_driver_context_tokens,
-    turn_cost,
-)
-from .views import (  # noqa: E402
-    FragmentCohort,
-    LiveUserTurns,
-    SessionSettings,
-    TurnHistory,
-    TurnStateView,
-)
 
 __all__ = [
     "Attachment",
@@ -1685,7 +1658,5 @@ __all__ = [
     "ToolResult",
     "TranscriptCompacted",
     "UserMessage",
-    "resolve_driver_context",
-    "resolve_driver_context_tokens",
     "session_topology",
 ]

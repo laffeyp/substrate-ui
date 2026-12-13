@@ -25,7 +25,7 @@ from substrate.agents.command_line.stream_parsers import (
 )
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.mcp_channel import McpChannels
+from orchestration.mcp_channel import McpChannels
 from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home

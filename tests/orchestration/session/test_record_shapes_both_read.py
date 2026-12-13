@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from orchestration.session import transcript as t
+from orchestration.prompts import model_prompt as t
 from orchestration.vocabulary.events import TURN_END_KINDS
 from orchestration.records.session_record import turn_replies
 
@@ -65,8 +65,8 @@ NEW = [
 
 
 def test_both_shapes_render_the_same_transcript() -> None:
-    old = "\n".join(["SEED", *t._render_turns(t._group_by_turn(OLD))])
-    new = "\n".join(["SEED", *t._render_turns(t._group_by_turn(NEW))])
+    old = "\n".join(["SEED", *t.render_turns(t.group_by_turn(OLD))])
+    new = "\n".join(["SEED", *t.render_turns(t.group_by_turn(NEW))])
     assert old == new, (old, new)
     assert old.count("It is 5.") == 1 and old.count("Any time.") == 1
 

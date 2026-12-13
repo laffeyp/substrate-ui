@@ -6,7 +6,7 @@ Resolution order for `<role>`:
 
   1. `<repo>/.substrate/prompts/<role>.md` (or `<role>/*.md` folder shape)
   2. `~/.substrate/prompts/<role>.md` (or folder shape)
-  3. `orchestration/session/prompts/<role>.md`
+  3. `orchestration/prompts/role_prompts/<role>.md`
   4. Not found → `RegistrationError`.
 
 Folder shape (the topology-layer contract): if `<role>/` is a directory at a layer, concatenate its
@@ -19,14 +19,15 @@ silently. A `<role>.md` at layer 1 and a `<role>/` at layer 2 is fine
 
 from __future__ import annotations
 
+from importlib.resources import files
 from pathlib import Path
 
 from substrate import RegistrationError
-from .naming import check_path_component
+from orchestration.names import check_path_component
 
 
 def shipped_prompts_dir() -> Path:
-    return Path(__file__).parent / "prompts"
+    return Path(str(files("orchestration.prompts").joinpath("role_prompts")))
 
 
 def _user_prompts_dir() -> Path:

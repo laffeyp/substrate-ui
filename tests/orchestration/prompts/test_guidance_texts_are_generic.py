@@ -15,21 +15,22 @@ from pathlib import Path
 
 import pytest
 
-SESSION = Path(__file__).resolve().parents[3] / "orchestration" / "session"
-TEXTS = sorted(
-    [
-        *(SESSION / "bundles").glob("*/*.md"),
-        *(SESSION / "skills").glob("*/SKILL.md"),
-        *(SESSION / "prompts").glob("*.md"),
-    ]
-)
+ORCHESTRATION = Path(__file__).resolve().parents[3] / "orchestration"
+BUNDLE_TEXTS = sorted((ORCHESTRATION / "bundles" / "shipped").glob("*/*.md"))
+SKILL_TEXTS = sorted((ORCHESTRATION / "shipped_skills").glob("*/SKILL.md"))
+ROLE_TEXTS = sorted((ORCHESTRATION / "prompts" / "role_prompts").glob("*.md"))
+TEXTS = sorted([*BUNDLE_TEXTS, *SKILL_TEXTS, *ROLE_TEXTS])
 _NAMED = re.compile(r"\b(Claude|Anthropic|OpenAI|Codex|Cursor|Gemini)\b")
 _FIRST_PERSON = re.compile(r"(?<![\w`])(I|I'd|I'm|me|my)(?![\w`])")
 _QUOTED = re.compile(r'"[^"]*"')
 
 
-def test_there_are_texts() -> None:
-    assert len(TEXTS) >= 10, TEXTS
+@pytest.mark.parametrize(
+    ("folder", "found", "floor"),
+    [("bundles", BUNDLE_TEXTS, 12), ("skills", SKILL_TEXTS, 2), ("role prompts", ROLE_TEXTS, 6)],
+)
+def test_each_folder_has_texts(folder: str, found: list[Path], floor: int) -> None:
+    assert len(found) >= floor, (folder, found)
 
 
 @pytest.mark.parametrize("path", TEXTS, ids=lambda p: f"{p.parent.name}/{p.name}")
@@ -46,8 +47,11 @@ def test_a_text_does_not_speak_as_the_operator(path: Path) -> None:
 
 
 GUIDANCE = sorted(
-    [*(SESSION / "bundles").glob("*/*.md"), *(SESSION / "skills").glob("*/SKILL.md")]
-    + [SESSION / "prompts" / "default.md", SESSION / "prompts" / "default-small.md"]
+    [*BUNDLE_TEXTS, *SKILL_TEXTS]
+    + [
+        ORCHESTRATION / "prompts" / "role_prompts" / "default.md",
+        ORCHESTRATION / "prompts" / "role_prompts" / "default-small.md",
+    ]
 )
 _TOOL = re.compile(
     r"\b(read_file|write_file|edit_file|web_fetch|list_dir|delegate|bash_output)\b|skill\("

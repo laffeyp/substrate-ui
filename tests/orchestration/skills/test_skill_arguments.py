@@ -18,8 +18,8 @@ from typing import Any
 import msgspec
 import pytest
 
-from orchestration.session import skills as new_skills
-from orchestration.session.skills import SkillArgs
+from orchestration import skills as new_skills
+from orchestration.skills import SkillArgs
 from substrate.agents.tools.tool_arguments import (
     arguments_schema,
     ollama_tools,

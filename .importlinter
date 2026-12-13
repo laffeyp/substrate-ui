@@ -31,11 +31,14 @@ layers =
     (trace) | (paths) | (record_io) | (text_forms) | (waits)
 
 [importlinter:contract:daemon-not-server]
-name = daemon: nothing imports server at run time
+name = nothing imports server at run time
 type = forbidden
 source_modules =
     daemon
+    orchestration
+    command_line
 forbidden_modules =
+    server
 
 # The names forbidden below are modules, because import-linter forbids modules: `from
 # substrate.agents.tools.tool import _name` imports the public module and is checked by
@@ -79,6 +82,7 @@ forbidden_modules =
 [importlinter:contract:orchestration-layers]
 name = orchestration: each part imports only the parts below it
 type = layers
+exhaustive = true
 containers =
     orchestration
 layers =

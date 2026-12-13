@@ -13,11 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.session_prompt_producer import (
-    MEMORY_INDEX_MAX_LINES,
-    memory_fragments,
-    session_prompt_sources,
-)
+from orchestration.prompts.fragments import MEMORY_INDEX_MAX_LINES, memory_fragments
+from orchestration.prompts.session_prompt_producer import session_prompt_sources
 from orchestration.vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
 
 
@@ -72,7 +69,7 @@ def test_memory_stays_in_the_user_turn_unless_the_layout_opts_in() -> None:
 
 
 def test_standard_methodology_carries_the_memory_rules() -> None:
-    from orchestration.session.bundles import load_bundle
+    from orchestration.bundles.bundles import load_bundle
 
     method = load_bundle("standard").methodology
     memory = method[method.index("# Memory") :]

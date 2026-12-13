@@ -118,20 +118,14 @@
 - controller 18, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
 - orchestration O-2, then orchestration O-12 (stage 5): both write `orchestration/session/*.py`
 - orchestration O-6, then orchestration O-7 (stage 5): both write `orchestration/session/registry.py`
+- orchestration O-8, then orchestration O-9 (stage 5): both write `orchestration/applications/pair_coding.py`
 - orchestration O-8, then orchestration O-12 (stage 5): both write `daemon/runs/applications.py`
+- orchestration O-8, then orchestration O-33 (stage 5): both write `orchestration/tools/listings.py`
 - orchestration O-9, then orchestration O-15 (stage 5): both write `orchestration/applications/pair_coding.py`
 - orchestration O-10, then orchestration O-12 (stage 5): both write `orchestration/session/*.py`
 - orchestration O-12, then orchestration O-20 (stage 5): both write `orchestration/session/*.py`
 - orchestration O-12, then orchestration O-21 (stage 5): both write `orchestration/session/*.py`
-- orchestration O-13, then agent library A5 (stage 5): both write `daemon/drivers/resolver.py`
-- orchestration O-17, then orchestration O-19 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
-- orchestration O-17, then orchestration O-21 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
-- orchestration O-17, then orchestration O-22 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
-- orchestration O-17, then orchestration O-23 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
-- orchestration O-17, then orchestration O-24 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
-- orchestration O-17, then orchestration O-25 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
-- orchestration O-17, then orchestration O-26 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
-- orchestration O-17, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
+- orchestration O-13, then agent library A5 (stage 5): both write `orchestration/drivers/responders.py`
 - orchestration O-19, then orchestration O-20 (stage 5): both write `orchestration/session/views.py`
 - orchestration O-19, then orchestration O-21 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
 - orchestration O-19, then orchestration O-22 (stage 5): both write `tests/orchestration/*/test_defect_*.py`

@@ -8,12 +8,10 @@ Shift+ESC (soft interrupt) during a tool. Yields one
 `PromptFragment(source="interrupt", text=<directive>, precedence=95,
 provenance={tier, source_of_interrupt})`.
 
-Precedence 95 sits above every current fragment source (role=0,
-per_turn=10, tools_suite=20, parent_context=30, bundle=50) so the
-interrupt directive lands late in the composed prompt, close to the
-model's action. Turn-scoped: the FragmentCohort clears the entry on the
-next `PromptComposed`, so the interrupt fires exactly once and does not
-bleed across subsequent turns.
+Precedence 95 lets the interrupt directive land late in the composed
+prompt, close to the model's action. Turn-scoped: the FragmentCohort
+clears the entry on the next `PromptComposed`, so the interrupt fires
+exactly once and does not bleed across subsequent turns.
 
 The model producer builds each step's prompt from the cohort (K261), so the next step after
 the interrupt carries the directive beside the tool result.
@@ -24,7 +22,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from .topology import PromptFragment
+from orchestration.vocabulary.events import PromptFragment
 from orchestration.vocabulary.prompt_sources import PromptSource
 
 _PRECEDENCE = 95

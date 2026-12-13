@@ -18,10 +18,10 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.bundles import Bundle
+from orchestration.bundles.bundles import Bundle
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session import session_prompt_producer as sp
+from orchestration.prompts import fragments as fragment_sources
 from support.session_build import session_config
 
 
@@ -66,7 +66,7 @@ def test_every_link_of_a_bundle_chain_reaches_the_prompt_across_a_resume(
         _bundle("base", (), "BASE-METHOD: test before claiming."),
         _bundle("child", ("base",), "CHILD-METHOD: keep diffs small."),
     ]
-    monkeypatch.setattr(sp, "resolve_chain", lambda _name: chain)
+    monkeypatch.setattr(fragment_sources, "resolve_chain", lambda _name: chain)
     root = tmp_path / "rec"
     asyncio.run(Runtime(root, persistent=True).run(_topo(tmp_path, _um("one", 0))))
     asyncio.run(

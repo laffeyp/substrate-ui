@@ -19,7 +19,7 @@ import pytest
 
 from substrate.agents.model_capabilities import IntrospectionUnavailable
 from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.session.transcript import DriverContextCache, resolve_driver_context_tokens
+from orchestration.drivers.context_window import DriverContextCache, resolve_driver_context_tokens
 
 
 @pytest.fixture()

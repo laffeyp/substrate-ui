@@ -18,9 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.bundles import resolve_extends
-from orchestration.session.session_prompt_producer import session_prompt_sources
-from orchestration.session.transcript import head_block
+from orchestration.bundles.bundles import resolve_extends
+from orchestration.prompts.session_prompt_producer import session_prompt_sources
+from orchestration.prompts.model_prompt import head_block
 
 GOLDEN = Path(__file__).parent.parent / "fixtures" / "heads"
 SHIPPED = [

@@ -18,9 +18,8 @@ from substrate import Runtime, read_record
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from substrate.agents.testing.responders import channel_respond_to
-from orchestration.session.environment import (
+from orchestration.prompts.baseline import (
     GIT_DIFF_BYTES,
-    model_id,
     render_baseline,
     session_baseline,
 )
@@ -73,8 +72,8 @@ def test_a_large_diff_is_capped(tmp_path: Path) -> None:
     assert b["git_diff"].endswith("more bytes not shown")
 
 
-def test_model_id_without_a_model_flag() -> None:
-    assert model_id("codex", ("codex", "exec")) == "codex"
+def test_model_id_without_a_model_flag(tmp_path: Path) -> None:
+    assert session_baseline(tmp_path, "codex", ("codex", "exec"), today=DAY)["model_id"] == "codex"
 
 
 class _Channel:

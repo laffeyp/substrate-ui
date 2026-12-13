@@ -164,7 +164,7 @@ The research's defects, with the card that fixes each:
 | `writeCount` misses a CLI driver's edits | controller card 16 |
 | two panes on one record open two streams | controller card 19, with ruling 13's one stream per record in the window host |
 | a save in an ended session misses the record | ruling 6: hosts and workspace H-13 lands red in stage 7, then orchestration O-18, after test harness part 1 T16 rewrites `editor_save.ts`, which asserts today's behaviour (lines 16-17, 184, 205) |
-| manifest edits reach the record late | O-17 |
+| manifest edits reach the record late | O-17, stage 7, after O-18 |
 | the polls outlive a closed pane | controller card 8 |
 | a child opened from the picker, the records page or a deep link gets a second pane | window and editor W5, D4 |
 | a record append that goes unanswered is appended twice | hosts and workspace H-12 |

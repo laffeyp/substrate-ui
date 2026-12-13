@@ -20,6 +20,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from orchestration.drivers.context_window import model_from_command
+
 README_HEAD_BYTES = 8 * 1024
 GIT_DIFF_BYTES = 32 * 1024
 CONTEXT_FILE_BYTES = 8 * 1024
@@ -56,14 +58,6 @@ def _read_capped(path: Path, limit: int) -> str | None:
         return None
 
 
-def model_id(driver_name: str, driver_command: tuple[str, ...]) -> str:
-    if "--model" in driver_command:
-        i = driver_command.index("--model")
-        if i + 1 < len(driver_command):
-            return driver_command[i + 1]
-    return driver_name
-
-
 def session_baseline(
     workspace: Path | str,
     driver_name: str,
@@ -94,7 +88,7 @@ def session_baseline(
         out["hostname"] = socket.gethostname()
     out["platform"] = f"{_platform.system()} {_platform.release()} ({_platform.machine()})"
     out["driver"] = driver_name
-    out["model_id"] = model_id(driver_name, driver_command)
+    out["model_id"] = model_from_command(driver_command) or driver_name
     out["date"] = (today or _dt.date.today()).isoformat()
     context_root = Path(root) if root else ws
     context = _read_capped(context_root / ".substrate" / "context.md", CONTEXT_FILE_BYTES)
@@ -130,4 +124,4 @@ def render_baseline(baseline: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-__all__ = ["model_id", "render_baseline", "session_baseline"]
+__all__ = ["render_baseline", "session_baseline"]

@@ -1,0 +1,25 @@
+{
+  "complexity": {
+    "orchestration/session/session_prompt_producer.py::session_prompt_producer_factory": null,
+    "orchestration/session/session_prompt_producer.py::session_prompt_producer_factory._session_prompt": null,
+    "orchestration/session/transcript.py::_event_lines": null,
+    "orchestration/prompts/session_prompt_producer.py::session_prompt_producer_factory": 12,
+    "orchestration/prompts/session_prompt_producer.py::session_prompt_producer_factory._session_prompt": 11,
+    "orchestration/prompts/model_prompt.py::event_lines": 12
+  },
+  "dead_code": {
+    "orchestration/session/context_windows.py::unused variable::CONTEXT_SOURCE_LIVE": null,
+    "orchestration/drivers/context_window.py::unused variable::CONTEXT_SOURCE_LIVE": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/drivers/context_window.py::unused function::resolve_driver_context_tokens": "tests call it; topology's re-export of it went with the move"
+  },
+  "names": {
+    "substrate-ui/orchestration/session/context_windows.py": null,
+    "substrate-ui/orchestration/session/transcript.py": null,
+    "substrate-ui/orchestration/drivers/context_window.py": 1,
+    "substrate-ui/orchestration/prompts/model_prompt.py": 3,
+    "substrate-ui/orchestration/prompts/history_window.py": 3
+  },
+  "private_imports": {
+    "substrate-ui/orchestration/session/topology.py": null
+  }
+}
