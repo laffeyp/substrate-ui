@@ -4,15 +4,12 @@
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
-from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from session_errors import FRESH_SESSION_NEVER_OPENED, RECORD_TORN, SESSION_ENDED_MID_TURN
-from substrate_boundary import api
 from daemon.exchange import Exchange
-from orchestration.records.record_tail import RECORD_IO_ERRORS
+from orchestration.inputs.cancel_wait import cancel_and_wait
 from orchestration.session_ending import EndKind
 
 
@@ -77,50 +74,25 @@ def session_interrupt(h: Exchange, session_id: str) -> None:
     record_root_arg = record_root_raw or None
     record_root = Path(record_root_arg) if record_root_arg else Path(manifest.record_root)
 
-    def _cancels() -> list[dict[str, Any]]:
-        try:
-            return [
-                env
-                for env in api.read_record(record_root)
-                if env.get("kind") == api.PRODUCER_CANCELLED
-            ]
-        except RECORD_IO_ERRORS:
-            return []
-
-    cancels_before = len(_cancels())
-    ref = h.app.sessions.interrupter.interrupt(
-        session_id, tier=tier_raw, record_root=record_root_arg
+    outcome = cancel_and_wait(
+        h.app.sessions.interrupter,
+        session_id,
+        tier_raw,
+        record_root,
+        max_wait_ms / 1000.0,
+        in_descent=record_root_arg is not None,
     )
-    if ref is None:
+    if outcome.reference is None:
         h.json({"interrupted": False, "landed": False, "session_id": session_id})
         return
-    pending = isinstance(ref, dict) and ref.get("kind") == "pending"
-    landed = False
-    if max_wait_ms > 0:
-        deadline = time.monotonic() + (max_wait_ms / 1000.0)
-        target_instance = str(ref.get("instance", ""))
-        while time.monotonic() < deadline:
-            cancels = _cancels()
-            if pending:
-                landed = len(cancels) > cancels_before
-            else:
-                landed = any(
-                    isinstance((env.get("payload") or {}).get("producer"), dict)
-                    and env["payload"]["producer"].get("instance") == target_instance
-                    for env in cancels
-                )
-            if landed:
-                break
-            time.sleep(0.05)
-    is_signal = isinstance(ref, dict) and ref.get("kind") == "signal"
     h.json(
         {
             "interrupted": True,
-            "landed": landed or is_signal,
-            "pending": pending,
+            "landed": outcome.landed,
+            "pending": outcome.pending,
             "tier": tier_raw,
-            "signal": is_signal,
-            "producer": ref,
+            "signal": outcome.signal,
+            "producer": outcome.reference,
             "session_id": session_id,
             "scope": "descent" if record_root_arg else "session",
             "record_root": record_root_arg or "",
