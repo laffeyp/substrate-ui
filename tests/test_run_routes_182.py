@@ -14,7 +14,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from daemon import paths  # noqa: E402
+from orchestration import state_folders  # noqa: E402
 from daemon.sessions import build as sessions_build  # noqa: E402
 
 _SLEEPS = [
@@ -31,7 +31,7 @@ def test_the_caller_lists_and_stops_a_running_build(
 
     sb = tmp_path / "sessions"
     sb.mkdir()
-    monkeypatch.setattr(paths, "sessions_base", lambda: sb)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_SLEEPS))
     app.install_registry(base=sb)
     repo = tmp_path / "repo"

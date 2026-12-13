@@ -18,7 +18,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from daemon import paths  # noqa: E402
+from orchestration import state_folders  # noqa: E402
 
 
 @pytest.fixture
@@ -67,8 +67,8 @@ def test_records_exclude_sessions_shape(base: str) -> None:
 def test_records_exclude_sessions_hides_launch_prefixed(base: str) -> None:
     import shutil
 
-    planted = paths.runs_dir() / "launch_records_bundles_test.record"
-    shutil.copytree(paths.runs_dir() / "demo_solo_chat.record", planted)
+    planted = state_folders.runs_dir() / "launch_records_bundles_test.record"
+    shutil.copytree(state_folders.runs_dir() / "demo_solo_chat.record", planted)
     try:
         _st, records_all = _get(base + "/api/records")
         _st, records_filtered = _get(base + "/api/records?exclude_sessions=true")

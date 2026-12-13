@@ -9,23 +9,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlparse
 
+import msgspec
 from substrate_boundary import api
-from daemon import paths
 from daemon.exchange import Exchange
 from daemon.paths import bench_results
-from daemon.record_io import to_builtins
 from daemon.runs.applications import run_is_live
-from daemon.runs.records import (
-    PROJECTIONS,
-    RAW_PROJECTIONS,
-    SAFE_RECORD_NAME,
-    SESSION_PREFIXES,
-    bundles_index,
-    record_path,
-    records_index,
-    resolve_child_name,
-    session_worktree_diff,
-)
+from daemon.runs.records import bundles_index, session_worktree_diff
+from orchestration import state_folders
+from orchestration.records.catalog import SAFE_RECORD_NAME, SESSION_PREFIXES
+from orchestration.records.views import PROJECTIONS, RAW_PROJECTIONS
 
 if TYPE_CHECKING:
     from daemon.app_state import App
@@ -85,8 +77,8 @@ def runs_clear(h: Exchange) -> None:
 
     live = {name for name in h.app.topology_runs if run_is_live(h.app, name)}
     removed, kept = 0, 0
-    if paths.runs_dir().exists():
-        for rec in sorted(paths.runs_dir().glob("*.record")):
+    if state_folders.runs_dir().exists():
+        for rec in sorted(state_folders.runs_dir().glob("*.record")):
             if not rec.stem.startswith(SESSION_PREFIXES) or rec.stem in live:
                 kept += 1
                 continue
@@ -101,7 +93,7 @@ def runs_clear(h: Exchange) -> None:
 def record_get(h: Exchange, rest: str) -> None:
     parts = rest.split("/")
     name = parts[0]
-    record = record_path(name)
+    record = h.app.records.record_path(name)
     if record is None:
         h.error(404, f"no record {name!r}")
         return
@@ -142,7 +134,7 @@ def record_get(h: Exchange, rest: str) -> None:
 
 def records_diff(h: Exchange, q: dict[str, list[str]]) -> None:
     a, b = q.get("a", [""])[0], q.get("b", [""])[0]
-    pa, pb = record_path(a), record_path(b)
+    pa, pb = h.app.records.record_path(a), h.app.records.record_path(b)
     if pa is None or pb is None:
         h.error(404, f"unknown record(s): {a!r} / {b!r}")
         return
@@ -150,7 +142,7 @@ def records_diff(h: Exchange, q: dict[str, list[str]]) -> None:
     if div is None:
         h.json({"a": a, "b": b, "equivalent": True})
     else:
-        h.json({"a": a, "b": b, "equivalent": False, "divergence": to_builtins(div)})
+        h.json({"a": a, "b": b, "equivalent": False, "divergence": msgspec.to_builtins(div)})
 
 
 def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: str) -> None:
@@ -160,7 +152,12 @@ def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: 
     except (api.ProducerNotFound, api.SequenceOutOfRange) as exc:
         h.error(404, str(exc))
         return
-    h.json({"explanation": to_builtins(exp), "ancestry": [to_builtins(e) for e in chain]})
+    h.json(
+        {
+            "explanation": msgspec.to_builtins(exp),
+            "ancestry": [msgspec.to_builtins(e) for e in chain],
+        }
+    )
 
 
 def records_list(h: Exchange) -> None:
@@ -170,7 +167,7 @@ def records_list(h: Exchange) -> None:
         "true",
         "yes",
     )
-    h.json(records_index(h.app, exclude_sessions=exclude))
+    h.json(h.app.records.records_index(exclude_sessions=exclude))
 
 
 def bundles_list(h: Exchange) -> None:
@@ -196,4 +193,4 @@ def assay_get(h: Exchange, name: str) -> None:
 
 def child_name_get(h: Exchange) -> None:
     cp = parse_qs(urlparse(h.path).query).get("path", [""])[0]
-    h.json({"name": resolve_child_name(cp)})
+    h.json({"name": h.app.records.resolve_child_name(cp)})

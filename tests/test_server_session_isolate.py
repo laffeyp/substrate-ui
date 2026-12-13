@@ -12,13 +12,13 @@ from _serving import call, serving, scratch_ws  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
-from daemon import paths  # noqa: E402
+from orchestration import state_folders  # noqa: E402
 
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[str, Path]:
     _sb = tmp_path
-    monkeypatch.setattr(paths, "sessions_base", lambda: _sb)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
     app.install_registry(base=tmp_path)
     with serving(app) as base:
         yield base, tmp_path

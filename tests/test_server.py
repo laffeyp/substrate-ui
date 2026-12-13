@@ -20,7 +20,7 @@ from substrate_boundary import api  # noqa: E402
 from substrate_boundary import bundled  # noqa: E402
 
 import server  # noqa: E402  the module under test
-from daemon import paths  # noqa: E402
+from orchestration import state_folders  # noqa: E402
 from daemon.runs import records  # noqa: E402
 
 
@@ -222,7 +222,7 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     import subprocess
 
     _sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "sessions_base", lambda: _sb)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     for cmd in (

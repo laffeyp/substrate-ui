@@ -18,7 +18,8 @@ from daemon.text_forms import WRITE_CODECS, decode_as, encode_as, written_encodi
 from daemon.trace import TRACE
 from daemon.workspace.read import WorkspaceConflictError, file_sha256
 from daemon.workspace.routes_read import session_workspace_root
-from daemon.workspace.target import WRITE_TEMP_PREFIX, WorkspaceEscapeError, workspace_target
+from daemon.workspace.listing import WRITE_TEMP_PREFIX
+from orchestration.workspace.folder import WorkspaceEscapeError, workspace_target
 
 
 def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:

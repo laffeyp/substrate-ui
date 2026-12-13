@@ -30,8 +30,7 @@ from substrate_boundary import (
     session_baseline,
 )
 
-from daemon import paths
-from daemon.workspace.target import resolve_workspace_arg
+from orchestration import state_folders
 from orchestration.drivers.cli_versions import cache_layout_refusal
 from orchestration.tools.listings import (
     make_list_applications,
@@ -40,6 +39,7 @@ from orchestration.tools.listings import (
     make_list_topologies,
 )
 from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
+from orchestration.workspace.folder import resolve_workspace_argument
 
 if TYPE_CHECKING:
     from daemon.app_state import App
@@ -76,7 +76,7 @@ def build_session_topology_from_manifest(
 
     if isinstance(manifest, msgspec.Struct) and str(cast(Any, manifest).workspace).startswith("~"):
         manifest = msgspec.structs.replace(
-            manifest, workspace=resolve_workspace_arg(cast(Any, manifest).workspace)
+            manifest, workspace=resolve_workspace_argument(cast(Any, manifest).workspace)
         )
 
     responder = app.responders.responder(
@@ -99,7 +99,7 @@ def build_session_topology_from_manifest(
         "run_topology": make_run_topology(_substrate_daemon),
         "run_topology_poll": make_run_topology_poll(_substrate_daemon),
         "inspect_record": make_inspect_record(),
-        "list_records": make_list_records(paths.sessions_base()),
+        "list_records": make_list_records(state_folders.sessions_base()),
         "list_topologies": make_list_topologies(bundled.names()),
         "list_applications": make_list_applications(app.applications),
         "list_sessions": make_list_sessions(cast(SessionRegistry, app.registry)),
@@ -191,7 +191,7 @@ def _run_driver(app: App, manifest: Any) -> tuple[Callable[[Path], Any], int]:
 
 def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[str, str]:
     driver_for, tokens = _run_driver(app, manifest)
-    base = paths.sessions_base()
+    base = state_folders.sessions_base()
     return build.start_build(
         app.runs,
         owner=manifest.session_id,
@@ -214,7 +214,7 @@ def _start_review(
     app: App, manifest: Any, target: str, styles: list[str], focus: str, ctx: Any = None
 ) -> list[str]:
     driver_for, tokens = _run_driver(app, manifest)
-    base = paths.sessions_base()
+    base = state_folders.sessions_base()
     return review.start_review(
         app.runs,
         owner=manifest.session_id,

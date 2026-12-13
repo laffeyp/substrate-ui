@@ -19,7 +19,7 @@ from daemon.exchange import Exchange
 from daemon.text_forms import FILE_READ_ENCODING
 from daemon.trace import TRACE
 from daemon.workspace.git import workspace_diff, workspace_hunks
-from daemon.workspace.listing import workspace_list
+from daemon.workspace.listing import WRITE_TEMP_PREFIX, workspace_list
 from daemon.workspace.read import (
     LINES_MAX,
     WORKSPACE_BYTES_MAX,
@@ -27,7 +27,7 @@ from daemon.workspace.read import (
     workspace_lines,
     workspace_read,
 )
-from daemon.workspace.target import WRITE_TEMP_PREFIX, WorkspaceEscapeError, resolve_workspace_arg
+from orchestration.workspace.folder import WorkspaceEscapeError, resolve_workspace_argument
 
 
 WATCH_MAX_FILES = 20_000
@@ -79,7 +79,7 @@ def session_workspace_root(h: Exchange, session_id: str) -> Path | None:
     if not raw:
         h.error(404, f"session {session_id!r} has no workspace")
         return None
-    root = Path(resolve_workspace_arg(raw) if raw.startswith("~") else raw)
+    root = Path(resolve_workspace_argument(raw) if raw.startswith("~") else raw)
     if not root.is_dir():
         h.error(404, f"the workspace {raw!r} does not exist")
         return None

@@ -56,6 +56,9 @@
 // ignore class outside its subset, an ignore file that is not UTF-8, a name holding U+FFFD or one
 // of the 28 code points `str.lower` and `toLowerCase` map differently, a modified time next to the
 // epoch) is the daemon's: the window host's answer is the daemon's and no tag is reported.
+// `files/list?dir=<folder>` (a message that carries a folder; the daemon takes no `dir` and
+// answers every file) is checked against the daemon's whole list filtered to that folder, not
+// byte for byte; a `dir` that is not a folder of the workspace by its own path is the daemon's.
 // FILE_PARITY_ONLY=listing runs this group alone. The diff group (sprint 715), from 652's /diff
 // cases and the shapes the port itself must read as Python and git do: the same three answerers and
 // the same checks as the read group, against real repositories the harness builds with git. The
@@ -1261,7 +1264,7 @@ function readLinks(ws: string, outside: string): void {
 interface ReadCase {
   name: string;
   target: string;
-  kind: "serves" | "refuses" | "delegates" | "faults";
+  kind: "serves" | "under" | "refuses" | "delegates" | "faults";
   method?: "POST";
   body?: string;
 }
@@ -1686,6 +1689,61 @@ function checkServed(world: ReadWorld, outcome: ReadOutcome): void {
   );
 }
 
+interface ListedFiles {
+  files: string[];
+  truncated: boolean;
+  unreadable: number;
+}
+
+const listsOnly = (got: ListedFiles | null, want: string[]): boolean =>
+  got !== null && !got.truncated && JSON.stringify(got.files) === JSON.stringify(want);
+
+function underAnswer(outcome: ReadOutcome): { got: ListedFiles | null; want: string[] } {
+  const dir = new URLSearchParams(outcome.query).get("dir") ?? "";
+  const prefix = dir === "." ? "" : `${dir}/`;
+  const whole = JSON.parse(outcome.direct.body.toString("utf8")) as ListedFiles;
+  const { raw } = outcome;
+  return {
+    want: whole.files.filter((path) => path.startsWith(prefix)),
+    got: raw === null ? null : (JSON.parse(raw.body.toString("utf8")) as ListedFiles),
+  };
+}
+
+function checkUnder(world: ReadWorld, outcome: ReadOutcome): void {
+  const { label, direct, raw, routed } = outcome;
+  const { got, want } = underAnswer(outcome);
+  check(
+    `${label}: the daemon answers 200 with every file`,
+    direct.status === 200,
+    `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`,
+  );
+  check(
+    `${label}: the service host lists the files under the folder, the daemon's whole list filtered to it, with no stop`,
+    raw?.status === 200 && listsOnly(got, want),
+    got === null ? "refused" : `${got.files.length} against ${want.length}`,
+  );
+  check(
+    `${label}: the window host's answer is the service host's and the daemon was asked for no read`,
+    raw !== null && sameAnswer(routed, raw) && outcome.readsAtDaemon.length === 0,
+    JSON.stringify(outcome.readsAtDaemon),
+  );
+  const payload = JSON.stringify({
+    session_id: world.session,
+    files: want.length,
+    truncated: false,
+    unreadable: got === null ? 0 : got.unreadable,
+  });
+  check(
+    `${label}: FILES_LISTED_ALL is reported once for each of the two reads, with the files it listed`,
+    outcome.reports.length === 2 &&
+      outcome.reports.every(
+        (report) =>
+          String(report.name) === "FILES_LISTED_ALL" && JSON.stringify(report.payload) === payload,
+      ),
+    JSON.stringify(outcome.reports.map((report) => [report.name, report.payload])),
+  );
+}
+
 function checkDaemons(kind: ReadCase["kind"], outcome: ReadOutcome): void {
   const { label, direct, raw, routed } = outcome;
   const said =
@@ -1752,6 +1810,10 @@ async function runReadCaseTimed(world: ReadWorld, c: ReadCase): Promise<void> {
     readsAtDaemon: world.asked.filter((asked) => ROUTE_PATH.test(asked)),
     reports: world.service.reports.slice(reportsBefore),
   };
+  if (c.kind === "under") {
+    checkUnder(world, outcome);
+    return;
+  }
   if (c.kind === "serves") checkServed(world, outcome);
   else checkDaemons(c.kind, outcome);
   row(
@@ -2287,7 +2349,14 @@ function folderCases(f: Make): ReadCase[] {
 }
 
 function listAllCases(l: Make): ReadCase[] {
-  return [l("", "the whole workspace"), l("?x=1", "a query it ignores")];
+  const under = ["?dir=src", "?dir=src/deep", "?dir=sub", "?dir=big", "?dir=."];
+  const delegated = ["?dir=nope", "?dir=link_dir", "?dir=..", "?dir=README.md", "?dir=/etc"];
+  return [
+    l("", "the whole workspace"),
+    l("?x=1", "a query it ignores"),
+    ...under.map((query) => l(query, query, "under")),
+    ...delegated.map((query) => l(query, query, "delegates")),
+  ];
 }
 
 function findCases(q: Make): ReadCase[] {

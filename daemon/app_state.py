@@ -10,24 +10,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from daemon import paths
 from daemon.sessions.build import build_session_topology_from_manifest
 from daemon.sessions.language import LanguageFlights
 from language_child import LanguageChildren
 from orchestration.drivers.cli_versions import CliVersions
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
+from orchestration.records.catalog import RecordCatalog
+from orchestration.state_folders import sessions_base
 from substrate_boundary import (
     DriverContextCache,
     SessionRegistry,
     TaskTable,
     api,
+    bundled,
     run_hold,
 )
-
-
-def sessions_folder() -> Path:
-    return paths.sessions_base()
 
 
 @dataclass
@@ -46,15 +44,14 @@ class App:
     responders: Responders = field(init=False)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
-    record_summary_cache: dict[Path, tuple[tuple[tuple[str, int, int], ...], dict[str, object]]] = (
-        field(default_factory=dict)
+    records: RecordCatalog = field(
+        default_factory=lambda: RecordCatalog(bundled.names, bundled.record_path)
     )
-    record_summary_lock: threading.Lock = field(default_factory=threading.Lock)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
     driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
 
     def __post_init__(self) -> None:
-        self.responders = Responders(self.cli_versions, self.ollama_probe, sessions_folder)
+        self.responders = Responders(self.cli_versions, self.ollama_probe, sessions_base)
 
     def install_registry(
         self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True

@@ -9,7 +9,9 @@ import os
 import re
 from pathlib import Path
 
-from daemon.workspace.target import WRITE_TEMP_PREFIX, workspace_target
+from orchestration.workspace.folder import workspace_target
+
+WRITE_TEMP_PREFIX = ".substrate-write-"
 
 
 def workspace_list(root: Path, rel: str) -> dict[str, object]:

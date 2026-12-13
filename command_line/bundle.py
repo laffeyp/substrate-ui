@@ -9,9 +9,9 @@ from pathlib import Path
 import click
 
 from command_line.console import EXIT_CONFIG, console
-from substrate.session import templates
-from substrate.session.templates.interpolate import parse_template_header
-from substrate.session.templates.interpolate import render as render_template
+from orchestration.session import templates
+from orchestration.session.templates.interpolate import parse_template_header
+from orchestration.session.templates.interpolate import render as render_template
 
 
 def _bundles_root_cli() -> Path:
@@ -62,7 +62,7 @@ def bundle_group() -> None:
     is_flag=False,
     flag_value="default",
     help="Fill the bundle by walking a template. Bare --wizard uses `default`; "
-    "--wizard=<name> picks a specific template under substrate/session/templates/bundles/.",
+    "--wizard=<name> picks a specific template under orchestration/session/templates/bundles/.",
 )
 def bundle_create(name: str, template: str | None) -> None:
     target = _bundles_root_cli() / name

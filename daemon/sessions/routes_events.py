@@ -10,8 +10,8 @@ from pathlib import Path
 import msgspec
 from substrate_boundary import api
 
-from daemon import paths
 from daemon.exchange import Exchange
+from orchestration import state_folders
 
 
 def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
@@ -26,7 +26,7 @@ def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
         h.error(404, f"no record directory at {raw_path!r}")
         return
     allowed_roots = [
-        paths.runs_dir().resolve(),
+        state_folders.runs_dir().resolve(),
         (api.substrate_home() / "sessions").resolve(),
     ]
     ok = False

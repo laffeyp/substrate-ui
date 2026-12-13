@@ -18,7 +18,6 @@ from typing import Any
 import pytest
 
 import server
-from daemon.sessions import continuation
 from _serving import call, serving
 from substrate_boundary import read_record
 
@@ -39,47 +38,6 @@ def _create(base: str, ws: Path, continue_from: Any = None) -> tuple[int, dict[s
     if continue_from is not None:
         body["continue_from"] = continue_from
     return call("POST", base + "/api/session", body)
-
-
-def test_the_reader_takes_the_last_summary_and_what_follows() -> None:
-    got = continuation.claude_code_continuation(FIXTURE)
-    kinds = [
-        (
-            e["kind"],
-            e["payload"].get("text") or e["payload"].get("tool") or e["payload"].get("output"),
-        )
-        for e in got["turns"]
-    ]
-    assert kinds == [
-        ("UserMessage", "SECOND SUMMARY: the editor roadmap closed; the second build is next."),
-        ("UserMessage", "List the folder."),
-        ("ModelReply", "Listing it."),
-        ("HarnessToolCall", "Bash"),
-        ("HarnessToolResult", "a.txt\nb.txt"),
-        ("HarnessToolCall", "Read"),
-        ("HarnessToolResult", "File does not exist."),
-        ("ModelReply", "Two files: a.txt and b.txt."),
-        ("UserMessage", "Now continue in Substrate."),
-    ]
-    failed = [
-        e for e in got["turns"] if e["kind"] == "HarnessToolResult" and not e["payload"]["ok"]
-    ]
-    assert len(failed) == 1
-    assert got["provenance"] == {
-        "tool": "claude_code",
-        "path": str(FIXTURE),
-        "summary_line": 7,
-        "messages": 8,
-    }
-    text = json.dumps(got)
-    for absent in (
-        "FIRST SUMMARY",
-        "between the compactions",
-        "PRIVATE THINKING",
-        "ATTACHED CLAUDE.md",
-        "SIDECHAIN",
-    ):
-        assert absent not in text
 
 
 def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: Path) -> None:

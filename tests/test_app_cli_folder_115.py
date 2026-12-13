@@ -20,7 +20,7 @@ from _serving import call, serving  # noqa: E402
 from substrate_boundary import load_manifests  # noqa: E402
 
 import server  # noqa: E402
-from daemon import paths  # noqa: E402
+from orchestration import state_folders  # noqa: E402
 from daemon.sessions import build as sessions_build  # noqa: E402
 
 _PWD = [
@@ -55,7 +55,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
     from substrate_boundary import workspace
 
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "sessions_base", lambda: sb)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -95,7 +95,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     from substrate_boundary import build, workspace
 
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "sessions_base", lambda: sb)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -133,7 +133,7 @@ def test_best_of_n_roles_run_in_a_run_folder_removed_after(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "sessions_base", lambda: sb)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     sb.mkdir()
     app.install_registry(base=sb)
     app.applications = load_manifests()

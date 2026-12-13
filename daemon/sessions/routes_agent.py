@@ -10,21 +10,23 @@ from typing import Any, cast
 
 from signals_gen import Signal, SessionCreatedContinuedFrom, SessionCreatedWorkspaceShape
 from substrate_boundary import NameCollision, SessionEndedMidTurn, SessionRegistry
-from daemon import paths
-from daemon.paths import SAFE_RECORD_NAME
-from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from daemon.exchange import Exchange
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
-from daemon.workspace.target import resolve_workspace_arg
 from daemon.trace import TRACE
+from orchestration import state_folders
+from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from orchestration.records.catalog import SAFE_RECORD_NAME
+from orchestration.workspace.folder import resolve_workspace_argument
 
 
 def _new_workspace(exchange: Exchange, session_name: str, named_workspace: str) -> str | None:
     if not named_workspace:
-        return str(paths.sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}"))
+        return str(
+            state_folders.sessions_base() / (session_name or f"adhoc-{uuid.uuid4().hex[:8]}")
+        )
     try:
-        return resolve_workspace_arg(named_workspace)
+        return resolve_workspace_argument(named_workspace)
     except ValueError as exc:
         exchange.error(400, str(exc))
         return None
