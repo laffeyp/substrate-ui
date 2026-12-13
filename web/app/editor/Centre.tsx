@@ -7,17 +7,17 @@
 // above where it stood. CodeMirror is mounted in a shadow root: its style loader (style-mod 4.1.4)
 // writes <style> tags into a document, which the page's `style-src 'self'` refuses, and uses
 // constructable stylesheets in a shadow root, which the policy does not cover. The buffer edits
-// under the binding chosen in settings (vim or nano, editor/bindings.ts), read-only for an ended
-// session or a view-only pane. A buffer with unsaved changes is kept: a write landing on the record
-// reads the file's facts and hunks again for the inspector but leaves the buffer as typed, and a
-// buffer whose tab is left or closed is kept until it is saved.
+// under the binding chosen in settings (vim or nano, editor/codemirror/key_bindings.ts), read-only
+// for an ended session or a view-only pane. A buffer with unsaved changes is kept: a write landing
+// on the record reads the file's facts and hunks again for the inspector but leaves the buffer as
+// typed, and a buffer whose tab is left or closed is kept until it is saved.
 
 import { MarkdownView } from "./MarkdownView";
 import * as React from "react";
 import { EditorView } from "@codemirror/view";
 import { LOOK, type Look, type Scheme } from "../../surface/appearance/look";
-import { followRanges, setFollowMarks } from "./cm/follow_marks";
-import { CONF, languageOf, lookTheme, matchesFor } from "./cm/look";
+import { followRanges, setFollowMarks } from "../../editor/codemirror/follow_marks";
+import { CONF, languageOf, lookTheme, matchesFor } from "../../editor/codemirror/code_look";
 import { groupEditor, groupLayout } from "../state/editor";
 import {
   ContextMenuOpenedSource,
@@ -27,8 +27,8 @@ import {
 import { isolateHistory } from "@codemirror/commands";
 import { shell } from "../state/shell";
 import { settings, type Binding } from "../../surface/viewer_settings";
-import { bindingExtension } from "./bindings";
-import { vsBase } from "../derive/status_line";
+import { bindingExtension } from "../../editor/codemirror/key_bindings";
+import { vsBase } from "../../editor/status_line_text";
 import { addItem, carriesChip } from "../../surface/input/attachment_chips";
 import { openMenu } from "../../surface/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";

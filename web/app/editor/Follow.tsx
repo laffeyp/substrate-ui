@@ -28,11 +28,11 @@ function foldFor(held: HeldFold | null, workspace: string | null, since: number)
 }
 
 /** Following the session: while the editor is open in the pane, each file-editing call on workspace
- *  files after the editor opened (the kernel's, and the harness drivers': derive/follow.ts) is
- *  marked at its call and confirmed or withdrawn at its result (S10). The view never moves to
- *  another file (the person's focus wins): the centre marks and scrolls only the file it shows; the
- *  tree marks the others. Mounted with the editor view, so no editor record is written outside its
- *  run (S11); its marks go with it. */
+ *  files after the editor opened (the kernel's, and the harness drivers':
+ *  web/workspace/file_changes.ts) is marked at its call and confirmed or withdrawn at its result
+ *  (S10). The view never moves to another file (the person's focus wins): the centre marks and
+ *  scrolls only the file it shows; the tree marks the others. Mounted with the editor view, so no
+ *  editor record is written outside its run (S11); its marks go with it. */
 export function Follow({ paneId, workspace }: { paneId: number; workspace: string | null }): null {
   const editor = editorFor(paneId);
   const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot)

@@ -11,8 +11,9 @@
 //      then by name without case, then by name);
 //   2. the DOM: the rows drawn, by path, kind and depth;
 //   3. the pixels: a screenshot of the running window decoded with harness/pixel/png.ts (Addendum
-//      A2): the pixel anchor at the view's bottom-left corner (web/app/derive/anchor.ts), and which
-//      16 px row bands of the tree hold ink;
+//      A2): the pixel anchor at the view's bottom-left corner
+//      (web/editor/instrumentation/pixel_anchor.ts), and which 16 px row bands of the tree hold
+//      ink;
 // and after the app closes:
 //   4. the signals: the EDITOR_DRAWN record in window-1.jsonl whose proc_seq the anchor carries
 //      must hold the fields the pixels carry, and each FILES_LISTED the entry count of the folder
@@ -30,7 +31,7 @@ import { settled, waitForApp } from "../library/window_reading";
 import { buildKind, windowRecords } from "../library/trace_reading";
 import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
 import { Signal } from "../../web/vocabulary/signals.gen";
-import type { Anchor } from "../../web/app/derive/anchor";
+import type { Anchor } from "../../web/editor/instrumentation/pixel_anchor";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";

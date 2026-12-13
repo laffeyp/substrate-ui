@@ -33,7 +33,7 @@ import {
   encodeAnchor,
   encodeAnchor2,
   encodeAnchor3,
-} from "../derive/anchor";
+} from "../../editor/instrumentation/pixel_anchor";
 import { Inspector } from "./Inspector";
 import { MetaView } from "../MetaView";
 import { ADD_HINT } from "../../surface/control_notes";
@@ -47,7 +47,7 @@ import {
 /** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
 import { settings } from "../../surface/viewer_settings";
-import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./sizes";
+import { clampSize, loadSizes, saveSizes, type EditorSizes } from "../../editor/column_sizes";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {
   EditorColumnFoldedCause,
@@ -161,8 +161,8 @@ function Handle({
   );
 }
 
-/** The pixel anchor (web/app/derive/anchor.ts): the last EDITOR_DRAWN record painted as a strip of
- *  cells at the view's bottom-left corner, a step off the sunk surface. */
+/** The pixel anchor (web/editor/instrumentation/pixel_anchor.ts): the last EDITOR_DRAWN record
+ *  painted as a strip of cells at the view's bottom-left corner, a step off the sunk surface. */
 function AnchorStrip(): React.ReactElement | null {
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   if (!st.anchor) return null;

@@ -1,7 +1,6 @@
 {
   "reason": "Window-editor M2 moves the pure Views of web/app and web/reveal into web/views and the edit-call shapes into web/workspace, so each baselined count follows the file that holds its names; the harness's imports of the language lens follow it to the two modules it splits into.",
   "names": {
-    "substrate-ui/harness/shakeout/editor_markdown_links.ts": 2,
     "substrate-ui/web/app/__tests__/activity_files.spec.ts": null,
     "substrate-ui/web/app/__tests__/follow.spec.ts": null,
     "substrate-ui/web/app/__tests__/inspector.spec.ts": null,
@@ -14,6 +13,7 @@
     "substrate-ui/web/app/derive/inspector.ts": null,
     "substrate-ui/web/app/derive/inspector_fold.ts": null,
     "substrate-ui/web/app/derive/io.ts": null,
+    "substrate-ui/web/app/derive/language_keys.ts": null,
     "substrate-ui/web/app/derive/stream.ts": null,
     "substrate-ui/web/app/derive/stream_index.ts": null,
     "substrate-ui/web/reveal/language_lens.ts": null,
@@ -29,6 +29,7 @@
     "substrate-ui/web/views/file_history_view.ts": 4,
     "substrate-ui/web/views/follow_view.ts": 6,
     "substrate-ui/web/views/input_output_view.ts": 1,
+    "substrate-ui/web/views/language_keys.ts": 1,
     "substrate-ui/web/views/language_series.ts": 1,
     "substrate-ui/web/views/language_view.ts": 2,
     "substrate-ui/web/views/stream_index_view.ts": 1,

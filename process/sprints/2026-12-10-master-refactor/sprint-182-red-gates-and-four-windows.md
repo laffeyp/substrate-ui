@@ -1,7 +1,7 @@
 ---
 id: 182
 card: controller 22; test harness 1 T20; 2a T2A-12
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Controller 22: `four_windows_load` passes at 4 windows x 3 panes in both turn modes (exit 0, slowest answered request 84 ms, load average 15 to 19), and both modes are in the `electron` set; the header now says so (`e8765afb`). 2a T2A-12: the pool defect is gone with it, and the gates that pin `NAVIGATION_BLOCKED` and `data-lang-*` pass. T20 stays open: `refreshTasks`, `refreshRuns` and `refreshChildren` have no guard against a second read in flight, and sprint 187 adds it. `FANOUT_STAGE=7` fails on any poll at all, so no card turns it green and it is in no set. `/api/validate` and `/api/build` have no route in the daemon, so the Studio page refuses every topology; `loadAssays` and `loadAssayReport` have no caller in the window. `controls_load` pins both as they are. Checks pass on the merged tree.

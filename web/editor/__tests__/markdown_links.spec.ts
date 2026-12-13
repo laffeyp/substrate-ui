@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { headingLine, headingSlug, linkAt, linkKind, resolveLink } from "../derive/md_links";
+import { headingLine, headingSlug, linkAt, linkKind, resolveLink } from "../markdown_links";
 
 const LINE =
   "See [the runbook](../RUNBOOK.md#build-and-install) and <https://example.org/a> or https://github.com/x/y.";

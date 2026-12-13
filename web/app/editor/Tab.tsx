@@ -5,7 +5,7 @@
 import * as React from "react";
 import { editorFor, groupEditor } from "../state/editor";
 import { ContextMenuOpenedSource, EditorGroupOpenedHow } from "../../vocabulary/signals.gen";
-import { ACCENT } from "./cm/look";
+import { ACCENT } from "../../editor/codemirror/code_look";
 import { openMenu, type MenuItem } from "../../surface/context_menu";
 import { addItem, dragChip, fileChip } from "../../surface/input/attachment_chips";
 import { closeFile, MARKDOWN, showMarkdown, splitGroup, TAB_TYPE } from "./tabs";

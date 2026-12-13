@@ -4,8 +4,8 @@
 // lists the files open in the editor in tab order, the shown one lit, an accent dot on each with
 // unsaved changes; a click shows its tab. Activity lists every workspace file the session's calls
 // touched, newest first, with the turn, seq and tool of the latest touch
-// (derive/activity_files.ts); a click opens the file (EDITOR_FILE_OPENED how=activity when it opens
-// a tab).
+// (web/views/activity_view.ts); a click opens the file (EDITOR_FILE_OPENED how=activity when it
+// opens a tab).
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "../state/editor";

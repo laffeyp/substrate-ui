@@ -7,15 +7,23 @@ import * as React from "react";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, lineNumbers } from "@codemirror/view";
 import { search, setSearchQuery } from "@codemirror/search";
-import { baseText } from "../../derive/status_line";
+import { baseText } from "../../../editor/status_line_text";
 import { lineHunks, type Hunk } from "../../../views/line_diff";
 import type { EditorState as EditorStoreState } from "../../state/editor";
-import { findCount, findMarks, queryOf, scopeField } from "../cm/find";
-import { firstChange, followField } from "../cm/follow_marks";
-import { outlineOf } from "../cm/outline";
-import { hunkExtension, setHunks } from "../cm/change_marks";
-import { BYTE_TEXT, CONF, READ_ONLY, THEME, languageOf, lookTheme, matchesFor } from "../cm/look";
-import { bindingExtension } from "../bindings";
+import { findCount, findMarks, queryOf, scopeField } from "../../../editor/codemirror/find";
+import { firstChange, followField } from "../../../editor/codemirror/follow_marks";
+import { outlineOf } from "../../../editor/codemirror/outline";
+import { hunkExtension, setHunks } from "../../../editor/codemirror/change_marks";
+import {
+  BYTE_TEXT,
+  CONF,
+  READ_ONLY,
+  THEME,
+  languageOf,
+  lookTheme,
+  matchesFor,
+} from "../../../editor/codemirror/code_look";
+import { bindingExtension } from "../../../editor/codemirror/key_bindings";
 import { HOOKS } from "../active_group";
 import {
   BASES,

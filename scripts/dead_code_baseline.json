@@ -43,7 +43,7 @@
       "note": "no reader"
     },
     {
-      "file": "web/app/derive/search.ts",
+      "file": "web/editor/search_rows.ts",
       "kind": "types",
       "symbol": "SearchSpec",
       "note": "an interface no other file imports"

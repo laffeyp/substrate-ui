@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { preserveCase } from "../derive/preserve_case";
+import { preserveCase } from "../preserve_case";
 
 test("capitals, lower case, a capital first letter, a lower first letter", () => {
   assert.equal(preserveCase("PRICE", "cost"), "COST");

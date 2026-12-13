@@ -7,8 +7,8 @@
 // The selection is a seq, shared with the stream: the lens lights the turn whose UserMessage is the
 // last at or before it. ↑ ↓ move between turns, ← → between lanes, ↵ opens the turn in the stream.
 
-import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RawEnvelope } from "../../views/stream_rows";
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
+import type { RawEnvelope } from "./stream_rows";
 
 /** The turn index of the last UserMessage at or before `sel`; null with no selection or none before
  * it. */

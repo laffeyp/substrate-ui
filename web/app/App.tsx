@@ -84,7 +84,7 @@ import {
   type SplitDir,
 } from "../surface/tiling";
 import { language, setLanguageLane } from "./state/language";
-import { languageKey, selectedTurn } from "./derive/language_keys";
+import { languageKey, selectedTurn } from "../views/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "./keymap";
 import { streamIndexFor } from "../views/stream_index_view";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
@@ -1423,7 +1423,7 @@ export class App extends React.Component<AppProps, AppState> {
     const fp = this.pane(s.focused);
     const fsnap = this.snap(s.focused);
     const mt = meta.getSnapshot();
-    // The language lens's turns, built only while it shows (web/app/derive/language_keys.ts).
+    // The language lens's turns, built only while it shows (web/views/language_keys.ts).
     let lens: LanguageLayout | null = null;
     if (metaBase(s.vs) && mt.mode === GraphMode.Language && !pageOf(s.vs)) {
       const lg = language.getSnapshot();

@@ -1,9 +1,0 @@
-{
-  "reason": "Electron main M4 to M7 move the faults, the daemon process, the host record and the held requests out of electron/main/application.ts, so the file's counts fall to what it still holds.",
-  "names": {
-    "substrate-ui/electron/main/application.ts": 4
-  },
-  "file_size": {
-    "substrate-ui/electron/main/application.ts": 1354
-  }
-}

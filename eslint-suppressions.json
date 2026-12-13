@@ -13,11 +13,8 @@
     }
   },
   "electron/main/application.ts": {
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
-      "count": 15
+      "count": 13
     }
   },
   "electron/preload.ts": {
@@ -2893,28 +2890,12 @@
       "count": 3
     }
   },
-  "web/app/__tests__/anchor.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    },
-    "id-length": {
-      "count": 6
-    }
-  },
   "web/app/__tests__/app_inputs.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
     },
     "id-length": {
       "count": 13
-    }
-  },
-  "web/app/__tests__/bytes.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 7
-    },
-    "id-length": {
-      "count": 3
     }
   },
   "web/app/__tests__/driver_label.spec.ts": {
@@ -2931,14 +2912,6 @@
     },
     "id-length": {
       "count": 4
-    }
-  },
-  "web/app/__tests__/editor_sizes.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 6
     }
   },
   "web/app/__tests__/first_run.spec.ts": {
@@ -2970,19 +2943,9 @@
       "count": 2
     }
   },
-  "web/app/__tests__/language_keys.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
   "web/app/__tests__/language_lens_switch.spec.ts": {
     "id-length": {
       "count": 1
-    }
-  },
-  "web/app/__tests__/md_links.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
     }
   },
   "web/app/__tests__/meta.spec.ts": {
@@ -3006,19 +2969,6 @@
       "count": 7
     }
   },
-  "web/app/__tests__/preserve_case.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/app/__tests__/quick_open.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 5
-    }
-  },
   "web/app/__tests__/records.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
@@ -3027,33 +2977,12 @@
       "count": 3
     }
   },
-  "web/app/__tests__/search.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "web/app/__tests__/slash.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
     "id-length": {
       "count": 3
-    }
-  },
-  "web/app/__tests__/status_line.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/app/__tests__/tree_find.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 1
     }
   },
   "web/app/__tests__/tree_key.spec.ts": {
@@ -3069,25 +2998,12 @@
       "count": 4
     }
   },
-  "web/app/derive/anchor.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 41
-    }
-  },
   "web/app/derive/app_inputs.ts": {
     "complexity": {
       "count": 3
     },
     "id-length": {
       "count": 4
-    }
-  },
-  "web/app/derive/bytes.ts": {
-    "id-length": {
-      "count": 9
     }
   },
   "web/app/derive/driver_label.ts": {
@@ -3113,19 +3029,6 @@
       "count": 1
     }
   },
-  "web/app/derive/language_keys.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
-  "web/app/derive/md_links.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 4
-    }
-  },
   "web/app/derive/open_view.ts": {
     "id-length": {
       "count": 1
@@ -3139,34 +3042,9 @@
       "count": 6
     }
   },
-  "web/app/derive/preserve_case.ts": {
-    "id-length": {
-      "count": 3
-    }
-  },
-  "web/app/derive/quick_open.ts": {
-    "id-length": {
-      "count": 9
-    }
-  },
   "web/app/derive/records.ts": {
     "complexity": {
       "count": 1
-    }
-  },
-  "web/app/derive/search.ts": {
-    "id-length": {
-      "count": 9
-    }
-  },
-  "web/app/derive/status_line.ts": {
-    "id-length": {
-      "count": 4
-    }
-  },
-  "web/app/derive/tree_find.ts": {
-    "id-length": {
-      "count": 10
     }
   },
   "web/app/derive/tree_key.ts": {
@@ -3396,37 +3274,6 @@
       "count": 1
     }
   },
-  "web/app/editor/cm/change_marks.ts": {
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 12
-    }
-  },
-  "web/app/editor/cm/find.ts": {
-    "id-length": {
-      "count": 11
-    }
-  },
-  "web/app/editor/cm/follow_marks.ts": {
-    "id-length": {
-      "count": 12
-    }
-  },
-  "web/app/editor/cm/look.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
-  "web/app/editor/cm/outline.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "web/app/editor/layout.ts": {
     "id-length": {
       "count": 2
@@ -3454,11 +3301,6 @@
     },
     "id-length": {
       "count": 2
-    }
-  },
-  "web/app/editor/sizes.ts": {
-    "id-length": {
-      "count": 5
     }
   },
   "web/app/editor/tabs.ts": {
@@ -3784,6 +3626,151 @@
     },
     "id-length": {
       "count": 1
+    }
+  },
+  "web/editor/__tests__/bytes_rows.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/editor/__tests__/column_sizes.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/editor/__tests__/markdown_links.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    }
+  },
+  "web/editor/__tests__/quick_open_match.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/editor/__tests__/search_rows.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/editor/__tests__/status_line_text.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "web/editor/__tests__/tree_find.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/editor/bytes_rows.ts": {
+    "id-length": {
+      "count": 9
+    }
+  },
+  "web/editor/codemirror/__tests__/preserve_case.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "web/editor/codemirror/change_marks.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 12
+    }
+  },
+  "web/editor/codemirror/code_look.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/editor/codemirror/find.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/editor/codemirror/follow_marks.ts": {
+    "id-length": {
+      "count": 12
+    }
+  },
+  "web/editor/codemirror/outline.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/editor/codemirror/preserve_case.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/editor/column_sizes.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/editor/instrumentation/__tests__/pixel_anchor.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/editor/instrumentation/pixel_anchor.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 41
+    }
+  },
+  "web/editor/markdown_links.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/editor/quick_open_match.ts": {
+    "id-length": {
+      "count": 9
+    }
+  },
+  "web/editor/search_rows.ts": {
+    "id-length": {
+      "count": 9
+    }
+  },
+  "web/editor/status_line_text.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/editor/tree_find.ts": {
+    "id-length": {
+      "count": 10
     }
   },
   "web/instrumentation/signal_emitter.ts": {
@@ -4189,6 +4176,11 @@
       "count": 2
     }
   },
+  "web/views/__tests__/language_keys.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
   "web/views/__tests__/language_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 20
@@ -4284,6 +4276,11 @@
     },
     "id-length": {
       "count": 1
+    }
+  },
+  "web/views/language_keys.ts": {
+    "id-length": {
+      "count": 2
     }
   },
   "web/views/language_series.ts": {

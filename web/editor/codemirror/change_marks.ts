@@ -18,8 +18,8 @@ import {
   gutter,
   type DecorationSet,
 } from "@codemirror/view";
-import { ADDED } from "./look";
-import type { Hunk } from "../../../views/line_diff";
+import { ADDED } from "./code_look";
+import type { Hunk } from "../../views/line_diff";
 
 class Mark extends GutterMarker {
   constructor(

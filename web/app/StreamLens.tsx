@@ -3,16 +3,16 @@
 // Meta's stream lens (sprint 291; plan PLAN-2026-11-04-shell-to-react-r5.md, D2, F328): the
 // lifelines' legend, one row per envelope with its seq, time, kind and gist, and under the lit row
 // the inspector. Styles are the stream block's in the dc-runtime template (`web/reveal.html` at
-// `d4322e1`). The rows come from web/app/derive/stream.ts;
+// `d4322e1`). The rows come from web/views/stream_rows.ts;
 // the record from web/app/state/stream.ts, the view's state from web/app/state/meta.ts and find's
 // query from web/surface/find.ts.
 //
 // Sprint 724: the lens draws only the rows in view. The rows and the lanes come from `StreamIndex`
-// (derive/stream_index.ts), which reads the envelopes a frame appended and no others, and every row
-// has one height, so the first row at a scroll offset is a division. A pane's record of 190,000
-// envelopes drew 190,000 rows, 3.4 s a frame (runs/packaged/sprint-724/before_*). The selected row
-// and its inspector are always drawn, wherever the view is scrolled (the editor's ACTIVITY jumps to
-// them).
+// (web/views/stream_index_view.ts), which reads the envelopes a frame appended and no others, and
+// every row has one height, so the first row at a scroll offset is a division. A pane's record of
+// 190,000 envelopes drew 190,000 rows, 3.4 s a frame (runs/packaged/sprint-724/before_*). The
+// selected row and its inspector are always drawn, wherever the view is scrolled (the editor's
+// ACTIVITY jumps to them).
 //
 // F328: the inspector showed the payload with the producer's kind and instance merged in, which the
 // lanes read; it now shows the record's payload as it arrived, and the producer on its own line.

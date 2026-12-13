@@ -15,7 +15,7 @@ import {
   type ParsedBlock,
 } from "../../reveal/markdown";
 import { EditorLinkFollowedView } from "../../vocabulary/signals.gen";
-import { headingSlug, linkKind } from "../derive/md_links";
+import { headingSlug, linkKind } from "../../editor/markdown_links";
 import { LOOK } from "../../surface/appearance/look";
 import { settings } from "../../surface/viewer_settings";
 import { followLink } from "./links";

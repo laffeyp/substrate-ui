@@ -5,7 +5,7 @@
 // OUTLINE (from the centre's syntax tree, the symbol around the caret lit) and CHANGES IN THIS FILE
 // (the file's hunks against the base, each with its author) under plain headers; then, ruled, drawn
 // open and folding (▾/▸; D85), ACTIVITY (this file in the record), HISTORY (every edit with its
-// author), INFO (the file's facts). Data from the record (web/app/derive/inspector.ts) and the
+// author), INFO (the file's facts). Data from the record (web/views/file_history_view.ts) and the
 // centre's read (the editor store). What needs work not yet built is not drawn (D6; BLACKBOARD
 // 2026-11-09, the order after the centre): FIND / REPLACE and HISTORY's step-back keys come with
 // saving (E4), ACTIVITY's ◂ with the record column (E5). The drawn counts go to the editor store
@@ -30,7 +30,7 @@ import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorHunkDrawnAuthor, Signal } from "../../vocabulary/signals.gen";
 import { find, setHistoryStep } from "./active_group";
-import type { FindChange } from "./cm/find";
+import type { FindChange } from "../../editor/codemirror/find";
 import { openSeq } from "./layout";
 
 // Frame 24a's values, from the sheet of record (Substrate Shell Directions v11).

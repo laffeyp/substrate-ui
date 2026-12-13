@@ -4,12 +4,13 @@
 // along the seq axis, one lane for the model, one per tool by name, one for the turn ends. A click
 // on a segment lights its seq, as a click on its row does. The lane names are drawn twice: hidden
 // in the scrolling track, to size it, and over it, fixed at the left, so they stay in view as the
-// graph scrolls. Sprint 724: the lanes come from `StreamIndex` (derive/stream_index.ts), built from
-// the envelopes a frame appended; a segment's place is a fraction of the axis the track holds in
-// `--seq-span`, so a frame that moves the axis changes one property and not every segment's style,
-// and a lane that did not change is not drawn again. Styles are the side block's in the dc-runtime
-// template (`web/reveal.html` at `d4322e1`); the lanes come from web/app/derive/stream.ts, the
-// record from web/app/state/stream.ts, the selection from web/app/state/meta.ts.
+// graph scrolls. Sprint 724: the lanes come from `StreamIndex` (web/views/stream_index_view.ts),
+// built from the envelopes a frame appended; a segment's place is a fraction of the axis the track
+// holds in `--seq-span`, so a frame that moves the axis changes one property and not every
+// segment's style, and a lane that did not change is not drawn again. Styles are the side block's
+// in the dc-runtime template (`web/reveal.html` at `d4322e1`); the lanes come from
+// web/views/stream_lanes.ts, the record from web/app/state/stream.ts, the selection from
+// web/app/state/meta.ts.
 
 import * as React from "react";
 import { memo, useSyncExternalStore } from "react";

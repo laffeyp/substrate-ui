@@ -11,7 +11,7 @@ import * as React from "react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { LANGUAGE_STREAM_TABS, languageView, languageViewTabs } from "../views/language_series";
 import { buildLanguageLayout } from "../views/language_view";
-import { selectedTurn } from "./derive/language_keys";
+import { selectedTurn } from "../views/language_keys";
 import { language, setLanguageStream, setLanguageView } from "./state/language";
 import { stream } from "./state/stream";
 import { meta, selectSeq } from "./state/meta";

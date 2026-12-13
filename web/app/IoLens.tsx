@@ -3,7 +3,7 @@
 // Meta's i/o lens (sprint 305; plan PLAN-2026-11-04-shell-to-react-r5.md, D5): each input and
 // output document on the focused session's record, titled, with its seq. Styles are the i/o block's
 // in the dc-runtime template (`web/reveal.html` at `d4322e1`); the documents come from
-// web/app/derive/io.ts.
+// web/views/input_output_view.ts.
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
