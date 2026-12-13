@@ -1243,13 +1243,13 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "refused_open",
-    path: "harness/shakeout/refused_open.ts",
+    path: "harness/flows/refused_open.ts",
     kind: "flow",
     sets: [],
   },
   {
     name: "refused_turn",
-    path: "harness/shakeout/refused_turn.ts",
+    path: "harness/flows/refused_turn.ts",
     kind: "flow",
     sets: [],
   },

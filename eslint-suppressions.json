@@ -156,6 +156,25 @@
       "count": 1
     }
   },
+  "harness/flows/refused_open.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "harness/flows/refused_turn.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
   "harness/flows/test_server.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 3
@@ -1984,31 +2003,6 @@
     },
     "id-length": {
       "count": 2
-    }
-  },
-  "harness/shakeout/refused_open.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    },
-    "prefer-const": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/refused_turn.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
     }
   },
   "harness/shakeout/renderer_crash_recovery.ts": {

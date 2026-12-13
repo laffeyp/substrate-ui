@@ -4,9 +4,9 @@
 // SESSION_OPEN_REFUSED with a non-empty failure_class and detail.
 
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "../flows/node_substrate_client";
-import { BASE_URL, ServerHandle } from "../flows/test_server";
-import type { Flow, EmittedRecord, Defect, FlowContext } from "../flows/flow";
+import { NodeSubstrateClient } from "./node_substrate_client";
+import { BASE_URL } from "./test_server";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 
 export const flow: Flow = {
   name: "refused_open",
