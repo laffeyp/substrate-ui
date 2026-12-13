@@ -1,7 +1,7 @@
 ---
 id: 228
 card: test harness 1 T27.5
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -136,3 +136,7 @@ The comparison of the program before and after the stage, with this tool, 21 sce
 Not run: `two_installs` was started by the gate list and failed at its `open` of `dist-electron-next/mac-arm64/Substrate Next.app`, which does not exist. Its process had the scratch HOME (the command exported `HOME` to a folder of this run, and `os.homedir()` follows `HOME`). It read the process list with `ps` (it found the installed app running, by its command line only), counted sessions and log boots under that scratch HOME, where there are none, and made an empty folder under `runs/packaged`, since removed; it opened and wrote nothing of the installed app or of `~/.substrate`. It was not run again. The ten tests of substrate-ui behind `SUBSTRATE_LIVE_DRIVER_TESTS=1` were not run, because they drive signed-in Claude, Codex and Cursor accounts: `test_harness_driver_profiles.py` (a Codex turn, three driver turns, a Claude turn and commit) and `test_compaction_real_drivers.py` (four runs) and `test_length_tone_real_model.py` (one call). Of substrate's 19 tests deselected, 16 are `realmodel` and ran against the local Ollama; the other 3 are `swebench_harness` tests, which need the benchmark's Docker images and were left out.
 
 Owned elsewhere: 232 (`chat` loses its reply when piped input ends at once) and 233 (a damaged byte inside a record) were answered and closed in their own sprints. The three statements of 2026-12-13 in `KIT_DIARY.md`, `WORKING_AGREEMENT.md` and `README.md` were read against these results: "sprint 228 puts one script there" is true (`harness/observation/`), and `README.md` now names the tool.
+
+## close
+
+Closed 2026-12-13. The results stand in the table above. The supervisor read every commit. The real-model background test was tightened last (a456ba4e): a port or a task left after an ok bash_stop fails it in every try. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (ac0c7250) and passed.
