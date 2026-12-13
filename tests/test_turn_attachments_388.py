@@ -4,12 +4,12 @@
 
 POST /api/session/<id>/turn takes `attachments`, each {kind, label, ref, span?}, and puts them on
 the turn's UserMessage with their text read at that moment: a file's text, a line range, a record
-event's kind and payload; a folder and an image carry none. TURN_ACCEPTED counts them (vocabulary
-v0.27) with no path or text (E1). A bad attachment is a 400 before the turn queues.
+event's kind and payload; an image carries none, and a folder carries the listing the page sent,
+else a reference line. TURN_ACCEPTED counts them (vocabulary v0.27) with no path or text (E1). A
+bad attachment is a 400 before the turn queues.
 
-Sprint 446 (roadmap r13 E10.1): each text now opens with its workspace path, a folder is its
-listing, and a missing, binary or non-UTF-8 file goes as its reference line instead of a 400
-(`test_turn_attachments_446.py`)."""
+Sprint 446 (roadmap r13 E10.1): each text now opens with its workspace path, and a missing, binary
+or non-UTF-8 file goes as its reference line instead of a 400 (`test_turn_attachments_446.py`)."""
 
 from __future__ import annotations
 
@@ -97,12 +97,14 @@ def test_attachments_reach_the_record_with_their_text(
         2.0,
         3.0,
     ]
-    assert got[2]["text"] == "(src/, 1 file)\nsrc/cart.py"
+    assert got[2]["text"] == (
+        "(not inlined: no listing was sent; src/; list it with your file tools)"
+    )
     assert got[4]["text"] == "(not found when the message was sent: shot.png)"
     event = json.loads(got[3]["text"])
     assert event["kind"] == "UserMessage" and event["payload"]["text"] == first["text"]
     accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
-    assert accepted == [{"session_id": sid, "turn_index": 1, "attachments": 5, "by_reference": 1}]
+    assert accepted == [{"session_id": sid, "turn_index": 1, "attachments": 5, "by_reference": 2}]
     assert "cart.py" not in json.dumps(recs) and "three" not in json.dumps(recs)
 
 

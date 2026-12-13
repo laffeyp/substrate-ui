@@ -8,6 +8,7 @@ import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
 import type { PaneView, ViewStore } from "../pane_view";
 import type { SubstrateClient } from "../../transport/substrate_client";
+import { withFolderListings } from "./folder_listing";
 import type {
   InputConfirmations,
   RecordEnvelope,
@@ -50,6 +51,7 @@ export class Input implements InputConfirmations {
   readonly saveWarnings = new Map<number, number>();
   readonly waitingEchoes: { seq: number; text: string }[] = [];
   ackPending: { sessionId: string; turnIndex: number } | null = null;
+  private lastPost: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly store: ViewStore,
@@ -62,6 +64,7 @@ export class Input implements InputConfirmations {
     this.waitingEchoes.length = 0;
     this.saveWarnings.clear();
     if (this.ackPending && this.ackPending.sessionId !== nextSessionId) this.ackPending = null;
+    this.lastPost = Promise.resolve();
     return this.empty();
   }
 
@@ -100,9 +103,31 @@ export class Input implements InputConfirmations {
     return { replaces: echo.seq, warning };
   }
 
+  private takePlace(): { after: Promise<void>; release: () => void } {
+    const after = this.lastPost;
+    let release: () => void = () => undefined;
+    this.lastPost = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { after, release };
+  }
+
   async sendTurn(text: string, opts: SendTurnOptions = {}): Promise<void> {
     const trimmed = text.trim();
     if (!trimmed) return;
+    const place = this.takePlace();
+    try {
+      await this.send(trimmed, opts, place);
+    } finally {
+      place.release();
+    }
+  }
+
+  private async send(
+    trimmed: string,
+    opts: SendTurnOptions,
+    place: { after: Promise<void>; release: () => void },
+  ): Promise<void> {
     const viewOnly = this.store.snapshot().viewOnly;
     if (viewOnly) {
       this.port.appendNote(viewOnly, true);
@@ -149,8 +174,10 @@ export class Input implements InputConfirmations {
       attachments: attachments.length,
       saved: before.saved,
     });
+    const listed = await withFolderListings(this.client, sessionId, attachments);
+    await place.after;
     this.ackPending = { sessionId, turnIndex };
-    const result = await this.client.fetchJson<unknown>(
+    const posting = this.client.fetchJson<unknown>(
       `/api/session/${encodeURIComponent(sessionId)}/turn`,
       {
         method: "POST",
@@ -159,10 +186,12 @@ export class Input implements InputConfirmations {
           : opts.driverCommand
             ? { text: trimmed, driver_command: true }
             : attachments.length
-              ? { text: trimmed, attachments }
+              ? { text: trimmed, attachments: listed }
               : { text: trimmed },
       },
     );
+    place.release();
+    const result = await posting;
     if (!result.ok) {
       const waiting = this.waitingEchoes.findIndex((echo) => echo.seq === echoSeq);
       if (waiting >= 0) this.waitingEchoes.splice(waiting, 1);

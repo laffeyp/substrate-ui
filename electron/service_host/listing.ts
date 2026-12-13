@@ -9,8 +9,12 @@
 //                                                folders first, each group by name without case; a
 //                                                link is listed as a link and not followed; a
 //                                                write's temporary file is left out.
-//   GET /api/session/<id>/files/list             `workspace_files`: every file of the workspace in
-//                                                path order, the search's walk (below).
+//   GET /api/session/<id>/files/list?dir=<rel>   `workspace_files`: every file of the workspace in
+//                                                path order, the search's walk (below); with `dir`,
+//                                                the files under that folder alone, walked from it
+//                                                with the ignore rules of the folders above it (a
+//                                                message that carries a folder asks for this; the
+//                                                daemon takes no `dir` and answers every file).
 //   GET /api/session/<id>/files/find?q=&fuzzy=1  `workspace_find_names`: the files (at most 512)
 //                                                and folders whose name holds the query, case
 //                                                ignored.
@@ -240,6 +244,22 @@ class Walker {
     private readonly filters: WalkFilters = NO_FILTERS,
   ) {}
 
+  async visitUnder(base: string, names: readonly string[]): Promise<void> {
+    let folder = base;
+    let relDir = "";
+    let rules: Glob[] = [];
+    for (const part of names) {
+      rules = [...rules, ...(await ignoreRules(folder, relDir))];
+      const name = checked(part);
+      const rel = relDir === "" ? name : `${relDir}/${name}`;
+      if (SKIP_NAMES.has(name) || name.startsWith(WRITE_TEMP_PREFIX)) return;
+      if (leftOut(rules, name, rel, true)) return;
+      folder = path.join(folder, name);
+      relDir = rel;
+    }
+    await this.visit(folder, relDir, rules);
+  }
+
   async visit(folder: string, relDir: string, inherited: readonly Glob[]): Promise<void> {
     const rules = [...inherited, ...(await ignoreRules(folder, relDir))];
     const entries = await readdir(folder, { withFileTypes: true }).catch(() => null);
@@ -283,9 +303,13 @@ class Walker {
 const leftOut = (rules: readonly Glob[], name: string, rel: string, isDir: boolean): boolean =>
   (isDir && SKIP_DIRS.has(name)) || ignored(rules, rel, isDir);
 
-export async function walkFiles(base: string, filters: WalkFilters = NO_FILTERS): Promise<Walked> {
+export async function walkFiles(
+  base: string,
+  filters: WalkFilters = NO_FILTERS,
+  under: readonly string[] = [],
+): Promise<Walked> {
   const walker = new Walker(WALK_MAX_FILES, filters);
-  await walker.visit(base, "", []);
+  await walker.visitUnder(base, under);
   return {
     paths: walker.found.sort(byCodePoint),
     truncated: walker.cut,
@@ -368,9 +392,24 @@ export async function listFolder(
   }
 }
 
-export async function listAll(base: string, session: string): Promise<ListingSuccess | null> {
+async function namesUnder(base: string, dir: string): Promise<string[] | null> {
+  if (dir === "" || dir === ".") return [];
+  const target = await folderIn(base, dir);
+  if (target === null) return null;
+  const names = path.relative(base, target).split(path.sep);
+  const asked = dir.split("/").filter((part) => part !== "" && part !== ".");
+  return names.join("/") === asked.join("/") ? names : null;
+}
+
+export async function listAll(
+  base: string,
+  session: string,
+  dir = "",
+): Promise<ListingSuccess | null> {
   try {
-    const { paths, truncated, unreadable } = await walkFiles(base);
+    const under = await namesUnder(base, dir);
+    if (under === null) return null;
+    const { paths, truncated, unreadable } = await walkFiles(base, NO_FILTERS, under);
     const payload = { session_id: session, files: paths.length, truncated, unreadable };
     return {
       body: jsonText({ files: paths, truncated, unreadable }),
