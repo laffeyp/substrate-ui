@@ -203,16 +203,3 @@ def resolve_driver_context(
         cache.put(cache_key, clock, value)
         return value, CONTEXT_SOURCE_PROBED
     return resolve_cli_context(driver_name, command, config_path=config)
-
-
-def resolve_driver_context_tokens(
-    driver_name: str,
-    responder: Responder,
-    *,
-    config_path: Path | None = None,
-    now: float | None = None,
-    cache: DriverContextCache,
-) -> int:
-    return resolve_driver_context(
-        driver_name, responder, config_path=config_path, now=now, cache=cache
-    )[0]

@@ -18,7 +18,7 @@ converts to `SessionEnded(reason="user_exit")`; the `SessionConfig` carries
 `termination=threshold_count("SessionEnded", 1)`, so `session_topology` sets that termination once
 and the run finalises cleanly on that event.
 
-Everything else — the Structs, producers, triggers, views and the `_refuse_all_completed`
+Everything else — the Structs, producers, triggers, views and the `refuse_all_completed`
 guard — comes from `session_topology` unchanged. The CI record is a byte-stable proof of the
 wiring end to end.
 """
@@ -42,13 +42,8 @@ from substrate import (
 )
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.config import SessionConfig
-from orchestration.session.topology import (
-    Park,
-    Returned,
-    SessionEnded,
-    UserMessage,
-    session_topology,
-)
+from orchestration.session.topology import session_topology
+from orchestration.vocabulary.events import Park, Returned, SessionEnded, UserMessage
 from orchestration.vocabulary.kinds import SessionProducerKind, SessionTriggerId
 
 _CI_SESSION_ID = "s_CI"

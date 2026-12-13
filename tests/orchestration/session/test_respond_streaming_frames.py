@@ -15,7 +15,8 @@ from substrate.agents.model_capabilities import VisionCapable
 from substrate.agents.ollama.responder import OllamaResponder, ToolStreamEvent
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology, _image_payloads
+from orchestration.session.driver_stream import image_payloads
+from orchestration.session.topology import session_topology
 from substrate.agents.tools.tool import Tool
 from substrate.agents.testing.calculator import CALCULATOR
 from support.session_build import session_config
@@ -314,5 +315,5 @@ def test_image_payloads_returns_only_the_base64_of_ok_image_results(tmp_path: Pa
         {"ok": True, "output": {"$blob": kept.sha256, "bytes": kept.bytes}},
     ]
 
-    assert _image_payloads(results, tmp_path) == (IMAGE_B64,)
-    assert _image_payloads(results[1:], tmp_path) == ()
+    assert image_payloads(results, tmp_path) == (IMAGE_B64,)
+    assert image_payloads(results[1:], tmp_path) == ()

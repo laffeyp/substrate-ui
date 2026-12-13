@@ -4,7 +4,7 @@
 
 The unit tests at `tests/agents/models/test_ollama_context_tokens.py` monkey-patch `httpx` so
 they run in CI without a daemon. This suite runs the same read against a REAL
-daemon and asserts that `resolve_driver_context_tokens` matches the value the
+daemon and asserts that `resolve_driver_context` matches the value the
 daemon returns directly for the same tag.
 
 Gating mirrors `test_realmodel_demos.py:42-59`:
@@ -28,7 +28,7 @@ import pytest
 from substrate.agents.ollama.responder import OllamaResponder
 from orchestration.drivers.context_window import (
     DriverContextCache,
-    resolve_driver_context_tokens,
+    resolve_driver_context,
 )
 
 pytestmark = pytest.mark.realmodel
@@ -73,7 +73,7 @@ def test_resolve_matches_api_show_for_llama3_2_1b(cache: DriverContextCache) -> 
     _require(_FAST)
     expected = _api_show_context_length(_FAST)
     r = OllamaResponder(_FAST)
-    got = resolve_driver_context_tokens("llama3.2:1b", r, cache=cache)
+    got = resolve_driver_context("llama3.2:1b", r, cache=cache)[0]
     assert got == expected > 0
 
 
@@ -81,13 +81,13 @@ def test_resolve_matches_api_show_for_qwen25_coder_7b(cache: DriverContextCache)
     _require(_CODE_7B)
     expected = _api_show_context_length(_CODE_7B)
     r = OllamaResponder(_CODE_7B)
-    got = resolve_driver_context_tokens("qwen2-coder", r, cache=cache)
+    got = resolve_driver_context("qwen2-coder", r, cache=cache)[0]
     assert got == expected > 0
 
 
 def test_second_resolve_within_ttl_hits_cache_not_daemon(cache: DriverContextCache) -> None:
     _require(_FAST)
     r = OllamaResponder(_FAST)
-    first = resolve_driver_context_tokens("llama3.2:1b", r, cache=cache)
-    second = resolve_driver_context_tokens("llama3.2:1b", r, cache=cache)
+    first = resolve_driver_context("llama3.2:1b", r, cache=cache)[0]
+    second = resolve_driver_context("llama3.2:1b", r, cache=cache)[0]
     assert first == second > 0

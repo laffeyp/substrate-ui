@@ -20,7 +20,7 @@ from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session_runs.run_table import RunTable
 from orchestration.session_runs.run_tool import make_run_tool
-from orchestration.session.run import RunSpec
+from orchestration.session.run_report import RunSpec
 from orchestration.vocabulary.events import UserMessage, RunSession
 from orchestration.prompts.notices import run_notice
 from orchestration.session.topology import session_topology

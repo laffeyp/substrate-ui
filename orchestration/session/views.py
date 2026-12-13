@@ -12,9 +12,21 @@ clears its turn slice on every PromptComposed, which the model step records befo
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from enum import StrEnum
 from typing import Any, NamedTuple
 
-from substrate import Event, PRODUCER_STARTED, RUN_STARTED, Subscription
+from substrate import (
+    PRODUCER_STARTED,
+    RUN_STARTED,
+    Ctx,
+    Event,
+    KindBuffer,
+    KindCount,
+    Subscription,
+    View,
+    ViewName,
+)
 from substrate.agents.tool_loop.events import ToolResult
 from orchestration.vocabulary.events import (
     ModelReply,
@@ -33,8 +45,8 @@ from orchestration.prompts.history_window import (
     measured_scale,
     turn_header_cost,
 )
-from orchestration.prompts.model_prompt import TurnRender, is_driver_turn
-from .turn import INITIAL_TURN_STATE, TurnState, advance
+from orchestration.prompts.model_prompt import TURN_EVENT_KINDS, TurnRender, is_driver_turn
+from orchestration.session.turn_state import INITIAL_TURN_STATE, Phase, TurnState, advance
 from orchestration.vocabulary.controls import CONTROL_DEFAULTS
 from orchestration.vocabulary.prompt_sources import (
     SESSION_OPEN_SOURCES,
@@ -42,11 +54,6 @@ from orchestration.vocabulary.prompt_sources import (
     parse_prompt_source,
 )
 from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
-
-
-def producer_kind_from_lifecycle_payload(payload: Any) -> str | None:
-    ref = payload.get("producer") if isinstance(payload, dict) else None
-    return ref.get("kind") if isinstance(ref, dict) else None
 
 
 class HistoryState(NamedTuple):
@@ -248,3 +255,65 @@ class TurnStateView:
 
     def value(self) -> TurnState:
         return self._state
+
+
+class SessionViewName(StrEnum):
+    RESULTS = "results"
+    USER_TURNS = "user_turns"
+    USER_MESSAGES = "user_messages"
+    RETURNED_TURNS = "returned_turns"
+    FRAGMENT_COHORT = "fragment_cohort"
+    SESSION_SETTINGS = "session_settings"
+    TURN_HISTORY = "turn_history"
+    TURN_STATE = "turn_state"
+
+
+RESULTS: View[list[dict[str, Any]]] = View(
+    ViewName(SessionViewName.RESULTS.value),
+    lambda: KindBuffer(ToolResult.__name__),
+    lambda raw: list(raw),
+)
+USER_TURNS: View[int] = View(
+    ViewName(SessionViewName.USER_TURNS.value), lambda: LiveUserTurns(), lambda raw: int(raw)
+)
+USER_MESSAGES: View[list[dict[str, Any]]] = View(
+    ViewName(SessionViewName.USER_MESSAGES.value),
+    lambda: KindBuffer(UserMessage.__name__),
+    lambda raw: list(raw),
+)
+RETURNED_TURNS: View[int] = View(
+    ViewName(SessionViewName.RETURNED_TURNS.value),
+    lambda: KindCount(Returned.__name__),
+    lambda raw: int(raw),
+)
+FRAGMENT_COHORT: View[list[tuple[int, dict[str, Any]]]] = View(
+    ViewName(SessionViewName.FRAGMENT_COHORT.value), lambda: FragmentCohort(), lambda raw: list(raw)
+)
+SESSION_SETTINGS: View[dict[str, str]] = View(
+    ViewName(SessionViewName.SESSION_SETTINGS.value),
+    lambda: SessionSettings(),
+    lambda raw: dict(raw),
+)
+TURN_HISTORY: View[Any] = View(
+    ViewName(SessionViewName.TURN_HISTORY.value),
+    lambda: TurnHistory(TURN_EVENT_KINDS),
+    lambda raw: raw,
+)
+TURN_STATE: View[Any] = View(
+    ViewName(SessionViewName.TURN_STATE.value), lambda: TurnStateView(), lambda raw: raw
+)
+
+SESSION_VIEWS: tuple[View[Any], ...] = (
+    RESULTS,
+    USER_TURNS,
+    USER_MESSAGES,
+    RETURNED_TURNS,
+    FRAGMENT_COHORT,
+    SESSION_SETTINGS,
+    TURN_HISTORY,
+    TURN_STATE,
+)
+
+
+def phase_is(phase: Phase) -> Callable[[Ctx[Any]], bool]:
+    return lambda c: c[TURN_STATE].phase is phase

@@ -19,7 +19,7 @@ import pytest
 
 from substrate.agents.model_capabilities import IntrospectionUnavailable
 from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.drivers.context_window import DriverContextCache, resolve_driver_context_tokens
+from orchestration.drivers.context_window import DriverContextCache, resolve_driver_context
 
 
 @pytest.fixture()
@@ -65,9 +65,9 @@ def test_ttl_cache_returns_same_value_within_60_seconds(
     payload = {"model_info": {"llama.context_length": 131_072}}
     monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
     r = OllamaResponder("llama3.2:1b")
-    assert resolve_driver_context_tokens("llama3.2:1b", r, now=0.0, cache=cache) == 131_072
-    assert resolve_driver_context_tokens("llama3.2:1b", r, now=30.0, cache=cache) == 131_072
-    assert resolve_driver_context_tokens("llama3.2:1b", r, now=59.999, cache=cache) == 131_072
+    assert resolve_driver_context("llama3.2:1b", r, now=0.0, cache=cache)[0] == 131_072
+    assert resolve_driver_context("llama3.2:1b", r, now=30.0, cache=cache)[0] == 131_072
+    assert resolve_driver_context("llama3.2:1b", r, now=59.999, cache=cache)[0] == 131_072
     assert len(calls) == 1
 
 
@@ -76,8 +76,8 @@ def test_ttl_expiry_re_fetches(monkeypatch: pytest.MonkeyPatch, cache: DriverCon
     payload = {"model_info": {"llama.context_length": 131_072}}
     monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
     r = OllamaResponder("llama3.2:1b")
-    resolve_driver_context_tokens("llama3.2:1b", r, now=0.0, cache=cache)
-    resolve_driver_context_tokens("llama3.2:1b", r, now=61.0, cache=cache)
+    resolve_driver_context("llama3.2:1b", r, now=0.0, cache=cache)
+    resolve_driver_context("llama3.2:1b", r, now=61.0, cache=cache)
     assert len(calls) == 2
 
 
@@ -97,9 +97,9 @@ def test_introspection_failure_falls_back_to_config_default(
     r = OllamaResponder("dead:1b")
     with pytest.raises(IntrospectionUnavailable):
         r.context_tokens()
-    value = resolve_driver_context_tokens(
+    value = resolve_driver_context(
         "dead:1b", r, config_path=tmp_path / "nope.toml", now=0.0, cache=cache
-    )
+    )[0]
     assert value == 100_000
     assert len(calls) >= 2
 
@@ -112,10 +112,10 @@ def test_probe_runs_once_per_key_per_window_and_caches_are_independent(
     monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
     r = OllamaResponder("llama3.2:1b")
     one, two = DriverContextCache(), DriverContextCache()
-    resolve_driver_context_tokens("llama3.2:1b", r, now=0.0, cache=one)
-    resolve_driver_context_tokens("llama3.2:1b", r, now=59.0, cache=one)
+    resolve_driver_context("llama3.2:1b", r, now=0.0, cache=one)
+    resolve_driver_context("llama3.2:1b", r, now=59.0, cache=one)
     assert len(calls) == 1
-    resolve_driver_context_tokens("llama3.2:1b", r, now=60.0, cache=one)
+    resolve_driver_context("llama3.2:1b", r, now=60.0, cache=one)
     assert len(calls) == 2
-    resolve_driver_context_tokens("llama3.2:1b", r, now=60.0, cache=two)
+    resolve_driver_context("llama3.2:1b", r, now=60.0, cache=two)
     assert len(calls) == 3

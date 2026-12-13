@@ -61,7 +61,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
             language=True,
         )
     )
-    from orchestration.session.run import RunSpec
+    from orchestration.session.run_report import RunSpec
 
     run = session_topology(
         config=session_config(

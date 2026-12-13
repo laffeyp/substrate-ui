@@ -18,7 +18,7 @@ import pytest
 from substrate import RegistrationError, TerminationPolicy, Topology, quiescence
 from substrate.termination import all_completed, all_of, any_of, threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.topology import _refuse_all_completed, session_topology
+from orchestration.session.topology import refuse_all_completed, session_topology
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
@@ -41,13 +41,13 @@ def _open_scaffold() -> tuple[Topology, "TerminationPolicy | None"]:
 def test_scaffold_termination_passes_refusal() -> None:
     _, termination = _open_scaffold()
     assert termination is not None
-    _refuse_all_completed(termination)
+    refuse_all_completed(termination)
 
 
 def test_direct_all_completed_is_refused() -> None:
     policy = all_completed()
     with pytest.raises(RegistrationError) as info:
-        _refuse_all_completed(policy)
+        refuse_all_completed(policy)
     assert "all_completed" in str(info.value)
     assert "policies.py::all_completed" in str(info.value)
 
@@ -55,7 +55,7 @@ def test_direct_all_completed_is_refused() -> None:
 def test_all_completed_inside_any_of_is_refused() -> None:
     policy = any_of(all_completed(), threshold_count("SessionEnded", 1))
     with pytest.raises(RegistrationError):
-        _refuse_all_completed(policy)
+        refuse_all_completed(policy)
 
 
 def test_all_completed_inside_nested_any_of_is_refused() -> None:
@@ -64,13 +64,13 @@ def test_all_completed_inside_nested_any_of_is_refused() -> None:
         threshold_count("SessionEnded", 1),
     )
     with pytest.raises(RegistrationError):
-        _refuse_all_completed(policy)
+        refuse_all_completed(policy)
 
 
 def test_all_completed_inside_all_of_is_refused() -> None:
     policy = all_of(all_completed(), threshold_count("SessionEnded", 1))
     with pytest.raises(RegistrationError):
-        _refuse_all_completed(policy)
+        refuse_all_completed(policy)
 
 
 def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
@@ -100,7 +100,7 @@ def test_similar_name_is_not_refused() -> None:
         "all_completed_kids",
         lambda ctx: Decision.CONTINUE,
     )
-    _refuse_all_completed(innocuous)
+    refuse_all_completed(innocuous)
 
 
 def test_termination_name_lists_all_ten_triggers_and_no_all_completed() -> None:
@@ -112,6 +112,6 @@ def test_termination_name_lists_all_ten_triggers_and_no_all_completed() -> None:
 
 
 def test_the_guard_reads_structure_not_names() -> None:
-    _refuse_all_completed(any_of(threshold_count("all_completed_marker", 1)))
+    refuse_all_completed(any_of(threshold_count("all_completed_marker", 1)))
     with pytest.raises(RegistrationError):
-        _refuse_all_completed(all_of(any_of(quiescence(), all_completed()), quiescence()))
+        refuse_all_completed(all_of(any_of(quiescence(), all_completed()), quiescence()))

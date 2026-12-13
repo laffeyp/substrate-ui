@@ -65,10 +65,6 @@ def write_report(
     )
 
 
-def _factory(body: Any) -> Callable[[], Any]:
-    return lambda: body
-
-
 def compose_run(spec: RunSpec, *, own_record: Callable[[], Path]) -> Fragment:
 
     async def _report(inp: Any) -> AsyncIterator[ReportWritten]:

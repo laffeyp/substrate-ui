@@ -2,19 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """The session topology's configuration as one frozen object.
 
-`SessionConfig` is the Parameter Object for `session_topology`: one frozen Struct carrying the
-32 keyword arguments the builder took one at a time, each with the exact type and default the
-parameter has today. Stage 7 wave A introduces it (expand phase); `session_topology` reads its
-fields and still accepts the 32 keyword arguments, so no caller breaks yet. Later cards migrate
-`start_build`, `runs/review.py`, `ci_session_topology`, `bundled.py` and the boundary to pass a
-`SessionConfig` whole, and the keyword-argument path is removed then.
-
-`frozen=True` gives immutability and value equality. The config is never encoded onto a record —
-it is a build-time argument — so its field annotations resolve lazily and never do: the type-only
-imports below stay under `TYPE_CHECKING`, which also keeps `config.py` from importing the session
-package it is imported by. The `dict`/`list` fields (`tools`, `script`, `parent_context`,
-`baseline`, `continued_session`) keep their current types; making the whole object hashable for
-preregistration is a later card, not this one.
+`SessionConfig` is the Parameter Object for `session_topology`. It is a build-time argument and
+never reaches a record, so its field annotations resolve lazily and the type-only imports below stay
+under `TYPE_CHECKING`.
 """
 
 from __future__ import annotations
@@ -28,7 +18,7 @@ if TYPE_CHECKING:
 
     from substrate.agents.model_call import Responder
     from substrate import TerminationPolicy
-    from .run import RunSpec
+    from orchestration.session.run_report import RunSpec
     from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import Tool
     from orchestration.vocabulary.events import TopologyRunEnded, UserMessage
