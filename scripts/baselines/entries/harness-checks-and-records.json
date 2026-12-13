@@ -1,9 +1,0 @@
-{
-  "file_size": {
-    "substrate-ui/harness/window_host_requests.ts": null
-  },
-  "names": {
-    "substrate-ui/harness/window_host_connection_reuse.ts": 1,
-    "substrate-ui/harness/window_host_requests.ts": 1
-  }
-}
