@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The pair-coding application: a builder session and the reviewer opened with it."""
+"""The pair-coding application: a builder session and the reviewer that ends with it.
+
+Ending or removing the builder ends the reviewer; ending the reviewer leaves the builder.
+"""
 
 from __future__ import annotations
 
