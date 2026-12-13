@@ -15,6 +15,7 @@ import msgspec
 import pytest
 
 from orchestration.applications.catalog import load_manifests
+from orchestration.applications.one_shot_runs import RunReport
 from orchestration.tools.listings import (
     ListApplicationsArgs,
     ListRecordsArgs,
@@ -81,7 +82,8 @@ class _Client:
 
     def status(self, run_id: str) -> Any:
         self.calls.append(("topology_status", (run_id,), {}))
-        return SimpleNamespace(
+        return RunReport(
+            run_id=run_id,
             status=self.status_response["status"],
             record_root=Path(self.status_response["record_root"]),
             elapsed_seconds=self.status_response["elapsed_seconds"],

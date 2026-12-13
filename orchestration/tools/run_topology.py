@@ -39,34 +39,11 @@ class StartedRunView(Protocol):
 
 
 class RunReportView(Protocol):
-    @property
-    def status(self) -> str: ...
-
-    @property
-    def record_root(self) -> Path: ...
-
-    @property
-    def elapsed_seconds(self) -> float: ...
-
-    @property
-    def output(self) -> Any: ...
+    def answer(self, application: str) -> dict[str, Any]: ...
 
 
 class StartedCompositeView(Protocol):
-    @property
-    def application(self) -> str: ...
-
-    @property
-    def builder_session_id(self) -> str: ...
-
-    @property
-    def reviewer_session_id(self) -> str: ...
-
-    @property
-    def builder_record(self) -> str: ...
-
-    @property
-    def reviewer_record(self) -> str: ...
+    def answer(self) -> dict[str, Any]: ...
 
 
 class ApplicationRuns(Protocol):
@@ -121,16 +98,6 @@ class RunTopologyPollArgs(Struct, frozen=True):
     run_id: Any = UNSET
 
 
-def _composite_answer(started: StartedCompositeView) -> dict[str, Any]:
-    return {
-        "application": started.application,
-        "builder_session_id": started.builder_session_id,
-        "reviewer_session_id": started.reviewer_session_id,
-        "builder_record": started.builder_record,
-        "reviewer_record": started.reviewer_record,
-    }
-
-
 def _run_topology_impl(
     runs: ApplicationRuns, args: RunTopologyArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
@@ -145,7 +112,7 @@ def _run_topology_impl(
     timeout_seconds = float(args.timeout_seconds) if args.timeout_seconds is not UNSET else None
     try:
         if runs.is_composite(name):
-            return _composite_answer(runs.start_composite(name, inputs))
+            return runs.start_composite(name, inputs).answer()
         started = runs.start(name, inputs, await_completion, timeout_seconds)
     except REFUSALS as exc:
         raise ValueError(str(exc)) from None
@@ -173,14 +140,7 @@ def _run_topology_poll_impl(
         report = runs.status(run_id)
     except UnknownRun as exc:
         raise ValueError(str(exc)) from None
-    return {
-        "run_id": run_id,
-        "status": report.status,
-        "record_root": str(report.record_root),
-        "elapsed_seconds": report.elapsed_seconds,
-        "application": name,
-        **({"output": report.output} if report.output is not None else {}),
-    }
+    return report.answer(name)
 
 
 def make_run_topology(runs: ApplicationRuns) -> Tool:

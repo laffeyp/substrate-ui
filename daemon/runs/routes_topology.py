@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from daemon.exchange import Exchange
-from orchestration.applications.one_shot_runs import StartedComposite, StartedRun
+from orchestration.applications.one_shot_runs import StartedRun
 from orchestration.vocabulary.refusals import (
     BuilderFailed,
     MissingInput,
@@ -37,7 +37,7 @@ def topology_run(h: Exchange, application_name: str) -> None:
         return
     try:
         if composite:
-            h.json(_composite_answer(runs.start_composite(application_name, inputs)))
+            h.json(runs.start_composite(application_name, inputs).answer())
         else:
             await_completion = body.get("await_completion", True)
             h.json(_started_answer(runs.start(application_name, inputs, await_completion)))
@@ -55,16 +55,7 @@ def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
     except UnknownRun as exc:
         h.error(404, str(exc))
         return
-    h.json(
-        {
-            "run_id": run_id,
-            "status": report.status,
-            "record_root": str(report.record_root),
-            "elapsed_seconds": report.elapsed_seconds,
-            "application": application_name,
-            **({"output": report.output} if report.output is not None else {}),
-        }
-    )
+    h.json(report.answer(application_name))
 
 
 def _started_answer(started: StartedRun) -> dict[str, object]:
@@ -77,13 +68,3 @@ def _started_answer(started: StartedRun) -> dict[str, object]:
         answer["final_seq"] = started.final_seq
     answer["application"] = started.application
     return answer
-
-
-def _composite_answer(started: StartedComposite) -> dict[str, object]:
-    return {
-        "application": started.application,
-        "builder_session_id": started.builder_session_id,
-        "reviewer_session_id": started.reviewer_session_id,
-        "builder_record": started.builder_record,
-        "reviewer_record": started.reviewer_record,
-    }

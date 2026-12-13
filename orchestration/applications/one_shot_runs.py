@@ -53,6 +53,15 @@ class StartedComposite:
     builder_record: str
     reviewer_record: str
 
+    def answer(self) -> dict[str, Any]:
+        return {
+            "application": self.application,
+            "builder_session_id": self.builder_session_id,
+            "reviewer_session_id": self.reviewer_session_id,
+            "builder_record": self.builder_record,
+            "reviewer_record": self.reviewer_record,
+        }
+
 
 @dataclass(frozen=True)
 class RunReport:
@@ -61,6 +70,16 @@ class RunReport:
     record_root: Path
     elapsed_seconds: float
     output: Any
+
+    def answer(self, application: str) -> dict[str, Any]:
+        return {
+            "run_id": self.run_id,
+            "status": self.status,
+            "record_root": str(self.record_root),
+            "elapsed_seconds": self.elapsed_seconds,
+            "application": application,
+            **({"output": self.output} if self.output is not None else {}),
+        }
 
 
 def _with_defaults(spec: Any, inputs: dict[str, Any]) -> dict[str, Any]:

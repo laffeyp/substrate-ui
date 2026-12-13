@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 import pytest
 
+from orchestration.applications.one_shot_runs import RunReport
 from orchestration.records.session_record import turn_replies
 from substrate import Runtime, read_record
 from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
@@ -178,7 +179,8 @@ class _StubRuns:
 
     def status(self, run_id: str) -> Any:
         self.topology_status_calls.append({"run_id": run_id})
-        return SimpleNamespace(
+        return RunReport(
+            run_id=run_id,
             status="finalised",
             record_root=self._record_dir / "run_1234.record",
             elapsed_seconds=0.0,

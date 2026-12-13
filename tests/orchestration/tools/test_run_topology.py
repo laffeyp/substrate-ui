@@ -20,7 +20,7 @@ from msgspec import Struct
 from orchestration.applications.catalog import load_manifests
 from orchestration import state_folders
 from orchestration.applications.builders import APP_BUILDERS
-from orchestration.applications.one_shot_runs import OneShotRuns
+from orchestration.applications.one_shot_runs import OneShotRuns, RunReport
 from orchestration.drivers.cli_versions import CliVersions
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
@@ -46,16 +46,6 @@ class _Started:
         self.run_id = run_id
         self.record_root = record_root
         self.status = status
-
-
-class _Report:
-    def __init__(
-        self, status: str, record_root: Path, elapsed_seconds: float, output: Any = None
-    ) -> None:
-        self.status = status
-        self.record_root = record_root
-        self.elapsed_seconds = elapsed_seconds
-        self.output = output
 
 
 class _StubRuns:
@@ -178,7 +168,7 @@ def test_run_topology_does_not_offer_bundle_baseline_or_context(tmp_path: Path) 
 
 def test_run_topology_poll_answers_the_status_of_the_run(tmp_path: Path) -> None:
     runs = _StubRuns()
-    runs.report = _Report("finalised", tmp_path, 12.5, {"answer": "42"})
+    runs.report = RunReport("s_topo_p", "finalised", tmp_path, 12.5, {"answer": "42"})
     tool = make_run_topology_poll(runs)
     result = run_decoded(tool, [{"name": "code_review", "run_id": "s_topo_p"}])
     assert result == {
