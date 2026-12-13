@@ -167,6 +167,7 @@ export class Input implements InputConfirmations {
         text: `not saved before sending: ${before.refused.map((r) => r.why).join("; ")}`,
       });
     }
+    await place.after;
     this.store.emit(Signal.TURN_SUBMITTED, {
       session_id: sessionId,
       turn_index: turnIndex,
@@ -175,7 +176,6 @@ export class Input implements InputConfirmations {
       saved: before.saved,
     });
     const listed = await withFolderListings(this.client, sessionId, attachments);
-    await place.after;
     this.ackPending = { sessionId, turnIndex };
     const posting = this.client.fetchJson<unknown>(
       `/api/session/${encodeURIComponent(sessionId)}/turn`,
