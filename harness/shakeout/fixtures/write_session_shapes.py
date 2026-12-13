@@ -115,7 +115,7 @@ def _topology(events: list[Any]) -> Topology:
 
 def main() -> None:
     home = Path(os.environ["SUBSTRATE_HOME"])
-    sessions = Sessions(base=home / "sessions")
+    sessions = Sessions(base=home / "sessions", on_session_created=lambda manifest: None)
     ids: dict[str, str] = {}
     for label, events in (("old", _old()), ("new", _new())):
         sid = f"s_{uuid.uuid4().hex[:24]}"
