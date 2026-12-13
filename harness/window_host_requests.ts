@@ -11,23 +11,10 @@
 //      request queued behind a full agent the same, each told apart by `error.cause`;
 //   3. a refused connect retries inside the deadline and is counted;
 //   4. 100 requests at once all answer, with no refusal surfacing.
-//   5. (sprint 684, daemon HTTP/1.1) two sequential requests from one host ride one socket, 200
-//      requests over 64 sockets reuse them, a refusal sent before the route read its body closes
-//      its connection instead of corrupting the next request, a record stream answers `Connection:
-//      close`, and a request that fails with ECONNRESET on a reused connection is sent once more,
-//      on a fresh one.
 // Exit 0: every check held. Exit 1: a check failed. Exit 2: the run itself failed.
 
 import { spawn } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, renameSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -35,61 +22,25 @@ import {
   Cancelled,
   DaemonRequests,
   DeadlineExceeded,
-  SseParser,
-  daemonSocketPath,
   recordEventsPath,
   sessionEventsPath,
   type RequestResult,
   type StreamEnd,
 } from "../electron/window_host/requests";
+import { FIXTURES, burst, check, runTest, withDaemon } from "./daemon_requests_rig";
+import { type SessionManifest } from "./library/committed_records";
 import { scratchDir } from "./library/scratch_folders";
-import { ServerHandle } from "./flows/test_server";
-
-const FIXTURES = join(__dirname, "fixtures", "golden_master");
-const HOME_TOKEN = "$HOME";
-/** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */
-const SOCKET_PATH_LIMIT = 104;
-
-let failures = 0;
-function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
-}
 
 const ms = (value: number): string => `${value.toFixed(1)} ms`;
 
 // ── records and captures
 // ──────────────────────────────────────────────────────────────────────────
 
-interface Manifest {
-  session_id: string;
-  record_root: string;
-  workspace: string;
-}
 type StreamEvent =
   | { event: "open" }
   | { event: "envelope"; envelope: unknown }
   | { event: "close" }
   | { event: "error" };
-
-/** Put the committed records into the state root the way the kernel left them: a session directory
- *  each, its manifest pointing at this state root, an empty workspace (as golden_master.ts
- *  `installRecords`). */
-function installRecords(state: string): Record<string, Manifest> {
-  const out: Record<string, Manifest> = {};
-  for (const name of readdirSync(join(FIXTURES, "records")).sort()) {
-    const source = join(FIXTURES, "records", name);
-    const manifest = JSON.parse(
-      readFileSync(join(source, "session.json"), "utf8").split(HOME_TOKEN).join(state),
-    ) as Manifest;
-    const target = join(state, "sessions", manifest.session_id);
-    mkdirSync(manifest.workspace, { recursive: true });
-    cpSync(join(source, "record"), join(target, "record"), { recursive: true });
-    writeFileSync(join(target, "manifest.json"), JSON.stringify(manifest, null, 2));
-    out[name] = manifest;
-  }
-  return out;
-}
 
 const canonical = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) =>
@@ -132,7 +83,7 @@ function firstDifference(want: StreamEvent[], got: StreamEvent[]): string | null
 
 async function checkRecords(
   requests: DaemonRequests,
-  manifests: Record<string, Manifest>,
+  manifests: Record<string, SessionManifest>,
 ): Promise<void> {
   const jobs = Object.entries(manifests).flatMap(([name, manifest]) => {
     const capture = JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), "utf8")) as {
@@ -173,59 +124,6 @@ async function checkRecords(
     "records: zero differences over all streams",
     differing === 0,
     `${compared} events compared in ${jobs.length} streams, ${differing} streams differ`,
-  );
-}
-
-// ── parser, paths
-// ─────────────────────────────────────────────────────────────────────────────────
-
-function checkParser(): void {
-  const feed = (chunks: Array<string | number[]>): string[] => {
-    const parser = new SseParser();
-    return chunks.flatMap((chunk) =>
-      parser
-        .push(typeof chunk === "string" ? new TextEncoder().encode(chunk) : Uint8Array.from(chunk))
-        .map((event) => `${event.type}:${event.data}`),
-    );
-  };
-  check(
-    "parser: a frame split in three chunks",
-    feed(["id: 4\nda", 'ta: {"a":1}', "\n\n"]).join("|") === 'message:{"a":1}',
-  );
-  check(
-    "parser: CRLF split between chunks is one terminator",
-    feed(["data: x\r", "\n\r", "\n"]).join("|") === "message:x",
-  );
-  check("parser: a comment dispatches nothing", feed([": ping\n\n"]).length === 0);
-  check(
-    "parser: `event: end` names its type",
-    feed(["event: end\ndata: end\n\n"]).join("|") === "end:end",
-  );
-  check(
-    "parser: data lines join with LF",
-    feed(["data: a\ndata: b\n\n"]).join("|") === "message:a\nb",
-  );
-  check(
-    "parser: a multibyte character split between chunks",
-    feed([
-      [0x64, 0x61, 0x74, 0x61, 0x3a, 0x20, 0xc3],
-      [0xa9, 0x0a, 0x0a],
-    ]).join("|") === "message:é",
-  );
-}
-
-function checkPaths(): void {
-  check(
-    "socket path: SUBSTRATE_DAEMON_SOCK wins",
-    daemonSocketPath({ SUBSTRATE_DAEMON_SOCK: "/a/b.sock", SUBSTRATE_HOME: "/h" }) === "/a/b.sock",
-  );
-  check(
-    "socket path: <SUBSTRATE_HOME>/daemon.sock",
-    daemonSocketPath({ SUBSTRATE_HOME: "/h" }) === "/h/daemon.sock",
-  );
-  check(
-    "socket path: ~/.substrate/daemon.sock by default",
-    daemonSocketPath({}).endsWith("/.substrate/daemon.sock"),
   );
 }
 
@@ -489,7 +387,7 @@ const summarize = (results: RequestResult[]) => {
 
 async function checkDaemon(
   requests: DaemonRequests,
-  manifests: Record<string, Manifest>,
+  manifests: Record<string, SessionManifest>,
 ): Promise<void> {
   const probe = await requests.request({ path: "/api/bundles", deadlineMs: 10_000 });
   check(
@@ -498,31 +396,16 @@ async function checkDaemon(
     probe.kind === "response" ? `${probe.body.length} bytes` : probe.kind,
   );
 
-  let reusedTotal = 0;
-  let sentTotal = 0;
   for (const round of [1, 2]) {
     const t0 = performance.now();
-    const results = await Promise.all(
-      Array.from({ length: 100 }, () =>
-        requests.request({ path: "/api/bundles", deadlineMs: 20_000 }),
-      ),
-    );
+    const results = await burst(requests);
     const s = summarize(results);
-    reusedTotal += s.reused;
-    sentTotal += results.length;
     check(
       `burst ${round}: 100 requests at once all answer 200, no refusal surfaces`,
       s.answered === 100 && s.refusals === 0,
       `${s.answered} answered, ${s.others} not, ${s.refusals} refusals surfaced, ${s.retries} connect retries, longest queue wait ${ms(s.maxQueuedMs)}, ${s.reused} on a reused connection, ${ms(performance.now() - t0)} for the burst, agent ${JSON.stringify(requests.agentState())}`,
     );
   }
-
-  check(
-    "reuse: 200 requests over 64 sockets reuse them (card 680 measured 0 of 200 on the HTTP/1.0 daemon)",
-    reusedTotal > 0,
-    `${reusedTotal} of ${sentTotal} on a reused connection`,
-  );
-  await checkKeepAlive(requests, manifests);
 
   // A stream held open past its record's end stays open until its pane cancels it.
   const manifest = Object.values(manifests)[0];
@@ -548,207 +431,17 @@ async function checkDaemon(
   );
 }
 
-// ── connection reuse (sprint 684)
-// ─────────────────────────────────────────────────────────────────
-
-type Answer = Extract<RequestResult, { kind: "response" }>;
-const answered = (result: RequestResult): result is Answer => result.kind === "response";
-/** One line for a check's detail: status, connection header and whether the socket was reused, or
- * the typed end. */
-const describe = (result: RequestResult): string =>
-  answered(result)
-    ? `${result.status}, connection ${String(result.headers.connection)}, reusedSocket ${result.reusedSocket}`
-    : result.kind;
-
-/** What an HTTP/1.1 daemon owes a host that keeps its connections: the next request rides the same
- *  socket, a refusal whose body no route read ends its connection, a stream ends its own. */
-async function checkKeepAlive(
-  requests: DaemonRequests,
-  manifests: Record<string, Manifest>,
-): Promise<void> {
-  const solo = new DaemonRequests({ socketPath: requests.socketPath, maxSockets: 1 });
-  try {
-    await checkSocketReuse(solo);
-  } finally {
-    solo.destroy();
-  }
-  await checkStreamsClose(requests, Object.values(manifests)[0]);
-}
-
-const bundles = (solo: DaemonRequests): Promise<RequestResult> =>
-  solo.request({ path: "/api/bundles", deadlineMs: 10_000 });
-const jsonBody = { "Content-Type": "application/json" };
-
-async function checkSocketReuse(solo: DaemonRequests): Promise<void> {
-  const first = await bundles(solo);
-  const second = await bundles(solo);
-  const ridesOne =
-    answered(first) && answered(second) && !first.reusedSocket && second.reusedSocket;
-  check(
-    "reuse: two sequential requests from one host go over one socket",
-    ridesOne &&
-      answered(second) &&
-      second.status === 200 &&
-      answered(first) &&
-      first.body.equals(second.body),
-    `first ${describe(first)}; second ${describe(second)}`,
-  );
-  await checkUnreadBody(solo, second);
-  await checkReadBody(solo);
-}
-
-/** A refusal sent before its route reads the body: the unread bytes must not become the next
- * request. */
-async function checkUnreadBody(solo: DaemonRequests, expected: RequestResult): Promise<void> {
-  const refused = await solo.request({
-    path: "/api/no-such-endpoint",
-    method: "POST",
-    headers: jsonBody,
-    body: "x".repeat(2_000),
-    deadlineMs: 10_000,
-  });
-  const after = await bundles(solo);
-  check(
-    "reuse: a refusal whose body was unread answers 404 and closes its connection",
-    answered(refused) && refused.status === 404 && refused.headers.connection === "close",
-    describe(refused),
-  );
-  const intact = answered(after) && answered(expected) && after.body.equals(expected.body);
-  check(
-    "reuse: the request after that refusal answers 200 on a fresh connection",
-    intact && answered(after) && after.status === 200 && !after.reusedSocket,
-    describe(after),
-  );
-}
-
-/** A POST whose route reads its body keeps the connection. */
-async function checkReadBody(solo: DaemonRequests): Promise<void> {
-  const read = await solo.request({
-    path: "/api/workspaces",
-    method: "POST",
-    headers: jsonBody,
-    body: "{}",
-    deadlineMs: 10_000,
-  });
-  const next = await bundles(solo);
-  const kept =
-    answered(read) && read.headers.connection !== "close" && answered(next) && next.reusedSocket;
-  check(
-    "reuse: a request whose body its route read keeps its connection",
-    kept && answered(read) && read.status === 400,
-    `${describe(read)}; next ${describe(next)}`,
-  );
-}
-
-/** Both record streams answer `Connection: close`: they hold their own connection to its end. */
-async function checkStreamsClose(requests: DaemonRequests, manifest: Manifest): Promise<void> {
-  const streams: Array<[string, string]> = [
-    ["session", sessionEventsPath(manifest.session_id, -1)],
-    ["by-path", recordEventsPath(manifest.record_root, -1)],
-  ];
-  for (const [label, path] of streams) {
-    const connection = await new Promise<string | undefined>((resolve) => {
-      const req = http.request({ socketPath: requests.socketPath, path, agent: false }, (res) => {
-        resolve(res.headers.connection);
-        res.destroy();
-      });
-      req.on("error", () => resolve(undefined));
-      req.end();
-    });
-    check(
-      `stream: the ${label} stream answers Connection: close`,
-      connection === "close",
-      String(connection),
-    );
-  }
-}
-
-/** A daemon that closes a reused connection as the next request arrives on it: the host sends that
- * request once more. */
-async function checkResetRetry(dir: string): Promise<void> {
-  const path = join(dir, "reset.sock");
-  const seen = new Set<unknown>();
-  let mode: "reuse-reset" | "fresh-reset" = "reuse-reset";
-  const server = http.createServer((req, res) => {
-    const known = seen.has(req.socket);
-    seen.add(req.socket);
-    if (mode === "fresh-reset" || known) {
-      req.socket.destroy();
-      return;
-    }
-    res.end("{}");
-  });
-  await new Promise<void>((resolve) => server.listen(path, resolve));
-  const requests = new DaemonRequests({ socketPath: path, maxSockets: 1 });
-  try {
-    const one = await requests.request({ path: "/a", deadlineMs: 5_000 });
-    const two = await requests.request({ path: "/b", deadlineMs: 5_000 });
-    check(
-      "reset: ECONNRESET on a reused connection before any answer byte is sent once more, on a fresh connection",
-      one.kind === "response" &&
-        two.kind === "response" &&
-        two.status === 200 &&
-        !two.reusedSocket &&
-        requests.resetRetries === 1,
-      `${two.kind === "response" ? `${two.status}, reusedSocket ${two.reusedSocket}` : two.kind}, resetRetries ${requests.resetRetries}`,
-    );
-    mode = "fresh-reset";
-    const fresh = new DaemonRequests({ socketPath: path, maxSockets: 1 });
-    const failed = await fresh.request({ path: "/c", deadlineMs: 5_000 });
-    check(
-      "reset: ECONNRESET on a fresh connection is not retried",
-      failed.kind === "failed" && failed.code === "ECONNRESET" && fresh.resetRetries === 0,
-      `${failed.kind === "failed" ? failed.code : failed.kind}, resetRetries ${fresh.resetRetries}`,
-    );
-    fresh.destroy();
-  } finally {
-    requests.destroy();
-    server.closeAllConnections();
-    server.close();
-  }
-}
-
 // ── main
 // ──────────────────────────────────────────────────────────────────────────────────────────
 
-async function main(): Promise<number> {
-  checkParser();
-  checkPaths();
+async function main(): Promise<void> {
   const dir = scratchDir("wh-");
   await checkDeadlines(dir);
   await checkRefusals(dir);
-  await checkResetRetry(dir);
-
-  delete process.env.SUBSTRATE_DAEMON_SOCK;
-  const server = new ServerHandle();
-  const socketPath = daemonSocketPath({ SUBSTRATE_HOME: server.substrateHome });
-  if (socketPath.length >= SOCKET_PATH_LIMIT)
-    throw new Error(
-      `the daemon's socket path is ${socketPath.length} bytes; a Unix socket allows ${SOCKET_PATH_LIMIT - 1}: ${socketPath}`,
-    );
-  const manifests = installRecords(server.substrateHome);
-  const requests = new DaemonRequests({ socketPath });
-  try {
-    await server.start();
+  await withDaemon(async ({ requests, manifests }) => {
     await checkRecords(requests, manifests);
     await checkDaemon(requests, manifests);
-  } finally {
-    requests.destroy();
-    await server.stop();
-  }
-  console.log(
-    failures === 0
-      ? "window_host_requests: ok"
-      : `window_host_requests: ${failures} check(s) FAILED`,
-  );
-  return failures === 0 ? 0 : 1;
+  });
 }
 
-main()
-  .then((code) => process.exit(code))
-  .catch((err: unknown) => {
-    console.error(
-      `window_host_requests: FAIL (no verdict) — ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
-    );
-    process.exit(2);
-  });
+runTest("window_host_requests", main);

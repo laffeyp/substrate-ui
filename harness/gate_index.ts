@@ -1356,6 +1356,18 @@ export const gateIndex: GateEntry[] = [
     sets: [],
   },
   {
+    name: "window_host_connection_reuse",
+    path: "harness/window_host_connection_reuse.ts",
+    kind: "node",
+    sets: [],
+  },
+  {
+    name: "window_host_parsing_and_paths",
+    path: "harness/window_host_parsing_and_paths.ts",
+    kind: "node",
+    sets: [],
+  },
+  {
     name: "main_import_clean",
     path: "harness/gates/electron_main/main_import_clean.ts",
     kind: "node",
