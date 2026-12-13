@@ -19,7 +19,7 @@ Cards agent library A5 and A25 of `process/planning/2026-12-10-master-refactor/l
 - `substrate.tools`: the tool names and the launch variables. Read what is there and who reads it. A library tool's name belongs with the library's tools (`substrate.agents.tools`); a program tool's name (`delegate`, `build`, `review`, `run`, the listings) belongs to the program. One name is in one place.
 - The two packages are deleted (A25), with `substrate/topologies/tool_loop/` if any of it is left, and what names them in substrate's layers, its public API list, its documents and `tests/substrate_ui_boundary_names.py`.
 
-- The last of substrate tests 2-M1: `substrate/tests/topologies/tool_loop/test_python_home.py` is the only test left under `tests/topologies/`. What it checks is this program's launch variables and its tools: it goes to `substrate-ui/tests/orchestration/`, to the folder of the module that owns the variables, and the empty folder goes with it. If a part of it tests the library's own `environment_exclusions`, that part stays in `substrate/tests/agents/tools/`.
+- The last of substrate tests 2-M1: `substrate/tests/topologies/tool_loop/test_python_home.py` is the only test left under `tests/topologies/`. It tests `substrate.cli.interpreter`, so it goes to `substrate/tests/command_line/`, beside the other tests of the command line, and the empty folder goes with it. Building blocks B17 takes the module and its tests to substrate-ui in stage 6.
 
 A string a model reads or a record holds does not change.
 
