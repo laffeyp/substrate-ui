@@ -124,6 +124,29 @@ def test_file_size_applies_a_card_entry_over_the_baseline(repositories, tmp_path
     assert "1 files over 500 held" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("lines", "held", "verdict"),
+    [
+        (520, 570, 0),
+        (520, 571, "substrate-ui/big.py: 520 lines at 100 columns, baseline 571 is 51 too high"),
+        (
+            499,
+            510,
+            "substrate-ui/big.py: 499 lines at 100 columns, no longer over 500; drop its entry",
+        ),
+    ],
+)
+def test_file_size_fails_a_baseline_the_file_has_shrunk_below(
+    repositories, capsys, lines, held, verdict
+) -> None:
+    write_tracked(repositories["substrate-ui"], {"big.py": long_file(lines)})
+    write_tracked(repositories["substrate"], {})
+    check_file_size.BASELINE.write_text(json.dumps({"substrate-ui/big.py": held}))
+    failed = check_file_size.main([])
+    printed = capsys.readouterr().out
+    assert (failed, printed) == (1, f"{verdict}\n") if verdict else failed == 0
+
+
 PRIVATE_SOURCE = """\
 import os.path
 import json as js

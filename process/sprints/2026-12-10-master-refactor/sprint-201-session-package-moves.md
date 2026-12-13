@@ -1,7 +1,7 @@
 ---
 id: 201
 card: orchestration O-35
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -119,3 +119,14 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. All 75 files of the session package left substrate. 72 sit at the same name under `orchestration/session/`; `ci.py` and the CI record are test fixtures now. A syntax-tree comparison of every moved module found two changed beyond imports, `bundles.py` and `runs/review.py`, both in how they find data files. 2,362 test functions before, 2,366 after.
+
+On the merged tree 758 changed tests pass; one failed and was corrected: `tests/test_substrate_import_boundary.py` forbade `scripts/` to import substrate, which the `public-names-only` contract already holds to public names (f79b7b59).
+
+Rubber Duck Pass, one served turn with a tool call, before and after the move:
+- Narration: the daemon started (SERVER_STARTED), opened its trace, scanned an empty store (STORE_SCANNED), made a session (SESSION_CREATED), accepted turn 0 (TURN_ACCEPTED), and stopped with one session ended (SERVER_STOPPED, ended 1, failed 0). The record holds the same 58 events in the same order on both trees: RunStarted, SessionStarted, UserMessage, PromptComposed, ModelReply, ToolCall, ToolResult, a second PromptComposed and ModelReply, Returned, SessionEnded, RunFinalised.
+- Observation, vocabulary gap: no tag says a session ended by request, as before this card. Deferred.
+- Owed at the stage's end: the full suites, and one session opened in the packaged app, because the prompts, skills and bundles changed address.

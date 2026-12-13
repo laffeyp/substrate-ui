@@ -39,8 +39,5 @@
     "substrate/tests/cli/test_cli_slash_221.py": null,
     "substrate/tests/session/test_handoff_control_334.py": null,
     "substrate-ui/command_line/daemon.py": 1
-  },
-  "file_size": {
-    "substrate/src/substrate/cli/chat.py": null
   }
 }

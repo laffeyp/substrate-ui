@@ -339,8 +339,9 @@ The `vocabulary.py`/`structs.py` cycle (`vocabulary.py` 190; `__init__.py` 12–
 `events.py` holds the two payload parts and the kind sets built from its classes (`SESSION_KINDS`, 217–252), so no module imports `events.py` back: `kinds.py` holds names only. Needs 5.1. Gate: `scripts/gen_kinds.py --check`, the
 session vocabulary tests.
 
-**O-3. `RunRecord`, `ParentLink`, run sequence.** Fields: `runs/run_record.py` (`record_root`, `starter`,
-`writable`, `parent: ParentLink | None`). Rewrite: `turn_sync`'s flip of an ended session to parked
+**O-3. The run sequence.** `runs/run_record.py` is not made here: `ParentLink` comes with O-9 and
+`RunRecord` (`record_root`, `starter`, `writable`, `parent: ParentLink | None`) with O-34, each with
+its first reader (amended 2026-12-13). Rewrite: `turn_sync`'s flip of an ended session to parked
 and its resume past `RunFinalised` (`registry.py` 1118–1123) becomes "start the next run on this
 record" through `runs/run_sequence.py`. Specs: ruling 6; the kernel's `RunFinalised` contract; the
 termination note at `topology.py` 1939–1941, which already uses `finalise_on(SessionEnded)` to
@@ -350,8 +351,8 @@ whole record. Needs B8, B9. Gate: check 3.7, the turn tests.
 
 **O-4. The manifest and its file.** `SessionStatus`, `WorkspaceShape`, `SessionManifest`,
 `_check_controls`, `_manifest_to_dict`, `_manifest_from_dict`, `_replace` → `registry/manifest.py`;
-`_atomic_write_json`, `_sessions_base_default` → `manifest_file.py`. The manifest gains `parent`
-beside `composite_of`, read from either. Gate: registry tests; today's manifests load.
+`_atomic_write_json` → `manifest_file.py`; `_sessions_base_default` is deleted for
+`state_folders.sessions_base`. The manifest gains `parent` in O-9. Gate: registry tests; today's manifests load.
 
 **O-5. Name index, record status, catalog, end callbacks.** `_FlockedIndex`, `_flocked`,
 `NameCollision`, `set_name`, `by_name`, `_read_by_name_index` → `name_index.py`; `_record_state`,

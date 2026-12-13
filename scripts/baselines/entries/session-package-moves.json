@@ -53,18 +53,6 @@
     "orchestration/session/vocabulary.py::unused variable::BUNDLE_CHANGED": "moved unchanged from substrate, where no dead-code check ran",
     "scripts/gen_parked_session_record.py::unused attribute::__qualname__": "moved unchanged from substrate, where no dead-code check ran"
   },
-  "file_size": {
-    "substrate-ui/orchestration/session/delegate.py": 526,
-    "substrate-ui/orchestration/session/registry.py": 2224,
-    "substrate-ui/orchestration/session/topology.py": 1972,
-    "substrate-ui/orchestration/session/transcript.py": 589,
-    "substrate-ui/orchestration/session/vocabulary.py": 621,
-    "substrate/src/substrate/session/delegate.py": null,
-    "substrate/src/substrate/session/registry.py": null,
-    "substrate/src/substrate/session/topology.py": null,
-    "substrate/src/substrate/session/transcript.py": null,
-    "substrate/src/substrate/session/vocabulary.py": null
-  },
   "names": {
     "substrate-ui/orchestration/session/context_slice.py": 2,
     "substrate-ui/orchestration/session/context_windows.py": 1,
