@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Any
 from socketserver import BaseServer
 
 from signals_gen import Signal
-from daemon.sessions.lifecycle import SHUTDOWN_HARD_DEADLINE_S, shutdown_all_sessions
 from daemon.trace import TRACE
 
 if TYPE_CHECKING:
@@ -23,6 +22,7 @@ if TYPE_CHECKING:
 
 
 OPEN_FILE_LIMIT_CAP = 10240
+SHUTDOWN_HARD_DEADLINE_S = 40.0
 
 
 def _kern_maxfilesperproc() -> int | None:
@@ -74,7 +74,7 @@ def _say(msg: str) -> None:
 
 def _shutdown_sequence(app: App, srv: BaseServer, uds_srv: BaseServer | None) -> None:
     _say("SIGTERM received; ending sessions cleanly...")
-    outcome = shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     _say(
         f"shutdown: ended={outcome['ended']} "
         f"skipped_fresh={outcome['skipped_fresh']} "
@@ -95,18 +95,13 @@ def _shutdown_sequence(app: App, srv: BaseServer, uds_srv: BaseServer | None) ->
     srv.shutdown()
 
 
-_SHUTDOWN_CLAIM_LOCK = threading.Lock()
-
-
 def _claim_shutdown(app: App) -> bool:
-    with _SHUTDOWN_CLAIM_LOCK:
-        if app.shutdown_started.is_set():
-            return False
-        app.shutdown_started.set()
-        _hard_exit = threading.Timer(SHUTDOWN_HARD_DEADLINE_S, os._exit, args=(0,))
-        _hard_exit.daemon = True
-        _hard_exit.start()
-        return True
+    if not app.program_stop.begin_stopping():
+        return False
+    hard_exit = threading.Timer(SHUTDOWN_HARD_DEADLINE_S, os._exit, args=(0,))
+    hard_exit.daemon = True
+    hard_exit.start()
+    return True
 
 
 def install_sigterm_quit(app: App, srv: BaseServer, uds_srv: BaseServer | None) -> None:
@@ -148,7 +143,7 @@ def _ppid_watchdog(
     parent_pid_at_start: int,
     app_pid: int | None,
 ) -> None:
-    while not app.shutdown_started.is_set():
+    while not app.program_stop.is_stopping():
         time.sleep(1)
         ppid = os.getppid()
         if not _app_alive(app_pid) or (ppid != parent_pid_at_start and ppid == 1):

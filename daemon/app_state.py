@@ -24,6 +24,7 @@ from orchestration.opening.from_manifest import SessionOpening, topology_from_ma
 from orchestration.records.catalog import RecordCatalog
 from orchestration.sessions import Sessions
 from orchestration.state_folders import sessions_base
+from orchestration.stopping import ProgramStop
 from substrate.cli.interpreter import own_interpreter_env
 
 
@@ -33,7 +34,6 @@ class App:
     background_work: BackgroundWork = field(default_factory=BackgroundWork)
     applications: dict[str, Any] = field(default_factory=dict)
     one_shot_runs: OneShotRuns = field(init=False)
-    shutdown_started: threading.Event = field(default_factory=threading.Event)
     language_views: LanguageViews = field(
         default_factory=lambda: LanguageViews(LanguageChildren(own_interpreter_env))
     )
@@ -45,6 +45,7 @@ class App:
     records: RecordCatalog = field(default_factory=RecordCatalog)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
     driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
+    program_stop: ProgramStop = field(init=False)
     opening: SessionOpening = field(init=False)
 
     def __post_init__(self) -> None:
@@ -55,6 +56,9 @@ class App:
             catalog=lambda: None if self.sessions is None else self.sessions.catalog,
             tail_seq=tail_seq,
             on_fault=report_run_faulted,
+        )
+        self.program_stop = ProgramStop(
+            self.language_views, self.background_work, lambda: self.sessions
         )
         self.opening = SessionOpening(
             responders=self.responders,
