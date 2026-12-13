@@ -1,7 +1,7 @@
 ---
 id: 176
 card: test harness 2a T2A-9; 2b H2b-10; 2c T2c.6, T2c.8; 2d D10; 2e E5, E6, E7; 2f F3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Nine cards: T2A-9, H2b-10, T2c.6, T2c.8, D10, E5, E6, E7 and F3. `transcript_spacing` failed before F3 because it scrolled by script and the transcript scrolled back; it now reveals the row by the wheel and passes with its tolerance unchanged. 448 comparisons of the old and new pitch and lightness code differ by at most 0.001. The harness library specs run in `npm test` and in CI. Checks pass on the merged tree.
