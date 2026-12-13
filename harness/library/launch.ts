@@ -35,6 +35,7 @@ export function launchArgs(
   const env = {
     ...process.env,
     SUBSTRATE_HOME: state,
+    SUBSTRATE_DAEMON_SOCK: join(state, "daemon.sock"),
     SUBSTRATE_GATE_ISOLATE: "1",
     ...opts.env,
   } as Record<string, string>;
