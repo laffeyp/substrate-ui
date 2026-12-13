@@ -6,13 +6,14 @@ writing."""
 
 from __future__ import annotations
 
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
 from command_line.__main__ import main
-from orchestration.session.templates.interpolate import parse_template_header, render
+from orchestration.bundles.template import parse_template_header, render
 
 SHIPPED_TEMPLATES = (
     "default",
@@ -25,9 +26,7 @@ SHIPPED_TEMPLATES = (
 
 
 def _template_path(name: str) -> Path:
-    from orchestration.session import templates
-
-    return Path(templates.__file__).parent / "bundles" / f"{name}.tmpl.md"
+    return Path(str(files("orchestration.bundles").joinpath("templates"))) / f"{name}.tmpl.md"
 
 
 @pytest.mark.parametrize("name", SHIPPED_TEMPLATES)
@@ -81,7 +80,7 @@ def test_template_body_renders_with_declared_slots_only(name: str) -> None:
 def test_wizard_writes_valid_bundle_for_each_template(
     template_name: str, piped_answers: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from orchestration.session.bundles import load_bundle
+    from orchestration.bundles.bundles import load_bundle
 
     monkeypatch.setattr("command_line.bundle._bundles_root_cli", lambda: tmp_path)
     bundle_name = f"{template_name}-wizard-test"

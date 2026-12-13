@@ -87,7 +87,7 @@ from substrate.agents.tool_loop.events import (
 )
 from orchestration.session.topology import session_topology as _session_topology
 from orchestration.session.config import SessionConfig
-from orchestration.session.environment import session_baseline
+from orchestration.prompts.baseline import session_baseline
 from orchestration.bundles.guidance_level import (
     GuidanceLevel,
     LEVEL_BUNDLES,
@@ -95,8 +95,8 @@ from orchestration.bundles.guidance_level import (
     guidance_level,
 )
 from orchestration.drivers.model_class import class_variant, classify
-from orchestration.session.roles import resolve_role_prompt
-from orchestration.session.skills import make_skill_tool
+from orchestration.prompts.roles import resolve_role_prompt
+from orchestration.skills import make_skill_tool
 from orchestration.session.transcript import DriverContextCache, resolve_driver_context
 from orchestration.vocabulary.controls import (
     Control,
@@ -159,9 +159,8 @@ from substrate.kernel.errors import describe_error as _describe_error  # noqa: E
 from substrate.kernel.log.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
 )
-from orchestration.session.bundles import (  # noqa: E402
+from orchestration.bundles.bundles import (  # noqa: E402
     BundleNotFoundError as _BundleNotFoundError,
-    list_bundles as _list_bundles,
 )
 
 api = _types.SimpleNamespace(
@@ -190,7 +189,6 @@ api = _types.SimpleNamespace(
     topology_graph=_topology_graph,
     trace_ancestry=_trace_ancestry,
     BundleNotFoundError=_BundleNotFoundError,
-    list_bundles=_list_bundles,
 )
 
 __all__ = [

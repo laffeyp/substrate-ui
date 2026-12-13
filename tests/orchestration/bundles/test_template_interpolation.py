@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from orchestration.session.templates.interpolate import (
+from orchestration.bundles.template import (
     TemplateError,
     parse_template_header,
     render,

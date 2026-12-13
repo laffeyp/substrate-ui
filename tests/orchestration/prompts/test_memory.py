@@ -72,7 +72,7 @@ def test_memory_stays_in_the_user_turn_unless_the_layout_opts_in() -> None:
 
 
 def test_standard_methodology_carries_the_memory_rules() -> None:
-    from orchestration.session.bundles import load_bundle
+    from orchestration.bundles.bundles import load_bundle
 
     method = load_bundle("standard").methodology
     memory = method[method.index("# Memory") :]

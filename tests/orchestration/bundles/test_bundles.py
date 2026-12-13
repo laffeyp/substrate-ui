@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.bundles import (
+from orchestration.bundles.bundles import (
     Bundle,
     BundleChainTooDeepError,
     BundleCycleError,

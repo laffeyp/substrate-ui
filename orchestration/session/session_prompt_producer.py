@@ -23,14 +23,14 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
-from .bundles import Bundle, resolve_extends
+from orchestration.bundles.bundles import Bundle, resolve_extends
 from substrate import describe_error
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite
 from .topology import PromptFragment, SessionChanged, SessionWarning
 from orchestration.records.context_slice import extract_context_slice, parse_slice_request
-from .environment import render_baseline
-from .roles import resolve_role_prompt_with_source
+from orchestration.prompts.baseline import render_baseline
+from orchestration.prompts.roles import resolve_role_prompt_with_source
 from orchestration.vocabulary.controls import (
     HANDOFF_DEFAULT,
     HANDOFF_TEXTS,

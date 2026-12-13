@@ -46,7 +46,7 @@ from orchestration.registry.record_status import (
 from orchestration.runs import parent_links
 from orchestration.runs.run_sequence import last_run_finalised
 from orchestration.state_folders import sessions_base
-from .mcp_channel import McpChannels
+from orchestration.mcp_channel import McpChannels
 from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
 from orchestration.vocabulary.events import UserMessage
 
@@ -202,7 +202,7 @@ class _SessionManifestStore:
         if reg._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         if bundle is not None:
-            from .bundles import load_bundle
+            from orchestration.bundles.bundles import load_bundle
 
             load_bundle(bundle)
         return reg._catalog.update(session_id, bundle=bundle)

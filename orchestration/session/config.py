@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import Tool
     from orchestration.vocabulary.events import UserMessage
-    from .mcp_channel import McpChannels
+    from orchestration.mcp_channel import McpChannels
 
 
 class SessionConfig(Struct, frozen=True):
