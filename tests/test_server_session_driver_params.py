@@ -5,7 +5,7 @@
 Closes the one substrate-side gap piece-G's mechanical translation
 review named: `OllamaResponder` accepts `think` / `max_tokens` /
 `timeout` / `num_ctx` at construction, but the daemon's
-`daemon_driver_resolver(name)` baked fixed defaults and the
+`Responders.responder(name)` baked fixed defaults and the
 SessionManifest had no field to carry them. This test suite verifies
 the fix: PATCH lands on the manifest; response body carries the field;
 unknown keys 400; wrong types 400; the resolver rebuilds the Responder
