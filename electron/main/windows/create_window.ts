@@ -16,6 +16,7 @@ import { appPageUrl, daemonUp } from "../daemon_process";
 import { dropHeldRequests, flushHeldRequests } from "../hosts/held_requests";
 import { windowHostWiring, type HostSurroundings } from "../hosts/host_supervisor";
 import { forkWindowHost, stopWindowHost } from "../hosts/window_hosts";
+import { flushPendingDeepLinks } from "../deep_links";
 import { distMain } from "../install_identity";
 import { log } from "../log_file";
 import { openHostLink, openServiceLink, openWindowLink } from "../ports/link_posting";
@@ -45,11 +46,7 @@ export const GATE_ISOLATED = process.env.SUBSTRATE_GATE_ISOLATE === "1";
 /** Opens a window on the app's page. Opens none while the backend is down (its exit dialog leaves
  * the menu and the Dock
  *  live): the window would load a port nothing answers. */
-export function createWindow(
-  cause: WindowOpenedCause,
-  around: HostSurroundings,
-  flushDeepLinks: (win: BrowserWindow) => void,
-) {
+export function createWindow(cause: WindowOpenedCause, around: HostSurroundings) {
   if (!daemonUp()) {
     log("window not opened: the backend is not running");
     return;
@@ -135,7 +132,7 @@ export function createWindow(
     openServiceLink(win);
     openWindowLink(win, windowOf(windowId) === win);
     noteLoaded(win);
-    flushDeepLinks(win);
+    flushPendingDeepLinks(win);
   });
   watchNavigation(win);
   void win.loadURL(appPageUrl());

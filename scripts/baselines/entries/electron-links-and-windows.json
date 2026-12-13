@@ -1,9 +1,9 @@
 {
-  "reason": "Electron main M8, M9 and M11 move the link table, link posting, the host supervisor, the window table, the window's creation, navigation and recovery and the folder dialogs out of electron/main/application.ts, so the file's size and abbreviated-name count fall to what it still holds.",
+  "reason": "Electron main M8 to M12 move the link table, link posting, the host supervisor, the windows, the dialogs, the deep links, quit and the native channels out of electron/main/application.ts, so the file falls under 500 lines and holds one abbreviated name.",
   "file_size": {
-    "substrate-ui/electron/main/application.ts": 631
+    "substrate-ui/electron/main/application.ts": null
   },
   "names": {
-    "substrate-ui/electron/main/application.ts": 2
+    "substrate-ui/electron/main/application.ts": 1
   }
 }
