@@ -7,7 +7,7 @@
 // 313).
 
 import { createStore } from "../../surface/store";
-import type { RawEnvelope } from "../derive/stream";
+import type { RawEnvelope } from "../../views/stream_rows";
 import type { LanguageView, TopologyGraph } from "../../controller/projections/projection_types";
 
 export interface StreamState {

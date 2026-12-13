@@ -1,30 +1,28 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The inspector's derivations (web/app/derive/inspector.ts, sprint 421) over a record shaped as the
-// kernel writes it: UserMessage(turn_index), ToolCall(call_id, tool, args, step),
-// ToolResult(call_id, ok, output), FileWritten(path, old_text, new_text, view); read_file's output
-// numbered as the kernel writes it (`<n>\t<line>`).
+// The inspector's derivations (web/views/file_activity_view.ts, file_history_view.ts, line_diff.ts
+// and workspace_calls.ts, sprint 421) over a record shaped as the kernel writes it:
+// UserMessage(turn_index), ToolCall(call_id, tool, args, step), ToolResult(call_id, ok, output),
+// FileWritten(path, old_text, new_text, view); read_file's output numbered as the kernel writes it
+// (`<n>\t<line>`).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
+import { fileActivity, fileType } from "../file_activity_view";
 import {
   authorLabel,
-  fileActivity,
   fileAuthors,
   fileHistory,
   fileHistoryState,
-  fileType,
   hunkAuthor,
-  lineDelta,
-  linesText,
   litRow,
-  readResult,
-  relPath,
   stepText,
-} from "../derive/inspector";
-import type { RecordEnvelope } from "../../controller/record_view/record_types";
+} from "../file_history_view";
+import { lineDelta, linesText } from "../line_diff";
+import { readResult, relPath } from "../workspace_calls";
+import type { RecordEnvelope } from "../../controller";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
 const WS = "/work/crumb";

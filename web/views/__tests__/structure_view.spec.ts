@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Meta's structure lens (web/app/derive/structure.ts, sprint 300).
+// Meta's structure lens (web/views/structure_view.ts, sprint 300).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { TopologyGraph } from "../../controller/projections/projection_types";
-import { isLifecycleKind, kindLabel, structureView } from "../derive/structure";
+import type { TopologyGraph } from "../../controller";
+import { isLifecycleKind, kindLabel, structureView } from "../structure_view";
 
 const GRAPH: TopologyGraph = {
   producers: [

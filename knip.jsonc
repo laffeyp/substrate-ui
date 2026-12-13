@@ -21,6 +21,7 @@
     "web/reveal/__tests__/*.spec.ts",
     "web/app/__tests__/*.spec.ts",
     "web/surface/__tests__/*.spec.ts",
+    "web/views/__tests__/*.spec.ts",
     "web/editor/__tests__/*.spec.ts",
     "web/editor/codemirror/__tests__/*.spec.ts",
     "web/editor/instrumentation/__tests__/*.spec.ts",

@@ -123,12 +123,6 @@
     {
       "file": "web/controller/index.ts",
       "kind": "types",
-      "symbol": "TopologyGraph",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
       "symbol": "TriggerEdge",
       "note": "barrel re-export; views import each name from its own file"
     },

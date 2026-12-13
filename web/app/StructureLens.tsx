@@ -4,11 +4,11 @@
 // session's topology, section by section: producers, triggers, views, ends, routes, run, events.
 // Styles are the structure block's in the dc-runtime template (`web/reveal.html` at `d4322e1`)
 // and web/app/structure.css; the lists come
-// from web/app/derive/structure.ts, the graph from web/app/state/stream.ts.
+// from web/views/structure_view.ts, the graph from web/app/state/stream.ts.
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
-import { STRUCTURE_DEFS, structureView } from "./derive/structure";
+import { STRUCTURE_DEFS, structureView } from "../views/structure_view";
 import { stream } from "./state/stream";
 import "./structure.css";
 

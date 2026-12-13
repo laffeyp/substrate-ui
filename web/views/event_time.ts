@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// web/reveal/timeline.ts — when each event happened, from the record's own clock.
+// web/views/event_time.ts — when each event happened, from the record's own clock.
 //
 // Every envelope carries `t`, the Unix time its write was committed, to the microsecond. Before
 // 2026-10-10 the graph's time column read a table copied from the design prototype's sample

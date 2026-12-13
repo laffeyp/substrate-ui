@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { liveActivity } from "../activity";
-import { formatClock } from "../timeline";
+import { formatClock } from "../../views/event_time";
 
 const t0 = Date.now() / 1000 - 5;
 const um = { seq: 10, kind: EnvelopeKind.UserMessage, t: t0, payload: { turn_index: 3 } };

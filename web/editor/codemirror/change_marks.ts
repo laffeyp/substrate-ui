@@ -19,14 +19,7 @@ import {
   type DecorationSet,
 } from "@codemirror/view";
 import { ADDED } from "./code_look";
-
-export interface Hunk {
-  old_start: number;
-  old_count: number;
-  new_start: number;
-  new_count: number;
-  lines: string[];
-}
+import type { Hunk } from "../../views/line_diff";
 
 class Mark extends GutterMarker {
   constructor(

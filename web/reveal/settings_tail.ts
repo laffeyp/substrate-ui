@@ -7,7 +7,7 @@
 
 import { LANGUAGE_MEASURES, LanguageGroup } from "../vocabulary/language_measures.gen";
 import type { LanguageView } from "../controller/projections/projection_types";
-import { GROUP_COLOR, LanguageStreamId, shiftNote } from "./language_lens";
+import { GROUP_COLOR, LanguageStreamId, shiftNote } from "../views/language_series";
 
 export interface TailSeg {
   text: string;

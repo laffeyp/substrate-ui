@@ -5,7 +5,7 @@
 import * as React from "react";
 import { Transaction } from "@codemirror/state";
 import { redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
-import { HISTORY_VIEW } from "../../derive/inspector";
+import { HISTORY_VIEW } from "../../../views/workspace_calls";
 import { SAVE_KEY, historyStep } from "../active_group";
 import { BUFFERS, DISK, ENDS, SHAS, codecOf, normal, wrote } from "../buffers";
 import { daemonFetch } from "../../../transport/daemon_requests";

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Meta's language lens keys (web/app/derive/language_keys.ts, sprint 308).
+// Meta's language lens keys (web/views/language_keys.ts, sprint 308).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import { languageKey, selectedTurn } from "../derive/language_keys";
+import { languageKey, selectedTurn } from "../language_keys";
 
 const ENVS = [
   { seq: 1, kind: EnvelopeKind.SessionStarted, payload: {} },

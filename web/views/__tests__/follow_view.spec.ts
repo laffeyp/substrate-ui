@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The session's edits the editor follows (web/app/derive/follow.ts, sprint 431).
+// The session's edits the editor follows (web/views/follow_view.ts, sprint 431).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { followItems } from "../derive/follow";
+import { followItems } from "../follow_view";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../controller/record_view/record_types";
+import type { RecordEnvelope } from "../../controller";
 
 const WS = "/work/crumb";
 let seq = 0;

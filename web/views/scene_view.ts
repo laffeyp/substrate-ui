@@ -12,7 +12,7 @@
 // no grid, since a 500×500 grid drawn as 250,000 elements hung paint until the OS killed the
 // renderer (2026-09-25). A payload that throws on access ends it too.
 
-import type { RawEnvelope } from "./stream";
+import type { RawEnvelope } from "./stream_rows";
 
 export const SCENE_MAX_CELLS = 400;
 export const LIT = "#82a5c8";

@@ -48,10 +48,10 @@ module.exports = {
     },
     {
       name: "editor-cm-module-imports-outside",
-      comment: "A module under web/editor/codemirror/ holds CodeMirror extensions the centre builds its buffers with; it imports only its own folder, web/editor/status_line_text.ts (the vim mode's type), web/surface/appearance/look.ts, web/surface/viewer_settings.ts (the binding's type) and packages, never the editor's state or components.",
+      comment: "A module under web/editor/codemirror/ holds CodeMirror extensions the centre builds its buffers with; it imports only its own folder, web/editor/status_line_text.ts (the vim mode's type), web/views/line_diff.ts (the `Hunk` type), web/surface/appearance/look.ts, web/surface/viewer_settings.ts (the binding's type) and packages, never the editor's state or components.",
       severity: "error",
       from: { path: "^web/editor/codemirror/" },
-      to: { path: "^web/", pathNot: "^web/editor/(codemirror/|status_line_text\\.ts$)|^web/surface/(appearance/look|viewer_settings)\\.ts$" },
+      to: { path: "^web/", pathNot: "^web/editor/(codemirror/|status_line_text\\.ts$)|^web/surface/(appearance/look|viewer_settings)\\.ts$|^web/views/line_diff\\.ts$" },
     },
     {
       name: "harness-imports-listed-product-only",

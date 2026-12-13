@@ -3,11 +3,11 @@
 // Meta's scene lens (sprint 305; plan PLAN-2026-11-04-shell-to-react-r5.md, D5): the latest 2-D
 // grid on the focused session's record, or the template's line when there is none. Styles are the
 // scene block's in the dc-runtime template (`web/reveal.html` at `d4322e1`); the grid comes from
-// web/app/derive/scene.ts.
+// web/views/scene_view.ts.
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
-import { sceneOf } from "./derive/scene";
+import { sceneOf } from "../views/scene_view";
 import { stream } from "./state/stream";
 
 const note: React.CSSProperties = { color: "#62676f", fontSize: 11.5 };

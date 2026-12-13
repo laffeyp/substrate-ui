@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The activity tab's files (web/app/derive/activity_files.ts, sprint 440). Hand-written record
+// The activity tab's files (web/views/activity_view.ts, sprint 440). Hand-written record
 // entries in the kernel's shapes (ToolCall args by position, HarnessToolCall args by name,
 // FileWritten by path).
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { activityFiles } from "../derive/activity_files";
+import { activityFiles } from "../activity_view";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RecordEnvelope } from "../../controller/record_view/record_types";
+import type { RecordEnvelope } from "../../controller";
 
 const WS = "/work/crumb";
 let seq = 0;

@@ -3,19 +3,15 @@
 // Meta's language lens (sprint 310; plan PLAN-2026-11-04-shell-to-react-r5.md, D6; UI sprints 169,
 // 174): lanes per measure, turns down, the window as a curve, a rule per setting change, marks
 // where the drift detector fired, and one readout row for the selected turn. The geometry comes
-// from web/reveal/language_lens.ts; the stream, view and lane from web/app/state/language.ts; the
+// from web/views/language_view.ts; the stream, view and lane from web/app/state/language.ts; the
 // language view from web/app/state/stream.ts; the selection from web/app/state/meta.ts. Styles and
 // hooks are the language block's in the dc-runtime template (`web/reveal.html` at `d4322e1`).
 
 import * as React from "react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import {
-  buildLanguageLens,
-  LANGUAGE_STREAM_TABS,
-  languageView,
-  languageViewTabs,
-} from "../reveal/language_lens";
-import { selectedTurn } from "./derive/language_keys";
+import { LANGUAGE_STREAM_TABS, languageView, languageViewTabs } from "../views/language_series";
+import { buildLanguageLayout } from "../views/language_view";
+import { selectedTurn } from "../views/language_keys";
 import { language, setLanguageStream, setLanguageView } from "./state/language";
 import { stream } from "./state/stream";
 import { meta, selectSeq } from "./state/meta";
@@ -63,7 +59,12 @@ export function LanguageLens({ paneId }: { paneId: number }): React.ReactElement
   );
   const lens = useMemo(
     () =>
-      buildLanguageLens(st.language, { stream: lg.stream, selTurn, lane: lg.lane, view: lg.view }),
+      buildLanguageLayout(st.language, {
+        stream: lg.stream,
+        selTurn,
+        lane: lg.lane,
+        view: lg.view,
+      }),
     [st.language, lg.stream, lg.lane, lg.view, selTurn],
   );
   const viewNow = languageView(lg.stream, lg.view);

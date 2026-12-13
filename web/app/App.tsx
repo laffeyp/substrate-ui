@@ -24,7 +24,7 @@ import {
   TONE_DEFAULT,
   TonePosition,
 } from "../vocabulary/controls.gen";
-import { buildLanguageLens, type Lens } from "../reveal/language_lens";
+import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
 import { Transcript } from "../reveal/transcript";
 import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
 import { LOOK, transcriptVars } from "../surface/appearance/look";
@@ -84,9 +84,9 @@ import {
   type SplitDir,
 } from "../surface/tiling";
 import { language, setLanguageLane } from "./state/language";
-import { languageKey, selectedTurn } from "./derive/language_keys";
+import { languageKey, selectedTurn } from "../views/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "./keymap";
-import { streamIndexFor } from "./derive/stream_index";
+import { streamIndexFor } from "../views/stream_index_view";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { shell } from "./state/shell";
 import { onCommand } from "../surface/menu_commands";
@@ -1423,11 +1423,11 @@ export class App extends React.Component<AppProps, AppState> {
     const fp = this.pane(s.focused);
     const fsnap = this.snap(s.focused);
     const mt = meta.getSnapshot();
-    // The language lens's turns, built only while it shows (web/app/derive/language_keys.ts).
-    let lens: Lens | null = null;
+    // The language lens's turns, built only while it shows (web/views/language_keys.ts).
+    let lens: LanguageLayout | null = null;
     if (metaBase(s.vs) && mt.mode === GraphMode.Language && !pageOf(s.vs)) {
       const lg = language.getSnapshot();
-      lens = buildLanguageLens(this.streamView.language, {
+      lens = buildLanguageLayout(this.streamView.language, {
         stream: lg.stream,
         selTurn: selectedTurn(this.streamView.envelopes, mt.sel),
         lane: lg.lane,

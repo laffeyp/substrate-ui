@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { baseText, modeLabel, vsBase } from "../status_line_text";
-import { lineHunks } from "../../app/derive/inspector";
+import { lineHunks } from "../../views/line_diff";
 
 test("the base is the file with its -U0 hunks undone: a change, an insertion, a removal", () => {
   const base = "a\nb\nc\nd\ne\n";

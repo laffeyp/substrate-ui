@@ -6,7 +6,7 @@
 import { editor as shownEditor, editorFor } from "../state/editor";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { Signal } from "../../vocabulary/signals.gen";
-import { SEND_VIEW } from "../derive/inspector";
+import { SEND_VIEW } from "../../views/workspace_calls";
 import { setBeforeTurn, type BeforeTurnResult } from "../../controller/input/input";
 import { daemonFetch } from "../../transport/daemon_requests";
 import {
