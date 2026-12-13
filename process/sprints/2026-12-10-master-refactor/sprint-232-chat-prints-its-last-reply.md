@@ -1,7 +1,7 @@
 ---
 id: 232
 card: defect found by sprint 228's list
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -87,3 +87,17 @@ The tests this card changes and those the script above lists. Never the full sui
 ## signal report
 
 The commits, each command's exit code and last line, the observation, the Rubber Duck Pass, and anything not done.
+
+## close
+
+Closed 2026-12-13. `chat` prints its last reply. After the session has ended, at the end of input and at `/exit`, the loop waits up to five seconds for the thread that draws the stream; the stream ends by itself at `RunFinalised`. `daemon_client.turn` raises `DaemonError` for a status that is not 200, so the loop's `turn failed` line, which could never print, prints. The failing tests were committed first.
+
+| Case, as a process against a served daemon | Before | After |
+|---|---|---|
+| one line, input ends at once, ten runs | no reply, ten of ten | the reply, ten of ten |
+| one line, then `/exit` | no reply | both replies |
+| a turn on a deleted session | nothing printed | `turn failed: HTTP 410` and its error |
+
+The exit code is 0 in each. A stream that never ends holds the command for the limit and no longer.
+
+**Rubber Duck Pass.** No signal is declared and the vocabulary is unchanged; the record of a two-line chat reads `UserMessage`, `ModelReply`, `UserMessage` `/exit`, `ModelReply`, `SessionEnded` `user_exit`. Observations: `/exit` is sent to the model as a message and answered before the session ends, at the cost of one model call (payload anomaly, `deferred`: the session's own rule, the same before this card, in the recorded fixture `ci_mode.record` too; orchestration O-31's one turn builder is where the word can be read before a model is asked). A turn on a session that has ended is accepted and starts the next run, as ruling 6 wants (`recorded`). After a 410 on a deleted session the end of input prints `end failed: HTTP 404`, which is true (`recorded`). The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (bbd8a3fa) and passed.
