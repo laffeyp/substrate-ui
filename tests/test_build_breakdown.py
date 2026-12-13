@@ -28,6 +28,7 @@ def build(tmp_path, rows):
     (tmp_path / "planning" / "coverage").mkdir()
     (tmp_path / "planning" / "coverage" / "inventory-current.txt").write_text("")
     (tmp_path / "planning" / "layers").mkdir()
+    (tmp_path / "planning" / "PLAN-2026-12-10-master-refactor.md").write_text("")
     shutil.copy(SOURCE, folder / "build_breakdown.py")
     body = {"harness": rows, "program": "", "substrate": "", "surface": ""}
     for part, text in body.items():

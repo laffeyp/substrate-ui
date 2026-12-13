@@ -22,7 +22,9 @@ for card_id in [c for c, r in cards.items() if r["kind"].strip() in ("merged", "
     del cards[card_id]
 
 INVENTORY = (FOLDER.parent / "coverage" / "inventory-current.txt").read_text().split()
-PLANS = "\n".join(p.read_text() for p in (FOLDER.parent / "layers").glob("*.md"))
+PLANS = "\n".join(
+    p.read_text() for p in [*(FOLDER.parent / "layers").glob("*.md"), FOLDER.parent / "PLAN-2026-12-10-master-refactor.md"]
+)
 PATH = re.compile(r"[\w.-]+(?:/[\w.*{}-]+)+")
 
 
