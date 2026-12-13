@@ -208,3 +208,12 @@ def test_the_two_recordings_of_a_comparison_go_to_a_and_b(
     assert observe.main() == 0
     assert (tmp_path / "A" / "session_deleted.json").exists()
     assert (tmp_path / "B" / "session_deleted.json").exists()
+
+
+def test_a_scene_starts_after_the_daemon_has_scanned_its_store(tmp_path: Path) -> None:
+    checkout = copy_of_checkout(tmp_path / "checkout")
+    scan = "        skipped = sessions.catalog.boot_scan()\n"
+    replaced_in(checkout / "server.py", scan, "        time.sleep(1.5)\n" + scan)
+    steps = dict(play_scene(checkout)[SCENE]["steps"])
+    tags = [row["tag"] for row in steps["trace"]]
+    assert tags.index("STORE_SCANNED") < tags.index("SESSION_CREATED")

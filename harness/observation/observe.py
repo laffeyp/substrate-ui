@@ -21,13 +21,26 @@ HERE = Path(__file__).resolve().parent
 OWN_CHECKOUT = HERE.parent.parent
 sys.path[:0] = [str(HERE), str(OWN_CHECKOUT / "tests"), str(OWN_CHECKOUT)]
 
-from _quit_daemon import QuitDaemon  # noqa: E402
+from _quit_daemon import QuitDaemon, wait_for  # noqa: E402
 from scene import Scene, SceneFunction  # noqa: E402
 from scene_list import SCENES  # noqa: E402
 from scene_report import differences  # noqa: E402
 from stable_names import StableNames  # noqa: E402
 
 DEAD_MODEL_HOST = "http://127.0.0.1:9"
+STORE_SCAN_SECONDS = 10
+
+
+def wait_for_store_scan(daemon: QuitDaemon) -> None:
+    generated = daemon.repository / "signals_gen.py"
+    if not generated.exists() or "STORE_SCANNED" not in generated.read_text():
+        return
+    trace = daemon.root / "trace" / "server.jsonl"
+    wait_for(
+        lambda: trace.exists() and '"STORE_SCANNED"' in trace.read_text(),
+        "the daemon scanned its store",
+        seconds=STORE_SCAN_SECONDS,
+    )
 
 
 def play(name: str, scene_function: SceneFunction, checkout: Path, python: str) -> dict[str, Any]:
@@ -44,6 +57,7 @@ def play(name: str, scene_function: SceneFunction, checkout: Path, python: str) 
     try:
         with daemon:
             try:
+                wait_for_store_scan(daemon)
                 scene_function(scene)
             finally:
                 daemon.quit()
