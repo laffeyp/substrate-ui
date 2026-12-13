@@ -7,9 +7,8 @@ import { fakeDaemon, type Answer, type DaemonLog } from "../../fixtures/electron
 import { launchArgs } from "../../library/launch";
 import { closeAndWait, closing } from "../../library/main_process_driving";
 import { launchOptions } from "../../library/planted_host";
-import { failed, type Step } from "../../library/step_verdicts";
+import { failed, type Step, pollUntil } from "../../library/step_verdicts";
 import { mainRecords, recordsOf, type MainRec } from "../../library/trace_reading";
-import { until } from "../../shakeout/lib/window_load";
 
 export const PAGE_PATH = "/?atom-transcript=1&electron=1";
 /** What main.ts waits and polls by: HEALTH_TIMEOUT_MS, HEALTH_POLL_MS and the request's own
@@ -221,7 +220,7 @@ export async function healthNeverUp(): Promise<Step> {
       process.stderr.write(`GATE_BOX ${JSON.stringify({ title, content, at: Date.now() })}\n`);
     };
   });
-  await until(
+  await pollUntil(
     "the startup-failed box",
     45_000,
     () => Promise.resolve(boxes.length),

@@ -9,7 +9,7 @@ import { buildToolScript, writeSessionFile } from "./long_session_fixture";
 import { waitForApp, waitForExpression } from "./window_reading";
 import { daemonOf } from "./daemon_client";
 import { forEachJsonlLine } from "./trace_reading";
-import { sleep } from "../shakeout/lib/window_load";
+import { sleep } from "./step_verdicts";
 
 export async function buildLongRecord(launch: Launch, turns: number): Promise<string> {
   const file = join(launch.state, "long-session.jsonl");

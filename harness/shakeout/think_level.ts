@@ -21,7 +21,7 @@ import { launchArgs } from "../library/launch";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { pollUntil } from "../library/step_verdicts";
-import { watchDaemon } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
 
 const SID = `window.__vm.get(1).snapshot().sessionId`;
 const KNOB = `(() => { const s = window.__vm.get(1).snapshot(); return { think: s.think, reasoningEffort: s.reasoningEffort }; })()`;

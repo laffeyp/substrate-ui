@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { Locator, Page } from "playwright";
-import { until, type Tracked } from "./lib/window_load";
+import type { Tracked } from "../library/request_tracker";
+import { pollUntil } from "../library/step_verdicts";
 
 export interface CardRead {
   drawnAt: number | null;
@@ -106,7 +107,7 @@ export const waitCard = (
   bound: number,
   set: (card: CardRead) => boolean,
 ) =>
-  until(
+  pollUntil(
     what,
     bound,
     () => readCard(win, pane),

@@ -12,22 +12,18 @@ import { waitForApp } from "../library/window_reading";
 import { forEachJsonlLine, latestBoot } from "../library/trace_reading";
 import { backendPids } from "../library/process_lookup";
 import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
+import { daemonAt } from "../library/daemon_client";
+import { editorWorkspace, exercise, type Ctx } from "../library/editor_load_exercise";
+import { clickPane, setEditor } from "../library/pane_driving";
+import { Network } from "../library/request_tracker";
+import { Steps, sleep } from "../library/step_verdicts";
 import {
-  Network,
-  Steps,
   createSession,
-  editorWorkspace,
-  exercise,
   extraSession,
-  focusPane,
-  setEditor,
-  sessionApi,
-  sleep,
   smallWorkspace,
   startStreams,
-  type Ctx,
   type Session,
-} from "../shakeout/lib/window_load";
+} from "../library/streaming_sessions";
 import { HOLD_MS, PANES, RESULT_PREFIX } from "./baseline_settings";
 
 const CPU_SAMPLE_MS = 500;
@@ -124,8 +120,8 @@ async function adopt(
   net.watch(page, new URL(page.url()).origin, no);
   // The window's requests run in its window host (cards 681 to 691), so Chromium's network carries
   // none of them. The editor's watch stream is one of them, and the step that waits for it reads
-  // the client boundary (lib/window_load.ts `Network.watchClient`): without this the step threw
-  // "the client boundary ... is not watched" in every window of every run (sprint 708).
+  // the client boundary (library/request_tracker.ts `Network.watchClient`): without this the step
+  // threw "the client boundary ... is not watched" in every window of every run (sprint 708).
   await net.watchClient(page, no);
   // File > Save reaches the window main calls current; a gate's windows take no focus, so main's
   // own send is aimed at this one.
@@ -282,7 +278,7 @@ export async function quitRun(count: number): Promise<QuitResult> {
   let result: QuitResult | null = null;
   try {
     const wins = await openWindows(app, count, net, steps);
-    const api = sessionApi(new URL(wins[0].page.url()).origin);
+    const api = daemonAt(new URL(wins[0].page.url()).origin);
     await makeSessions(api, wins);
     const sampler = new CpuSampler(app.process().pid as number);
     const busyFrom = Date.now();
@@ -316,7 +312,7 @@ export async function quitRun(count: number): Promise<QuitResult> {
     // stream.
     await Promise.all(
       wins.map(async (host) => {
-        await focusPane(host.page, 1).catch(() => undefined);
+        await clickPane(host.page, 1).catch(() => undefined);
         await setEditor(host.page, true, 5_000).catch(() => undefined);
       }),
     );

@@ -54,3 +54,20 @@ export function descendantsMatching(roots: number[], re: RegExp): number[] {
   };
   return procs.filter((p) => re.test(p.command) && underRoot(p)).map((p) => p.pid);
 }
+
+/** Chromium's connections to the daemon, read from the operating system: the client ends of
+ *  established TCP connections to `port`, minus the gate's own process (its POST /turn calls hold
+ *  connections too). */
+export function chromiumConnections(port: string): number {
+  const out =
+    spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:ESTABLISHED", "-Fpn"], { encoding: "utf8" })
+      .stdout || "";
+  let pid = 0;
+  let count = 0;
+  for (const line of out.split("\n")) {
+    if (line.startsWith("p")) pid = Number(line.slice(1));
+    else if (line.startsWith("n") && line.endsWith(`->127.0.0.1:${port}`) && pid !== process.pid)
+      count++;
+  }
+  return count;
+}

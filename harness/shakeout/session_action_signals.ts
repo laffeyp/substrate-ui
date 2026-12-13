@@ -13,9 +13,9 @@
 //   4. pane 1's task list answered by the gate with one running task (no turn here starts one;
 //      tasks_gate.ts drives a real one with a real model), and its stop link clicked.
 // window-1.jsonl then holds exactly these records, in order, each in its pane's context.
-// The two answers are stubs on the daemon relay's socket (lib/window_load.ts `watchDaemon`, sprint
-// 704): since cards 681 to 691 the window host makes these requests, so a page route never fired.
-// The second session of step 2 is made from this process, not from the page.
+// The two answers are stubs on the daemon relay's socket (library/daemon_relay.ts `watchDaemon`,
+// sprint 704): since cards 681 to 691 the window host makes these requests, so a page route never
+// fired. The second session of step 2 is made from this process, not from the page.
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -28,7 +28,8 @@ import {
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
-import { sessionApi, watchDaemon } from "./lib/window_load";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
 
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    const api = sessionApi(new URL(win.url()).origin);
+    const api = daemonAt(new URL(win.url()).origin);
     const sessionOf = (pane: number) =>
       win.evaluate((p) => (window as any).__vm.get(p)?.snapshot().sessionId as string | null, pane);
 

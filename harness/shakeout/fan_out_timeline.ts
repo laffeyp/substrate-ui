@@ -6,7 +6,8 @@ import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { TaskStatus } from "../../web/vocabulary/statuses.gen";
 import { vmTapeScript } from "../library/window_reading";
 import { median } from "../library/statistics";
-import { Network, sleep, type Tracked } from "./lib/window_load";
+import { Network, type Tracked } from "../library/request_tracker";
+import { sleep } from "../library/step_verdicts";
 import { mostAtOnce } from "./pool_occupancy";
 
 export const TICK = 50;

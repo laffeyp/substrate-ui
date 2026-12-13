@@ -6,7 +6,7 @@ import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync } from 
 import * as http from "node:http";
 import { join } from "node:path";
 import type { ElectronApplication, JSHandle, Page } from "playwright";
-import { sleep } from "./lib/window_load";
+import { sleep } from "../library/step_verdicts";
 
 const SAMPLE_MS = 100;
 const FRAME_MS = 500;

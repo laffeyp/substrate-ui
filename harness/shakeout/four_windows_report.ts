@@ -7,13 +7,10 @@ import type { Page } from "playwright";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import type { Launch } from "../library/launch";
 import { BOOT_BOUND } from "./window_boot_measure";
-import {
-  type Network,
-  type Verdict,
-  fileServiceRecords,
-  isTurnPost,
-  type TurnStart,
-} from "./lib/window_load";
+import { isTurnPost, type Network } from "../library/request_tracker";
+import type { Verdict } from "../library/step_verdicts";
+import type { TurnStart } from "../library/streaming_sessions";
+import { fileServiceRecords } from "../library/trace_reading";
 
 const TOP_SLOWEST = 20;
 const MAX_PENDING_LINES = 40;

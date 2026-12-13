@@ -26,9 +26,15 @@ import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { settled, unsavedBuffers, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import {
+  bootedPayload,
+  buildKind,
+  windowRecords,
+  fileServiceRecords,
+} from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
-import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
+import { writesNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";

@@ -3,8 +3,8 @@
 
 import { basename } from "node:path";
 import type { Locator } from "playwright";
-import { focusPane } from "../library/pane_driving";
-import { sendFromPane, type Tracked } from "./lib/window_load";
+import { focusPane, sendFromPane } from "../library/pane_driving";
+import type { Tracked } from "../library/request_tracker";
 import {
   BOUND,
   begin,

@@ -25,8 +25,8 @@
 //
 // Exit 0: the page opened no EventSource and every piece of work was done. Exit 1: it opened one,
 // or a piece of work was not done, or a request is held (no answer at the end, or ended by its
-// deadline: sprint 707, the tracker of lib/window_load.ts; `LOAD_PLANT_HANG=1` holds one route).
-// Exit 2: the run itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// deadline: sprint 707, the tracker of library/request_tracker.ts; `LOAD_PLANT_HANG=1` holds one
+// route). Exit 2: the run itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, writeFileSync } from "node:fs";
@@ -35,19 +35,12 @@ import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
-import {
-  Network,
-  createSession,
-  focusPane,
-  heldRequests,
-  paneState,
-  sessionApi,
-  splitPane,
-  startAttach,
-  watchDaemon,
-  type DaemonWatch,
-  type HangPlant,
-} from "./lib/window_load";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { DaemonWatch, HangPlant } from "../library/daemon_relay_contract";
+import { clickPane, paneState, splitPane, startAttach } from "../library/pane_driving";
+import { Network, heldRequests } from "../library/request_tracker";
+import { createSession } from "../library/streaming_sessions";
 import { scratchRepository } from "../library/scratch_repository";
 import { setContentSize } from "../library/main_process_driving";
 
@@ -234,7 +227,7 @@ async function main(): Promise<number> {
     // Pane 1 stays unbound for the sign-in card; pane 2 is attached to a session whose workspace is
     // the repo, for the editor.
     const origin = new URL(win.url()).origin;
-    const sessionId = await createSession(sessionApi(origin), "events-probe", repo, false);
+    const sessionId = await createSession(daemonAt(origin), "events-probe", repo, false);
     await splitPane(win, 2);
     await startAttach(win, 2, sessionId);
     await untilSettled(
@@ -304,7 +297,7 @@ async function main(): Promise<number> {
     );
 
     // E01 and E02: the editor on pane 2's workspace.
-    await focusPane(win, 2);
+    await clickPane(win, 2);
     await win.keyboard.press("Meta+Shift+E");
     await untilSettled(
       win,

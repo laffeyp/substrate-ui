@@ -34,9 +34,15 @@ import {
   untilSettled,
   waitForApp,
 } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import {
+  bootedPayload,
+  buildKind,
+  windowRecords,
+  fileServiceRecords,
+} from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
-import { fileServiceRecords, watchDaemon, writesNotAtDaemon } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
+import { writesNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { revealByWheel } from "../library/transcript_reveal";
 import { scratchRepository } from "../library/scratch_repository";

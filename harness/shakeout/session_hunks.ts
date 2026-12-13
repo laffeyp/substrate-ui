@@ -19,7 +19,8 @@ import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
+import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../web/vocabulary/signals.gen";
 
 const git = (cwd: string, ...args: string[]) =>

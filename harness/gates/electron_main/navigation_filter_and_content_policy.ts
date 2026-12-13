@@ -9,11 +9,10 @@ import { NavigationBlockedTargetKind, Signal } from "../../../electron/signals.g
 import { otherOrigin, type Other } from "../../fixtures/electron_main/other_origin";
 import { launchArgs, type Launch } from "../../library/launch";
 import { launchOptions } from "../../library/planted_host";
-import { failed, type Step } from "../../library/step_verdicts";
+import { failed, type Step, pollUntil } from "../../library/step_verdicts";
 import { mainRecords, recordsOf } from "../../library/trace_reading";
 import { scratchDir } from "../../library/scratch_folders";
 import { waitForApp } from "../../library/window_reading";
-import { until } from "../../shakeout/lib/window_load";
 import { PAGE_PATH } from "./startup_health_probe";
 
 const OUTSIDE = "https://outside.invalid";
@@ -247,7 +246,7 @@ async function followed(
   count: number,
 ): Promise<{ problems: string[]; left: boolean }> {
   await clickLink(ctx, id);
-  const missed = await until(
+  const missed = await pollUntil(
     `openExternal after the ${id} link`,
     5_000,
     () => mainState(ctx.app),
@@ -314,7 +313,7 @@ async function windowOpenStep(ctx: Ctx): Promise<Step> {
   await ctx.win.evaluate((address) => {
     window.open(address);
   }, ctx.fileUrl);
-  const refused = await until(
+  const refused = await pollUntil(
     "the renderer's refusal of the file: address",
     5_000,
     () => Promise.resolve(refusals(ctx)),
@@ -348,7 +347,7 @@ async function windowOpenStep(ctx: Ctx): Promise<Step> {
 async function ownOriginStep(ctx: Ctx): Promise<Step> {
   const target = ctx.links[4].href;
   await clickLink(ctx, "own");
-  await until(
+  await pollUntil(
     "the own-origin navigation",
     15_000,
     () => mainState(ctx.app),
@@ -369,7 +368,7 @@ async function fileLocationStep(ctx: Ctx): Promise<Step> {
   await ctx.win.evaluate((address) => {
     window.location.href = address;
   }, ctx.fileUrl);
-  const refused = await until(
+  const refused = await pollUntil(
     "the renderer's second refusal of the file: address",
     5_000,
     () => Promise.resolve(refusals(ctx)),

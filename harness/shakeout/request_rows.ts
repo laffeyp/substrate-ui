@@ -7,21 +7,11 @@ import type { ElectronApplication, Locator, Page } from "playwright";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { forEachJsonlLine, windowRecords, type WindowRecord } from "../library/trace_reading";
 import type { Launch } from "../library/launch";
-import { printVerdicts } from "../library/step_verdicts";
-import {
-  POLL_MS,
-  Network,
-  Steps,
-  chromiumConnections,
-  isTurnPost,
-  paneState,
-  pendingLine,
-  sendFromPane,
-  sleep,
-  type Session,
-  type Tracked,
-  type TurnStart,
-} from "./lib/window_load";
+import { printVerdicts, POLL_MS, Steps, sleep } from "../library/step_verdicts";
+import { paneState, sendFromPane } from "../library/pane_driving";
+import { chromiumConnections } from "../library/process_lookup";
+import { Network, isTurnPost, pendingLine, type Tracked } from "../library/request_tracker";
+import type { Session, TurnStart } from "../library/streaming_sessions";
 
 export const PANES = Number(process.env.PANES ?? 6);
 export const TURNS = (process.env.CONTROLS_TURNS ?? "node") as TurnStart;
@@ -31,9 +21,9 @@ export const BUILD_BOUND = 10_000;
 
 export const net = new Network();
 
-/** Every request the window made, from both places the tracker reads (lib/window_load.ts): the
- *  page's network (a `fetch` the gate makes in the page, the page's chunks) and the client boundary
- *  (the panes' `fetchJson` and streams, the window link's requests). */
+/** Every request the window made, from both places the tracker reads (library/request_tracker.ts):
+ *  the page's network (a `fetch` the gate makes in the page, the page's chunks) and the client
+ *  boundary (the panes' `fetchJson` and streams, the window link's requests). */
 export const allTracked = (): Tracked[] => net.tracked;
 export const pendingAll = (): Tracked[] =>
   allTracked().filter((entry) => entry.tResponse === null && entry.tEnd === null);
@@ -225,8 +215,8 @@ export const countRows = (win: Page, pane: number, kind: string, prefix: string)
 })()`);
 
 /** Types a line into pane `pane`'s input bar as a person does. A pane whose bar is not drawn is a
- *  miss: the gate splits its panes evenly (lib/window_load.ts `splitLargest`), so every pane has
- *  room, and a bar that cannot be typed in is the app's fault to name. */
+ *  miss: the gate splits its panes evenly (library/pane_driving.ts `splitLargest`), so every pane
+ *  has room, and a bar that cannot be typed in is the app's fault to name. */
 export async function typeLine(win: Page, pane: number, text: string): Promise<string> {
   await sendFromPane(win, pane, text);
   return "";

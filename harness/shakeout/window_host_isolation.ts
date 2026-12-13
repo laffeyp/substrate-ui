@@ -8,7 +8,7 @@
 // only, the service host for every window that had a service port (sprint 682). This gate holds
 // that claim in the running app, in the shape the app is used in: two windows, each with two
 // streaming panes (a bash that prints a line every 0.2 s) and an editor on a workspace of its own,
-// and what a person does in that editor (lib/window_load.ts `exercise`).
+// and what a person does in that editor (library/editor_load_exercise.ts `exercise`).
 //
 // What it does, in order, in one launch:
 //   0. Both windows come up; each editor is exercised once, so a later miss is not a setup miss.
@@ -46,10 +46,10 @@
 // copy is made at run time, as health_nav_characterization.ts makes its own. Only kill 1 runs.
 // Window 2's panes then reconnect, which breaks its cadence bound and its trace checks.
 //
-// HOST_TURNS=node|window: who starts the streaming turns (lib/window_load.ts TurnStart); default
-// node. With `window` each running turn's POST stays open beside its stream, and today's renderer
-// pool of six connections starves both editors before any kill (the pool stage 4 removes, as in
-// card 664 round 2); the gate then fails on the editor steps, not on isolation.
+// HOST_TURNS=node|window: who starts the streaming turns (library/streaming_sessions.ts TurnStart);
+// default node. With `window` each running turn's POST stays open beside its stream, and today's
+// renderer pool of six connections starves both editors before any kill (the pool stage 4 removes,
+// as in card 664 round 2); the gate then fails on the editor steps, not on isolation.
 //
 // Emits (reads): WINDOW_HOST_STARTED, WINDOW_HOST_STOPPED, SERVICE_HOST_STARTED,
 // SERVICE_HOST_STOPPED, PORT_OPENED, PORT_CLOSED, STREAM_ATTACHED, STREAM_RECONNECTING,
@@ -68,24 +68,23 @@ import { launchArgs, type Launch } from "../library/launch";
 import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
 import { plantedApp } from "../library/planted_host";
 import { waitForApp } from "../library/window_reading";
+import { daemonAt } from "../library/daemon_client";
 import {
-  Network,
-  Steps,
-  createSession,
   editorWorkspace,
   exercise,
-  paneState,
-  reportTracker,
-  sessionApi,
-  sleep,
+  type Ctx,
+  type Workspace,
+} from "../library/editor_load_exercise";
+import { paneState } from "../library/pane_driving";
+import { Network, reportTracker } from "../library/request_tracker";
+import { Steps, pollUntil, sleep } from "../library/step_verdicts";
+import {
+  createSession,
   smallWorkspace,
   startStreams,
-  until,
-  type Ctx,
   type Session,
   type TurnStart,
-  type Workspace,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 import {
   CLOCK_SLACK,
   PANES,
@@ -360,7 +359,7 @@ async function window1Back(win: Win, kill: Kill, steps: Steps): Promise<void> {
     `${kill.kind}: window 1's panes reconnect and resume within ${RECOVER_BOUND} ms`,
     RECOVER_BOUND,
     async () => {
-      await until(
+      await pollUntil(
         "both panes connected again with more envelopes",
         RECOVER_BOUND,
         async () => {
@@ -381,7 +380,7 @@ async function servicePortsBack(wins: Win[], kill: Kill, steps: Steps): Promise<
     RECOVER_BOUND,
     async () => {
       for (const win of wins) {
-        await until(
+        await pollUntil(
           `w${win.no} service port answered`,
           RECOVER_BOUND,
           () => pongs(win),
@@ -458,7 +457,7 @@ async function run(
   const first = await app.firstWindow({ timeout: 30_000 });
   await waitForApp(first);
   const origin = new URL(first.url()).origin;
-  const api = sessionApi(origin);
+  const api = daemonAt(origin);
   const parts = { net: new Network(), steps };
   const one = await bringUpWindow(app, first, 1, parts, api, origin);
   const two = await bringUpWindow(app, await openNewWindow(app, 30_000), 2, parts, api, origin);

@@ -39,19 +39,19 @@
 // panes 2 and 3 attach and take their turns; a message sent in pane 1 whose turn ends at once (the
 // record grows, `Returned` fires `refreshLanguage` again, round 2 item 1); `/language open` and the
 // Language lens chip (item 2); then the editor in pane 2, on its own workspace, with what a person
-// does there (lib/window_load.ts `exercise`: tree, open, type and save, a 100,000-line file, slice
-// reads, the file watch, search). Each step has the bound sprint 657 gives it (5 s for a read, 2 s
-// for a watch change, 10 s for an attach).
+// does there (library/editor_load_exercise.ts `exercise`: tree, open, type and save, a 100,000-line
+// file, slice reads, the file watch, search). Each step has the bound sprint 657 gives it (5 s for
+// a read, 2 s for a watch change, 10 s for an attach).
 //
 // How the requests are read (sprint 701; before it the gate read Chromium's network, which has
 // carried no /language request since cards 681 to 691 moved every request into the window host).
-// Two observers, both from lib/window_load.ts. The tracker (`Network.watchClient`, sprint 695)
-// reads each request where the page hands it over, the pane client's `fetchJson`, and the page's
-// network beside it; a /language request is a `Tracked` with its send time, its answer and its end,
-// and one queued in the host behind others is held from the call, as the page sees it. The daemon
-// relay (`watchDaemon`, sprint 697) sits in front of the daemon's socket and sees each request as
-// the daemon does: the first byte of the answer, whether it was whole, and when the host cut the
-// socket. The switch-off bound (100 ms) is checked on both.
+// Two observers, both from harness/library/ (request_tracker.ts, daemon_relay.ts). The tracker
+// (`Network.watchClient`, sprint 695) reads each request where the page hands it over, the pane
+// client's `fetchJson`, and the page's network beside it; a /language request is a `Tracked` with
+// its send time, its answer and its end, and one queued in the host behind others is held from the
+// call, as the page sees it. The daemon relay (`watchDaemon`, sprint 697) sits in front of the
+// daemon's socket and sees each request as the daemon does: the first byte of the answer, whether
+// it was whole, and when the host cut the socket. The switch-off bound (100 ms) is checked on both.
 //
 // Verdict. A step that misses its bound is a miss. Exit 1 when some step missed, a /language
 // request of the large pane was outstanding for at least 10 s, and at least one other request (an
@@ -99,33 +99,27 @@ import {
   parseView,
   recordBytes,
 } from "../library/language_record_sizing";
-import { printVerdicts } from "../library/step_verdicts";
+import { printVerdicts, READ_BOUND, Steps, sleep, pollUntil } from "../library/step_verdicts";
 import { waitForApp } from "../library/window_reading";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { DaemonWatch } from "../library/daemon_relay_contract";
+import { editorWorkspace, exercise, type Ctx } from "../library/editor_load_exercise";
+import { QUIT_BOUND, quit } from "../library/main_process_driving";
 import {
-  ATTACH_BOUND,
-  QUIT_BOUND,
-  READ_BOUND,
-  Network,
-  Steps,
-  createSession,
-  editorWorkspace,
-  exercise,
-  focusPane,
+  clickPane,
   paneState,
-  quit,
-  reportTracker,
   sendFromPane,
-  sessionApi,
-  sleep,
-  smallWorkspace,
   splitLargest,
   startAttach,
-  until,
-  watchDaemon,
-  type Ctx,
-  type DaemonWatch,
+} from "../library/pane_driving";
+import { Network, reportTracker } from "../library/request_tracker";
+import {
+  ATTACH_BOUND,
+  createSession,
+  smallWorkspace,
   type Session,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 
 const SWITCH = process.env.LANGUAGE_LOAD_SWITCH ?? "on";
 
@@ -251,7 +245,7 @@ async function routeSwitchOff(origin: string, session: string): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────────────
 
 const connected = (win: Page, pane: number, session: string) =>
-  until(
+  pollUntil(
     `pane ${pane} connected`,
     STREAM_BOUND,
     () => paneState(win, pane),
@@ -274,9 +268,9 @@ async function triggers(win: Page): Promise<void> {
     "a message sent in the large pane ends its turn at once",
     READ_BOUND,
     async () => {
-      await focusPane(win, 1);
+      await clickPane(win, 1);
       await sendFromPane(win, 1, "ok");
-      await until(
+      await pollUntil(
         "the large pane's turn parked",
         READ_BOUND * 2,
         () => paneState(win, 1),
@@ -313,7 +307,7 @@ const lensText = (win: Page) =>
 
 /** The language lens draws its off state: its header says "language off". */
 async function lensDrawsOff(win: Page): Promise<void> {
-  await until(
+  await pollUntil(
     "the lens header reads language off",
     READ_BOUND,
     () => lensText(win).catch(() => ""),
@@ -346,7 +340,7 @@ async function loadedPhase(
   for (const pane of [2, 3]) {
     const before = (await paneState(win, pane))?.envelopes ?? 0;
     await steps.step(`pane ${pane} receives its streaming turn`, ATTACH_BOUND, async () => {
-      await until(
+      await pollUntil(
         `pane ${pane} envelopes grow`,
         ATTACH_BOUND,
         () => paneState(win, pane),
@@ -407,7 +401,7 @@ async function loadedPhase(
       },
     );
     await steps.step("the lens draws its off state", READ_BOUND, async () => {
-      await focusPane(win, 1);
+      await clickPane(win, 1);
       if (
         !(await win
           .locator('[data-lang="1"]')
@@ -436,7 +430,7 @@ async function languageQuiet(session: string): Promise<void> {
       0,
       ...languageRequests(net, session).flatMap((entry) => [entry.t0, entry.tEnd ?? Date.now()]),
     );
-  await until(
+  await pollUntil(
     "no /language request outstanding or recent",
     240_000,
     () =>
@@ -458,7 +452,7 @@ async function toggleOffFromLens(win: Page, origin: string, session: string): Pr
     "the switch turned off from the lens header: the pane's switch reads off",
     READ_BOUND,
     async () => {
-      await focusPane(win, 1);
+      await clickPane(win, 1);
       if (
         !(await win
           .locator('[data-lang="1"]')
@@ -471,7 +465,7 @@ async function toggleOffFromLens(win: Page, origin: string, session: string): Pr
       await lens.waitFor({ state: "visible", timeout: READ_BOUND });
       await languageQuiet(session);
       await lens.getByText("language on", { exact: true }).first().click();
-      await until(
+      await pollUntil(
         "the pane's switch reads off",
         READ_BOUND,
         () => switchEnabled(win),
@@ -560,7 +554,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   });
   const origin = new URL(win.url()).origin;
   net.watch(win, origin, 1);
-  const api = sessionApi(origin);
+  const api = daemonAt(origin);
   const sizing = await calibrate(api, origin, launch);
   const large = await generate(api, launch, sizing);
   if (SWITCH === "on") await routeSwitchOn(api, origin, launch, large);
@@ -569,7 +563,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   // Whatever the window left computing finishes before the switch is turned off and before the
   // quit, so the toggle's re-render is not one a late answer causes, and the quit step times the
   // quit.
-  await until(
+  await pollUntil(
     "no /language request still outstanding",
     240_000,
     () => Promise.resolve(languageRequests(net, large).filter((entry) => entry.tEnd === null)),

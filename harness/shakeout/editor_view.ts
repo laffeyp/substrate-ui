@@ -19,7 +19,8 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { buildKind, type WindowRecord, windowRecords } from "../library/trace_reading";
-import { readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
+import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 

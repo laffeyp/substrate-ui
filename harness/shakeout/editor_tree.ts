@@ -27,8 +27,9 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs, type Launch } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { buildKind, windowRecords } from "../library/trace_reading";
-import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import { buildKind, windowRecords, fileServiceRecords } from "../library/trace_reading";
+import { watchDaemon } from "../library/daemon_relay";
+import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import type { Anchor } from "../../web/app/derive/anchor";
 import { readPixels } from "../pixel/editor_anchor_reading";

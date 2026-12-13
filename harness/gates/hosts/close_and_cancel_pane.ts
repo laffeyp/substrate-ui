@@ -8,16 +8,11 @@ import type { Launch } from "../../library/launch";
 import { clickMenuItem } from "../../library/main_process_driving";
 import { writtenRecords } from "../../library/trace_reading";
 import { setLanguageDeadline } from "../../library/window_reading";
-import {
-  focusPane,
-  paneCount,
-  paneState,
-  sleep,
-  until,
-  type RelayRequest,
-  type Session,
-  type Tracked,
-} from "../../shakeout/lib/window_load";
+import type { RelayRequest } from "../../library/daemon_relay_contract";
+import { clickPane, paneCount, paneState } from "../../library/pane_driving";
+import type { Tracked } from "../../library/request_tracker";
+import { pollUntil, sleep } from "../../library/step_verdicts";
+import type { Session } from "../../library/streaming_sessions";
 import {
   DEADLINE_MS,
   RELEASE_BOUND,
@@ -76,7 +71,7 @@ export async function closeReleases(
 ): Promise<Closed> {
   const pane = (await paneCount(win)) + 1;
   const entry = await attachAndHold(win, 1, pane, session, held);
-  await focusPane(win, pane);
+  await clickPane(win, pane);
   const before = occupancy(1);
   const sender = `pane ${pane}`;
   const languageHeld = net.tracked.filter(
@@ -91,7 +86,7 @@ export async function closeReleases(
   const closedAt = Date.now();
   await clickMenuItem(app, "menu-close-pane");
   const gone = await steps.step(`premise: ⌘W closes pane ${pane}`, RELEASE_BOUND, async () => {
-    await until(
+    await pollUntil(
       `${pane - 1} panes drawn`,
       RELEASE_BOUND,
       () => paneCount(win),
@@ -106,7 +101,7 @@ export async function closeReleases(
       `part 1: closing pane ${pane} ends its ${held ? "held " : ""}/language request within ${RELEASE_BOUND} ms`,
       RELEASE_BOUND,
       async () => {
-        await until(
+        await pollUntil(
           "the request ended",
           left(),
           () => Promise.resolve(ended(entry)),
@@ -125,7 +120,7 @@ export async function closeReleases(
       RELEASE_BOUND,
       async () => {
         let now = before;
-        await until(
+        await pollUntil(
           "what the window holds fell",
           left(),
           () => {
@@ -152,7 +147,7 @@ export async function closeReleases(
             (request) =>
               request.method === "POST" && request.path === base && request.seenAt >= closedAt - 50,
           );
-        await until(
+        await pollUntil(
           "the daemon's answer to /end",
           closedAt + RELEASE_BOUND + 2_000 - Date.now(),
           () => Promise.resolve(end()),
@@ -188,7 +183,7 @@ export async function closeReleases(
               item.path === `/api/session/${session}/end` &&
               item.sender === sender,
           );
-        await until(
+        await pollUntil(
           "the /end settled",
           RELEASE_BOUND + 2_000,
           () => Promise.resolve(end()),
@@ -235,7 +230,7 @@ export async function deadlineHolds(
     `part 2: the held /language request ends at the ${deadline} ms deadline with the typed timeout`,
     deadline + RELEASE_BOUND,
     async () => {
-      await until(
+      await pollUntil(
         "REQUEST_TIMED_OUT in the window's trace",
         deadline + RELEASE_BOUND - (Date.now() - sentAt),
         () => Promise.resolve(timedOut()),

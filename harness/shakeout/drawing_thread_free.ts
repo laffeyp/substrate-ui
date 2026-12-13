@@ -7,15 +7,16 @@
 // measures whether the drawing thread stays free while the heaviest derivation runs.
 //
 // What it drives (one window, Electron from source): pane 1 is a session whose turn streams a line
-// every 0.2 s (the shape lib/window_load.ts builds), with the editor open on its workspace; its
-// transcript is the editor's bottom dock. Pane 2 is then given the long-session gate's record
-// (harness/shakeout/long_session_open.ts builds it: 20,000+ envelopes, a streaming bash of 10,000+
-// chunks; this gate builds the same record the way card 658 does, in a first launch, and opens it
-// in a second). While pane 2's envelopes fold, the gate types into the editor (a character every
-// KEY_MS) and scrolls pane 1's transcript (a wheel step every other character). The editor is a
-// window-level view, so pane 2 is not drawn while the editor shows: the open phase measures the
-// fold, which is the work stage 7 moves. When the fold ends the gate leaves the editor, focuses
-// pane 2 and waits for its last row to be drawn (the view switch), and takes a screenshot.
+// every 0.2 s (the shape library/streaming_sessions.ts builds), with the editor open on its
+// workspace; its transcript is the editor's bottom dock. Pane 2 is then given the long-session
+// gate's record (harness/shakeout/long_session_open.ts builds it: 20,000+ envelopes, a streaming
+// bash of 10,000+ chunks; this gate builds the same record the way card 658 does, in a first
+// launch, and opens it in a second). While pane 2's envelopes fold, the gate types into the editor
+// (a character every KEY_MS) and scrolls pane 1's transcript (a wheel step every other character).
+// The editor is a window-level view, so pane 2 is not drawn while the editor shows: the open phase
+// measures the fold, which is the work stage 7 moves. When the fold ends the gate leaves the
+// editor, focuses pane 2 and waits for its last row to be drawn (the view switch), and takes a
+// screenshot.
 //
 // How it measures, all in the page, from a sampler installed before the load:
 //   frames     a requestAnimationFrame loop records the gap between consecutive callbacks. A gap
@@ -60,7 +61,7 @@
 // reported. The view is closed before the next opens.
 //
 // A request held fails it too (sprint 707: no answer at the end, or ended by its deadline; the
-// tracker of lib/window_load.ts, and `LOAD_PLANT_HANG=1` holds one route).
+// tracker of library/request_tracker.ts, and `LOAD_PLANT_HANG=1` holds one route).
 // Exit codes: 0 every bound holds; 1 a bound broke; 2 no verdict (the record was too small, the
 // load could not be made, or too few keys were typed). DRAWFREE_PLANT_BLOCK_MS=<ms> plants a busy
 // loop of that length in the page 1.5 s into the open, to see the gate fail. LONG_TURNS (default
@@ -87,19 +88,17 @@ import { codeText, setUp, type Rig } from "./drawing_thread_free_rig";
 import { PoolWatch, peakDemand, printPool } from "./drawing_thread_free_pool";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem } from "../library/main_process_driving";
-import { judgeBreaks, type BreakJudgement } from "../library/step_verdicts";
-import { distribution, distributionLine, formatMilliseconds } from "../library/statistics";
 import {
+  judgeBreaks,
+  type BreakJudgement,
   READ_BOUND,
-  focusPane,
-  heldRequests,
-  paneState,
-  watchDaemon,
-  setEditor,
   sleep,
-  until,
-  type Tracked,
-} from "./lib/window_load";
+  pollUntil,
+} from "../library/step_verdicts";
+import { distribution, distributionLine, formatMilliseconds } from "../library/statistics";
+import { watchDaemon } from "../library/daemon_relay";
+import { clickPane, paneState, setEditor } from "../library/pane_driving";
+import { heldRequests, type Tracked } from "../library/request_tracker";
 
 const LONG_TURNS = Number(process.env.LONG_TURNS ?? 2500);
 const MIN_ENVELOPES = 20_000;
@@ -259,7 +258,7 @@ async function checkText(app: ElectronApplication, rig: Rig, typed: string): Pro
   const after = await codeText(rig.win);
   const expected = typed + rig.before;
   await clickMenuItem(app, "menu-save");
-  const disk = await until(
+  const disk = await pollUntil(
     "save_me.txt on disk",
     READ_BOUND,
     () => Promise.resolve(readFileSync(join(rig.root, "save_me.txt"), "utf8")),
@@ -278,8 +277,8 @@ interface Switch {
 async function viewSwitch(win: Page, rec: LongRecord, shots: string): Promise<Switch> {
   const from = await pageNow(win);
   await setEditor(win, false, READ_BOUND);
-  await focusPane(win, 2);
-  const drawn = await until(
+  await clickPane(win, 2);
+  const drawn = await pollUntil(
     "pane 2's last row drawn",
     OPEN_BUDGET_MS,
     () =>

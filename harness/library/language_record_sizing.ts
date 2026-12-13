@@ -5,7 +5,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { daemonAt } from "./daemon_client";
 import type { Launch } from "./launch";
-import { createSession, smallWorkspace, type Session } from "../shakeout/lib/window_load";
+import { createSession, smallWorkspace, type Session } from "./streaming_sessions";
 
 /** What the record is sized for: 1.5 times the floor, so a machine a third faster than the
  * calibration still clears it. */

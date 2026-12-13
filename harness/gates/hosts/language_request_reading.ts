@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import {
-  isTurnPost,
-  type DaemonWatch,
-  type Network,
-  type Tracked,
-} from "../../shakeout/lib/window_load";
+import type { DaemonWatch } from "../../library/daemon_relay_contract";
+import { isTurnPost, type Network, type Tracked } from "../../library/request_tracker";
 import { languagePath } from "../../library/language_record_sizing";
 
 /** A request that took this long to answer while a language request was outstanding "waited behind

@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Peter Laffey
 // A CLI driver's sign-in, written as it goes (sprint 370): CLI_STATUS_CHECKED, CLI_LOGIN_PROMPTED,
 // CLI_LOGIN_FINISHED. The gate answers every CLI call itself, so no real CLI runs and the box's
-// sign-ins do not matter. The answers are stubs on the daemon relay's socket (lib/window_load.ts
-// `watchDaemon`, sprint 704): since cards 681 to 691 the window host makes these requests, so a
-// page route never fired.
+// sign-ins do not matter. The answers are stubs on the daemon relay's socket
+// (library/daemon_relay.ts `watchDaemon`, sprint 704): since cards 681 to 691 the window host makes
+// these requests, so a page route never fired.
 //   /api/models lists a fixture CLI, `codex`, as one whose login the card hosts;
 //   its status answers not signed in, then signed in after the first login, then not;
 //   pty/start answers a pty id; the stream sends one line and an exit, twice, then lines only;
@@ -20,7 +20,7 @@ import { CliLoginFinishedOutcome, Signal } from "../../web/vocabulary/signals.ge
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
-import { watchDaemon } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
 
 const CLI = "codex";
 const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();

@@ -18,10 +18,10 @@
 // What it drives, in one Electron window from source, against the real daemon: pane 1 (the boot
 // pane) and pane 2 stay unbound with their driver rosters loaded (a new pane loads its roster when
 // it is made, so a pane made once the pool is full cannot list a CLI at all); PANES (default 6)
-// session panes, in panes 3 and up, stream turns as card 657 builds them (lib/window_load.ts
-// STREAM_COMMAND), so the pool of six is full; then, in pane 1, a person picks the CLI driver, the
-// card draws, and the person types twenty characters at 50 ms and Enter, and the scripted CLI
-// exits; then in pane 2 a second card is started and cancelled.
+// session panes, in panes 3 and up, stream turns as card 657 builds them
+// (library/streaming_sessions.ts STREAM_COMMAND), so the pool of six is full; then, in pane 1, a
+// person picks the CLI driver, the card draws, and the person types twenty characters at 50 ms and
+// Enter, and the scripted CLI exits; then in pane 2 a second card is started and cancelled.
 //
 // The CLI: a script named `codex` in a directory of the gate's own, put first on the daemon's PATH
 // for this launch. It answers `codex login status` with "Not logged in" and runs
@@ -54,7 +54,7 @@
 // PANES runs 1 to 6 (the window holds eight panes: PANES + the two card panes). When the gate
 // passes it says so and runs itself at the larger PANES to name the smallest at which it fails;
 // SIGNIN_SWEEP=1 runs it at 1 to 6 and names the smallest that fails. Drivers are
-// lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts, write_rate.ts and
+// harness/library/, shared with connection_budget.ts, four_windows_load.ts, write_rate.ts and
 // fanout_and_polls.ts. Sprint 695: the status probe is the controller's request (the pane's host)
 // and the card's start, stream, stdin and close are the window link's (cards 690 and 691), so none
 // reaches Chromium's network; the gate reads them at the client boundary (`Network.watchClient`)
@@ -75,25 +75,27 @@ import {
   printFailure,
   printVerdicts,
   type BreakJudgement,
-} from "../library/step_verdicts";
-import {
-  ATTACH_BOUND,
-  Network,
   Steps,
-  createSession,
+  pollUntil,
+} from "../library/step_verdicts";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { HangPlant } from "../library/daemon_relay_contract";
+import { splitLargest } from "../library/pane_driving";
+import {
+  Network,
   isTurnPost,
   pendingLine,
-  watchDaemon,
   reportTracker,
-  sessionApi,
-  smallWorkspace,
-  splitLargest,
-  until,
-  type HangPlant,
-  type Session,
   type Tracked,
+} from "../library/request_tracker";
+import {
+  ATTACH_BOUND,
+  createSession,
+  smallWorkspace,
+  type Session,
   type TurnStart,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 import { PoolOccupancy, mostAtOnce } from "./pool_occupancy";
 import { domClick, pickCli, rosterListsCli, told, waitCard, watchCard } from "./signin_card";
 import { streamPanes } from "./stream_panes";
@@ -186,15 +188,15 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   const origin = new URL(win.url()).origin;
   pool.port = new URL(origin).port;
   net.watch(win, origin, 1);
-  const api = sessionApi(origin);
-  await until(
+  const api = daemonAt(origin);
+  await pollUntil(
     `pane ${CARD_A}'s roster lists ${CLI}`,
     ATTACH_BOUND,
     () => rosterListsCli(win, CARD_A, CLI),
     (listed) => listed,
   );
   await splitLargest(win, CARD_B);
-  await until(
+  await pollUntil(
     `pane ${CARD_B}'s roster lists ${CLI}`,
     ATTACH_BOUND,
     () => rosterListsCli(win, CARD_B, CLI),
@@ -378,7 +380,7 @@ async function pressEnter(win: Page, pane: number, label: string): Promise<void>
   // stream's `exit` event arrives, so the request can be sent or answered a few ms after the card
   // shows it. The answer is waited for, up to the bound, before it is read.
   const secondStatus = () => Promise.resolve(sent("status", "GET", enterAt)[0]);
-  const second = await until(
+  const second = await pollUntil(
     `${label}: the second status answered`,
     ANSWER_BOUND,
     secondStatus,
@@ -419,7 +421,7 @@ async function cancelCard(win: Page, pane: number, opened: Opened): Promise<void
     win.locator(`[data-signin-gate-card="${pane}"] button`).filter({ hasText: "cancel" }).first(),
   );
   const closed = () => Promise.resolve(sent("close", "POST", cancelAt)[0]);
-  const close = await until(
+  const close = await pollUntil(
     `${label}: the close`,
     ANSWER_BOUND + LATE,
     closed,
