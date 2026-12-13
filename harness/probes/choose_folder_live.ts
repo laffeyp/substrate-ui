@@ -9,7 +9,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
-import { stubOpenDialog } from "../library/main_process_driving";
+import { clickMenuItem, stubOpenDialog } from "../library/main_process_driving";
 import { copyPersonState, sourceStateFolder } from "../library/person_state";
 import { waitForApp } from "../library/window_reading";
 
@@ -56,9 +56,7 @@ async function main(): Promise<void> {
     })()`);
     if (process.env.PROBE_CMD_O) {
       await win.locator("input[data-ws-input]").first().click();
-      await app.evaluate(({ BrowserWindow }, picked) => {
-        BrowserWindow.getAllWindows()[0].webContents.send("menu:open-record", { path: picked });
-      }, folder);
+      await clickMenuItem(app, "menu-open-record");
       await win.waitForTimeout(1500);
       await win
         .waitForFunction(
