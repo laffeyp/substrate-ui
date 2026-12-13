@@ -1,7 +1,7 @@
 ---
 id: 193
 card: window-editor M7
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M7 `21501ff1`: the areas of the window, their state and the boot script are in `web/window/`; `web/reveal/` is gone. Apart from imports one code line changed, `PanePicker` to `RunInitialsForm`. `web/app/` holds `App.tsx`, the five copy stores, and the files W2, E1 and E2 rewrite. `dialog_state.ts` is so named because `dialogs.ts` and `Dialogs.tsx` are one name on this disk. The 20 imports from `App.tsx` into `web/window` are recorded until W8 replaces it. Screenshots 44 of 44 the same; twelve gates pass. Checks pass on the merged tree; golden master passes with its records unchanged.
