@@ -6,7 +6,7 @@
 // task with a stop link; clicking stop must end it: the daemon reports it stopped and no
 // `sleep 301` process is left. Claude Code's /tasks is the reference.
 //
-// Runs against source (`electron .`) by default; TASKS_APP=<path to Substrate.app> runs the
+// Runs against source (`electron .`) by default; SHAKEOUT_APP=<path to Substrate.app> runs the
 // packaged bundle. Drives the app's default model (`default` in /api/models); TASKS_DRIVER
 // overrides. Counts only `sleep 301` processes under this run's own backend (found by its
 // SUBSTRATE_HOME).
@@ -14,14 +14,11 @@
 //   npx tsx harness/shakeout/tasks_gate.ts
 
 import { _electron as electron, type ElectronApplication } from "playwright";
-import { join, resolve } from "node:path";
-import { scratchDir } from "../library/scratch_folders";
+import { launchArgs } from "../library/launch";
 import { backendPids, descendantsMatching } from "../library/process_lookup";
 import { TaskStatus } from "../../web/vocabulary/statuses.gen";
 import { daemonOf } from "../library/daemon_client";
 
-const REPO_ROOT = resolve(__dirname, "..", "..");
-const APP = process.env.TASKS_APP || "";
 const DRIVER_OVERRIDE = process.env.TASKS_DRIVER || "";
 const fails: string[] = [];
 const check = (ok: boolean, what: string) => {
@@ -29,26 +26,14 @@ const check = (ok: boolean, what: string) => {
   if (!ok) fails.push(what);
 };
 
-const state = scratchDir("tasks-state-");
+const launch = launchArgs({ roster: "live" });
 
-function launch(): Promise<ElectronApplication> {
-  const userData = scratchDir("tasks-userdata-");
-  const env = { ...process.env, SUBSTRATE_HOME: state } as Record<string, string>;
-  return APP
-    ? electron.launch({
-        executablePath: join(APP, "Contents", "MacOS", "Substrate"),
-        args: ["--user-data-dir=" + userData],
-        env,
-      })
-    : electron.launch({ args: [REPO_ROOT, "--user-data-dir=" + userData], env });
-}
-
-const sleepers = (): number => descendantsMatching(backendPids(state), /^sleep 301$/).length;
+const sleepers = (): number => descendantsMatching(backendPids(launch.state), /^sleep 301$/).length;
 
 (async () => {
   let app: ElectronApplication | null = null;
   try {
-    app = await launch();
+    app = await electron.launch(launch.options);
     const before = sleepers();
     const win = await app.firstWindow({ timeout: 30_000 });
     await win.waitForLoadState("load");
@@ -98,6 +83,7 @@ const sleepers = (): number => descendantsMatching(backendPids(state), /^sleep 3
     check(false, `flow error: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     await app?.close().catch(() => undefined);
+    launch.cleanup({ keep: fails.length > 0 });
   }
   process.stdout.write(
     fails.length ? `tasks_gate: ${fails.length} FAILED\n` : "tasks_gate: all passed\n",
