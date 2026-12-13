@@ -84,7 +84,7 @@ def test_the_turn_cap_reason_names_turns_and_old_records_still_read() -> None:
 
 def test_the_scanned_session_package_exists_and_has_files() -> None:
     assert _PACKAGE.is_dir(), _PACKAGE
-    assert len(list(_PACKAGE.glob("*.py"))) > 20
+    assert len(list(_PACKAGE.glob("*.py"))) > 10
 
 
 def test_no_raw_kind_literal_in_the_session_package() -> None:

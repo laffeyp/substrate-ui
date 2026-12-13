@@ -10,7 +10,7 @@ import click
 
 from command_line.console import console
 from substrate import read_record
-from orchestration.session.handoff import handoff_calls
+from orchestration.records.handoff_measure import handoff_calls
 
 
 @click.command(

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from orchestration.session.language_lines import language_lines, relation_values
+from orchestration.language.lines import language_lines, relation_values
 
 
 def _env(seq: int, kind: str, payload: dict[str, Any]) -> dict[str, Any]:

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime
-from orchestration.session.language_lines import language_lines, line_json, Pairing, Stream
+from orchestration.language.lines import language_lines, line_json, Pairing, Stream
 from substrate.language import profile
 from substrate.language.profile import LIBRARY_VERSION
 from orchestration.vocabulary.events import UserMessage

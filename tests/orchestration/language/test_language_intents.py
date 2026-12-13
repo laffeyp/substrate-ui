@@ -13,7 +13,7 @@ from orchestration.vocabulary.controls import LANGUAGE_INTENTS, LENGTH_TEXTS, TO
 
 def test_the_catalog_names_exactly_the_profile_and_relation_measures() -> None:
     from substrate.language.catalog import Family
-    from orchestration.session.language_lines import relation_values
+    from orchestration.language.lines import relation_values
 
     relation = {m.name for m in CATALOG.values() if m.family is Family.RELATION}
     assert set(CATALOG) - relation == set(profile("One text. Two sentences.").measures)

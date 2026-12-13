@@ -31,7 +31,7 @@ from ..config import SessionConfig
 from ..run import RunSpec
 from orchestration.vocabulary.kinds import RunRole
 from orchestration.vocabulary.events import RunSession
-from ..workspace import make_detached_worktree
+from orchestration.workspace.git_rules import make_detached_worktree
 from .build import started_next
 from .hold import RunTable
 

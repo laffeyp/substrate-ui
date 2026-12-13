@@ -36,7 +36,7 @@ from orchestration.drivers.model_class import class_variant
 from ..run import RunSpec
 from orchestration.vocabulary.kinds import RunRole
 from orchestration.vocabulary.events import RunSession
-from ..workspace import make_worktree
+from orchestration.workspace.git_rules import make_worktree
 from .hold import RunTable
 
 BUILD_ROLE = "default"
