@@ -22,7 +22,7 @@ import {
   storeSession,
   wrote,
 } from "./buffers";
-import { activeBuffer } from "./active_group";
+import { activeBuffer } from "../../editor/focused_group";
 
 /** Before a turn of `sessionId` is posted, every buffer of that session whose text differs from the
  *  file as read is saved through PUT …/file with view `send`, the file's own line ends and the hash

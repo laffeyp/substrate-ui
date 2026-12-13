@@ -12,10 +12,10 @@ import {
   setFindScope,
   type FindChange,
   type FindSpec,
-} from "../../../editor/codemirror/find";
-import { emit as emitSignal } from "../../../instrumentation/signal_emitter";
-import { EditorReplacedScope, Signal } from "../../../vocabulary/signals.gen";
-import type { CentreContext } from "./context";
+} from "../codemirror/find";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorReplacedScope, Signal } from "../../vocabulary/signals.gen";
+import type { CentreContext } from "./centre_context";
 
 export function useFind(ctx: CentreContext) {
   const { paneId, editor, view } = ctx;

@@ -29,9 +29,9 @@ import { envelopeBySeq } from "../../views/record_index_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorHunkDrawnAuthor, Signal } from "../../vocabulary/signals.gen";
-import { find, setHistoryStep } from "./active_group";
+import { find, setHistoryStep } from "../../editor/focused_group";
 import type { FindChange } from "../../editor/codemirror/find";
-import { openSeq } from "./layout";
+import { openSeq } from "../../editor/editor_layout";
 
 // Frame 24a's values, from the sheet of record (Substrate Shell Directions v11).
 const CARD = "#212327";

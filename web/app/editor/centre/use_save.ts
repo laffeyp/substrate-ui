@@ -6,7 +6,7 @@ import * as React from "react";
 import { Transaction } from "@codemirror/state";
 import { redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
 import { HISTORY_VIEW } from "../../../views/workspace_calls";
-import { SAVE_KEY, historyStep } from "../active_group";
+import { SAVE_KEY, historyStep } from "../../../editor/focused_group";
 import { BUFFERS, DISK, ENDS, SHAS, codecOf, normal, wrote } from "../buffers";
 import { daemonFetch } from "../../../transport/daemon_requests";
 import { emit as emitSignal } from "../../../instrumentation/signal_emitter";
@@ -17,7 +17,7 @@ import {
   Signal,
   UndoRoutedTo,
 } from "../../../vocabulary/signals.gen";
-import type { CentreContext } from "./context";
+import type { CentreContext } from "../../../editor/centre/centre_context";
 
 export function useSave(ctx: CentreContext) {
   const { paneId, sessionId, editor, view, shown, key, unsaved, markUnsaved } = ctx;

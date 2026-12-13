@@ -3,7 +3,7 @@
 // The editor's tab actions: open, close, split, move, close a group, and show a Markdown tab
 // rendered.
 
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   EditorFileOpenedHow,
   EditorGroupClosedHow,
@@ -12,16 +12,16 @@ import {
   EditorKeyRefusedReason,
   EditorMarkdownShownForm,
   Signal,
-} from "../../vocabulary/signals.gen";
-import { editorFor } from "../../editor/editor_pane_state";
+} from "../vocabulary/signals.gen";
+import { editorFor } from "./editor_pane_state";
 import {
   closeEditorGroup,
   focusGroup,
   groupHolding,
   groupLayout,
   splitEditorGroup,
-} from "../../editor/editor_groups";
-import { SHOWN, bufferKey, storeSession } from "./buffers";
+} from "./editor_groups";
+import { SHOWN, bufferKey, storeSession } from "../app/editor/buffers";
 
 /** Open a file in a tab, or show its tab; with `line` (a search result), the caret goes to that
  *  line once the file is shown. `show` false adds the tab and keeps the shown one (quick open's

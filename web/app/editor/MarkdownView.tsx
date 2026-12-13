@@ -18,7 +18,7 @@ import { EditorLinkFollowedView } from "../../vocabulary/signals.gen";
 import { headingSlug, linkKind } from "../../editor/markdown_links";
 import { LOOK } from "../../surface/appearance/look";
 import { settings } from "../../surface/viewer_settings";
-import { followLink } from "./links";
+import { followLink } from "../../editor/link_follow";
 
 const MONO = "ui-monospace,'SF Mono',Menlo,monospace";
 const LINK = "#82a5c8";

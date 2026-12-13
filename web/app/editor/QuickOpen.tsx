@@ -16,8 +16,8 @@ const editor = shownEditor;
 import { quickMatches, type QuickMatch } from "../../editor/quick_open_match";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorFileOpenedHow, Signal } from "../../vocabulary/signals.gen";
-import { find } from "./active_group";
-import { openFile } from "./tabs";
+import { find } from "../../editor/focused_group";
+import { openFile } from "../../editor/tabs";
 import { daemonFetch } from "../../transport/daemon_requests";
 
 const BOX = "#26292e";

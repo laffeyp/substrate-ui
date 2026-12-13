@@ -33,15 +33,20 @@ import { addItem, carriesChip } from "../../surface/input/attachment_chips";
 import { openMenu } from "../../surface/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";
-import { selectionChip } from "./selection_chip";
-import { bindActiveGroup, HOOKS, activeBuffer, releaseActiveGroup } from "./active_group";
-import { moveTab, TAB_TYPE } from "./tabs";
+import { selectionChip } from "../../editor/selection_chip";
+import {
+  bindActiveGroup,
+  HOOKS,
+  activeBuffer,
+  releaseActiveGroup,
+} from "../../editor/focused_group";
+import { moveTab, TAB_TYPE } from "../../editor/tabs";
 import { Tab } from "./Tab";
-import type { CentreContext } from "./centre/context";
-import { centreExtensions } from "./centre/extensions";
+import type { CentreContext } from "../../editor/centre/centre_context";
+import { centreExtensions } from "../../editor/centre/centre_extensions";
 import { useSave } from "./centre/use_save";
-import { useFind } from "./centre/use_find";
-import { useShownFile } from "./centre/use_shown_file";
+import { useFind } from "../../editor/centre/use_find";
+import { useShownFile } from "../../editor/centre/use_shown_file";
 import {
   BASES,
   DISK,

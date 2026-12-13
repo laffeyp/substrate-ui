@@ -46,10 +46,10 @@ import {
   lineChip,
 } from "../../surface/input/attachment_chips";
 import { openMenu } from "../../surface/context_menu";
-import { find } from "./active_group";
+import { find } from "../../editor/focused_group";
 import { onBufferEdit, putBuffer, unsavedBuffers, writeBuffer } from "./buffers";
-import { openFile } from "./tabs";
-import { foldColumn } from "./layout";
+import { openFile } from "../../editor/tabs";
+import { foldColumn } from "../../editor/editor_layout";
 import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
 
 const CARD = "#212327";

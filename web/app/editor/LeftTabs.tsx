@@ -15,7 +15,7 @@ import { shell } from "../state/shell";
 import { ActivityView } from "../../views/activity_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { EditorFileOpenedHow } from "../../vocabulary/signals.gen";
-import { openFile } from "./tabs";
+import { openFile } from "../../editor/tabs";
 
 const SELECT = "#2e3138";
 const FAINT = "#4a4e55";

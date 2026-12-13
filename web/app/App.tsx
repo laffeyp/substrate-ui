@@ -108,12 +108,18 @@ import {
 import { ActivityLine, TaskRows } from "./ActivityLine";
 import { AssayPage } from "./AssayPage";
 import { EditorView } from "./editor/EditorView";
-import { foldColumn, toggleDock, toggleFocus, toggleMetaPane, toggleSwap } from "./editor/layout";
+import {
+  foldColumn,
+  toggleDock,
+  toggleFocus,
+  toggleMetaPane,
+  toggleSwap,
+} from "../editor/editor_layout";
 import { openSearch } from "./editor/Search";
 import { openQuick } from "./editor/QuickOpen";
-import { addSelection } from "./editor/selection_chip";
-import { requestSave, routeUndo } from "./editor/active_group";
-import { closeFile, closeFocusedGroup, splitGroup } from "./editor/tabs";
+import { addSelection } from "../editor/selection_chip";
+import { requestSave, routeUndo } from "../editor/focused_group";
+import { closeFile, closeFocusedGroup, splitGroup } from "../editor/tabs";
 import { Dialogs } from "./Dialogs";
 import { FindBar } from "../surface/FindBar";
 import { FirstRun } from "./FirstRun";

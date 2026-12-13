@@ -7,13 +7,13 @@ import * as React from "react";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, lineNumbers } from "@codemirror/view";
 import { search, setSearchQuery } from "@codemirror/search";
-import { baseText } from "../../../editor/status_line_text";
-import { lineHunks, type Hunk } from "../../../views/line_diff";
-import type { EditorState as EditorStoreState } from "../../../editor/editor_pane_state";
-import { findCount, findMarks, queryOf, scopeField } from "../../../editor/codemirror/find";
-import { firstChange, followField } from "../../../editor/codemirror/follow_marks";
-import { outlineOf } from "../../../editor/codemirror/outline";
-import { hunkExtension, setHunks } from "../../../editor/codemirror/change_marks";
+import { baseText } from "../status_line_text";
+import { lineHunks, type Hunk } from "../../views/line_diff";
+import type { EditorState as EditorStoreState } from "../editor_pane_state";
+import { findCount, findMarks, queryOf, scopeField } from "../codemirror/find";
+import { firstChange, followField } from "../codemirror/follow_marks";
+import { outlineOf } from "../codemirror/outline";
+import { hunkExtension, setHunks } from "../codemirror/change_marks";
 import {
   BYTE_TEXT,
   CONF,
@@ -22,9 +22,9 @@ import {
   languageOf,
   lookTheme,
   matchesFor,
-} from "../../../editor/codemirror/code_look";
-import { bindingExtension } from "../../../editor/codemirror/key_bindings";
-import { HOOKS } from "../active_group";
+} from "../codemirror/code_look";
+import { bindingExtension } from "../codemirror/key_bindings";
+import { HOOKS } from "../focused_group";
 import {
   BASES,
   BUFFERS,
@@ -40,11 +40,11 @@ import {
   lineEnd,
   normal,
   type FileFacts,
-} from "../buffers";
-import { daemonFetch } from "../../../transport/daemon_requests";
-import { emit as emitSignal } from "../../../instrumentation/signal_emitter";
-import { DiffReadBase, Signal } from "../../../vocabulary/signals.gen";
-import type { CentreContext } from "./context";
+} from "../../app/editor/buffers";
+import { daemonFetch } from "../../transport/daemon_requests";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { DiffReadBase, Signal } from "../../vocabulary/signals.gen";
+import type { CentreContext } from "./centre_context";
 
 export function useShownFile(
   ctx: CentreContext,

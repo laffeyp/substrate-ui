@@ -9,7 +9,7 @@ import { ContextMenuOpenedSource, EditorGroupOpenedHow } from "../../vocabulary/
 import { ACCENT } from "../../editor/codemirror/code_look";
 import { openMenu, type MenuItem } from "../../surface/context_menu";
 import { addItem, dragChip, fileChip } from "../../surface/input/attachment_chips";
-import { closeFile, MARKDOWN, showMarkdown, splitGroup, TAB_TYPE } from "./tabs";
+import { closeFile, MARKDOWN, showMarkdown, splitGroup, TAB_TYPE } from "../../editor/tabs";
 
 /** A tab's menu: add to message, close, close the others, split right or down, and for a Markdown
  *  file its rendered form or its source. */

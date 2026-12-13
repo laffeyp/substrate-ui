@@ -22,8 +22,8 @@ import { ActivityTab, OpenTab } from "./LeftTabs";
 import { QuickOpen } from "./QuickOpen";
 import { Centre } from "./Centre";
 import { Follow } from "./Follow";
-import { foldColumn, type Column } from "./layout";
-import { moveTab, TAB_TYPE } from "./tabs";
+import { foldColumn, type Column } from "../../editor/editor_layout";
+import { moveTab, TAB_TYPE } from "../../editor/tabs";
 import { StatusLine } from "./StatusLine";
 import { trackList } from "../../surface/tiling";
 import {

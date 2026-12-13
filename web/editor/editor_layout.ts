@@ -2,18 +2,18 @@
 // Copyright (C) 2026 Peter Laffey
 // The editor's layout actions: fold, dock, swap, the meta pane, and focus.
 
-import { GraphMode } from "../state/meta";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { GraphMode } from "../app/state/meta";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   EditorColumnFoldedCause,
   EditorColumnFoldedColumn,
   EditorDockSetDock,
   EditorInspectorSwappedShowing,
   Signal,
-} from "../../vocabulary/signals.gen";
-import { stopFollowing } from "../../reveal/follow_bottom";
-import { selectSeqFromEditor, setMode } from "../state/meta";
-import { editorFor } from "../../editor/editor_pane_state";
+} from "../vocabulary/signals.gen";
+import { stopFollowing } from "../reveal/follow_bottom";
+import { selectSeqFromEditor, setMode } from "../app/state/meta";
+import { editorFor } from "./editor_pane_state";
 
 export type Column = "left" | "right" | "bottom";
 
