@@ -38,6 +38,7 @@ from substrate import (
     terminal_output,
 )
 from substrate.agents.testing.tool_arguments import run_decoded
+from support.registry_build import make_registry
 
 
 class _Started:
@@ -374,3 +375,41 @@ def test_an_awaited_start_with_no_timeout_seconds_holds_the_caller_until_the_run
         gate.set()
     caller.join(30)
     assert answers[0]["status"] == "finalised"
+
+
+def test_a_composite_application_answers_the_ids_of_its_two_sessions(tmp_path: Path) -> None:
+    catalog = make_registry(base=tmp_path / "sessions").catalog
+    runs = OneShotRuns(
+        applications=lambda: load_manifests(),
+        responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
+        catalog=lambda: catalog,
+        tail_seq=lambda root: -1,
+        on_fault=lambda run_id, exc, where: None,
+    )
+    answer = run_decoded(
+        make_run_topology(runs),
+        [
+            {
+                "name": "pair_coding",
+                "inputs": {
+                    "builder_driver_model": "deterministic",
+                    "reviewer_driver_model": "deterministic",
+                    "workspace": str(tmp_path / "pair-ws"),
+                },
+            }
+        ],
+    )
+    builder = catalog.get(answer["builder_session_id"])
+    reviewer = catalog.get(answer["reviewer_session_id"])
+    assert answer["application"] == "pair_coding"
+    assert builder is not None and reviewer is not None
+    assert reviewer.composite_of == builder.session_id
+    assert answer["builder_record"] == builder.record_root
+    assert answer["reviewer_record"] == reviewer.record_root
+    assert set(answer) == {
+        "application",
+        "builder_session_id",
+        "reviewer_session_id",
+        "builder_record",
+        "reviewer_record",
+    }
