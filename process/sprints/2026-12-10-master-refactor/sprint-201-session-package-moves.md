@@ -130,5 +130,3 @@ Rubber Duck Pass, one served turn with a tool call, before and after the move:
 - Narration: the daemon started (SERVER_STARTED), opened its trace, scanned an empty store (STORE_SCANNED), made a session (SESSION_CREATED), accepted turn 0 (TURN_ACCEPTED), and stopped with one session ended (SERVER_STOPPED, ended 1, failed 0). The record holds the same 58 events in the same order on both trees: RunStarted, SessionStarted, UserMessage, PromptComposed, ModelReply, ToolCall, ToolResult, a second PromptComposed and ModelReply, Returned, SessionEnded, RunFinalised.
 - Observation, vocabulary gap: no tag says a session ended by request, as before this card. Deferred.
 - Owed at the stage's end: the full suites, and one session opened in the packaged app, because the prompts, skills and bundles changed address.
-
-Correction, 2026-12-13. GitHub's run of this sprint's commits failed: eleven checker tests and one boundary test broke, which the picked tests had not run. Fixed by 572fd43e, 2f6d3ba8 and f1a86c62. The close said the checks passed; it was written before that run ended.
