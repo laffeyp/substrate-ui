@@ -19,18 +19,11 @@ from typing import Any
 from substrate import Event, read_record
 from substrate.agents.command_line.responder import CommandLineResponder
 from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology, _usage_of
-from substrate.agents.model_call import ModelUsage
+from orchestration.session.topology import session_topology
 from orchestration.session.views import TurnHistory
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
-
-
-def test_the_reply_carries_it_only_when_reported() -> None:
-    usage = ModelUsage(model="claude", prompt_tokens=10, completion_tokens=1, wall_ms=0)
-    assert "first_call_prompt_tokens" not in _usage_of(usage)
-    assert _usage_of(usage, None, 17679)["first_call_prompt_tokens"] == 17679
 
 
 def test_the_history_view_scales_by_the_first_call() -> None:
@@ -92,6 +85,61 @@ def _registry(tmp_path: Path, driver: CommandLineResponder) -> SessionRegistry:
         )
 
     return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+
+
+REPORTING_HARNESS = """
+import json, sys
+sys.stdin.read()
+usage = {"input_tokens": 17679, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 3}
+print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "ok"}], "usage": usage}}))
+print(json.dumps({"type": "result", "result": "ok", "usage": usage}))
+"""
+
+SILENT_HARNESS = """
+import json, sys
+sys.stdin.read()
+usage = {"input_tokens": 17679, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 3}
+print(json.dumps({"type": "result", "result": "ok", "usage": usage}))
+"""
+
+
+def _first_reply_usage(tmp_path: Path, harness: str, session_id: str) -> dict[str, Any]:
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    script = tmp_path / "harness.py"
+    script.write_text(harness, encoding="utf-8")
+    driver = CommandLineResponder(
+        [sys.executable, str(script)], name="claude", stream_format="claude-stream-json"
+    )
+    reg = _registry(tmp_path, driver)
+    manifest = reg.create(
+        session_id=session_id,
+        name=None,
+        driver="claude",
+        workspace=str(tmp_path / "ws"),
+        workspace_shape="flat",
+        bundle=None,
+        seed="",
+        make_repository=False,
+    )
+
+    def build(_m: SessionManifest, _root: Path) -> UserMessage:
+        return UserMessage(
+            text="hello",
+            turn_index=reg.next_turn_index(session_id),
+            assembled_prompt="hello",
+            slash_source="user",
+        )
+
+    reg.turn_sync(session_id, resume_event_builder=build)
+    (reply,) = [e for e in read_record(manifest.record_root) if e["kind"] == "ModelReply"]
+    return dict(reply["payload"]["usage"])
+
+
+def test_the_reply_carries_it_only_when_reported(tmp_path: Path) -> None:
+    reported = _first_reply_usage(tmp_path / "reported", REPORTING_HARNESS, "s_00000000000000d5")
+    silent = _first_reply_usage(tmp_path / "silent", SILENT_HARNESS, "s_00000000000000d6")
+    assert "first_call_prompt_tokens" not in silent
+    assert reported["first_call_prompt_tokens"] == 17679
 
 
 def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) -> None:

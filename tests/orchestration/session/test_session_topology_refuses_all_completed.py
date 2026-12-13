@@ -109,3 +109,9 @@ def test_termination_name_lists_all_ten_triggers_and_no_all_completed() -> None:
     assert "pause_await_input" in termination.name
     assert "finalise_on(SessionEnded)" in termination.name
     assert "all_completed" not in termination.name
+
+
+def test_the_guard_reads_structure_not_names() -> None:
+    _refuse_all_completed(any_of(threshold_count("all_completed_marker", 1)))
+    with pytest.raises(RegistrationError):
+        _refuse_all_completed(all_of(any_of(quiescence(), all_completed()), quiescence()))
