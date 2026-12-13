@@ -15,7 +15,7 @@ A file may open with one description of what it is. There is no other comment in
 - **Project name:** substrate-ui (the app ships as Substrate).
 - **Project type:** a macOS desktop app (Electron) over the Substrate runtime. A Python HTTP daemon, `server.py`, runs sessions and serves records; the window is the reveal shell, TypeScript built by Vite.
 - **Primary languages:** Python 3.12+ (`server.py`, stdlib `http.server`); TypeScript 5 (`web/`); JavaScript (`electron/`).
-- **Relationship to substrate:** a separate repo that depends on the kernel as a library: `substrate.api`, the bundled topologies, and the session topology's public modules (`substrate.topologies.session`, its `vocabulary`). The kernel is bundled into the app by `npm run pack:runtime`.
+- **Relationship to substrate:** a separate repo that depends on substrate as a library, by its public names only (contract `public-names-only` in `.importlinter`). The session package lives here, in `orchestration/session/`, since sprint 201. Substrate is bundled into the app by `npm run pack:runtime`.
 - **Adopted SDD kit version:** `sdd-kit-3` (read-only canon at `../sdd-kit-3/`; earlier work ran under `sdd-kit-2`; `../sdd-kit-4/` is kept for analysis, not in use).
 
 ---
@@ -26,11 +26,11 @@ A file may open with one description of what it is. There is no other comment in
 
 ---
 
-## Project scope (verbatim from BLACKBOARD ## Decisions)
+## Project scope
 
-> substrate-ui is the read + thin-control console over the Substrate runtime. It reads run records and live runs through `substrate.api` ONLY (no kernel imports), and presents: the record rail, the run-as-graph (firing-anchored Producer-instance lifespans + spawn-cohort bands), the event stream, the provenance inspector, the health verdict, record diff (first-divergence by seq), the I/O pane, and thin control (launch a bundled topology; resume a paused run; the Studio: author a Topology and build-and-launch it for real). Single-operator, dozens-of-Producers scale. Control is LAUNCH + RESUME-only (no mid-run mutation). The runtime is the source of truth; the UI is a lens, never a controller of run semantics.
+> substrate-ui is one program, an orchestration environment for language models with a surface on top. It is a tree of Runs, Inputs into them, a Workspace beside them, and Views of all three.
 
-*The scope above is the Decision as recorded. Since the daily-driver work (2026-08) the app also opens and drives sessions, panes and their workspaces; the release roadmap (`process/planning/ROADMAP-2026-10-11-before-distribution.md`) is the current plan.*
+*From `process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor.md`, section 1. It replaces the first recorded scope, a console that could launch and resume runs and change nothing in one; that Decision stays in `BLACKBOARD.md`.*
 
 ---
 
