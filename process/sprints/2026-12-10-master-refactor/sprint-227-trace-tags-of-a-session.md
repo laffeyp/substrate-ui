@@ -31,7 +31,7 @@ A move changes no behaviour: the code goes whole, its importers follow in the sa
 
 ## prerequisites
 
-- Sprint 222, which gives ending and stopping their owners.
+- Sprint 222, which gives ending and stopping their owners. They are committed on `card/background-work-and-stopping` at `40aa5d2e`: this card branches from there, merges `modular-refactor` when 222 lands, and lands after it.
 
 ## context_files
 
@@ -93,7 +93,7 @@ No text a person or a model reads changes.
 
 ## where to work
 
-From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`: `git worktree add ../card-trace-tags-of-a-session -b card/trace-tags-of-a-session modular-refactor`, then `ln -s ../substrate-ui/node_modules node_modules` there. Other builders are at work in their own worktrees; touch no file outside these cards. A baseline that must change goes in `substrate-ui/scripts/baselines/entries/trace-tags-of-a-session.json`, never in the shared files; a moved file takes its count with it and no total grows, except one or two import lines. Logs go in `/private/tmp/claude-501/s/562307510800/scratchpad/trace-tags-of-a-session/`. Push the branch after each card; merge nothing. Never `--no-verify`, never bare `git stash`. A commit message says what changed and carries no attribution of any kind. Stop within ninety minutes and report what is left. Leave no background job running; stop only processes this card started.
+From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`: `git worktree add ../card-trace-tags-of-a-session -b card/trace-tags-of-a-session 40aa5d2e`, then `ln -s ../substrate-ui/node_modules node_modules` there. Other builders are at work in their own worktrees; touch no file outside these cards. A baseline that must change goes in `substrate-ui/scripts/baselines/entries/trace-tags-of-a-session.json`, never in the shared files; a moved file takes its count with it and no total grows, except one or two import lines. Logs go in `/private/tmp/claude-501/s/562307510800/scratchpad/trace-tags-of-a-session/`. Push the branch after each card; merge nothing. Never `--no-verify`, never bare `git stash`. A commit message says what changed and carries no attribution of any kind. Stop within ninety minutes and report what is left. Leave no background job running; stop only processes this card started.
 
 ## the tests to run
 

@@ -576,7 +576,7 @@ code reads `payload.name`, 778). Gate: `lint-imports`; the three tool test files
 
 **O-34. One listing of the RunRecords under a RunRecord (stage 6, before daemon DM27, its first
 caller; amended 2026-12-13).** Rewrite.
-`run_listing.py` lists a RunRecord's delegate children, pair reviewers and held runs as
+`RunRecord` gains here the starter and whether a person may write, and a held run gives one: this listing is their first reader (amended 2026-12-13, sprint 223). A one-shot application run knows its record root and not who started it: `OneShotRuns.start` takes no parent today, and the route and the `run_topology` tool name none. It takes one here. `run_listing.py` lists a RunRecord's delegate children, pair reviewers and held runs as
 `RunRecord` values with their `ParentLink`, from `runs/parent_links.py` and
 `session_runs/run_table.py`. Bash tasks are not RunRecords and stay in `background_work.py`. Spec:
 `tests/orchestration/session_runs/test_run_listing.py`: a session with one delegate child and one held run lists
