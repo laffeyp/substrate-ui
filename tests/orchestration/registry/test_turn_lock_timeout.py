@@ -9,14 +9,14 @@ no limit: one turn that never returned held the sweep, and Electron killed the b
 
 from __future__ import annotations
 
-import threading
 import time
 from pathlib import Path
 
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.registry import SessionBusy, SessionRegistry
+from orchestration.session.registry import SessionRegistry
+from orchestration.turns.dispatcher import SessionBusy
 from support.registry_build import build_registry, run_turn
 
 SID = "s_00000000000000e3"
@@ -40,7 +40,7 @@ def _registry(tmp_path: Path) -> SessionRegistry:
 @pytest.mark.timeout(10)
 def test_a_held_lock_ends_the_wait_with_session_busy(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
-    lock = reg._turn_threading_locks.setdefault(SID, threading.Lock())
+    lock = reg.turn_queue.lock_for(SID)
     lock.acquire()
     try:
         t0 = time.monotonic()
@@ -56,4 +56,4 @@ def test_a_free_lock_runs_the_turn_and_is_released(tmp_path: Path) -> None:
     run_turn(reg, SID, "hello", lock_timeout_seconds=0.5)
     run_turn(reg, SID, "hello", lock_timeout_seconds=0.5)
     assert reg.next_turn_index(SID) == 2
-    assert not reg._turn_threading_locks[SID].locked()
+    assert not reg.turn_queue.lock_for(SID).locked()

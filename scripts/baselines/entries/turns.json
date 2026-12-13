@@ -1,0 +1,14 @@
+{
+  "complexity": {
+    "orchestration/session/registry.py::_SessionTurnDispatcher.interrupt": null,
+    "orchestration/session/registry.py::_SessionTurnDispatcher.turn_sync": null,
+    "orchestration/session/registry.py::SessionRegistry.interrupt": 12,
+    "orchestration/turns/dispatcher.py::TurnDispatcher.turn_sync": 19
+  },
+  "file_size": {
+    "substrate-ui/orchestration/session/registry.py": 555
+  },
+  "names": {
+    "substrate-ui/orchestration/session/registry.py": 8
+  }
+}

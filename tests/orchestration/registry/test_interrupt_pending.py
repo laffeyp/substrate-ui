@@ -18,7 +18,6 @@ from typing import Any
 
 import pytest
 
-import orchestration.session.registry as registry_mod
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
@@ -26,6 +25,7 @@ from orchestration.session.topology import session_topology
 from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
+from support.turn_threads import plant_before_worker
 
 SID = "s_00000000000000d1"
 
@@ -94,7 +94,7 @@ def test_an_interrupt_while_the_loop_is_busy_is_pending_and_lands(
 
     def esc() -> None:
         for _ in range(300):
-            handle = reg._running_handles.get(SID)
+            handle = reg.running_turns.get(SID)
             if handle is not None and handle.loop is not None:
                 break
             time.sleep(0.01)
@@ -114,13 +114,7 @@ def test_an_interrupt_before_the_loop_exists_is_kept(
 ) -> None:
     reg, manifest = _session(tmp_path)
     answers: list[Any] = []
-    run = registry_mod._run_resume_sync
-
-    def interrupt_first(*args: Any, **kwargs: Any) -> Any:
-        answers.append(reg.interrupt(SID))
-        return run(*args, **kwargs)
-
-    monkeypatch.setattr(registry_mod, "_run_resume_sync", interrupt_first)
+    plant_before_worker(monkeypatch, lambda: answers.append(reg.interrupt(SID)))
     reg.turn_sync(SID, resume_event_builder=_message(reg, "second"), timeout_seconds=30)
     assert answers == [PENDING_INTERRUPT]
     assert _ended_interrupted(manifest)

@@ -12,7 +12,6 @@ waits for each lock a bounded time (kernel K356).
 from __future__ import annotations
 
 import re
-import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -76,7 +75,7 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
     stuck, free = "s_00000000000000a5", "s_00000000000000a6"
     _session(reg, stuck, tmp_path)
     _session(reg, free, tmp_path)
-    lock = reg._turn_threading_locks.setdefault(stuck, threading.Lock())
+    lock = reg.turn_queue.lock_for(stuck)
     lock.acquire()
     try:
         t0 = time.monotonic()
