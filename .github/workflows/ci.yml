@@ -170,14 +170,9 @@ jobs:
       - name: Duplicate code (jscpd)
         working-directory: substrate-ui
         run: npm run dup
-      # Sprint 618, then sprint 622: the specs run under c8 (`npm run test:unit:coverage`, the same specs
-      # as `test:unit`; c8 12.0.0, pinned in package.json), which reads V8's own coverage and, with
-      # `--all`, counts every file under `web/` (129 on 2026-12-03), loaded by a spec or not. Its
-      # `--check-coverage` thresholds for lines, branches and functions (42, 80, 78, the measured levels
-      # rounded down) fail the step with exit 1 (c8's lib/commands/check-coverage.js sets exitCode 1).
-      # Node's own coverage merge gave different totals from run to run (sprint 618); c8's totals and
-      # covered sets were identical in 40 runs (sprint 621) and in five more (sprint 622). The same run
-      # writes coverage/lcov.info, which diff-cover reads next.
+      # The specs run under Istanbul (nyc, pinned in package.json), which counts code from the source of
+      # every file under web/, loaded by a spec or not. .nycrc.json holds the floors, the measured levels
+      # rounded down; under one, nyc exits 1. The run writes coverage/lcov.info, which diff-cover reads.
       - name: Client unit specs (under coverage, thresholds)
         working-directory: substrate-ui
         run: npm run test:unit:coverage
@@ -185,7 +180,7 @@ jobs:
         working-directory: substrate-ui
         run: npm run test:harness-library
       # Changed TypeScript lines, gated at the same 90% as the Python step in `server-tests` (sprint 617;
-      # source: Google Testing Blog, "Code Coverage Best Practices", 2020). c8's LCOV (`--all`) lists every
+      # source: Google Testing Blog, "Code Coverage Best Practices", 2020). nyc's LCOV lists every
       # file under `web/`, so a changed line in a file no spec imports counts as missing here (sprint 622).
       # Pull requests only, as the Python step: on a push to main the diff against origin/main is empty.
       - name: Coverage of changed lines (diff-cover, LCOV)

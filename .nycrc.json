@@ -1,0 +1,15 @@
+{
+  "all": true,
+  "include": ["web/**/*.ts", "web/**/*.tsx"],
+  "exclude": ["**/__tests__/**", "web/dist/**", "**/*.gen.ts", "**/*.d.ts"],
+  "extension": [".ts", ".tsx"],
+  "parserPlugins": ["typescript", "jsx", "classProperties", "dynamicImport", "importMeta"],
+  "reporter": ["text-summary", "lcovonly"],
+  "report-dir": "coverage",
+  "temp-dir": "coverage/.nyc",
+  "check-coverage": true,
+  "statements": 45,
+  "branches": 36,
+  "functions": 36,
+  "lines": 46
+}
