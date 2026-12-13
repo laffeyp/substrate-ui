@@ -126,12 +126,12 @@ def _first_reply_usage(tmp_path: Path, harness: str, session_id: str) -> dict[st
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text="hello",
-            turn_index=reg.next_turn_index(session_id),
+            turn_index=reg.turn_queue.next_turn_index(session_id),
             assembled_prompt="hello",
             slash_source="user",
         )
 
-    reg.turn_sync(session_id, resume_event_builder=build)
+    reg.dispatcher.turn_sync(session_id, resume_event_builder=build)
     (reply,) = [e for e in read_record(manifest.record_root) if e["kind"] == "ModelReply"]
     return dict(reply["payload"]["usage"])
 
