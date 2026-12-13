@@ -1,7 +1,7 @@
 ---
 id: 194
 card: electron-main D5, M14
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. D5 (`ee4117ab` red, `6bcf91b1`): the preload script and the boot script no longer listen for `open-record` and `close-window`, which no menu item sends. M14 `7b7b06ae`: `electron/menu_commands.ts` is the one list of 13 menu words; the sandboxed preload spells them again, and the new gate `menu_commands_agree` fails when the menu, the preload and the list differ. `50d37eb6` moves two input specs to `web/surface/input/__tests__/`. Eight gates and 429 unit specs pass on the branch. Checks pass on the merged tree; golden master passes with its records unchanged.
