@@ -16,6 +16,7 @@ from daemon.trace import (
     report_run_faulted,
     report_run_finished,
     report_run_started,
+    report_session_created,
 )
 from orchestration.applications.catalog import ApplicationCatalog
 from orchestration.applications.one_shot_runs import OneShotRuns
@@ -87,6 +88,7 @@ class App:
             session_topology_factory=functools.partial(topology_from_manifest, self.opening),
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
+            on_session_created=report_session_created,
         )
         self.background_work.register_end_cleanups(self.sessions.end_callbacks)
         return self.sessions

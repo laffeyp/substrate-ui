@@ -190,3 +190,107 @@ def test_a_run_reports_its_start_and_its_finish_once_each(
         (begun.run_id, "best_of_n_verified", "finalised")
     ]
     assert finished[0][3] >= 0
+
+
+class _RaisingRuntime:
+    release = threading.Event()
+    wait_first = False
+
+    def __init__(self, record_root: Path, **settings: Any) -> None:
+        pass
+
+    async def run(self, factory: Any, name: str | None = None) -> Any:
+        if _RaisingRuntime.wait_first:
+            await asyncio.to_thread(_RaisingRuntime.release.wait, 10)
+        raise ValueError("the run raised")
+
+
+def _closings(
+    tmp_path: Path,
+) -> tuple[OneShotRuns, list[tuple[str, str, bool]], list[tuple[str, str, str, int]], list[str]]:
+    started: list[tuple[str, str, bool]] = []
+    finished: list[tuple[str, str, str, int]] = []
+    faulted: list[str] = []
+    runs = OneShotRuns(
+        applications=lambda: load_manifests(),
+        responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
+        catalog=lambda: None,
+        tail_seq=lambda root: -1,
+        on_fault=lambda run_id, exc, where: faulted.append(run_id),
+        on_started=lambda run_id, name, awaited: started.append((run_id, name, awaited)),
+        on_finished=lambda run_id, name, status, elapsed_ms: finished.append(
+            (run_id, name, status, elapsed_ms)
+        ),
+    )
+    return runs, started, finished, faulted
+
+
+def _wait_for(condition: Any) -> None:
+    for _ in range(200):
+        if condition():
+            return
+        threading.Event().wait(0.05)
+
+
+@pytest.fixture
+def raising(monkeypatch: pytest.MonkeyPatch) -> None:
+    _RaisingRuntime.release.clear()
+    _RaisingRuntime.wait_first = False
+    monkeypatch.setattr(one_shot_runs, "Runtime", _RaisingRuntime)
+    monkeypatch.setitem(
+        one_shot_runs.APP_BUILDERS, "best_of_n_verified", lambda responders, inputs, folder: None
+    )
+
+
+def test_an_awaited_run_that_raises_to_its_waiting_caller_closes_as_failed(
+    tmp_path: Path, raising: None
+) -> None:
+    runs, started, finished, faulted = _closings(tmp_path)
+    with pytest.raises(ValueError):
+        runs.start("best_of_n_verified", _INPUTS, True)
+    assert [(s[2]) for s in started] == [True]
+    assert [(f[0], f[2]) for f in finished] == [(started[0][0], "failed")]
+    assert faulted == []
+
+
+def test_a_background_run_that_raises_closes_with_the_fault_tag_alone(
+    tmp_path: Path, raising: None
+) -> None:
+    runs, started, finished, faulted = _closings(tmp_path)
+    runs.start("best_of_n_verified", _INPUTS, False)
+    _wait_for(lambda: faulted)
+    assert faulted == [started[0][0]]
+    assert finished == []
+
+
+def test_an_awaited_run_that_raises_after_its_caller_left_closes_with_the_fault_tag_alone(
+    tmp_path: Path, raising: None
+) -> None:
+    _RaisingRuntime.wait_first = True
+    runs, started, finished, faulted = _closings(tmp_path)
+    with pytest.raises(TimeoutError):
+        runs.start("best_of_n_verified", _INPUTS, True, 0.2)
+    _RaisingRuntime.release.set()
+    _wait_for(lambda: faulted)
+    assert faulted == [started[0][0]]
+    assert finished == []
+
+
+def test_an_awaited_run_that_ends_well_after_its_caller_left_closes_as_finished(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, finishing: None
+) -> None:
+    gate = threading.Event()
+
+    class Slow(_FinishingRuntime):
+        async def run(self, factory: Any, name: str | None = None) -> Any:
+            await asyncio.to_thread(gate.wait, 10)
+            return SimpleNamespace(status=RunStatus.FINALISED)
+
+    monkeypatch.setattr(one_shot_runs, "Runtime", Slow)
+    runs, started, finished, faulted = _closings(tmp_path)
+    with pytest.raises(TimeoutError):
+        runs.start("best_of_n_verified", _INPUTS, True, 0.2)
+    gate.set()
+    _wait_for(lambda: finished)
+    assert [(f[0], f[2]) for f in finished] == [(started[0][0], "finalised")]
+    assert faulted == []

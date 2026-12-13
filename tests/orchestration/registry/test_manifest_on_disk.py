@@ -28,7 +28,7 @@ IDS = ("s_tree_root", "s_tree_middle", "s_tree_leaf_a", "s_tree_leaf_b")
 def loaded(tmp_path: Path) -> tuple[SessionCatalog, Path]:
     base = tmp_path / "sessions"
     shutil.copytree(COMMITTED, base)
-    catalog = SessionCatalog(base, NameIndex(base))
+    catalog = SessionCatalog(base, NameIndex(base), lambda manifest: None)
     assert catalog.boot_scan() == []
     return catalog, base
 

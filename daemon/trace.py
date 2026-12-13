@@ -13,6 +13,7 @@ import time
 import traceback
 from typing import Any
 
+from orchestration.registry.manifest import SessionManifest
 from signals_gen import ApiRefusedArea, SessionCreatedContinuedFrom, Signal
 
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
@@ -155,16 +156,16 @@ def report_run_faulted(run_id: str, exc: BaseException, where: str) -> None:
     )
 
 
-def report_session_created(
-    session_id: str, driver: str, workspace_shape: str, continued_from: SessionCreatedContinuedFrom
-) -> None:
+def report_session_created(manifest: SessionManifest) -> None:
     TRACE.emit(
         Signal.SESSION_CREATED,
         {
-            "session_id": session_id,
-            "driver": driver,
-            "workspace_shape": workspace_shape,
-            "continued_from": continued_from,
+            "session_id": manifest.session_id,
+            "driver": str(manifest.driver),
+            "workspace_shape": str(manifest.workspace_shape),
+            "continued_from": SessionCreatedContinuedFrom.CLAUDE_CODE
+            if manifest.continued_session
+            else SessionCreatedContinuedFrom.NONE,
         },
     )
 

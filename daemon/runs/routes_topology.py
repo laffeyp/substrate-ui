@@ -4,10 +4,8 @@
 
 from __future__ import annotations
 
-from signals_gen import SessionCreatedContinuedFrom
 from daemon.exchange import Exchange
-from daemon.trace import report_session_created
-from orchestration.applications.one_shot_runs import StartedComposite, StartedRun
+from orchestration.applications.one_shot_runs import StartedRun
 from orchestration.vocabulary.refusals import (
     BuilderFailed,
     MissingInput,
@@ -39,9 +37,7 @@ def topology_run(h: Exchange, application_name: str) -> None:
         return
     try:
         if composite:
-            started = runs.start_composite(application_name, inputs)
-            _report_composite_sessions(h, started)
-            h.json(started.answer())
+            h.json(runs.start_composite(application_name, inputs).answer())
         else:
             await_completion = body.get("await_completion", True)
             h.json(_started_answer(runs.start(application_name, inputs, await_completion)))
@@ -51,20 +47,6 @@ def topology_run(h: Exchange, application_name: str) -> None:
         h.error(501, str(exc))
     except BuilderFailed as exc:
         h.error(400, str(exc))
-
-
-def _report_composite_sessions(exchange: Exchange, started: StartedComposite) -> None:
-    if exchange.app.sessions is None:
-        return
-    for session_id in (started.builder_session_id, started.reviewer_session_id):
-        manifest = exchange.app.sessions.catalog.get(session_id)
-        if manifest is not None:
-            report_session_created(
-                session_id,
-                str(manifest.driver),
-                str(manifest.workspace_shape),
-                SessionCreatedContinuedFrom.NONE,
-            )
 
 
 def topology_status(h: Exchange, application_name: str, run_id: str) -> None:

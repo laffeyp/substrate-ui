@@ -8,13 +8,13 @@ import uuid
 from pathlib import Path
 from typing import Any, cast
 
-from signals_gen import Signal, SessionCreatedContinuedFrom, SessionCreatedWorkspaceShape
+from signals_gen import Signal
 from orchestration.registry.name_index import NameCollision
 from orchestration.turns.dispatcher import SessionEndedMidTurn
 from daemon.exchange import Exchange
 from orchestration.vocabulary.refusals import Stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
-from daemon.trace import TRACE, report_session_created
+from daemon.trace import TRACE
 from orchestration import state_folders
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.records.catalog import SAFE_RECORD_NAME
@@ -83,12 +83,6 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
                 workspace_shape="flat",
                 bundle=None,
                 seed="",
-            )
-            report_session_created(
-                session_id,
-                str(driver),
-                SessionCreatedWorkspaceShape.FLAT,
-                SessionCreatedContinuedFrom.NONE,
             )
         except NameCollision as exc:
             session_id = exc.existing_session_id

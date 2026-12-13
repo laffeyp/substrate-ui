@@ -6,6 +6,7 @@ uses. It holds no state of its own and forwards nothing; a caller names the owne
 from __future__ import annotations
 
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 
 from orchestration.inputs.append import EventAppender
@@ -13,6 +14,7 @@ from orchestration.inputs.interrupt import Interrupter, schedule_cancel
 from orchestration.mcp_channel import McpChannels
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
+from orchestration.registry.manifest import SessionManifest
 from orchestration.registry.manifest_edits import ManifestEdits
 from orchestration.registry.name_index import NameIndex
 from orchestration.session_ending import SessionEnding
@@ -31,12 +33,13 @@ class Sessions:
         session_topology_factory: SessionTopologyFactory | None = None,
         turn_queue_cap: int = 4,
         auto_boot: bool = True,
+        on_session_created: Callable[[SessionManifest], None],
     ) -> None:
         self.base = Path(base) if base is not None else sessions_base()
         self.names = NameIndex(self.base)
         self.channels = McpChannels()
         self.end_callbacks = EndCallbacks()
-        self.catalog = SessionCatalog(self.base, self.names)
+        self.catalog = SessionCatalog(self.base, self.names, on_session_created)
         self.manifest_edits = ManifestEdits(self.catalog)
         self.running_turns = RunningTurns()
         self.turn_queue = TurnQueue(turn_queue_cap, self._record_root_of)

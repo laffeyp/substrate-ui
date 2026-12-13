@@ -1383,7 +1383,7 @@
       ],
       "optional_payload": [],
       "note": "The server created a session for a window's open request. v0.69: continued_from, the tool whose session this one continues (claude_code), or none.",
-      "emit_site": "daemon/sessions/routes_open.py session_create (POST /api/session); daemon/sessions/routes_agent.py agent_turn (POST /api/agent); daemon/runs/routes_topology.py topology_run, once for each of the two sessions a composite application opens (v0.87)",
+      "emit_site": "daemon/trace.py report_session_created, handed each manifest by orchestration/registry/catalog.py SessionCatalog.create (v0.87): POST /api/session, POST /api/agent, the two sessions of a composite application (the route and the run_topology tool) and a delegate's child",
       "field_types": {
         "session_id": "string (kernel session id)",
         "driver": "string (driver name)",
@@ -2876,7 +2876,7 @@
         "awaited"
       ],
       "optional_payload": [],
-      "note": "The server started a one-shot application run (POST /api/topology/<application>/run). awaited true: the request waits for the run to end; false: the run goes on a worker thread and a status poll reads it. Pair: APPLICATION_RUN_FINISHED, or RUN_FAULTED for a background run that raised, or SERVER_FAULTED for an awaited run that raised.",
+      "note": "The server started a one-shot application run (POST /api/topology/<application>/run). awaited true: the request waits for the run to end; false: the run goes on a worker thread and a status poll reads it. Pair: exactly one of APPLICATION_RUN_FINISHED (the kernel's status, or failed for an awaited run that raised to its caller, who also gets SERVER_FAULTED) or RUN_FAULTED (a background run that raised, or an awaited run that raised after its caller left on the limit).",
       "emit_site": "daemon/trace.py report_run_started, handed by orchestration/applications/one_shot_runs.py OneShotRuns.start",
       "field_types": {
         "run_id": "string (the run's id, as RUN_FAULTED names it)",
@@ -2895,7 +2895,7 @@
         "elapsed_ms"
       ],
       "optional_payload": [],
-      "note": "A one-shot application run ended with a status the kernel gave it; a run that raised writes RUN_FAULTED or SERVER_FAULTED instead. A run awaited past its timeout still writes this when it later ends.",
+      "note": "A one-shot application run ended: with the status the kernel gave it, or failed when an awaited run raised to the caller still waiting (the caller's request also writes SERVER_FAULTED). A run awaited past its limit writes this when it later ends well; one that raises then or in the background writes RUN_FAULTED instead. Each started run writes exactly one of the two.",
       "emit_site": "daemon/trace.py report_run_finished, handed by orchestration/applications/one_shot_runs.py OneShotRuns",
       "field_types": {
         "run_id": "string (the run's id)",

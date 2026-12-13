@@ -235,16 +235,18 @@ class OneShotRuns:
             finally:
                 self._runs.pop(run_id, None)
                 shutil.rmtree(folder, ignore_errors=True)
-            if failure is None:
-                self._report_finished(run_id, name, result.status, started_at)
             with decision:
                 if failure is None:
                     box["result"] = result
                 else:
                     box["error"] = failure
                 abandoned = box.get("abandoned", False)
-            if failure is not None and abandoned:
+            if failure is None:
+                self._report_finished(run_id, name, result.status, started_at)
+            elif abandoned:
                 self._on_fault(run_id, failure, work.__name__)
+            else:
+                self._report_finished(run_id, name, RunStatus.FAILED, started_at)
 
         handle: dict[str, Any] = {
             "record_root": record_root,
