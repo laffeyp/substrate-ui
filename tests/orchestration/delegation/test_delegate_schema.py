@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 from orchestration.session.registry import SessionRegistry
-from orchestration.session.delegate import make_delegate
+from orchestration.delegation.delegate_tool import make_delegate
 from substrate.agents.tools.tool_arguments import named_to_positional, ollama_tools
 from substrate.agents.testing.tool_arguments import run_decoded
 

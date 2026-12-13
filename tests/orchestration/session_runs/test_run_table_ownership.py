@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.runs import hold
+from orchestration.session_runs import run_table, run_tool
 from orchestration.session.run import RunSpec
 from orchestration.vocabulary.events import SessionEndRequested, UserMessage, RunSession
 from orchestration.session.topology import session_topology
@@ -38,16 +38,16 @@ pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=N
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 SLOW = [("bash", ["sleep 30"])]
 
-_TABLES: list[hold.RunTable] = []
+_TABLES: list[run_table.RunTable] = []
 
 
 def _registry(
     tmp_path: Path, name: str, tools: dict[str, Any]
-) -> tuple[SessionRegistry, hold.RunTable]:
-    runs = hold.RunTable()
+) -> tuple[SessionRegistry, run_table.RunTable]:
+    runs = run_table.RunTable()
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        tools[m.session_id] = hold.make_run_tool(m.session_id, runs)
+        tools[m.session_id] = run_tool.make_run_tool(m.session_id, runs)
         return session_topology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
@@ -90,7 +90,9 @@ def _open(reg: SessionRegistry, tmp_path: Path, sid: str) -> None:
     )
 
 
-def _start_run(runs: hold.RunTable, tmp_path: Path, sid: str, run_id: str, script: Any) -> None:
+def _start_run(
+    runs: run_table.RunTable, tmp_path: Path, sid: str, run_id: str, script: Any
+) -> None:
     repo = tmp_path / f"repo_{run_id}"
     repo.mkdir()
     (repo / "a.txt").write_text("a\n")
@@ -118,7 +120,7 @@ def _start_run(runs: hold.RunTable, tmp_path: Path, sid: str, run_id: str, scrip
     runs.start(sid, run_id, "build", sessions, worker, root)
 
 
-def _wait(runs: hold.RunTable, owner: str, run_id: str) -> None:
+def _wait(runs: run_table.RunTable, owner: str, run_id: str) -> None:
     deadline = time.monotonic() + 60
     while runs.running(owner, run_id):
         assert time.monotonic() < deadline, "the run did not end"
@@ -126,7 +128,7 @@ def _wait(runs: hold.RunTable, owner: str, run_id: str) -> None:
 
 
 def test_the_module_global_is_gone(tmp_path: Path) -> None:
-    assert not hasattr(hold, "TABLE")
+    assert not hasattr(run_table, "TABLE")
     assert not hasattr(SessionRegistry(base=tmp_path / "sessions"), "runs")
 
 
@@ -199,7 +201,7 @@ def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
 
 
 def test_a_run_tool_built_without_a_table_gets_its_own_fresh_one() -> None:
-    one, two = hold.make_run_tool("o"), hold.make_run_tool("o")
+    one, two = run_tool.make_run_tool("o"), run_tool.make_run_tool("o")
     with pytest.raises(ValueError, match="this session has no runs"):
         run_decoded(one, [{"run_id": "r_x", "action": "stop"}])
     assert one is not two

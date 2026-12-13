@@ -39,7 +39,7 @@ function git(args: string[]): string[] {
 }
 
 function changedFiles(base: string): string[] {
-  const tracked = git(["diff", "--name-only", base]);
+  const tracked = git(["diff", "--name-only", "--no-renames", base]);
   const untracked = git(["ls-files", "--others", "--exclude-standard"]);
   return [...new Set([...tracked, ...untracked])].sort();
 }
@@ -183,6 +183,21 @@ function testsOfChangedData(changed: string[]): string[] {
   return [...folders].flatMap((folder) => walk(`tests/orchestration/${folder}`, isTest));
 }
 
+function testsOfChangedFixtures(changed: string[]): string[] {
+  const folders = new Set(
+    changed
+      .map((path) => /^tests\/(?:.*\/)?fixtures\/([^/]+)\//.exec(path)?.[1])
+      .filter((folder) => folder !== undefined),
+  );
+  if (folders.size === 0) {
+    return [];
+  }
+  return walk("tests", isTest).filter((test) => {
+    const text = readFileSync(test, "utf8");
+    return text.includes("fixtures") && [...folders].some((folder) => text.includes(folder));
+  });
+}
+
 function selectPyTests(changed: string[]): string[] {
   const changedTests = changed.filter((path) => path.startsWith("tests/") && isTest(path));
   const changedCode = changed.filter((path) => path.endsWith(".py") && isProduct(path));
@@ -195,6 +210,7 @@ function selectPyTests(changed: string[]): string[] {
     }
   }
   testsOfChangedData(changed).forEach((path) => tests.add(path));
+  testsOfChangedFixtures(changed).forEach((path) => tests.add(path));
   return [...tests].sort();
 }
 

@@ -12,7 +12,7 @@ runs.
 
 The caller also steps through a run's events from a seq, and replays it (the kernel's level-2 check
 of every recorded decision). The caller's model reaches these through the `run` tool
-(`make_run_tool`); the app reads `listing`.
+(`orchestration/session_runs/run_tool.py`); the app reads `listing`.
 """
 
 from __future__ import annotations
@@ -25,12 +25,10 @@ from pathlib import Path
 from typing import Any
 
 import msgspec
-from msgspec import Struct
 
 from substrate import Runtime, Topology, describe_error, read_record, replay
 from substrate.agents.tool_loop.events import ToolCall
-from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools import TOOL_NAME_RUN
+from substrate.agents.tools.tool import ToolContext
 from orchestration.vocabulary.events import (
     ReportWritten,
     SessionEnded,
@@ -248,76 +246,7 @@ class RunTable:
         )
 
 
-RUN_TOOL_NAME = TOOL_NAME_RUN
-RUN_ACTIONS = ("stop", "events", "replay")
-_RUN_TOOL_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "run_id": {"type": "string", "description": "a run this session started"},
-        "action": {"type": "string", "enum": list(RUN_ACTIONS)},
-        "from_seq": {"type": "integer", "description": "events: the first seq to read"},
-        "limit": {"type": "integer", "description": "events: how many to read"},
-    },
-    "required": ["run_id", "action"],
-    "x-args-passthrough": True,
-}
-
-
-class RunArgs(Struct, frozen=True):
-    run_id: Any = ""
-    action: Any = ""
-    from_seq: Any = 0
-    limit: Any = 50
-
-
-def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
-    table = runs if runs is not None else RunTable()
-
-    def _run(args: RunArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
-        run_id, action = str(args.run_id), str(args.action)
-        if action not in RUN_ACTIONS:
-            raise ValueError(f"run: action must be one of {list(RUN_ACTIONS)}; got {action!r}")
-        try:
-            if action == "events":
-                limit = int(args.limit)
-                rows = table.events(owner, run_id, int(args.from_seq), limit)
-                out: dict[str, Any] = {"events": rows}
-                if len(rows) == limit:
-                    out["next"] = (
-                        f"more follow: run(run_id={run_id!r}, action='events', "
-                        f"from_seq={int(rows[-1]['seq']) + 1})"
-                    )
-                return out
-            if action == "replay":
-                return table.replay(owner, run_id)
-            table.stop(owner, run_id)
-        except KeyError as exc:
-            ids = [r["run_id"] for r in table.listing(owner)]
-            held = f"this session's runs: {', '.join(ids)}" if ids else "this session has no runs"
-            raise ValueError(f"run: no run {run_id!r}; {held}") from exc
-        return {"run_id": run_id, "action": action, "ok": True}
-
-    return Tool(
-        name=RUN_TOOL_NAME,
-        describe=(
-            "run(run_id, action=stop|events|replay, from_seq?, limit?): control a run this "
-            "session started (build, review, topology_run). `stop` ends it now; it ends "
-            "`stopped`. `events` reads its record from from_seq, limit at a time: seq, kind and "
-            "payload of each event. `replay` checks every decision the run recorded and returns "
-            "how many held."
-        ),
-        deterministic=False,
-        run=_run,
-        schema=_RUN_TOOL_SCHEMA,
-        args_type=RunArgs,
-    )
-
-
 __all__ = [
-    "RUN_ACTIONS",
-    "RUN_TOOL_NAME",
     "HeldRun",
-    "RunArgs",
     "RunTable",
-    "make_run_tool",
 ]

@@ -60,7 +60,7 @@ The child runs the real model on the real task. It gets its own `workspace/` sub
 
 The tool seam is synchronous: the child runs to completion on a worker thread, blocking like `bash`. `embedded_substrate` is the concurrent-child shape, deferred.
 
-Home: `orchestration/session/delegate.py`. Records: the child's own `tool_loop` record, cited from `ToolResult.output.child_root` on the parent. Contract: `tests/orchestration/delegation`.
+Home: `orchestration/delegation/delegate_tool.py` and `orchestration/delegation/child_session.py`. Records: the child's own `tool_loop` record, cited from `ToolResult.output.child_root` on the parent. Contract: `tests/orchestration/delegation`.
 
 ## Verifying the library
 

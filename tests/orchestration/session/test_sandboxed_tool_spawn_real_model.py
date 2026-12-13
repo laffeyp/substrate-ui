@@ -18,7 +18,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.ollama.responder import OllamaResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.delegate import make_delegate
+from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
