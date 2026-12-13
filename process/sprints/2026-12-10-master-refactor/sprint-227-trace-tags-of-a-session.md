@@ -1,7 +1,7 @@
 ---
 id: 227
 card: the recorded vocabulary gaps
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -102,3 +102,15 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. The server's trace says what it left out. Vocabulary 0.87, 182 tags, seven of them new: `SESSION_ENDED`, `SESSION_DELETED`, `SESSION_EDITED`, `INTERRUPT_ANSWERED`, `APPLICATION_RUN_STARTED`, `APPLICATION_RUN_FINISHED`, `MODEL_PROBE_FAILED`. `SESSION_CREATED` is written from one callback of `SessionCatalog.create`, so the two sessions of a pair and a delegate's child, which no trace named, appear. Each application run that starts closes with one tag, whichever way it ends, a run the quit stops among them. `SESSION_EDITED` names the fields whose value changed, also when the same request is then refused. `fault_where` reads frames under `orchestration/` (daemon DM8, done here), so a fault there is named by its own function. `SESSION_KINDS` gains `ModelReplyFragment`, `SESSION_EXTERNAL` gains `ToolProgress`, and a test compares the set with what `session_topology` registers; it was compared with a copy of itself.
+
+Refused, with the grounds in `proposals.json`: a tag for a quarantined Trigger and the references of a `TURN_ACCEPTED`, since the record holds both and the page shows the first; a server tag for a save through `POST .../file/written`, which would count one save twice.
+
+Observed in a served daemon and in the packaged app built from `13901226`, each with a temporary state folder: every new tag fired, read back with `scripts/read_trace.py`, no rule broken and the launch closed. The last commit, a `PATCH` refused after it changed a field, came after that package and is shown by two tests through a served daemon. Shown by tests alone, under planted faults or fixtures, as the trace rule allows for failure rows: `RUN_FAULTED`; `APPLICATION_RUN_FINISHED` with `failed` and `incomplete`; `SESSION_ENDED` with `ended_mid_turn` and `torn`; `INTERRUPT_ANSWERED` for a turn that was running; `SESSION_DELETED` for a descendant; a second `MODEL_PROBE_FAILED` after a recovery.
+
+**Rubber Duck Pass**, over the packaged trace. `SESSION_CREATED`, `TURN_ACCEPTED` with one attachment, by reference; `SESSION_EDITED` names `per_turn`; `INTERRUPT_ANSWERED` says nothing was running; `SESSION_ENDED` `ended` at seq 40. A second session is ended `fresh` at seq -1; a third is deleted. `MODEL_PROBE_FAILED` names the model and `URLError`. Two `APPLICATION_RUN_STARTED`, one awaited and one not, are each followed by `APPLICATION_RUN_FINISHED` with the same run id. Two `SESSION_CREATED` for the pair. `SERVER_STOPPED`, `SERVER_EXITED` with code 0, `APP_QUIT_COMPLETED`. Missing pair: none. Order: `MODEL_PROBE_FAILED` stands before the `SESSION_CREATED` whose model it asked about, as the probe runs first (expected). Payload anomaly: the agent route's `TURN_ACCEPTED` leaves out `by_reference`, a required field (`deferred` to daemon DM13, stage 6, which gives both routes one turn builder). Vocabulary gap: none left of the list. Timing and tone: none. The golden master passes with its records unchanged.
+
+GitHub's first run on the merge (`daf7a785`) failed one test of 2,010: `test_session_patch_fields_parity_162.py` reads the text of `routes_edit.py`, and the last fix had moved that text into `_apply_patch`. The test imports nothing from the file, so `scripts/smallest_test_set.ts` did not pick it. The test is corrected, and the script now picks a test that names a changed file in quotes. The next run passed every test and failed its coverage step: this sprint's fault-location tests compiled probes under the names of files in `daemon/` and `orchestration/` that do not exist. The probes stand in a temporary folder now. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (bbd8a3fa) and passed.
