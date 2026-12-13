@@ -17,6 +17,8 @@ from enum import StrEnum
 from typing import Any, NamedTuple
 
 from substrate import (
+    PRODUCER_COMPLETED,
+    PRODUCER_FAILED,
     PRODUCER_STARTED,
     RUN_STARTED,
     Ctx,
@@ -241,6 +243,8 @@ class TurnStateView:
                     RUN_STARTED,
                     UserMessage.__name__,
                     PRODUCER_STARTED,
+                    PRODUCER_COMPLETED,
+                    PRODUCER_FAILED,
                     ModelReply.__name__,
                     ToolResult.__name__,
                     Returned.__name__,
