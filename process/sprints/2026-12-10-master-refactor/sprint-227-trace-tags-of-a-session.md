@@ -71,7 +71,7 @@ The files under `context_files`.
 
 ## observation contract
 
-Through a served daemon with a temporary state folder: each event once, and the trace read back with `scripts/read_trace.py`.
+Through a served daemon with a temporary state folder: each event once, and the trace read back with `scripts/read_trace.py`. Then the same in the app built by `npm run pack:dev`, with a temporary state folder: by the working agreement's trace rule, no sprint that adds a tag closes until the tag has fired in the packaged app's trace.
 
 ## done criteria
 
