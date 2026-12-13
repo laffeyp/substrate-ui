@@ -2,7 +2,9 @@
   "reason": "Window-editor M1 moves modules of web/app into web/surface, so each baselined count follows the file that holds its names, and the harness's one import of the grid geometry follows it to tiling.ts.",
   "names": {
     "substrate-ui/web/app/derive/terminal_type.ts": null,
-    "substrate-ui/web/surface/appearance/terminal_typography.ts": 1
+    "substrate-ui/web/surface/appearance/terminal_typography.ts": 1,
+    "substrate-ui/web/app/state/shell.ts": null,
+    "substrate-ui/web/surface/menu_commands.ts": 1
   },
   "product_imports": {
     "remove": [
@@ -13,6 +15,6 @@
     ]
   },
   "file_size": {
-    "substrate-ui/web/app/App.tsx": 2524
+    "substrate-ui/web/app/App.tsx": 2525
   }
 }

@@ -88,7 +88,8 @@ import { languageKey, selectedTurn } from "./derive/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "./keymap";
 import { streamIndexFor } from "./derive/stream_index";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
-import { onCommand, shell } from "./state/shell";
+import { shell } from "./state/shell";
+import { onCommand } from "../surface/menu_commands";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   Surface,

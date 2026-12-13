@@ -11,7 +11,7 @@
 // distant rows are replaced by spacer divs whose heights come from a measurement cache.
 
 import * as React from "react";
-import { useController } from "./useController";
+import { usePaneView } from "../../surface/use_pane_view";
 import { Row } from "./Row";
 import { useScrollAnchor } from "./useScrollAnchor";
 import { RowIndex, keyForRow, type VisibleRange } from "./row_index";
@@ -131,7 +131,7 @@ function drawnKeys(rows: readonly TranscriptRow[], first: number): DrawnKeys {
 // --- Component ---
 
 export function Transcript(props: TranscriptProps): React.ReactElement | null {
-  const snapshot = useController(props.paneId);
+  const snapshot = usePaneView(props.paneId);
   const { registerRow, attachTo, scrollerRef } = useScrollAnchor(
     `${props.view}:${props.paneId}`,
     props.paneId,
