@@ -29,7 +29,7 @@ import { Transcript } from "../reveal/transcript";
 import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
 import { LOOK, transcriptVars } from "../surface/appearance/look";
 import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
-import { liveActivity } from "../reveal/activity";
+import { liveActivity } from "../views/session_bar_line";
 import {
   fontSize,
   loadSettings,
@@ -105,7 +105,8 @@ import {
   type Page,
   type ViewState,
 } from "./derive/open_view";
-import { ActivityLine, TaskRows } from "./ActivityLine";
+import { SessionBarLine } from "../views/SessionBarLine";
+import { BackgroundTaskRows } from "../views/BackgroundTaskRows";
 import { AssayPage } from "./AssayPage";
 import { EditorView } from "./editor/EditorView";
 import { foldColumn, toggleDock, toggleFocus, toggleMetaPane, toggleSwap } from "./editor/layout";
@@ -166,7 +167,7 @@ import {
   WindowFaultedSource,
   type SignalPayloads,
 } from "../vocabulary/signals.gen";
-import type { Activity } from "../reveal/activity";
+import type { Activity } from "../views/session_bar_line";
 
 // UI sprint 132 (kernel K288, session vocabulary § R): the guidance levels the bar offers, each
 // with the bundle that carries it. `auto` names none, so the daemon picks the model's default. UI
@@ -387,7 +388,7 @@ const HALF_OF_LINE: Record<PickerLineEnteredLine, PaneDrawnPickerLine> = {
   [PickerLineEnteredLine.LENGTH]: PaneDrawnPickerLine.LENGTH,
   [PickerLineEnteredLine.TONE]: PaneDrawnPickerLine.TONE,
 };
-/** PANE_DRAWN.turn_state for what the activity line draws (web/reveal/activity.ts). */
+/** PANE_DRAWN.turn_state for what the activity line draws (web/views/session_bar_line.ts). */
 const TURN_OF_ACTIVITY: Record<Activity["kind"], PaneDrawnTurnState> = {
   live: PaneDrawnTurnState.RUNNING,
   failed: PaneDrawnTurnState.FAILED,
@@ -2378,10 +2379,10 @@ export class App extends React.Component<AppProps, AppState> {
                   </ErrorBoundary>
                 </div>
                 <div data-view="meta" data-pane-id={String(fp.id)} style={{ flex: "none" }}>
-                  <ActivityLine paneId={fp.id} view="meta" />
+                  <SessionBarLine paneId={fp.id} view="meta" />
                 </div>
                 <div data-view="meta" data-pane-id={String(fp.id)} style={{ flex: "none" }}>
-                  <TaskRows paneId={fp.id} view="meta" />
+                  <BackgroundTaskRows paneId={fp.id} view="meta" />
                 </div>
                 <div
                   data-view="meta"

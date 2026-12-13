@@ -62,12 +62,6 @@
     },
     {
       "file": "web/controller/index.ts",
-      "kind": "exports",
-      "symbol": "RunController",
-      "note": "barrel re-export of RunController; no file imports it through the barrel"
-    },
-    {
-      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ConnectionState",
       "note": "barrel re-export; views import each name from its own file"

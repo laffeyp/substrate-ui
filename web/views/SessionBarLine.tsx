@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The session bar line and the running background tasks under a pane's transcript (sprint 266; plan
+// The session bar line under a pane's transcript (sprint 266; plan
 // PLAN-2026-11-04-shell-to-react-r5.md, C2). The line names the turn and what it is doing, or how
-// the last one ended (web/reveal/activity.ts), then the session's settings and language shifts
-// (web/reveal/settings_tail.ts). Styles are those of
+// the last one ended, then the session's settings and language shifts (both in
+// web/views/session_bar_line.ts). Styles are those of
 // the dc-runtime template (`web/reveal.html` at `d4322e1`); the panes view and the meta view differ
 // only in padding, so `view` picks it.
 
 import * as React from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HANDOFF_DEFAULT, LENGTH_DEFAULT, TONE_DEFAULT } from "../vocabulary/controls.gen";
-import { TaskStatus } from "../vocabulary/statuses.gen";
-import type { PaneView as ControllerPaneView } from "../controller/pane_view";
-import { liveActivity } from "../reveal/activity";
-import { settingsTail, TAIL_SEPARATOR, type TailSeg } from "../reveal/settings_tail";
-import { formatClock } from "../views/event_time";
-import { shell } from "./state/shell";
+import type { PaneView as ControllerPaneView } from "../controller";
+import { liveActivity, settingsTail, TAIL_SEPARATOR, type TailSeg } from "./session_bar_line";
+import { shell } from "../app/state/shell";
 
 export type PaneView = "panes" | "meta";
 
@@ -23,12 +20,12 @@ interface Controller {
   guidanceLevel?(): string | null;
   stopTask?(taskId: string): Promise<void>;
 }
-const controller = (paneId: number): Controller | null => {
+export const controller = (paneId: number): Controller | null => {
   const vm = (window as unknown as { __vm?: { get?(id: number): Controller | null } }).__vm;
   return vm && typeof vm.get === "function" ? vm.get(paneId) : null;
 };
 
-function useSnapshot(paneId: number): ControllerPaneView | null {
+export function useSnapshot(paneId: number): ControllerPaneView | null {
   const snaps = useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot);
   return snaps.snapshots[paneId] ?? null;
 }
@@ -58,7 +55,7 @@ function settingItems(segs: TailSeg[]): { separator: TailSeg | null; segs: TailS
   return items;
 }
 
-export function ActivityLine({
+export function SessionBarLine({
   paneId,
   view,
 }: {
@@ -66,7 +63,7 @@ export function ActivityLine({
   view: PaneView;
 }): React.ReactElement | null {
   const snap = useSnapshot(paneId);
-  // Only a live turn pulses (web/reveal/activity.ts), so the pulse says whether the clock must run.
+  // Only a live turn pulses (session_bar_line.ts), so the pulse says whether the clock must run.
   const live = !!liveActivity(snap)?.pulseOn;
   const now = useClock(live);
   const activity = liveActivity(snap, now);
@@ -131,53 +128,6 @@ export function ActivityLine({
           </React.Fragment>
         ))}
       </span>
-    </div>
-  );
-}
-
-/** UI sprint 105: one line per running bash background task, with a stop link (Claude Code's
- * /tasks). */
-export function TaskRows({
-  paneId,
-  view,
-}: {
-  paneId: number;
-  view: PaneView;
-}): React.ReactElement | null {
-  const snap = useSnapshot(paneId);
-  const running = (snap?.backgroundTasks ?? []).filter(
-    (task) => task.status === TaskStatus.RUNNING,
-  );
-  if (!running.length) return null;
-  return (
-    <div
-      data-vm-tasks={view === "panes" ? "terminal" : "reveal"}
-      style={{
-        flex: "none",
-        padding: view === "panes" ? "0 22px 8px" : "0 26px 6px",
-        fontSize: 11,
-        lineHeight: 1.6,
-        color: "#9aa0a8",
-      }}
-    >
-      {running.map((task) => (
-        <div key={task.task_id}>
-          <span>
-            task{" "}
-            {`${task.task_id} · ${String(task.command).slice(0, 60)} · ${formatClock(task.runtime_s)}`}
-          </span>{" "}
-          ·{" "}
-          <span
-            data-vm-task-stop={task.task_id}
-            onClick={() => {
-              void controller(paneId)?.stopTask?.(task.task_id);
-            }}
-            style={{ color: "#c86464", cursor: "pointer" }}
-          >
-            stop
-          </span>
-        </div>
-      ))}
     </div>
   );
 }

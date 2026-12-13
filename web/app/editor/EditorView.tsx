@@ -11,7 +11,8 @@ import * as React from "react";
 import { Transcript } from "../../reveal/transcript";
 import { LOOK, transcriptVars } from "../../surface/appearance/look";
 import { transcriptTypeStyle } from "../../surface/appearance/terminal_typography";
-import { ActivityLine, TaskRows } from "../ActivityLine";
+import { SessionBarLine } from "../../views/SessionBarLine";
+import { BackgroundTaskRows } from "../../views/BackgroundTaskRows";
 import { FindBar } from "../../surface/FindBar";
 import { InputBar } from "../../surface/input/InputBar";
 import { paneInput, setText } from "../../surface/input/input_draft";
@@ -721,10 +722,10 @@ export function EditorView({
         </div>
       </div>
       <div style={{ flex: "none" }}>
-        <ActivityLine paneId={paneId} view="meta" />
+        <SessionBarLine paneId={paneId} view="meta" />
       </div>
       <div style={{ flex: "none" }}>
-        <TaskRows paneId={paneId} view="meta" />
+        <BackgroundTaskRows paneId={paneId} view="meta" />
       </div>
       <div style={{ flex: "none", padding: "4px 16px 10px" }}>
         <InputBar paneId={paneId} />

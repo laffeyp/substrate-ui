@@ -1,9 +1,21 @@
 {
   "reason": "Window-editor M3 moves the Views' state and markup of web/app and web/reveal into web/views, so each baselined count follows the file that holds its names.",
   "names": {
+    "substrate-ui/web/app/ActivityLine.tsx": null,
+    "substrate-ui/web/reveal/__tests__/activity_harness_tools.spec.ts": null,
     "substrate-ui/web/reveal/__tests__/follow_bottom_jump.spec.ts": null,
+    "substrate-ui/web/reveal/__tests__/turn_state.spec.ts": 1,
+    "substrate-ui/web/reveal/activity.ts": null,
     "substrate-ui/web/reveal/markdown.ts": null,
+    "substrate-ui/web/views/BackgroundTaskRows.tsx": 1,
+    "substrate-ui/web/views/SessionBarLine.tsx": 1,
     "substrate-ui/web/views/__tests__/scroll_follow.spec.ts": 1,
-    "substrate-ui/web/views/markdown.ts": 1
+    "substrate-ui/web/views/__tests__/session_bar_line.spec.ts": 3,
+    "substrate-ui/web/views/markdown.ts": 1,
+    "substrate-ui/web/views/session_bar_line.ts": 1
+  },
+  "file_size": {
+    "substrate-ui/web/app/App.tsx": 2528,
+    "substrate-ui/web/app/editor/EditorView.tsx": 851
   }
 }

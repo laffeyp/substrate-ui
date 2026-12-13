@@ -2749,17 +2749,6 @@
       "count": 24
     }
   },
-  "web/app/ActivityLine.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    }
-  },
   "web/app/App.tsx": {
     "@typescript-eslint/no-base-to-string": {
       "count": 4
@@ -3797,17 +3786,6 @@
       "count": 2
     }
   },
-  "web/reveal/__tests__/activity_harness_tools.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 4
-    }
-  },
   "web/reveal/__tests__/ansi_color.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
@@ -3836,14 +3814,6 @@
       "count": 31
     }
   },
-  "web/reveal/__tests__/settings_tail.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 4
-    }
-  },
   "web/reveal/__tests__/tool_format.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 12
@@ -3855,48 +3825,14 @@
     }
   },
   "web/reveal/__tests__/turn_state.spec.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
     "@typescript-eslint/no-floating-promises": {
-      "count": 11
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
+      "count": 5
     },
     "@typescript-eslint/require-await": {
-      "count": 3
-    },
-    "complexity": {
-      "count": 1
+      "count": 2
     },
     "id-length": {
-      "count": 22
-    }
-  },
-  "web/reveal/activity.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 17
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 30
-    },
-    "complexity": {
-      "count": 2
-    }
-  },
-  "web/reveal/settings_tail.ts": {
-    "id-length": {
-      "count": 1
+      "count": 12
     }
   },
   "web/reveal/tool_format.ts": {
@@ -4121,6 +4057,17 @@
       "count": 10
     }
   },
+  "web/views/SessionBarLine.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
   "web/views/__tests__/activity_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
@@ -4184,6 +4131,32 @@
   "web/views/__tests__/scroll_follow.spec.ts": {
     "id-length": {
       "count": 5
+    }
+  },
+  "web/views/__tests__/session_bar_line.spec.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-floating-promises": {
+      "count": 13
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 18
     }
   },
   "web/views/__tests__/stream_index_view.spec.ts": {
@@ -4318,6 +4291,26 @@
     },
     "id-length": {
       "count": 2
+    }
+  },
+  "web/views/session_bar_line.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 17
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 30
+    },
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
     }
   },
   "web/views/stream_index_view.ts": {
