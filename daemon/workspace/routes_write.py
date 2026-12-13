@@ -84,7 +84,7 @@ def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) ->
         h.error(413, str(exc))
         return
     except TornRecordOnResume as exc:
-        h.record_torn(exc)
+        h.record_torn(str(exc))
         return
     except WorkspaceEscapeError as exc:
         h.error(400, str(exc))
@@ -164,6 +164,6 @@ def session_file_written(h: Exchange, session_id: str) -> None:
         h.error(503, f"the record was busy, so the file is unchanged: {exc}")
         return
     except TornRecordOnResume as exc:
-        h.record_torn(exc)
+        h.record_torn(str(exc))
         return
     h.json({"written": written["written"], "seq": written["seq"]})

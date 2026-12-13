@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from session_errors import FRESH_SESSION_NEVER_OPENED, RECORD_TORN, SESSION_ENDED_MID_TURN
+from session_errors import FRESH_SESSION_NEVER_OPENED, SESSION_ENDED_MID_TURN
 from daemon.exchange import Exchange
 from orchestration.inputs.cancel_wait import cancel_and_wait
 from orchestration.session_ending import EndKind
@@ -38,7 +38,7 @@ def session_end(h: Exchange, session_id: str) -> None:
     if result.kind == EndKind.ENDED_MID_TURN:
         h.json({"status": result.status, "error": SESSION_ENDED_MID_TURN}, 410)
     elif result.kind == EndKind.TORN:
-        h.json({"status": result.status, "error": RECORD_TORN, "detail": result.detail}, 410)
+        h.record_torn(result.detail)
     else:
         answer = {
             "seq": result.seq,

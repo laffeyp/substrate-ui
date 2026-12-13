@@ -119,13 +119,14 @@ class Exchange(BaseHTTPRequestHandler):
     def error(self, code: int, message: str) -> None:
         self.json({"error": message}, code)
 
-    def record_torn(self, cause: BaseException) -> None:
+    def record_torn(self, detail: str) -> None:
         self.json(
             {
                 "ok": False,
                 "status": SessionStatus.INTERRUPTED,
                 "error": RECORD_TORN,
-                "detail": str(cause),
+                "failure_class": RECORD_TORN,
+                "detail": detail,
             },
             410,
         )

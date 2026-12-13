@@ -162,7 +162,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
             answer_turn_refusal(h, refusal)
             return
         except TornRecordOnResume as exc:
-            h.record_torn(exc)
+            h.record_torn(str(exc))
             return
         except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
             h.fault(exc)
