@@ -11,12 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from daemon.sessions.build import build_session_topology_from_manifest
-from daemon.sessions.language import LanguageFlights
-from language_child import LanguageChildren
 from orchestration.applications.one_shot_runs import OneShotRuns
 from orchestration.drivers.cli_versions import CliVersions
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
+from orchestration.language.child_process import LanguageChildren
+from orchestration.language.views_cache import LanguageViews
 from orchestration.records.catalog import RecordCatalog
 from orchestration.state_folders import sessions_base
 from substrate_boundary import (
@@ -24,6 +24,7 @@ from substrate_boundary import (
     SessionRegistry,
     TaskTable,
     api,
+    own_interpreter_env,
     run_table,
 )
 
@@ -36,9 +37,9 @@ class App:
     applications: dict[str, Any] = field(default_factory=dict)
     one_shot_runs: OneShotRuns = field(default_factory=OneShotRuns)
     shutdown_started: threading.Event = field(default_factory=threading.Event)
-    language_cache: dict[str, tuple[int, dict[str, Any]]] = field(default_factory=dict)
-    language_flights: LanguageFlights = field(default_factory=LanguageFlights)
-    language_children: LanguageChildren = field(default_factory=LanguageChildren)
+    language_views: LanguageViews = field(
+        default_factory=lambda: LanguageViews(LanguageChildren(own_interpreter_env))
+    )
     cli_versions: CliVersions = field(default_factory=CliVersions)
     ollama_probe: OllamaProbe = field(default_factory=OllamaProbe)
     responders: Responders = field(init=False)

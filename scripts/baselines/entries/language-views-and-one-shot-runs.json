@@ -1,0 +1,6 @@
+{
+  "private_imports": {
+    "substrate-ui/language_child.py": null,
+    "substrate-ui/orchestration/language/child_process.py": 1
+  }
+}

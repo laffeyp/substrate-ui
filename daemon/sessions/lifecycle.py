@@ -99,7 +99,7 @@ def shutdown_all_sessions(
         "background_stopped": 0,
     }
     started = time.monotonic()
-    app.language_children.stop_all()
+    app.language_views.stop()
     if app.registry is None:
         return result
     try:

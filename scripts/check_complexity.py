@@ -46,7 +46,6 @@ BASELINE = ROOT / "scripts" / "complexity_baseline.json"
 LIMIT = 10
 MODULES = [
     "server.py",
-    "language_child.py",
     "session_errors.py",
     "demo_topologies.py",
     "substrate_boundary.py",
