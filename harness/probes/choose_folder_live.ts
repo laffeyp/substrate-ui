@@ -9,6 +9,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
+import { stubOpenDialog } from "../library/main_process_driving";
 import { waitForApp } from "../library/window_reading";
 
 async function main(): Promise<void> {
@@ -22,12 +23,7 @@ async function main(): Promise<void> {
   });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
-    await app.evaluate(({ dialog }, picked) => {
-      (dialog as unknown as { showOpenDialog: unknown }).showOpenDialog = async () => ({
-        canceled: false,
-        filePaths: [picked],
-      });
-    }, folder);
+    await stubOpenDialog(app, folder);
     const win = await app.firstWindow({ timeout: 30_000 });
     win.on("console", (m) => console.log("[console]", m.type(), m.text().slice(0, 300)));
     win.on("pageerror", (e) => console.log("[pageerror]", e.message));
