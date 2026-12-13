@@ -12,7 +12,7 @@ from signals_gen import Signal, SessionCreatedContinuedFrom, SessionCreatedWorks
 from orchestration.registry.name_index import NameCollision
 from orchestration.turns.dispatcher import SessionEndedMidTurn
 from daemon.exchange import Exchange
-from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
+from orchestration.vocabulary.refusals import Stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
 from daemon.trace import TRACE
 from orchestration import state_folders
@@ -99,7 +99,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
     from substrate_boundary import UserMessage as SessionUserMessage
 
     def _build(_manifest: Any, _record_root: Path) -> Any:
-        refuse_turn_while_stopping(h.app)
+        h.app.program_stop.refuse_turn_while_stopping()
         next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)
         TRACE.emit(
             Signal.TURN_ACCEPTED,
@@ -116,7 +116,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
         updated_manifest, root_after = h.app.sessions.dispatcher.turn_sync(
             session_id, resume_event_builder=_build
         )
-    except (DaemonStopping, SessionEndedMidTurn) as refusal:
+    except (Stopping, SessionEndedMidTurn) as refusal:
         answer_turn_refusal(h, refusal)
         return
     except Exception as exc:  # noqa: BLE001 — bridge surfaces the class + text

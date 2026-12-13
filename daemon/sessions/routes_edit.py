@@ -10,21 +10,14 @@ from substrate_boundary import Control, GuidanceLevel, api, guidance_bundle, gui
 from orchestration.registry.name_index import NameCollision
 from daemon.exchange import Exchange
 from orchestration.drivers.cli_versions import cache_layout_refusal
-from orchestration.runs import parent_links
 
 
 def session_delete(h: Exchange, session_id: str) -> None:
     if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    children = parent_links.descendants(h.app.sessions.catalog.list_all(), session_id)
-    for child_manifest in children:
-        try:
-            h.app.sessions.removal.delete(child_manifest.session_id)
-        except KeyError:
-            pass
     try:
-        h.app.sessions.removal.delete(session_id)
+        h.app.sessions.ending.delete_with_descendants(session_id)
     except KeyError:
         h.error(404, f"unknown session_id {session_id!r}")
         return

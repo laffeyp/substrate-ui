@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 215d — SIGTERM graceful shutdown ends every session cleanly.
 
-`shutdown_all_sessions()` walks the registered sessions and injects
+`end_all_runs()` walks the registered sessions and injects
 `SessionEndRequested(session_id, source="daemon_shutdown")` per session
 via `TurnDispatcher.turn_sync`. The session topology's `end-on-user-end`
 trigger reads the source and yields `SessionEnded{reason: "daemon_shutdown"}`;
@@ -35,7 +35,6 @@ from substrate_boundary import assert_event  # noqa: E402
 
 import server  # noqa: E402
 from orchestration.opening.from_manifest import topology_from_manifest  # noqa: E402
-from daemon.sessions import lifecycle  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 
@@ -74,7 +73,7 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
     _park(url, sid_a)
     _park(url, sid_b)
 
-    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert outcome == {
         "ended": 2,
         "skipped_fresh": 0,
@@ -102,7 +101,7 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
     sid = _create(url, tmp_path / "wsp", "reboot-me")
     _park(url, sid)
 
-    lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
+    app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert app.sessions.catalog.get(sid).status == "ended"
 
     fresh = make_registry(
@@ -124,7 +123,7 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
     _post_json(url + f"/api/session/{sid_done}/end", {})
     assert app.sessions.catalog.get(sid_done).status == "ended"
 
-    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 0,
@@ -158,7 +157,7 @@ def test_shutdown_continues_when_one_session_fails(
 
     monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", _flaky_turn_sync)
 
-    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 0,

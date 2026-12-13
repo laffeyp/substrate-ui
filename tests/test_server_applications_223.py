@@ -14,7 +14,6 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from orchestration.applications.catalog import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 
@@ -59,8 +58,8 @@ def _get(url: str) -> tuple[int, object]:
     return status, payload
 
 
-def test_empty_applications_returns_empty_list(app: server.App, base: str) -> None:
-    app.applications = {}
+def test_empty_applications_returns_empty_list(app: server.App, base: str, tmp_path: Path) -> None:
+    app.applications.load(tmp_path / "no-applications")
     status, body = _get(base + "/api/applications")
     assert status == 200
     assert body == []
@@ -74,7 +73,7 @@ def test_three_fixture_manifests_return_three_entries(
     (fixture_root / "code_review.manifest.toml").write_text(_FIXTURE_A, encoding="utf-8")
     (fixture_root / "best_of_n.manifest.toml").write_text(_FIXTURE_B, encoding="utf-8")
     (fixture_root / "daily.manifest.toml").write_text(_FIXTURE_C, encoding="utf-8")
-    app.applications = load_manifests(root=fixture_root)
+    app.applications.load(fixture_root)
 
     status, body = _get(base + "/api/applications")
     assert status == 200
@@ -95,7 +94,7 @@ def test_wire_shape_excludes_slots_and_default_bundle(
         'methodology = {default = "bundle:methodology"}\n',
         encoding="utf-8",
     )
-    app.applications = load_manifests(root=fixture_root)
+    app.applications.load(fixture_root)
     status, body = _get(base + "/api/applications")
     assert status == 200
     assert len(body) == 1

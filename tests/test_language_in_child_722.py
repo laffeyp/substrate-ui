@@ -27,7 +27,6 @@ import msgspec
 import pytest
 
 import server
-from daemon.sessions import lifecycle
 from orchestration.language import child_process, views_cache
 from daemon import trace
 from _language_stand_in import alive, busy_work, stand_in, wait_until
@@ -264,7 +263,7 @@ def test_stopping_the_daemon_kills_the_child_at_once(
     (pid,) = launches.pids()
     assert alive(pid)
     started = time.monotonic()
-    lifecycle.shutdown_all_sessions(app)
+    app.program_stop.end_all_runs()
     elapsed = time.monotonic() - started
     assert elapsed < 3
     assert not alive(pid)

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The refusals a one-shot application run raises, for a caller to map to its own answer."""
+"""The refusals a one-shot application run and a turn raise, for a caller to map to its own
+answer."""
 
 from __future__ import annotations
 
@@ -42,3 +43,8 @@ class BuilderFailed(Exception):
 class UnknownRun(Exception):
     def __init__(self, run_id: str) -> None:
         super().__init__(f"unknown run_id {run_id!r} (started via await_completion=false?)")
+
+
+class Stopping(Exception):
+    def __init__(self) -> None:
+        super().__init__("the daemon is shutting down")

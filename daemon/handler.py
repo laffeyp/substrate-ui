@@ -125,7 +125,7 @@ def _query(h: Handler) -> dict[str, list[str]]:
 
 
 def _applications_list(h: Handler) -> None:
-    h.json([spec_to_wire(spec) for spec in h.app.applications.values()])
+    h.json([spec_to_wire(spec) for spec in h.app.applications.specs().values()])
 
 
 def _topology_status_query(h: Handler, name: str) -> None:

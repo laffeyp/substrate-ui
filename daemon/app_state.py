@@ -10,33 +10,30 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
-from daemon.record_io import tail_seq
+from orchestration.records.record_tail import tail_seq
 from daemon.trace import report_run_faulted
+from orchestration.applications.catalog import ApplicationCatalog
 from orchestration.applications.one_shot_runs import OneShotRuns
+from orchestration.background_work import BackgroundWork
 from orchestration.drivers.cli_versions import CliVersions
-from orchestration.drivers.context_window import DriverContextCache
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
 from orchestration.language.child_process import LanguageChildren
 from orchestration.language.views_cache import LanguageViews
 from orchestration.opening.from_manifest import SessionOpening, topology_from_manifest
 from orchestration.records.catalog import RecordCatalog
-from orchestration.session_runs import run_table
 from orchestration.sessions import Sessions
 from orchestration.state_folders import sessions_base
-from substrate import substrate_home
-from substrate.agents.tools.background_tasks import TaskTable
+from orchestration.stopping import ProgramStop
 from substrate.cli.interpreter import own_interpreter_env
 
 
 @dataclass
 class App:
     sessions: Sessions | None = None
-    tasks: TaskTable = field(default_factory=lambda: TaskTable(substrate_home() / "bash"))
-    runs: run_table.RunTable = field(default_factory=run_table.RunTable)
-    applications: dict[str, Any] = field(default_factory=dict)
+    background_work: BackgroundWork = field(default_factory=BackgroundWork)
+    applications: ApplicationCatalog = field(default_factory=ApplicationCatalog)
     one_shot_runs: OneShotRuns = field(init=False)
-    shutdown_started: threading.Event = field(default_factory=threading.Event)
     language_views: LanguageViews = field(
         default_factory=lambda: LanguageViews(LanguageChildren(own_interpreter_env))
     )
@@ -47,26 +44,29 @@ class App:
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
     records: RecordCatalog = field(default_factory=RecordCatalog)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
-    driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
+    program_stop: ProgramStop = field(init=False)
     opening: SessionOpening = field(init=False)
 
     def __post_init__(self) -> None:
         self.responders = Responders(self.cli_versions, self.ollama_probe, sessions_base)
         self.one_shot_runs = OneShotRuns(
-            applications=lambda: self.applications,
+            applications=self.applications.specs,
             responders=self.responders,
             catalog=lambda: None if self.sessions is None else self.sessions.catalog,
             tail_seq=tail_seq,
             on_fault=report_run_faulted,
         )
+        self.program_stop = ProgramStop(
+            self.language_views, self.background_work, lambda: self.sessions
+        )
         self.opening = SessionOpening(
             responders=self.responders,
             ollama_probe=self.ollama_probe,
-            tasks=self.tasks,
-            runs=self.runs,
-            applications=lambda: self.applications,
+            tasks=self.background_work.tasks,
+            runs=self.background_work.runs,
+            applications=self.applications.specs,
             one_shot_runs=self.one_shot_runs,
-            context_cache=self.driver_context_cache,
+            context_cache=self.responders.context_cache,
             sessions=lambda: cast(Sessions, self.sessions),
         )
 
@@ -79,16 +79,5 @@ class App:
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
         )
-        self.register_session_end_cleanups(self.sessions)
+        self.background_work.register_end_cleanups(self.sessions.end_callbacks)
         return self.sessions
-
-    def register_session_end_cleanups(self, sessions: Sessions) -> None:
-
-        def stop_tasks(session_id: str, because: str) -> None:
-            self.tasks.stop_owner(session_id, because)
-
-        def stop_runs(session_id: str, _because: str) -> None:
-            self.runs.stop_owner(session_id)
-
-        sessions.end_callbacks.register(stop_tasks)
-        sessions.end_callbacks.register(stop_runs)

@@ -16,8 +16,8 @@ from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.inputs.attachments import resolve_attachments
 from orchestration.sessions import Sessions
 from daemon.exchange import Exchange
-from daemon.record_io import tail_seq
-from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
+from orchestration.records.record_tail import tail_seq
+from orchestration.vocabulary.refusals import Stopping
 from daemon.trace import TRACE
 
 
@@ -25,7 +25,7 @@ _SKILL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
 
 def answer_turn_refusal(h: Exchange, exc: Exception) -> None:
-    if isinstance(exc, DaemonStopping):
+    if isinstance(exc, Stopping):
         h.error(503, str(exc))
         return
     h.json(
@@ -129,7 +129,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
     from substrate_boundary import UserMessage as SessionUserMessage
 
     def _build(_manifest: Any, record_root_locked: Path) -> Any:
-        refuse_turn_while_stopping(h.app)
+        h.app.program_stop.refuse_turn_while_stopping()
         next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)
         TRACE.emit(
             Signal.TURN_ACCEPTED,
@@ -159,7 +159,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
             updated_manifest, root_after = h.app.sessions.dispatcher.turn_sync(
                 session_id, resume_event_builder=_build
             )
-        except (DaemonStopping, SessionEndedMidTurn) as refusal:
+        except (Stopping, SessionEndedMidTurn) as refusal:
             answer_turn_refusal(h, refusal)
             return
         except TornRecordOnResume as exc:

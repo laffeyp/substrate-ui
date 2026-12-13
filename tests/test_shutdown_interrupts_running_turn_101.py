@@ -24,7 +24,6 @@ from orchestration.registry.manifest import SessionManifest, SessionStatus  # no
 from substrate_boundary import UserMessage, session_topology  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import lifecycle  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 
@@ -85,7 +84,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     assert reg.catalog.get(sid).status == SessionStatus.RUNNING
 
     t1 = time.monotonic()
-    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     elapsed = time.monotonic() - t1
 
     assert elapsed < 10, f"shutdown waited {elapsed:.1f} s behind a running turn"
