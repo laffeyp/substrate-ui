@@ -8,9 +8,20 @@
     "substrate-ui/orchestration/session/run.py": null,
     "substrate-ui/orchestration/session/run_report.py": 1,
     "substrate-ui/orchestration/session/turn.py": null,
-    "substrate-ui/orchestration/session/turn_state.py": 1
+    "substrate-ui/orchestration/session/turn_state.py": 1,
+    "substrate-ui/orchestration/session/topology.py": null
   },
   "file_size": {
-    "substrate-ui/orchestration/session/topology.py": 1602
+    "substrate-ui/orchestration/session/topology.py": null
+  },
+  "complexity": {
+    "orchestration/session/topology.py::_harness_stream": null,
+    "orchestration/session/topology.py::_model_factory": null,
+    "orchestration/session/topology.py::_model_factory._model": null,
+    "orchestration/session/topology.py::session_topology": null,
+    "orchestration/session/driver_stream.py::harness_stream": 28
+  },
+  "private_imports": {
+    "substrate-ui/tests/orchestration/session/test_session_topology_refuses_all_completed.py": null
   }
 }
