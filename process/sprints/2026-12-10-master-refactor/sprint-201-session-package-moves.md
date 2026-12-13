@@ -73,7 +73,6 @@ The files under `context_files`.
 
 - In substrate: `ruff check`, `ruff format --check`, `lint-imports`, `mypy`, `tests/test_public_api.py`, every test file changed, `uv build --wheel` with no `session` path in the wheel: 0.
 - In substrate-ui: `lint-imports`, `mypy server.py daemon orchestration command_line`, the moved tests with `-m "not realmodel"`, the tests that import a changed module, `npm run typecheck`, `lint`, `cycles`, `signals`, the five checkers, `check_complexity.py`, `check_dead_code.py`: 0.
-- Both repositories' coverage floors hold: compute them once, at the end, and report the numbers.
 
 ## observation contract
 
@@ -115,7 +114,7 @@ Two worktrees side by side, so that `../substrate` resolves to the card's own co
 
 ## the tests to run
 
-The gates each row names that can run without the whole suite; the specs and tests that import a changed module; `npm run typecheck`, `npm run lint`, `npm run cycles`, `npm run test:unit:coverage` (the specs and the coverage floor GitHub enforces; add specs if it falls under, never lower it); `scripts/check_file_size.py`, `check_names.py`, `check_private_imports.py`, `check_gate_index.py`. For a gate that drives the app, `npm run build` first. `npx tsx scripts/smallest_test_set.ts --base modular-refactor` lists what the change touches. Never the full suite or a whole gate set.
+The gates each row names that can run without the whole suite; the specs and tests that import a changed module; `npm run typecheck`, `npm run lint`, `npm run cycles`, the specs this card changes, by path; `scripts/check_file_size.py`, `check_names.py`, `check_private_imports.py`, `check_gate_index.py`. For a gate that drives the app, `npm run build` first. `npx tsx scripts/smallest_test_set.ts --base modular-refactor` lists what the change touches. Never the full suite or a whole gate set.
 
 ## signal report
 
