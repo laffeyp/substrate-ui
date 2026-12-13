@@ -1,7 +1,7 @@
 ---
 id: 220
 card: O-29 (the language views and the one-shot runs)
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -113,3 +113,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. The language view has one owner, LanguageViews in orchestration/language/views_cache.py: the cache, the computations in flight and the child processes, keyed by record root. The child is orchestration/language/child_process.py and starts as a module from the root of the program. OneShotRuns starts, reports and registers the application runs; the route parses the body and maps its refusals to the same codes and texts. view() takes the wait between two looks at the client as a third argument, since that number belongs to the route. Through a served daemon, before and after: the same status codes, bodies, record kinds, trace tags and number of children for every case of the card, and no child left six seconds after the daemon is killed. Sprint 228 shows the child starting in the packaged app. Rubber Duck Pass, one awaited run of best_of_n_verified: 31 Events from RunStarted to RunFinalised, pairs and order hold. Vocabulary gap: a one-shot run leaves no trace tag at its start or its end; sprint 227 answers it. Payload: RUN_FAULTED names the private function of the worker, as before; daemon DM8 owns that. GitHub failed the first run of the merge on one test, which required the daemon to import substrate only through substrate_boundary.py; the plan ends that rule, and the test now covers the modules at the root alone. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (969f0df4) and passed.
