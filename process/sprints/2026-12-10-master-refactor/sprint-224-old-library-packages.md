@@ -1,7 +1,7 @@
 ---
 id: 224
 card: agent library A5, A18 (the program's tool names) and A25; substrate tests 2-M1
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -106,3 +106,13 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. substrate.models and substrate.tools are deleted, and the library names nothing of this program's drivers or channel. The tool names delegate, build, review and run, SUBSTRATE_MCP_SERVER and SUBSTRATE_LAUNCH_VARS are in orchestration/vocabulary/kinds.py; calls_substrate_mcp in orchestration/mcp_channel.py; DriverParamKey in orchestration/drivers/responders.py, its NUM_CTX now CONTEXT_LENGTH with the same value. DriverFamily, MCP_SERVER_NAME and three aliases of tool names had no use of their own and are deleted. test_python_home.py is in tests/command_line/ and tests/topologies/ is gone. Substrate's tests take two names of their own for what a shell leaves out.
+
+Nothing to do, though the card asked: tests/substrate_ui_boundary_names.py and substrate/topologies/tool_loop/ were already gone, and docs/api.md and the public API test name neither package.
+
+Signal contract: no new tag; npm run signals passes at 0.86. Artifact contract: each constant and each key equals the old one, compared by script; the card's search prints nothing in either repository; the wheel lists neither package; lint-imports 6 kept in substrate-ui and 5 in substrate; ruff, mypy and the checkers pass; the names baseline loses two entries. Picked tests: 653 passed and 9 skipped in substrate-ui, 278 passed in substrate. Observation contract, through a served daemon with stand-in command-line drivers: first turns, a turn with one MCP call for each driver, the MCP flags and config files, and 17 PATCHes of driver settings, 8 good and 9 refused, are equal before and after but for ids, times, the checkout's path, ten token totals and one generated text; two runs of the unchanged code differ in those totals and that text too.
+
+Rubber Duck Pass over a session with one MCP call: RunStarted, SessionStarted, seven PromptFragments, UserMessage, PromptComposed, ModelReply, four LanguageProfiles, Returned, TerminationMatched; the second turn adds ToolCall with origin mcp and its ToolResult. No missing pair, no order broken, no observation. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (bebafe52) and passed.
