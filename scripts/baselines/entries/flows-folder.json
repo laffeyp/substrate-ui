@@ -1,0 +1,23 @@
+{
+  "reason": "Cards T6 and H2b-4 move the nine flows into harness/flows/ and the flow runner's parts out of harness/shakeout/lib/; each baseline count follows its code.",
+  "names": {
+    "substrate-ui/harness/shakeout/attach_existing.ts": null,
+    "substrate-ui/harness/flows/attach_existing.ts": 1,
+    "substrate-ui/harness/shakeout/cli_discovery.ts": null,
+    "substrate-ui/harness/flows/command_line_discovery.ts": 3,
+    "substrate-ui/harness/shakeout/cli_version_picker.ts": null,
+    "substrate-ui/harness/flows/command_line_version_picker.ts": 4,
+    "substrate-ui/harness/shakeout/cold_boot.ts": null,
+    "substrate-ui/harness/flows/cold_boot.ts": 1,
+    "substrate-ui/harness/shakeout/electron_deeplink.ts": null,
+    "substrate-ui/harness/flows/electron_deeplink.ts": 1,
+    "substrate-ui/harness/shakeout/lib/client.ts": null,
+    "substrate-ui/harness/flows/node_substrate_client.ts": 2,
+    "substrate-ui/harness/shakeout/lib/server.ts": null,
+    "substrate-ui/harness/flows/test_server.ts": 2,
+    "substrate-ui/harness/shakeout/lib/tool_flow.ts": null,
+    "substrate-ui/harness/flows/tool_coverage_flow.ts": 1,
+    "substrate-ui/harness/shakeout/lib/prompt_after_change.py": null,
+    "substrate-ui/harness/shakeout/prompt_after_change.py": 1
+  }
+}

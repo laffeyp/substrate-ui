@@ -15,9 +15,9 @@
 // the CLI section actually drives a turn end-to-end.
 
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "./lib/client";
-import { BASE_URL } from "./lib/server";
-import type { Flow, EmittedRecord, Defect } from "./lib/flow";
+import { NodeSubstrateClient } from "./node_substrate_client";
+import { BASE_URL } from "./test_server";
+import type { Flow, EmittedRecord, Defect } from "./flow";
 import { daemonAt } from "../library/daemon_client";
 
 const PARK_TIMEOUT_MS = 60_000;

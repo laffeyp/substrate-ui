@@ -161,7 +161,7 @@ import {
 import { DiffReadBase, FileWrittenWritten, Signal } from "../electron/signals.gen";
 import { daemonAt } from "./library/daemon_client";
 import { scratchDir } from "./library/scratch_folders";
-import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
+import { BASE_URL, ServerHandle } from "./flows/test_server";
 
 /** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */
 const SOCKET_PATH_LIMIT = 104;

@@ -26,7 +26,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync }
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "./lib/client";
+import { NodeSubstrateClient } from "../flows/node_substrate_client";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const NEXT_APP =
