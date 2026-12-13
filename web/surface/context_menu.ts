@@ -9,13 +9,13 @@
 // the window losing focus closes it (ContextMenu.tsx). Each opening is one CONTEXT_MENU_OPENED and
 // each end one CONTEXT_MENU_CLOSED.
 
-import { createStore } from "../../surface/store";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { createStore } from "./store";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   ContextMenuClosedOutcome,
   type ContextMenuOpenedSource,
   Signal,
-} from "../../vocabulary/signals.gen";
+} from "../vocabulary/signals.gen";
 
 /** One item: its words, what it acts on (the chip's label, drawn dim beside it), and what it does.
  */

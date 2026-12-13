@@ -5,7 +5,7 @@
 // the inspector. Styles are the stream block's in the dc-runtime template (`web/reveal.html` at
 // `d4322e1`). The rows come from web/app/derive/stream.ts;
 // the record from web/app/state/stream.ts, the view's state from web/app/state/meta.ts and find's
-// query from web/app/state/find.ts.
+// query from web/surface/find.ts.
 //
 // Sprint 724: the lens draws only the rows in view. The rows and the lanes come from `StreamIndex`
 // (derive/stream_index.ts), which reads the envelopes a frame appended and no others, and every row
@@ -22,7 +22,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { inspectorView, LANES, type LensRow, type StreamRow } from "./derive/stream";
 import { streamIndexFor, type StreamIndex } from "./derive/stream_index";
 import { type EventTime } from "../reveal/timeline";
-import { find } from "./state/find";
+import { find } from "../surface/find";
 import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
 import { stopFollowingStream } from "../reveal/follow_bottom";

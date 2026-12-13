@@ -4,7 +4,13 @@
     "substrate-ui/web/app/derive/terminal_type.ts": null,
     "substrate-ui/web/surface/appearance/terminal_typography.ts": 1,
     "substrate-ui/web/app/state/shell.ts": null,
-    "substrate-ui/web/surface/menu_commands.ts": 1
+    "substrate-ui/web/surface/menu_commands.ts": 1,
+    "substrate-ui/web/app/FindBar.tsx": null,
+    "substrate-ui/web/surface/FindBar.tsx": 1,
+    "substrate-ui/web/app/state/find.ts": null,
+    "substrate-ui/web/surface/find.ts": 1,
+    "substrate-ui/web/app/state/context_menu.ts": null,
+    "substrate-ui/web/surface/context_menu.ts": 1
   },
   "product_imports": {
     "remove": [

@@ -2805,17 +2805,6 @@
       "count": 8
     }
   },
-  "web/app/FindBar.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 9
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "web/app/FirstRun.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 9
@@ -3694,11 +3683,6 @@
       "count": 1
     }
   },
-  "web/app/state/context_menu.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
   "web/app/state/editor.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
@@ -3708,11 +3692,6 @@
     },
     "id-length": {
       "count": 10
-    }
-  },
-  "web/app/state/find.ts": {
-    "id-length": {
-      "count": 2
     }
   },
   "web/app/state/input_bar.ts": {
@@ -4300,6 +4279,17 @@
       "count": 1
     }
   },
+  "web/surface/FindBar.tsx": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
   "web/surface/appearance/look.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
@@ -4311,6 +4301,16 @@
   "web/surface/appearance/terminal_typography.ts": {
     "id-length": {
       "count": 3
+    }
+  },
+  "web/surface/context_menu.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/surface/find.ts": {
+    "id-length": {
+      "count": 2
     }
   },
   "web/surface/store.ts": {

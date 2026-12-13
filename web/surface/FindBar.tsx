@@ -7,10 +7,10 @@
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
-import type { PaneView } from "./ActivityLine";
-import { chrome } from "./state/chrome";
-import { closeFind, find, setFindQuery } from "./state/find";
-import { shell } from "./state/shell";
+import type { PaneView } from "../app/ActivityLine";
+import { chrome } from "../app/state/chrome";
+import { closeFind, find, setFindQuery } from "./find";
+import { shell } from "../app/state/shell";
 
 export function findCount(
   q: string,

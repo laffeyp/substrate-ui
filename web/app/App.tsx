@@ -57,7 +57,7 @@ import {
   TONE_META,
 } from "../surface/control_notes";
 import { setTitleOf } from "./state/input_bar";
-import { closeFind, find, findQuery, setFindScope, toggleFind } from "./state/find";
+import { closeFind, find, findQuery, setFindScope, toggleFind } from "../surface/find";
 import { recordsKey, setOpenSession } from "./state/records";
 import { lineStep, paneShape, SHARED_SANDBOX, tabFill, workspaceRows } from "./derive/picker";
 import { treeKey, type TreeItem } from "./derive/tree_key";
@@ -115,7 +115,7 @@ import { addSelection } from "./editor/selection_chip";
 import { requestSave, routeUndo } from "./editor/active_group";
 import { closeFile, closeFocusedGroup, splitGroup } from "./editor/tabs";
 import { Dialogs } from "./Dialogs";
-import { FindBar } from "./FindBar";
+import { FindBar } from "../surface/FindBar";
 import { FirstRun } from "./FirstRun";
 import { Footer } from "./Footer";
 import { InputBar } from "./InputBar";
@@ -126,7 +126,7 @@ import { StudioPage } from "./StudioPage";
 import { TopBar } from "./TopBar";
 import { ContextMenu } from "./ContextMenu";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { closeMenu, menuKey, menuOpen } from "./state/context_menu";
+import { closeMenu, menuKey, menuOpen } from "../surface/context_menu";
 import "./window.css";
 import {
   Signal,

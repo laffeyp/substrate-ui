@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The window's right-click menu, drawn (sprint 457; roadmap r13 E10.4; D94). One for the whole
-// window, mounted once by App; its state and keys are state/context_menu.ts. It opens at the
+// window, mounted once by App; its state and keys are web/surface/context_menu.ts. It opens at the
 // pointer, moved left or up to stay in the window, over everything else. Each item reads its words
 // with what it acts on dim beside it ("Add to message cart.ts 85–89"). The pointer lights an item
 // and a click picks it; a press anywhere else, or the window losing focus, closes the menu. Colours
 // are the editor's: the card #212327, the lit row #2e3138.
 
 import * as React from "react";
-import { closeMenu, contextMenu, lightMenu, pickMenu } from "./state/context_menu";
+import { closeMenu, contextMenu, lightMenu, pickMenu } from "../surface/context_menu";
 import { ContextMenuClosedOutcome } from "../vocabulary/signals.gen";
 
 const EDGE = 4;

@@ -30,7 +30,7 @@ import { settings, type Binding } from "../../surface/viewer_settings";
 import { bindingExtension } from "./bindings";
 import { vsBase } from "../derive/status_line";
 import { addItem, carriesChip } from "./chips";
-import { openMenu } from "../state/context_menu";
+import { openMenu } from "../../surface/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";
 import { selectionChip } from "./selection_chip";
