@@ -7,6 +7,8 @@ import re
 import sys
 
 FOLDER = pathlib.Path(__file__).parent
+ACTIVE_STAGE = 4  # the stage whose cards are being run; raised in the commit that starts the next one
+OPEN_CARDS_BEFORE = 6  # no stage from this one on starts while a card in OPEN-*.txt is unbuilt
 cards = {}
 for part in sorted(FOLDER.glob("BREAKDOWN-2026-12-10-master-refactor-*.tsv")) + sorted(
     FOLDER.glob("CHANGES-2026-12-10-master-refactor-*.tsv")
@@ -119,11 +121,14 @@ open_cards = [
     line for part in sorted(FOLDER.glob("OPEN-*.txt")) for line in part.read_text().splitlines() if line and not line.startswith("#")
 ]
 problems += [f"{card_id}: listed as open, but no card has that id" for card_id in open_cards if card_id not in cards]
-if "--start-stage" in sys.argv:
-    start = int(sys.argv[sys.argv.index("--start-stage") + 1])
-    for card_id in open_cards:
-        if card_id in cards and stage_of(cards[card_id]) < start:
-            problems.append(f"stage {start} cannot start: {card_id} (stage {cards[card_id]['stage']}) is open")
+active = int(sys.argv[sys.argv.index("--start-stage") + 1]) if "--start-stage" in sys.argv else ACTIVE_STAGE
+for card_id in open_cards:
+    if card_id in cards and stage_of(cards[card_id]) < active and active >= OPEN_CARDS_BEFORE:
+        problems.append(f"stage {active} cannot run: {card_id} (stage {cards[card_id]['stage']}) is open")
+for card_id, row in cards.items():
+    for field in ("needs", "writes", "checks"):
+        if "?" in row[field] and stage_of(row) <= active:
+            problems.append(f"stage {active} cannot run: {card_id} (stage {row['stage']}) has '?' in {field}")
 unknown = sum(1 for row in cards.values() for field in ("needs", "writes", "checks") if "?" in row[field])
 print(f"cards {len(cards)}; fields with '?' {unknown}; ordered by a shared file {len(shared)}; problems {len(problems)}")
 for problem in problems:
