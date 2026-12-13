@@ -14,8 +14,8 @@ import pytest
 from substrate.agents.testing.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.runs.hold import RunTable
-from orchestration.session.runs.review import (
+from orchestration.session_runs.run_table import RunTable
+from orchestration.session_runs.review import (
     REVIEW_STYLES,
     REVIEW_TOOLS,
     make_review_tool,
@@ -235,7 +235,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 
 
 def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) -> None:
-    from orchestration.session.runs.hold import make_run_tool
+    from orchestration.session_runs.run_tool import make_run_tool
     from substrate.agents.tools.tool_arguments import named_to_positional
 
     seen: list[tuple[str, list[str], str]] = []

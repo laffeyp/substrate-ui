@@ -21,8 +21,7 @@ failed `ToolResult` the model reads. Interrupting the caller's turn interrupts i
 
 from __future__ import annotations
 
-import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -30,11 +29,18 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from substrate import describe_error, read_record
+from substrate import read_record
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import TOOL_NAME_DELEGATE
 from orchestration.records.context_slice import extract_context_slice, parse_slice_request
-from .registry import SessionRegistry
+from orchestration.delegation.child_session import (
+    classify_failure,
+    interrupter,
+    register_nothing,
+    session_child,
+)
+from orchestration.runs import parent_links
+from orchestration.session.registry import SessionRegistry
 from orchestration.turns.dispatcher import SessionEndedMidTurn
 from orchestration.registry.manifest import SessionManifest
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE
@@ -43,7 +49,7 @@ from orchestration.vocabulary.events import UserMessage
 
 SESSION_ENDED_MID_DELEGATE = "session_ended_mid_delegate"
 
-_CONTEXT_SLICE_CAP_BYTES = 8192
+CONTEXT_SLICE_CAP_BYTES = 8192
 
 
 class DelegateArgs(Struct, frozen=True):
@@ -56,18 +62,6 @@ class DelegateArgs(Struct, frozen=True):
     baseline: Any = msgspec.UNSET
 
 
-def _register_nothing(hook: Callable[[], None]) -> None:
-    pass
-
-
-def _interrupter(registry: SessionRegistry, session_id: str) -> Callable[[], None]:
-
-    def stop() -> None:
-        registry.interrupt(session_id, tier="hard")
-
-    return stop
-
-
 def prefix_context_slice(
     parent_record_root: Path,
     task: str,
@@ -75,7 +69,7 @@ def prefix_context_slice(
 ) -> str:
     seq_range, kinds = parse_slice_request(context)
     text, _elided_count, _elided_bytes, _single_oversize = extract_context_slice(
-        parent_record_root, seq_range, kinds, cap_bytes=_CONTEXT_SLICE_CAP_BYTES
+        parent_record_root, seq_range, kinds, cap_bytes=CONTEXT_SLICE_CAP_BYTES
     )
     if not text:
         return task
@@ -83,108 +77,6 @@ def prefix_context_slice(
         f"[context from parent record — seq {seq_range[0]}..{seq_range[1]}, kinds={list(kinds)}]"
     )
     return f"{header}\n{text}\n---\n{task}"
-
-
-def _ancestors(registry: SessionRegistry, session_id: str) -> list[str]:
-    out: list[str] = []
-    m = registry.get(session_id)
-    while m is not None and m.composite_of and m.composite_of not in out:
-        out.append(m.composite_of)
-        m = registry.get(m.composite_of)
-    return out
-
-
-def _tree_size(registry: SessionRegistry, session_id: str) -> int:
-    top = ([session_id, *_ancestors(registry, session_id)])[-1]
-    return len(registry.descendants(top))
-
-
-def _iter_record(record_root: Path) -> Any:
-    return list(read_record(record_root, resolve_blobs=True))
-
-
-def _classify_failure(error: Any) -> str:
-    if not isinstance(error, str):
-        return "error"
-    if "no_final_answer" in error:
-        return "no_answer"
-    if "session_create_failed" in error:
-        return "create_failed"
-    if "turn_failed" in error:
-        return "turn_failed"
-    return "error"
-
-
-def _session_child(
-    registry: SessionRegistry,
-    parent: SessionManifest,
-    *,
-    task: str,
-    driver: str,
-    workspace: str,
-    workspace_shape: str,
-    bundle: str | None,
-    tools: tuple[str, ...] | None,
-    name: str | None,
-    timeout_seconds: float | None,
-    register_cancel: Callable[[Callable[[], None]], None],
-) -> dict[str, Any]:
-    session_id = f"s_{uuid.uuid4().hex[:24]}"
-    try:
-        manifest = registry.create(
-            session_id=session_id,
-            name=name,
-            driver=driver,
-            workspace=workspace,
-            workspace_shape=workspace_shape,
-            bundle=bundle,
-            seed="",
-            role="default",
-            tools=tools,
-            composite_of=parent.session_id,
-            driver_params=None,
-            length=parent.length,
-            tone=parent.tone,
-            handoff=parent.handoff,
-        )
-    except Exception as exc:  # noqa: BLE001 — surfaced as this child's failure
-        return {
-            "ok": False,
-            "error": f"session_create_failed: {describe_error(exc)}",
-            "session_id": session_id,
-            "child_root": "",
-        }
-
-    register_cancel(_interrupter(registry, session_id))
-    try:
-        _final, record_root = registry.turn_sync(
-            session_id,
-            UserMessage(
-                text=task, turn_index=0, assembled_prompt="", slash_source=DELEGATE_SLASH_SOURCE
-            ),
-            timeout_seconds=timeout_seconds,
-        )
-    except Exception as exc:  # noqa: BLE001 — surfaced as this child's failure
-        return {
-            "ok": False,
-            "error": f"turn_failed: {describe_error(exc)}",
-            "session_id": session_id,
-            "child_root": str(manifest.record_root),
-        }
-    finals = turn_replies(_iter_record(Path(record_root)))
-    if not finals:
-        return {
-            "ok": False,
-            "error": "no_final_answer",
-            "session_id": session_id,
-            "child_root": str(record_root),
-        }
-    return {
-        "ok": True,
-        "answer": finals[-1][1],
-        "session_id": session_id,
-        "child_root": str(record_root),
-    }
 
 
 def make_delegate(
@@ -213,7 +105,7 @@ def make_delegate(
                 f"delegate: {n} more children would exceed max_children={max_children} "
                 f"(already started {spawned['n']})"
             )
-        in_tree = _tree_size(session_registry, parent_session_id)
+        in_tree = parent_links.tree_size(session_registry.list_all(), parent_session_id)
         if in_tree + n > max_total_children:
             raise ValueError(
                 f"delegate: tree budget exhausted (max_total_children={max_total_children}; "
@@ -229,7 +121,7 @@ def make_delegate(
         task = str(args.task)
         raw_timeout = args.timeout_seconds
         timeout = float(raw_timeout) if raw_timeout is not None else timeout_seconds
-        depth = len(_ancestors(session_registry, parent_session_id))
+        depth = len(parent_links.ancestors(session_registry.list_all(), parent_session_id))
         if depth >= max_depth:
             raise ValueError(
                 f"delegate: max delegation depth ({max_depth}) reached — solve it directly"
@@ -248,7 +140,7 @@ def make_delegate(
         if isinstance(context, dict) and parent_record_root is not None:
             task = prefix_context_slice(Path(parent_record_root), task, context)
         model = args.model
-        child = _session_child(
+        child = session_child(
             session_registry,
             parent,
             task=task,
@@ -259,7 +151,7 @@ def make_delegate(
             tools=parent.tools,
             name=None,
             timeout_seconds=timeout,
-            register_cancel=ctx.on_cancel if ctx is not None else _register_nothing,
+            register_cancel=ctx.on_cancel if ctx is not None else register_nothing,
         )
         if not child["ok"]:
             raise ValueError(f"delegate: the child session {child['session_id']}: {child['error']}")
@@ -300,7 +192,7 @@ def make_delegate(
             )
 
         if ctx is not None:
-            ctx.on_cancel(_interrupter(session_registry, resolved))
+            ctx.on_cancel(interrupter(session_registry, resolved))
         try:
             _final, root = session_registry.turn_sync(
                 resolved, timeout_seconds=timeout, resume_event_builder=_build
@@ -344,11 +236,11 @@ def make_delegate(
             spec["_name"] = name
             specs.append(spec)
         _reserve(len(specs))
-        register = ctx.on_cancel if ctx is not None else _register_nothing
+        register = ctx.on_cancel if ctx is not None else register_nothing
 
         def _one(spec: dict[str, Any]) -> tuple[str, dict[str, Any]]:
             tools_raw = spec.get("tools")
-            return spec["_name"], _session_child(
+            return spec["_name"], session_child(
                 session_registry,
                 parent,
                 task=str(spec.get("task", "")),
@@ -366,7 +258,7 @@ def make_delegate(
             results = dict(pool.map(_one, specs))
         answers = {n: r["answer"] for n, r in results.items() if r["ok"]}
         failed = {
-            n: {"error": r["error"], "failure_class": _classify_failure(r["error"])}
+            n: {"error": r["error"], "failure_class": classify_failure(r["error"])}
             for n, r in results.items()
             if not r["ok"]
         }
@@ -473,4 +365,10 @@ def make_delegate(
     )
 
 
-__all__ = ["SESSION_ENDED_MID_DELEGATE", "DelegateArgs", "make_delegate", "prefix_context_slice"]
+__all__ = [
+    "CONTEXT_SLICE_CAP_BYTES",
+    "SESSION_ENDED_MID_DELEGATE",
+    "DelegateArgs",
+    "make_delegate",
+    "prefix_context_slice",
+]

@@ -18,7 +18,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.topology import session_topology
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
-from orchestration.session.delegate import make_delegate
+from orchestration.delegation.delegate_tool import make_delegate
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite

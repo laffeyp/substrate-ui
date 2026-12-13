@@ -1,0 +1,26 @@
+{
+  "names": {
+    "substrate-ui/orchestration/session/delegate.py": null,
+    "substrate-ui/orchestration/delegation/delegate_tool.py": 5,
+    "substrate-ui/orchestration/session/runs/build.py": null,
+    "substrate-ui/orchestration/session/runs/hold.py": null,
+    "substrate-ui/orchestration/session/runs/review.py": null,
+    "substrate-ui/orchestration/session_runs/build.py": 5,
+    "substrate-ui/orchestration/session_runs/review.py": 6,
+    "substrate-ui/orchestration/session_runs/run_table.py": 2,
+    "substrate-ui/orchestration/session_runs/run_tool.py": 3
+  },
+  "private_imports": {
+    "substrate-ui/tests/orchestration/delegation/test_delegate_context_slice.py": null
+  },
+  "complexity": {
+    "orchestration/session/delegate.py::make_delegate": null,
+    "orchestration/delegation/delegate_tool.py::make_delegate": 31
+  },
+  "dead_code": {
+    "orchestration/session/delegate.py::unused variable::hook": null,
+    "orchestration/delegation/child_session.py::unused variable::hook": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/runs/hold.py::unused method::running": null,
+    "orchestration/session_runs/run_table.py::unused method::running": "moved unchanged from substrate, where no dead-code check ran"
+  }
+}
