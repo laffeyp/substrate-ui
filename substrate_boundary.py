@@ -32,23 +32,23 @@ from substrate import (
     View,
     topologies as bundled,
 )
+from orchestration.registry.name_index import NameCollision
+from orchestration.registry.record_status import record_state, scan_record_status
 from orchestration.session.registry import (
     FreshSessionRequiresUserMessage,
-    NameCollision,
     SessionEndedMidTurn,
     SessionRegistry,
     TornRecordOnResume,
     PENDING_INTERRUPT,
     SessionBusy,
-    _record_state,
-    _scan_record_status,
 )
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.session.runs import build, hold as run_hold, review
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
-from orchestration.session import workspace, registry as session_registry
-from orchestration.session.language_view import language_view
+from orchestration.session import registry as session_registry
+from orchestration.workspace import git_rules as workspace
+from orchestration.language.view import language_view
 from substrate.cli.interpreter import own_interpreter_env, release_python_home
 from substrate.assay_format import (
     ReportFile,
@@ -259,8 +259,8 @@ __all__ = [
     "TopologyRunStarted",
     "TornRecordOnResume",
     "UserMessage",
-    "_record_state",
-    "_scan_record_status",
+    "record_state",
+    "scan_record_status",
     "all_completed",
     "any_of",
     "api",

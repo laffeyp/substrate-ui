@@ -3,7 +3,7 @@
 """Sprint 224f — direct test that `boot_scan` preserves `"ended"` as terminal.
 
 The 217a shutdown path flips a fresh session's manifest to `"ended"` at
-the daemon layer without opening a record. `_scan_record_status` returns
+the daemon layer without opening a record. `scan_record_status` returns
 `"parked"` for a missing record dir and `"interrupted"` for a torn one —
 both would overwrite the terminal `"ended"` state if boot_scan
 re-derived unconditionally. session_registry.py `_scan`'s `if manifest.status ==
@@ -82,12 +82,12 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
     _write_ended_manifest(tmp_path / sid)
     (tmp_path / sid / "record").mkdir()
 
-    from substrate_boundary import session_registry as sreg
+    from orchestration.registry import record_status
 
     def _raise_read(*_a, **_kw):
         raise RecordGapError("simulated torn tail (test)")
 
-    monkeypatch.setattr(sreg, "read_record", _raise_read)
+    monkeypatch.setattr(record_status, "read_record", _raise_read)
 
     reg = SessionRegistry(
         base=tmp_path,

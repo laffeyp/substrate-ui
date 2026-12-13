@@ -1626,7 +1626,7 @@ def session_topology(config: SessionConfig) -> Topology:
 
 
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult  # noqa: E402
-from .language_producer import language_input, language_producer_factory  # noqa: E402  # K310
+from orchestration.language.producer import language_input, language_producer_factory  # noqa: E402  # K310
 from .interrupt_fragment_producer import (  # noqa: E402  # phase 8 item 7
     interrupt_fragment_producer_factory,
 )

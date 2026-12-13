@@ -1,18 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A session's workspace as a git repository.
-
-Every workspace is a git repository: a session opened on a folder that is not inside one gets
-`git init` and a first commit of what it holds, so branches, worktrees and diffs are always there
-for the session and for any run it starts (research `RESEARCH-2026-10-13-core-topologies-r8.md`
-§ 3.7). A folder already inside a repository is left as it is; nothing is committed on the user's
-behalf there, and no repository is nested in another.
-
-A run that asks for its own branch gets a worktree: a checkout on that branch beside the repository,
-so its work never touches the user's working tree and shows as a diff. These moved here from
-`substrate-ui/server.py` (`_session_worktree`, `_worktree_diff`) so the kernel's registry can make
-them.
-"""
+"""A workspace as a git repository: its first commit, its worktrees and the read-only diff of a
+worktree."""
 
 from __future__ import annotations
 
@@ -22,6 +11,8 @@ import subprocess
 import tempfile
 import threading
 from pathlib import Path
+
+from orchestration import state_folders
 
 _FALLBACK_NAME = "Substrate"
 _FALLBACK_EMAIL = "substrate@localhost"
@@ -130,4 +121,19 @@ def make_detached_worktree(repo: Path, ref: str, dest: Path) -> Path:
     return dest
 
 
-__all__ = ["ensure_repository", "is_inside_repository", "make_worktree", "worktree_diff"]
+def session_worktree_diff(wt: Path) -> dict[str, object]:
+    wt = Path(wt).expanduser().resolve()
+    root = (state_folders.sessions_base() / "wt").resolve()
+    if not wt.is_relative_to(root) or wt == root:
+        raise ValueError(f"{wt} is not a session worktree")
+    return worktree_diff(wt)
+
+
+__all__ = [
+    "ensure_repository",
+    "is_inside_repository",
+    "make_detached_worktree",
+    "make_worktree",
+    "session_worktree_diff",
+    "worktree_diff",
+]

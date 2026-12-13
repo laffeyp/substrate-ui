@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from orchestration.session.registry import SessionRegistry
-from orchestration.session.workspace import ensure_repository, make_worktree, worktree_diff
+from orchestration.workspace.git_rules import ensure_repository, make_worktree, worktree_diff
 
 
 def _git(path: Path, *args: str) -> str:

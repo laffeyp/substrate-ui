@@ -1,7 +1,7 @@
 ---
 id: 209
 card: orchestration O-5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -110,3 +110,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. SessionCatalog alone holds the manifests and their write lock, NameIndex alone the names and by-name.json, EndCallbacks alone the list of callbacks; none of them knows SessionRegistry. registry.py went from 1,285 lines to 902. The new code was read beside the old: the lock order is the same, manifest lock before the name file lock, turn lock before the manifest lock, and no pair is taken both ways. 19 steps through a served daemon, restart included, gave the same bytes before and after, with by-name.json and the manifests. One point of the card did not fit the code: the catalog is not given the end callbacks, because delete runs them after the turn lock is released; their call stays in registry.py until O-8. Rubber Duck Pass over the observed run: SERVER_STARTED, TRACE_OPENED, STORE_SCANNED, SESSION_CREATED, TURN_ACCEPTED, API_REFUSED for each refused request, SERVER_STOPPED with one session ended, then a restart whose STORE_SCANNED finds it ended; no pair missing, no order broken. Observation, vocabulary gap, as before this card: the pair-coding route makes two sessions and fires no SESSION_CREATED; deferred. Checks pass on the merged tree.

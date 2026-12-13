@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A text slice of a record, for a prompt: delegate's per-call context and a session's
-`parent_context` source (K263: one extractor; the session kept a copy before).
-
-`extract_context_slice` reads the events in a seq range whose kind is in `kinds`, renders each
-as `[seq=N kind=K] {payload_json}`, and stops at `cap_bytes` on an event boundary. Each caller
-passes its own cap.
-"""
+"""A text slice of a record, and the parse of the request that names it."""
 
 from __future__ import annotations
 
@@ -17,7 +11,20 @@ from typing import Any
 
 from substrate import read_record
 from substrate.agents.tool_loop.events import FinalAnswer
-from .record import is_final_reply
+from orchestration.records.session_record import is_final_reply
+
+
+OPEN_END_SEQUENCE = 2**31
+
+
+def parse_slice_request(request: Mapping[str, Any]) -> tuple[tuple[int, int], tuple[str, ...]]:
+    range_raw = request.get("parent_seq_range")
+    if isinstance(range_raw, (list, tuple)) and len(range_raw) == 2:
+        sequence_range = (int(range_raw[0]), int(range_raw[1]))
+    else:
+        sequence_range = (0, OPEN_END_SEQUENCE)
+    kinds_raw = request.get("kinds") or ()
+    return sequence_range, tuple(str(kind) for kind in kinds_raw)
 
 
 def slice_kind_matches(env: Mapping[str, Any], kinds: set[str]) -> bool:
@@ -92,4 +99,9 @@ def format_context_event(env: dict[str, Any]) -> str:
     return f"[seq={seq} kind={kind}] {payload_repr}"
 
 
-__all__ = ["extract_context_slice", "format_context_event", "slice_kind_matches"]
+__all__ = [
+    "extract_context_slice",
+    "format_context_event",
+    "parse_slice_request",
+    "slice_kind_matches",
+]

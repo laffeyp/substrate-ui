@@ -163,9 +163,21 @@
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },
     {
+      "file": "orchestration/records/session_record.py",
+      "kind": "unused property",
+      "symbol": "pairings",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
       "file": "orchestration/registry/manifest.py",
       "kind": "unused variable",
       "symbol": "ISOLATE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/registry/name_index.py",
+      "kind": "unused variable",
+      "symbol": "exc_type",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
@@ -178,18 +190,6 @@
       "file": "orchestration/session/delegate.py",
       "kind": "unused variable",
       "symbol": "hook",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "orchestration/session/record.py",
-      "kind": "unused property",
-      "symbol": "pairings",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "orchestration/session/registry.py",
-      "kind": "unused variable",
-      "symbol": "exc_type",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {

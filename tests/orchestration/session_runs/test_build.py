@@ -24,7 +24,7 @@ from orchestration.session.runs.build import (
 )
 from orchestration.session.runs.hold import RunTable
 from orchestration.vocabulary.kinds import RunOutcome
-from orchestration.session.workspace import ensure_repository
+from orchestration.workspace.git_rules import ensure_repository
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 

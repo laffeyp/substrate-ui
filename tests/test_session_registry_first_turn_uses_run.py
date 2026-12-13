@@ -22,7 +22,7 @@ with `UserMessage` — no `substrate.RunStarted` at all. Finding 16 in the
 piece-B review named this.
 
 The compose is verified end-to-end elsewhere; this file locks the
-invariant so a regression that flips `_record_state` or reverts the
+invariant so a regression that flips `record_state` or reverts the
 branch fails a named test rather than a downstream one.
 """
 
@@ -38,7 +38,7 @@ from substrate_boundary import (  # noqa: E402
     FreshSessionRequiresUserMessage,
     SessionRegistry,
     TornRecordOnResume,
-    _record_state,
+    record_state,
 )
 from substrate_boundary import SessionEndRequested, UserMessage  # noqa: E402
 
@@ -125,7 +125,7 @@ def test_torn_record_raises_typed_and_flips_status_to_interrupted(
         timeout_seconds=30.0,
     )
     record_root = Path(registry.get(sid).record_root)
-    assert _record_state(record_root)[0] == "has_envelopes"
+    assert record_state(record_root)[0] == "has_envelopes"
     hot = next(record_root.glob("events-*.open.jsonl"))
     sealed = hot.with_name(hot.name.replace(".open", ""))
     sealed.write_bytes(hot.read_bytes() + b'{"crc":"0000')

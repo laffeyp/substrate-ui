@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
-from orchestration.session.record import turn_replies
+from orchestration.records.session_record import turn_replies
 from substrate import Runtime, read_record
 from substrate.agents.ollama.responder import OllamaResponder
 from orchestration.vocabulary.events import UserMessage

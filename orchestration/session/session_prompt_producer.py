@@ -28,7 +28,7 @@ from substrate import describe_error
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite
 from .topology import PromptFragment, SessionChanged, SessionWarning
-from .context_slice import extract_context_slice
+from orchestration.records.context_slice import extract_context_slice, parse_slice_request
 from orchestration.prompts.baseline import render_baseline
 from orchestration.prompts.roles import resolve_role_prompt_with_source
 from orchestration.vocabulary.controls import (
@@ -219,13 +219,7 @@ def parent_context_fragments(parent_context: dict[str, Any]) -> list[PromptFragm
     if raw_root is None:
         return []
     record_root = Path(raw_root)
-    seq_range_raw = parent_context.get("parent_seq_range")
-    if isinstance(seq_range_raw, (list, tuple)) and len(seq_range_raw) == 2:
-        seq_range: tuple[int, int] = (int(seq_range_raw[0]), int(seq_range_raw[1]))
-    else:
-        seq_range = (0, 2**31)
-    kinds_raw = parent_context.get("kinds") or ()
-    kinds: tuple[str, ...] = tuple(str(k) for k in kinds_raw)
+    seq_range, kinds = parse_slice_request(parent_context)
     cap_bytes = int(parent_context.get("cap_bytes", PARENT_CONTEXT_CAP_BYTES))
     text, elided_count, elided_bytes, single_oversize = extract_context_slice(
         record_root, seq_range, kinds, cap_bytes=cap_bytes
