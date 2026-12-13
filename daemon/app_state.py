@@ -10,11 +10,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from daemon import paths
 from daemon.sessions.build import build_session_topology_from_manifest
 from daemon.sessions.language import LanguageFlights
 from language_child import LanguageChildren
 from orchestration.drivers.cli_versions import CliVersions
 from orchestration.drivers.ollama_probe import OllamaProbe
+from orchestration.drivers.responders import Responders
 from substrate_boundary import (
     DriverContextCache,
     SessionRegistry,
@@ -22,6 +24,10 @@ from substrate_boundary import (
     api,
     run_hold,
 )
+
+
+def sessions_folder() -> Path:
+    return paths.sessions_base()
 
 
 @dataclass
@@ -35,11 +41,9 @@ class App:
     language_cache: dict[str, tuple[int, dict[str, Any]]] = field(default_factory=dict)
     language_flights: LanguageFlights = field(default_factory=LanguageFlights)
     language_children: LanguageChildren = field(default_factory=LanguageChildren)
-    responder_cache: dict[tuple[str, tuple[tuple[str, Any], ...], str | None, str | None], Any] = (
-        field(default_factory=dict)
-    )
     cli_versions: CliVersions = field(default_factory=CliVersions)
     ollama_probe: OllamaProbe = field(default_factory=OllamaProbe)
+    responders: Responders = field(init=False)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
     record_summary_cache: dict[Path, tuple[tuple[tuple[str, int, int], ...], dict[str, object]]] = (
@@ -48,7 +52,9 @@ class App:
     record_summary_lock: threading.Lock = field(default_factory=threading.Lock)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
     driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
-    mcp_base: str | None = None
+
+    def __post_init__(self) -> None:
+        self.responders = Responders(self.cli_versions, self.ollama_probe, sessions_folder)
 
     def install_registry(
         self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True

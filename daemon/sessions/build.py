@@ -31,8 +31,6 @@ from substrate_boundary import (
 )
 
 from daemon import paths
-from daemon.drivers import resolver
-from daemon.drivers.resolver import mcp_flags, write_mcp_config
 from daemon.workspace.target import resolve_workspace_arg
 from orchestration.drivers.cli_versions import cache_layout_refusal
 from orchestration.tools.listings import (
@@ -81,16 +79,17 @@ def build_session_topology_from_manifest(
             manifest, workspace=resolve_workspace_arg(cast(Any, manifest).workspace)
         )
 
-    responder = resolver.daemon_driver_resolver(
-        app,
+    responder = app.responders.responder(
         manifest.driver,
         manifest.driver_params,
         workspace=manifest.workspace,
         session_id=manifest.session_id,
     )
-    mcp_on = bool(mcp_flags(app, manifest.driver, manifest.session_id, manifest.workspace))
+    mcp_on = bool(
+        app.responders.mcp_flags(manifest.driver, manifest.session_id, manifest.workspace)
+    )
     if mcp_on:
-        write_mcp_config(app, manifest.driver, manifest.session_id, manifest.workspace)
+        app.responders.write_mcp_config(manifest.driver, manifest.session_id, manifest.workspace)
     session_tools = _tools_for_manifest(manifest, app.tasks)
     from substrate_boundary import daemon_client as _substrate_daemon
     from substrate_boundary import make_inspect_record
@@ -178,8 +177,8 @@ def _run_driver(app: App, manifest: Any) -> tuple[Callable[[Path], Any], int]:
     from substrate_boundary import resolve_driver_context
 
     def driver_for(worktree: Path) -> Any:
-        return resolver.daemon_driver_resolver(
-            app, manifest.driver, manifest.driver_params, workspace=str(worktree)
+        return app.responders.responder(
+            manifest.driver, manifest.driver_params, workspace=str(worktree)
         )
 
     tokens, _ = resolve_driver_context(

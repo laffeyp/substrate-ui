@@ -21,7 +21,6 @@ from substrate_boundary import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 from daemon import paths  # noqa: E402
-from daemon.drivers import resolver  # noqa: E402
 from daemon.sessions import build as sessions_build  # noqa: E402
 
 _PWD = [
@@ -34,15 +33,15 @@ _PWD = [
 @pytest.fixture
 def built(app: server.App, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
-    real = resolver.daemon_driver_resolver
+    real = app.responders.responder
     seen: list[tuple[str, Any]] = []
 
-    def spy(app: server.App, name: str, params: Any = None, **kw: Any) -> Any:
-        responder = real(app, name, params, **kw)
+    def spy(name: str, params: Any = None, **kw: Any) -> Any:
+        responder = real(name, params, **kw)
         seen.append((name, responder))
         return responder
 
-    monkeypatch.setattr(resolver, "daemon_driver_resolver", spy)
+    monkeypatch.setattr(app.responders, "responder", spy)
     return seen
 
 

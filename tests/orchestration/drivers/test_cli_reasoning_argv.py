@@ -19,9 +19,9 @@ from pathlib import Path
 import pytest
 from substrate_boundary import ModelRequest
 
-import server
-from daemon.drivers import resolver
 from orchestration.drivers import cli_catalog
+from orchestration.drivers.cli_versions import CliVersions
+from orchestration.drivers.responders import Responders
 
 _FAKE_SOURCE = (
     "import json\n"
@@ -40,18 +40,18 @@ _FAKE_SOURCE = (
 _BASE_ARGS = {"claude": [], "codex": [], "cursor-agent": ["--model", "sonnet-4"]}
 
 
-def _install_fake(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def _install_fake(versions: CliVersions, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = tmp_path / "fake_cli.py"
     fake.write_text(_FAKE_SOURCE, encoding="utf-8")
     monkeypatch.setattr(
-        app.cli_versions,
+        versions,
         "command",
         lambda name, version=None: [sys.executable, str(fake), *_BASE_ARGS[name]],
     )
 
 
 def _spawned_argv(
-    app: server.App,
+    responders: Responders,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     name: str,
@@ -60,7 +60,7 @@ def _spawned_argv(
     out = tmp_path / f"argv-{name}-{effort}.txt"
     monkeypatch.setenv("FAKE_ARGV_OUT", str(out))
     monkeypatch.setenv("FAKE_FMT", cli_catalog.KNOWN_CLI_ADAPTERS[name]["stream_format"])
-    responder = resolver.daemon_driver_resolver(app, name, {"reasoning_effort": effort})
+    responder = responders.responder(name, {"reasoning_effort": effort})
     reply = asyncio.run(responder.respond(ModelRequest(prompt="hi")))
     lines = out.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1
@@ -79,28 +79,28 @@ def _no_effort(argv: list[str]) -> None:
 
 
 def test_claude_effort_in_argv(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    versions: CliVersions, responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _install_fake(app, tmp_path, monkeypatch)
-    argv = _spawned_argv(app, tmp_path, monkeypatch, "claude", "high")
+    _install_fake(versions, tmp_path, monkeypatch)
+    argv = _spawned_argv(responders, tmp_path, monkeypatch, "claude", "high")
     assert _has_pair(argv, "--effort", "high")
-    _no_effort(_spawned_argv(app, tmp_path, monkeypatch, "claude", "off"))
+    _no_effort(_spawned_argv(responders, tmp_path, monkeypatch, "claude", "off"))
 
 
 def test_codex_effort_in_argv(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    versions: CliVersions, responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _install_fake(app, tmp_path, monkeypatch)
-    argv = _spawned_argv(app, tmp_path, monkeypatch, "codex", "high")
+    _install_fake(versions, tmp_path, monkeypatch)
+    argv = _spawned_argv(responders, tmp_path, monkeypatch, "codex", "high")
     assert _has_pair(argv, "-c", "model_reasoning_effort=high")
-    _no_effort(_spawned_argv(app, tmp_path, monkeypatch, "codex", "off"))
+    _no_effort(_spawned_argv(responders, tmp_path, monkeypatch, "codex", "off"))
 
 
 def test_cursor_effort_in_argv(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    versions: CliVersions, responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _install_fake(app, tmp_path, monkeypatch)
-    argv = _spawned_argv(app, tmp_path, monkeypatch, "cursor-agent", "high")
+    _install_fake(versions, tmp_path, monkeypatch)
+    argv = _spawned_argv(responders, tmp_path, monkeypatch, "cursor-agent", "high")
     at = argv.index("--model")
     assert argv[at + 1].endswith("[effort=high]")
-    _no_effort(_spawned_argv(app, tmp_path, monkeypatch, "cursor-agent", "off"))
+    _no_effort(_spawned_argv(responders, tmp_path, monkeypatch, "cursor-agent", "off"))

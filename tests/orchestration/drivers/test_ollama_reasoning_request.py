@@ -11,8 +11,7 @@ from typing import Any
 import pytest
 from substrate_boundary import ModelRequest
 
-import server
-from daemon.drivers import resolver
+from orchestration.drivers.responders import Responders
 
 _SHOW: dict[str, Any] = {
     "capabilities": ["completion", "thinking"],
@@ -55,7 +54,7 @@ def _capture_server(recorded: list[dict[str, Any]]) -> ThreadingHTTPServer:
 
 
 def _think_on_wire(
-    app: server.App, params: dict[str, Any] | None, monkeypatch: pytest.MonkeyPatch
+    responders: Responders, params: dict[str, Any] | None, monkeypatch: pytest.MonkeyPatch
 ) -> object:
     recorded: list[dict[str, Any]] = []
     httpd = _capture_server(recorded)
@@ -63,7 +62,7 @@ def _think_on_wire(
     thread.start()
     try:
         monkeypatch.setenv("OLLAMA_BASE_URL", f"http://127.0.0.1:{httpd.server_address[1]}")
-        responder = resolver.daemon_driver_resolver(app, "qwen3:8b", params)
+        responder = responders.responder("qwen3:8b", params)
         asyncio.run(responder.respond(ModelRequest(prompt="hi")))
     finally:
         httpd.shutdown()
@@ -72,13 +71,17 @@ def _think_on_wire(
     return recorded[0]["think"]
 
 
-def test_high_rides_the_chat_request(app: server.App, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _think_on_wire(app, {"reasoning_effort": "high"}, monkeypatch) == "high"
+def test_high_rides_the_chat_request(
+    responders: Responders, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _think_on_wire(responders, {"reasoning_effort": "high"}, monkeypatch) == "high"
 
 
-def test_off_sends_think_false(app: server.App, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _think_on_wire(app, {"reasoning_effort": "off"}, monkeypatch) is False
+def test_off_sends_think_false(responders: Responders, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _think_on_wire(responders, {"reasoning_effort": "off"}, monkeypatch) is False
 
 
-def test_unset_sends_the_probe_bool(app: server.App, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _think_on_wire(app, None, monkeypatch) is True
+def test_unset_sends_the_probe_bool(
+    responders: Responders, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _think_on_wire(responders, None, monkeypatch) is True

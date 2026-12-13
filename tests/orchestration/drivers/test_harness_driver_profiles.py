@@ -24,10 +24,10 @@ from substrate_boundary import CommandLineResponder, ModelRequest
 
 import server
 from orchestration.drivers import cli_catalog
-from daemon.drivers import resolver
 from orchestration.drivers import cli_versions
+from orchestration.drivers.responders import Responders
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 KERNEL = ROOT.parent / "substrate" / "src" / "substrate"
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _ATTRIBUTION = re.compile(r"co-authored-by|generated with|noreply@anthropic|noreply@openai", re.I)
@@ -84,8 +84,8 @@ def test_the_claude_profile_switches_off_its_own_setup() -> None:
     assert "--disable-slash-commands" not in flags
 
 
-def test_the_daemon_builds_claude_with_the_profile(app: server.App) -> None:
-    responder = resolver.daemon_driver_resolver(app, "claude", workspace="/tmp")
+def test_the_daemon_builds_claude_with_the_profile(responders: Responders) -> None:
+    responder = responders.responder("claude", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder)
     assert responder.command[:2] == ("claude", "-p")
     assert responder.command[2:6] == (
@@ -99,8 +99,8 @@ def test_the_daemon_builds_claude_with_the_profile(app: server.App) -> None:
     assert argv[-2:] == ["--system-prompt", ""] and stdin_text == "P"
 
 
-def test_the_daemon_builds_codex_to_run_outside_a_git_repo(app: server.App) -> None:
-    responder = resolver.daemon_driver_resolver(app, "codex", workspace="/tmp")
+def test_the_daemon_builds_codex_to_run_outside_a_git_repo(responders: Responders) -> None:
+    responder = responders.responder("codex", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder)
     assert responder.command[:4] == (
         "codex",
@@ -125,8 +125,8 @@ def test_the_cursor_model_list_heading_is_not_a_model() -> None:
     assert parsed["default_family"] == "auto"
 
 
-def test_the_daemon_builds_cursor_agent_trusted_and_forced(app: server.App) -> None:
-    responder = resolver.daemon_driver_resolver(app, "cursor-agent", workspace="/tmp")
+def test_the_daemon_builds_cursor_agent_trusted_and_forced(responders: Responders) -> None:
+    responder = responders.responder("cursor-agent", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder)
     assert responder.command[:6] == (
         "cursor-agent",
@@ -143,12 +143,12 @@ def test_the_daemon_builds_cursor_agent_trusted_and_forced(app: server.App) -> N
     reason="a real Codex turn; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1",
 )
 def test_codex_answers_in_a_plain_directory(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import pwd
 
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
-    responder = resolver.daemon_driver_resolver(app, "codex", workspace=str(tmp_path))
+    responder = responders.responder("codex", workspace=str(tmp_path))
     reply = asyncio.run(responder.respond(ModelRequest(prompt="Reply with the single word: ready")))
     assert "ready" in reply.text.lower()
 
@@ -159,14 +159,14 @@ def test_codex_answers_in_a_plain_directory(
 )
 @pytest.mark.parametrize("driver", ["claude", "codex", "cursor-agent"])
 def test_each_harness_driver_writes_a_file_in_a_plain_directory(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, driver: str
+    responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, driver: str
 ) -> None:
     import pwd
 
     if shutil.which(driver) is None:
         pytest.skip(f"{driver} not installed")
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
-    responder = resolver.daemon_driver_resolver(app, driver, workspace=str(tmp_path))
+    responder = responders.responder(driver, workspace=str(tmp_path))
     asyncio.run(
         responder.respond(
             ModelRequest(
@@ -181,8 +181,10 @@ _live = pytest.mark.skipif(shutil.which("claude") is None, reason="claude CLI no
 
 
 @_live
-def test_claude_through_the_profile_loads_nothing_from_this_machine(app: server.App) -> None:
-    responder = resolver.daemon_driver_resolver(app, "claude", workspace="/tmp")
+def test_claude_through_the_profile_loads_nothing_from_this_machine(
+    responders: Responders,
+) -> None:
+    responder = responders.responder("claude", workspace="/tmp")
     report = asyncio.run(responder.respond(ModelRequest(prompt="/context"))).text
     for absent in ("Memory files", "MCP tools", "Custom agents", "System prompt", "dellm"):
         assert absent not in report, report

@@ -17,7 +17,6 @@ from substrate_boundary import ModelRequest, SessionManifest, SessionStatus
 
 import server
 from daemon.sessions import build
-from daemon.drivers import resolver
 
 _PWD = [
     sys.executable,
@@ -32,14 +31,14 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     app = server.App()
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
     built: list[Any] = []
-    real = resolver.daemon_driver_resolver
+    real = app.responders.responder
 
-    def spy(app: server.App, name: str, params: Any = None, **kw: Any) -> Any:
-        responder = real(app, name, params, **kw)
+    def spy(name: str, params: Any = None, **kw: Any) -> Any:
+        responder = real(name, params, **kw)
         built.append(responder)
         return responder
 
-    monkeypatch.setattr(resolver, "daemon_driver_resolver", spy)
+    monkeypatch.setattr(app.responders, "responder", spy)
     sandbox = api.substrate_home() / "sandbox"
     sandbox.mkdir(parents=True, exist_ok=True)
     manifest = SessionManifest(
