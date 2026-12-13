@@ -12,7 +12,7 @@ import pytest
 from substrate import RUN_FINALISED, RUN_STARTED, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import SessionEndRequested
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from support.registry_build import build_registry, run_turn
 from support.registry_build import make_registry
@@ -20,9 +20,9 @@ from support.registry_build import make_registry
 SESSION_ID = "s_00000000000000b1"
 
 
-def _ended_session(tmp_path: Path) -> SessionRegistry:
+def _ended_session(tmp_path: Path) -> Sessions:
     registry = build_registry(tmp_path, DeterministicResponder(seed=0))
-    registry.create(
+    registry.catalog.create(
         session_id=SESSION_ID,
         name=None,
         driver="deterministic",
@@ -33,7 +33,7 @@ def _ended_session(tmp_path: Path) -> SessionRegistry:
         make_repository=False,
     )
     run_turn(registry, SESSION_ID, "first", timeout=30.0)
-    ended, _root = registry.turn_sync(
+    ended, _root = registry.dispatcher.turn_sync(
         SESSION_ID, resume_event=SessionEndRequested(session_id=SESSION_ID, source="test")
     )
     assert ended.status == SessionStatus.ENDED
@@ -73,8 +73,8 @@ def test_a_turn_refused_before_it_starts_leaves_an_ended_session_ended(tmp_path:
         raise ValueError("the message was refused")
 
     with pytest.raises(ValueError, match="refused"):
-        registry.turn_sync(SESSION_ID, resume_event_builder=refuse)
+        registry.dispatcher.turn_sync(SESSION_ID, resume_event_builder=refuse)
 
-    assert registry.get(SESSION_ID).status == SessionStatus.ENDED
-    on_disk = make_registry(base=tmp_path / "sessions").get(SESSION_ID)
+    assert registry.catalog.get(SESSION_ID).status == SessionStatus.ENDED
+    on_disk = make_registry(base=tmp_path / "sessions").catalog.get(SESSION_ID)
     assert on_disk is not None and on_disk.status == SessionStatus.ENDED

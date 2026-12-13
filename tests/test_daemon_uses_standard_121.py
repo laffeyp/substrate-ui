@@ -24,14 +24,16 @@ def base(app: server.App, tmp_path: Path) -> str:
 
 
 def _events(app: server.App, sid: str) -> list[dict[str, Any]]:
-    return list(api.read_record(Path(app.registry.get(sid).record_root), resolve_blobs=True))
+    return list(
+        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
+    )
 
 
 def test_a_new_session_opens_on_standard(app: server.App, base: str) -> None:
     status, body = call("POST", base + "/api/session", {"driver": "deterministic"})
     assert status == 200, body
     sid = body["session_id"]
-    assert app.registry.get(sid).bundle == "standard"
+    assert app.sessions.catalog.get(sid).bundle == "standard"
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hello"}, timeout=60)
     composed = next(e["payload"] for e in _events(app, sid) if e["kind"] == "PromptComposed")
     assert composed["system"].startswith("# Every output is writing")
@@ -89,4 +91,4 @@ def test_cache_layout_is_accepted_for_claude(app: server.App, base: str) -> None
         {"driver": "claude", "driver_params": {"cache_layout": True}},
     )
     assert status == 200, body
-    assert app.registry.get(body["session_id"]).driver_params == {"cache_layout": True}
+    assert app.sessions.catalog.get(body["session_id"]).driver_params == {"cache_layout": True}

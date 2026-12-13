@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 213b — delegate path 1 routes into a standing session via SessionRegistry.turn_sync.
+"""Sprint 213b — delegate path 1 routes into a standing session via TurnDispatcher.turn_sync.
 
 The reviewer session is a real `session_topology` running under `Runtime.resume`;
 the delegate's parent thread calls `session_registry.turn_sync(session_id, UserMessage(...))`,
@@ -38,7 +38,7 @@ from orchestration.registry.manifest import SessionManifest
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
-from support.registry_build import make_registry
+from support.registry_build import delegate_owners, make_registry
 
 
 def scratch_ws(name: str) -> str:
@@ -82,7 +82,7 @@ async def test_delegate_routes_into_standing_session(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base, session_topology_factory=_reviewer_factory)
-    registry.create(
+    registry.catalog.create(
         session_id="s_reviewer",
         name="reviewer",
         driver="deterministic",
@@ -95,7 +95,7 @@ async def test_delegate_routes_into_standing_session(tmp_path: Path) -> None:
     await _open_reviewer(reviewer_record)
 
     d = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_parent",
     )
     loop = asyncio.get_running_loop()
@@ -120,7 +120,7 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base, session_topology_factory=_reviewer_factory)
-    registry.create(
+    registry.catalog.create(
         session_id="s_reviewer",
         name="reviewer",
         driver="deterministic",
@@ -156,7 +156,7 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
     await Runtime(parent_record).run(parent_topology)
 
     d = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_parent",
         parent_record_root=parent_record,
     )
@@ -178,7 +178,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base, session_topology_factory=_reviewer_factory)
-    registry.create(
+    registry.catalog.create(
         session_id="s_reviewer",
         name="reviewer",
         driver="deterministic",
@@ -203,7 +203,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     prior_last_final_seq, prior_last_final_text = turn_replies(read_record(reviewer_record))[-1]
 
     d = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_parent",
     )
     import asyncio
@@ -227,7 +227,7 @@ async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path)
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base, session_topology_factory=_reviewer_factory)
-    registry.create(
+    registry.catalog.create(
         session_id="s_reviewer",
         name="reviewer",
         driver="deterministic",
@@ -240,11 +240,11 @@ async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path)
     await _open_reviewer(reviewer_record)
 
     d1 = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_parent",
     )
     d2 = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_parent",
     )
     results: list[object] = [None, None]  # type: ignore[list-item]

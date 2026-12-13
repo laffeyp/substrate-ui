@@ -57,7 +57,7 @@ def build(
 def test_a_registry_without_a_topology_factory_refuses_a_turn(tmp_path: Path) -> None:
     registry = make_registry(base=tmp_path / "sessions")
     with pytest.raises(RuntimeError, match="no session_topology_factory was injected"):
-        registry.turn_sync(SESSION_ID, message("hello"))
+        registry.dispatcher.turn_sync(SESSION_ID, message("hello"))
 
 
 def test_an_unknown_session_is_a_key_error_before_any_lock(tmp_path: Path) -> None:

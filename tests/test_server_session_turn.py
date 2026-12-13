@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 214a — POST /api/session/<id>/turn runs one turn via turn_sync.
 
-The handler wraps SessionRegistry.turn_sync — the same seam the delegate wire
+The handler wraps TurnDispatcher.turn_sync — the same seam the delegate wire
 uses. Per-session threading.Lock serializes concurrent callers (finding 3 fix
 from the piece-C review). Body: {"text": "..."}; response: {"status",
 "final_seq", "record"}.
@@ -103,7 +103,7 @@ def test_two_concurrent_turns_on_same_session_serialize(
     assert len(outcomes) == 2
     for status, _body in outcomes:
         assert status == 200
-    record_root = Path(app.registry.get(sid).record_root)
+    record_root = Path(app.sessions.catalog.get(sid).record_root)
     user_msgs = [e for e in api.read_record(record_root) if e["kind"] == "UserMessage"]
     turn_by_text = {u["payload"]["text"]: u["payload"]["turn_index"] for u in user_msgs}
     assert set(turn_by_text) == {"turn A", "turn B"}

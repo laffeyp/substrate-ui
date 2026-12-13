@@ -14,7 +14,7 @@ from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.testing.responders import arespond_respond_to
 from orchestration.registry.manifest import SessionStatus
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from support.registry_build import build_registry, run_turn
 
 SESSION_ID = "s_00000000000000f1"
@@ -55,9 +55,9 @@ class _SlowOnCue(DeterministicResponder):
         return self._canned(prompt)
 
 
-def _registry(tmp_path: Path, responder: DeterministicResponder) -> SessionRegistry:
+def _registry(tmp_path: Path, responder: DeterministicResponder) -> Sessions:
     registry = build_registry(tmp_path, responder)
-    registry.create(
+    registry.catalog.create(
         session_id=SESSION_ID,
         name=None,
         driver="deterministic",
@@ -90,7 +90,7 @@ def test_two_turns_on_one_session_never_overlap_and_take_turn_indexes_in_order(
         thread.join(60)
     assert errors == []
     assert responder.most_active == 1
-    root = registry.get(SESSION_ID).record_root
+    root = registry.catalog.get(SESSION_ID).record_root
     indexes = [e["payload"]["turn_index"] for e in read_record(root) if e["kind"] == "UserMessage"]
     assert indexes == [0, 1, 2]
 
@@ -98,13 +98,13 @@ def test_two_turns_on_one_session_never_overlap_and_take_turn_indexes_in_order(
 def test_a_timed_out_turn_leaves_no_running_handle_and_a_free_lock(tmp_path: Path) -> None:
     registry = _registry(tmp_path, _SlowOnCue())
     run_turn(registry, SESSION_ID, "first", timeout=30.0)
-    root = registry.get(SESSION_ID).record_root
+    root = registry.catalog.get(SESSION_ID).record_root
 
     with pytest.raises(TimeoutError):
         run_turn(registry, SESSION_ID, "SLOW second", timeout=1.0)
 
-    assert registry.interrupt(SESSION_ID) is None
-    assert registry.running_handle_at(root) is None
+    assert registry.interrupter.interrupt(SESSION_ID) is None
+    assert registry.running_turns.running_handle_at(root) is None
     after, _root = run_turn(registry, SESSION_ID, "third", lock_timeout_seconds=1.0, timeout=30.0)
     assert after.status == SessionStatus.PARKED
 
@@ -116,9 +116,7 @@ def test_deleting_a_session_whose_turn_is_running_interrupts_it_then_removes_it(
     registry = _registry(tmp_path, responder)
     run_turn(registry, SESSION_ID, "first", timeout=30.0)
     ended: list[tuple[str, str]] = []
-    registry.register_on_session_end(
-        lambda session_id, because: ended.append((session_id, because))
-    )
+    registry.end_callbacks.register(lambda session_id, because: ended.append((session_id, because)))
     outcome: dict[str, object] = {}
 
     def slow_turn() -> None:
@@ -128,11 +126,11 @@ def test_deleting_a_session_whose_turn_is_running_interrupts_it_then_removes_it(
     thread.start()
     assert responder.entered.wait(30)
 
-    removed = registry.delete(SESSION_ID)
+    removed = registry.removal.delete(SESSION_ID)
     thread.join(60)
 
     assert removed.session_id == SESSION_ID
-    assert registry.get(SESSION_ID) is None
+    assert registry.catalog.get(SESSION_ID) is None
     assert ended == [(SESSION_ID, "its session was deleted")]
     finished, _root = outcome["turn"]  # type: ignore[misc]
     assert finished.status == SessionStatus.PARKED
@@ -144,14 +142,14 @@ def test_many_threads_asking_for_a_slot_are_admitted_up_to_the_cap_and_no_furthe
     tmp_path: Path,
 ) -> None:
     registry = _registry(tmp_path, DeterministicResponder(seed=0))
-    cap = registry.turn_queue_cap()
+    cap = registry.turn_queue.turn_queue_cap()
     answers: list[tuple[bool, int]] = []
     guard = threading.Lock()
     gate = threading.Barrier(24)
 
     def ask() -> None:
         gate.wait()
-        answer = registry.try_enqueue_turn(SESSION_ID)
+        answer = registry.turn_queue.try_enqueue_turn(SESSION_ID)
         with guard:
             answers.append(answer)
 
@@ -164,8 +162,8 @@ def test_many_threads_asking_for_a_slot_are_admitted_up_to_the_cap_and_no_furthe
     assert sum(1 for admitted, _depth in answers if admitted) == cap
     assert all(depth == cap for admitted, depth in answers if not admitted)
     for _ in range(cap):
-        registry.dequeue_turn(SESSION_ID)
-    assert registry.try_enqueue_turn(SESSION_ID) == (True, 1)
-    registry.dequeue_turn(SESSION_ID)
-    registry.dequeue_turn(SESSION_ID)
-    assert registry.try_enqueue_turn(SESSION_ID) == (True, 1)
+        registry.turn_queue.dequeue_turn(SESSION_ID)
+    assert registry.turn_queue.try_enqueue_turn(SESSION_ID) == (True, 1)
+    registry.turn_queue.dequeue_turn(SESSION_ID)
+    registry.turn_queue.dequeue_turn(SESSION_ID)
+    assert registry.turn_queue.try_enqueue_turn(SESSION_ID) == (True, 1)

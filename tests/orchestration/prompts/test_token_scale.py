@@ -59,7 +59,7 @@ def _claude_session(
         )
 
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
-    manifest = reg.create(
+    manifest = reg.catalog.create(
         session_id=sid,
         name=None,
         driver="claude",
@@ -74,12 +74,12 @@ def _claude_session(
         def build(_m: SessionManifest, _root: Path, text: str = text) -> UserMessage:
             return UserMessage(
                 text=text,
-                turn_index=reg.next_turn_index(sid),
+                turn_index=reg.turn_queue.next_turn_index(sid),
                 assembled_prompt=text,
                 slash_source="user",
             )
 
-        reg.turn_sync(sid, resume_event_builder=build)
+        reg.dispatcher.turn_sync(sid, resume_event_builder=build)
     return list(read_record(manifest.record_root, resolve_blobs=True))
 
 

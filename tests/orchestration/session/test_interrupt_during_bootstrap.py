@@ -14,7 +14,7 @@ from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
@@ -25,7 +25,7 @@ def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
     return runtime_faults.cancel_on_creation(monkeypatch)
 
 
-def _registry(tmp_path: Path) -> SessionRegistry:
+def _registry(tmp_path: Path) -> Sessions:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
             config=session_config(
@@ -48,7 +48,7 @@ def test_a_turn_interrupted_during_its_bootstrap_ends_interrupted(
 ) -> None:
     reg = _registry(tmp_path)
     session_id = "s_00000000000000c1"
-    manifest = reg.create(
+    manifest = reg.catalog.create(
         session_id=session_id,
         name=None,
         driver="deterministic",
@@ -62,14 +62,14 @@ def test_a_turn_interrupted_during_its_bootstrap_ends_interrupted(
     def build(_m: SessionManifest, _root: Path, text: str = "first") -> UserMessage:
         return UserMessage(
             text=text,
-            turn_index=reg.next_turn_index(session_id),
+            turn_index=reg.turn_queue.next_turn_index(session_id),
             assembled_prompt=text,
             slash_source="user",
         )
 
-    reg.turn_sync(session_id, resume_event_builder=build)
+    reg.dispatcher.turn_sync(session_id, resume_event_builder=build)
     cancel_on_creation.add("model")
-    final, _root = reg.turn_sync(
+    final, _root = reg.dispatcher.turn_sync(
         session_id, resume_event_builder=lambda m, r: build(m, r, "second"), timeout_seconds=30
     )
     events = list(read_record(manifest.record_root))
@@ -85,7 +85,7 @@ def test_a_turn_interrupted_during_its_bootstrap_ends_interrupted(
     assert events[-2]["payload"]["reason"] == "interrupted"
     assert final.status == "parked"
     cancel_on_creation.clear()
-    reg.turn_sync(
+    reg.dispatcher.turn_sync(
         session_id, resume_event_builder=lambda m, r: build(m, r, "third"), timeout_seconds=30
     )
     replies = [e for e in read_record(manifest.record_root) if e["kind"] == "ModelReply"]

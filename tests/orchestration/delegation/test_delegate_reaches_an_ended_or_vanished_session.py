@@ -25,7 +25,7 @@ from orchestration.registry.manifest import SessionManifest
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
-from support.registry_build import make_registry
+from support.registry_build import delegate_owners, make_registry
 
 
 def scratch_ws(name: str) -> str:
@@ -49,7 +49,7 @@ def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base, session_topology_factory=_factory)
-    registry.create(
+    registry.catalog.create(
         session_id="s_dead",
         name="dead-reviewer",
         driver="deterministic",
@@ -60,9 +60,9 @@ def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
     )
     from orchestration.vocabulary.events import UserMessage as SessionUserMessage
 
-    registry.delete("s_dead")
+    registry.removal.delete("s_dead")
     with pytest.raises(KeyError):
-        registry.turn_sync(
+        registry.dispatcher.turn_sync(
             "s_dead",
             SessionUserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="test"),
         )
@@ -72,7 +72,7 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base, session_topology_factory=_factory)
-    registry.create(
+    registry.catalog.create(
         session_id="s_dead2",
         name=None,
         driver="deterministic",
@@ -81,15 +81,15 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    registry.update_status("s_dead2", "ended")
+    registry.catalog.update("s_dead2", status="ended")
 
     from orchestration.vocabulary.events import UserMessage as SessionUserMessage
 
-    registry.turn_sync(
+    registry.dispatcher.turn_sync(
         "s_dead2",
         SessionUserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="test"),
     )
-    assert registry.get("s_dead2").status != "ended"
+    assert registry.catalog.get("s_dead2").status != "ended"
 
 
 def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_record(
@@ -100,7 +100,7 @@ def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_rec
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base, session_topology_factory=_factory)
-    registry.create(
+    registry.catalog.create(
         session_id="s_dead3",
         name=None,
         driver="deterministic",
@@ -109,20 +109,20 @@ def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_rec
         bundle=None,
         seed="x",
     )
-    registry.turn_sync(
+    registry.dispatcher.turn_sync(
         "s_dead3",
         SessionUserMessage(
             text="first", turn_index=0, assembled_prompt="first", slash_source="test"
         ),
     )
-    ended, root = registry.turn_sync(
+    ended, root = registry.dispatcher.turn_sync(
         "s_dead3", resume_event=SessionEndRequested(session_id="s_dead3", source="test")
     )
     assert ended.status == "ended"
     kinds_at_the_end = [e["kind"] for e in read_record(root)]
     assert kinds_at_the_end[-1] == RUN_FINALISED
 
-    _, same_root = registry.turn_sync(
+    _, same_root = registry.dispatcher.turn_sync(
         "s_dead3",
         SessionUserMessage(
             text="again", turn_index=1, assembled_prompt="again", slash_source="test"
@@ -141,7 +141,7 @@ def test_unknown_session_name_raises_typed_failure(tmp_path: Path) -> None:
     registry = make_registry(base=base, session_topology_factory=_factory)
 
     d = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_parent",
     )
     with pytest.raises(ValueError, match="unknown session name"):
@@ -152,7 +152,7 @@ def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base)
-    registry.create(
+    registry.catalog.create(
         session_id="s_orphan",
         name="orphan",
         driver="deterministic",
@@ -164,7 +164,7 @@ def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:
     from orchestration.vocabulary.events import UserMessage as SessionUserMessage
 
     with pytest.raises(RuntimeError, match="session_topology_factory"):
-        registry.turn_sync(
+        registry.dispatcher.turn_sync(
             "s_orphan",
             SessionUserMessage(
                 text="hi",

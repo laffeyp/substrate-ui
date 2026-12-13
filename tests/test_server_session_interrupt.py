@@ -104,7 +104,7 @@ def _test_factory(manifest: object, first_turn_user_message: object = None) -> o
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path) -> str:
-    app.registry = make_registry(
+    app.sessions = make_registry(
         base=tmp_path,
         session_topology_factory=_test_factory,
     )
@@ -239,7 +239,9 @@ def test_a_pending_interrupt_says_so(
     from substrate_boundary import PENDING_INTERRUPT
 
     sid = _create(base, tmp_path / "wsp")
-    monkeypatch.setattr(app.registry, "interrupt", lambda *_a, **_k: dict(PENDING_INTERRUPT))
+    monkeypatch.setattr(
+        app.sessions.interrupter, "interrupt", lambda *_a, **_k: dict(PENDING_INTERRUPT)
+    )
     status, body = _post_json(base + f"/api/session/{sid}/interrupt?max_wait_ms=200", None)
     assert status == 200
     assert body["interrupted"] is True and body["pending"] is True and body["landed"] is False

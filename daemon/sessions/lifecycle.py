@@ -50,15 +50,15 @@ def interrupt_then_end(
 ) -> tuple[Any, Path]:
     from substrate_boundary import SessionEndRequested
 
-    if app.registry is None:
+    if app.sessions is None:
         raise RuntimeError("no session registry: the daemon has not started")
-    manifest = app.registry.get(session_id)
+    manifest = app.sessions.catalog.get(session_id)
     if manifest is not None and manifest.status == SessionStatus.RUNNING:
         try:
-            app.registry.interrupt(session_id, tier="hard")
+            app.sessions.interrupter.interrupt(session_id, tier="hard")
         except Exception as exc:  # noqa: BLE001 — best-effort; the end below still runs
             traceback.print_exception(exc)
-    return app.registry.turn_sync(
+    return app.sessions.dispatcher.turn_sync(
         session_id,
         resume_event=SessionEndRequested(session_id=session_id, source=source),
         timeout_seconds=timeout_seconds,
@@ -100,13 +100,13 @@ def shutdown_all_sessions(
     }
     started = time.monotonic()
     app.language_children.stop_all()
-    if app.registry is None:
+    if app.sessions is None:
         return result
     try:
         result["background_stopped"] = app.tasks.stop_all("the app quit")
     except Exception as exc:  # noqa: BLE001 — shutdown must not raise
         traceback.print_exception(exc)
-    for manifest in list(app.registry.list_all()):
+    for manifest in list(app.sessions.catalog.list_all()):
         if manifest.status in (SessionStatus.ENDED, SessionStatus.INTERRUPTED):
             result["skipped_ended"] += 1
             continue
@@ -127,7 +127,7 @@ def shutdown_all_sessions(
         except Exception as exc:  # noqa: BLE001 — best-effort; log and move on
             if isinstance(exc, FreshSessionRequiresUserMessage):
                 try:
-                    app.registry.update_status(manifest.session_id, SessionStatus.ENDED)
+                    app.sessions.catalog.update(manifest.session_id, status=SessionStatus.ENDED)
                     result["skipped_fresh"] += 1
                 except Exception:  # noqa: BLE001 — counted as `failed`; the sweep goes on
                     result["failed"] += 1

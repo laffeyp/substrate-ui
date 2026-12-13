@@ -35,7 +35,7 @@ def test_default_role_when_absent(app: server.App, base: tuple[str, Path]) -> No
     assert status == 200, body
     assert body["role"] == "default"
     sid = body["session_id"]
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.role == "default"
 
 
@@ -70,7 +70,7 @@ def test_role_survives_boot_scan(app: server.App, base: tuple[str, Path], tmp_pa
         base=base_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(sid)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(sid)
     assert reloaded is not None
     assert reloaded.role == "default"

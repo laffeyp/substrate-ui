@@ -10,7 +10,7 @@ not PATCH-able; a body carrying them returns 400 naming the field.
 
 Behaviors under test:
   1. PATCH driver updates the in-memory catalog AND the on-disk
-     manifest.json; boot_scan from a fresh SessionRegistry pointing at
+     manifest.json; boot_scan from a fresh Sessions pointing at
      the same base dir sees the new value.
   2. PATCH name updates by-name index; old name resolves to None; new
      name resolves to session_id.
@@ -71,7 +71,7 @@ def test_patch_driver_updates_catalog_and_manifest_json(
     status, body = _patch_json(url + f"/api/session/{sid}", {"driver": "claude"})
     assert status == 200
     assert body["driver"] == "claude"
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest is not None
     assert manifest.driver == "claude"
     on_disk = json.loads((tmp_path / sid / "manifest.json").read_text())
@@ -86,8 +86,8 @@ def test_patch_driver_survives_registry_reboot(app: server.App, base: tuple[str,
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(sid)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(sid)
     assert reloaded is not None
     assert reloaded.driver == "kimi-k2.6:cloud"
 
@@ -98,8 +98,8 @@ def test_patch_name_updates_by_name_index(app: server.App, base: tuple[str, Path
     status, body = _patch_json(url + f"/api/session/{sid}", {"name": "renamed"})
     assert status == 200
     assert body["name"] == "renamed"
-    assert app.registry.by_name("renamed") == sid
-    assert app.registry.by_name("original") is None
+    assert app.sessions.names.by_name("renamed") == sid
+    assert app.sessions.names.by_name("original") is None
 
 
 def test_patch_name_collision_returns_409(base: tuple[str, Path]) -> None:
@@ -158,5 +158,5 @@ def test_patch_driver_composes_with_next_turn_topology_build(
         return DeterministicResponder(seed=0)
 
     monkeypatch.setattr(app.responders, "responder", stand_in_resolver)
-    build.build_session_topology_from_manifest(app, app.registry.get(sid))
+    build.build_session_topology_from_manifest(app, app.sessions.catalog.get(sid))
     assert resolved[0] == "kimi-k2.6:cloud", resolved

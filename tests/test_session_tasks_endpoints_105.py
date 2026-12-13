@@ -21,10 +21,10 @@ from support.registry_build import make_registry  # noqa: E402
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path) -> str:
-    app.registry = make_registry(base=tmp_path / "sessions")
-    app.register_session_end_cleanups(app.registry)
+    app.sessions = make_registry(base=tmp_path / "sessions")
+    app.register_session_end_cleanups(app.sessions)
     for sid in ("s_00000000000105aa", "s_00000000000105bb"):
-        app.registry.create(
+        app.sessions.catalog.create(
             session_id=sid,
             name=None,
             driver="deterministic",

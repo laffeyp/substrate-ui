@@ -145,7 +145,7 @@ def test_a_change_back_to_the_defaults_clears_the_text(tmp_path: Path) -> None:
 
 def test_the_registry_holds_the_positions_and_refuses_unknown_ones(tmp_path: Path) -> None:
     reg = make_registry(base=tmp_path / "sessions")
-    m = reg.create(
+    m = reg.catalog.create(
         session_id="s_a",
         name=None,
         driver="deterministic",
@@ -157,11 +157,11 @@ def test_the_registry_holds_the_positions_and_refuses_unknown_ones(tmp_path: Pat
         tone="dry",
     )
     assert (m.length, m.tone) == ("full", "dry")
-    assert (reg.set_controls("s_a", length="terse", tone=None).length) == "terse"
+    assert (reg.manifest_edits.set_controls("s_a", length="terse", tone=None).length) == "terse"
     with pytest.raises(ValueError):
-        reg.set_controls("s_a", length="enormous", tone=None)
+        reg.manifest_edits.set_controls("s_a", length="enormous", tone=None)
     with pytest.raises(ValueError):
-        reg.create(
+        reg.catalog.create(
             session_id="s_b",
             name=None,
             driver="deterministic",

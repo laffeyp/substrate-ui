@@ -5,7 +5,7 @@
 The daemon promotes `bundle` from `_NOT_YET` to `_PATCHABLE`. A patched
 bundle lands on the manifest and reaches the next `Runtime.resume` via
 `build_session_topology_from_manifest`. Unknown bundle → 400 (validated
-by `SessionRegistry.set_bundle` via `substrate.bundles.load_bundle`).
+by `ManifestEdits.set_bundle` via `substrate.bundles.load_bundle`).
 Null clears any attached bundle.
 
 """
@@ -48,7 +48,7 @@ def test_patch_bundle_lands_on_manifest(app: server.App, base: str, tmp_path: Pa
     )
     assert status == 200, body
     assert body["bundle"] == "pair_coding"
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.bundle == "pair_coding"
 
 
@@ -56,7 +56,7 @@ def test_patch_bundle_null_clears_attached_bundle(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
     sid = _create(base, tmp_path / "wsp", bundle="pair_coding")
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.bundle == "pair_coding"
     status, body = _request(
         base + f"/api/session/{sid}",
@@ -65,7 +65,7 @@ def test_patch_bundle_null_clears_attached_bundle(
     )
     assert status == 200, body
     assert body["bundle"] is None
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.bundle is None
 
 
@@ -78,7 +78,7 @@ def test_patch_bundle_unknown_name_returns_400(app: server.App, base: str, tmp_p
     )
     assert status == 400, body
     assert "does-not-exist" in body["error"] or "bundle" in body["error"]
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.bundle == "standard"
 
 

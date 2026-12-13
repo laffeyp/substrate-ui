@@ -225,7 +225,10 @@ def _topology_run_composite(h: Exchange, application_name: str, spec: Any) -> No
         )
         return
     try:
-        builder_manifest, reviewer_manifest = builder(h.app.registry, resolved)
+        sessions = h.app.sessions
+        builder_manifest, reviewer_manifest = builder(
+            None if sessions is None else sessions.catalog, resolved
+        )
     except Exception as exc:  # noqa: BLE001 — any builder error answers 400
         h.error(400, api.describe_error(exc))
         return

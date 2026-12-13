@@ -34,9 +34,9 @@ from pathlib import Path
 
 import pytest
 from substrate_boundary import api  # noqa: E402
+from orchestration.sessions import Sessions
 from substrate_boundary import (  # noqa: E402
     FreshSessionRequiresUserMessage,
-    SessionRegistry,
     TornRecordOnResume,
     record_state,
 )
@@ -48,21 +48,23 @@ from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
-def registry(app: server.App, tmp_path: Path) -> SessionRegistry:
-    return make_registry(
+def registry(app: server.App, tmp_path: Path) -> Sessions:
+    sessions = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
+    app.sessions = sessions
+    return sessions
 
 
 _COUNTER = 0
 
 
-def _create_deterministic(registry: SessionRegistry, tmp_path: Path) -> str:
+def _create_deterministic(registry: Sessions, tmp_path: Path) -> str:
     global _COUNTER
     _COUNTER += 1
     sid = f"s_test_{_COUNTER:03d}"
-    m = registry.create(
+    m = registry.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -75,15 +77,15 @@ def _create_deterministic(registry: SessionRegistry, tmp_path: Path) -> str:
 
 
 def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
-    registry: SessionRegistry, tmp_path: Path
+    registry: Sessions, tmp_path: Path
 ) -> None:
     sid = _create_deterministic(registry, tmp_path)
-    manifest = registry.get(sid)
+    manifest = registry.catalog.get(sid)
     assert manifest is not None
     record_root = Path(manifest.record_root)
     assert not record_root.exists(), "fresh session must not have a record dir yet"
 
-    registry.turn_sync(
+    registry.dispatcher.turn_sync(
         sid,
         resume_event=UserMessage(
             text="hello", turn_index=0, assembled_prompt="hello", slash_source="user"
@@ -104,10 +106,10 @@ def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
     assert min(um_seqs) > 0, "UserMessage must not be the seq-0 envelope"
 
 
-def test_fresh_session_rejects_non_user_message(registry: SessionRegistry, tmp_path: Path) -> None:
+def test_fresh_session_rejects_non_user_message(registry: Sessions, tmp_path: Path) -> None:
     sid = _create_deterministic(registry, tmp_path)
     with pytest.raises(FreshSessionRequiresUserMessage):
-        registry.turn_sync(
+        registry.dispatcher.turn_sync(
             sid,
             resume_event=SessionEndRequested(session_id=sid, source="daemon_shutdown"),
             timeout_seconds=10.0,
@@ -115,17 +117,17 @@ def test_fresh_session_rejects_non_user_message(registry: SessionRegistry, tmp_p
 
 
 def test_torn_record_raises_typed_and_flips_status_to_interrupted(
-    registry: SessionRegistry, tmp_path: Path
+    registry: Sessions, tmp_path: Path
 ) -> None:
     sid = _create_deterministic(registry, tmp_path)
-    registry.turn_sync(
+    registry.dispatcher.turn_sync(
         sid,
         resume_event=UserMessage(
             text="hello", turn_index=0, assembled_prompt="hello", slash_source="user"
         ),
         timeout_seconds=30.0,
     )
-    record_root = Path(registry.get(sid).record_root)
+    record_root = Path(registry.catalog.get(sid).record_root)
     assert record_state(record_root)[0] == "has_envelopes"
     hot = next(record_root.glob("events-*.open.jsonl"))
     sealed = hot.with_name(hot.name.replace(".open", ""))
@@ -133,27 +135,27 @@ def test_torn_record_raises_typed_and_flips_status_to_interrupted(
     hot.unlink()
 
     with pytest.raises(TornRecordOnResume):
-        registry.turn_sync(
+        registry.dispatcher.turn_sync(
             sid,
             resume_event=UserMessage(
                 text="second", turn_index=1, assembled_prompt="second", slash_source="user"
             ),
             timeout_seconds=10.0,
         )
-    assert registry.get(sid).status == "interrupted"
+    assert registry.catalog.get(sid).status == "interrupted"
 
 
-def test_populated_record_uses_resume_not_run(registry: SessionRegistry, tmp_path: Path) -> None:
+def test_populated_record_uses_resume_not_run(registry: Sessions, tmp_path: Path) -> None:
     sid = _create_deterministic(registry, tmp_path)
     for i, text in enumerate(("hello", "again")):
-        registry.turn_sync(
+        registry.dispatcher.turn_sync(
             sid,
             resume_event=UserMessage(
                 text=text, turn_index=i, assembled_prompt=text, slash_source="user"
             ),
             timeout_seconds=30.0,
         )
-    envs = list(api.read_record(Path(registry.get(sid).record_root)))
+    envs = list(api.read_record(Path(registry.catalog.get(sid).record_root)))
     starts = [e for e in envs if e["kind"] == api.RUN_STARTED]
     assert len(starts) == 1, (
         f"expected exactly one RunStarted after two turns; got {len(starts)}. "

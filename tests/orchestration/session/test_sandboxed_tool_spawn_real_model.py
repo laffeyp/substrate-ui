@@ -20,6 +20,7 @@ from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
+from support.registry_build import delegate_owners
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -99,7 +100,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
         )
 
     registry = make_registry(base=tmp_path / "sessions", session_topology_factory=_child)
-    registry.create(
+    registry.catalog.create(
         session_id="s_spawn_test",
         name=None,
         driver="deterministic",
@@ -109,7 +110,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
         seed="",
     )
     delegate = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_spawn_test",
         max_depth=1,
         max_children=2,

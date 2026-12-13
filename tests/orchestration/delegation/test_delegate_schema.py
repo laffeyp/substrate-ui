@@ -30,12 +30,12 @@ import pytest
 from orchestration.delegation.delegate_tool import make_delegate
 from substrate.agents.tools.tool_arguments import named_to_positional, ollama_tools
 from substrate.agents.testing.tool_arguments import run_decoded
-from support.registry_build import make_registry
+from support.registry_build import delegate_owners, make_registry
 
 
 def _suite(root: Path) -> dict:
     registry = make_registry(base=root / "sessions", session_topology_factory=lambda *a: None)
-    return {"delegate": make_delegate(session_registry=registry, parent_session_id="s_parent")}
+    return {"delegate": make_delegate(**delegate_owners(registry), parent_session_id="s_parent")}
 
 
 def test_schema_declares_all_six_properties(tmp_path: Path) -> None:

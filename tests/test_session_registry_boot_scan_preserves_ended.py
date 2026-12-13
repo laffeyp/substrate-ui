@@ -62,8 +62,8 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    reg.boot_scan()
-    manifest = reg.get(sid)
+    reg.catalog.boot_scan()
+    manifest = reg.catalog.get(sid)
     assert manifest is not None
     assert manifest.status == "ended", (
         f"boot_scan re-derived a terminal status; got {manifest.status!r}. "
@@ -93,7 +93,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    reg.boot_scan()
-    manifest = reg.get(sid)
+    reg.catalog.boot_scan()
+    manifest = reg.catalog.get(sid)
     assert manifest is not None
     assert manifest.status == "ended"

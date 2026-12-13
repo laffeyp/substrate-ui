@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The state the request handlers share: the session registry, the caches, the runs in flight."""
+"""The state the request handlers share: the session owners, the caches, the runs in flight."""
 
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ from orchestration.drivers.cli_versions import CliVersions
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
 from orchestration.records.catalog import RecordCatalog
+from orchestration.sessions import Sessions
 from orchestration.state_folders import sessions_base
 from substrate_boundary import (
     DriverContextCache,
-    SessionRegistry,
     TaskTable,
     api,
     run_table,
@@ -30,7 +30,7 @@ from substrate_boundary import (
 
 @dataclass
 class App:
-    registry: SessionRegistry | None = None
+    sessions: Sessions | None = None
     tasks: TaskTable = field(default_factory=lambda: TaskTable(api.substrate_home() / "bash"))
     runs: run_table.RunTable = field(default_factory=run_table.RunTable)
     applications: dict[str, Any] = field(default_factory=dict)
@@ -53,17 +53,17 @@ class App:
 
     def install_registry(
         self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True
-    ) -> SessionRegistry:
-        self.registry = SessionRegistry(
+    ) -> Sessions:
+        self.sessions = Sessions(
             base=base,
             session_topology_factory=functools.partial(build_session_topology_from_manifest, self),
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
         )
-        self.register_session_end_cleanups(self.registry)
-        return self.registry
+        self.register_session_end_cleanups(self.sessions)
+        return self.sessions
 
-    def register_session_end_cleanups(self, registry: SessionRegistry) -> None:
+    def register_session_end_cleanups(self, sessions: Sessions) -> None:
 
         def stop_tasks(session_id: str, because: str) -> None:
             self.tasks.stop_owner(session_id, because)
@@ -71,5 +71,5 @@ class App:
         def stop_runs(session_id: str, _because: str) -> None:
             self.runs.stop_owner(session_id)
 
-        registry.register_on_session_end(stop_tasks)
-        registry.register_on_session_end(stop_runs)
+        sessions.end_callbacks.register(stop_tasks)
+        sessions.end_callbacks.register(stop_runs)

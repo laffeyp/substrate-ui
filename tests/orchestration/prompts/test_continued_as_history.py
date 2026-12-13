@@ -24,7 +24,7 @@ from orchestration.vocabulary.events import (
 )
 from orchestration.session.topology import session_topology
 from orchestration.prompts.continued_session import continued_session_events
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
@@ -67,7 +67,7 @@ def test_the_turns_become_history_events_numbered_before_zero() -> None:
     assert "before any message" not in json.dumps([getattr(e, "text", "") for e in events])
 
 
-def _registry(tmp_path: Path, context_tokens: int) -> SessionRegistry:
+def _registry(tmp_path: Path, context_tokens: int) -> Sessions:
     responder = DeterministicResponder(seed=0)
 
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
@@ -95,7 +95,7 @@ def _registry(tmp_path: Path, context_tokens: int) -> SessionRegistry:
 
 def _run(
     tmp_path: Path, sid: str, turns: list[dict[str, Any]] | None, context_tokens: int
-) -> tuple[SessionRegistry, SessionManifest]:
+) -> tuple[Sessions, SessionManifest]:
     reg = _registry(tmp_path, context_tokens)
     path: str | None = None
     if turns is not None:
@@ -104,7 +104,7 @@ def _run(
             json.dumps({"turns": turns, "provenance": {"tool": "claude_code"}}), encoding="utf-8"
         )
         path = str(f)
-    manifest = reg.create(
+    manifest = reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -119,12 +119,12 @@ def _run(
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text="What next?",
-            turn_index=reg.next_turn_index(sid),
+            turn_index=reg.turn_queue.next_turn_index(sid),
             assembled_prompt="What next?",
             slash_source="user",
         )
 
-    reg.turn_sync(sid, resume_event_builder=build)
+    reg.dispatcher.turn_sync(sid, resume_event_builder=build)
     return reg, manifest
 
 
@@ -153,11 +153,11 @@ def test_a_continued_session_opens_with_its_history_and_compacts_it(tmp_path: Pa
     assert "imported message 29" in prompt and "imported message 0 " not in prompt
     compacted = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
     assert compacted and compacted[-1]["dropped_seq_range"] is not None
-    assert reg.next_turn_index(sid) == 1
+    assert reg.turn_queue.next_turn_index(sid) == 1
     reloaded = make_registry(
         base=tmp_path / "sessions", session_topology_factory=lambda *_a, **_k: None
     )
-    assert reloaded.next_turn_index(sid) == 1
+    assert reloaded.turn_queue.next_turn_index(sid) == 1
 
 
 def test_a_small_continuation_is_all_in_the_first_prompt(tmp_path: Path) -> None:
@@ -171,12 +171,12 @@ def test_a_small_continuation_is_all_in_the_first_prompt(tmp_path: Path) -> None
     def again(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text="And then?",
-            turn_index=reg.next_turn_index(sid),
+            turn_index=reg.turn_queue.next_turn_index(sid),
             assembled_prompt="And then?",
             slash_source="user",
         )
 
-    reg.turn_sync(sid, resume_event_builder=again)
+    reg.dispatcher.turn_sync(sid, resume_event_builder=again)
     events = list(read_record(manifest.record_root, resolve_blobs=True))
     indexes = [e["payload"]["turn_index"] for e in events if e["kind"] == "UserMessage"]
     assert indexes == [-2, -1, 0, 1]

@@ -39,7 +39,7 @@ class ListSessionsArgs(Struct, frozen=True):
     pass
 
 
-class _SessionRegistryLike(Protocol):
+class _ListsSessions(Protocol):
     def list_all(self) -> list[Any]: ...
 
 
@@ -148,7 +148,7 @@ def _make_list_applications_impl(
 
 
 def _make_list_sessions_impl(
-    session_registry: _SessionRegistryLike,
+    catalog: _ListsSessions,
     _args: ListSessionsArgs,
     ctx: ToolContext | None = None,
 ) -> dict[str, Any]:
@@ -156,7 +156,7 @@ def _make_list_sessions_impl(
 
     live: list[dict[str, Any]] = []
     parked: list[dict[str, Any]] = []
-    for manifest in session_registry.list_all():
+    for manifest in catalog.list_all():
         entry = {
             "session_id": manifest.session_id,
             "name": manifest.name,
@@ -214,12 +214,12 @@ def make_list_applications(app_registry: dict[str, Any]) -> Tool:
     )
 
 
-def make_list_sessions(session_registry: _SessionRegistryLike) -> Tool:
+def make_list_sessions(catalog: _ListsSessions) -> Tool:
     return Tool(
         name=TOOL_NAME_LIST_SESSIONS,
         describe=f"{TOOL_NAME_LIST_SESSIONS}() -> {{live: [...], parked: [...]}}",
         deterministic=False,
-        run=partial(_make_list_sessions_impl, session_registry),
+        run=partial(_make_list_sessions_impl, catalog),
         schema=_LIST_SESSIONS_SCHEMA,
         args_type=ListSessionsArgs,
     )

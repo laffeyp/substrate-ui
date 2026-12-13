@@ -17,7 +17,7 @@ from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
@@ -42,9 +42,7 @@ class _Recording(DeterministicResponder):
         return self._canned(prompt)
 
 
-def _registry(
-    tmp_path: Path, responder: Any, script: Any = None
-) -> tuple[SessionRegistry, TaskTable]:
+def _registry(tmp_path: Path, responder: Any, script: Any = None) -> tuple[Sessions, TaskTable]:
     tasks = TaskTable(substrate_home() / "bash")
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
@@ -70,14 +68,14 @@ def _registry(
         )
 
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
-    reg.register_on_session_end(lambda sid, because: tasks.stop_owner(sid, because))
+    reg.end_callbacks.register(lambda sid, because: tasks.stop_owner(sid, because))
     _TABLES.append(tasks)
     return reg, tasks
 
 
-def _session(reg: SessionRegistry, tmp_path: Path, sid: str) -> str:
+def _session(reg: Sessions, tmp_path: Path, sid: str) -> str:
     (tmp_path / "ws").mkdir(exist_ok=True)
-    reg.create(
+    reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -89,12 +87,12 @@ def _session(reg: SessionRegistry, tmp_path: Path, sid: str) -> str:
     return sid
 
 
-def _turn(reg: SessionRegistry, sid: str, text: str) -> Path:
-    _, root = reg.turn_sync(
+def _turn(reg: Sessions, sid: str, text: str) -> Path:
+    _, root = reg.dispatcher.turn_sync(
         sid,
         resume_event_builder=lambda _m, _r: UserMessage(
             text=text,
-            turn_index=reg.next_turn_index(sid),
+            turn_index=reg.turn_queue.next_turn_index(sid),
             assembled_prompt=text,
             slash_source="user",
         ),

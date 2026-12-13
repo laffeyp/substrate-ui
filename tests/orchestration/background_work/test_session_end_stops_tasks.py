@@ -33,9 +33,9 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
 
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     tasks = TaskTable(substrate_home() / "bash")
-    reg.register_on_session_end(lambda sid, because: tasks.stop_owner(sid, because))
+    reg.end_callbacks.register(lambda sid, because: tasks.stop_owner(sid, because))
     for sid, how in (("s_00000000000000e1", "end"), ("s_00000000000000d1", "delete")):
-        reg.create(
+        reg.catalog.create(
             session_id=sid,
             name=None,
             driver="deterministic",
@@ -44,15 +44,15 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
             bundle=None,
             seed="",
         )
-        reg.turn_sync(
+        reg.dispatcher.turn_sync(
             sid, UserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="user")
         )
         r = bash(tmp_path, sid, tasks, positional(Bash, ["sleep 30", None, True]))
         if how == "end":
-            reg.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
+            reg.dispatcher.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
             because = "its session ended"
         else:
-            reg.delete(sid)
+            reg.removal.delete(sid)
             because = "its session was deleted"
         task = tasks.get(sid, r["task_id"])
         assert task.poll() == "stopped" and task.stopped_because == because, how

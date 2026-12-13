@@ -20,7 +20,7 @@ from orchestration.registry.manifest import SessionManifest
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
-from support.registry_build import make_registry
+from support.registry_build import delegate_owners, make_registry
 
 
 def _reviewer_factory(
@@ -45,7 +45,7 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
     reviewer_workspace = tmp_path / "reviewer_ws"
     reviewer_workspace.mkdir()
     registry = make_registry(base=sessions_base, session_topology_factory=_reviewer_factory)
-    registry.create(
+    registry.catalog.create(
         session_id="s_reviewer",
         name="reviewer",
         driver="deterministic",
@@ -58,7 +58,7 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
 
     asyncio.run(
         Runtime(reviewer_record, persistent=True).resume(
-            _reviewer_factory(registry.get("s_reviewer")),
+            _reviewer_factory(registry.catalog.get("s_reviewer")),
             resume_event=UserMessage(
                 text="hello",
                 turn_index=0,
@@ -71,7 +71,7 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
     parent_workspace = tmp_path / "parent_ws"
     parent_workspace.mkdir()
     d = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_parent",
     )
     result = run_decoded(d, [{"task": "please review", "child_session_name": "reviewer"}])

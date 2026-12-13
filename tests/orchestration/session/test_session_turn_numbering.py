@@ -36,7 +36,7 @@ def _pairs(root: Path) -> list[tuple[int, int]]:
 
 def test_a_turn_after_the_session_ended_keeps_the_topologys_number(tmp_path: Path) -> None:
     reg = build_registry(tmp_path, DeterministicResponder(seed=0))
-    sid = reg.create(
+    sid = reg.catalog.create(
         session_id="s_0123456789abcdef",
         name=None,
         driver="deterministic",
@@ -46,7 +46,7 @@ def test_a_turn_after_the_session_ended_keeps_the_topologys_number(tmp_path: Pat
         seed="",
     ).session_id
     run_turn(reg, sid, "first")
-    reg.turn_sync(sid, resume_event=SessionEndRequested(session_id=sid, source="test"))
+    reg.dispatcher.turn_sync(sid, resume_event=SessionEndRequested(session_id=sid, source="test"))
     _, root = run_turn(reg, sid, "after the end")
 
     indexes = [e["payload"]["turn_index"] for e in read_record(root) if e["kind"] == "UserMessage"]

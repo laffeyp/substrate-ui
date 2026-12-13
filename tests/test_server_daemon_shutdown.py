@@ -4,7 +4,7 @@
 
 `shutdown_all_sessions()` walks the registered sessions and injects
 `SessionEndRequested(session_id, source="daemon_shutdown")` per session
-via `SessionRegistry.turn_sync`. The session topology's `end-on-user-end`
+via `TurnDispatcher.turn_sync`. The session topology's `end-on-user-end`
 trigger reads the source and yields `SessionEnded{reason: "daemon_shutdown"}`;
 `RunFinalised` follows; the manifest transitions to `"ended"`. The SIGTERM
 handler in `main()` calls this function then `srv.shutdown()` then
@@ -14,7 +14,7 @@ subprocess SIGTERM test belongs in the piece-B integration sprint).
 Behaviors under test:
   1. Two parked sessions both end with reason=daemon_shutdown and
      RunFinalised on their records.
-  2. Both manifests transition to "ended"; a fresh SessionRegistry
+  2. Both manifests transition to "ended"; a fresh Sessions
      boot_scan against the same base dir sees status="ended".
   3. An already-ended session is skipped (no second turn fired).
   4. A session whose turn_sync fails does not stop the loop; the other
@@ -86,7 +86,7 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
     }
 
     for sid in (sid_a, sid_b):
-        record_root = Path(app.registry.get(sid).record_root)
+        record_root = Path(app.sessions.catalog.get(sid).record_root)
         assert_event(record_root, "SessionEnded", reason="daemon_shutdown")
         envs = list(api.read_record(record_root))
         assert any(e["kind"] == "substrate.RunFinalised" for e in envs), (
@@ -103,14 +103,14 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
     _park(url, sid)
 
     lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
-    assert app.registry.get(sid).status == "ended"
+    assert app.sessions.catalog.get(sid).status == "ended"
 
     fresh = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(sid)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(sid)
     assert reloaded is not None
     assert reloaded.status == "ended"
 
@@ -122,7 +122,7 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
     _park(url, sid_live)
     _park(url, sid_done)
     _post_json(url + f"/api/session/{sid_done}/end", {})
-    assert app.registry.get(sid_done).status == "ended"
+    assert app.sessions.catalog.get(sid_done).status == "ended"
 
     outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
     assert outcome == {
@@ -134,7 +134,7 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
         "deferred": 0,
         "background_stopped": 0,
     }
-    done_root = Path(app.registry.get(sid_done).record_root)
+    done_root = Path(app.sessions.catalog.get(sid_done).record_root)
     envs = list(api.read_record(done_root))
     reasons = [e["payload"]["reason"] for e in envs if e["kind"] == "SessionEnded"]
     assert reasons == ["user_end"], reasons
@@ -149,14 +149,14 @@ def test_shutdown_continues_when_one_session_fails(
     _park(url, sid_good)
     _park(url, sid_bad)
 
-    real_turn_sync = app.registry.turn_sync
+    real_turn_sync = app.sessions.dispatcher.turn_sync
 
     def _flaky_turn_sync(session_id: str, *args, **kwargs):
         if session_id == sid_bad:
             raise RuntimeError("simulated per-session failure")
         return real_turn_sync(session_id, *args, **kwargs)
 
-    monkeypatch.setattr(app.registry, "turn_sync", _flaky_turn_sync)
+    monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", _flaky_turn_sync)
 
     outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
     assert outcome == {
@@ -168,5 +168,5 @@ def test_shutdown_continues_when_one_session_fails(
         "deferred": 0,
         "background_stopped": 0,
     }
-    good_root = Path(app.registry.get(sid_good).record_root)
+    good_root = Path(app.sessions.catalog.get(sid_good).record_root)
     assert_event(good_root, "SessionEnded", reason="daemon_shutdown")

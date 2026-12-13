@@ -13,12 +13,12 @@ from typing import Any
 
 import pytest
 
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from support.registry_build import make_registry
 
 
-def _create(reg: SessionRegistry, sid: str, ws: Path, **kw: Any) -> Any:
-    return reg.create(
+def _create(reg: Sessions, sid: str, ws: Path, **kw: Any) -> Any:
+    return reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",

@@ -138,7 +138,7 @@ def test_model_slash_updates_manifest_driver_on_the_daemon(
     sid = session["session_id"]
     handled, _ = _route("/model deterministic", session)
     assert handled is True
-    manifest = daemon_app[0].registry.get(sid)
+    manifest = daemon_app[0].sessions.catalog.get(sid)
     assert manifest.driver == "deterministic"
 
 
@@ -148,7 +148,7 @@ def test_tools_slash_updates_manifest_tools_on_the_daemon(
     sid = session["session_id"]
     handled, _ = _route("/tools read_file,grep", session)
     assert handled is True
-    manifest = daemon_app[0].registry.get(sid)
+    manifest = daemon_app[0].sessions.catalog.get(sid)
     assert manifest.tools == ("read_file", "grep")
 
 

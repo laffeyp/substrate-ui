@@ -151,7 +151,7 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
             lambda: not any(app.runs.running(sid, r["run_id"]) for r in app.runs.listing(sid)),
             "the build ended",
         )
-        record_root = Path(app.registry.get(sid).record_root)  # type: ignore[union-attr]
+        record_root = Path(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]
         started = [
             f["payload"]["output"]
             for f in frames_of_kind(record_frames(record_root), "ToolResult")

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """The descent-scope interrupt reaches a child's runtime through the registry's running handle.
 
-A delegate child runs through `SessionRegistry.turn_sync`, so the registry holds its `TurnHandle`
+A delegate child runs through `TurnDispatcher.turn_sync`, so the registry holds its `TurnHandle`
 in the running turns. `running_handle_at(record_root)` reaches that handle by the child's record
 path (a relative and an absolute spelling find the same one), and `interrupt(parent, record_root=
 child_root)` cancels the child's run on the child's loop. No `Runtime` publishes itself in a
@@ -23,7 +23,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from orchestration.inputs.interrupt import PENDING_INTERRUPT
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.turns.handles import TurnHandle
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
@@ -33,7 +33,7 @@ PARENT = "s_00000000000000a1"
 CHILD = "s_00000000000000a2"
 
 
-def _registry(tmp_path: Path) -> tuple[SessionRegistry, dict[str, SessionManifest]]:
+def _registry(tmp_path: Path) -> tuple[Sessions, dict[str, SessionManifest]]:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
             config=session_config(
@@ -51,7 +51,7 @@ def _registry(tmp_path: Path) -> tuple[SessionRegistry, dict[str, SessionManifes
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     manifests = {}
     for sid in (PARENT, CHILD):
-        manifests[sid] = reg.create(
+        manifests[sid] = reg.catalog.create(
             session_id=sid,
             name=None,
             driver="deterministic",
@@ -61,15 +61,15 @@ def _registry(tmp_path: Path) -> tuple[SessionRegistry, dict[str, SessionManifes
             seed="SEED",
             make_repository=False,
         )
-        reg.turn_sync(sid, resume_event_builder=_message(reg, sid, "first"))
+        reg.dispatcher.turn_sync(sid, resume_event_builder=_message(reg, sid, "first"))
     return reg, manifests
 
 
-def _message(reg: SessionRegistry, sid: str, text: str) -> Any:
+def _message(reg: Sessions, sid: str, text: str) -> Any:
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text=text,
-            turn_index=reg.next_turn_index(sid),
+            turn_index=reg.turn_queue.next_turn_index(sid),
             assembled_prompt=text,
             slash_source="user",
         )
@@ -110,21 +110,21 @@ def test_interrupting_a_child_by_record_root_cancels_the_childs_run(
             ):
                 break
             time.sleep(0.01)
-        handle = reg.running_handle_at(child_manifest.record_root)
+        handle = reg.running_turns.running_handle_at(child_manifest.record_root)
         assert handle is reg.running_turns.get(CHILD)
         assert handle.runtime is not None
         child_runtime.append(handle.runtime)
-        answers.append(reg.interrupt(PARENT, record_root=child_manifest.record_root))
+        answers.append(reg.interrupter.interrupt(PARENT, record_root=child_manifest.record_root))
 
     child = threading.Thread(
-        target=lambda: reg.turn_sync(
+        target=lambda: reg.dispatcher.turn_sync(
             CHILD, resume_event_builder=_message(reg, CHILD, "second"), timeout_seconds=30
         )
     )
     esc_thread = threading.Thread(target=esc)
     child.start()
     parent_turn = threading.Thread(
-        target=lambda: reg.turn_sync(
+        target=lambda: reg.dispatcher.turn_sync(
             PARENT, resume_event_builder=_message(reg, PARENT, "second"), timeout_seconds=30
         )
     )
@@ -144,9 +144,9 @@ def test_a_record_root_with_no_running_handle_answers_none(tmp_path: Path) -> No
     parent.loop = object()  # type: ignore[assignment]
     reg.running_turns.enter(PARENT, parent)
     try:
-        assert reg.running_handle_at(manifests[CHILD].record_root) is None
-        assert reg.interrupt(PARENT, record_root=manifests[CHILD].record_root) is None
-        assert reg.running_handle_at(tmp_path / "never-started") is None
+        assert reg.running_turns.running_handle_at(manifests[CHILD].record_root) is None
+        assert reg.interrupter.interrupt(PARENT, record_root=manifests[CHILD].record_root) is None
+        assert reg.running_turns.running_handle_at(tmp_path / "never-started") is None
     finally:
         reg.running_turns.leave(PARENT)
 
@@ -161,7 +161,7 @@ def test_a_child_handle_whose_runtime_is_not_yet_made_answers_none(tmp_path: Pat
     reg.running_turns.enter(PARENT, parent)
     reg.running_turns.enter(CHILD, child)
     try:
-        assert reg.interrupt(PARENT, record_root=manifests[CHILD].record_root) is None
+        assert reg.interrupter.interrupt(PARENT, record_root=manifests[CHILD].record_root) is None
     finally:
         reg.running_turns.leave(PARENT)
         reg.running_turns.leave(CHILD)
@@ -177,7 +177,7 @@ def test_a_relative_and_an_absolute_root_reach_the_same_handle(
     reg.running_turns.enter(CHILD, handle)
     try:
         monkeypatch.chdir(root.parent)
-        assert reg.running_handle_at(root) is handle
-        assert reg.running_handle_at(root.name) is handle
+        assert reg.running_turns.running_handle_at(root) is handle
+        assert reg.running_turns.running_handle_at(root.name) is handle
     finally:
         reg.running_turns.leave(CHILD)

@@ -12,7 +12,7 @@
     "substrate-ui/orchestration/session/registry.py": null
   },
   "names": {
-    "substrate-ui/orchestration/session/registry.py": 3,
+    "substrate-ui/orchestration/session/registry.py": null,
     "substrate-ui/orchestration/registry/manifest_edits.py": 3,
     "substrate-ui/orchestration/inputs/interrupt.py": 2
   }

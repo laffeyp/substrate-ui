@@ -21,7 +21,7 @@ from orchestration.workspace.recent_workspaces import remember_workspace
 
 
 def session_create(h: Exchange) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
     try:
@@ -135,7 +135,7 @@ def session_create(h: Exchange) -> None:
         target.write_text(json.dumps(continued, ensure_ascii=False), encoding="utf-8")
         continued_path = str(target)
     try:
-        manifest = h.app.registry.create(
+        manifest = h.app.sessions.catalog.create(
             session_id=session_id,
             name=str(name) if name is not None else None,
             driver=driver,
@@ -154,9 +154,9 @@ def session_create(h: Exchange) -> None:
         )
         if driver_params is not None:
             try:
-                h.app.registry.set_driver_params(session_id, driver_params)
+                h.app.sessions.manifest_edits.set_driver_params(session_id, driver_params)
             except ValueError as exc:
-                h.app.registry.delete(session_id)
+                h.app.sessions.removal.delete(session_id)
                 h.error(400, f"driver_params: {exc}")
                 return
     except NameCollision as exc:
@@ -183,7 +183,7 @@ def session_create(h: Exchange) -> None:
             else SessionCreatedContinuedFrom.NONE,
         },
     )
-    current = h.app.registry.get(session_id) or manifest
+    current = h.app.sessions.catalog.get(session_id) or manifest
     h.json(
         {
             "session_id": manifest.session_id,

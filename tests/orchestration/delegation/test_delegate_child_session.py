@@ -16,16 +16,17 @@ from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from orchestration.delegation.delegate_tool import make_delegate
+from orchestration.runs import parent_links
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import cancel_ctx, run_decoded
-from support.registry_build import make_registry
+from support.registry_build import delegate_owners, make_registry
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -55,12 +56,12 @@ def _factory(m: SessionManifest, first_turn_user_message: Any = None) -> Any:
     )
 
 
-def _registry(tmp_path: Path, **parent: Any) -> SessionRegistry:
+def _registry(tmp_path: Path, **parent: Any) -> Sessions:
     ws = tmp_path / "ws"
     ws.mkdir()
     (ws / "a.txt").write_text("a\n")
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=_factory)
-    reg.create(
+    reg.catalog.create(
         session_id="s_parent",
         name=None,
         driver=parent.pop("driver", "parent-model"),
@@ -79,12 +80,12 @@ def _child_events(result: dict[str, Any]) -> list[dict[str, Any]]:
 
 def test_a_child_is_a_session_on_the_callers_model(tmp_path: Path) -> None:
     reg = _registry(tmp_path, length="terse", tone="blunt", tools=("list_dir", "read_file"))
-    parent = reg.get("s_parent")
+    parent = reg.catalog.get("s_parent")
     result = run_decoded(
-        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        make_delegate(**delegate_owners(reg), parent_session_id="s_parent"),
         [{"task": "list the folder"}],
     )
-    child = reg.get(result["session_id"])
+    child = reg.catalog.get(result["session_id"])
     assert child is not None and child.composite_of == "s_parent"
     assert child.driver == "parent-model" and child.workspace == parent.workspace
     assert (child.bundle, child.length, child.tone) == ("standard", "terse", "blunt")
@@ -99,7 +100,7 @@ def test_a_child_is_a_session_on_the_callers_model(tmp_path: Path) -> None:
 def test_a_childs_turn_is_not_capped_at_six_steps(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     result = run_decoded(
-        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        make_delegate(**delegate_owners(reg), parent_session_id="s_parent"),
         [{"task": "look around"}],
     )
     calls = [e for e in _child_events(result) if e["kind"] == "ToolCall"]
@@ -109,10 +110,10 @@ def test_a_childs_turn_is_not_capped_at_six_steps(tmp_path: Path) -> None:
 def test_the_call_can_name_another_model(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     result = run_decoded(
-        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        make_delegate(**delegate_owners(reg), parent_session_id="s_parent"),
         [{"task": "x", "model": "other-model"}],
     )
-    assert reg.get(result["session_id"]).driver == "other-model"
+    assert reg.catalog.get(result["session_id"]).driver == "other-model"
     assert result["via"] == "different_driver:other-model"
 
 
@@ -141,7 +142,7 @@ def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> No
     reg = _registry(tmp_path)
     result = run_decoded(
         make_delegate(
-            session_registry=reg, parent_session_id="s_parent", parent_record_root=parent_root
+            **delegate_owners(reg), parent_session_id="s_parent", parent_record_root=parent_root
         ),
         [
             {
@@ -160,11 +161,11 @@ def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> No
 def test_fan_out_children_run_on_the_callers_model(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     result = run_decoded(
-        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        make_delegate(**delegate_owners(reg), parent_session_id="s_parent"),
         [{"task": "", "children": [{"task": "one"}, {"task": "two", "driver": "third-model"}]}],
     )
     assert result["ok"] and set(result["answers"]) == {"c0", "c1"}
-    drivers = {n: reg.get(sid).driver for n, sid in result["session_ids"].items()}
+    drivers = {n: reg.catalog.get(sid).driver for n, sid in result["session_ids"].items()}
     assert drivers == {"c0": "parent-model", "c1": "third-model"}
 
 
@@ -172,7 +173,7 @@ def test_depth_counts_the_callers_ancestors(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     parent = "s_parent"
     for i in range(2):
-        reg.create(
+        reg.catalog.create(
             session_id=f"s_d{i}",
             name=None,
             driver="m",
@@ -185,18 +186,18 @@ def test_depth_counts_the_callers_ancestors(tmp_path: Path) -> None:
         parent = f"s_d{i}"
     with pytest.raises(ValueError, match="max delegation depth"):
         run_decoded(
-            make_delegate(session_registry=reg, parent_session_id=parent, max_depth=2),
+            make_delegate(**delegate_owners(reg), parent_session_id=parent, max_depth=2),
             [{"task": "x"}],
         )
 
 
 def test_the_caps_refuse_the_extra_child(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
-    d = make_delegate(session_registry=reg, parent_session_id="s_parent", max_children=1)
+    d = make_delegate(**delegate_owners(reg), parent_session_id="s_parent", max_children=1)
     run_decoded(d, [{"task": "first"}])
     with pytest.raises(ValueError, match="max_children=1"):
         run_decoded(d, [{"task": "second"}])
-    d2 = make_delegate(session_registry=reg, parent_session_id="s_parent", max_total_children=1)
+    d2 = make_delegate(**delegate_owners(reg), parent_session_id="s_parent", max_total_children=1)
     with pytest.raises(ValueError, match="tree budget"):
         run_decoded(d2, [{"task": "third"}])
 
@@ -206,10 +207,12 @@ def test_interrupting_the_caller_interrupts_the_child(
 ) -> None:
     reg = _registry(tmp_path)
     interrupted: list[str] = []
-    monkeypatch.setattr(reg, "interrupt", lambda sid, tier="hard": interrupted.append(sid))
+    monkeypatch.setattr(
+        reg.interrupter, "interrupt", lambda sid, tier="hard": interrupted.append(sid)
+    )
     hooks: list[Any] = []
     result = run_decoded(
-        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        make_delegate(**delegate_owners(reg), parent_session_id="s_parent"),
         [{"task": "x"}],
         cancel_ctx(hooks),
     )
@@ -223,10 +226,12 @@ def test_cancelling_a_fan_out_interrupts_every_child(
 ) -> None:
     reg = _registry(tmp_path)
     interrupted: list[str] = []
-    monkeypatch.setattr(reg, "interrupt", lambda sid, tier="hard": interrupted.append(sid))
+    monkeypatch.setattr(
+        reg.interrupter, "interrupt", lambda sid, tier="hard": interrupted.append(sid)
+    )
     hooks: list[Any] = []
     result = run_decoded(
-        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        make_delegate(**delegate_owners(reg), parent_session_id="s_parent"),
         [{"task": "", "children": [{"task": "one"}, {"task": "two"}, {"task": "three"}]}],
         cancel_ctx(hooks),
     )
@@ -240,7 +245,7 @@ def test_cancelling_a_standing_session_call_interrupts_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reg = _registry(tmp_path)
-    reg.create(
+    reg.catalog.create(
         session_id="s_standing",
         name="standing",
         driver="m",
@@ -250,10 +255,12 @@ def test_cancelling_a_standing_session_call_interrupts_it(
         seed="",
     )
     interrupted: list[str] = []
-    monkeypatch.setattr(reg, "interrupt", lambda sid, tier="hard": interrupted.append(sid))
+    monkeypatch.setattr(
+        reg.interrupter, "interrupt", lambda sid, tier="hard": interrupted.append(sid)
+    )
     hooks: list[Any] = []
     run_decoded(
-        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        make_delegate(**delegate_owners(reg), parent_session_id="s_parent"),
         [{"task": "hi", "child_session_name": "standing"}],
         cancel_ctx(hooks),
     )
@@ -265,7 +272,7 @@ def test_cancelling_a_standing_session_call_interrupts_it(
 def test_a_delegate_call_with_no_context_registers_nothing(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     result = run_decoded(
-        make_delegate(session_registry=reg, parent_session_id="s_parent"), [{"task": "x"}]
+        make_delegate(**delegate_owners(reg), parent_session_id="s_parent"), [{"task": "x"}]
     )
     assert result["answer"]
 
@@ -274,7 +281,7 @@ def test_descendants_are_listed_deepest_first(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     parent = "s_parent"
     for i in range(3):
-        reg.create(
+        reg.catalog.create(
             session_id=f"s_n{i}",
             name=None,
             driver="m",
@@ -285,4 +292,8 @@ def test_descendants_are_listed_deepest_first(tmp_path: Path) -> None:
             composite_of=parent,
         )
         parent = f"s_n{i}"
-    assert [m.session_id for m in reg.descendants("s_parent")] == ["s_n2", "s_n1", "s_n0"]
+    assert [m.session_id for m in parent_links.descendants(reg.catalog.list_all(), "s_parent")] == [
+        "s_n2",
+        "s_n1",
+        "s_n0",
+    ]

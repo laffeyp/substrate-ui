@@ -34,7 +34,6 @@ from substrate import (
 from orchestration.registry.name_index import NameCollision
 from orchestration.registry.record_status import record_state, scan_record_status
 from orchestration.inputs.interrupt import PENDING_INTERRUPT
-from orchestration.session.registry import SessionRegistry
 from orchestration.turns.dispatcher import (
     FreshSessionRequiresUserMessage,
     SessionBusy,
@@ -45,7 +44,6 @@ from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.session_runs import build, review, run_table, run_tool
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
-from orchestration.session import registry as session_registry
 from orchestration.workspace import git_rules as workspace
 from orchestration.language import settings as language_settings
 from orchestration.language.view import language_view
@@ -243,7 +241,6 @@ __all__ = [
     "SessionEndRequested",
     "SessionEndedMidTurn",
     "SessionManifest",
-    "SessionRegistry",
     "SessionStatus",
     "SessionWarning",
     "Subscription",
@@ -300,7 +297,6 @@ __all__ = [
     "run_table",
     "run_tool",
     "session_baseline",
-    "session_registry",
     "session_topology",
     "threshold_count",
     "tool_loop_topology",

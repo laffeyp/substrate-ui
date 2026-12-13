@@ -15,7 +15,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import FileWritten, SessionEndRequested, UserMessage
 from orchestration.session.topology import session_topology
 from orchestration.registry.record_status import scan_record_status
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from substrate.agents.testing.responders import arespond_respond_to
 from support.session_build import session_config
@@ -37,7 +37,7 @@ class _HoldsOnCue(DeterministicResponder):
         return self._canned(prompt)
 
 
-def _registry(tmp_path: Path, responder: DeterministicResponder) -> SessionRegistry:
+def _registry(tmp_path: Path, responder: DeterministicResponder) -> Sessions:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
             config=session_config(
@@ -54,8 +54,8 @@ def _registry(tmp_path: Path, responder: DeterministicResponder) -> SessionRegis
     return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
 
 
-def _create(reg: SessionRegistry, tmp_path: Path) -> str:
-    return reg.create(
+def _create(reg: Sessions, tmp_path: Path) -> str:
+    return reg.catalog.create(
         session_id="s_0123456789abcdef",
         name=None,
         driver="deterministic",
@@ -66,16 +66,16 @@ def _create(reg: SessionRegistry, tmp_path: Path) -> str:
     ).session_id
 
 
-def _turn(reg: SessionRegistry, session_id: str, text: str) -> Any:
+def _turn(reg: Sessions, session_id: str, text: str) -> Any:
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text=text,
-            turn_index=reg.next_turn_index(session_id),
+            turn_index=reg.turn_queue.next_turn_index(session_id),
             assembled_prompt=text,
             slash_source="user",
         )
 
-    return reg.turn_sync(session_id, resume_event_builder=build)
+    return reg.dispatcher.turn_sync(session_id, resume_event_builder=build)
 
 
 _EDIT = FileWritten(path="a.py", old_text="x = 1\n", new_text="x = 2\n", view="editor")
@@ -85,10 +85,10 @@ def test_between_turns_the_edit_is_appended_and_the_session_stays_parked(tmp_pat
     reg = _registry(tmp_path, DeterministicResponder(seed=0))
     session_id = _create(reg, tmp_path)
     with pytest.raises(RecordNotAtRestError):
-        reg.append_event(session_id, _EDIT)
+        reg.appender.append_event(session_id, _EDIT)
 
     _, root = _turn(reg, session_id, "first")
-    out = reg.append_event(session_id, _EDIT)
+    out = reg.appender.append_event(session_id, _EDIT)
     assert out["written"] == "at_rest"
     envs = list(read_record(root))
     assert envs[out["seq"]]["kind"] == "FileWritten"
@@ -114,13 +114,13 @@ def test_an_edit_on_an_ended_session_reaches_the_record_as_the_next_run(tmp_path
     reg = _registry(tmp_path, DeterministicResponder(seed=0))
     session_id = _create(reg, tmp_path)
     _turn(reg, session_id, "first")
-    ended, root = reg.turn_sync(
+    ended, root = reg.dispatcher.turn_sync(
         session_id, resume_event=SessionEndRequested(session_id=session_id, source="test")
     )
     assert ended.status == SessionStatus.ENDED
     before = list(read_record(root))
 
-    reg.append_event(session_id, _EDIT)
+    reg.appender.append_event(session_id, _EDIT)
 
     after = list(read_record(root))
     added = after[len(before) :]
@@ -139,7 +139,7 @@ def test_during_a_turn_the_edit_goes_through_the_live_run(tmp_path: Path) -> Non
     worker.start()
     try:
         assert responder.entered.wait(30), "the second turn's model step started"
-        out = reg.append_event(session_id, _EDIT)
+        out = reg.appender.append_event(session_id, _EDIT)
     finally:
         responder.release.set()
         worker.join(60)

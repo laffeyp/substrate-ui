@@ -38,7 +38,7 @@ def test_the_caller_lists_and_stops_a_running_build(
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
     workspace.ensure_repository(repo)
-    caller = app.registry.create(
+    caller = app.sessions.catalog.create(
         session_id="s_caller_182",
         name=None,
         driver="claude",

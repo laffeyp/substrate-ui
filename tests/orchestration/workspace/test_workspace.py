@@ -85,7 +85,7 @@ def test_the_registry_makes_every_workspace_a_repository_and_a_branch_on_request
     ws = tmp_path / "project"
     ws.mkdir()
     (ws / "main.py").write_text("x = 1\n")
-    m = reg.create(
+    m = reg.catalog.create(
         session_id="s_aaaaaaaa",
         name=None,
         driver="deterministic",
@@ -95,7 +95,7 @@ def test_the_registry_makes_every_workspace_a_repository_and_a_branch_on_request
         seed="",
     )
     assert m.workspace == str(ws) and (ws / ".git").is_dir() and _commits(ws) == 1
-    b = reg.create(
+    b = reg.catalog.create(
         session_id="s_bbbbbbbb",
         name=None,
         driver="deterministic",

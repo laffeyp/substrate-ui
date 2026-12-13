@@ -63,8 +63,8 @@ def test_delete_returns_204_and_removes_manifest(
     status, _body = _delete(base + f"/api/session/{sid}")
     assert status == 204
     assert not manifest_path.exists()
-    assert app.registry.get(sid) is None
-    assert app.registry.by_name("deletable") is None
+    assert app.sessions.catalog.get(sid) is None
+    assert app.sessions.names.by_name("deletable") is None
 
 
 def test_delete_leaves_the_record_directory_intact(base: str, tmp_path: Path) -> None:
@@ -105,4 +105,4 @@ def test_deleted_name_can_be_reused_by_a_new_session(
     _delete(base + f"/api/session/{sid1}")
     sid2 = _create(base, tmp_path / "wsp2", name="recycled")
     assert sid2 != sid1
-    assert app.registry.by_name("recycled") == sid2
+    assert app.sessions.names.by_name("recycled") == sid2

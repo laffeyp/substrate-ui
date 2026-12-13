@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 054 Phase A — substrate-side SessionRegistry core contract.
+"""Sprint 054 Phase A — substrate-side Sessions core contract.
 
 The class moved from substrate-ui into substrate; this test pins the
 public shape from the library side. Every method here operates on
@@ -47,7 +47,7 @@ def _session_factory(
 
 def test_registry_creates_manifest_on_disk(tmp_path: Path) -> None:
     reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    manifest = reg.create(
+    manifest = reg.catalog.create(
         session_id="s_alpha",
         name="alpha",
         driver="deterministic",
@@ -59,19 +59,19 @@ def test_registry_creates_manifest_on_disk(tmp_path: Path) -> None:
     assert manifest.session_id == "s_alpha"
     assert manifest.name == "alpha"
     assert (tmp_path / "s_alpha" / "manifest.json").exists()
-    assert reg.by_name("alpha") == "s_alpha"
-    assert reg.get("s_alpha") == manifest
+    assert reg.names.by_name("alpha") == "s_alpha"
+    assert reg.catalog.get("s_alpha") == manifest
 
 
 def test_registry_by_name_returns_none_for_missing(tmp_path: Path) -> None:
     reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    assert reg.by_name("nobody") is None
-    assert reg.get("s_nobody") is None
+    assert reg.names.by_name("nobody") is None
+    assert reg.catalog.get("s_nobody") is None
 
 
 def test_registry_rejects_duplicate_name(tmp_path: Path) -> None:
     reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    reg.create(
+    reg.catalog.create(
         session_id="s_a",
         name="dup",
         driver="deterministic",
@@ -81,7 +81,7 @@ def test_registry_rejects_duplicate_name(tmp_path: Path) -> None:
         seed="",
     )
     with pytest.raises(NameCollision) as excinfo:
-        reg.create(
+        reg.catalog.create(
             session_id="s_b",
             name="dup",
             driver="deterministic",
@@ -97,7 +97,7 @@ def test_registry_rejects_duplicate_name(tmp_path: Path) -> None:
 def test_registry_list_all_returns_every_manifest(tmp_path: Path) -> None:
     reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     for name in ("alpha", "beta", "gamma"):
-        reg.create(
+        reg.catalog.create(
             session_id=f"s_{name}",
             name=name,
             driver="deterministic",
@@ -106,13 +106,13 @@ def test_registry_list_all_returns_every_manifest(tmp_path: Path) -> None:
             bundle=None,
             seed="",
         )
-    manifests = reg.list_all()
+    manifests = reg.catalog.list_all()
     assert {m.session_id for m in manifests} == {"s_alpha", "s_beta", "s_gamma"}
 
 
 def test_registry_survives_a_fresh_instance_at_same_base(tmp_path: Path) -> None:
     reg1 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    reg1.create(
+    reg1.catalog.create(
         session_id="s_persistent",
         name="persistent",
         driver="deterministic",
@@ -123,16 +123,16 @@ def test_registry_survives_a_fresh_instance_at_same_base(tmp_path: Path) -> None
     )
 
     reg2 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    manifest = reg2.get("s_persistent")
+    manifest = reg2.catalog.get("s_persistent")
     assert manifest is not None
     assert manifest.name == "persistent"
     assert manifest.seed == "a seed"
-    assert reg2.by_name("persistent") == "s_persistent"
+    assert reg2.names.by_name("persistent") == "s_persistent"
 
 
 def test_registry_status_transitions_via_update_status(tmp_path: Path) -> None:
     reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    reg.create(
+    reg.catalog.create(
         session_id="s_x",
         name="x",
         driver="deterministic",
@@ -141,15 +141,15 @@ def test_registry_status_transitions_via_update_status(tmp_path: Path) -> None:
         bundle=None,
         seed="",
     )
-    parked = reg.update_status("s_x", SessionStatus.PARKED)
+    parked = reg.catalog.update("s_x", status=SessionStatus.PARKED)
     assert parked.status == SessionStatus.PARKED
-    ended = reg.update_status("s_x", SessionStatus.ENDED)
+    ended = reg.catalog.update("s_x", status=SessionStatus.ENDED)
     assert ended.status == SessionStatus.ENDED
 
 
 def test_registry_auto_boots_and_sees_prior_sessions(tmp_path: Path) -> None:
     reg1 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    reg1.create(
+    reg1.catalog.create(
         session_id="s_prior",
         name="prior",
         driver="deterministic",
@@ -160,14 +160,14 @@ def test_registry_auto_boots_and_sees_prior_sessions(tmp_path: Path) -> None:
     )
     del reg1
     reg2 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    assert reg2.by_name("prior") == "s_prior"
-    assert reg2.get("s_prior") is not None
-    assert len(reg2.list_all()) == 1
+    assert reg2.names.by_name("prior") == "s_prior"
+    assert reg2.catalog.get("s_prior") is not None
+    assert len(reg2.catalog.list_all()) == 1
 
 
 def test_registry_auto_boot_opts_out_with_auto_boot_false(tmp_path: Path) -> None:
     reg1 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    reg1.create(
+    reg1.catalog.create(
         session_id="s_prior",
         name="prior",
         driver="deterministic",
@@ -182,16 +182,16 @@ def test_registry_auto_boot_opts_out_with_auto_boot_false(tmp_path: Path) -> Non
         session_topology_factory=_session_factory,
         auto_boot=False,
     )
-    assert reg2.by_name("prior") is None
-    reg2.boot_scan()
-    assert reg2.by_name("prior") == "s_prior"
+    assert reg2.names.by_name("prior") is None
+    reg2.catalog.boot_scan()
+    assert reg2.names.by_name("prior") == "s_prior"
 
 
 def test_registry_explicit_boot_scan_stays_idempotent_after_auto_boot(
     tmp_path: Path,
 ) -> None:
     reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
-    reg.create(
+    reg.catalog.create(
         session_id="s_a",
         name="a",
         driver="deterministic",
@@ -200,8 +200,8 @@ def test_registry_explicit_boot_scan_stays_idempotent_after_auto_boot(
         bundle=None,
         seed="",
     )
-    before = reg.list_all()
-    skipped = reg.boot_scan()
-    after = reg.list_all()
+    before = reg.catalog.list_all()
+    skipped = reg.catalog.boot_scan()
+    after = reg.catalog.list_all()
     assert {m.session_id for m in before} == {m.session_id for m in after}
     assert skipped == []

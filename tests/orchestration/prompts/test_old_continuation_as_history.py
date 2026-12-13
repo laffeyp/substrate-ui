@@ -99,7 +99,7 @@ def _old_form_session(
 
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     sid = "s_00000000000000b9"
-    manifest = reg.create(
+    manifest = reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -115,7 +115,7 @@ def _old_form_session(
         def build(_m: SessionManifest, _root: Path, word: str = word) -> UserMessage:
             return UserMessage(
                 text=f"the {word} live message",
-                turn_index=reg.next_turn_index(sid),
+                turn_index=reg.turn_queue.next_turn_index(sid),
                 assembled_prompt=f"the {word} live message",
                 slash_source="user",
             )
@@ -124,7 +124,7 @@ def _old_form_session(
             monkeypatch.setattr(session_pkg, "session_prompt_sources", with_old_fragment)
         else:
             monkeypatch.setattr(session_pkg, "session_prompt_sources", original)
-        reg.turn_sync(sid, resume_event_builder=build)
+        reg.dispatcher.turn_sync(sid, resume_event_builder=build)
     return list(read_record(manifest.record_root, resolve_blobs=True))
 
 

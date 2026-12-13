@@ -60,8 +60,8 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
         )
 
     reg = make_registry(base=tmp_path, session_topology_factory=factory)
-    app.registry = reg
-    sid = reg.create(
+    app.sessions = reg
+    sid = reg.catalog.create(
         session_id="s_0123456789abcdef",
         name=None,
         driver="deterministic",
@@ -72,17 +72,17 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     ).session_id
 
     def turn(text: str, i: int) -> None:
-        reg.turn_sync(
+        reg.dispatcher.turn_sync(
             sid, UserMessage(text=text, turn_index=i, assembled_prompt=text, slash_source="user")
         )
 
     turn("first", 0)
 
-    tail = record_tail_seq(Path(reg.get(sid).record_root))
+    tail = record_tail_seq(Path(reg.catalog.get(sid).record_root))
     worker = threading.Thread(target=lambda: turn("second", 1), daemon=True)
     worker.start()
-    wait_model_started(Path(reg.get(sid).record_root), after_seq=tail)
-    assert reg.get(sid).status == SessionStatus.RUNNING
+    wait_model_started(Path(reg.catalog.get(sid).record_root), after_seq=tail)
+    assert reg.catalog.get(sid).status == SessionStatus.RUNNING
 
     t1 = time.monotonic()
     outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
@@ -91,7 +91,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     assert elapsed < 10, f"shutdown waited {elapsed:.1f} s behind a running turn"
     assert outcome["ended"] == 1, outcome
     worker.join(5)
-    kinds = [e["kind"] for e in api.read_record(Path(reg.get(sid).record_root))]
+    kinds = [e["kind"] for e in api.read_record(Path(reg.catalog.get(sid).record_root))]
     assert api.PRODUCER_CANCELLED in kinds, "the running turn was interrupted, on the record"
     assert "SessionEnded" in kinds
-    assert reg.get(sid).status == SessionStatus.ENDED
+    assert reg.catalog.get(sid).status == SessionStatus.ENDED

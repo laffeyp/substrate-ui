@@ -51,7 +51,7 @@ from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
-from support.registry_build import make_registry
+from support.registry_build import delegate_owners, make_registry
 
 pytestmark = pytest.mark.realmodel
 
@@ -110,7 +110,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     factory = _reviewer_factory(tmp_path)
     registry = make_registry(base=sessions_base, session_topology_factory=factory)
     reviewer_ws = str(tmp_path / "reviewer_workspace")
-    registry.create(
+    registry.catalog.create(
         session_id="s_reviewer",
         name="reviewer",
         driver=_REVIEWER_DRIVER,
@@ -141,7 +141,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     parent_record = tmp_path / "parent_record"
 
     delegate = make_delegate(
-        session_registry=registry,
+        **delegate_owners(registry),
         parent_session_id="s_parent",
     )
 

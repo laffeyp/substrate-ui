@@ -45,8 +45,8 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    setattr(app, "registry", reg)
-    manifest = reg.create(
+    setattr(app, "sessions", reg)
+    manifest = reg.catalog.create(
         session_id="s_composition_test",
         name="composition",
         driver="deterministic",

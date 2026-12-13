@@ -16,7 +16,8 @@ from pathlib import Path
 import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 from substrate_boundary import api  # noqa: E402
-from substrate_boundary import SessionRegistry, SessionStatus  # noqa: E402
+from orchestration.sessions import Sessions
+from substrate_boundary import SessionStatus  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
@@ -36,9 +37,9 @@ def _post(url: str, body: dict) -> tuple[int, dict]:
     return status, payload
 
 
-def _create_pair(registry: SessionRegistry) -> tuple[str, str]:
+def _create_pair(registry: Sessions) -> tuple[str, str]:
     builder_id = f"s_pair_builder_{uuid.uuid4().hex[:12]}"
-    registry.create(
+    registry.catalog.create(
         session_id=builder_id,
         name=f"builder-{uuid.uuid4().hex[:6]}",
         driver="deterministic",
@@ -48,7 +49,7 @@ def _create_pair(registry: SessionRegistry) -> tuple[str, str]:
         seed="",
     )
     reviewer_id = f"s_pair_reviewer_{uuid.uuid4().hex[:12]}"
-    registry.create(
+    registry.catalog.create(
         session_id=reviewer_id,
         name=f"reviewer-{uuid.uuid4().hex[:6]}",
         driver="deterministic",
@@ -63,17 +64,17 @@ def _create_pair(registry: SessionRegistry) -> tuple[str, str]:
 
 def test_end_on_parent_cascades_to_child(app: server.App, base: tuple[str, Path]) -> None:
     url, _ = base
-    builder_id, reviewer_id = _create_pair(app.registry)
+    builder_id, reviewer_id = _create_pair(app.sessions)
     _post(url + f"/api/session/{builder_id}/turn", {"text": "seed"})
     _post(url + f"/api/session/{reviewer_id}/turn", {"text": "seed"})
 
     status, _body = _post(url + f"/api/session/{builder_id}/end", {"source": "user_end"})
     assert status == 200
 
-    assert app.registry.get(builder_id).status == SessionStatus.ENDED
-    assert app.registry.get(reviewer_id).status == SessionStatus.ENDED
+    assert app.sessions.catalog.get(builder_id).status == SessionStatus.ENDED
+    assert app.sessions.catalog.get(reviewer_id).status == SessionStatus.ENDED
     for sid in (builder_id, reviewer_id):
-        record = Path(app.registry.get(sid).record_root)
+        record = Path(app.sessions.catalog.get(sid).record_root)
         kinds = [str(env.get("kind", "")) for env in api.read_record(record)]
         assert any("SessionEnded" in k for k in kinds), (
             f"session {sid!r} missing SessionEnded on the record: {kinds!r}"
@@ -82,9 +83,9 @@ def test_end_on_parent_cascades_to_child(app: server.App, base: tuple[str, Path]
 
 def test_standalone_session_end_does_not_cascade(app: server.App, base: tuple[str, Path]) -> None:
     url, _ = base
-    registry = app.registry
+    registry = app.sessions
     solo_id = f"s_solo_{uuid.uuid4().hex[:12]}"
-    registry.create(
+    registry.catalog.create(
         session_id=solo_id,
         name="solo",
         driver="deterministic",
@@ -94,7 +95,7 @@ def test_standalone_session_end_does_not_cascade(app: server.App, base: tuple[st
         seed="",
     )
     other_id = f"s_other_{uuid.uuid4().hex[:12]}"
-    registry.create(
+    registry.catalog.create(
         session_id=other_id,
         name="other",
         driver="deterministic",
@@ -108,22 +109,22 @@ def test_standalone_session_end_does_not_cascade(app: server.App, base: tuple[st
 
     _post(url + f"/api/session/{solo_id}/end", {"source": "user_end"})
 
-    assert registry.get(solo_id).status == SessionStatus.ENDED
-    assert registry.get(other_id).status != SessionStatus.ENDED
+    assert registry.catalog.get(solo_id).status == SessionStatus.ENDED
+    assert registry.catalog.get(other_id).status != SessionStatus.ENDED
 
 
 def test_composite_of_survives_boot_scan(
     app: server.App, base: tuple[str, Path], tmp_path: Path
 ) -> None:
     _url, base_path = base
-    _builder_id, reviewer_id = _create_pair(app.registry)
+    _builder_id, reviewer_id = _create_pair(app.sessions)
 
     fresh = make_registry(
         base=base_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(reviewer_id)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(reviewer_id)
     assert reloaded is not None
     assert reloaded.composite_of is not None
     assert reloaded.composite_of.startswith("s_pair_builder_")

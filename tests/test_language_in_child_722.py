@@ -75,7 +75,7 @@ def test_the_answer_is_the_bytes_the_daemons_own_interpreter_gave(
     app: server.App, base: str
 ) -> None:
     sid = _session(base, turns=6)
-    manifest = app.registry.get(sid) if app.registry else None
+    manifest = app.sessions.catalog.get(sid) if app.sessions else None
     assert manifest is not None
     status, raw = call_raw("GET", base + f"/api/session/{sid}/language")
     assert status == 200
@@ -132,7 +132,7 @@ def test_a_child_that_ends_without_an_answer_is_a_500_that_says_so(
 
 
 def _record_root(app: server.App, sid: str) -> Path:
-    manifest = app.registry.get(sid) if app.registry else None
+    manifest = app.sessions.catalog.get(sid) if app.sessions else None
     assert manifest is not None
     return Path(manifest.record_root)
 

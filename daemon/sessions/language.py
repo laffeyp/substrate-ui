@@ -94,10 +94,10 @@ def _wait_for_flight(h: Exchange, flights: LanguageFlights, flight: _LanguageFli
 
 
 def session_language(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    manifest = h.app.registry.get(session_id)
+    manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
