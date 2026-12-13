@@ -148,7 +148,7 @@ async def harness_stream(
         try:
             async for item in items:
                 await merged.put(item)
-        except BaseException as e:  # noqa: BLE001
+        except BaseException as e:  # noqa: BLE001 — handed to the reader, which re-raises it
             await merged.put(e)
         else:
             await merged.put(done)

@@ -66,7 +66,7 @@ def session_facts(config: SessionConfig) -> SessionFacts:
     imported_turns = continued_turns(config.continued_session)
     try:
         resolved_per_turn = resolve_per_turn(config.per_turn, config.bundle)[0]
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 — a bad bundle is reported by session_prompt, not here
         resolved_per_turn = config.per_turn
     current_settings: dict[str, str] = {
         "driver": config.driver_name,
