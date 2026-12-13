@@ -172,6 +172,23 @@ void test("a replayed message is an append: the transcript is not copied for it"
   ]);
 });
 
+void test("a replayed message with no echo waiting walks no row of the transcript", () => {
+  const controller = new RunController(client);
+  fold(controller, turns(1));
+  const transcript = controller.snapshot().transcript;
+  let walks = 0;
+  const walk = transcript[Symbol.iterator].bind(transcript);
+  Object.defineProperty(transcript, Symbol.iterator, {
+    value: () => {
+      walks += 1;
+      return walk();
+    },
+  });
+  fold(controller, turns(40, 1000));
+  assert.strictEqual(controller.snapshot().transcript, transcript);
+  assert.strictEqual(walks, 0);
+});
+
 void test("the envelope queue is read by index: order kept, no shift, compaction copies at most one element per take", () => {
   const ctl = new RunController(client);
   const handle = ctl as unknown as Handle;

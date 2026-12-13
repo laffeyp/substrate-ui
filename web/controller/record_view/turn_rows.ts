@@ -78,6 +78,7 @@ export function projectUserMessage(parts: RowParts, sessionId: string, env: Reco
 function rowsBySeq(parts: RowParts, seqs: (number | null)[]): Map<number, TranscriptRow> {
   const wanted = new Set(seqs.filter((seq): seq is number => seq !== null));
   const found = new Map<number, TranscriptRow>();
+  if (wanted.size === 0) return found;
   for (const row of parts.store.snapshot().transcript)
     if (wanted.has(row.seq)) found.set(row.seq, row);
   return found;
