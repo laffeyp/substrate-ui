@@ -1,7 +1,7 @@
 ---
 id: 186
 card: window-editor M5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M5 `35a4620a`, `c56d6088`: 24 files moved to `web/editor/`; apart from imports, 19 are identical and 5 differ in the comment that names their own path. Screenshots 28 of 28 the same; six editor gates passed on the branch; 402 unit specs and the golden master pass on the merged tree. The baseline entry files are folded after this merge, because they apply in file-name order and an older card could override a newer one.
