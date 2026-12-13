@@ -96,17 +96,27 @@ async def _one_try(tmp_path: Path) -> tuple[list[str], list[dict[str, Any]], boo
         calls = [e["payload"] for e in envs if e["kind"] == "ToolCall"]
         results = [e["payload"] for e in envs if e["kind"] == "ToolResult"]
         used = [c["tool"] for c in calls]
-        curl = [
-            r for r, c in zip(results, calls) if c["tool"] == "bash" and "curl" in str(c["args"])
+        stopped = [i for i, c in enumerate(calls) if c["tool"] == "bash_stop" and results[i]["ok"]]
+        started = [
+            i
+            for i, c in enumerate(calls)
+            if c["tool"] == "bash" and len(c["args"]) > 2 and c["args"][2] and results[i]["ok"]
         ]
-        all_four = (
-            "bash_output" in used
-            and "bash_stop" in used
-            and bool(curl)
-            and "HELLO-103" in str(curl[-1]["output"])
-            and not _port_open(port)
-            and all(t.poll() != "running" for t in tasks.tasks_of(owner))
-        )
+        curls = [
+            i
+            for i, c in enumerate(calls)
+            if c["tool"] == "bash" and "curl" in str(c["args"]) and results[i]["ok"]
+        ]
+        if stopped:
+            assert not _port_open(port), "bash_stop answered ok and the server still listens"
+            running = [t for t in tasks.tasks_of(owner) if t.poll() == "running"]
+            assert not running, f"bash_stop answered ok and a task still runs: {running}"
+        for i in curls:
+            if started and started[0] < i and (not stopped or i < stopped[0]):
+                assert "HELLO-103" in str(results[i]["output"]), (
+                    f"a fetch after the start and before the stop read {results[i]['output']}"
+                )
+        all_four = bool(started and "bash_output" in used and curls and stopped)
         return used, results, all_four
     finally:
         tasks.stop_owner(owner, "test teardown")
