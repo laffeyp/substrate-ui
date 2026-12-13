@@ -11,6 +11,7 @@ root_packages =
     harness
     substrate
     orchestration
+    command_line
 exclude_type_checking_imports = True
 include_external_packages = True
 
@@ -55,7 +56,6 @@ forbidden_modules =
     substrate.kernel
     substrate.record_views
     substrate.cli._common
-    substrate.cli._daemon
     substrate.topologies._shared
 allow_indirect_imports = True
 
@@ -96,3 +96,15 @@ layers =
     drivers
     runs
     vocabulary | (names) | (state_folders)
+
+[importlinter:contract:nothing-imports-command-line]
+name = nothing but tests imports command_line
+type = forbidden
+allow_indirect_imports = true
+source_modules =
+    daemon
+    orchestration
+    scripts
+    harness
+forbidden_modules =
+    command_line

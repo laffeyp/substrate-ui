@@ -60,6 +60,7 @@ VULTURE = [
     "server.py",
     "daemon",
     "orchestration",
+    "command_line",
     "session_errors.py",
     "demo_topologies.py",
     "substrate_boundary.py",

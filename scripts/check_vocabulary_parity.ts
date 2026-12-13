@@ -64,6 +64,7 @@ const SCAN_PATHS = [
   join(REPO_ROOT, "server.py"),
   join(REPO_ROOT, "daemon"),
   join(REPO_ROOT, "orchestration"),
+  join(REPO_ROOT, "command_line"),
 ];
 const SCAN_EXTS = new Set([".ts", ".tsx", ".js", ".py"]);
 const UNEMITTED_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "unemitted.json");

@@ -58,6 +58,7 @@ module.exports = {
     "substrate_boundary.py",
     "daemon/**",
     "orchestration/**",
+    "command_line/**",
     "web/dist/**",
   ],
 
@@ -72,6 +73,7 @@ module.exports = {
     "substrate_boundary.py",
     "daemon/**",
     "orchestration/**",
+    "command_line/**",
     "package.json",
     "electron/identity.json",
     "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
