@@ -327,7 +327,8 @@ and substrate may not import substrate-ui, so the first of those moves could not
 folders and `substrate/tests/session/` with it (to `tests/orchestration/`), and O-2 to O-14 then split
 it inside one repository; where they and section 2 say `substrate/src/substrate/session/`, read
 `orchestration/session/`. Substrate tests 1-M6 and 2-M2 already say the package's first card moves
-`session/`; they place and rename the test files after it. Imports of substrate become its public
+`session/`; the tests go in this card to the homes those plans give them. Built as sprints 199 (public
+names) and 201 (the move). Imports of substrate become its public
 names; a name that is not public yet is made public in substrate in this card. Move. Gate:
 `lint-imports` in both repositories, the moved tests with the same ids, and no `substrate.session`
 in either repository's tracked code.
