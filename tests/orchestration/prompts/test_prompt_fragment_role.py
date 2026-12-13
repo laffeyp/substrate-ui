@@ -32,7 +32,7 @@ import pytest
 
 from substrate import RegistrationError, Runtime, read_record
 from support.ci_session import calculator_ci_session
-from orchestration.session.roles import (
+from orchestration.prompts.roles import (
     resolve_role_prompt,
     resolve_role_prompt_with_source,
     shipped_prompts_dir,

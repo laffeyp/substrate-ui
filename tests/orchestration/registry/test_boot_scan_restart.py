@@ -6,7 +6,7 @@ Simulates a daemon restart by constructing a second `SessionRegistry` against
 the same base directory. The first registry created several sessions; the
 second reads by-name.json + every manifest.json off disk and rewrites the
 `status` field of any manifest whose stored status disagrees with the record's
-true state per `_scan_record_status`:
+true state per `scan_record_status`:
 
   - hot segment torn (daemon died mid-turn) → `interrupted`
   - `substrate.RunFinalised` present → `ended`
@@ -29,7 +29,8 @@ import pytest
 
 from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
 from support.ci_session import calculator_ci_session
-from orchestration.session.registry import SessionRegistry, _scan_record_status
+from orchestration.registry.record_status import scan_record_status
+from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest, manifest_to_dict
 
 
@@ -123,7 +124,7 @@ def _parked_record_bytes() -> bytes:
 def test_a_cleanly_parked_record_reads_parked(tmp_path: Path) -> None:
     record_root = tmp_path / "s_parked_whole" / "record"
     hot_segment(record_root, _parked_record_bytes())
-    assert _scan_record_status(record_root) == "parked"
+    assert scan_record_status(record_root) == "parked"
 
 
 def test_boot_scan_marks_interrupted_from_torn_hot_segment(tmp_path: Path) -> None:
@@ -136,7 +137,7 @@ def test_boot_scan_marks_interrupted_from_torn_hot_segment(tmp_path: Path) -> No
         tmp_path, _mk_manifest(session_id, "interrupted-fixture", "running", str(record_root))
     )
 
-    assert _scan_record_status(record_root) == "interrupted"
+    assert scan_record_status(record_root) == "interrupted"
     fresh = SessionRegistry(base=tmp_path)
     fresh.boot_scan()
     got = fresh.get(session_id)
@@ -151,7 +152,7 @@ def test_a_complete_frame_with_a_bad_crc_is_interrupted(tmp_path: Path) -> None:
         b'{"crc":"00000000","kind":"substrate.RunStarted","payload":{},'
         b'"producer":null,"schema":"substrate.RunStarted@1","seq":0,"t":0.0}\n',
     )
-    assert _scan_record_status(record_root) == "interrupted"
+    assert scan_record_status(record_root) == "interrupted"
 
 
 @pytest.mark.asyncio

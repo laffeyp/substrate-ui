@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Fragment, Once, Producer, Trigger, read_record
-from .topology import ReportWritten, Returned, UserMessage
+from orchestration.vocabulary.events import ReportWritten, Returned, UserMessage
 from orchestration.vocabulary.kinds import RUN_SLASH_SOURCE, ReturnReason, RunOutcome
 from orchestration.records.session_record import turn_replies
 

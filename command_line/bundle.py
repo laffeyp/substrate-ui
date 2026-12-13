@@ -4,14 +4,14 @@
 
 from __future__ import annotations
 
+from importlib.resources import files
 from pathlib import Path
 
 import click
 
 from command_line.console import EXIT_CONFIG, console
-from orchestration.session import templates
-from orchestration.session.templates.interpolate import parse_template_header
-from orchestration.session.templates.interpolate import render as render_template
+from orchestration.bundles.template import parse_template_header
+from orchestration.bundles.template import render as render_template
 
 
 def _bundles_root_cli() -> Path:
@@ -62,7 +62,7 @@ def bundle_group() -> None:
     is_flag=False,
     flag_value="default",
     help="Fill the bundle by walking a template. Bare --wizard uses `default`; "
-    "--wizard=<name> picks a specific template under orchestration/session/templates/bundles/.",
+    "--wizard=<name> picks a specific template under orchestration/bundles/templates/.",
 )
 def bundle_create(name: str, template: str | None) -> None:
     target = _bundles_root_cli() / name
@@ -85,7 +85,9 @@ def bundle_create(name: str, template: str | None) -> None:
 def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
     render = render_template
 
-    template_path = Path(templates.__file__).parent / "bundles" / f"{template_name}.tmpl.md"
+    template_path = (
+        Path(str(files("orchestration.bundles").joinpath("templates"))) / f"{template_name}.tmpl.md"
+    )
     if not template_path.is_file():
         console.print(f"[bundle] no template at {template_path}")
         raise SystemExit(EXIT_CONFIG)

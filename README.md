@@ -52,6 +52,10 @@ npm run electron
 
 Window title: "Substrate Dev". State at `~/.substrate-dev/`, separate from the installed app's `~/.substrate/`.
 
+## Command line
+
+`uv run --project ../substrate python -m command_line <verb>`, from this folder, runs `chat`, `daemon`, `session`, `bundle`, `builder`, `handoff` and `language`. The `substrate` command had these verbs until December 2026; it now runs, replays and reads topologies and their records.
+
 ## Architecture
 
 The window is Electron over a Python HTTP backend. Electron spawns the backend on an ephemeral port, reads the port back from stdout, and loads the window.

@@ -5,7 +5,7 @@
 The scan read each manifest from disk and assigned it into the registry, so a rename, PATCH or turn
 that landed on a session while the scan was between its disk read and its assignment was overwritten
 by the older copy. Each test plants the request inside the scan through the one per-session call the
-scan makes, `_scan_record_status`. The rename test fails on the old scan. The create test passes on
+scan makes, `scan_record_status`. The rename test fails on the old scan. The create test passes on
 both: a sequential hook cannot show the old unlocked index write racing a create on another thread,
 so it guards the new prune's result, not the race.
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session import registry as sr
+from orchestration.registry import catalog as catalog_module
 from orchestration.registry.manifest import SessionStatus
 from orchestration.session.registry import SessionRegistry
 
@@ -39,7 +39,7 @@ def test_a_rename_during_the_scan_is_kept(tmp_path: Path, monkeypatch: pytest.Mo
     reg = SessionRegistry(base=base)
     _create(reg, "s_00000000aaaa", "before", tmp_path)
 
-    real_scan = sr._scan_record_status
+    real_scan = catalog_module.scan_record_status
 
     def scan_with_a_rename(record_root: Path) -> SessionStatus:
         if not state["renamed"]:
@@ -48,7 +48,7 @@ def test_a_rename_during_the_scan_is_kept(tmp_path: Path, monkeypatch: pytest.Mo
         return real_scan(record_root)
 
     state = {"renamed": False}
-    monkeypatch.setattr(sr, "_scan_record_status", scan_with_a_rename)
+    monkeypatch.setattr(catalog_module, "scan_record_status", scan_with_a_rename)
     reg.boot_scan()
 
     assert state["renamed"]
@@ -65,7 +65,7 @@ def test_a_session_created_during_the_scan_keeps_its_name(
     reg = SessionRegistry(base=base)
     _create(reg, "s_00000000aaaa", "first", tmp_path)
 
-    real_scan = sr._scan_record_status
+    real_scan = catalog_module.scan_record_status
 
     def scan_with_a_create(record_root: Path) -> SessionStatus:
         if not state["created"]:
@@ -74,7 +74,7 @@ def test_a_session_created_during_the_scan_keeps_its_name(
         return real_scan(record_root)
 
     state = {"created": False}
-    monkeypatch.setattr(sr, "_scan_record_status", scan_with_a_create)
+    monkeypatch.setattr(catalog_module, "scan_record_status", scan_with_a_create)
     reg.boot_scan()
 
     assert reg.by_name("mid-scan") == "s_00000000bbbb"

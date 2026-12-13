@@ -169,9 +169,10 @@ each argument Struct to the module that owns its body. Move.
 
 **A5. MCP naming leaves (master stage 5, with the orchestration card that creates the MCP channel
 module).** In stage 4 A4 leaves `:73–88` in `models/harness_streams.py`, which nothing in
-`substrate.agents` imports. `SUBSTRATE_MCP_SERVER`, `calls_substrate_mcp` to orchestration's MCP
-channel module, `substrate-ui/orchestration/mcp_channel.py`; importers `session/topology.py`, `session/mcp_channel.py`,
-`daemon/drivers/resolver.py`, `substrate_boundary.py`, `tests/substrate_ui_boundary_names.py`
+`substrate.agents` imports. `calls_substrate_mcp` to orchestration's MCP
+channel module, `substrate-ui/orchestration/mcp_channel.py`, and `SUBSTRATE_MCP_SERVER` to
+`orchestration/vocabulary/kinds.py`: `drivers/responders.py` reads the name and sits below the channel
+(amended 2026-12-13); importers `session/topology.py`, `drivers/responders.py`, `substrate_boundary.py`, `tests/substrate_ui_boundary_names.py`
 follow. Gate: `tests/session/test_mcp_channel_284.py`.
 
 **A6. Tools split.** `tools.py` and `background.py` to `agents/tools/`. Move. Gates:

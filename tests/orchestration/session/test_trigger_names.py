@@ -28,7 +28,12 @@ from substrate.agents.testing.calculator import CALCULATOR
 from support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
-_PACKAGE = Path(__file__).resolve().parents[3] / "orchestration" / "session"
+_PACKAGE = Path(__file__).resolve().parents[3] / "orchestration"
+_NAMES = _PACKAGE / "vocabulary"
+
+
+def _sources() -> list[Path]:
+    return sorted(path for path in _PACKAGE.rglob("*.py") if _NAMES not in path.parents)
 
 
 def _trigger_ids(topo: Topology) -> list[str]:
@@ -82,19 +87,19 @@ def test_the_turn_cap_reason_names_turns_and_old_records_still_read() -> None:
     assert "timeout" not in {r.value for r in SessionEndReason}
 
 
-def test_the_scanned_session_package_exists_and_has_files() -> None:
-    assert _PACKAGE.is_dir(), _PACKAGE
-    assert len(list(_PACKAGE.glob("*.py"))) > 10
+def test_the_scan_reads_every_folder_of_the_package() -> None:
+    folders = {path.relative_to(_PACKAGE).parts[0] for path in _sources()}
+    assert {"session", "records", "language", "registry", "tools"} <= folders
 
 
-def test_no_raw_kind_literal_in_the_session_package() -> None:
+def test_no_raw_kind_literal_outside_the_vocabulary() -> None:
     kinds = (
         "ToolResult|ToolCall|FinalAnswer|PromptComposed|PromptFragment|InterruptRequested|Park"
         "|Returned|ModelReply|SessionEnded|SessionWarning|SessionStarted|TranscriptCompacted"
     )
     pattern = re.compile(rf'"({kinds})"')
     hits: list[str] = []
-    for path in sorted(_PACKAGE.glob("*.py")):
+    for path in _sources():
         in_doc = False
         for n, line in enumerate(path.read_text().splitlines(), 1):
             stripped = line.strip()
@@ -104,5 +109,5 @@ def test_no_raw_kind_literal_in_the_session_package() -> None:
             if in_doc or stripped.startswith(("#", '"""')) or re.fullmatch(r'"\w+",', stripped):
                 continue
             if pattern.search(line.split("#")[0]):
-                hits.append(f"{path.name}:{n}: {stripped}")
+                hits.append(f"{path.relative_to(_PACKAGE)}:{n}: {stripped}")
     assert not hits, hits

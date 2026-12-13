@@ -301,7 +301,7 @@ Order: shared test data first (fields before functions), then each defect's fail
 
 **M1. Moves inside substrate.** The agent-library files (`tools/`, `tool_loop/`, `models/`) after the agent-library package move; examples after the demos leave the package; research after `swebench_solver` and `agency.py` move. Pure moves; check 7 and 8.
 
-**M2. Moves across the repository line.** The 93 rows sending all or part of a file to `substrate-ui/tests/` after the orchestration package's first card moves `session/`, in the folders of section 1, with `session_build.py`, `sandbox.py`, `text.py`, `three_turns.json`, `settings_change.frames.json`, `heads/` and the three name maps. Gate: check 4 in substrate-ui, check 2 in substrate, check 8 across both.
+**M2. Moves across the repository line.** (Done in sprints 198, 201 and 206; checked 2026-12-13.) The 93 rows sending all or part of a file to `substrate-ui/tests/` after the orchestration package's first card moves `session/`, in the folders of section 1, with `session_build.py`, `sandbox.py`, `text.py`, `three_turns.json`, `settings_change.frames.json`, `heads/` and the three name maps. Gate: check 4 in substrate-ui, check 2 in substrate, check 8 across both.
 
 ## 6. Contradictions with the master plan and the earlier draft
 

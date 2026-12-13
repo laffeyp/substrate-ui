@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from orchestration.vocabulary.events import MODEL_REPLY
+
 
 def _tool_result_text(content: Any) -> str:
     if isinstance(content, str):
@@ -85,7 +87,7 @@ def claude_code_continuation(path: Path) -> dict[str, Any]:
                 if block.get("type") == "text" and block.get("text"):
                     events.append(
                         {
-                            "kind": "ModelReply",
+                            "kind": MODEL_REPLY,
                             "payload": {"text": str(block["text"]), "stop_reason": "end_turn"},
                         }
                     )

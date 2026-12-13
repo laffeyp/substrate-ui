@@ -28,7 +28,7 @@ from substrate.agents.model_capabilities import (
     ModelIntrospection,
 )
 from substrate.agents.model_call import Responder
-from .bundles import LEGACY_BUNDLE_NAMES
+from orchestration.bundles.bundles import LEGACY_BUNDLE_NAMES
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from orchestration.bundles.guidance_level import LEVEL_BUNDLES
 from .notices import ended_run_line, ended_task_line

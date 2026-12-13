@@ -15,10 +15,11 @@ const PRODUCT_ROOTS = [
   "command_line/",
   "harness/",
   "scripts/",
+  "tests/support/",
+  "tests/orchestration/support/",
 ];
-const PRODUCT_FILES = ["server.py"];
 const TS_ROOTS = ["web", "electron", "harness"];
-const PY_SEARCH_ROOTS = ["", "tests", "scripts"];
+const PY_SEARCH_ROOTS = ["", "tests", "tests/orchestration", "scripts"];
 
 function argumentOf(flag: string): string | undefined {
   const at = process.argv.indexOf(flag);
@@ -44,7 +45,7 @@ function changedFiles(base: string): string[] {
 }
 
 function isProduct(path: string): boolean {
-  return PRODUCT_FILES.includes(path) || PRODUCT_ROOTS.some((root) => path.startsWith(root));
+  return !path.includes("/") || PRODUCT_ROOTS.some((root) => path.startsWith(root));
 }
 
 function walk(dir: string, keep: (path: string) => boolean, out: string[] = []): string[] {
@@ -173,6 +174,15 @@ function isTest(path: string): boolean {
   return /\/test_[^/]*\.py$/.test(path);
 }
 
+function testsOfChangedData(changed: string[]): string[] {
+  const folders = new Set(
+    changed
+      .filter((path) => path.startsWith("orchestration/") && !path.endsWith(".py"))
+      .map((path) => path.split("/")[1].replace(/^shipped_/, "")),
+  );
+  return [...folders].flatMap((folder) => walk(`tests/orchestration/${folder}`, isTest));
+}
+
 function selectPyTests(changed: string[]): string[] {
   const changedTests = changed.filter((path) => path.startsWith("tests/") && isTest(path));
   const changedCode = changed.filter((path) => path.endsWith(".py") && isProduct(path));
@@ -184,6 +194,7 @@ function selectPyTests(changed: string[]): string[] {
       }
     }
   }
+  testsOfChangedData(changed).forEach((path) => tests.add(path));
   return [...tests].sort();
 }
 

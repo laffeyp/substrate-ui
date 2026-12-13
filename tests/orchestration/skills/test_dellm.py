@@ -19,7 +19,7 @@ from substrate.agents.testing.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.skills import list_skills, make_skill_tool, resolve_skill
+from orchestration.skills import list_skills, make_skill_tool, resolve_skill
 from substrate.agents.testing.responders import plain_respond_to
 from support.session_build import session_config
 

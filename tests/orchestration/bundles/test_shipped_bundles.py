@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from orchestration.session.bundles import Bundle, load_bundle
+from orchestration.bundles.bundles import Bundle, load_bundle
 
 
 @pytest.mark.parametrize(

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.bundles import resolve_extends
+from orchestration.bundles.bundles import resolve_extends
 from orchestration.session.session_prompt_producer import session_prompt_sources
 from orchestration.session.transcript import head_block
 

@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from substrate import Runtime, read_record
-from orchestration.session.bundles import Bundle
+from orchestration.bundles.bundles import Bundle
 from orchestration.session import session_prompt_producer as sp
 from support.ci_session import calculator_ci_session
 

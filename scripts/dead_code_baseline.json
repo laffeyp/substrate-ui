@@ -175,6 +175,12 @@
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
+      "file": "orchestration/registry/name_index.py",
+      "kind": "unused variable",
+      "symbol": "exc_type",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
       "file": "orchestration/session/context_windows.py",
       "kind": "unused variable",
       "symbol": "CONTEXT_SOURCE_LIVE",
@@ -184,12 +190,6 @@
       "file": "orchestration/session/delegate.py",
       "kind": "unused variable",
       "symbol": "hook",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "orchestration/session/registry.py",
-      "kind": "unused variable",
-      "symbol": "exc_type",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
