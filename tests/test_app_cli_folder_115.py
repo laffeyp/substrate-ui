@@ -17,7 +17,6 @@ from typing import Any
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from orchestration.applications.catalog import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 from orchestration import state_folders  # noqa: E402
@@ -76,7 +75,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
         "",
         runs=app.background_work.runs,
         responders=app.responders,
-        context_cache=app.driver_context_cache,
+        context_cache=app.responders.context_cache,
     )
     deadline = time.monotonic() + 60
     while any(app.background_work.runs.running("s_rev_115", rid) for rid in run_ids):
@@ -125,7 +124,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
         tasks=app.background_work.tasks,
         responders=app.responders,
         ollama_probe=app.ollama_probe,
-        context_cache=app.driver_context_cache,
+        context_cache=app.responders.context_cache,
     )
     deadline = time.monotonic() + 60
     while app.background_work.runs.running("s_build_115", run_id):
@@ -153,7 +152,7 @@ def test_best_of_n_roles_run_in_a_run_folder_removed_after(
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     sb.mkdir()
     app.install_registry(base=sb)
-    app.applications = load_manifests()
+    app.applications.load()
     with serving(app) as base:
         status, body = call(
             "POST",

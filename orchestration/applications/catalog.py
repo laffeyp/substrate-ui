@@ -148,6 +148,20 @@ def _scan(root: Path, *, on_error: str) -> dict[str, ApplicationSpec]:
     return specs
 
 
+class ApplicationCatalog:
+    def __init__(self) -> None:
+        self._specs: dict[str, ApplicationSpec] = {}
+
+    def load(
+        self, root: Path | None = None, *, on_error: str = "skip"
+    ) -> dict[str, ApplicationSpec]:
+        self._specs = load_manifests(root, on_error=on_error)
+        return self._specs
+
+    def specs(self) -> dict[str, ApplicationSpec]:
+        return self._specs
+
+
 def spec_to_wire(spec: ApplicationSpec) -> dict[str, Any]:
     return {
         "name": spec.name,

@@ -18,7 +18,6 @@ from typing import Any
 import pytest
 from _serving import call, serving
 from orchestration.applications import one_shot_runs
-from orchestration.applications.catalog import load_manifests
 
 import server
 from daemon import trace
@@ -43,7 +42,7 @@ def test_a_background_run_that_raises_writes_run_faulted(
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
     sessions.mkdir(parents=True)
     app.install_registry(base=sessions)
-    app.applications = load_manifests()
+    app.applications.load()
 
     class Planted:
         def __init__(self, _root: Any, **_keywords: Any) -> None:

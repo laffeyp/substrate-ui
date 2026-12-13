@@ -177,7 +177,7 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
         tasks=app.background_work.tasks,
         responders=app.responders,
         ollama_probe=app.ollama_probe,
-        context_cache=app.driver_context_cache,
+        context_cache=app.responders.context_cache,
     )
     row = {
         "run_id": run_id,

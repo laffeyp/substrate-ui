@@ -16,7 +16,6 @@ from pathlib import Path
 import pytest
 from _serving import call, serving  # noqa: E402
 from orchestration.registry.manifest import SessionStatus  # noqa: E402
-from orchestration.applications.catalog import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 from orchestration import state_folders  # noqa: E402
@@ -28,7 +27,7 @@ def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tu
     monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
     state_folders.sessions_base().mkdir(parents=True)
     app.install_registry(base=state_folders.sessions_base())
-    app.applications = load_manifests()
+    app.applications.load()
     with serving(app) as base:
         yield base, tmp_path
 
