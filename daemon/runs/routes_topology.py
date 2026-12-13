@@ -5,13 +5,12 @@
 from __future__ import annotations
 
 from daemon.exchange import Exchange
-from orchestration.applications.one_shot_runs import (
+from orchestration.applications.one_shot_runs import StartedComposite, StartedRun
+from orchestration.vocabulary.refusals import (
     BuilderFailed,
     MissingInput,
     NoBuilder,
     SessionApplication,
-    StartedComposite,
-    StartedRun,
     UnknownApplication,
     UnknownRun,
 )

@@ -23,32 +23,16 @@ from orchestration import state_folders
 from orchestration.applications.builders import APP_BUILDERS, validate_topology_inputs
 from orchestration.applications.pair_coding import COMPOSITE_APP_BUILDERS
 from orchestration.drivers.responders import Responders
+from orchestration.vocabulary.refusals import (
+    BuilderFailed,
+    MissingInput,
+    NoBuilder,
+    SessionApplication,
+    UnknownApplication,
+    UnknownRun,
+)
 
 _LINGER_SECONDS = 3600.0
-
-
-class UnknownApplication(Exception):
-    pass
-
-
-class SessionApplication(Exception):
-    pass
-
-
-class MissingInput(Exception):
-    pass
-
-
-class NoBuilder(Exception):
-    pass
-
-
-class BuilderFailed(Exception):
-    pass
-
-
-class UnknownRun(Exception):
-    pass
 
 
 @dataclass(frozen=True)
