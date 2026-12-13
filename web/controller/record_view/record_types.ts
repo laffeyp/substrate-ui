@@ -63,6 +63,7 @@ export interface RecordViewFields {
   transcript: TranscriptRow[];
   parkReason: string | null;
   endedReason: string | null;
+  recordTurnIndex: number;
   /** The raw envelope stream for the currently bound session, in seq
    * order. The transcript is a compact projection of this; the stream
    * lens renders it directly. */
@@ -117,4 +118,11 @@ export interface TranscriptPort {
   localSeq(): number;
   progress(key: string, chunk: string, eof: boolean): void;
   sealProgress(callKey: string): void;
+}
+
+export interface InputConfirmations {
+  recorded(
+    sessionId: string,
+    envelope: RecordEnvelope,
+  ): { replaces: number | null; warning: number | null };
 }

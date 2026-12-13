@@ -296,7 +296,7 @@ export class Attach {
       workspacePath: manifest.workspace ?? null,
       workspaceShape: manifest.workspace_shape ?? null,
       // The record's next turn, not 0, so a turn sent before the replay lands is keyed right.
-      turnIndex: typeof manifest.next_turn_index === "number" ? manifest.next_turn_index : 0,
+      recordTurnIndex: typeof manifest.next_turn_index === "number" ? manifest.next_turn_index : 0,
       // The server's status at attach. A session that is not running has no
       // turn in flight, so a last turn on the record without a Park ended some other way.
       // An `interrupted` session is one the app stopped mid-turn (killed, crashed); the
@@ -361,7 +361,8 @@ export class Attach {
     const sessionId = this.store.snapshot().sessionId;
     const hadStream = this.fold.closeStream();
     this.fold.cancelReconnect();
-    this.store.patch({ connection: PaneDrawnConnection.CLOSED, endedReason: reason });
+    this.recordView.markEnded(reason);
+    this.store.patch({ connection: PaneDrawnConnection.CLOSED });
     // Emit STREAM_CLOSED once, when this call is the one that closed it;
     // the client-side onClose callback races the patched snapshot.
     if (hadStream && sessionId) this.store.emit(Signal.STREAM_CLOSED, { session_id: sessionId });

@@ -7,7 +7,11 @@ import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
 import type { PaneView, ViewStore } from "../pane_view";
 import type { SubstrateClient } from "../../transport/substrate_client";
-import type { TranscriptPort } from "../record_view/record_types";
+import type {
+  InputConfirmations,
+  RecordEnvelope,
+  TranscriptPort,
+} from "../record_view/record_types";
 
 export interface TurnAttachment {
   kind: string;
@@ -27,6 +31,7 @@ export interface SendTurnOptions {
 export interface SendPreconditions {
   ensureOpen(): Promise<void>;
   resumeIfEnded(): void;
+  turnSent(): void;
 }
 
 /** What the step before a turn did. Every unsaved buffer is saved when a message is sent, before
@@ -47,14 +52,14 @@ export function setBeforeTurn(fn: BeforeTurn | null): void {
   beforeTurn = fn;
 }
 
-export class Input {
+export class Input implements InputConfirmations {
   /** An echo's seq → the seq of its save warning, so the warning moves with the echo when the
    *  record's UserMessage replaces it. */
   readonly saveWarnings = new Map<number, number>();
   /** The seqs of the echoes still waiting for their message on the record, in send
    *  order. A refused turn takes its echo out, so a later message with the same words never takes
    *  it. */
-  readonly waitingEchoes: number[] = [];
+  readonly waitingEchoes: { seq: number; text: string }[] = [];
   /** The turn submitted and not yet acknowledged. TURN_ACK is written when the turn's UserMessage
    *  reaches the stream (the kernel has the turn), or when the POST returns if that comes first,
    *  once. The POST returns only at the turn's end (the server's `turn_sync`), so TURN_ACK cannot
@@ -71,15 +76,38 @@ export class Input {
   /** Forget the echoes and their warnings, and the turn awaiting its ack unless it belongs to
    * `nextSessionId`:
    *  a pane that attaches its own session again still has that turn's ack to write. */
-  reset(nextSessionId: string | null): Pick<PaneView, "turnIndex" | "turnFailure"> {
+  reset(nextSessionId: string | null): Pick<PaneView, "nextTurnIndex" | "turnFailure"> {
     this.waitingEchoes.length = 0;
     this.saveWarnings.clear();
     if (this.ackPending && this.ackPending.sessionId !== nextSessionId) this.ackPending = null;
     return this.empty();
   }
 
-  empty(): Pick<PaneView, "turnIndex" | "turnFailure"> {
-    return { turnIndex: 0, turnFailure: null };
+  empty(): Pick<PaneView, "nextTurnIndex" | "turnFailure"> {
+    return { nextTurnIndex: 0, turnFailure: null };
+  }
+
+  recorded(
+    sessionId: string,
+    envelope: RecordEnvelope,
+  ): { replaces: number | null; warning: number | null } {
+    const pending = this.ackPending;
+    if (
+      pending &&
+      pending.sessionId === sessionId &&
+      envelope.payload?.turn_index === pending.turnIndex
+    ) {
+      this.ackPending = null;
+      this.store.emit(Signal.TURN_ACK, { session_id: sessionId });
+    }
+    const said = envelope.payload?.text;
+    const text = typeof said === "string" ? said : "";
+    const waiting = this.waitingEchoes.findIndex((echo) => echo.text === text);
+    if (waiting < 0) return { replaces: null, warning: null };
+    const [echo] = this.waitingEchoes.splice(waiting, 1);
+    const warning = this.saveWarnings.get(echo.seq) ?? null;
+    this.saveWarnings.delete(echo.seq);
+    return { replaces: echo.seq, warning };
   }
 
   async sendTurn(text: string, opts: SendTurnOptions = {}): Promise<void> {
@@ -104,9 +132,10 @@ export class Input {
       text: trimmed,
       ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
     });
-    this.waitingEchoes.push(echoSeq);
+    this.waitingEchoes.push({ seq: echoSeq, text: trimmed });
     const turnIndex = this.store.snapshot().turnIndex;
-    this.store.patch({ turnIndex: turnIndex + 1, parkReason: null, turnFailure: null });
+    this.store.patch({ nextTurnIndex: turnIndex + 1, turnFailure: null });
+    this.session.turnSent();
     const attachments = opts.attachments ?? [];
     // The session's unsaved buffers are saved before the turn is posted, so the model
     // reads what the person sees. A save refused as stale leaves its file unwritten, is named under
@@ -152,9 +181,10 @@ export class Input {
       // The refused echo waits for nothing; it stays where it is, with its warning under it. The
       // kernel took no turn, so the turn count goes back (the next TURN_SUBMITTED.turn_index is the
       // record's next).
-      const waiting = this.waitingEchoes.indexOf(echoSeq);
+      const waiting = this.waitingEchoes.findIndex((echo) => echo.seq === echoSeq);
       if (waiting >= 0) this.waitingEchoes.splice(waiting, 1);
-      if (this.store.snapshot().turnIndex === turnIndex + 1) this.store.patch({ turnIndex });
+      if (this.store.snapshot().nextTurnIndex === turnIndex + 1)
+        this.store.patch({ nextTurnIndex: turnIndex });
       this.port.append({
         seq: this.port.localSeq(),
         kind: "TurnError",

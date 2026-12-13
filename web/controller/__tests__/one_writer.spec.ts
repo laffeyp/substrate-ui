@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // Each of these fields has one writer: the turn the person sends next and a turn's failure belong
 // to Input, the turn the record has reached, the park reason and the ended reason to RecordView,
-// and the View's turnIndex is the larger of the two turn counts. The spec spies on the store's
-// patch and names the file of each caller.
+// and the View's turnIndex is derived by the store's patch, never written by a part. The spec
+// spies on the store's patch and names the file of each caller.
 //
 // Run: `npm run test:unit`
 
@@ -107,7 +107,7 @@ void test("each field is written by its owner, and run_controller.ts only joins 
       `${field}: written by ${files.join(", ")}`,
     );
   }
-  assert.deepStrictEqual([...(writers.get("turnIndex") ?? [])].sort(), ["run_controller.ts"]);
+  assert.strictEqual(writers.has("turnIndex"), false);
 });
 
 void test("turnIndex is the larger of the turn the person sends next and the turn the record has reached", async () => {

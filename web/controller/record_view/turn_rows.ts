@@ -57,59 +57,50 @@ export function projectSessionStarted(
   return;
 }
 
-export function projectUserMessage(parts: RowParts, _sessionId: string, env: RecordEnvelope): void {
+export function projectUserMessage(parts: RowParts, sessionId: string, env: RecordEnvelope): void {
   const payload = env.payload ?? {};
   const text = String(payload.text ?? "");
+  const { replaces, warning } = parts.confirmations.recorded(sessionId, env);
   // A message after a SessionEnded means the session resumed on the same record.
-  if (parts.store.snapshot().endedReason != null) parts.store.patch({ endedReason: null });
+  parts.view.clearEnded();
   // A message on the record after a park is a turn running, whoever sent it: a message
   // queued while the last turn ran starts on the server with no sendTurn here. Clearing parkReason
   // lets Esc, which interrupts only a running turn, act.
-  if (parts.store.snapshot().parkReason != null) parts.store.patch({ parkReason: null });
+  parts.view.noteTurnSent();
   // Replace the local echo appended in sendTurn. The row moves to the end: envelopes arrive
   // in seq order, and record frames that were still arriving when the echo went up (a
-  // reattach's backlog) belong above the message, not below it. The echo is the oldest one
-  // still waiting with this text (identity, not the first row with the same words: a refused echo
-  // waits for nothing); with none waiting, the message is someone else's or a replay, and is added.
-  const transcript = parts.store.snapshot().transcript;
-  const waitingSeq = parts.input.waitingEchoes.find((seq) =>
-    transcript.some((row) => row.seq === seq && row.text === text),
-  );
-  if (waitingSeq !== undefined)
-    parts.input.waitingEchoes.splice(parts.input.waitingEchoes.indexOf(waitingSeq), 1);
-  const echoIndex =
-    waitingSeq === undefined ? -1 : transcript.findIndex((row) => row.seq === waitingSeq);
-  const rest =
-    echoIndex >= 0
-      ? [...transcript.slice(0, echoIndex), ...transcript.slice(echoIndex + 1)]
-      : transcript;
+  // reattach's backlog) belong above the message, not below it. The echo is the one Input names
+  // (identity, not the first row with the same words: a refused echo waits for nothing); with
+  // none, the message is someone else's or a replay, and is added.
+  const rows = rowsBySeq(parts, [replaces, warning]);
+  const echo = replaces === null ? undefined : rows.get(replaces);
+  const warningRow = warning === null ? undefined : rows.get(warning);
   // The record's attachments (with what the model read) replace the echo's chips.
   const recorded = Array.isArray(payload.attachments)
     ? (payload.attachments as { kind: string; label: string; ref: string; text?: string }[])
     : undefined;
-  const echoed = echoIndex >= 0 ? transcript[echoIndex] : { kind: env.kind, role: "user", text };
+  const echoed = echo ?? { kind: env.kind, role: "user", text };
   const row = recorded?.length ? { ...echoed, attachments: recorded } : echoed;
-  // The echo's save warning moves with it and stays under the message.
-  const warningSeq =
-    echoIndex >= 0 ? parts.input.saveWarnings.get(transcript[echoIndex].seq) : undefined;
-  const warning = warningSeq === undefined ? undefined : rest.find((r) => r.seq === warningSeq);
-  if (warningSeq !== undefined) parts.input.saveWarnings.delete(transcript[echoIndex].seq);
-  if (typeof env.seq === "number") parts.view.rowSeqs.add(env.seq);
   // With no echo to replace (a replayed record, or someone else's message) the row is an append,
   // done in place like every other row of a batch; copying the whole transcript for each message
   // would make a replay cost the square of its length.
-  if (echoIndex < 0) {
-    parts.port.append({ ...row, seq: env.seq } as TranscriptRow);
+  if (echo === undefined) {
+    parts.port.append({ ...row, seq: env.seq });
     return;
   }
-  parts.store.patch({
-    transcript: [
-      ...rest.filter((r) => r !== warning),
-      { ...row, seq: env.seq } as TranscriptRow,
-      ...(warning ? [warning] : []),
-    ],
-  });
-  return;
+  parts.port.remove(echo.seq);
+  if (warningRow) parts.port.remove(warningRow.seq);
+  parts.port.append({ ...row, seq: env.seq });
+  // The echo's save warning moves with it and stays under the message.
+  if (warningRow) parts.port.append(warningRow);
+}
+
+function rowsBySeq(parts: RowParts, seqs: (number | null)[]): Map<number, TranscriptRow> {
+  const wanted = new Set(seqs.filter((seq): seq is number => seq !== null));
+  const found = new Map<number, TranscriptRow>();
+  for (const row of parts.store.snapshot().transcript)
+    if (wanted.has(row.seq)) found.set(row.seq, row);
+  return found;
 }
 
 export function projectModelReply(parts: RowParts, _sessionId: string, env: RecordEnvelope): void {
@@ -202,7 +193,7 @@ export function projectPark(parts: RowParts, _sessionId: string, env: RecordEnve
   const raw = String(payload.reason ?? "");
   const reason = LEGACY_PARK_REASONS[raw] ?? raw;
   const detail = String(payload.detail ?? "");
-  parts.store.patch({ parkReason: reason });
+  parts.view.notePark(reason);
   parts.projections.refreshLanguage(); // the turn's measurements are on the record
   // A park with a non-happy reason names its cause. `model_error`
   // is the primary one: the ProducerFailed's `error` field carries
@@ -247,7 +238,7 @@ export function projectSessionEnded(parts: RowParts, sessionId: string, env: Rec
   // The stream stays open: in a resumed session's record this SessionEnded is history, and
   // the turns after it are still to come. The server ends the stream (an `end` event) when
   // the record's last frame is a RunFinalised; sendTurn reopens it to resume.
-  parts.store.patch({ endedReason: reason });
+  parts.view.markEnded(reason);
   parts.store.emit(Signal.SESSION_ENDED_LOCAL, { reason });
   return;
 }

@@ -287,19 +287,8 @@ export class StreamFold implements TranscriptPort {
       if (this.frames.batchFirstSeq < 0) this.frames.batchFirstSeq = env.seq;
       this.frames.batchLastSeq = env.seq;
     }
-    const pending = this.rows.input.ackPending;
-    if (
-      pending &&
-      pending.sessionId === sessionId &&
-      env.kind === EnvelopeKind.UserMessage &&
-      env.payload?.turn_index === pending.turnIndex
-    ) {
-      this.rows.input.ackPending = null;
-      this.store.emit(Signal.TURN_ACK, { session_id: sessionId });
-    }
     const recorded = env.kind === EnvelopeKind.UserMessage ? env.payload?.turn_index : undefined;
-    if (typeof recorded === "number" && recorded + 1 > this.store.snapshot().turnIndex)
-      this.store.patch({ turnIndex: recorded + 1 });
+    if (typeof recorded === "number") this.view.noteRecordedTurn(recorded);
     const isWrite = env.kind === EnvelopeKind.ToolResult || env.kind === EnvelopeKind.FileWritten;
     const isCall = env.kind === EnvelopeKind.ToolCall || env.kind === EnvelopeKind.HarnessToolCall;
     const isResult =

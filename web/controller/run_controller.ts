@@ -56,7 +56,7 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
   private readonly listeners = new Set<Listener>();
   private readonly eventListeners = new Set<EventListener>();
   /** What the row folds keep between envelopes. */
-  private readonly recordView = new RecordView();
+  private readonly recordView = new RecordView(this);
   /** The record stream and its fold. */
   private readonly fold: StreamFold;
   private readonly catalog: Catalog;
@@ -104,7 +104,7 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
       store: this,
       port: this.fold,
       view: this.recordView,
-      input: this.turns,
+      confirmations: this.turns,
       listing: this.work,
       projections: this.language,
     });
@@ -118,6 +118,7 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
       ...this.settings.empty(),
       ...this.picks.empty(),
       ...this.catalog.empty(),
+      turnIndex: 0,
     };
   }
 
@@ -307,10 +308,11 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     // Resuming an ended session: reopen the stream after the last seq we
     // hold (past the old RunFinalised, so the server keeps it open) before
     // the turn posts, so the resumed turn streams in live.
-    if (sessionId && this.snap.endedReason != null) {
-      this.patch({ endedReason: null });
-      this.fold.attachStream(sessionId);
-    }
+    if (sessionId && this.recordView.clearEnded()) this.fold.attachStream(sessionId);
+  }
+
+  turnSent(): void {
+    this.recordView.noteTurnSent();
   }
 
   /** Drain the envelope queue in one pass, then fire listeners once (see `StreamFold.drainBatch`).
@@ -347,6 +349,8 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     if (delta.transcript !== undefined) next.transcriptVersion = this.snap.transcriptVersion + 1;
     if (delta.progressByCallId !== undefined) next.progressVersion = this.snap.progressVersion + 1;
     if (delta.resultByCallId !== undefined) next.resultsVersion = this.snap.resultsVersion + 1;
+    if (delta.nextTurnIndex !== undefined || delta.recordTurnIndex !== undefined)
+      next.turnIndex = Math.max(next.nextTurnIndex, next.recordTurnIndex);
     this.snap = next;
     if (!this.fold.draining) {
       for (const listener of this.listeners) listener(this.snap);
