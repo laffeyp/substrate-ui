@@ -12,13 +12,15 @@ pass_kind: functional
 
 Cards the recorded vocabulary gaps of `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-orchestration.md` (substrate-ui), in that order, one or more commits for each. Read each card's row there in full, the target table's rows for the files it names, and the checks it cites; the rows are the card. Line numbers in them are from 2026-12-10, before every TypeScript and Python file was reformatted: find the code by name. Where the code contradicts a row, stop that card, report it, and go on to the next one that does not depend on it.
 
-The closes of this stage record five things that happen and that no signal says. The kit resolves an observation that comes back in three sprints.
+The closes of this stage record these things, which happen and which no signal says. The kit resolves an observation that comes back in three sprints.
 
 - A session ended by request (198, 201, 205).
 - A one-shot run started and finished (197, 206).
 - A failed model probe (203).
 - The two sessions a pair opens, with no `SESSION_CREATED` (209).
 - An attachment sent by reference: `TURN_ACCEPTED` counts them and does not say which or why (218).
+- A session deleted, its settings changed by `PATCH`, a turn interrupted, and a save through `POST .../file/written`: none leaves a tag in the server's trace (217). `FILE_WRITTEN` fires from the `PUT /file` route alone.
+- `FILE_WRITTEN`'s note names `SessionRegistry.append_event`, a class that is gone: the note is corrected in the same version.
 
 For each, read what the trace shows today and who would read more. Write a typed proposal (`sdd-kit-3/grammar/PRINCIPLES.md`), ratify or refuse it on the three grounds, and say why. A tag that nothing would read is refused. Ratified ones go in one version bump, with their emit calls and tests. `orchestration/` emits no trace tag and imports no `daemon` module: the owner hands the fact to the caller that emits, as sprint 220 does for `RUN_FAULTED`.
 
@@ -34,7 +36,7 @@ A move changes no behaviour: the code goes whole, its importers follow in the sa
 - `sdd-kit-3/grammar/PRINCIPLES.md`
 - `web/vocabulary/signals/proposals.json`, `versions/current.json` and the newest version, its rationale, `scripts/gen_signals.py`, `scripts/read_trace.py`, `daemon/trace.py`
 - `orchestration/session_ending.py`, `orchestration/applications/one_shot_runs.py`, `orchestration/drivers/ollama_probe.py`, `orchestration/inputs/attachments.py` and their callers in `daemon/`
-- the closes of sprints 197, 198, 201, 203, 205, 206, 209 and 218
+- the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217 and 218
 
 ## signal contract
 
@@ -60,7 +62,7 @@ The files under `context_files`.
 ### Content assertions
 
 - `npm run signals` passes at the new version.
-- `proposals.json` holds five answers, each with its grounds.
+- `proposals.json` holds an answer for each, with its grounds.
 
 ### Command exit codes
 
@@ -68,7 +70,7 @@ The files under `context_files`.
 
 ## observation contract
 
-Through a served daemon with a temporary state folder: each of the five events once, and the trace read back with `scripts/read_trace.py`.
+Through a served daemon with a temporary state folder: each event once, and the trace read back with `scripts/read_trace.py`.
 
 ## done criteria
 
