@@ -23,11 +23,13 @@ from orchestration import state_folders
 from orchestration.applications.builders import APP_BUILDERS, validate_topology_inputs
 from orchestration.applications.pair_coding import COMPOSITE_APP_BUILDERS
 from orchestration.drivers.responders import Responders
+from orchestration.turns.threads import QUIT_CALLER, QUIT_CAUSE, RunInFlight, stop_in_flight
 from orchestration.vocabulary.refusals import (
     BuilderFailed,
     MissingInput,
     NoBuilder,
     SessionApplication,
+    Stopping,
     UnknownApplication,
     UnknownRun,
 )
@@ -100,12 +102,14 @@ class OneShotRuns:
         catalog: Callable[[], Any],
         tail_seq: Callable[[Path], int],
         on_fault: Callable[[str, BaseException, str], None],
+        refuse_while_stopping: Callable[[], None] | None = None,
     ) -> None:
         self._applications = applications
         self._responders = responders
         self._catalog = catalog
         self._tail_seq = tail_seq
         self._on_fault = on_fault
+        self._refuse_while_stopping = refuse_while_stopping
         self._runs: dict[str, dict[str, Any]] = {}
 
     def is_composite(self, name: str) -> bool:
@@ -131,15 +135,29 @@ class OneShotRuns:
             raise BuilderFailed(describe_error(exc)) from exc
         run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
         record_root = state_folders.runs_dir() / f"{run_id}.record"
-        record_root.mkdir(parents=True, exist_ok=True)
-        self._forget_finished()
+        handle: dict[str, Any] = {
+            "record_root": record_root,
+            "started_at": time.time(),
+            "application": name,
+            "done": threading.Event(),
+            **({"awaited": True} if await_completion else {}),
+        }
+        self.register(run_id, handle)
+        try:
+            self._refuse_if_stopping()
+            record_root.mkdir(parents=True, exist_ok=True)
+            self._forget_finished()
+        except BaseException:
+            handle["done"].set()
+            self._runs.pop(run_id, None)
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
         if await_completion:
-            return self._run_to_end(
-                run_id, name, record_root, topology_factory, folder, timeout_seconds
-            )
-        return self._run_in_background(run_id, name, record_root, topology_factory, folder)
+            return self._run_to_end(run_id, handle, name, topology_factory, folder, timeout_seconds)
+        return self._run_in_background(run_id, handle, name, topology_factory, folder)
 
     def start_composite(self, name: str, inputs: dict[str, Any]) -> StartedComposite:
+        self._refuse_if_stopping()
         spec = self._spec(name)
         resolved = self._resolved(spec, inputs)
         builder = COMPOSITE_APP_BUILDERS.get(name)
@@ -163,8 +181,7 @@ class OneShotRuns:
             raise UnknownRun(run_id)
         record_root = Path(handle["record_root"])
         status, ended, output = self._read_tail(record_root)
-        thread = handle.get("thread")
-        if not ended and thread is not None and not thread.is_alive():
+        if not ended and handle["done"].is_set():
             if "result_status" in handle:
                 status = str(handle["result_status"])
             else:
@@ -185,10 +202,31 @@ class OneShotRuns:
 
     def is_live(self, run_id: str) -> bool:
         handle = self._runs.get(run_id)
-        return handle is not None and handle["thread"].is_alive()
+        return handle is not None and not handle["done"].is_set()
 
-    def live_run_ids(self) -> set[str]:
-        return {run_id for run_id in list(self._runs) if self.is_live(run_id)}
+    def in_flight(self) -> bool:
+        return bool(self._unfinished())
+
+    def stop_every_run(self, limit_seconds: float) -> None:
+        stop_in_flight(
+            self._unfinished,
+            cause=QUIT_CAUSE,
+            caller=QUIT_CALLER,
+            grace_seconds=limit_seconds / 2,
+        )
+
+    def _unfinished(self) -> list[RunInFlight]:
+        return [
+            RunInFlight(
+                handle.get("loop"), handle.get("task"), handle.get("runtime"), handle["done"]
+            )
+            for handle in list(self._runs.values())
+            if not handle["done"].is_set()
+        ]
+
+    def _refuse_if_stopping(self) -> None:
+        if self._refuse_while_stopping is not None:
+            self._refuse_while_stopping()
 
     def _spec(self, name: str) -> Any:
         spec = self._applications().get(name)
@@ -207,23 +245,20 @@ class OneShotRuns:
     def _run_to_end(
         self,
         run_id: str,
+        handle: dict[str, Any],
         name: str,
-        record_root: Path,
         topology_factory: Any,
         folder: Path,
         timeout_seconds: float | None,
     ) -> StartedRun:
         box: dict[str, Any] = {}
         decision = threading.Lock()
+        record_root = handle["record_root"]
 
         def work() -> None:
             failure: Exception | None = None
             try:
-                result = asyncio.run(
-                    Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
-                        topology_factory, name=name
-                    )
-                )
+                result = self._execute(handle, record_root, topology_factory, name)
             except Exception as exc:  # noqa: BLE001
                 failure = exc
             finally:
@@ -235,23 +270,13 @@ class OneShotRuns:
                 else:
                     box["error"] = failure
                 abandoned = box.get("abandoned", False)
-            if failure is not None and abandoned:
+            if failure is not None and abandoned and not isinstance(failure, Stopping):
                 self._on_fault(run_id, failure, work.__name__)
 
-        handle: dict[str, Any] = {
-            "record_root": record_root,
-            "started_at": time.time(),
-            "application": name,
-            "awaited": True,
-        }
         if timeout_seconds is None:
-            handle["thread"] = threading.current_thread()
-            self.register(run_id, handle)
             work()
         else:
             worker = threading.Thread(target=work, daemon=True)
-            handle["thread"] = worker
-            self.register(run_id, handle)
             worker.start()
             worker.join(timeout_seconds)
             with decision:
@@ -265,37 +290,54 @@ class OneShotRuns:
         )
 
     def _run_in_background(
-        self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path
+        self,
+        run_id: str,
+        handle: dict[str, Any],
+        name: str,
+        topology_factory: Any,
+        folder: Path,
     ) -> StartedRun:
-        handle: dict[str, Any] = {}
+        record_root = handle["record_root"]
 
         def _run_background() -> None:
             try:
-                result = asyncio.run(
-                    Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
-                        topology_factory, name=name
-                    )
-                )
-                handle["result_status"] = result.status
+                self._execute(handle, record_root, topology_factory, name)
+            except Stopping:
+                pass
             except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
                 traceback.print_exc()
                 self._on_fault(run_id, exc, _run_background.__name__)
-                handle["error"] = describe_error(exc)
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
 
-        thread = threading.Thread(target=_run_background, daemon=True)
-        handle.update(
-            {
-                "record_root": record_root,
-                "thread": thread,
-                "started_at": time.time(),
-                "application": name,
-            }
-        )
-        self.register(run_id, handle)
-        thread.start()
+        threading.Thread(target=_run_background, daemon=True).start()
         return StartedRun(run_id, record_root, "running", name, None)
+
+    def _execute(
+        self, handle: dict[str, Any], record_root: Path, topology_factory: Any, name: str
+    ) -> Any:
+        try:
+            runtime = Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
+            handle["runtime"] = runtime
+            result = asyncio.run(self._drive(handle, runtime, topology_factory, name))
+            handle["result_status"] = result.status
+            return result
+        except asyncio.CancelledError:
+            handle["error"] = str(Stopping())
+            raise Stopping from None
+        except Exception as exc:
+            handle["error"] = describe_error(exc)
+            raise
+        finally:
+            handle["done"].set()
+
+    @staticmethod
+    async def _drive(
+        handle: dict[str, Any], runtime: Runtime, topology_factory: Any, name: str
+    ) -> Any:
+        handle["loop"] = asyncio.get_running_loop()
+        handle["task"] = asyncio.current_task()
+        return await runtime.run(topology_factory, name=name)
 
     def _read_tail(self, record_root: Path) -> tuple[str, bool, Any]:
         if not record_root.exists():
@@ -314,5 +356,5 @@ class OneShotRuns:
     def _forget_finished(self) -> None:
         now = time.time()
         for run_id, handle in list(self._runs.items()):
-            if not handle["thread"].is_alive() and now - handle["started_at"] > _LINGER_SECONDS:
+            if handle["done"].is_set() and now - handle["started_at"] > _LINGER_SECONDS:
                 self._runs.pop(run_id, None)

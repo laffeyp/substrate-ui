@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The worker thread of a turn: a coroutine of a `Runtime` on its own loop, and the stop of a turn
-that timed out."""
+"""The worker thread of a turn: a coroutine of a `Runtime` on its own loop, and the stop of runs in
+flight: their live producers cancelled, then their tasks, each against one deadline for all."""
 
 from __future__ import annotations
 
 import asyncio
 import threading
-from collections.abc import Callable, Coroutine
+import time
+from collections.abc import Callable, Coroutine, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -16,31 +18,77 @@ from orchestration.predicate_budget import SESSION_PREDICATE_BUDGET_US
 from orchestration.turns.handles import TurnHandle
 
 _STOP_GRACE_S = 10.0
+_ASK_AGAIN_S = 0.01
+QUIT_CAUSE = "external"
+QUIT_CALLER = "daemon:quit"
 
 
-def _stop_timed_out_turn(handle: TurnHandle | None, done: threading.Event) -> None:
-    if handle is None or handle.loop is None:
-        return
-    loop, task, runtime = handle.loop, handle.task, handle.runtime
+@dataclass(frozen=True)
+class RunInFlight:
+    loop: asyncio.AbstractEventLoop | None
+    task: asyncio.Task[Any] | None
+    runtime: Runtime | None
+    done: threading.Event
 
-    def _cancel_live() -> None:
+
+def wait_all_set(events: Sequence[threading.Event], seconds: float) -> bool:
+    end = time.monotonic() + seconds
+    return all(event.wait(max(0.0, end - time.monotonic())) for event in events)
+
+
+def _ask(loop: asyncio.AbstractEventLoop, callback: Callable[[], object]) -> bool:
+    try:
+        loop.call_soon_threadsafe(callback)
+    except RuntimeError:
+        return False
+    return True
+
+
+def _cancel_live(runtime: Runtime | None, cause: str, caller: str) -> Callable[[], None]:
+
+    def cancel() -> None:
         if runtime is None:
             return
         for instance in list(runtime.live_instances()):
-            runtime.cancel_producer(instance, cause="timeout", caller="turn_sync:timeout")
+            runtime.cancel_producer(instance, cause=cause, caller=caller)
 
-    try:
-        loop.call_soon_threadsafe(_cancel_live)
-    except RuntimeError:
+    return cancel
+
+
+def _ask_every(
+    runs: Callable[[], Sequence[RunInFlight]],
+    deadline: float,
+    ask: Callable[[RunInFlight, asyncio.AbstractEventLoop], bool],
+) -> list[RunInFlight]:
+    asked: dict[int, RunInFlight] = {}
+    while True:
+        current = runs()
+        for run in current:
+            if id(run.done) not in asked and run.loop is not None and ask(run, run.loop):
+                asked[id(run.done)] = run
+        if all(id(run.done) in asked for run in current) or time.monotonic() >= deadline:
+            return list(asked.values())
+        time.sleep(_ASK_AGAIN_S)
+
+
+def stop_in_flight(
+    runs: Callable[[], Sequence[RunInFlight]], *, cause: str, caller: str, grace_seconds: float
+) -> None:
+    producers_deadline = time.monotonic() + grace_seconds
+    asked = _ask_every(
+        runs,
+        producers_deadline,
+        lambda run, loop: _ask(loop, _cancel_live(run.runtime, cause, caller)),
+    )
+    if wait_all_set([run.done for run in asked], producers_deadline - time.monotonic()):
         return
-    if done.wait(_STOP_GRACE_S):
-        return
-    if task is not None:
-        try:
-            loop.call_soon_threadsafe(task.cancel)
-        except RuntimeError:
-            return
-        done.wait(_STOP_GRACE_S)
+    tasks_deadline = time.monotonic() + grace_seconds
+    cancelled = _ask_every(
+        runs,
+        tasks_deadline,
+        lambda run, loop: run.task is not None and _ask(loop, run.task.cancel),
+    )
+    wait_all_set([run.done for run in cancelled], tasks_deadline - time.monotonic())
 
 
 def run_on_worker(
@@ -81,7 +129,16 @@ def run_on_worker(
     threading.Thread(target=worker, daemon=True).start()
     if not done.wait(timeout_seconds):
         ready.wait(1.0)
-        _stop_timed_out_turn(handle_out, done)
+        stop_in_flight(
+            lambda: (
+                [RunInFlight(handle_out.loop, handle_out.task, handle_out.runtime, done)]
+                if not done.is_set()
+                else []
+            ),
+            cause="timeout",
+            caller="turn_sync:timeout",
+            grace_seconds=_STOP_GRACE_S,
+        )
         raise TimeoutError(
             f"TurnDispatcher.turn_sync: {verb} against {record_root} exceeded "
             f"{timeout_seconds}s and was cancelled"

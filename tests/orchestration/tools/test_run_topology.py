@@ -318,7 +318,7 @@ _HELD_INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model"
 
 def _wait_until_not_live(runs: OneShotRuns, seconds: float) -> None:
     deadline = time.monotonic() + seconds
-    while runs.live_run_ids():
+    while runs.in_flight():
         assert time.monotonic() < deadline, "the run did not end"
         time.sleep(0.05)
 
@@ -337,7 +337,7 @@ def test_an_awaited_start_past_timeout_seconds_answers_timed_out_and_the_run_goe
                 [{"name": "best_of_n_verified", "inputs": _HELD_INPUTS, "timeout_seconds": 0.5}],
             )
         assert 0.4 < time.monotonic() - started < 10
-        assert len(runs.live_run_ids()) == 1
+        assert runs.in_flight()
     finally:
         gate.set()
     _wait_until_not_live(runs, 30)

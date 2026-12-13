@@ -18,7 +18,7 @@ from orchestration.registry.record_status import record_state, scan_record_statu
 from orchestration.turns import threads
 from orchestration.turns.handles import RunningTurns, TurnHandle, record_root_key
 from orchestration.turns.queue import TurnQueue
-from orchestration.vocabulary.events import UserMessage
+from orchestration.vocabulary.events import SessionEndRequested, UserMessage
 from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
 
 if TYPE_CHECKING:
@@ -65,6 +65,7 @@ class TurnDispatcher:
         turn_queue: TurnQueue,
         session_topology_factory: SessionTopologyFactory | None,
         on_pending_interrupt: Callable[[str, Runtime, asyncio.AbstractEventLoop, str], object],
+        refuse_while_stopping: Callable[[], None] | None = None,
     ) -> None:
         self._catalog = catalog
         self._end_callbacks = end_callbacks
@@ -72,6 +73,13 @@ class TurnDispatcher:
         self._turn_queue = turn_queue
         self._session_topology_factory = session_topology_factory
         self._on_pending_interrupt = on_pending_interrupt
+        self._refuse_while_stopping = refuse_while_stopping
+
+    def _refuse_unless_ending(self, resume_event: Any) -> None:
+        if self._refuse_while_stopping is not None and not isinstance(
+            resume_event, SessionEndRequested
+        ):
+            self._refuse_while_stopping()
 
     def _update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
         return self._catalog.update(session_id, status=status)
@@ -107,6 +115,7 @@ class TurnDispatcher:
                 raise SessionEndedMidTurn(
                     f"session {session_id!r} vanished before the turn started"
                 )
+            self._refuse_unless_ending(resume_event)
             record_root = Path(live_manifest.record_root)
             if resume_event_builder is not None:
                 effective_resume_event = resume_event_builder(live_manifest, record_root)
