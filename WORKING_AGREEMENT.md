@@ -6,6 +6,10 @@
 
 ---
 
+## Comments
+
+A file may open with one description of what it is. There is no other comment in it: no JSDoc, no docstring on a class or a function, no note beside a line or inside the markup. Two things look like comments and stay: an instruction to a tool (`eslint-disable`, `noqa`, `type: ignore`) and the docstring of a command, which is its `--help` text. Generated files are left as their generator writes them. Substrate's `scripts/strip_comments.py` removes the rest from staged files in the commit hook, and the `comments` check fails the hook and CI on any that is left. The reason for a change goes in its commit message.
+
 ## Project identity
 
 - **Project name:** substrate-ui (the app ships as Substrate).

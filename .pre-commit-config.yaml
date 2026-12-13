@@ -28,6 +28,13 @@ repos:
         entry: npm run --silent signals
         language: unsupported
         pass_filenames: false
+      - id: comments
+        name: comments
+        description: a file holds no comment below the one at its top
+        entry: uv run --project ../substrate python ../substrate/scripts/strip_comments.py --check
+        language: unsupported
+        pass_filenames: false
+        files: \.(py|ts|tsx|js|cjs|mjs|css)$
       # One copy of the gate, kept in the kernel repository beside this one. It fails, naming the
       # file, when the kernel checkout is missing (the old hook skipped the gate silently).
       - id: status-literals

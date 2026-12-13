@@ -19,7 +19,7 @@ Every module carries one of these nouns, hides one decision, and writes only its
 4. **Fields move before functions.** Moves are checked as moves. A rewrite is allowed where a move cannot give data one owner. Each rewrite is its own card, and it names the specs and gates that drive the code it rewrites.
 5. **One interface per job, not one per caller.** An interface that lists most of what its caller needs marks a boundary in the wrong place.
 6. **Names are set before renames.** Names are full words and come from the glossary's nouns. The names this plan adds are in section 4.
-7. **Comments state what the code does**, or a constraint the code cannot show. History lives in git and the planning record.
+7. **A file holds no comment but one at its top**, which says what the file is. Constraints are tests or checks; history lives in git and the planning record.
 8. **Reviews are verified, analysed, then applied.** A review point that argues from today's placement is rejected.
 9. **Defects found by the research get their own cards.** A card that fixes behaviour is never a move.
 
