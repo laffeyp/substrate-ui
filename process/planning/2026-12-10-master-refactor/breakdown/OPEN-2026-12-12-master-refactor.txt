@@ -22,7 +22,6 @@ window-editor M7
 test harness 1 T20
 test harness 2a T2A-12
 test harness 2b H2b-11
-test harness 2c T2c.2
 test harness 2c T2c.3
 test harness 2c T2c.5
 test harness 2d D2
@@ -30,5 +29,3 @@ test harness 2d D6
 test harness 2d D7
 test harness 2d D15
 test harness 2e E4
-substrate tests 1-M1
-substrate tests 2-R5
