@@ -16,13 +16,6 @@ const REPO_ROOT = join(__dirname, "..", "..");
 const SUBSTRATE_ROOT = join(REPO_ROOT, "..", "substrate");
 const SERVER_PATH = join(REPO_ROOT, "server.py");
 
-// The port is chosen at the first start (SHAKEOUT_PORT pins it) and kept across restarts, so the
-// refused/reconnect flows reconnect to the same address. It is never the 8765 a standalone
-// server.py and the CLI's TCP fallback default to (lens audit F370). BASE_URL is a live binding:
-// read it at call time, after start().
-let PORT = Number(process.env.SHAKEOUT_PORT || "0");
-export let BASE_URL = `http://127.0.0.1:${PORT}`;
-
 /** A running app's backend names its launch's trace folder, boot id and own pid in these; a
  * session's `bash` inherits them (sprint 487). A test server that kept them would append to the
  * running app's `server.jsonl` under its boot id and watch its pid, so they are dropped. */
@@ -53,6 +46,10 @@ export function serverEnv(
 
 export class ServerHandle {
   private proc: ChildProcess | null = null;
+  // The port is chosen at the first start (SHAKEOUT_PORT pins it) and kept across restarts, so the
+  // refused/reconnect flows reconnect to the same address. It is never the 8765 a standalone
+  // server.py and the CLI's TCP fallback default to (lens audit F370).
+  private port = Number(process.env.SHAKEOUT_PORT || "0");
   private logPath = join(shakeoutOutDir(), "server.log");
   readonly substrateHome: string;
 
@@ -60,9 +57,14 @@ export class ServerHandle {
     this.substrateHome = scratchDir("shakeout-home-");
   }
 
+  /** The address the server answers on; read it at call time, after start(). */
+  get baseUrl(): string {
+    return `http://127.0.0.1:${this.port}`;
+  }
+
   async start(): Promise<void> {
     if (this.proc) return;
-    if (PORT) await this.requirePortFree();
+    if (this.port) await this.requirePortFree();
     fs.mkdirSync(shakeoutOutDir(), { recursive: true });
     const out = fs.openSync(this.logPath, "a");
     // detached:true puts the child in its own process group so we can
@@ -73,7 +75,7 @@ export class ServerHandle {
     // (Sprint 098; the parity gate Sprint 091 named and never built).
     // PYTHONDONTWRITEBYTECODE: a .pyc written inside a signed bundle breaks its seal.
     const app = process.env.SHAKEOUT_APP;
-    const portArgument = String(PORT);
+    const portArgument = String(this.port);
     const [exe, args, cwd] = app
       ? [
           join(app, "Contents", "Resources", "python", "bin", "python3"),
@@ -92,10 +94,7 @@ export class ServerHandle {
       env: serverEnv(process.env, this.substrateHome, app),
     });
     const bound = await this.readPort(this.proc, out, 30000);
-    if (!PORT) {
-      PORT = bound;
-      BASE_URL = `http://127.0.0.1:${PORT}`;
-    }
+    if (!this.port) this.port = bound;
     await this.waitHealthy(30000);
   }
 
@@ -171,20 +170,20 @@ export class ServerHandle {
       s.once("listening", () => {
         s.close(() => resolve(true));
       });
-      s.listen(PORT, "127.0.0.1");
+      s.listen(this.port, "127.0.0.1");
     });
     if (free) return;
     const { execSync } = await import("node:child_process");
     let pid = "";
     try {
-      pid = execSync(`lsof -iTCP:${PORT} -sTCP:LISTEN -t`, { encoding: "utf8" }).trim();
+      pid = execSync(`lsof -iTCP:${this.port} -sTCP:LISTEN -t`, { encoding: "utf8" }).trim();
     } catch {
       /* lsof returns non-zero if empty */
     }
     throw new Error(
-      `port ${PORT} already bound${pid ? ` (pid ${pid})` : ""}. ` +
+      `port ${this.port} already bound${pid ? ` (pid ${pid})` : ""}. ` +
         `Refusing to start — a squatter subverts every refused/reconnect flow. ` +
-        `Kill it first: kill ${pid || `$(lsof -iTCP:${PORT} -sTCP:LISTEN -t)`}`,
+        `Kill it first: kill ${pid || `$(lsof -iTCP:${this.port} -sTCP:LISTEN -t)`}`,
     );
   }
 
@@ -198,7 +197,7 @@ export class ServerHandle {
         s.once("listening", () => {
           s.close(() => resolve(true));
         });
-        s.listen(PORT, "127.0.0.1");
+        s.listen(this.port, "127.0.0.1");
       });
       if (free) return;
       await sleep(100);
@@ -245,7 +244,7 @@ export class ServerHandle {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       try {
-        const r = await fetch(BASE_URL + "/api/models");
+        const r = await fetch(this.baseUrl + "/api/models");
         if (r.ok) return;
       } catch {
         /* keep waiting */

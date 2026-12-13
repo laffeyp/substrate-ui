@@ -94,7 +94,7 @@ async function readSse(
 async function main(): Promise<void> {
   const server = new srv.ServerHandle();
   await server.start();
-  const base = srv.BASE_URL;
+  const base = server.baseUrl;
 
   const client = new NodeSubstrateClient(base);
   const controller = new RunController(client);

@@ -5,14 +5,13 @@
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
-import { BASE_URL } from "./test_server";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 
 export const flow: Flow = {
   name: "refused_open",
   declared: ["SESSION_OPEN_REQUESTED", "SESSION_OPEN_REFUSED"],
   async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-    const client = new NodeSubstrateClient(BASE_URL);
+    const client = new NodeSubstrateClient(ctx.server.baseUrl);
     const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));

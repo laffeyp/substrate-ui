@@ -14,10 +14,9 @@ async function main(): Promise<void> {
   const server = new testServer.ServerHandle();
   try {
     await server.start();
-    const address: unknown = Reflect.get(server, "baseUrl");
-    const port = typeof address === "string" ? Number(new URL(address).port) : 0;
+    const port = Number(new URL(server.baseUrl).port);
     if (!(port > 0)) {
-      failures.push(`the handle's baseUrl after start() is ${String(address)}, not a bound port`);
+      failures.push(`the handle's baseUrl after start() is ${server.baseUrl}, not a bound port`);
     }
   } finally {
     await server.stop();

@@ -4,7 +4,7 @@
 // Shakeout runner. Walks every flow, runs each N times, writes a
 // report. Owns the server.
 
-import { ServerHandle, BASE_URL } from "./flows/test_server";
+import { ServerHandle } from "./flows/test_server";
 import { shakeoutOutDir } from "./library/run_folder";
 import type { Flow, EmittedRecord, Defect } from "./flows/flow";
 import { assembleFullReport, writeReport, printSummary, exitCodeFor } from "./flows/flow_report";
@@ -93,7 +93,7 @@ async function main(): Promise<void> {
   const FLOWS: Flow[] = ONLY.length ? allFlows.filter((f) => ONLY.includes(f.name)) : allFlows;
   const server = new ServerHandle();
   await server.start();
-  console.log(`[shakeout] server up on ${BASE_URL}`);
+  console.log(`[shakeout] server up on ${server.baseUrl}`);
 
   const flowResults: FlowResult[] = [];
   try {

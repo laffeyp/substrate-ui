@@ -43,7 +43,7 @@ import { Signal } from "../web/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "./library/launch";
 import { waitForApp, waitForExpression } from "./library/window_reading";
 import { scratchDir } from "./library/scratch_folders";
-import { BASE_URL, ServerHandle } from "./flows/test_server";
+import { ServerHandle } from "./flows/test_server";
 import { isEventFile } from "./library/record_reading";
 
 const REPO = join(__dirname, "..");
@@ -229,9 +229,9 @@ async function writeScripted(dir: string): Promise<void> {
     await server.start();
     const { workspace, script } = buildScript(server.substrateHome);
     const post = (path: string, body: unknown) =>
-      fetch(BASE_URL + path, {
+      fetch(server.baseUrl + path, {
         method: "POST",
-        headers: { Origin: BASE_URL, "Content-Type": "application/json" },
+        headers: { Origin: server.baseUrl, "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
     const made = await post("/api/session", {

@@ -7,9 +7,8 @@
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
-import { BASE_URL } from "./test_server";
 import { sessionDriver } from "./driver_choice";
-import type { Flow, EmittedRecord, Defect } from "./flow";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 
 const PARK_TIMEOUT_MS = 60_000;
 
@@ -29,13 +28,13 @@ export const flow: Flow = {
     "SESSION_ENDED_LOCAL",
     "STREAM_CLOSED",
   ],
-  async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-    const client = new NodeSubstrateClient(BASE_URL);
+  async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
+    const client = new NodeSubstrateClient(ctx.server.baseUrl);
     const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
-    const driver = await sessionDriver(BASE_URL);
+    const driver = await sessionDriver(ctx.server.baseUrl);
     await controller.loadDriverRoster();
     controller.pickDriver(driver);
 

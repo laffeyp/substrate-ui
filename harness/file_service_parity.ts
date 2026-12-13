@@ -161,11 +161,12 @@ import {
 import { DiffReadBase, FileWrittenWritten, Signal } from "../electron/signals.gen";
 import { daemonAt } from "./library/daemon_client";
 import { scratchDir } from "./library/scratch_folders";
-import { BASE_URL, ServerHandle } from "./flows/test_server";
+import { ServerHandle } from "./flows/test_server";
 
 /** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */
 const SOCKET_PATH_LIMIT = 104;
 const BOUND = 20_000;
+const local = new ServerHandle();
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {
@@ -302,7 +303,7 @@ async function daemonWatch(
   bound = BOUND,
 ): Promise<Answer> {
   return new Promise<Answer>((resolve, reject) => {
-    const req = http.get(`${BASE_URL}/api/session/${session}/files/watch`, (res) => {
+    const req = http.get(`${local.baseUrl}/api/session/${session}/files/watch`, (res) => {
       let raw = "";
       let acted = false;
       const headers: Record<string, string> = {};
@@ -633,7 +634,7 @@ const eventChanges = (events: SseEvent[]): Change[] =>
 // ──────────────────────────────────────────────────────────────────────────────────────────
 
 async function session(workspace: string): Promise<string> {
-  const made = await daemonAt(BASE_URL).post("/api/session", {
+  const made = await daemonAt(local.baseUrl).post("/api/session", {
     driver: "deterministic",
     workspace,
     make_repository: false,
@@ -923,7 +924,7 @@ async function caseRefusals(daemonSocket: string): Promise<void> {
     ["a session the daemon does not know", "s_nope"],
     ["a workspace that is gone", sid],
   ] as const) {
-    const direct = await daemonAt(BASE_URL).call("GET", `/api/session/${id}/files/watch`);
+    const direct = await daemonAt(local.baseUrl).call("GET", `/api/session/${id}/files/watch`);
     asked.length = 0;
     const end = await new Promise<StreamEnd>((resolve) => {
       routedDaemon(counting, hostLink).openStream({
@@ -1162,7 +1163,7 @@ function daemonCall(
   method: "GET" | "POST" | "PUT" = "GET",
   body?: string,
 ): Promise<Raw> {
-  const base = new URL(BASE_URL);
+  const base = new URL(local.baseUrl);
   return new Promise((resolve, reject) => {
     const headers =
       body === undefined
@@ -3979,7 +3980,7 @@ function daemonRefusesSize(
   sid: string,
   declared: number,
 ): Promise<{ status: number; body: string }> {
-  const base = new URL(BASE_URL);
+  const base = new URL(local.baseUrl);
   return new Promise((resolve, reject) => {
     const socket = net.connect(Number(base.port), base.hostname, () => {
       socket.write(
@@ -4482,13 +4483,13 @@ function writeWorkspace(base: string): Fixture {
 
 async function writeWorld(name: string, base: string, record = true): Promise<WriteWorld> {
   const fixture = writeWorkspace(join(base, name));
-  const made = await daemonAt(BASE_URL).post("/api/session", {
+  const made = await daemonAt(local.baseUrl).post("/api/session", {
     driver: "deterministic",
     workspace: fixture.ws,
     make_repository: false,
   });
   const session = String(made.session_id);
-  if (record) await daemonAt(BASE_URL).post(`/api/session/${session}/turn`, { text: "hello" });
+  if (record) await daemonAt(local.baseUrl).post(`/api/session/${session}/turn`, { text: "hello" });
   return { name, fixture, session, record: String(made.record) };
 }
 
@@ -5452,17 +5453,16 @@ async function runGroups(only: string | undefined, socketPath: string): Promise<
 async function main(): Promise<number> {
   checkIgnored();
   delete process.env.SUBSTRATE_DAEMON_SOCK;
-  const server = new ServerHandle();
-  const socketPath = daemonSocketPath({ SUBSTRATE_HOME: server.substrateHome });
+  const socketPath = daemonSocketPath({ SUBSTRATE_HOME: local.substrateHome });
   if (socketPath.length >= SOCKET_PATH_LIMIT)
     throw new Error(
       `the daemon's socket path is ${socketPath.length} bytes; a Unix socket allows ${SOCKET_PATH_LIMIT - 1}: ${socketPath}`,
     );
   try {
-    await server.start();
+    await local.start();
     await runGroups(process.env.FILE_PARITY_ONLY, socketPath);
   } finally {
-    await server.stop();
+    await local.stop();
   }
   console.log("\nparity table: route | case | daemon answer hash | service host answer hash");
   for (const r of table)

@@ -13,13 +13,13 @@
 
 import { RunController } from "../web/controller/run_controller";
 import { NodeSubstrateClient } from "./flows/node_substrate_client";
-import { BASE_URL, ServerHandle } from "./flows/test_server";
+import { ServerHandle } from "./flows/test_server";
 
 async function main() {
   const own = process.env.SUBSTRATE_UI_BASE ? null : new ServerHandle();
   if (own) await own.start();
   try {
-    await smoke(process.env.SUBSTRATE_UI_BASE || BASE_URL);
+    await smoke(own ? own.baseUrl : String(process.env.SUBSTRATE_UI_BASE));
   } finally {
     if (own) await own.stop();
   }

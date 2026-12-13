@@ -30,8 +30,7 @@ async function main(): Promise<void> {
   let status = 1;
   try {
     await server.start();
-    // BASE_URL is a live binding, set by start() (flows/test_server.ts).
-    const controller = new RunController(new NodeSubstrateClient(srv.BASE_URL));
+    const controller = new RunController(new NodeSubstrateClient(server.baseUrl));
     await controller.loadDriverRoster();
     await controller.openSession({ driver: "deterministic" });
     const sid = controller.snapshot().sessionId;
