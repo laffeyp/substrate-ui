@@ -2,14 +2,14 @@
 // Copyright (C) 2026 Peter Laffey
 // Sprint 073 — model-reply block renderer.
 //
-// Consumes `mdBlocks` + `renderBlock` from `web/reveal/markdown.ts`
+// Consumes `mdBlocks` + `renderBlock` from `web/views/markdown.ts`
 // and emits the block markup the dc-runtime page drew for a reply, byte for byte.
 // Wrapped in `React.memo` so a re-render only happens when the raw
 // text changes.
 
 import * as React from "react";
-import { mdBlocks, renderBlock } from "../markdown";
-import type { RenderedBlock, RenderedInline } from "../markdown";
+import { mdBlocks, renderBlock } from "../../views/markdown";
+import type { RenderedBlock, RenderedInline } from "../../views/markdown";
 import { ReplyCode } from "./ToolText";
 
 interface Props {

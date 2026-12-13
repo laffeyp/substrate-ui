@@ -3826,11 +3826,6 @@
       "count": 5
     }
   },
-  "web/reveal/__tests__/markdown.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 18
-    }
-  },
   "web/reveal/__tests__/reveal_cursor.spec.ts": {
     "id-length": {
       "count": 1
@@ -3901,14 +3896,6 @@
       "count": 30
     },
     "complexity": {
-      "count": 2
-    }
-  },
-  "web/reveal/markdown.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "id-length": {
       "count": 2
     }
   },
@@ -4189,6 +4176,11 @@
       "count": 50
     }
   },
+  "web/views/__tests__/markdown.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 18
+    }
+  },
   "web/views/__tests__/record_folds.spec.ts": {
     "id-length": {
       "count": 14
@@ -4302,6 +4294,14 @@
     },
     "id-length": {
       "count": 18
+    }
+  },
+  "web/views/markdown.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "web/views/record_index_view.ts": {
