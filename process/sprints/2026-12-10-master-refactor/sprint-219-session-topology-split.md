@@ -1,6 +1,6 @@
 ---
 id: 219
-card: O-10, O-19, O-20, O-21, O-25, O-27
+card: O-10 and O-20
 status: pending
 phase: 5
 pass_kind: functional
@@ -25,11 +25,7 @@ Moves and the split (O-10), fields first:
 
 What a record holds. A Producer's recorded fingerprint carries its function's qualified name, such as `_model_factory.<locals>._model`. No resume compares it; it is written and read by a person. The names change here, since a name another module imports has no leading underscore. So the committed `session` and `daily` records are written again by `scripts/gen_ci_records.py`, in one commit of their own, and the only field that differs from the old ones is `qualname`. Any other difference is a fault in the split: find it, do not regenerate over it.
 
-Then the defects, each a failing test first, in its own commit, then the fix:
-- O-19: `TurnStateView` does not subscribe to `ProducerCompleted` and `ProducerFailed`, so it stays at `TOOL` after a tool while `advance` goes on to `MODEL_STEP`.
-- O-21: the seed warning fires above a fixed 0.6 of the window, and the history budget uses `driver_headroom_frac`. Both use the config's fraction.
-- O-25: a run's report answers no files and no commits for a worktree git cannot read. The report names the failure. `ReportWritten` gains no field: say it where a field it has carries text, and stop and report if none fits.
-- O-27: `ci_session_topology(turns=())` raises `IndexError`. It names the empty case.
+The four defects in this code (O-19, O-21, O-25, O-27) are sprint 225, after this one: keep today's behaviour where they show, and do not fix them here.
 
 Dead code (O-20): the module's `_answers_reply`, which the nested one of the same name shadows; `producer_kind_from_lifecycle_payload`; `resolve_driver_context_tokens`, which only tests call. The rest of that row went with earlier sprints. Today one tool answer is read by two rules of one name: keep the one the Triggers use.
 
@@ -70,7 +66,7 @@ The files under `context_files`.
 
 ### Files created
 
-- `orchestration/session/{driver_stream,model_step,lifecycle,trigger_inputs,triggers,turn_state,run_report}.py`, `tests/orchestration/session/test_session_topology_order.py` (committed first, green on the old code), and one `test_defect_*.py` for each defect.
+- `orchestration/session/{driver_stream,model_step,lifecycle,trigger_inputs,triggers,turn_state,run_report}.py`, `tests/orchestration/session/test_session_topology_order.py` (committed first, green on the old code).
 
 ### Files deleted
 
@@ -87,7 +83,6 @@ The files under `context_files`.
 - `git grep -nP 'session\.(turn|run)\b|producer_kind_from_lifecycle_payload|resolve_driver_context_tokens' -- '*.py' ':(exclude)_deprecated'` prints nothing.
 - The old and the new `session` and `daily` records differ in `qualname` and nothing else but ids and times: a script prints each path that differs.
 - The complexity baseline loses the entries of `session_topology` and `_model_factory`, and gains none.
-- Each defect's test is committed red before its fix.
 
 ### Command exit codes
 
@@ -96,7 +91,7 @@ The files under `context_files`.
 
 ## observation contract
 
-Through a served daemon with a temporary state folder and the deterministic driver, with stand-in drivers where a stream is needed, before any edit and after the split, before the defects:
+Through a served daemon with a temporary state folder and the deterministic driver, with stand-in drivers where a stream is needed, before any edit and after the split:
 - a plain turn; a tool turn; a turn that passes its step limit; three failed tools in a row; a skill turn; a driver command; a change of Length, of Tone, of bundle and of driver between turns; an interrupted model and an interrupted tool; a long session that compacts; a continued session; a background task and a held run that end between turns; a session with the language measure on; an exit by its word, by request and by the turn limit; a native stream, a text-mode reply and a harness stream with one MCP call.
 - Compare each record's Events in order with their payloads. They are equal but for ids, times and `qualname`.
 - A session parked by the old code takes its next turn under the new code.
@@ -116,7 +111,7 @@ The order test and the observation come first: they are what says the split chan
 - [x] No new tag.
 - [x] Every content assertion is a command, a comparison or a count.
 - [x] An observation contract is present.
-- [ ] Two files or fewer: no. One file becomes eight and its importers follow; the defects are in the code it splits and come after it, one commit pair each; logged under hard rule 6.
+- [ ] Two files or fewer: no. One file becomes eight and its importers follow; logged under hard rule 6.
 
 ## where to work
 

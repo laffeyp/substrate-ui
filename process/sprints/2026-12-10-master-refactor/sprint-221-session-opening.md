@@ -18,6 +18,8 @@ Cards O-11 and O-33 of `process/planning/2026-12-10-master-refactor/layers/PLAN-
 - `orchestration/opening/from_manifest.py`: which manifest field feeds which setting. It builds `SessionConfig` itself; today it goes through the keyword wrapper `session_topology(**settings)` in `substrate_boundary.py`, which loses its last caller in the product. If tests still call the wrapper, it stays until O-16; say how many.
 - `orchestration/opening/run_starters.py`: starting a build or a review for a session: the driver for each worktree, the folders, the ids.
 
+`run_topology` and `run_topology_poll` take a client today: `daemon/sessions/build.py` hands them `command_line.daemon_client`, so the daemon reaches its own one-shot runs through a socket, and through TCP port 8765 when the socket is not there. `opening/` may import neither the seam nor `command_line`. After sprint 220 `OneShotRuns` has `start` and `status`: the two tools take that owner, and the `DaemonClient` protocol goes. This changes the route and not the answer, so it is a commit of its own, with a test that starts a run and polls it with no listener up. Ruling 19's words "or call the daemon" are amended in the same commit.
+
 `App` is not passed. The modules take what they use: the catalog, the turns, the interrupt, the responders, the probe, the versions, the two tables, the application catalog, the context cache. One frozen value that carries them is fine if it is built once, in one place, and has no method.
 
 `daemon/sessions/build.py` is deleted. The daemon gives the sessions their topology factory as it does today.
@@ -26,7 +28,7 @@ A move changes no behaviour: the code goes whole, its importers follow in the sa
 
 ## prerequisites
 
-- Sprints 214, 217 and 219. Does not start before 217 and 219 have landed: the first changes what the tools are given, the second where `SessionConfig`'s parts live.
+- Sprints 214, 217, 219 and 220. Does not start before 217 and 219 have landed: the first changes what the tools are given, the second where `SessionConfig`'s parts live.
 
 ## context_files
 

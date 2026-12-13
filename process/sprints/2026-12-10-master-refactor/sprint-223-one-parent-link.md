@@ -16,6 +16,8 @@ Three forms say the same thing today: a session's `composite_of`, the owner key 
 
 `ParentLink` is a frozen value in `orchestration/runs/run_record.py`. Read the master plan's noun table for what it holds, and section 1.2 of the orchestration plan. The child holds it: a session's manifest as `parent`, a held run in the run table, and a pair's reviewer. `runs/parent_links.py` reads it, and it alone knows how an old manifest's `composite_of` becomes one.
 
+`RunRecord` comes in the same card: the record root, the starter, whether a person may write to it, and the parent link (master plan, section 4). A session's manifest and a held run each hold a record root and a parent of their own today. Each gives its `RunRecord`, and `runs/parent_links.py` and the two cascades read that, not the manifest or the held run. The one-shot application is the third kind the master plan names: give it one if its owner already knows the four facts, and say in the report if it does not. O-34's listing then reads the same type.
+
 What is on disk and on the wire:
 - A manifest written before this card has `composite_of`. It loads, and its parent is right. A manifest written after it has `parent`. An older build that reads a new manifest is not served; say so in the report.
 - A record's `SessionStarted` has `parent_session_id` and `parent_seq_at_call`, and a delegate's recorded result has `child_root`. Records are not rewritten, and the vocabulary does not change: these fields are written as they are today, from the link.
@@ -57,7 +59,7 @@ The files under `context_files`.
 
 ### Files created
 
-- `orchestration/runs/run_record.py` (`ParentLink` alone; `RunRecord` comes with its first reader, O-34), `tests/orchestration/runs/test_run_record.py`, and a committed manifest of the old shape under `tests/orchestration/fixtures/`.
+- `orchestration/runs/run_record.py` (`ParentLink` and `RunRecord`), `tests/orchestration/runs/test_run_record.py`, and a committed manifest of the old shape under `tests/orchestration/fixtures/`.
 
 ### Files modified
 

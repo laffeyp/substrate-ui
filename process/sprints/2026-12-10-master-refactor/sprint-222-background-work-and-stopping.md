@@ -25,7 +25,7 @@ A move changes no behaviour: the code goes whole, its importers follow in the sa
 
 ## prerequisites
 
-- Sprint 217. Sprint 220 takes the language children, which the sweep stops first: the one that lands second follows the other.
+- Sprints 217, 219, 220 and 221, each with a green run on GitHub: this card changes how a session ends and how the program stops, and a fault there hangs more often than it fails. Sprint 220 takes the language children, which the sweep stops first: the one that lands second follows the other.
 
 ## context_files
 

@@ -94,6 +94,8 @@ Through a served daemon with a temporary state folder and the deterministic driv
 - create, rename, each `PATCH` field once with a good value and once with a refused one, a turn, a soft and a hard interrupt of a running turn, an interrupt that arrives before the turn's loop is up, a save into a resting session, into a running one and into an ended one, a delete at rest and a delete during a turn, a restart and the list after it.
 - Compare every status code, every body, each record's kinds in order and the trace's tags in order. They are equal but for ids and times.
 
+Sprint 220 is built beside this one and writes some of the same files (`daemon/app_state.py`, `daemon/sessions/language.py`, `lifecycle.py`, `daemon/runs/routes_topology.py`). The one that lands second merges the first and runs this whole observation again on the merged tree before it closes.
+
 ## done criteria
 
 No object stands between a caller and the owner of what it asks for.

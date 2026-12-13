@@ -83,6 +83,8 @@ Through a served daemon with a temporary state folder and the deterministic driv
 - a one-shot run awaited and not awaited, its status while it runs and after, a builder that fails, a run that fails, an unknown name, a missing input, and the pair composite.
 - Status codes, bodies, record kinds and trace tags are equal but for ids and times. After a kill of the daemon by `SIGKILL` during a long view, no child is left.
 
+Sprint 217 is built beside this one and writes some of the same files (`daemon/app_state.py`, `daemon/sessions/language.py`, `lifecycle.py`, `daemon/runs/routes_topology.py`). The one that lands second merges the first and runs this whole observation again on the merged tree before it closes.
+
 ## done criteria
 
 `App` holds one reference for each of the two, and no route computes or runs anything.
