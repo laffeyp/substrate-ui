@@ -20,8 +20,9 @@ import pytest
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.runs import hold
 from orchestration.session.run import RunSpec
-from orchestration.session import SessionEndRequested, UserMessage, session_topology
-from orchestration.session.vocabulary import RunRole, RunSession
+from orchestration.vocabulary.events import SessionEndRequested, UserMessage, RunSession
+from orchestration.session.topology import session_topology
+from orchestration.vocabulary.kinds import RunRole
 from orchestration.session.registry import SessionManifest, SessionRegistry
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home

@@ -8,12 +8,7 @@ from __future__ import annotations
 
 from substrate.language import profile
 from substrate.language.catalog import CATALOG
-from orchestration.session.vocabulary import (
-    LANGUAGE_INTENTS,
-    LENGTH_TEXTS,
-    TONE_TEXTS,
-    Control,
-)
+from orchestration.vocabulary.controls import LANGUAGE_INTENTS, LENGTH_TEXTS, TONE_TEXTS, Control
 
 
 def test_the_catalog_names_exactly_the_profile_and_relation_measures() -> None:

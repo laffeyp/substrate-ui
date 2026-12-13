@@ -12,8 +12,8 @@ import msgspec
 
 from substrate.agents.tools.background_tasks import TaskStatus
 from substrate.tools import TOOL_NAME_BUILD, TOOL_NAME_REVIEW
-from .structs import BackgroundTaskEnded, TopologyRunEnded
-from .vocabulary import RunOutcome
+from orchestration.vocabulary.events import BackgroundTaskEnded, TopologyRunEnded
+from orchestration.vocabulary.kinds import RunOutcome
 
 
 def background_notice(e: BackgroundTaskEnded) -> str:

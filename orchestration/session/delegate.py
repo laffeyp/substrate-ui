@@ -35,7 +35,9 @@ from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import TOOL_NAME_DELEGATE
 from .context_slice import extract_context_slice
 from .registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
-from .vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
+from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE
+from .record import turn_replies
+from orchestration.vocabulary.events import UserMessage
 
 SESSION_ENDED_MID_DELEGATE = "session_ended_mid_delegate"
 
@@ -156,7 +158,6 @@ def _session_child(
             "session_id": session_id,
             "child_root": "",
         }
-    from . import UserMessage
 
     register_cancel(_interrupter(registry, session_id))
     try:
@@ -283,7 +284,6 @@ def make_delegate(
         resolved = session_registry.by_name(name)
         if resolved is None:
             raise ValueError(f"delegate: unknown session name: {name!r}")
-        from . import UserMessage
 
         snapshot = {"tail_seq": -1}
 

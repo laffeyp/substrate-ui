@@ -19,7 +19,8 @@ import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate import RUN_FINALISED, RUN_STARTED, Topology, read_record
-from orchestration.session import SessionEndRequested, session_topology
+from orchestration.vocabulary.events import SessionEndRequested
+from orchestration.session.topology import session_topology
 from orchestration.session.registry import SessionManifest, SessionRegistry
 from orchestration.session.delegate import make_delegate
 from support.session_build import session_config
@@ -56,7 +57,7 @@ def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    from orchestration.session import UserMessage as SessionUserMessage
+    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
 
     registry.delete("s_dead")
     with pytest.raises(KeyError):
@@ -81,7 +82,7 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
     )
     registry.update_status("s_dead2", "ended")
 
-    from orchestration.session import UserMessage as SessionUserMessage
+    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
 
     registry.turn_sync(
         "s_dead2",
@@ -93,7 +94,7 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
 def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_record(
     tmp_path: Path,
 ) -> None:
-    from orchestration.session import UserMessage as SessionUserMessage
+    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
 
     base = tmp_path / "sessions"
     base.mkdir()
@@ -159,7 +160,7 @@ def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    from orchestration.session import UserMessage as SessionUserMessage
+    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
 
     with pytest.raises(RuntimeError, match="session_topology_factory"):
         registry.turn_sync(

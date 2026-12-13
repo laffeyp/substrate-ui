@@ -31,18 +31,15 @@ from substrate import Runtime, Topology, describe_error, read_record, replay
 from substrate.agents.tool_loop.events import ToolCall
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import TOOL_NAME_RUN
-from .. import (
+from orchestration.vocabulary.events import (
     ReportWritten,
     SessionEnded,
     SessionEndRequested,
     TopologyRunEnded,
     TopologyRunStarted,
-)
-from ..vocabulary import (
-    RunOutcome,
     RunSession,
-    SessionEndReason,
 )
+from orchestration.vocabulary.kinds import RunOutcome, SessionEndReason
 
 
 @dataclass

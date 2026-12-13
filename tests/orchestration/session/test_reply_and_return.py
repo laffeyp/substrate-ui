@@ -20,11 +20,8 @@ import pytest
 from substrate import RegistrationError, Runtime, quiescence, read_record
 from substrate.termination import all_completed, all_of, any_of, threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import (
-    UserMessage,
-    session_topology,
-)
-from orchestration.session.topology import _refuse_all_completed
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology, _refuse_all_completed
 from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home

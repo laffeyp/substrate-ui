@@ -33,8 +33,8 @@ from msgspec import Struct
 
 from substrate import PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED, RUN_STARTED
 from substrate.agents.tool_loop.events import ToolResult
-from .structs import ModelReply, Returned, SessionEnded, UserMessage
-from .vocabulary import SessionProducerKind
+from orchestration.vocabulary.events import ModelReply, Returned, SessionEnded, UserMessage
+from orchestration.vocabulary.kinds import SessionProducerKind
 
 if TYPE_CHECKING:
     from substrate import Event

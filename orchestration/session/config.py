@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from .run import RunSpec
     from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import Tool
-    from . import UserMessage
+    from orchestration.vocabulary.events import UserMessage
     from .mcp_channel import McpChannels
 
 

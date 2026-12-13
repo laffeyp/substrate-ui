@@ -49,7 +49,7 @@ from orchestration.session.topology import (
     UserMessage,
     session_topology,
 )
-from orchestration.session.vocabulary import SessionProducerKind, SessionTriggerId
+from orchestration.vocabulary.kinds import SessionProducerKind, SessionTriggerId
 
 _CI_SESSION_ID = "s_CI"
 _CI_SEED = "you are a companion in a terminal session"

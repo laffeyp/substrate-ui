@@ -13,7 +13,8 @@ import msgspec
 
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import Attachment, UserMessage, session_topology
+from orchestration.vocabulary.events import Attachment, UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session.transcript import attachment_lines
 from support.session_build import session_config
 

@@ -16,7 +16,7 @@ from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.agents.ollama.connection import ollama_base_url
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.kernel.envelope import Subscription
-from substrate.kernel.trigger import PerEvent
+from substrate.kernel.trigger import PerEvent, Ctx
 from substrate import (
     RecordGapError,
     Runtime,
@@ -26,6 +26,11 @@ from substrate import (
     quiescence,
     read_record,
     threshold_count,
+    Producer,
+    Topology,
+    Trigger,
+    View,
+    topologies as bundled,
 )
 from orchestration.session.registry import (
     FreshSessionRequiresUserMessage,
@@ -35,11 +40,15 @@ from orchestration.session.registry import (
     SessionRegistry,
     SessionStatus,
     TornRecordOnResume,
+    PENDING_INTERRUPT,
+    SessionBusy,
+    _record_state,
+    _scan_record_status,
 )
 from orchestration.session.runs import build, hold as run_hold, review
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
-from orchestration.session import workspace
+from orchestration.session import workspace, registry as session_registry
 from orchestration.session.language_view import language_view
 from substrate.cli.interpreter import own_interpreter_env, release_python_home
 from substrate.assay_format import (
@@ -52,13 +61,9 @@ from substrate.assay_format import (
 )
 from substrate.kernel.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED
 from substrate.kernel.names import ViewName
-from substrate import Producer, Topology, Trigger, View
 from substrate.kernel.topology import Initial
-from substrate.kernel.trigger import Ctx
 from substrate.kernel.lifecycle import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
-from substrate import topologies as bundled
-from orchestration import session as session_pkg
 
 from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
 from substrate.topologies.applications.fanout_review import fanout_review_topology
@@ -67,21 +72,26 @@ from orchestration.session.application_registry import load_manifests, spec_to_w
 from substrate.topologies.applications.research_sweep import research_sweep_topology
 from substrate.agents.patterns.code_review import DEFAULT_ROLES
 from orchestration.session.run import RunSpec
-from orchestration.session import registry as session_registry
-from orchestration.session import (
+from orchestration.vocabulary.events import (
     FileWritten,
-    FinalAnswer,
     ModelReply,
     Park,
     Returned,
     SessionEndRequested,
     SessionWarning,
-    ToolCall,
-    ToolResult,
     TopologyRunStarted,
     UserMessage,
-    session_topology as _session_topology,
+    Attachment,
+    LEGACY_SESSION_KINDS,
+    TURN_END_KINDS,
 )
+from substrate.agents.tool_loop.events import (
+    FinalAnswer,
+    ToolCall,
+    ToolResult,
+    INJECTED_EVENT_KINDS,
+)
+from orchestration.session.topology import session_topology as _session_topology
 from orchestration.session.config import SessionConfig
 from orchestration.session.environment import session_baseline
 from orchestration.bundles.guidance_level import (
@@ -94,27 +104,17 @@ from orchestration.drivers.model_class import class_variant, classify
 from orchestration.session.roles import resolve_role_prompt
 from orchestration.session.skills import make_skill_tool
 from orchestration.session.transcript import DriverContextCache, resolve_driver_context
-from orchestration.session.vocabulary import (
-    Attachment,
+from orchestration.vocabulary.controls import (
     Control,
     HANDOFF_DEFAULT,
     HANDOFF_TEXTS,
     HandoffPosition,
     LANGUAGE_INTENTS,
-    LEGACY_SESSION_KINDS,
     LENGTH_DEFAULT,
     LengthPosition,
     TONE_DEFAULT,
-    TURN_END_KINDS,
     TonePosition,
 )
-from orchestration.session.registry import (
-    PENDING_INTERRUPT,
-    SessionBusy,
-    _record_state,
-    _scan_record_status,
-)
-from substrate.agents.tool_loop.events import INJECTED_EVENT_KINDS
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.agents.tools.background_tasks import TaskStatus, TaskTable
@@ -312,7 +312,6 @@ __all__ = [
     "review",
     "run_hold",
     "session_baseline",
-    "session_pkg",
     "session_registry",
     "session_topology",
     "spec_to_wire",

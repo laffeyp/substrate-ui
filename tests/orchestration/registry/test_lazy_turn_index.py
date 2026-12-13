@@ -49,7 +49,7 @@ def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeyp
 
     from substrate import BLOB_THRESHOLD_BYTES, BlobStore
     from substrate.testing import frame
-    from orchestration.session.structs import UserMessage
+    from orchestration.vocabulary.events import UserMessage
 
     root = tmp_path / "record"
     root.mkdir()

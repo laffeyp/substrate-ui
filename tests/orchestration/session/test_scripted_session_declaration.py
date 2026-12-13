@@ -8,14 +8,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate import PerEvent, Topology
-from substrate import Registration
+from substrate import PerEvent, Topology, Registration
 from support.ci_session import calculator_ci_session
-from orchestration.session.vocabulary import (
-    TURN_END_KINDS,
-    SessionProducerKind,
-    SessionTriggerId,
-)
+from orchestration.vocabulary.events import TURN_END_KINDS
+from orchestration.vocabulary.kinds import SessionProducerKind, SessionTriggerId
 
 _TURNS = ("what is 2+2", "and 3+3", "/exit")
 

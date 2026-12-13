@@ -27,10 +27,8 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, Topology, read_record
-from orchestration.session import (
-    UserMessage,
-    session_topology,
-)
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.testing.responders import arespond_respond_to

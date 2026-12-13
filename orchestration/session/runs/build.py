@@ -30,11 +30,12 @@ from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate import substrate_home
 from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_BUILD
-from .. import session_topology
+from ..topology import session_topology
 from ..config import SessionConfig
 from orchestration.drivers.model_class import class_variant
 from ..run import RunSpec
-from ..vocabulary import RunRole, RunSession
+from orchestration.vocabulary.kinds import RunRole
+from orchestration.vocabulary.events import RunSession
 from ..workspace import make_worktree
 from .hold import RunTable
 

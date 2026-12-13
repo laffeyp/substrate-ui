@@ -8,7 +8,8 @@ from pathlib import Path
 from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.command_line.stream_parsers import CURSOR_STREAM_JSON
 from substrate import Runtime, read_record
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.testing.harness_stream_replay import replaying
 from support.session_build import session_config
 

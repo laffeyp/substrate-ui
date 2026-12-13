@@ -31,7 +31,7 @@ from .topology import PromptFragment, SessionChanged, SessionWarning
 from .context_slice import extract_context_slice
 from .environment import render_baseline
 from .roles import resolve_role_prompt_with_source
-from .vocabulary import (
+from orchestration.vocabulary.controls import (
     HANDOFF_DEFAULT,
     HANDOFF_TEXTS,
     LENGTH_DEFAULT,
@@ -41,9 +41,15 @@ from .vocabulary import (
     Control,
     HandoffPosition,
     LengthPosition,
-    PromptSource,
-    SessionWarningKind,
     TonePosition,
+)
+from orchestration.vocabulary.prompt_sources import PromptSource
+from orchestration.vocabulary.kinds import SessionWarningKind, CONTINUED_SLASH_SOURCE
+from orchestration.vocabulary.events import (
+    HarnessToolCall,
+    HarnessToolResult,
+    ModelReply,
+    UserMessage,
 )
 
 ROLE_PRECEDENCE = 0
@@ -244,10 +250,6 @@ def parent_context_fragments(parent_context: dict[str, Any]) -> list[PromptFragm
 
 
 def continued_session_events(continued: dict[str, Any]) -> list[Any]:
-    from . import HarnessToolCall, HarnessToolResult, ModelReply, UserMessage
-    from .vocabulary import (
-        CONTINUED_SLASH_SOURCE,
-    )
 
     events = [e for e in continued.get("turns") or [] if isinstance(e, dict)]
     tool = str((continued.get("provenance") or {}).get("tool", "continued"))

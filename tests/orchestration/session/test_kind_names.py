@@ -3,7 +3,7 @@
 """UI sprint 107, repurposed in sprint 513: a kind is its event struct's class name.
 
 The per-kind string constants are gone; consumers compare `Struct.__name__`. What stays pinned here
-is the three frozensets in `session/vocabulary.py`: each must enumerate exactly the Structs named
+is the three frozensets in `vocabulary/events.py`: each must enumerate exactly the Structs named
 below, and `TOOL_RESULT` and its siblings in `app` must equal their Structs' names.
 """
 
@@ -17,9 +17,7 @@ from substrate.agents.tool_loop.events import (
     ToolCall,
     ToolResult,
 )
-from orchestration.session.structs import MODEL_REPLY
-from orchestration import session as s
-from orchestration.session import vocabulary as sv
+from orchestration.vocabulary import events as s
 
 
 def test_session_kinds_enumerate_the_session_structs() -> None:
@@ -48,17 +46,17 @@ def test_session_kinds_enumerate_the_session_structs() -> None:
         s.TopologyRunEnded,
         s.ReportWritten,
     )
-    assert sv.SESSION_KINDS == frozenset({c.__name__ for c in structs})
-    assert len(sv.SESSION_KINDS) == 23
+    assert s.SESSION_KINDS == frozenset({c.__name__ for c in structs})
+    assert len(s.SESSION_KINDS) == 23
 
 
 def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:
-    assert sv.TURN_END_KINDS == frozenset({s.Returned.__name__, s.Park.__name__})
-    assert sv.LEGACY_SESSION_KINDS == frozenset({s.Park.__name__, FinalAnswer.__name__})
+    assert s.TURN_END_KINDS == frozenset({s.Returned.__name__, s.Park.__name__})
+    assert s.LEGACY_SESSION_KINDS == frozenset({s.Park.__name__, FinalAnswer.__name__})
 
 
 def test_app_kind_strings_are_their_struct_names() -> None:
-    assert MODEL_REPLY == s.ModelReply.__name__
+    assert s.MODEL_REPLY == s.ModelReply.__name__
     assert TOOL_CALL == ToolCall.__name__
     assert TOOL_RESULT == ToolResult.__name__
     assert FINAL_ANSWER == FinalAnswer.__name__

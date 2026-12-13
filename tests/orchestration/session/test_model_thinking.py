@@ -24,7 +24,8 @@ import pytest
 
 from substrate import BLOB_THRESHOLD_BYTES, Runtime, read_record
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from orchestration.session import UserMessage, session_topology, thinking_frames
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology, thinking_frames
 from orchestration.session.transcript import TURN_EVENT_KINDS
 from support.session_build import session_config
 

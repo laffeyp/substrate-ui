@@ -10,10 +10,11 @@ from typing import Any
 import httpx
 import pytest
 
-from orchestration.session.vocabulary import turn_replies
+from orchestration.session.record import turn_replies
 from substrate import Runtime, read_record
 from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from support.sandbox import sandboxed_fs_tools
 from support.session_build import session_config
 

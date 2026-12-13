@@ -14,10 +14,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from orchestration.session.vocabulary import turn_replies
+from orchestration.session.record import turn_replies
 from substrate import Runtime, read_record
 from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite

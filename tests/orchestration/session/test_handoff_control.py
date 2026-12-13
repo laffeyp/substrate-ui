@@ -13,7 +13,7 @@ import pytest
 
 from orchestration.session.handoff import handoff_calls
 from orchestration.session.session_prompt_producer import control_fragments
-from orchestration.session.vocabulary import HANDOFF_TEXTS, HandoffPosition
+from orchestration.vocabulary.controls import HANDOFF_TEXTS, HandoffPosition
 from orchestration.session.registry import SessionRegistry
 
 from support.session_turns import Capture, record_events, run_turn, whole_prompt

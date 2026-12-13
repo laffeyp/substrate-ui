@@ -25,7 +25,8 @@ import pytest
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.testing import assert_event, assert_no_event
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.testing.calculator import CALCULATOR
 from support.session_build import session_config
 

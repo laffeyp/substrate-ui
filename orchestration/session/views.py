@@ -16,7 +16,7 @@ from typing import Any, NamedTuple
 
 from substrate import Event, PRODUCER_STARTED, RUN_STARTED, Subscription
 from substrate.agents.tool_loop.events import ToolResult
-from .structs import (
+from orchestration.vocabulary.events import (
     ModelReply,
     PromptComposed,
     PromptFragment,
@@ -28,12 +28,13 @@ from .structs import (
     UserMessage,
 )
 from .turn import INITIAL_TURN_STATE, TurnState, advance
-from .vocabulary import (
-    CONTROL_DEFAULTS,
+from orchestration.vocabulary.controls import CONTROL_DEFAULTS
+from orchestration.vocabulary.prompt_sources import (
     SESSION_OPEN_SOURCES,
     TURN_SCOPED_SOURCES,
     parse_prompt_source,
 )
+from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
 
 
 def producer_kind_from_lifecycle_payload(payload: Any) -> str | None:
@@ -58,7 +59,6 @@ class LiveUserTurns:
         self._n = 0
 
     def update(self, event: Event) -> None:
-        from .vocabulary import CONTINUED_SLASH_SOURCE
 
         payload = event.payload if isinstance(event.payload, dict) else {}
         if payload.get("slash_source") != CONTINUED_SLASH_SOURCE:

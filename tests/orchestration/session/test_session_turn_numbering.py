@@ -17,9 +17,9 @@ from pathlib import Path
 from substrate.testing import frame
 from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import SessionEndRequested, UserMessage
+from orchestration.vocabulary.events import SessionEndRequested, UserMessage
 from orchestration.session import registry as sr
-from orchestration.session.vocabulary import CONTINUED_SLASH_SOURCE
+from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
 from support.registry_build import build_registry, run_turn
 
 
