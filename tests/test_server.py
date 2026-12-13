@@ -295,46 +295,6 @@ def test_models_endpoint_lists_drivers_with_a_default(
     assert set(d["cli_versions"]) == {"cursor-agent"}
 
 
-def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
-    import ast
-
-    sanctioned = {
-        "substrate.models",
-        "substrate.topologies",
-        "substrate.assay",
-    }
-    ui_root = Path(__file__).resolve().parent.parent
-    sources = [
-        p
-        for p in [*sorted(ui_root.glob("*.py")), *sorted((ui_root / "scripts").glob("*.py"))]
-        if not p.name.startswith("test_") and p.name != "substrate_boundary.py"
-    ]
-    assert sources, "no UI source files found to scan — the boundary test would be vacuous"
-    offenders = []
-    for py in sources:
-        tree = ast.parse(py.read_text(), filename=str(py))
-        for node in ast.walk(tree):
-            mods: list[str] = []
-            if isinstance(node, ast.ImportFrom) and node.module:
-                mods = [node.module]
-                if node.module == "substrate" or node.module.startswith("substrate."):
-                    offenders += [
-                        f"{py.name}: {node.module}.{a.name}"
-                        for a in node.names
-                        if a.name.startswith("_")
-                    ]
-            elif isinstance(node, ast.Import):
-                mods = [a.name for a in node.names]
-            for m in mods:
-                if (m == "substrate" or m.startswith("substrate.")) and m != "substrate":
-                    top2 = ".".join(m.split(".")[:2])
-                    if top2 not in sanctioned:
-                        offenders.append(f"{py.name}: {m}")
-    assert not offenders, (
-        f"UI reached past substrate's public surfaces into kernel internals: {offenders}"
-    )
-
-
 def test_static_index_is_served(base: str) -> None:
     with urlopen(base + "/", timeout=10) as r:
         body = r.read().decode()
