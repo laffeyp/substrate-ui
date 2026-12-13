@@ -96,7 +96,7 @@ function boot(): void {
   }
   const nativeBridge = (window as unknown as { native?: NativeBridge }).native;
   if (nativeBridge?.onMenuCommand) {
-    nativeBridge.onMenuCommand((command, payload) => {
+    nativeBridge.onMenuCommand((command) => {
       if (
         command === "toggle-meta" ||
         command === "toggle-assays" ||
@@ -113,11 +113,6 @@ function boot(): void {
         command === "redo"
       ) {
         sendCommand(command);
-      } else if (command === "open-record") {
-        const rec = payload as { path?: string } | null;
-        if (rec?.path)
-          controller.attachRecordRoot(rec.path, RecordOpenedHow.OPEN_RECORD).catch(() => undefined);
-      } else if (command === "close-window") {
       }
     });
   }

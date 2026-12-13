@@ -17,13 +17,11 @@ import { contextBridge, ipcRenderer } from "electron";
 const menuListeners = new Set<(command: string, payload: unknown) => void>();
 const deepLinkListeners = new Set<(url: string) => void>();
 
-ipcRenderer.on("menu:open-record", (_e, p) => dispatchMenu("open-record", p));
 ipcRenderer.on("menu:open", (_e, p) => dispatchMenu("open", p));
 ipcRenderer.on("menu:close-pane", (_e, p) => dispatchMenu("close-pane", p));
 ipcRenderer.on("menu:save", (_e, p) => dispatchMenu("save", p));
 ipcRenderer.on("menu:undo", (_e, p) => dispatchMenu("undo", p));
 ipcRenderer.on("menu:redo", (_e, p) => dispatchMenu("redo", p));
-ipcRenderer.on("menu:close-window", (_e, p) => dispatchMenu("close-window", p));
 ipcRenderer.on("menu:toggle-meta", (_e, p) => dispatchMenu("toggle-meta", p));
 ipcRenderer.on("menu:toggle-assays", (_e, p) => dispatchMenu("toggle-assays", p));
 ipcRenderer.on("menu:toggle-editor", (_e, p) => dispatchMenu("toggle-editor", p));
