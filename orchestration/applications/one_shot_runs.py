@@ -53,6 +53,15 @@ class StartedComposite:
     builder_record: str
     reviewer_record: str
 
+    def answer(self) -> dict[str, Any]:
+        return {
+            "application": self.application,
+            "builder_session_id": self.builder_session_id,
+            "reviewer_session_id": self.reviewer_session_id,
+            "builder_record": self.builder_record,
+            "reviewer_record": self.reviewer_record,
+        }
+
 
 @dataclass(frozen=True)
 class RunReport:
@@ -61,6 +70,16 @@ class RunReport:
     record_root: Path
     elapsed_seconds: float
     output: Any
+
+    def answer(self, application: str) -> dict[str, Any]:
+        return {
+            "run_id": self.run_id,
+            "status": self.status,
+            "record_root": str(self.record_root),
+            "elapsed_seconds": self.elapsed_seconds,
+            "application": application,
+            **({"output": self.output} if self.output is not None else {}),
+        }
 
 
 def _with_defaults(spec: Any, inputs: dict[str, Any]) -> dict[str, Any]:
@@ -92,7 +111,13 @@ class OneShotRuns:
     def is_composite(self, name: str) -> bool:
         return self._spec(name).runs == "session_composite"
 
-    def start(self, name: str, inputs: dict[str, Any], await_completion: bool) -> StartedRun:
+    def start(
+        self,
+        name: str,
+        inputs: dict[str, Any],
+        await_completion: bool,
+        timeout_seconds: float | None = None,
+    ) -> StartedRun:
         spec = self._spec(name)
         resolved = self._resolved(spec, inputs)
         builder = APP_BUILDERS.get(name)
@@ -109,7 +134,9 @@ class OneShotRuns:
         record_root.mkdir(parents=True, exist_ok=True)
         self._forget_finished()
         if await_completion:
-            return self._run_to_end(run_id, name, record_root, topology_factory, folder)
+            return self._run_to_end(
+                run_id, name, record_root, topology_factory, folder, timeout_seconds
+            )
         return self._run_in_background(run_id, name, record_root, topology_factory, folder)
 
     def start_composite(self, name: str, inputs: dict[str, Any]) -> StartedComposite:
@@ -117,7 +144,7 @@ class OneShotRuns:
         resolved = self._resolved(spec, inputs)
         builder = COMPOSITE_APP_BUILDERS.get(name)
         if builder is None:
-            raise NoBuilder(name)
+            raise NoBuilder(name, composite=True)
         try:
             builder_manifest, reviewer_manifest = builder(self._catalog(), resolved)
         except Exception as exc:
@@ -178,28 +205,64 @@ class OneShotRuns:
         return _with_defaults(spec, inputs)
 
     def _run_to_end(
-        self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path
+        self,
+        run_id: str,
+        name: str,
+        record_root: Path,
+        topology_factory: Any,
+        folder: Path,
+        timeout_seconds: float | None,
     ) -> StartedRun:
-        self.register(
-            run_id,
-            {
-                "record_root": record_root,
-                "thread": threading.current_thread(),
-                "started_at": time.time(),
-                "application": name,
-                "awaited": True,
-            },
-        )
-        try:
-            result = asyncio.run(
-                Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
-                    topology_factory, name=name
+        box: dict[str, Any] = {}
+        decision = threading.Lock()
+
+        def work() -> None:
+            failure: Exception | None = None
+            try:
+                result = asyncio.run(
+                    Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
+                        topology_factory, name=name
+                    )
                 )
-            )
-        finally:
-            self._runs.pop(run_id, None)
-            shutil.rmtree(folder, ignore_errors=True)
-        return StartedRun(run_id, record_root, result.status, name, self._tail_seq(record_root))
+            except Exception as exc:  # noqa: BLE001
+                failure = exc
+            finally:
+                self._runs.pop(run_id, None)
+                shutil.rmtree(folder, ignore_errors=True)
+            with decision:
+                if failure is None:
+                    box["result"] = result
+                else:
+                    box["error"] = failure
+                abandoned = box.get("abandoned", False)
+            if failure is not None and abandoned:
+                self._on_fault(run_id, failure, work.__name__)
+
+        handle: dict[str, Any] = {
+            "record_root": record_root,
+            "started_at": time.time(),
+            "application": name,
+            "awaited": True,
+        }
+        if timeout_seconds is None:
+            handle["thread"] = threading.current_thread()
+            self.register(run_id, handle)
+            work()
+        else:
+            worker = threading.Thread(target=work, daemon=True)
+            handle["thread"] = worker
+            self.register(run_id, handle)
+            worker.start()
+            worker.join(timeout_seconds)
+            with decision:
+                if not box:
+                    box["abandoned"] = True
+                    raise TimeoutError("timed out")
+        if "error" in box:
+            raise box["error"]
+        return StartedRun(
+            run_id, record_root, box["result"].status, name, self._tail_seq(record_root)
+        )
 
     def _run_in_background(
         self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path

@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""An awaited run with a limit reports its failure to the caller or to the fault callback, never to
+neither and never to both; a run's result says its own answer."""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from orchestration.applications import one_shot_runs
+from orchestration.applications.catalog import load_manifests
+from orchestration.applications.one_shot_runs import (
+    OneShotRuns,
+    RunReport,
+    StartedComposite,
+)
+from orchestration.drivers.cli_versions import CliVersions
+from orchestration.drivers.ollama_probe import OllamaProbe
+from orchestration.drivers.responders import Responders
+
+_INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model": "deterministic"}
+
+
+class _FailingRuntime:
+    started = threading.Event()
+    fail = threading.Event()
+
+    def __init__(self, record_root: Path, **settings: Any) -> None:
+        pass
+
+    async def run(self, factory: Any, name: str | None = None) -> Any:
+        _FailingRuntime.started.set()
+        await asyncio.to_thread(_FailingRuntime.fail.wait, 10)
+        raise ValueError("the run failed")
+
+
+def _runs(tmp_path: Path, faults: list[tuple[str, BaseException]]) -> OneShotRuns:
+    return OneShotRuns(
+        applications=lambda: load_manifests(),
+        responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
+        catalog=lambda: None,
+        tail_seq=lambda root: -1,
+        on_fault=lambda run_id, exc, where: faults.append((run_id, exc)),
+    )
+
+
+@pytest.fixture
+def failing(monkeypatch: pytest.MonkeyPatch) -> None:
+    _FailingRuntime.started.clear()
+    _FailingRuntime.fail.clear()
+    monkeypatch.setattr(one_shot_runs, "Runtime", _FailingRuntime)
+    monkeypatch.setitem(
+        one_shot_runs.APP_BUILDERS, "best_of_n_verified", lambda responders, inputs, folder: None
+    )
+
+
+def test_a_failure_after_the_caller_has_left_reaches_the_fault_callback(
+    tmp_path: Path, failing: None
+) -> None:
+    faults: list[tuple[str, BaseException]] = []
+    runs = _runs(tmp_path, faults)
+    with pytest.raises(TimeoutError):
+        runs.start("best_of_n_verified", _INPUTS, True, 0.3)
+    _FailingRuntime.fail.set()
+    deadline = threading.Event()
+    for _ in range(100):
+        if faults:
+            break
+        deadline.wait(0.05)
+    assert [type(exc) for _id, exc in faults] == [ValueError]
+
+
+def test_a_failure_as_the_limit_passes_reaches_the_caller_or_the_callback_once(
+    tmp_path: Path, failing: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    faults: list[tuple[str, BaseException]] = []
+    runs = _runs(tmp_path, faults)
+    failed = threading.Event()
+    release = threading.Event()
+    real_rmtree = one_shot_runs.shutil.rmtree
+
+    def held_cleanup(path: Any, ignore_errors: bool = False) -> None:
+        failed.set()
+        release.wait(10)
+        real_rmtree(path, ignore_errors=ignore_errors)
+
+    monkeypatch.setattr(one_shot_runs.shutil, "rmtree", held_cleanup)
+    real_join = threading.Thread.join
+
+    def limit_passes(self: threading.Thread, timeout: float | None = None) -> None:
+        if self.name.startswith("Thread") and _FailingRuntime.started.wait(5):
+            _FailingRuntime.fail.set()
+            failed.wait(5)
+            return
+        real_join(self, timeout)
+
+    monkeypatch.setattr(threading.Thread, "join", limit_passes)
+    reached_caller: list[BaseException] = []
+    try:
+        runs.start("best_of_n_verified", _INPUTS, True, 0.3)
+    except BaseException as exc:
+        reached_caller.append(exc)
+    finally:
+        release.set()
+        monkeypatch.undo()
+    for _ in range(100):
+        if faults or reached_caller and not isinstance(reached_caller[0], TimeoutError):
+            break
+        threading.Event().wait(0.05)
+    told = len(faults) + (0 if isinstance(reached_caller[0], TimeoutError) else 1)
+    assert told == 1, (reached_caller, faults)
+
+
+def test_a_started_composite_and_a_run_report_say_their_answers() -> None:
+    composite = StartedComposite("pair_coding", "s_b", "s_r", "/b", "/r")
+    assert list(composite.answer().items()) == [
+        ("application", "pair_coding"),
+        ("builder_session_id", "s_b"),
+        ("reviewer_session_id", "s_r"),
+        ("builder_record", "/b"),
+        ("reviewer_record", "/r"),
+    ]
+    report = RunReport("r_1", "finalised", Path("/rec"), 1.5, {"rounds": 1})
+    assert list(report.answer("best_of_n_verified").items()) == [
+        ("run_id", "r_1"),
+        ("status", "finalised"),
+        ("record_root", "/rec"),
+        ("elapsed_seconds", 1.5),
+        ("application", "best_of_n_verified"),
+        ("output", {"rounds": 1}),
+    ]
+    assert "output" not in RunReport("r_2", "running", Path("/rec"), 0.0, None).answer("x")

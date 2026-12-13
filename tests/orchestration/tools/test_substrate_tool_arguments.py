@@ -15,6 +15,7 @@ import msgspec
 import pytest
 
 from orchestration.applications.catalog import load_manifests
+from orchestration.applications.one_shot_runs import RunReport
 from orchestration.tools.listings import (
     ListApplicationsArgs,
     ListRecordsArgs,
@@ -63,8 +64,13 @@ class _Client:
     def is_composite(self, name: str) -> bool:
         return False
 
-    def start(self, name: str, inputs: Any, await_completion: bool) -> Any:
-        self.calls.append(("run_topology", (name, inputs), {"await_completion": await_completion}))
+    def start(
+        self, name: str, inputs: Any, await_completion: bool, timeout_seconds: float | None = None
+    ) -> Any:
+        keywords: dict[str, Any] = {"await_completion": await_completion}
+        if timeout_seconds is not None:
+            keywords["timeout_seconds"] = timeout_seconds
+        self.calls.append(("run_topology", (name, inputs), keywords))
         return SimpleNamespace(
             run_id=self.run_response["run_id"],
             record_root=Path(self.run_response["record_root"]),
@@ -76,7 +82,8 @@ class _Client:
 
     def status(self, run_id: str) -> Any:
         self.calls.append(("topology_status", (run_id,), {}))
-        return SimpleNamespace(
+        return RunReport(
+            run_id=run_id,
             status=self.status_response["status"],
             record_root=Path(self.status_response["record_root"]),
             elapsed_seconds=self.status_response["elapsed_seconds"],
@@ -114,9 +121,6 @@ def _observe(name: str, tool: Tool, named: dict[str, Any]) -> tuple[list[Any], t
             [
                 "name",
                 "inputs",
-                "bundle",
-                "baseline",
-                "context",
                 "await_completion",
                 "timeout_seconds",
             ],

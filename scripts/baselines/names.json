@@ -11,7 +11,6 @@
   "substrate-ui/daemon/process.py": 2,
   "substrate-ui/daemon/runs/routes_records.py": 11,
   "substrate-ui/daemon/runs/routes_topology.py": 2,
-  "substrate-ui/daemon/sessions/build.py": 2,
   "substrate-ui/daemon/sessions/language.py": 1,
   "substrate-ui/daemon/sessions/routes_agent.py": 2,
   "substrate-ui/daemon/sessions/routes_catalog.py": 7,

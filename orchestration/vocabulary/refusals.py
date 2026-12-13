@@ -6,11 +6,16 @@ from __future__ import annotations
 
 
 class UnknownApplication(Exception):
-    pass
+    def __init__(self, name: str) -> None:
+        super().__init__(f"unknown application {name!r}")
 
 
 class SessionApplication(Exception):
-    pass
+    def __init__(self, name: str) -> None:
+        super().__init__(
+            f"application {name!r} has runs='session'; open it via "
+            "POST /api/session (session-shape apps do not dispatch through /run)"
+        )
 
 
 class MissingInput(Exception):
@@ -18,7 +23,16 @@ class MissingInput(Exception):
 
 
 class NoBuilder(Exception):
-    pass
+    def __init__(self, name: str, composite: bool = False) -> None:
+        if composite:
+            super().__init__(
+                f"composite application {name!r} has no builder in COMPOSITE_APP_BUILDERS"
+            )
+        else:
+            super().__init__(
+                f"application {name!r} has no dispatch builder in "
+                "APP_BUILDERS; the manifest parses but no runner is wired"
+            )
 
 
 class BuilderFailed(Exception):
@@ -26,4 +40,5 @@ class BuilderFailed(Exception):
 
 
 class UnknownRun(Exception):
-    pass
+    def __init__(self, run_id: str) -> None:
+        super().__init__(f"unknown run_id {run_id!r} (started via await_completion=false?)")

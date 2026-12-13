@@ -10,15 +10,6 @@
      "inputs": {
       "type": "object"
      },
-     "bundle": {
-      "type": "string"
-     },
-     "baseline": {
-      "type": "object"
-     },
-     "context": {
-      "type": "object"
-     },
      "await_completion": {
       "type": "boolean"
      },
@@ -32,7 +23,7 @@
     ],
     "x-args-passthrough": true
    },
-   "describe": "run_topology(name, inputs, bundle?, baseline?, context?, await_completion?=true, timeout_seconds?=600) -> {output, child_root, run_id} on completion OR {run_id, record_root, status:'running'} when await_completion=false",
+   "describe": "run_topology(name, inputs, await_completion?=true, timeout_seconds?) -> {output, child_root, run_id} on completion OR {run_id, record_root, status:'running'} when await_completion=false",
    "deterministic": false,
    "required": [
     "<args>"
@@ -255,7 +246,8 @@
       }
      ],
      {
-      "await_completion": false
+      "await_completion": false,
+      "timeout_seconds": 12.5
      }
     ]
    ]
@@ -772,7 +764,8 @@
       }
      ],
      {
-      "await_completion": true
+      "await_completion": true,
+      "timeout_seconds": 5.0
      }
     ]
    ]
@@ -844,7 +837,8 @@
       }
      ],
      {
-      "await_completion": true
+      "await_completion": true,
+      "timeout_seconds": 1.0
      }
     ]
    ]
@@ -869,7 +863,8 @@
       }
      ],
      {
-      "await_completion": true
+      "await_completion": true,
+      "timeout_seconds": 9.0
      }
     ]
    ]

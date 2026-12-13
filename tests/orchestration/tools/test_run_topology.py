@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import asyncio
 import socket
+import threading
 import time
+from enum import StrEnum
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -16,13 +18,27 @@ import pytest
 from msgspec import Struct
 
 from orchestration.applications.catalog import load_manifests
-from orchestration.applications.one_shot_runs import OneShotRuns
+from orchestration import state_folders
+from orchestration.applications.builders import APP_BUILDERS
+from orchestration.applications.one_shot_runs import OneShotRuns, RunReport
 from orchestration.drivers.cli_versions import CliVersions
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
 from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
-from substrate import Initial, Producer, Runtime, Topology, quiescence, terminal_output
+from substrate import (
+    RUN_FINALISED,
+    Initial,
+    PerEvent,
+    Producer,
+    Runtime,
+    Topology,
+    Trigger,
+    quiescence,
+    read_record,
+    terminal_output,
+)
 from substrate.agents.testing.tool_arguments import run_decoded
+from support.registry_build import make_registry
 
 
 class _Started:
@@ -30,16 +46,6 @@ class _Started:
         self.run_id = run_id
         self.record_root = record_root
         self.status = status
-
-
-class _Report:
-    def __init__(
-        self, status: str, record_root: Path, elapsed_seconds: float, output: Any = None
-    ) -> None:
-        self.status = status
-        self.record_root = record_root
-        self.elapsed_seconds = elapsed_seconds
-        self.output = output
 
 
 class _StubRuns:
@@ -51,8 +57,14 @@ class _StubRuns:
     def is_composite(self, name: str) -> bool:
         return False
 
-    def start(self, name: str, inputs: dict[str, Any], await_completion: bool) -> Any:
-        self.calls.append(("start", (name, inputs, await_completion)))
+    def start(
+        self,
+        name: str,
+        inputs: dict[str, Any],
+        await_completion: bool,
+        timeout_seconds: float | None = None,
+    ) -> Any:
+        self.calls.append(("start", (name, inputs, await_completion, timeout_seconds)))
         return self.started
 
     def start_composite(self, name: str, inputs: dict[str, Any]) -> object:
@@ -124,13 +136,21 @@ def test_run_topology_async_returns_running_shape(tmp_path: Path) -> None:
         "record_root": str(tmp_path / "any"),
         "status": "running",
     }
-    assert runs.calls == [("start", ("code_review", {"repo": "/tmp/x"}, False))]
+    assert runs.calls == [("start", ("code_review", {"repo": "/tmp/x"}, False, None))]
 
 
-def test_run_topology_takes_bundle_baseline_context_and_starts_the_run(tmp_path: Path) -> None:
+def test_run_topology_does_not_offer_bundle_baseline_or_context(tmp_path: Path) -> None:
     runs = _StubRuns()
     runs.started = _Started("s_topo_x", tmp_path, "running")
     tool = make_run_topology(runs)
+    assert list(tool.schema["properties"]) == [  # type: ignore[index]
+        "name",
+        "inputs",
+        "await_completion",
+        "timeout_seconds",
+    ]
+    for word in ("bundle", "baseline", "context", "=600"):
+        assert word not in tool.describe
     run_decoded(
         tool,
         [
@@ -143,12 +163,12 @@ def test_run_topology_takes_bundle_baseline_context_and_starts_the_run(tmp_path:
             }
         ],
     )
-    assert runs.calls == [("start", ("code_review", {"repo": "."}, True))]
+    assert runs.calls == [("start", ("code_review", {"repo": "."}, True, None))]
 
 
 def test_run_topology_poll_answers_the_status_of_the_run(tmp_path: Path) -> None:
     runs = _StubRuns()
-    runs.report = _Report("finalised", tmp_path, 12.5, {"answer": "42"})
+    runs.report = RunReport("s_topo_p", "finalised", tmp_path, 12.5, {"answer": "42"})
     tool = make_run_topology_poll(runs)
     result = run_decoded(tool, [{"name": "code_review", "run_id": "s_topo_p"}])
     assert result == {
@@ -236,3 +256,150 @@ def test_a_run_starts_and_is_polled_with_no_listener_up(
         run_decoded(make_run_topology(runs), [{"name": "nothing", "inputs": {}}])
     with pytest.raises(ValueError, match=r"^unknown run_id 'r_x' \(started via"):
         run_decoded(poll, [{"name": "nothing", "run_id": "r_x"}])
+
+
+class HeldFirst(Struct, frozen=True):
+    value: int
+
+
+class HeldSecond(Struct, frozen=True):
+    value: int
+
+
+class HeldVocabulary(StrEnum):
+    AFTER_FIRST = "after-first"
+
+
+def _held_topology(gate: threading.Event) -> Topology:
+    async def first(_input: object) -> AsyncIterator[HeldFirst]:
+        yield HeldFirst(value=1)
+
+    async def second(_input: object) -> AsyncIterator[HeldSecond]:
+        await asyncio.to_thread(gate.wait, 30)
+        yield HeldSecond(value=2)
+
+    first_producer = Producer(first, (HeldFirst,))
+    second_producer = Producer(second, (HeldSecond,))
+    return Topology(
+        producers=(first_producer, second_producer),
+        triggers=(
+            Trigger(
+                on=HeldFirst,
+                start=second_producer,
+                when=lambda context: True,
+                input=lambda context: {},
+                name=HeldVocabulary.AFTER_FIRST,
+                policy=PerEvent(),
+            ),
+        ),
+        initial=(Initial(first_producer, None),),
+        termination=quiescence(),
+    )
+
+
+def _held_runs(
+    tmp_path: Path, gate: threading.Event, monkeypatch: pytest.MonkeyPatch
+) -> OneShotRuns:
+    monkeypatch.setitem(
+        APP_BUILDERS, "best_of_n_verified", lambda responders, inputs, folder: _held_topology(gate)
+    )
+    return OneShotRuns(
+        applications=lambda: load_manifests(),
+        responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
+        catalog=lambda: None,
+        tail_seq=lambda root: -1,
+        on_fault=lambda run_id, exc, where: None,
+    )
+
+
+_HELD_INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model": "deterministic"}
+
+
+def _wait_until_not_live(runs: OneShotRuns, seconds: float) -> None:
+    deadline = time.monotonic() + seconds
+    while runs.live_run_ids():
+        assert time.monotonic() < deadline, "the run did not end"
+        time.sleep(0.05)
+
+
+def test_an_awaited_start_past_timeout_seconds_answers_timed_out_and_the_run_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = threading.Event()
+    runs = _held_runs(tmp_path, gate, monkeypatch)
+    earlier = set(state_folders.runs_dir().glob("s_topo_*.record"))
+    started = time.monotonic()
+    try:
+        with pytest.raises(TimeoutError, match=r"^timed out$"):
+            run_decoded(
+                make_run_topology(runs),
+                [{"name": "best_of_n_verified", "inputs": _HELD_INPUTS, "timeout_seconds": 0.5}],
+            )
+        assert 0.4 < time.monotonic() - started < 10
+        assert len(runs.live_run_ids()) == 1
+    finally:
+        gate.set()
+    _wait_until_not_live(runs, 30)
+    (record,) = set(state_folders.runs_dir().glob("s_topo_*.record")) - earlier
+    assert [envelope["kind"] for envelope in read_record(record)][-1] == RUN_FINALISED
+
+
+def test_an_awaited_start_with_no_timeout_seconds_holds_the_caller_until_the_run_ends(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = threading.Event()
+    runs = _held_runs(tmp_path, gate, monkeypatch)
+    answers: list[Any] = []
+    caller = threading.Thread(
+        target=lambda: answers.append(
+            run_decoded(
+                make_run_topology(runs), [{"name": "best_of_n_verified", "inputs": _HELD_INPUTS}]
+            )
+        )
+    )
+    caller.start()
+    try:
+        caller.join(1.0)
+        assert caller.is_alive() and not answers
+    finally:
+        gate.set()
+    caller.join(30)
+    assert answers[0]["status"] == "finalised"
+
+
+def test_a_composite_application_answers_the_ids_of_its_two_sessions(tmp_path: Path) -> None:
+    catalog = make_registry(base=tmp_path / "sessions").catalog
+    runs = OneShotRuns(
+        applications=lambda: load_manifests(),
+        responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
+        catalog=lambda: catalog,
+        tail_seq=lambda root: -1,
+        on_fault=lambda run_id, exc, where: None,
+    )
+    answer = run_decoded(
+        make_run_topology(runs),
+        [
+            {
+                "name": "pair_coding",
+                "inputs": {
+                    "builder_driver_model": "deterministic",
+                    "reviewer_driver_model": "deterministic",
+                    "workspace": str(tmp_path / "pair-ws"),
+                },
+            }
+        ],
+    )
+    builder = catalog.get(answer["builder_session_id"])
+    reviewer = catalog.get(answer["reviewer_session_id"])
+    assert answer["application"] == "pair_coding"
+    assert builder is not None and reviewer is not None
+    assert reviewer.composite_of == builder.session_id
+    assert answer["builder_record"] == builder.record_root
+    assert answer["reviewer_record"] == reviewer.record_root
+    assert set(answer) == {
+        "application",
+        "builder_session_id",
+        "reviewer_session_id",
+        "builder_record",
+        "reviewer_record",
+    }

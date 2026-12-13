@@ -187,41 +187,6 @@ def by_name(name: str) -> dict[str, Any] | None:
     return payload
 
 
-def run_topology(
-    application_name: str,
-    inputs: dict[str, Any],
-    *,
-    bundle: str | None = None,
-    baseline: dict[str, Any] | None = None,
-    context: dict[str, Any] | None = None,
-    await_completion: bool = True,
-    timeout_seconds: float | None = None,
-) -> dict[str, Any]:
-    body: dict[str, Any] = {"inputs": inputs, "await_completion": await_completion}
-    if bundle is not None:
-        body["bundle"] = bundle
-    if baseline is not None:
-        body["baseline"] = baseline
-    if context is not None:
-        body["context"] = context
-    status, payload = _request(
-        "POST", f"/api/topology/{application_name}/run", body, timeout=timeout_seconds
-    )
-    if status != 200:
-        raise DaemonError(status, payload)
-    return payload
-
-
-def topology_status(application_name: str, run_id: str) -> dict[str, Any]:
-    from urllib.parse import quote
-
-    path = f"/api/topology/{quote(application_name)}/status?run_id={quote(run_id)}"
-    status, payload = _request("GET", path, None)
-    if status != 200:
-        raise DaemonError(status, payload)
-    return payload
-
-
 __all__ = [
     "DaemonError",
     "DaemonNotRunning",
@@ -233,7 +198,5 @@ __all__ = [
     "is_running",
     "list_sessions",
     "patch_session",
-    "run_topology",
-    "topology_status",
     "turn",
 ]

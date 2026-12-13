@@ -24,6 +24,7 @@ from orchestration.vocabulary.refusals import (
 
 TOOL_NAME_RUN_TOPOLOGY: Final[str] = "run_topology"
 TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
+REFUSALS = (UnknownApplication, SessionApplication, MissingInput, NoBuilder, BuilderFailed)
 
 
 class StartedRunView(Protocol):
@@ -38,27 +39,25 @@ class StartedRunView(Protocol):
 
 
 class RunReportView(Protocol):
-    @property
-    def status(self) -> str: ...
+    def answer(self, application: str) -> dict[str, Any]: ...
 
-    @property
-    def record_root(self) -> Path: ...
 
-    @property
-    def elapsed_seconds(self) -> float: ...
-
-    @property
-    def output(self) -> Any: ...
+class StartedCompositeView(Protocol):
+    def answer(self) -> dict[str, Any]: ...
 
 
 class ApplicationRuns(Protocol):
     def is_composite(self, name: str) -> bool: ...
 
     def start(
-        self, name: str, inputs: dict[str, Any], await_completion: bool
+        self,
+        name: str,
+        inputs: dict[str, Any],
+        await_completion: bool,
+        timeout_seconds: float | None = None,
     ) -> StartedRunView: ...
 
-    def start_composite(self, name: str, inputs: dict[str, Any]) -> object: ...
+    def start_composite(self, name: str, inputs: dict[str, Any]) -> StartedCompositeView: ...
 
     def status(self, run_id: str) -> RunReportView: ...
 
@@ -68,9 +67,6 @@ _RUN_TOPOLOGY_SCHEMA: dict[str, Any] = {
     "properties": {
         "name": {"type": "string"},
         "inputs": {"type": "object"},
-        "bundle": {"type": "string"},
-        "baseline": {"type": "object"},
-        "context": {"type": "object"},
         "await_completion": {"type": "boolean"},
         "timeout_seconds": {"type": "number"},
     },
@@ -93,9 +89,6 @@ _RUN_TOPOLOGY_POLL_SCHEMA: dict[str, Any] = {
 class RunTopologyArgs(Struct, frozen=True):
     name: Any = UNSET
     inputs: Any = UNSET
-    bundle: Any = None
-    baseline: Any = None
-    context: Any = None
     await_completion: Any = UNSET
     timeout_seconds: Any = UNSET
 
@@ -103,45 +96,6 @@ class RunTopologyArgs(Struct, frozen=True):
 class RunTopologyPollArgs(Struct, frozen=True):
     name: Any = UNSET
     run_id: Any = UNSET
-
-
-def _no_builder_text(name: str, composite: bool) -> str:
-    if composite:
-        return f"composite application {name!r} has no builder in COMPOSITE_APP_BUILDERS"
-    return (
-        f"application {name!r} has no dispatch builder in "
-        "APP_BUILDERS; the manifest parses but no runner is wired"
-    )
-
-
-def _answer_of(
-    runs: ApplicationRuns, name: str, inputs: dict[str, Any], await_completion: bool
-) -> dict[str, Any]:
-    try:
-        composite = runs.is_composite(name)
-    except UnknownApplication:
-        raise ValueError(f"unknown application {name!r}") from None
-    except SessionApplication:
-        raise ValueError(
-            f"application {name!r} has runs='session'; open it via "
-            "POST /api/session (session-shape apps do not dispatch through /run)"
-        ) from None
-    try:
-        if composite:
-            runs.start_composite(name, inputs)
-            return {}
-        started = runs.start(name, inputs, await_completion)
-    except MissingInput as exc:
-        raise ValueError(str(exc)) from None
-    except NoBuilder:
-        raise ValueError(_no_builder_text(name, composite)) from None
-    except BuilderFailed as exc:
-        raise ValueError(str(exc)) from None
-    return {
-        "run_id": started.run_id,
-        "record_root": str(started.record_root),
-        "status": started.status,
-    }
 
 
 def _run_topology_impl(
@@ -155,22 +109,25 @@ def _run_topology_impl(
         )
     inputs = dict(inputs)
     await_completion = bool(args.await_completion) if args.await_completion is not UNSET else True
-    if args.timeout_seconds is not UNSET:
-        float(args.timeout_seconds)
-    response = _answer_of(runs, name, inputs, await_completion)
-    if response.get("status") == RunStatus.FINALISED:
-        record_root = response["record_root"]
-        output = terminal_output(record_root)
+    timeout_seconds = float(args.timeout_seconds) if args.timeout_seconds is not UNSET else None
+    try:
+        if runs.is_composite(name):
+            return runs.start_composite(name, inputs).answer()
+        started = runs.start(name, inputs, await_completion, timeout_seconds)
+    except REFUSALS as exc:
+        raise ValueError(str(exc)) from None
+    if started.status == RunStatus.FINALISED:
+        record_root = str(started.record_root)
         return {
-            "run_id": response["run_id"],
+            "run_id": started.run_id,
             "child_root": record_root,
             "status": "finalised",
-            "output": output,
+            "output": terminal_output(record_root),
         }
     return {
-        "run_id": response["run_id"],
-        "record_root": response["record_root"],
-        "status": response.get("status", "running"),
+        "run_id": started.run_id,
+        "record_root": str(started.record_root),
+        "status": str(started.status),
     }
 
 
@@ -181,26 +138,17 @@ def _run_topology_poll_impl(
     run_id = str(require_argument(args.run_id, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
     try:
         report = runs.status(run_id)
-    except UnknownRun:
-        raise ValueError(
-            f"unknown run_id {run_id!r} (started via await_completion=false?)"
-        ) from None
-    return {
-        "run_id": run_id,
-        "status": report.status,
-        "record_root": str(report.record_root),
-        "elapsed_seconds": report.elapsed_seconds,
-        "application": name,
-        **({"output": report.output} if report.output is not None else {}),
-    }
+    except UnknownRun as exc:
+        raise ValueError(str(exc)) from None
+    return report.answer(name)
 
 
 def make_run_topology(runs: ApplicationRuns) -> Tool:
     return Tool(
         name=TOOL_NAME_RUN_TOPOLOGY,
         describe=(
-            f"{TOOL_NAME_RUN_TOPOLOGY}(name, inputs, bundle?, baseline?, context?, "
-            "await_completion?=true, timeout_seconds?=600) -> "
+            f"{TOOL_NAME_RUN_TOPOLOGY}(name, inputs, await_completion?=true, "
+            "timeout_seconds?) -> "
             "{output, child_root, run_id} on completion OR {run_id, "
             "record_root, status:'running'} when await_completion=false"
         ),
