@@ -35,20 +35,19 @@ function controller(answers: boolean[]): RunController {
   return ctl;
 }
 const handle = (ctl: RunController, env: RecordEnvelope) =>
-  (ctl as unknown as { handleEnvelope(s: string, e: RecordEnvelope): void }).handleEnvelope(
-    "s_test",
-    env,
-  );
+  (
+    ctl as unknown as { fold: { handleEnvelope(s: string, e: RecordEnvelope): void } }
+  ).fold.handleEnvelope("s_test", env);
 const rows = (ctl: RunController) =>
   ctl.snapshot().transcript.map((r) => `${r.role}:${r.seq > 0 ? "rec" : "echo"}:${r.text}`);
 
 test("a refused echo is not taken by a later message with the same words, and its warning stays under it", async () => {
   const ctl = controller([false, true]);
   let refused = 0;
-  await ctl.submitLine("what is this", [], () => {
+  await ctl.commands.submitLine("what is this", [], () => {
     refused++;
   });
-  await ctl.submitLine("what is this", [], () => {
+  await ctl.commands.submitLine("what is this", [], () => {
     refused++;
   });
   assert.strictEqual(refused, 1);
@@ -62,8 +61,8 @@ test("a refused echo is not taken by a later message with the same words, and it
 
 test("the record's message replaces its own echo, oldest first", async () => {
   const ctl = controller([true, true]);
-  await ctl.submitLine("again");
-  await ctl.submitLine("again");
+  await ctl.commands.submitLine("again");
+  await ctl.commands.submitLine("again");
   handle(ctl, { seq: 5, kind: EnvelopeKind.UserMessage, payload: { text: "again" } });
   handle(ctl, { seq: 6, kind: EnvelopeKind.UserMessage, payload: { text: "again" } });
   assert.deepStrictEqual(rows(ctl), ["user:rec:again", "user:rec:again"]);
@@ -75,7 +74,7 @@ test("the record's message replaces its own echo, oldest first", async () => {
 
 test("a message with no waiting echo (another client's, or a replay) is added as its own row", async () => {
   const ctl = controller([false]);
-  await ctl.submitLine("mine");
+  await ctl.commands.submitLine("mine");
   handle(ctl, { seq: 3, kind: EnvelopeKind.UserMessage, payload: { text: "mine" } });
   assert.deepStrictEqual(rows(ctl), [
     "user:echo:mine",
@@ -87,9 +86,9 @@ test("a message with no waiting echo (another client's, or a replay) is added as
 test("a refused turn is not counted: the next message has the turn index the refused one had", async () => {
   const ctl = controller([true, false, true]);
   clearBuffer();
-  await ctl.submitLine("one");
-  await ctl.submitLine("refused");
-  await ctl.submitLine("two");
+  await ctl.commands.submitLine("one");
+  await ctl.commands.submitLine("refused");
+  await ctl.commands.submitLine("two");
   assert.deepStrictEqual(
     bufferedSignals()
       .filter((r) => r.name === Signal.TURN_SUBMITTED)

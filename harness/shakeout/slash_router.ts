@@ -26,9 +26,9 @@ export const flow: Flow = {
       defects.push({ category, observed, expected, reproduces: true, severity: "high" });
 
     const driver = await sessionDriver(ctx.server.baseUrl);
-    await controller.loadDriverRoster();
-    controller.pickDriver(driver);
-    await controller.openSession({ driver });
+    await controller.catalog.loadDriverRoster();
+    controller.form.pickDriver(driver);
+    await controller.attach.openSession({ driver });
     const sid = controller.snapshot().sessionId;
     if (!sid) {
       fail(
@@ -41,7 +41,7 @@ export const flow: Flow = {
     }
     const rows = () => controller.snapshot().transcript;
 
-    await controller.submitLine("/help");
+    await controller.commands.submitLine("/help");
     const help = rows().find((r) => r.kind === "SlashHelp") as { helpRows?: unknown[] } | undefined;
     if (!help?.helpRows?.length)
       fail(
@@ -50,11 +50,11 @@ export const flow: Flow = {
         "/help lists the commands",
       );
 
-    await controller.submitLine("/model deterministic");
+    await controller.commands.submitLine("/model deterministic");
     if (controller.snapshot().driver !== "deterministic")
       fail("model_not_set", `driver ${controller.snapshot().driver}`, "/model sets the driver");
 
-    await controller.submitLine("/name shakeout-slash");
+    await controller.commands.submitLine("/name shakeout-slash");
     const named = await client.fetchJson<{ name?: string | null }>(
       `/api/session/${encodeURIComponent(sid)}`,
       { method: "GET" },
@@ -62,13 +62,13 @@ export const flow: Flow = {
     if (!named.ok || named.data.name !== "shakeout-slash")
       fail("name_not_persisted", JSON.stringify(named), "/name renames the session on the server");
 
-    await controller.submitLine("/list");
+    await controller.commands.submitLine("/list");
     if (!rows().some((r) => r.kind === "SlashListed"))
       fail("list_no_row", "no SlashListed row", "/list appends the session list");
 
-    await controller.submitLine("/interrupt");
+    await controller.commands.submitLine("/interrupt");
 
-    await controller.submitLine("/clear");
+    await controller.commands.submitLine("/clear");
     if (rows().length !== 0)
       fail(
         "clear_left_rows",
@@ -76,7 +76,7 @@ export const flow: Flow = {
         "/clear empties the transcript",
       );
 
-    for (const line of UNKNOWN) await controller.submitLine(line);
+    for (const line of UNKNOWN) await controller.commands.submitLine(line);
     const unknown = new Set(
       emitted.filter((e) => e.tag === "SLASH_UNKNOWN").map((e) => String(e.payload.cmd)),
     );
@@ -97,7 +97,7 @@ export const flow: Flow = {
         );
     }
 
-    await controller.submitLine("/exit");
+    await controller.commands.submitLine("/exit");
     const deadline = Date.now() + 10_000;
     while (Date.now() < deadline && controller.snapshot().sessionId !== null)
       await new Promise((r) => setTimeout(r, 100));

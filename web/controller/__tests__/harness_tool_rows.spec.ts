@@ -25,10 +25,9 @@ function controller(): RunController {
 }
 
 function feed(c: RunController, env: Partial<RecordEnvelope>): void {
-  (c as unknown as { handleEnvelope(sid: string, e: RecordEnvelope): void }).handleEnvelope(
-    "s",
-    env as RecordEnvelope,
-  );
+  (
+    c as unknown as { fold: { handleEnvelope(sid: string, e: RecordEnvelope): void } }
+  ).fold.handleEnvelope("s", env as RecordEnvelope);
 }
 
 test("a harness's own call and its MCP call to Substrate each make one card, labelled", () => {

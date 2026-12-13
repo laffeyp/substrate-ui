@@ -10,31 +10,24 @@
 // Corresponds to Fowler's Presentation Model / MVVM's ViewModel / Cockburn's
 // hexagonal core. The `SubstrateClient` port keeps the transport swappable.
 
-import type { AssayReport, AssayRow, SessionRow } from "./catalog/catalog_wire";
-import type { RecordEnvelope } from "./record_view/record_types";
+import type { TranscriptPort } from "./record_view/record_types";
 import type { PaneView, ViewStore } from "./pane_view";
 import type { SubstrateClient, Unsubscribe } from "../transport/substrate_client";
 import { emit as sddEmit } from "../instrumentation/signal_emitter";
-import {
-  RecordOpenedHow,
-  Signal,
-  TurnInterruptedTier,
-  type SignalPayloads,
-} from "../vocabulary/signals.gen";
+import { Signal, type SignalPayloads } from "../vocabulary/signals.gen";
 import { RecordView } from "./record_view/record_view";
 import { StreamFold } from "./stream_fold";
 import { Catalog } from "./catalog/catalog";
 import { RunListing } from "./run_record/run_listing";
 import { KernelProjections } from "./projections/kernel_projections";
 import { Input } from "./input/input";
-import type { SendPreconditions, SendTurnOptions, TurnAttachment } from "./input/input";
+import type { SendPreconditions } from "./input/input";
 import { SessionForm } from "./run_record/session_form";
 import { ManifestEdit } from "./input/manifest_edit";
 import { SlashCommands } from "./input/slash_commands";
 import { Attach } from "./attach";
 import type { OpenSessionRequest, RunResets } from "./attach";
 import { SessionLifecycle } from "./run_record/session_lifecycle";
-import type { SlashCatalogEntry } from "./input/slash_commands";
 
 export type { OpenSessionRequest };
 
@@ -54,61 +47,66 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
   private readonly eventListeners = new Set<EventListener>();
   private readonly recordView = new RecordView(this);
   private readonly fold: StreamFold;
-  private readonly catalog: Catalog;
-  private readonly work: RunListing;
-  private readonly language: KernelProjections;
-  private readonly turns: Input;
-  private readonly picks: SessionForm;
-  private readonly settings: ManifestEdit;
-  private readonly slash: SlashCommands;
-  private readonly attach: Attach;
-  private readonly studio: SessionLifecycle;
+  readonly port: TranscriptPort;
+  readonly catalog: Catalog;
+  readonly listing: RunListing;
+  readonly projections: KernelProjections;
+  readonly input: Input;
+  readonly form: SessionForm;
+  readonly manifest: ManifestEdit;
+  readonly commands: SlashCommands;
+  readonly attach: Attach;
+  readonly lifecycle: SessionLifecycle;
 
   paneId: number | null = null;
 
   constructor(private readonly client: SubstrateClient) {
     this.fold = new StreamFold(this, this.client, this.recordView);
+    this.port = this.fold;
     this.catalog = new Catalog(this, this.client);
-    this.work = new RunListing(this, this.client, this.fold, this.recordView.delegateCalls);
-    this.language = new KernelProjections(this, this.client);
-    this.turns = new Input(this, this.client, this.fold, this);
-    this.settings = new ManifestEdit(this, this.client, this.fold);
-    this.picks = new SessionForm(this, this.client, this.fold, this.catalog);
-    this.studio = new SessionLifecycle(this, this.client);
+    this.listing = new RunListing(this, this.client, this.fold, this.recordView.delegateCalls);
+    this.projections = new KernelProjections(this, this.client);
+    this.input = new Input(this, this.client, this.fold, this);
+    this.manifest = new ManifestEdit(this, this.client, this.fold);
+    this.form = new SessionForm(this, this.client, this.fold, this.catalog);
+    this.lifecycle = new SessionLifecycle(this, this.client);
     this.attach = new Attach(
       this,
       this.client,
       this,
       this.fold,
       this.recordView,
-      this.work,
-      this.language,
+      this.listing,
+      this.projections,
+      this.manifest,
+      this.input,
     );
-    this.slash = new SlashCommands(this, this.fold, this.turns, this.settings, {
+    this.commands = new SlashCommands(this, this.fold, this.input, this.manifest, {
       endSession: (reason) => this.attach.endSession(reason),
-      pickDriver: (name) => this.picks.pickDriver(name),
+      pickDriver: (name) => this.form.pickDriver(name),
       loadLiveSessions: () => this.catalog.loadLiveSessions(),
-      refreshLanguage: () => this.language.refreshLanguage(),
-      refreshRuns: () => this.work.refreshRuns(),
-      stopRun: (runId) => this.work.stopRun(runId),
+      refreshLanguage: () => this.projections.refreshLanguage(),
+      refreshRuns: () => this.listing.refreshRuns(),
+      stopRun: (runId) => this.listing.stopRun(runId),
     });
     this.fold.bindRows({
       store: this,
       port: this.fold,
       view: this.recordView,
-      confirmations: this.turns,
-      listing: this.work,
-      projections: this.language,
+      confirmations: this.input,
+      listing: this.listing,
+      projections: this.projections,
+      manifest: this.manifest,
     });
     this.snap = {
       ...this.attach.empty(),
       ...this.recordView.empty(),
       ...this.fold.empty(),
-      ...this.turns.empty(),
-      ...this.work.empty(),
-      ...this.language.empty(),
-      ...this.settings.empty(),
-      ...this.picks.empty(),
+      ...this.input.empty(),
+      ...this.listing.empty(),
+      ...this.projections.empty(),
+      ...this.manifest.empty(),
+      ...this.form.empty(),
       ...this.catalog.empty(),
       turnIndex: 0,
     };
@@ -139,150 +137,12 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     for (const listener of this.eventListeners) listener(event);
   }
 
-  loadDriverRoster(): Promise<void> {
-    return this.catalog.loadDriverRoster();
-  }
-  loadLiveSessions(): Promise<void> {
-    return this.catalog.loadLiveSessions();
-  }
-  loadTopologyGraph(recordName: string): Promise<void> {
-    return this.language.loadTopologyGraph(recordName);
-  }
-  loadAssays(): Promise<AssayRow[]> {
-    return this.catalog.loadAssays();
-  }
-  loadAssayReport(name: string): Promise<AssayReport | null> {
-    return this.catalog.loadAssayReport(name);
-  }
-  loadRecentWorkspaces(): Promise<void> {
-    return this.catalog.loadRecentWorkspaces();
-  }
-  addWorkspace(path: string): Promise<void> {
-    return this.catalog.addWorkspace(path);
-  }
-  loadSessionsByWorkspace(
-    workspacePath: string,
-    offset: number,
-    limit: number,
-  ): Promise<{ rows: SessionRow[]; total: number; offset: number; limit: number }> {
-    return this.catalog.loadSessionsByWorkspace(workspacePath, offset, limit);
-  }
-  loadBundleRoster(): Promise<void> {
-    return this.catalog.loadBundleRoster();
-  }
-  pickDriverVersion(driver: string, versionId: string | null): void {
-    this.picks.pickDriverVersion(driver, versionId);
-  }
-  openSession(request?: OpenSessionRequest): Promise<void> {
-    return this.attach.openSession(request);
-  }
-  refreshTasks(): Promise<void> {
-    return this.work.refreshTasks();
-  }
-  refreshRuns(): Promise<void> {
-    return this.work.refreshRuns();
-  }
-  refreshChildren(since?: number): Promise<void> {
-    return this.work.refreshChildren(since);
-  }
-  stopRun(runId: string): Promise<void> {
-    return this.work.stopRun(runId);
-  }
-  noteLine(text: string): void {
-    this.fold.appendNote(text, true);
-  }
-  attachRun(recordRoot: string, topology: string, runId: string): Promise<void> {
-    return this.attach.attachRun(recordRoot, topology, runId);
-  }
-  refreshLanguage(): void {
-    this.language.refreshLanguage();
-  }
-  stopTask(taskId: string): Promise<void> {
-    return this.work.stopTask(taskId);
-  }
-  sendTurn(text: string, opts?: SendTurnOptions): Promise<void> {
-    return this.turns.sendTurn(text, opts);
-  }
-  attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
-    return this.attach.attachRecordRoot(recordRoot, how);
-  }
-  openRecord(sessionId: string): Promise<void> {
-    return this.attach.openRecord(sessionId);
-  }
-  attachExisting(sessionId: string): Promise<void> {
-    return this.attach.attachExisting(sessionId);
-  }
-  endSession(reason?: string): Promise<void> {
-    return this.attach.endSession(reason);
-  }
-  pickDriver(name: string): void {
-    this.picks.pickDriver(name);
-  }
-  openAuthPrompt(cli: string): void {
-    this.picks.openAuthPrompt(cli);
-  }
-  pickControls(length: string | null, tone: string | null): void {
-    this.picks.pickControls(length, tone);
-  }
-  pickBundle(slug: string | null): void {
-    this.picks.pickBundle(slug);
-  }
-  pickWorkspace(path: string | null): void {
-    this.picks.pickWorkspace(path);
-  }
-  validateSpec(spec: Record<string, unknown>): Promise<{ valid: boolean; error?: string }> {
-    return this.studio.validateSpec(spec);
-  }
-  buildSpec(
-    spec: Record<string, unknown>,
-  ): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> {
-    return this.studio.buildSpec(spec);
-  }
-  submitLine(
-    line: string,
-    attachments?: TurnAttachment[],
-    onRefused?: () => void,
-  ): Promise<boolean> {
-    return this.slash.submitLine(line, attachments, onRefused);
-  }
-  slashCatalog(): SlashCatalogEntry[] {
-    return this.slash.slashCatalog();
-  }
-  nameSession(newName: string): Promise<void> {
-    return this.settings.nameSession(newName);
-  }
-  setControl(field: "guidance" | "length" | "tone" | "handoff", value: string): Promise<void> {
-    return this.settings.setControl(field, value);
-  }
-  setLanguage(on: boolean): Promise<void> {
-    return this.settings.setLanguage(on);
-  }
-  setThink(value: "on" | "off" | "auto"): Promise<void> {
-    return this.settings.setThink(value);
-  }
-  setReasoningEffort(level: string): Promise<void> {
-    return this.settings.setReasoningEffort(level);
-  }
-  guidanceLevel(): string | null {
-    return this.settings.guidanceLevel();
-  }
-  renameSession(newName: string): Promise<void> {
-    return this.settings.renameSession(newName);
-  }
-  interruptTurn(tier?: TurnInterruptedTier, recordRoot?: string): Promise<void> {
-    return this.turns.interruptTurn(tier, recordRoot);
-  }
-
   disconnect(): void {
     this.fold.disconnect();
-    this.work.dispose();
-    this.language.dispose();
+    this.listing.dispose();
+    this.projections.dispose();
     this.attach.dispose();
     this.listeners.clear();
-  }
-
-  private handleEnvelope(sessionId: string, env: RecordEnvelope): void {
-    this.fold.handleEnvelope(sessionId, env);
   }
 
   async ensureOpen(): Promise<void> {
@@ -291,7 +151,7 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
 
   resumeIfEnded(): void {
     const sessionId = this.snap.sessionId;
-    if (sessionId && this.recordView.clearEnded()) this.fold.attachStream(sessionId);
+    if (sessionId && this.recordView.clearEnded()) this.fold.follower.attach(sessionId);
   }
 
   turnSent(): void {
@@ -315,10 +175,10 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     this.fold.reset();
     return {
       ...this.recordView.reset(),
-      ...this.turns.reset(nextSessionId),
-      ...this.work.reset(),
-      ...this.language.reset(),
-      ...this.settings.reset(),
+      ...this.input.reset(nextSessionId),
+      ...this.listing.reset(),
+      ...this.projections.reset(),
+      ...this.manifest.reset(),
       ...this.attach.reset(),
     };
   }

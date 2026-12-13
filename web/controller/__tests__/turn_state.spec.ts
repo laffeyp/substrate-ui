@@ -33,10 +33,9 @@ function controller(): RunController {
 }
 
 function feed(c: RunController, env: Partial<RecordEnvelope>): void {
-  (c as unknown as { handleEnvelope(sid: string, e: RecordEnvelope): void }).handleEnvelope(
-    "s",
-    env as RecordEnvelope,
-  );
+  (
+    c as unknown as { fold: { handleEnvelope(sid: string, e: RecordEnvelope): void } }
+  ).fold.handleEnvelope("s", env as RecordEnvelope);
 }
 
 test("tool calls that reuse a call id across turns keep their own result and progress", () => {
@@ -80,7 +79,7 @@ test("tool calls that reuse a call id across turns keep their own result and pro
 test("a failed turn request records the failure on the snapshot", async () => {
   const c = controller();
   (c as unknown as { snap: { sessionId: string } }).snap.sessionId = "s";
-  await c.sendTurn("go");
+  await c.input.sendTurn("go");
   const f = c.snapshot().turnFailure;
   assert.ok(f, "turnFailure set");
   assert.match(f.detail, /TimeoutError/);
@@ -144,9 +143,9 @@ test("background tasks: refresh fills the snapshot; stop posts and refreshes", a
   } as unknown as SubstrateClient;
   const c = new RunController(client);
   (c as unknown as { snap: { sessionId: string } }).snap.sessionId = "s_1";
-  await c.refreshTasks();
+  await c.listing.refreshTasks();
   assert.strictEqual(c.snapshot().backgroundTasks[0].status, "running");
-  await c.stopTask("bg_1");
+  await c.listing.stopTask("bg_1");
   assert.ok(
     calls.some((x) => x.path === "/api/session/s_1/tasks/bg_1/stop" && x.method === "POST"),
   );

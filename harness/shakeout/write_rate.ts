@@ -31,7 +31,7 @@
 // are reported either way, as the baseline stages 4, 5 and 7 must not worsen. Exit 0 pass, 1 a
 // bound missed with requests pending, 2 a failure with nothing pending.
 //
-// The second pane is driven through its controller (`window.__vm.get(n).sendTurn`) and a page
+// The second pane is driven through its controller (`window.__vm.get(n).input.sendTurn`) and a page
 // `fetch` of its file, not typed into: the editor is the window's view while pane 1 writes, so the
 // other panes are not drawn. The requests are the ones the input bar and the editor send.
 //
@@ -235,7 +235,7 @@ async function secondPane(win: Page, pane: number, session: string): Promise<Sec
   const out: Second = { replyMs: null, readMs: null, replyDone: null };
   const before = (await paneState(win, pane))?.envelopes ?? 0;
   const started = Date.now();
-  const sent = win.evaluate(`void window.__vm.get(${pane}).sendTurn("hello")`);
+  const sent = win.evaluate(`void window.__vm.get(${pane}).input.sendTurn("hello")`);
   const answered = daemonOf(win)
     .call(
       "GET",

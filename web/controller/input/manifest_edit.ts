@@ -9,6 +9,25 @@ import type { SubstrateClient } from "../../transport/substrate_client";
 import { GUIDANCE_LEVEL_BUNDLES } from "../../vocabulary/controls.gen";
 import { SessionRenamedOutcome, Signal } from "../../vocabulary/signals.gen";
 
+export interface ManifestFields {
+  driver?: string | null;
+  bundle?: string | null;
+  length?: string | null;
+  tone?: string | null;
+  handoff?: string | null;
+  language?: boolean;
+  driver_params?: Record<string, unknown> | null;
+}
+
+function thinkingOf(
+  params: Record<string, unknown> | null,
+): Pick<PaneView, "think" | "reasoningEffort"> {
+  return {
+    think: typeof params?.think === "boolean" ? params.think : null,
+    reasoningEffort: typeof params?.reasoning_effort === "string" ? params.reasoning_effort : null,
+  };
+}
+
 export class ManifestEdit {
   constructor(
     private readonly store: ViewStore,
@@ -41,6 +60,19 @@ export class ManifestEdit {
       tone: null,
       handoff: null,
     };
+  }
+
+  load(manifest: ManifestFields): void {
+    const delta: Partial<PaneView> = {};
+    if (manifest.driver !== undefined)
+      delta.driver = manifest.driver ?? this.store.snapshot().driver;
+    if (manifest.bundle !== undefined) delta.bundleSlug = manifest.bundle;
+    for (const field of ["length", "tone", "handoff"] as const)
+      if (manifest[field] !== undefined) delta[field] = manifest[field];
+    if (manifest.language !== undefined) delta.languageEnabled = manifest.language;
+    if (manifest.driver_params !== undefined)
+      Object.assign(delta, thinkingOf(manifest.driver_params));
+    this.store.patch(delta);
   }
 
   async nameSession(newName: string): Promise<void> {

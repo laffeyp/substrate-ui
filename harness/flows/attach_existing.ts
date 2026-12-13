@@ -19,10 +19,10 @@ export const flow: Flow = {
 
     const openerClient = new NodeSubstrateClient(ctx.server.baseUrl);
     const opener = new RunController(openerClient);
-    await opener.loadDriverRoster();
-    await opener.openSession({ driver });
+    await opener.catalog.loadDriverRoster();
+    await opener.attach.openSession({ driver });
     const sessionId = opener.snapshot().sessionId;
-    await opener.sendTurn("Reply with one short line — this is a replay fixture.");
+    await opener.input.sendTurn("Reply with one short line — this is a replay fixture.");
     const openerDeadline = Date.now() + PARK_TIMEOUT_MS;
     while (Date.now() < openerDeadline) {
       if (opener.snapshot().parkReason) break;
@@ -50,7 +50,7 @@ export const flow: Flow = {
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
-    await controller.attachExisting(sessionId);
+    await controller.attach.attachExisting(sessionId);
     await new Promise((r) => setTimeout(r, 2500));
 
     const defects: Defect[] = [];

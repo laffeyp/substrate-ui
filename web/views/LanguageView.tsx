@@ -113,7 +113,7 @@ export function LanguageView({ paneId }: { paneId: number }): React.ReactElement
             padding: "2px 9px",
           }}
           onClick={() => {
-            void ctl?.setLanguage(!enabled);
+            void ctl?.manifest.setLanguage(!enabled);
           }}
           title="kill switch: stop the language module measuring and reading this session"
         >

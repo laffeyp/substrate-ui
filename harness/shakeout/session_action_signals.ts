@@ -136,7 +136,7 @@ async function main(): Promise<void> {
         },
       }),
     });
-    await win.evaluate(() => (window as any).__vm.get(1).refreshTasks());
+    await win.evaluate(() => (window as any).__vm.get(1).listing.refreshTasks());
     await win.locator('[data-vm-task-stop="bg_fixture"]').first().waitFor({ timeout: 10_000 });
     await win.locator('[data-vm-task-stop="bg_fixture"]').first().click();
     await emitted(Signal.TASK_STOP_REQUESTED, null).catch(() => {

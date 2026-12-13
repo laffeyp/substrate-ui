@@ -63,11 +63,11 @@ async function main(): Promise<void> {
       ["bash", ["echo done"]],
     ];
 
-    await controller.loadDriverRoster();
-    controller.pickDriver("deterministic");
-    await controller.openSession({ driver: "deterministic", driverParams: { script } });
+    await controller.catalog.loadDriverRoster();
+    controller.form.pickDriver("deterministic");
+    await controller.attach.openSession({ driver: "deterministic", driverParams: { script } });
 
-    await controller.sendTurn("run the script");
+    await controller.input.sendTurn("run the script");
     if (!(await until(() => controller.snapshot().parkReason != null, PARK_TIMEOUT_MS))) {
       throw new Error("turn 1 never parked");
     }
@@ -82,7 +82,7 @@ async function main(): Promise<void> {
       throw new Error(`stream did not re-attach: ${attaches()} STREAM_ATTACHED`);
     }
 
-    await controller.sendTurn("run the script again");
+    await controller.input.sendTurn("run the script again");
     if (
       !(await until(
         () =>

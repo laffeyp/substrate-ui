@@ -68,6 +68,14 @@ export class Input implements InputConfirmations {
     return { nextTurnIndex: 0, turnFailure: null };
   }
 
+  noteTurnFailure(detail: string): void {
+    this.store.patch({ turnFailure: { detail, atT: Date.now() / 1000 } });
+  }
+
+  forgetTurns(): void {
+    this.store.patch({ nextTurnIndex: 0 });
+  }
+
   recorded(
     sessionId: string,
     envelope: RecordEnvelope,
@@ -165,7 +173,7 @@ export class Input implements InputConfirmations {
         role: "warning",
         text: `turn refused: ${result.detail}`,
       });
-      this.store.patch({ turnFailure: { detail: String(result.detail), atT: Date.now() / 1000 } });
+      this.noteTurnFailure(String(result.detail));
       if (this.ackPending?.turnIndex === turnIndex) this.ackPending = null;
       this.store.emit(Signal.TURN_REFUSED, {
         failure_class: result.failureClass,

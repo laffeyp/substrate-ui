@@ -298,7 +298,9 @@ async function script(
   );
   const ending = lastFoldedSeq(await buffered(win));
   const detachedAt = (await buffered(win)).slice(-1)[0].proc_seq;
-  await win.evaluate(`window.__vm.get(1).attachRecordRoot(${JSON.stringify(recordRoot)}, "run")`);
+  await win.evaluate(
+    `window.__vm.get(1).attach.attachRecordRoot(${JSON.stringify(recordRoot)}, "run")`,
+  );
   await waitCount(win, "the record's stream attached", ATTACH_BOUND, Signal.STREAM_ATTACHED, 2);
   await waitCount(win, "the record's stream errored", ATTACH_BOUND, Signal.STREAM_RECONNECTING, 1);
   await pollUntil(

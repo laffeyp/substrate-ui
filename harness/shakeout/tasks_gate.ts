@@ -42,12 +42,12 @@ const sleepers = (): number => descendantsMatching(backendPids(launch.state), /^
     const sid = await win.evaluate(
       async ([override, fallback]) => {
         const c = (window as any).__vm.get(1) ?? (window as any).__vm.spawn(1);
-        await c.loadDriverRoster();
+        await c.catalog.loadDriverRoster();
         const drv = override || fallback;
         if (!drv) throw new Error("no default driver in /api/models and TASKS_DRIVER unset");
-        c.pickDriver(drv);
-        await c.openSession({ driver: drv });
-        void c.sendTurn(
+        c.form.pickDriver(drv);
+        await c.attach.openSession({ driver: drv });
+        void c.input.sendTurn(
           "Call the bash tool with cmd 'sleep 301' and run_in_background true. Then reply with the word ok.",
         );
         return c.snapshot().sessionId as string;

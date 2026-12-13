@@ -25,7 +25,9 @@ import { waitForApp } from "../library/window_reading";
 type Row = { role: string; text: string };
 type Pane = {
   snapshot(): { sessionId: string | null; transcript: Row[] };
-  attachExisting(id: string): Promise<void>;
+  attach: {
+    attachExisting(id: string): Promise<void>;
+  };
 };
 type Vm = { get(id: number): Pane | null };
 
@@ -65,7 +67,7 @@ async function main(): Promise<void> {
     const warnings: Record<string, string[]> = {};
     for (const [label, sid] of Object.entries(ids)) {
       await win.evaluate(async (id) => {
-        await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id);
+        await (window as unknown as { __vm: Vm }).__vm.get(1)!.attach.attachExisting(id);
       }, sid);
       await win
         .waitForFunction(

@@ -41,7 +41,7 @@ export async function openToolOutputSession(
     [
       "(function () {",
       "  var vm = window.__vm;",
-      `  return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)});`,
+      `  return (vm.get(1) || vm.spawn(1)).attach.attachExisting(${JSON.stringify(sessionId)});`,
       "})()",
     ].join("\n"),
   );

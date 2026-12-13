@@ -47,7 +47,7 @@ async function main(): Promise<void> {
         if (!(await post(`/api/session/${sid}/turn`, { text: t })).ok)
           throw new Error(`turn ${t} refused`);
       await win.evaluate(
-        `(function () { var c = window.__vm.get(1); return c.attachExisting(${JSON.stringify(sid)}).then(function () { return c.sendTurn("four"); }); })()`,
+        `(function () { var c = window.__vm.get(1); return c.attach.attachExisting(${JSON.stringify(sid)}).then(function () { return c.input.sendTurn("four"); }); })()`,
       );
       await waitForExpression(
         win,

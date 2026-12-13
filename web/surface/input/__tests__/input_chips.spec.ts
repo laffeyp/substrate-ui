@@ -12,8 +12,10 @@ const sent: [string, unknown][] = [];
   __vm: {
     setActive() {},
     get: () => ({
-      submitLine: (line: string, chips: unknown) => {
-        sent.push([line, chips]);
+      commands: {
+        submitLine: (line: string, chips: unknown) => {
+          sent.push([line, chips]);
+        },
       },
     }),
   },

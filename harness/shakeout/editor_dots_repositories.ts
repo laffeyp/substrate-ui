@@ -127,7 +127,7 @@ async function main(): Promise<void> {
     })) as { session_id: string };
     await daemon.post(`/api/session/${made.session_id}/turn`, { text: "hello" });
     await win.evaluate(
-      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(made.session_id)}); })()`,
+      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attach.attachExisting(${JSON.stringify(made.session_id)}); })()`,
     );
     await waitForExpression(
       win,

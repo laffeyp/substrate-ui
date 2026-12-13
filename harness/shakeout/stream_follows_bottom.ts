@@ -21,7 +21,7 @@ type Pos = { top: number; gap: number; h: number; view: number };
 async function send(win: Page, text: string): Promise<void> {
   const ROWS = `Array.from((${SCROLLER}).children).reduce((sum, el) => sum + el.getBoundingClientRect().height, 0)`;
   const before = (await win.evaluate(ROWS)) as number;
-  await win.evaluate(`window.__vm.get(1).sendTurn(${JSON.stringify(text)})`);
+  await win.evaluate(`window.__vm.get(1).input.sendTurn(${JSON.stringify(text)})`);
   await waitForExpression(win, `${ROWS} > ${before} + 5 * 26`, { timeout: 20_000 });
   await settled(win);
 }

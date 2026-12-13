@@ -46,12 +46,20 @@ type Snap = {
 type Vm = {
   get(id: number): {
     snapshot(): Snap;
-    loadDriverRoster(): Promise<void>;
-    pickDriver(n: string): void;
-    openSession(o: { driver: string }): Promise<void>;
-    sendTurn(t: string): Promise<void>;
-    endSession(r?: string): Promise<void>;
-    attachExisting(id: string): Promise<void>;
+    catalog: {
+      loadDriverRoster(): Promise<void>;
+    };
+    form: {
+      pickDriver(n: string): void;
+    };
+    attach: {
+      openSession(o: { driver: string }): Promise<void>;
+      endSession(r?: string): Promise<void>;
+      attachExisting(id: string): Promise<void>;
+    };
+    input: {
+      sendTurn(t: string): Promise<void>;
+    };
   } | null;
   spawn(id: number): unknown;
 };
@@ -81,12 +89,12 @@ async function main(): Promise<void> {
       async ([first, override, fallback]) => {
         const vm = (window as unknown as { __vm: Vm }).__vm;
         const c = (vm.get(1) ?? vm.spawn(1)) as NonNullable<ReturnType<Vm["get"]>>;
-        await c.loadDriverRoster();
+        await c.catalog.loadDriverRoster();
         const drv = override || fallback;
         if (!drv) throw new Error("no default driver");
-        c.pickDriver(drv);
-        await c.openSession({ driver: drv });
-        await c.sendTurn(first);
+        c.form.pickDriver(drv);
+        await c.attach.openSession({ driver: drv });
+        await c.input.sendTurn(first);
         return c.snapshot().sessionId;
       },
       [FIRST, process.env.SMOKE_DRIVER || "", defaults.default ?? ""] as const,
@@ -109,11 +117,11 @@ async function main(): Promise<void> {
     if (!firstReply) die("first turn produced no model reply");
 
     await win.evaluate(async () => {
-      await (window as unknown as { __vm: Vm }).__vm.get(1)!.endSession("user_end");
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.attach.endSession("user_end");
     });
 
     await win.evaluate(async (id) => {
-      await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id);
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.attach.attachExisting(id);
     }, sid);
     await win
       .waitForFunction(

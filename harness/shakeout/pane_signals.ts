@@ -55,7 +55,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win);
     const sid1 = await win.evaluate(async () => {
       const c = (window as any).__vm.get(1);
-      await c.openSession({ driver: "deterministic" });
+      await c.attach.openSession({ driver: "deterministic" });
       return c.snapshot().sessionId as string;
     });
     await win
@@ -88,9 +88,9 @@ async function main(): Promise<void> {
     step = "direct open on pane 3";
     const sid3 = await win.evaluate(async () => {
       const c = (window as any).__vm.get(3);
-      await c.loadDriverRoster();
-      c.pickDriver("deterministic");
-      await c.openSession({ driver: "deterministic" });
+      await c.catalog.loadDriverRoster();
+      c.form.pickDriver("deterministic");
+      await c.attach.openSession({ driver: "deterministic" });
       return c.snapshot().sessionId as string;
     });
     await win.waitForFunction(

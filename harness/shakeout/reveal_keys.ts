@@ -89,7 +89,7 @@ async function editorInert(win: Page): Promise<string> {
 
 async function expandKey(win: Page): Promise<string> {
   await win.evaluate(
-    `(() => { const c = window.__vm.get(1); c.handleEnvelope(c.snapshot().sessionId, { seq: 900001, kind: "ModelThinking", payload: { turn_index: 0, step: 0, chunk: "deterministic thinking for the reveal-keys gate" } }); })()`,
+    `(() => { const c = window.__vm.get(1); c.fold.handleEnvelope(c.snapshot().sessionId, { seq: 900001, kind: "ModelThinking", payload: { turn_index: 0, step: 0, chunk: "deterministic thinking for the reveal-keys gate" } }); })()`,
   );
   await waitForExpression(win, `!!(${DETAILS})`, { timeout: 15_000 });
   await settled(win);

@@ -74,7 +74,7 @@ const FRAME_DRIVER = `(function () {
   window.__oneFrame = function (chunks) {
     var call = "prof" + (P.n++);
     var t0 = performance.now();
-    function push(kind, payload) { c.handleEnvelope(P.sid, { seq: P.seq++, kind: kind, payload: payload, t: 1 }); }
+    function push(kind, payload) { c.fold.handleEnvelope(P.sid, { seq: P.seq++, kind: kind, payload: payload, t: 1 }); }
     push("ToolCall", { tool: "bash", call_id: call, args: ["echo"], step: 1 });
     for (var i = 0; i < chunks; i++) push("ToolProgress", { call_id: call, chunk: "profile line " + i + "\\n" });
     push("ToolResult", { tool: "bash", call_id: call, ok: true, output: "done", step: 1 });
@@ -192,7 +192,7 @@ async function main(): Promise<void> {
     });
     const t0 = Date.now();
     await win.evaluate(
-      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(rec.sessionId)}); })()`,
+      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attach.attachExisting(${JSON.stringify(rec.sessionId)}); })()`,
     );
     await waitForExpression(
       win,

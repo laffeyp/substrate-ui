@@ -53,7 +53,7 @@ const controlRows = (win: Page, pane: number) =>
 
 const submit = (win: Page, pane: number, line: string) =>
   win.evaluate(
-    `(function () { void window.__vm.get(${pane}).submitLine(${JSON.stringify(line)}); return null; })()`,
+    `(function () { void window.__vm.get(${pane}).commands.submitLine(${JSON.stringify(line)}); return null; })()`,
   );
 
 function signalDaemon(state: string, signal: "SIGSTOP" | "SIGCONT"): number {

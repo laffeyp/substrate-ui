@@ -26,10 +26,9 @@ function paneController(answer: FetchResult<unknown> = refusal): RunController {
   return pane;
 }
 const handle = (pane: RunController, env: RecordEnvelope) =>
-  (pane as unknown as { handleEnvelope(s: string, e: RecordEnvelope): void }).handleEnvelope(
-    "s_test",
-    env,
-  );
+  (
+    pane as unknown as { fold: { handleEnvelope(s: string, e: RecordEnvelope): void } }
+  ).fold.handleEnvelope("s_test", env);
 const local = (pane: RunController): TranscriptRow[] =>
   pane.snapshot().transcript.filter((row) => row.seq < 1);
 const before = (row: TranscriptRow): number | undefined => (row as { before?: number }).before;
@@ -39,8 +38,8 @@ afterEach(() => mock.restoreAll());
 void test("two control rows made in one millisecond have two seqs", () => {
   mock.method(Date, "now", () => 1_700_000_000_000);
   const pane = paneController();
-  pane.noteLine("first");
-  pane.noteLine("second");
+  pane.port.appendNote("first", true);
+  pane.port.appendNote("second", true);
   const seqs = local(pane).map((row) => row.seq);
   assert.strictEqual(seqs.length, 2);
   assert.strictEqual(new Set(seqs).size, 2);
@@ -49,8 +48,8 @@ void test("two control rows made in one millisecond have two seqs", () => {
 void test("a rename failure and an auth card made in one millisecond have two seqs", async () => {
   mock.method(Date, "now", () => 1_700_000_000_000);
   const pane = paneController();
-  await pane.renameSession("new name");
-  pane.openAuthPrompt("claude");
+  await pane.manifest.renameSession("new name");
+  pane.form.openAuthPrompt("claude");
   const seqs = local(pane).map((row) => row.seq);
   assert.deepStrictEqual(
     local(pane).map((row) => row.kind),
@@ -62,12 +61,12 @@ void test("a rename failure and an auth card made in one millisecond have two se
 void test("every local row has a seq that is a negative integer, and no seq repeats", async () => {
   mock.method(Date, "now", () => 1_700_000_000_000);
   const pane = paneController();
-  await pane.submitLine("one");
-  await pane.submitLine("two");
-  await pane.submitLine("/nosuch");
-  await pane.submitLine("/help");
-  pane.noteLine("note");
-  await pane.interruptTurn();
+  await pane.commands.submitLine("one");
+  await pane.commands.submitLine("two");
+  await pane.commands.submitLine("/nosuch");
+  await pane.commands.submitLine("/help");
+  pane.port.appendNote("note", true);
+  await pane.input.interruptTurn();
   const seqs = local(pane).map((row) => row.seq);
   assert.ok(seqs.length >= 8, `rows: ${seqs.length}`);
   for (const seq of seqs) assert.ok(Number.isInteger(seq) && seq < 0, `seq ${seq}`);
@@ -76,9 +75,9 @@ void test("every local row has a seq that is a negative integer, and no seq repe
 
 void test("the seqs count down from -1 for the controller's life", () => {
   const pane = paneController();
-  pane.noteLine("a");
-  pane.noteLine("b");
-  pane.noteLine("c");
+  pane.port.appendNote("a", true);
+  pane.port.appendNote("b", true);
+  pane.port.appendNote("c", true);
   assert.deepStrictEqual(
     local(pane).map((row) => row.seq),
     [-1, -2, -3],

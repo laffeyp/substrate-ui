@@ -48,10 +48,10 @@ export const flow: Flow = {
       const controller = new RunController(client);
       controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
       try {
-        await controller.loadDriverRoster();
-        controller.pickDriver(driver);
-        await controller.openSession({ driver });
-        await controller.sendTurn("Say hi in three words.");
+        await controller.catalog.loadDriverRoster();
+        controller.form.pickDriver(driver);
+        await controller.attach.openSession({ driver });
+        await controller.input.sendTurn("Say hi in three words.");
         const deadline = Date.now() + PARK_TIMEOUT_MS;
         while (Date.now() < deadline) {
           if (controller.snapshot().parkReason) break;
@@ -89,7 +89,7 @@ export const flow: Flow = {
             severity: "high",
           });
         }
-        await controller.endSession("shakeout_done");
+        await controller.attach.endSession("shakeout_done");
       } catch (err) {
         defects.push({
           category: "cli_drive_failed",

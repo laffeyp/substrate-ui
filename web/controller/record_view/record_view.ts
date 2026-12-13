@@ -3,6 +3,7 @@
 
 import type { InputConfirmations, RecordViewFields, TranscriptPort } from "./record_types";
 import type { ViewStore } from "../pane_view";
+import type { ManifestEdit } from "../input/manifest_edit";
 import type { KernelProjections } from "../projections/kernel_projections";
 import type { RunListing } from "../run_record/run_listing";
 
@@ -13,6 +14,7 @@ export interface RowParts {
   confirmations: InputConfirmations;
   listing: RunListing;
   projections: KernelProjections;
+  manifest: ManifestEdit;
 }
 
 export class RecordView {
@@ -41,6 +43,10 @@ export class RecordView {
 
   notePark(reason: string): void {
     this.store.patch({ parkReason: reason });
+  }
+
+  loadTurnIndex(nextTurnIndex: number): void {
+    this.store.patch({ recordTurnIndex: nextTurnIndex });
   }
 
   noteRecordedTurn(turnIndex: number): void {

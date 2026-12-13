@@ -26,14 +26,14 @@ async function main(): Promise<void> {
     await waitForApp(win);
     const sid = (await daemonOf(win).post("/api/session", { driver: "claude", workspace: folder }))
       .session_id as string;
-    await win.evaluate(`window.__vm.get(1).attachExisting(${JSON.stringify(sid)})`);
+    await win.evaluate(`window.__vm.get(1).attach.attachExisting(${JSON.stringify(sid)})`);
     await waitForExpression(
       win,
       `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sid)}`,
       { timeout: 15_000 },
     );
     rmSync(folder, { recursive: true, force: true });
-    await win.evaluate(`window.__vm.get(1).sendTurn("hello")`);
+    await win.evaluate(`window.__vm.get(1).input.sendTurn("hello")`);
     await waitForExpression(
       win,
       `window.__vm.get(1).snapshot().transcript.some((r) => /model_error/.test(r.text || ""))`,

@@ -271,7 +271,7 @@ test("an interrupted session says a message continues it (sprint 522)", async ()
     streamRecordByPath: () => () => undefined,
   } as unknown as SubstrateClient;
   const c = new RunController(client);
-  await c.attachExisting("s_int");
+  await c.attach.attachExisting("s_int");
   const f = c.snapshot().turnFailure;
   assert.ok(f, "turnFailure set");
   const a = liveActivity(snap([um(1, f.atT - 9, 44)], f));

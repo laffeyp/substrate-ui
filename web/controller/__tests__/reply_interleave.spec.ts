@@ -12,12 +12,12 @@ const client = {
   streamRecord: () => () => undefined,
   streamRecordByPath: () => () => undefined,
 } as unknown as SubstrateClient;
-type Handle = { handleEnvelope(sessionId: string, env: unknown): void };
+type Handle = { fold: { handleEnvelope(sessionId: string, env: unknown): void } };
 
 void test("a harness turn's text segments interleave with its tool calls instead of folding into one row", () => {
   const ctl = new RunController(client);
   const feed = (seq: number, kind: string, payload: Record<string, unknown>) =>
-    (ctl as unknown as Handle).handleEnvelope("s_1", { seq, kind, payload, t: seq });
+    (ctl as unknown as Handle).fold.handleEnvelope("s_1", { seq, kind, payload, t: seq });
   const frag = (seq: number, chunk: string, offset: number, eof: boolean) =>
     feed(seq, EnvelopeKind.ModelReplyFragment, { chunk, offset, eof, turn_index: 0, step: 0 });
   const tool = (seq: number, callId: string) =>

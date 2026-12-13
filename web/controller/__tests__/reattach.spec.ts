@@ -24,7 +24,7 @@ type Reply = FetchResult<unknown> | Promise<FetchResult<unknown>>;
 interface Inside {
   patch(delta: Partial<PaneView>): void;
   recordView: RecordView;
-  turns: Input;
+  input: Input;
 }
 
 const found = (data: unknown): FetchResult<unknown> => ({ ok: true, data });
@@ -66,8 +66,8 @@ void test("a delegate call open in the session before asks nothing of the next o
   const controller = new RunController(client);
   inside(controller).patch({ sessionId: "s_first" });
   inside(controller).recordView.delegateCalls.set("c1", 1);
-  await controller.refreshChildren();
-  await controller.openRecord("s_second");
+  await controller.listing.refreshChildren();
+  await controller.attach.openRecord("s_second");
   calls.length = 0;
   await pause(650);
   assert.deepStrictEqual(
@@ -78,18 +78,18 @@ void test("a delegate call open in the session before asks nothing of the next o
 
 void test("a new session or record forgets the old one's waiting work", async () => {
   for (const move of [
-    (controller: RunController) => controller.openSession({ driver: "d" }),
-    (controller: RunController) => controller.attachRecordRoot("/r", "run" as never),
+    (controller: RunController) => controller.attach.openSession({ driver: "d" }),
+    (controller: RunController) => controller.attach.attachRecordRoot("/r", "run" as never),
   ]) {
     const { client } = fake(() => found({ session_id: "s_new" }));
     const controller = new RunController(client);
     inside(controller).recordView.delegateCalls.set("c1", 1);
-    inside(controller).turns.saveWarnings.set(-1, -3);
-    inside(controller).turns.ackPending = { sessionId: "s_old", turnIndex: 0 };
+    inside(controller).input.saveWarnings.set(-1, -3);
+    inside(controller).input.ackPending = { sessionId: "s_old", turnIndex: 0 };
     await move(controller);
     assert.strictEqual(inside(controller).recordView.delegateCalls.size, 0);
-    assert.strictEqual(inside(controller).turns.saveWarnings.size, 0);
-    assert.strictEqual(inside(controller).turns.ackPending, null);
+    assert.strictEqual(inside(controller).input.saveWarnings.size, 0);
+    assert.strictEqual(inside(controller).input.ackPending, null);
     controller.disconnect();
   }
 });
@@ -99,9 +99,9 @@ void test("attaching the same session again keeps the turn that awaits its ack",
   const controller = new RunController(client);
   inside(controller).patch({ sessionId: "s_first" });
   const pending = { sessionId: "s_first", turnIndex: 2 };
-  inside(controller).turns.ackPending = pending;
-  await controller.attachExisting("s_first");
-  assert.deepStrictEqual(inside(controller).turns.ackPending, pending);
+  inside(controller).input.ackPending = pending;
+  await controller.attach.attachExisting("s_first");
+  assert.deepStrictEqual(inside(controller).input.ackPending, pending);
   controller.disconnect();
 });
 
@@ -110,9 +110,9 @@ void test("a refused attach draws and follows the session the pane held", async 
     path === "/api/session/s_gone" ? refused : manifest(path),
   );
   const controller = new RunController(client);
-  await controller.attachExisting("s_first");
+  await controller.attach.attachExisting("s_first");
   streams.length = 0;
-  await controller.attachExisting("s_gone");
+  await controller.attach.attachExisting("s_gone");
   assert.strictEqual(controller.snapshot().sessionId, "s_first");
   assert.match(controller.snapshot().lastError ?? "", /no such session/);
   assert.deepStrictEqual(streams, [{ sessionId: "s_first", since: -1 }]);
@@ -130,7 +130,7 @@ void test("no old row is drawn while the next attach is in flight", async () => 
     sessionId: "s_first",
     transcript: [{ seq: 1, kind: EnvelopeKind.UserMessage, role: "user", text: "old" }],
   });
-  const attached = controller.attachExisting("s_second");
+  const attached = controller.attach.attachExisting("s_second");
   assert.deepStrictEqual(controller.snapshot().transcript, []);
   answer(manifest("/api/session/s_second"));
   await attached;
@@ -145,8 +145,8 @@ void test("the attach asked for last wins when an earlier one answers after it",
   });
   const { client } = fake((path) => (path === "/api/session/s_slow" ? slow : manifest(path)));
   const controller = new RunController(client);
-  const first = controller.attachExisting("s_slow");
-  await controller.attachExisting("s_last");
+  const first = controller.attach.attachExisting("s_slow");
+  await controller.attach.attachExisting("s_last");
   answer(manifest("/api/session/s_slow"));
   await first;
   assert.strictEqual(controller.snapshot().sessionId, "s_last");
@@ -163,9 +163,9 @@ void test("a dropped pane asks nothing more", async () => {
   const controller = registry.spawn(1);
   inside(controller).patch({ sessionId: "s_first" });
   inside(controller).recordView.delegateCalls.set("c1", 1);
-  await controller.refreshChildren();
-  controller.refreshLanguage();
-  const inFlight = controller.refreshChildren();
+  await controller.listing.refreshChildren();
+  controller.projections.refreshLanguage();
+  const inFlight = controller.listing.refreshChildren();
   registry.drop(1);
   await inFlight;
   calls.length = 0;
@@ -181,7 +181,7 @@ void test("/model on an open session changes the session's model", async () => {
   );
   const controller = new RunController(client);
   inside(controller).patch({ sessionId: "s_first", driver: "old" });
-  await controller.submitLine("/model new");
+  await controller.commands.submitLine("/model new");
   await pause(0);
   const sent = calls.filter((call) => call.opts?.method === "PATCH");
   assert.deepStrictEqual(
@@ -196,7 +196,7 @@ void test("a refused /model leaves the pane naming the model the session runs", 
   const { client } = fake(() => refused);
   const controller = new RunController(client);
   inside(controller).patch({ sessionId: "s_first", driver: "old" });
-  await controller.submitLine("/model new");
+  await controller.commands.submitLine("/model new");
   await pause(0);
   assert.strictEqual(controller.snapshot().driver, "old");
   assert.match(controller.snapshot().transcript.at(-1)?.text ?? "", /model not changed/);

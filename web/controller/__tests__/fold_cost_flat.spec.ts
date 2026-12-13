@@ -23,9 +23,11 @@ const client = {
 } as unknown as SubstrateClient;
 
 interface Handle {
-  handleEnvelope(sessionId: string, env: unknown): void;
+  fold: {
+    handleEnvelope(sessionId: string, env: unknown): void;
+    frames: { envelopeQueue: unknown[]; queueHead: number };
+  };
   drainBatch(): void;
-  fold: { frames: { envelopeQueue: unknown[]; queueHead: number } };
 }
 
 type Env = { seq: number; kind: string; payload: Record<string, unknown>; t: number };
@@ -72,7 +74,7 @@ function turns(count: number, firstSeq = 0): Env[] {
 function fold(ctl: RunController, envs: Env[]): void {
   const handle = ctl as unknown as Handle;
   const target = ctl.snapshot().envelopeCount + envs.length;
-  for (const env of envs) handle.handleEnvelope("s_test", env);
+  for (const env of envs) handle.fold.handleEnvelope("s_test", env);
   while (ctl.snapshot().envelopeCount < target) handle.drainBatch();
 }
 
@@ -140,7 +142,7 @@ void test("a patch that replaces the transcript raises its version", async () =>
   const ctl = new RunController(client);
   fold(ctl, turns(2));
   const before = ctl.snapshot();
-  await ctl.submitLine("/clear");
+  await ctl.commands.submitLine("/clear");
   const after = ctl.snapshot();
   assert.strictEqual(after.transcript.length, 0);
   assert.notStrictEqual(after.transcript, before.transcript);

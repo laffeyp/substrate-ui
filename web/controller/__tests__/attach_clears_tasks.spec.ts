@@ -31,7 +31,7 @@ void test("attaching another session leaves no background task of the session be
     sessionId: "s_first",
     backgroundTasks: [task],
   });
-  await ctl.attachExisting("s_second");
+  await ctl.attach.attachExisting("s_second");
   assert.strictEqual(ctl.snapshot().sessionId, "s_second");
   assert.deepStrictEqual(ctl.snapshot().backgroundTasks, []);
 });

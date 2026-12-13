@@ -4,14 +4,13 @@
 // per-frame tags.
 
 import type { RecordEnvelope, TranscriptPort, TranscriptRow } from "./record_view/record_types";
-import type { PaneView, ViewStore } from "./pane_view";
-import type { SubstrateClient, Unsubscribe } from "../transport/substrate_client";
+import type { ConnectionState, PaneView, ViewStore } from "./pane_view";
+import type { SubstrateClient } from "../transport/substrate_client";
 import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
-import { PaneDrawnConnection, Signal, TranscriptRowSkippedReason } from "../vocabulary/signals.gen";
+import { Signal, TranscriptRowSkippedReason } from "../vocabulary/signals.gen";
 import { KIND_DISPOSITION_BY_VALUE } from "./record_view/row_table";
 import type { RecordView, RowParts } from "./record_view/record_view";
 import { Follower } from "./record_view/record_follower";
-import type { ConnectionState } from "./record_view/record_follower";
 import { FrameBatch } from "./record_view/frame_batch";
 import { rowsFor } from "./record_view/row_table";
 
@@ -29,7 +28,7 @@ function trimStreamText(text: string): { text: string; droppedLines: number } {
 }
 
 export class StreamFold implements TranscriptPort {
-  private readonly follower = new Follower();
+  readonly follower: Follower;
   private readonly frames = new FrameBatch();
   draining = false;
 
@@ -39,7 +38,11 @@ export class StreamFold implements TranscriptPort {
     private readonly store: ViewStore,
     private readonly client: SubstrateClient,
     private readonly view: RecordView,
-  ) {}
+  ) {
+    this.follower = new Follower(store, client, (sessionId, env) =>
+      this.handleEnvelope(sessionId, env),
+    );
+  }
 
   bindRows(rows: RowParts): void {
     this.rows = rows;
@@ -54,64 +57,9 @@ export class StreamFold implements TranscriptPort {
     this.frames.reset();
   }
 
-  bindStream(unsubscribe: Unsubscribe): void {
-    this.follower.unsubscribeStream = unsubscribe;
-  }
-
-  closeStream(): boolean {
-    const had = this.follower.unsubscribeStream != null;
-    if (this.follower.unsubscribeStream) {
-      this.follower.unsubscribeStream();
-      this.follower.unsubscribeStream = null;
-    }
-    return had;
-  }
-
-  cancelReconnect(): void {
-    if (this.follower.reconnectTimer) {
-      clearTimeout(this.follower.reconnectTimer);
-      this.follower.reconnectTimer = null;
-    }
-  }
-
   disconnect(): void {
-    this.cancelReconnect();
-    this.closeStream();
+    this.follower.disconnect();
     this.frames.reset();
-  }
-
-  attachStream(sessionId: string): void {
-    if (this.follower.unsubscribeStream) {
-      this.follower.unsubscribeStream();
-      this.follower.unsubscribeStream = null;
-    }
-    this.store.patch({ connection: PaneDrawnConnection.CONNECTING });
-    this.follower.unsubscribeStream = this.client.streamRecord(sessionId, this.follower.lastSeq, {
-      onOpen: () => {
-        this.store.patch({ connection: PaneDrawnConnection.CONNECTED });
-        this.store.emit(Signal.STREAM_ATTACHED, { session_id: sessionId });
-      },
-      onEnvelope: (env) => this.handleEnvelope(sessionId, env),
-      onClose: () => this.handleStreamClose(sessionId),
-      onError: () => this.handleStreamError(sessionId),
-    });
-  }
-
-  private handleStreamClose(sessionId: string): void {
-    if (this.store.snapshot().sessionId !== sessionId) return;
-    this.store.patch({ connection: PaneDrawnConnection.CLOSED });
-    this.store.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
-  }
-
-  private handleStreamError(sessionId: string): void {
-    if (this.store.snapshot().sessionId !== sessionId) return;
-    this.store.patch({ connection: PaneDrawnConnection.RECONNECTING });
-    this.store.emit(Signal.STREAM_RECONNECTING, { session_id: sessionId });
-    if (this.follower.reconnectTimer) return;
-    this.follower.reconnectTimer = setTimeout(() => {
-      this.follower.reconnectTimer = null;
-      if (this.store.snapshot().sessionId === sessionId) this.attachStream(sessionId);
-    }, 1000);
   }
 
   handleEnvelope(sessionId: string, env: RecordEnvelope): void {

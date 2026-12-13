@@ -20,7 +20,9 @@ import { waitForApp } from "../library/window_reading";
 
 type Pane = {
   snapshot(): { transcript: { role: string }[] };
-  attachExisting(id: string): Promise<void>;
+  attach: {
+    attachExisting(id: string): Promise<void>;
+  };
 };
 type Vm = { get(id: number): Pane | null };
 
@@ -56,7 +58,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win);
     const attach = async (sid: string) => {
       await win.evaluate(async (id) => {
-        await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id);
+        await (window as unknown as { __vm: Vm }).__vm.get(1)!.attach.attachExisting(id);
       }, sid);
       await win
         .locator("[data-vm-transcript-mount] details")

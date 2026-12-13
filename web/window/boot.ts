@@ -70,15 +70,15 @@ function boot(): void {
     if (tape.length > 500) tape.splice(0, tape.length - 500);
   });
 
-  controller.loadDriverRoster().catch(() => undefined);
-  controller.loadLiveSessions().catch(() => undefined);
-  controller.loadRecentWorkspaces().catch(() => undefined);
-  controller.loadBundleRoster().catch(() => undefined);
+  controller.catalog.loadDriverRoster().catch(() => undefined);
+  controller.catalog.loadLiveSessions().catch(() => undefined);
+  controller.catalog.loadRecentWorkspaces().catch(() => undefined);
+  controller.catalog.loadBundleRoster().catch(() => undefined);
 
   const params = new URLSearchParams(window.location.search);
   const attachId = params.get("session");
   if (attachId) {
-    controller.attachExisting(attachId).catch(() => undefined);
+    controller.attach.attachExisting(attachId).catch(() => undefined);
   }
 
   if (params.get("electron") === "1") document.body.setAttribute("data-electron", "1");
@@ -139,7 +139,9 @@ function boot(): void {
       const match = url.match(/^substrate:\/\/record\/(.+)$/);
       if (!match) return;
       const recordRoot = decodeURIComponent(match[1]);
-      controller.attachRecordRoot(recordRoot, RecordOpenedHow.DEEP_LINK).catch(() => undefined);
+      controller.attach
+        .attachRecordRoot(recordRoot, RecordOpenedHow.DEEP_LINK)
+        .catch(() => undefined);
     });
   }
 

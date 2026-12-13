@@ -29,12 +29,12 @@ async function attach(win: Page, pane: number, sid: string): Promise<void> {
       const vm = (
         window as unknown as {
           __vm: {
-            get(n: number): { attachExisting(i: string): Promise<void> } | undefined;
-            spawn(n: number): { attachExisting(i: string): Promise<void> };
+            get(n: number): { attach: { attachExisting(i: string): Promise<void> } } | undefined;
+            spawn(n: number): { attach: { attachExisting(i: string): Promise<void> } };
           };
         }
       ).__vm;
-      await (vm.get(n as number) ?? vm.spawn(n as number)).attachExisting(id as string);
+      await (vm.get(n as number) ?? vm.spawn(n as number)).attach.attachExisting(id as string);
     },
     [pane, sid] as const,
   );

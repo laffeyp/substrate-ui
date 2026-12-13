@@ -2,11 +2,12 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { RecordViewFields } from "./record_view/record_types";
-import type { ConnectionState } from "./record_view/record_follower";
 import type { BackgroundTaskRow, RunRow } from "./run_record/run_record_types";
 import type { BundleRow, SessionRow, WorkspaceRow } from "./catalog/catalog_wire";
 import type { LanguageView, TopologyGraph } from "./projections/projection_types";
-import type { Signal, SignalPayloads } from "../vocabulary/signals.gen";
+import type { PaneDrawnConnection, Signal, SignalPayloads } from "../vocabulary/signals.gen";
+
+export type ConnectionState = PaneDrawnConnection;
 
 export interface PaneView extends RecordViewFields {
   sessionId: string | null;

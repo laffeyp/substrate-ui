@@ -17,12 +17,12 @@ export const flow: Flow = {
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
-    await controller.loadDriverRoster();
-    await controller.openSession({ driver: "deterministic" });
+    await controller.catalog.loadDriverRoster();
+    await controller.attach.openSession({ driver: "deterministic" });
 
     await ctx.server.stop();
     try {
-      await controller.sendTurn("hello — network is down");
+      await controller.input.sendTurn("hello — network is down");
     } catch {}
 
     await ctx.server.start();

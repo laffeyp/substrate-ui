@@ -27,9 +27,13 @@ import { waitForApp } from "../library/window_reading";
 type Row = { role: string; text: string };
 type Pane = {
   snapshot(): { sessionId: string | null; transcript: Row[] };
-  openSession(o: { driver: string }): Promise<void>;
-  sendTurn(t: string): Promise<void>;
-  attachExisting(id: string): Promise<void>;
+  attach: {
+    openSession(o: { driver: string }): Promise<void>;
+    attachExisting(id: string): Promise<void>;
+  };
+  input: {
+    sendTurn(t: string): Promise<void>;
+  };
 };
 type Vm = { get(id: number): Pane | null };
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
@@ -130,8 +134,8 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win);
     const sid = await win.evaluate(async () => {
       const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
-      await pane.openSession({ driver: "deterministic" });
-      await pane.sendTurn("one");
+      await pane.attach.openSession({ driver: "deterministic" });
+      await pane.input.sendTurn("one");
       return pane.snapshot().sessionId!;
     });
     await waitForReplies(win, 1);
@@ -142,11 +146,11 @@ async function main(): Promise<void> {
     win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await win.evaluate(async (id) => {
-      await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id);
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.attach.attachExisting(id);
     }, sid);
     const before = await replies(win);
     await win.evaluate(async () => {
-      await (window as unknown as { __vm: Vm }).__vm.get(1)!.sendTurn("two");
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.input.sendTurn("two");
     });
     await waitForReplies(win, before + 1);
     await closeWithin(app, 15_000);

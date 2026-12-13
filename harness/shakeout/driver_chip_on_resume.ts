@@ -24,9 +24,13 @@ const DRIVER = "deterministic";
 type Vm = {
   get(id: number): {
     snapshot(): { sessionId: string | null; driver: string | null; driverDefault: string | null };
-    loadDriverRoster(): Promise<void>;
-    openSession(o: { driver: string }): Promise<void>;
-    attachExisting(id: string): Promise<void>;
+    catalog: {
+      loadDriverRoster(): Promise<void>;
+    };
+    attach: {
+      openSession(o: { driver: string }): Promise<void>;
+      attachExisting(id: string): Promise<void>;
+    };
   } | null;
 };
 
@@ -47,8 +51,8 @@ async function main(): Promise<void> {
 
     const opened = await win.evaluate(async (driver) => {
       const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
-      await pane.loadDriverRoster();
-      await pane.openSession({ driver });
+      await pane.catalog.loadDriverRoster();
+      await pane.attach.openSession({ driver });
       const s = pane.snapshot();
       return { sessionId: s.sessionId, driverDefault: s.driverDefault };
     }, DRIVER);
@@ -63,7 +67,7 @@ async function main(): Promise<void> {
     await waitForApp(win);
     await waitForReattached(win, opened.sessionId);
     await win.evaluate(async () => {
-      await (window as unknown as { __vm: Vm }).__vm.get(1)!.loadDriverRoster();
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.catalog.loadDriverRoster();
     });
 
     const shown = await chipText(win);

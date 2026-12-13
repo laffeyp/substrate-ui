@@ -116,11 +116,11 @@ async function main(): Promise<void> {
     report.push(`next pid ${String(nextPid())}, data folder lock ${lockHeld ? "held" : "missing"}`);
     if (!lockHeld) throw new Error(`no SingletonLock in ${NEXT.data}`);
     const controller = new RunController(new NodeSubstrateClient(`http://127.0.0.1:${port}`));
-    await controller.loadDriverRoster();
-    await controller.openSession({ driver: "deterministic" });
+    await controller.catalog.loadDriverRoster();
+    await controller.attach.openSession({ driver: "deterministic" });
     const sid = controller.snapshot().sessionId;
     if (!sid) throw new Error("no session opened on the test install");
-    await controller.sendTurn("hello from the test install");
+    await controller.input.sendTurn("hello from the test install");
     for (let k = 0; k < 150 && !controller.snapshot().parkReason; k++) await wait(100);
     if (!controller.snapshot().parkReason) throw new Error("the turn did not park within 15 s");
     controller.disconnect();

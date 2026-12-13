@@ -3,16 +3,13 @@
 // The session's life on the wire: open, attach a session or a record, end, and the stream's close.
 
 import { SessionStatus } from "../vocabulary/statuses.gen";
-import {
-  PaneDrawnConnection,
-  RecordOpenedHow,
-  RecordOpenedOutcome,
-  Signal,
-} from "../vocabulary/signals.gen";
+import { RecordOpenedHow, RecordOpenedOutcome, Signal } from "../vocabulary/signals.gen";
 import type { PaneView, ViewStore } from "./pane_view";
 import type { SubstrateClient } from "../transport/substrate_client";
 import type { KernelProjections } from "./projections/kernel_projections";
 import type { RecordView } from "./record_view/record_view";
+import type { Input } from "./input/input";
+import type { ManifestEdit } from "./input/manifest_edit";
 import type { StreamFold } from "./stream_fold";
 import type { RunListing } from "./run_record/run_listing";
 import type { OpenSessionAck } from "./run_record/run_record_types";
@@ -47,6 +44,8 @@ export class Attach {
     private readonly recordView: RecordView,
     private readonly listing: RunListing,
     private readonly projections: KernelProjections,
+    private readonly manifest: ManifestEdit,
+    private readonly input: Input,
   ) {}
 
   reset(): Pick<PaneView, "viewOnly"> {
@@ -99,7 +98,9 @@ export class Attach {
     const name = request.name ?? this.store.snapshot().sessionName;
     if (name) body.name = name;
     if (request.isolate) body.isolate = request.isolate;
-    this.store.patch({ connection: PaneDrawnConnection.CONNECTING, lastError: null, driver });
+    this.manifest.load({ driver });
+    this.fold.follower.markConnecting();
+    this.store.patch({ lastError: null });
     this.store.emit(Signal.SESSION_OPEN_REQUESTED, {
       driver,
       workspace: request.workspace ?? null,
@@ -110,10 +111,8 @@ export class Attach {
       body,
     });
     if (!result.ok) {
-      this.store.patch({
-        connection: PaneDrawnConnection.CLOSED,
-        lastError: `session_open: ${result.detail}`,
-      });
+      this.fold.follower.markClosed();
+      this.store.patch({ lastError: `session_open: ${result.detail}` });
       this.store.emit(Signal.SESSION_OPEN_REFUSED, {
         failure_class: result.failureClass,
         detail: result.detail,
@@ -126,18 +125,16 @@ export class Attach {
     this.resets.resetRun(ack.session_id, {
       sessionId: ack.session_id,
       sessionName: ack.name ?? null,
-      driver,
-      bundleSlug: ack.bundle ?? null,
       workspacePath: ack.workspace ?? null,
       workspaceShape: ack.workspace_shape ?? null,
       transcript: carryOver,
-      think: typeof ack.driver_params?.think === "boolean" ? ack.driver_params.think : null,
-      reasoningEffort:
-        typeof ack.driver_params?.reasoning_effort === "string"
-          ? ack.driver_params.reasoning_effort
-          : null,
     });
-    this.fold.attachStream(ack.session_id);
+    this.manifest.load({
+      driver,
+      bundle: ack.bundle ?? null,
+      driver_params: ack.driver_params ?? null,
+    });
+    this.fold.follower.attach(ack.session_id);
     this.store.emit(Signal.SESSION_OPEN_ACKED, {
       session_id: ack.session_id,
       name: ack.name ?? null,
@@ -157,12 +154,9 @@ export class Attach {
 
   async attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
     this.request += 1;
-    this.fold.closeStream();
-    this.resets.resetRun(null, {
-      sessionId: null,
-      sessionName: recordRoot,
-      connection: PaneDrawnConnection.CONNECTING,
-    });
+    this.fold.follower.closeStream();
+    this.resets.resetRun(null, { sessionId: null, sessionName: recordRoot });
+    this.fold.follower.markConnecting();
     this.store.emit(Signal.CHILD_RECORD_ATTACH_REQUESTED, { record_root: recordRoot });
     let opened = false;
     const decide = (outcome: RecordOpenedOutcome) => {
@@ -171,21 +165,21 @@ export class Attach {
       const paneId = this.store.paneId;
       if (paneId !== null) this.store.emit(Signal.RECORD_OPENED, { pane_id: paneId, how, outcome });
     };
-    this.fold.bindStream(
+    this.fold.follower.bind(
       this.client.streamRecordByPath(recordRoot, -1, {
         onOpen: () => {
-          this.store.patch({ connection: PaneDrawnConnection.CONNECTED });
+          this.fold.follower.markConnected();
           this.store.emit(Signal.STREAM_ATTACHED, { record_root: recordRoot });
           decide(RecordOpenedOutcome.ATTACHED);
         },
         onEnvelope: (env) => this.fold.handleEnvelope(recordRoot, env),
         onClose: () => {
-          this.store.patch({ connection: PaneDrawnConnection.CLOSED });
+          this.fold.follower.markClosed();
           this.store.emit(Signal.STREAM_CLOSED, { record_root: recordRoot });
           decide(RecordOpenedOutcome.REFUSED);
         },
         onError: () => {
-          this.store.patch({ connection: PaneDrawnConnection.RECONNECTING });
+          this.fold.follower.markReconnecting();
           this.store.emit(Signal.STREAM_RECONNECTING, { record_root: recordRoot });
           decide(RecordOpenedOutcome.REFUSED);
         },
@@ -204,7 +198,7 @@ export class Attach {
     const held = this.store.snapshot().sessionId;
     const leaving = held !== null && held !== sessionId;
     if (leaving) {
-      this.fold.closeStream();
+      this.fold.follower.closeStream();
       this.store.patch(this.recordView.emptyDrawn());
     }
     const result = await this.client.fetchJson<{
@@ -227,7 +221,7 @@ export class Attach {
       this.store.patch({ lastError: `attach: ${result.detail}` });
       if (leaving && this.store.snapshot().sessionId === held) {
         this.resets.redrawRecord(held);
-        this.fold.attachStream(held);
+        this.fold.follower.attach(held);
       }
       return;
     }
@@ -235,33 +229,28 @@ export class Attach {
     this.resets.resetRun(manifest.session_id, {
       sessionId: manifest.session_id,
       sessionName: manifest.name ?? null,
-      driver: manifest.driver ?? this.store.snapshot().driver,
-      bundleSlug: manifest.bundle ?? null,
+      workspacePath: manifest.workspace ?? null,
+      workspaceShape: manifest.workspace_shape ?? null,
+    });
+    this.manifest.load({
+      driver: manifest.driver,
+      bundle: manifest.bundle ?? null,
       length: manifest.length ?? null,
       tone: manifest.tone ?? null,
       handoff: manifest.handoff ?? null,
-      think:
-        typeof manifest.driver_params?.think === "boolean" ? manifest.driver_params.think : null,
-      reasoningEffort:
-        typeof manifest.driver_params?.reasoning_effort === "string"
-          ? manifest.driver_params.reasoning_effort
-          : null,
-      languageEnabled: manifest.language ?? true,
-      workspacePath: manifest.workspace ?? null,
-      workspaceShape: manifest.workspace_shape ?? null,
-      recordTurnIndex: typeof manifest.next_turn_index === "number" ? manifest.next_turn_index : 0,
-      turnFailure:
-        manifest.status && manifest.status !== SessionStatus.RUNNING
-          ? {
-              detail:
-                manifest.status === SessionStatus.INTERRUPTED
-                  ? "the app stopped during this turn; a message continues the session"
-                  : `the turn ended without parking (session ${manifest.status})`,
-              atT: Date.now() / 1000,
-            }
-          : null,
+      language: manifest.language ?? true,
+      driver_params: manifest.driver_params ?? null,
     });
-    this.fold.attachStream(manifest.session_id);
+    this.recordView.loadTurnIndex(
+      typeof manifest.next_turn_index === "number" ? manifest.next_turn_index : 0,
+    );
+    if (manifest.status && manifest.status !== SessionStatus.RUNNING)
+      this.input.noteTurnFailure(
+        manifest.status === SessionStatus.INTERRUPTED
+          ? "the app stopped during this turn; a message continues the session"
+          : `the turn ended without parking (session ${manifest.status})`,
+      );
+    this.fold.follower.attach(manifest.session_id);
     void this.listing.refreshRuns();
     this.projections.loadTopologyGraph(manifest.session_id).catch(() => undefined);
     this.projections.refreshLanguage();
@@ -290,15 +279,15 @@ export class Attach {
 
   private closeStreamOnEnd(reason: string): void {
     const sessionId = this.store.snapshot().sessionId;
-    const hadStream = this.fold.closeStream();
-    this.fold.cancelReconnect();
+    const hadStream = this.fold.follower.close();
     this.recordView.markEnded(reason);
-    this.store.patch({ connection: PaneDrawnConnection.CLOSED });
     if (hadStream && sessionId) this.store.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
   }
 
   private forceClose(reason: string): void {
     this.closeStreamOnEnd(reason);
-    this.store.patch({ sessionId: null, sessionName: null, turnIndex: 0 });
+    this.store.patch({ sessionId: null, sessionName: null });
+    this.input.forgetTurns();
+    this.recordView.loadTurnIndex(0);
   }
 }

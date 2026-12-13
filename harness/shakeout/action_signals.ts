@@ -268,7 +268,7 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+m");
     await settled(win);
     await win.evaluate(async (id) => {
-      await (window as any).__vm.get(1).attachExisting(id);
+      await (window as any).__vm.get(1).attach.attachExisting(id);
     }, ids.new);
     const summary = win
       .locator("[data-vm-transcript-mount] details > summary")

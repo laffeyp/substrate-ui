@@ -39,11 +39,11 @@ export const flow: Flow = {
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
     const driver = await sessionDriver(ctx.server.baseUrl);
-    await controller.loadDriverRoster();
-    controller.pickDriver(driver);
-    await controller.openSession({ driver });
+    await controller.catalog.loadDriverRoster();
+    controller.form.pickDriver(driver);
+    await controller.attach.openSession({ driver });
 
-    await controller.sendTurn("Please count from 1 to 5, one number per line.");
+    await controller.input.sendTurn("Please count from 1 to 5, one number per line.");
     await until(() => controller.snapshot().parkReason != null, PARK_TIMEOUT_MS);
 
     await ctx.server.kill();
@@ -76,7 +76,7 @@ export const flow: Flow = {
     }
 
     try {
-      await controller.endSession("shakeout_reconnect_done");
+      await controller.attach.endSession("shakeout_reconnect_done");
     } catch {}
     const endDeadline = Date.now() + END_TIMEOUT_MS;
     while (Date.now() < endDeadline) {

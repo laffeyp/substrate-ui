@@ -71,7 +71,7 @@ async function boundController(): Promise<RunController> {
   const ctl = new RunController(
     client as unknown as ConstructorParameters<typeof RunController>[0],
   );
-  await ctl.openSession({ driver: "d" });
+  await ctl.attach.openSession({ driver: "d" });
   assert.strictEqual(ctl.snapshot().sessionId, "s_lens");
   return ctl;
 }
@@ -135,10 +135,10 @@ void test("a controller change that leaves the switch alone does not render the 
   const view = mount(ctl);
   const before = view.renders();
   m.React.act(() => {
-    for (let at = 0; at < 50; at++) ctl.noteLine(`line ${at}`);
+    for (let at = 0; at < 50; at++) ctl.port.appendNote(`line ${at}`, true);
   });
   assert.strictEqual(view.renders(), before, "50 transcript patches rendered the lens");
-  await m.React.act(() => ctl.setLanguage(false));
+  await m.React.act(() => ctl.manifest.setLanguage(false));
   assert.strictEqual(view.renders(), before + 1, "the flip rendered the lens once");
   assert.strictEqual(view.header(), "language off");
 });

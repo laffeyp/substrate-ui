@@ -89,7 +89,9 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 5_000 },
     );
-    await win.evaluate(() => (window as any).__vm.get(2).openSession({ driver: "deterministic" }));
+    await win.evaluate(() =>
+      (window as any).__vm.get(2).attach.openSession({ driver: "deterministic" }),
+    );
     const bar2 = win.locator('[data-pane="2"] textarea[data-input-bar]');
     await bar2.waitFor({ timeout: 10_000 });
     const two = await sid(win, 2);

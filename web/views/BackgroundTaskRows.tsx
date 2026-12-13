@@ -39,7 +39,7 @@ export function BackgroundTaskRows({
           <span
             data-vm-task-stop={task.task_id}
             onClick={() => {
-              void controller(paneId)?.stopTask?.(task.task_id);
+              void controller(paneId)?.listing?.stopTask?.(task.task_id);
             }}
             style={{ color: "#c86464", cursor: "pointer" }}
           >

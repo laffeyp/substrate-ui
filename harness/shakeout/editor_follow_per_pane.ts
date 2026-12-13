@@ -57,7 +57,7 @@ async function turn(base: string, sid: string): Promise<void> {
 
 async function attach(win: Page, pane: number, sid: string): Promise<void> {
   await win.evaluate(
-    `(function () { var vm = window.__vm; return (vm.get(${pane}) || vm.spawn(${pane})).attachExisting(${JSON.stringify(sid)}); })()`,
+    `(function () { var vm = window.__vm; return (vm.get(${pane}) || vm.spawn(${pane})).attach.attachExisting(${JSON.stringify(sid)}); })()`,
   );
   await waitForExpression(
     win,

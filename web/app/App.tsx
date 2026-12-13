@@ -455,9 +455,9 @@ export class App extends React.Component<AppProps, AppState> {
     this.nextId = id + 1;
     const ctl = vmOf()?.spawn(id);
     if (ctl) {
-      ctl.loadDriverRoster().catch(() => undefined);
-      ctl.loadBundleRoster().catch(() => undefined);
-      ctl.loadRecentWorkspaces().catch(() => undefined);
+      ctl.catalog.loadDriverRoster().catch(() => undefined);
+      ctl.catalog.loadBundleRoster().catch(() => undefined);
+      ctl.catalog.loadRecentWorkspaces().catch(() => undefined);
     }
     return newPaneFields(id);
   }
@@ -525,7 +525,7 @@ export class App extends React.Component<AppProps, AppState> {
         if (path)
           vmOf()
             ?.get(1)
-            ?.attachRecordRoot(path, RecordOpenedHow.OPEN_RECORD)
+            ?.attach.attachRecordRoot(path, RecordOpenedHow.OPEN_RECORD)
             .catch(() => undefined);
       })
       .catch(() => undefined);
@@ -613,7 +613,7 @@ export class App extends React.Component<AppProps, AppState> {
     if (this.state.panes.length <= 1) return;
     const vm = vmOf();
     const ctl = vm?.get(paneId);
-    if (ctl && ctl.snapshot().sessionId) ctl.endSession("user_close").catch(() => undefined);
+    if (ctl && ctl.snapshot().sessionId) ctl.attach.endSession("user_close").catch(() => undefined);
     vm?.drop(paneId);
     this.setState((s) => {
       const out = closePane(
@@ -1003,8 +1003,9 @@ export class App extends React.Component<AppProps, AppState> {
         continue;
       }
       if (this.state.panes.length >= MAX_PANES) {
-        vm?.get(callerPaneId)?.noteLine(
+        vm?.get(callerPaneId)?.port.appendNote(
           `run ${String(run.run_id)}: eight panes are open; close one, then /run focus ${String(run.run_id)}`,
+          true,
         );
         continue;
       }
@@ -1021,7 +1022,7 @@ export class App extends React.Component<AppProps, AppState> {
           },
           (id) => {
             vm?.get(id)
-              ?.attachRun(root, String(run.topology || "run"), String(run.run_id || ""))
+              ?.attach.attachRun(root, String(run.topology || "run"), String(run.run_id || ""))
               .catch(() => undefined);
           },
         ),
@@ -1039,8 +1040,9 @@ export class App extends React.Component<AppProps, AppState> {
       return;
     }
     if (this.state.panes.length >= MAX_PANES) {
-      vm?.get(callerPaneId)?.noteLine(
+      vm?.get(callerPaneId)?.port.appendNote(
         `delegate child ${sessionId}: eight panes are open; close one to see it`,
+        true,
       );
       return;
     }
@@ -1057,7 +1059,7 @@ export class App extends React.Component<AppProps, AppState> {
         },
         (id) => {
           vm?.get(id)
-            ?.attachExisting(sessionId)
+            ?.attach.attachExisting(sessionId)
             .catch(() => undefined);
         },
       ),
@@ -1477,7 +1479,7 @@ export class App extends React.Component<AppProps, AppState> {
       else jumpToLive(String(this.state.focused));
     } else if (action.kind === "interrupt")
       ctlOf(s.focused)
-        ?.interruptTurn(action.tier)
+        ?.input.interruptTurn(action.tier)
         .catch(() => undefined);
   }
 
@@ -1538,7 +1540,7 @@ export class App extends React.Component<AppProps, AppState> {
   private finishEdit(name: string | null): void {
     const id = this.state.focused;
     this.setPane(id, { editing: false });
-    if (name) ctlOf(id)?.nameSession(name);
+    if (name) ctlOf(id)?.manifest.nameSession(name);
   }
   private committing = false;
   override componentDidUpdate(prevProps: AppProps, prevState: AppState): void {

@@ -103,7 +103,7 @@ void test("opening a session clears the record's fields and keeps the sign-in ca
   dirty(controller);
   (controller as unknown as { patch(delta: Partial<PaneView>): void }).patch({ sessionId: null });
   const before = controller.snapshot();
-  await controller.openSession({ driver: "d1" });
+  await controller.attach.openSession({ driver: "d1" });
   const view = controller.snapshot();
   cleared(view);
   assert.deepStrictEqual(
@@ -127,7 +127,7 @@ void test("opening a session clears the record's fields and keeps the sign-in ca
 void test("attaching a record by path clears the record's fields and binds no session", async () => {
   const { controller } = paneController(() => found({}));
   dirty(controller);
-  await controller.attachRecordRoot("/runs/r_1", RecordOpenedHow.OPEN_RECORD);
+  await controller.attach.attachRecordRoot("/runs/r_1", RecordOpenedHow.OPEN_RECORD);
   const view = controller.snapshot();
   cleared(view);
   assert.deepStrictEqual(view.transcript, []);
@@ -156,7 +156,7 @@ void test("attaching another session takes the manifest's turn, thinking and lan
       : found({}),
   );
   dirty(controller);
-  await controller.attachExisting("s_second");
+  await controller.attach.attachExisting("s_second");
   const view = controller.snapshot();
   cleared(view);
   assert.deepStrictEqual(view.transcript, []);
@@ -174,7 +174,7 @@ void test("a refused attach redraws the held session and keeps what the record d
     path === "/api/session/s_gone" ? refused : found({ session_id: "s_first", status: "parked" }),
   );
   dirty(controller);
-  await controller.attachExisting("s_gone");
+  await controller.attach.attachExisting("s_gone");
   const view = controller.snapshot();
   assert.deepStrictEqual(view.transcript, []);
   assert.deepStrictEqual(view.rawEnvelopes, []);

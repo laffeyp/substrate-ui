@@ -112,74 +112,74 @@ export class PaneRegistry {
     return this.active().snapshot();
   }
   loadDriverRoster(): Promise<void> {
-    return this.active().loadDriverRoster();
+    return this.active().catalog.loadDriverRoster();
   }
   loadLiveSessions(): Promise<void> {
-    return this.active().loadLiveSessions();
+    return this.active().catalog.loadLiveSessions();
   }
   loadRecentWorkspaces(): Promise<void> {
-    return this.active().loadRecentWorkspaces();
+    return this.active().catalog.loadRecentWorkspaces();
   }
   loadAssays(): Promise<AssayRow[]> {
-    return this.active().loadAssays();
+    return this.active().catalog.loadAssays();
   }
   loadAssayReport(name: string): Promise<AssayReport | null> {
-    return this.active().loadAssayReport(name);
+    return this.active().catalog.loadAssayReport(name);
   }
   addWorkspace(path: string): Promise<void> {
-    return this.active().addWorkspace(path);
+    return this.active().catalog.addWorkspace(path);
   }
   loadSessionsByWorkspace(path: string, offset: number, limit: number) {
-    return this.active().loadSessionsByWorkspace(path, offset, limit);
+    return this.active().catalog.loadSessionsByWorkspace(path, offset, limit);
   }
   loadBundleRoster(): Promise<void> {
-    return this.active().loadBundleRoster();
+    return this.active().catalog.loadBundleRoster();
   }
   openSession(req?: OpenSessionRequest): Promise<void> {
-    return this.active().openSession(req);
+    return this.active().attach.openSession(req);
   }
   sendTurn(text: string): Promise<void> {
-    return this.active().sendTurn(text);
+    return this.active().input.sendTurn(text);
   }
   submitLine(text: string): Promise<boolean> {
-    return this.active().submitLine(text);
+    return this.active().commands.submitLine(text);
   }
   endSession(reason: string): Promise<void> {
-    return this.active().endSession(reason);
+    return this.active().attach.endSession(reason);
   }
   attachExisting(id: string): Promise<void> {
-    return this.active().attachExisting(id);
+    return this.active().attach.attachExisting(id);
   }
   attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
-    return this.active().attachRecordRoot(recordRoot, how);
+    return this.active().attach.attachRecordRoot(recordRoot, how);
   }
   pickDriver(name: string): void {
-    this.active().pickDriver(name);
+    this.active().form.pickDriver(name);
   }
   pickDriverVersion(driver: string, versionId: string | null): void {
-    this.active().pickDriverVersion(driver, versionId);
+    this.active().form.pickDriverVersion(driver, versionId);
   }
   pickBundle(slug: string | null): void {
-    this.active().pickBundle(slug);
+    this.active().form.pickBundle(slug);
   }
   pickControls(length: string | null, tone: string | null): void {
-    this.active().pickControls(length, tone);
+    this.active().form.pickControls(length, tone);
   }
   pickWorkspace(path: string | null): void {
-    this.active().pickWorkspace(path);
+    this.active().form.pickWorkspace(path);
   }
   interruptTurn(
     tier: TurnInterruptedTier = TurnInterruptedTier.HARD,
     recordRoot?: string,
   ): Promise<void> {
-    return this.active().interruptTurn(tier, recordRoot);
+    return this.active().input.interruptTurn(tier, recordRoot);
   }
   validateSpec(spec: Record<string, unknown>): Promise<{ valid: boolean; error?: string }> {
-    return this.active().validateSpec(spec);
+    return this.active().lifecycle.validateSpec(spec);
   }
   buildSpec(
     spec: Record<string, unknown>,
   ): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> {
-    return this.active().buildSpec(spec);
+    return this.active().lifecycle.buildSpec(spec);
   }
 }

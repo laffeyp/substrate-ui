@@ -5,7 +5,6 @@
 // Views import from `./vm` and never need to know which file holds
 // which piece.
 
-export type { ConnectionState } from "./record_view/record_follower";
 export type {
   LanguageLane,
   LanguageLine,
@@ -16,7 +15,7 @@ export type {
 } from "./projections/projection_types";
 export type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
 export type { SessionRow, WorkspaceRow } from "./catalog/catalog_wire";
-export type { PaneView } from "./pane_view";
+export type { ConnectionState, PaneView } from "./pane_view";
 export type { SlashCatalogEntry } from "./input/slash_commands";
 export { isToolCallRow, isToolResultRow } from "./record_view/record_types";
 export type {

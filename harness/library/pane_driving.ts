@@ -111,7 +111,7 @@ export async function startAttach(win: Page, pane: number, sessionId: string): P
   await win.evaluate(`(function () {
     var vm = window.__vm;
     var c = vm.get(${pane}) || vm.spawn(${pane});
-    c.attachExisting(${JSON.stringify(sessionId)});
+    c.attach.attachExisting(${JSON.stringify(sessionId)});
     return null;
   })()`);
 }

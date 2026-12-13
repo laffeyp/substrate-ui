@@ -30,7 +30,7 @@ export async function buildLongRecord(launch: Launch, turns: number): Promise<st
     });
     sessionId = made.session_id as string;
     await win.evaluate(
-      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`,
+      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attach.attachExisting(${JSON.stringify(sessionId)}); })()`,
     );
     await waitForExpression(
       win,

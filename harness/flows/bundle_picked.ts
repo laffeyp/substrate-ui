@@ -18,7 +18,7 @@ export const flow: Flow = {
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
-    await controller.loadBundleRoster();
+    await controller.catalog.loadBundleRoster();
     const defects: Defect[] = [];
     const roster = controller.snapshot().bundleRoster;
     if (!roster.length) {
@@ -34,7 +34,7 @@ export const flow: Flow = {
     }
 
     const name = roster[0].name;
-    controller.pickBundle(name);
+    controller.form.pickBundle(name);
     const picked = emitted.find((e) => e.tag === "BUNDLE_PICKED")?.payload as
       { bundle?: unknown } | undefined;
     const held = controller.snapshot().bundleSlug;

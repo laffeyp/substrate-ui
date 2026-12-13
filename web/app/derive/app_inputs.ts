@@ -18,7 +18,7 @@ import type { PaneView } from "../../controller/pane_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import type { TopologyGraph, LanguageView } from "../../controller/projections/projection_types";
 import type { WorkspaceRow } from "../../controller/catalog/catalog_wire";
-import type { ConnectionState } from "../../controller/record_view/record_follower";
+import type { ConnectionState } from "../../controller/pane_view";
 
 type Snapshots = Record<number, PaneView>;
 

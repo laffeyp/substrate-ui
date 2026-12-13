@@ -35,7 +35,7 @@ export const LENSES: readonly { mode: MetaMode; label: string }[] = [
 ];
 
 interface Controller {
-  refreshLanguage?(): void;
+  projections?: { refreshLanguage?(): void };
   snapshot?(): { sessionId: string | null };
 }
 const controller = (paneId: number): Controller | null => {
@@ -45,7 +45,7 @@ const controller = (paneId: number): Controller | null => {
 
 function pickLens(mode: MetaMode, paneId: number): void {
   setMode(mode, paneId, controller(paneId)?.snapshot?.().sessionId ?? null);
-  if (mode === GraphMode.Language) controller(paneId)?.refreshLanguage?.();
+  if (mode === GraphMode.Language) controller(paneId)?.projections?.refreshLanguage?.();
 }
 
 const toggles: React.CSSProperties = {

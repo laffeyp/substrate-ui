@@ -22,10 +22,10 @@ export const flow: Flow = {
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
     await Promise.all([
-      controller.loadDriverRoster(),
-      controller.loadLiveSessions(),
-      controller.loadRecentWorkspaces(),
-      controller.loadBundleRoster(),
+      controller.catalog.loadDriverRoster(),
+      controller.catalog.loadLiveSessions(),
+      controller.catalog.loadRecentWorkspaces(),
+      controller.catalog.loadBundleRoster(),
     ]);
 
     const defects: Defect[] = [];

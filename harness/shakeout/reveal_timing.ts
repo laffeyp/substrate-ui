@@ -8,7 +8,7 @@
 // it, set a slow word rate (3 w/s) and the policy under test, then inject a one-word ModelThinking
 // seed, let it render so the reveal cursor starts small, and append the rest of the thinking plus a
 // ModelReplyFragment (no terminal ModelReply, so the tail stays live and meters) through
-// window.__vm.get(1).handleEnvelope. A row's revealed length is its textContent minus its role
+// window.__vm.get(1).fold.handleEnvelope. A row's revealed length is its textContent minus its role
 // glyph, the row found by the last ✎ (thinking) or ◆ (model) glyph span under the terminal mount.
 // Assertions are relative: under strict the reply holds at 0 while the thinking fills and grows
 // only once it is full; under realtime both rows reach the arrived total within a short wait; under
@@ -59,7 +59,7 @@ async function inject(win: Page, frames: Frame[]): Promise<void> {
     kind: f.kind,
     payload: { turn_index: f.turn, step: 0, chunk: f.chunk, offset: f.offset, eof: f.eof },
   }));
-  const body = envs.map((e) => `c.handleEnvelope(sid, ${JSON.stringify(e)});`).join(" ");
+  const body = envs.map((e) => `c.fold.handleEnvelope(sid, ${JSON.stringify(e)});`).join(" ");
   await win.evaluate(
     `(() => { const c = window.__vm.get(1); const sid = c.snapshot().sessionId; ${body} })()`,
   );
@@ -71,7 +71,7 @@ async function setReveal(win: Page, patch: Record<string, unknown>): Promise<voi
 
 async function freshTurn(win: Page, text: string): Promise<void> {
   const before = await num(win, `window.__vm.get(1).snapshot().transcript.length`);
-  await win.evaluate(`window.__vm.get(1).sendTurn(${JSON.stringify(text)})`);
+  await win.evaluate(`window.__vm.get(1).input.sendTurn(${JSON.stringify(text)})`);
   await waitForExpression(
     win,
     `(() => { const t = window.__vm.get(1).snapshot().transcript; return t.length > ${before} && !!t[t.length - 1] && t[t.length - 1].role === "park"; })()`,

@@ -44,7 +44,7 @@ test("the step runs after the echo and before TURN_SUBMITTED and the POST, and t
     return { saved: 2, refused: [] };
   });
   clearBuffer();
-  await ctl.sendTurn("hello");
+  await ctl.input.sendTurn("hello");
   setBeforeTurn(null);
   assert.deepStrictEqual(order, [
     "save s_test pane=1 echo=1 submitted=0",
@@ -63,7 +63,7 @@ test("with no step registered the turn saved nothing", async () => {
   const ctl = controller([]);
   setBeforeTurn(null);
   clearBuffer();
-  await ctl.sendTurn("hello");
+  await ctl.input.sendTurn("hello");
   assert.strictEqual(
     bufferedSignals().filter((r) => r.name === Signal.TURN_SUBMITTED)[0].payload.saved,
     0,
@@ -77,7 +77,7 @@ test("a refused save is one warning row, and it stays under its message when the
     refused: [{ path: "src/tax.ts", why: "'src/tax.ts' changed since it was read" }],
   }));
   clearBuffer();
-  await ctl.sendTurn("what is the rate?");
+  await ctl.input.sendTurn("what is the rate?");
   setBeforeTurn(null);
   assert.strictEqual(
     bufferedSignals().filter((r) => r.name === Signal.TURN_SUBMITTED)[0].payload.saved,
@@ -89,10 +89,9 @@ test("a refused save is one warning row, and it stays under its message when the
     "warning:not saved before sending: 'src/tax.ts' changed since it was read",
   ]);
   const handle = (env: RecordEnvelope) =>
-    (ctl as unknown as { handleEnvelope(s: string, e: RecordEnvelope): void }).handleEnvelope(
-      "s_test",
-      env,
-    );
+    (
+      ctl as unknown as { fold: { handleEnvelope(s: string, e: RecordEnvelope): void } }
+    ).fold.handleEnvelope("s_test", env);
   handle({ seq: 7, kind: EnvelopeKind.ModelReply, payload: { text: "earlier reply" } });
   handle({ seq: 8, kind: EnvelopeKind.UserMessage, payload: { text: "what is the rate?" } });
   assert.deepStrictEqual(rows(), [
@@ -110,7 +109,7 @@ test("a step that throws still lets the message go, and says so under it", async
     throw new Error("boom");
   });
   clearBuffer();
-  await ctl.sendTurn("hello");
+  await ctl.input.sendTurn("hello");
   setBeforeTurn(null);
   assert.strictEqual(order.length, 1);
   assert.deepStrictEqual(

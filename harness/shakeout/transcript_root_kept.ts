@@ -29,7 +29,10 @@ async function turn(win: Page, text: string, pane = 1): Promise<void> {
         .transcript.filter((r: { role: string }) => r.role === "model").length,
     pane,
   )) as number;
-  await win.evaluate(([id, t]) => (window as any).__vm.get(id).sendTurn(t), [pane, text] as const);
+  await win.evaluate(([id, t]) => (window as any).__vm.get(id).input.sendTurn(t), [
+    pane,
+    text,
+  ] as const);
   await win.waitForFunction(
     ([id, n]) =>
       (window as any).__vm
@@ -110,7 +113,9 @@ async function main(): Promise<void> {
       );
     seen.push("pane 1's transcript root and first row kept across a turn and a split");
 
-    await win.evaluate(() => (window as any).__vm.get(2).openSession({ driver: "deterministic" }));
+    await win.evaluate(() =>
+      (window as any).__vm.get(2).attach.openSession({ driver: "deterministic" }),
+    );
     await win
       .locator('[data-vm-atom-root="terminal"][data-pane-id="2"]')
       .waitFor({ timeout: 10_000 });

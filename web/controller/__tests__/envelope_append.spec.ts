@@ -16,12 +16,12 @@ const client = {
   streamRecord: () => () => undefined,
   streamRecordByPath: () => () => undefined,
 } as unknown as SubstrateClient;
-type Handle = { handleEnvelope(sessionId: string, env: unknown): void };
+type Handle = { fold: { handleEnvelope(sessionId: string, env: unknown): void } };
 
 test("a reconnect's replay appends nothing; new seqs append in order", () => {
   const ctl = new RunController(client);
   const feed = (seq: number, text: string) =>
-    (ctl as unknown as Handle).handleEnvelope("s_1", {
+    (ctl as unknown as Handle).fold.handleEnvelope("s_1", {
       seq,
       kind: EnvelopeKind.ModelReply,
       payload: { text },

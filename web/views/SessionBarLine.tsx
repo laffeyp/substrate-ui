@@ -17,8 +17,8 @@ import { shell } from "../app/state/shell";
 export type PaneView = "panes" | "meta";
 
 interface Controller {
-  guidanceLevel?(): string | null;
-  stopTask?(taskId: string): Promise<void>;
+  manifest?: { guidanceLevel?(): string | null };
+  listing?: { stopTask?(taskId: string): Promise<void> };
 }
 export const controller = (paneId: number): Controller | null => {
   const vm = (window as unknown as { __vm?: { get?(id: number): Controller | null } }).__vm;
@@ -63,7 +63,7 @@ export function SessionBarLine({
   const now = useClock(live);
   const activity = liveActivity(snap, now);
   if (!snap || !activity) return null;
-  const level = snap.sessionId ? (controller(paneId)?.guidanceLevel?.() ?? null) : null;
+  const level = snap.sessionId ? (controller(paneId)?.manifest?.guidanceLevel?.() ?? null) : null;
   const segs = snap.sessionId
     ? settingsTail({
         guidance: level || snap.bundleSlug || "none",

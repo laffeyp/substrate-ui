@@ -384,12 +384,12 @@ async function stopRun(rig: Rig): Promise<void> {
     );
   if (live)
     await win.evaluate(
-      `(function () { void window.__vm.get(${fanPane}).submitLine("/run stop"); return null; })()`,
+      `(function () { void window.__vm.get(${fanPane}).commands.submitLine("/run stop"); return null; })()`,
     );
   if (live) await sleep(500);
   if (!asked())
     await win.evaluate(
-      `(function () { void window.__vm.get(${fanPane}).stopRun(${JSON.stringify(target)}); return null; })()`,
+      `(function () { void window.__vm.get(${fanPane}).listing.stopRun(${JSON.stringify(target)}); return null; })()`,
     );
   const ms = await pollUntil(
     "the stop request answered",

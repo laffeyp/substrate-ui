@@ -70,7 +70,7 @@ export const VIEW_SAMPLER = `(function () {
     var raw = c.snapshot().rawEnvelopes;
     vf.seq = raw[raw.length - 1].seq + 1000000;
     var sessionId = c.snapshot().sessionId;
-    function push(kind, payload) { c.handleEnvelope(sessionId, { seq: vf.seq++, kind: kind, payload: payload, t: 1 }); }
+    function push(kind, payload) { c.fold.handleEnvelope(sessionId, { seq: vf.seq++, kind: kind, payload: payload, t: 1 }); }
     vf.timer = setInterval(function () {
       var call = "vf" + (vf.n++);
       push("ToolCall", { tool: "bash", call_id: call, args: ["echo"], step: 1 });

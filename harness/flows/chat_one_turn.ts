@@ -35,11 +35,11 @@ export const flow: Flow = {
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
     const driver = await sessionDriver(ctx.server.baseUrl);
-    await controller.loadDriverRoster();
-    controller.pickDriver(driver);
+    await controller.catalog.loadDriverRoster();
+    controller.form.pickDriver(driver);
 
-    await controller.openSession({ driver });
-    await controller.sendTurn("Say hello in one short sentence, please.");
+    await controller.attach.openSession({ driver });
+    await controller.input.sendTurn("Say hello in one short sentence, please.");
 
     const deadline = Date.now() + PARK_TIMEOUT_MS;
     while (Date.now() < deadline) {
@@ -83,7 +83,7 @@ export const flow: Flow = {
       }
     }
 
-    await controller.endSession("shakeout_done");
+    await controller.attach.endSession("shakeout_done");
     const endDeadline = Date.now() + 5000;
     while (Date.now() < endDeadline) {
       if (controller.snapshot().sessionId === null) break;

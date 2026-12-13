@@ -58,11 +58,11 @@ async function main(): Promise<void> {
     await win.evaluate(async (id) => {
       await (
         window as unknown as {
-          __vm: { get(n: number): { attachExisting(i: string): Promise<void> } };
+          __vm: { get(n: number): { attach: { attachExisting(i: string): Promise<void> } } };
         }
       ).__vm
         .get(1)
-        .attachExisting(id);
+        .attach.attachExisting(id);
     }, sid);
     const input1 = win.locator('[data-input-bar][placeholder^="type to input"]').first();
     await input1.click();

@@ -196,7 +196,7 @@ async function main(): Promise<void> {
     const sid = (made?.body as { session_id?: string } | null)?.session_id;
     if (!sid) throw new Error(`session: ${JSON.stringify(made)}`);
     await win.evaluate(
-      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sid)}); })()`,
+      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attach.attachExisting(${JSON.stringify(sid)}); })()`,
     );
     await waitForExpression(
       win,

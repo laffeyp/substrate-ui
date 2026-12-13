@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The assay loads (RunController.loadAssays, loadAssayReport; sprint 248). The bodies are the
+// The assay loads (Catalog.loadAssays, loadAssayReport; sprint 248). The bodies are the
 // server's, from a two-arm coding fixture read through substrate's report_from_cells.
 //
 // Run: `npm run test:unit`
@@ -103,7 +103,7 @@ function controller(body: unknown, ok = true) {
 
 test("the listing maps substrate's fields and emits ASSAYS_LOADED", async () => {
   const { ctl, urls, tags } = controller(LISTING);
-  const rows = await ctl.loadAssays();
+  const rows = await ctl.catalog.loadAssays();
   assert.deepStrictEqual(urls, ["/api/assays"]);
   assert.deepStrictEqual(rows, [
     {
@@ -125,7 +125,7 @@ test("the listing maps substrate's fields and emits ASSAYS_LOADED", async () => 
 
 test("a report maps its arms, control check and provenance and emits ASSAY_REPORT_LOADED", async () => {
   const { ctl, urls, tags } = controller(REPORT);
-  const r = await ctl.loadAssayReport("coding-fixture");
+  const r = await ctl.catalog.loadAssayReport("coding-fixture");
   assert.deepStrictEqual(urls, ["/api/assay/coding-fixture"]);
   assert.ok(r);
   assert.deepStrictEqual(r.controlCheck.state, "fail");
@@ -154,7 +154,7 @@ test("a report maps its arms, control check and provenance and emits ASSAY_REPOR
 
 test("a refused report is null, sets lastError and emits nothing", async () => {
   const { ctl, tags } = controller({ error: "no assay 'x'" }, false);
-  assert.strictEqual(await ctl.loadAssayReport("x"), null);
+  assert.strictEqual(await ctl.catalog.loadAssayReport("x"), null);
   assert.match(ctl.snapshot().lastError ?? "", /^assay x: /);
   assert.strictEqual(
     tags.some((t) => t.tag.startsWith("ASSAY")),

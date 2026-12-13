@@ -39,11 +39,11 @@ export function makeToolFlow(cfg: ToolFlowConfig): Flow {
       controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
       const driver = await pickRealDriver(ctx.server.baseUrl);
-      await controller.loadDriverRoster();
-      controller.pickDriver(driver);
-      await controller.openSession({ driver });
+      await controller.catalog.loadDriverRoster();
+      controller.form.pickDriver(driver);
+      await controller.attach.openSession({ driver });
 
-      await controller.sendTurn(cfg.prompt);
+      await controller.input.sendTurn(cfg.prompt);
       const deadline = Date.now() + timeout;
       while (Date.now() < deadline) {
         if (controller.snapshot().parkReason) break;
@@ -106,7 +106,7 @@ export function makeToolFlow(cfg: ToolFlowConfig): Flow {
         }
       }
 
-      await controller.endSession(`shakeout_tool_${cfg.tool}_done`);
+      await controller.attach.endSession(`shakeout_tool_${cfg.tool}_done`);
       const endDeadline = Date.now() + 8000;
       while (Date.now() < endDeadline) {
         if (controller.snapshot().sessionId === null) break;

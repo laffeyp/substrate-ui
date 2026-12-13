@@ -150,7 +150,7 @@ async function turn(win: Page): Promise<void> {
   const parks = `window.__vm.get(1).snapshot().rawEnvelopes.filter((e) => e.kind === ${JSON.stringify(EnvelopeKind.Returned)} || e.kind === ${JSON.stringify(EnvelopeKind.Park)}).length`;
   const parksBefore = Number(await win.evaluate(parks));
   await win.evaluate(
-    (n) => (window as any).__vm.get(1).sendTurn(`turn ${n}: say something short`),
+    (n) => (window as any).__vm.get(1).input.sendTurn(`turn ${n}: say something short`),
     turns,
   );
   await waitForExpression(win, `${parks} > ${parksBefore}`, { timeout: 30_000 });
@@ -188,9 +188,9 @@ async function toggleView(win: Page): Promise<void> {
     await bindPaneAsUser(win);
     await win.evaluate(async () => {
       const c = (window as any).__vm.get(1) ?? (window as any).__vm.spawn(1);
-      await c.loadDriverRoster();
-      c.pickDriver("deterministic");
-      await c.openSession({ driver: "deterministic" });
+      await c.catalog.loadDriverRoster();
+      c.form.pickDriver("deterministic");
+      await c.attach.openSession({ driver: "deterministic" });
     });
 
     await win.evaluate(

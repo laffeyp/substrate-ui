@@ -22,9 +22,13 @@ import { daemonOf } from "../library/daemon_client";
 type Row = { role: string; text: string; seq: number };
 type Pane = {
   snapshot(): { sessionId: string | null; transcript: Row[]; parkReason: unknown };
-  openSession(o: { driver: string }): Promise<void>;
-  sendTurn(t: string): Promise<void>;
-  attachExisting(id: string): Promise<void>;
+  attach: {
+    openSession(o: { driver: string }): Promise<void>;
+    attachExisting(id: string): Promise<void>;
+  };
+  input: {
+    sendTurn(t: string): Promise<void>;
+  };
 };
 type Vm = { get(id: number): Pane | null };
 
@@ -39,7 +43,7 @@ async function main(): Promise<void> {
 
     const sid = await win.evaluate(async () => {
       const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
-      await pane.openSession({ driver: "deterministic" });
+      await pane.attach.openSession({ driver: "deterministic" });
       return pane.snapshot().sessionId!;
     });
     const api = daemonOf(win);
@@ -79,7 +83,7 @@ async function main(): Promise<void> {
     }
 
     await win.evaluate(async () => {
-      await (window as unknown as { __vm: Vm }).__vm.get(1)!.sendTurn("three");
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.input.sendTurn("three");
     });
     await win
       .waitForFunction(

@@ -5,8 +5,8 @@
 // What it records: for each committed harness record
 // (harness/fixtures/golden_master/records/<name>/), everything the pane's SubstrateClient hands its
 // StreamHandlers, in order, for the two calls the controller makes: `streamRecord(sessionId, -1)`
-// (RunController.attachStream) and `streamRecordByPath(recordRoot, -1)`
-// (RunController.attachRecordRoot). The client is the real ElectronSubstrateClient running in a
+// (Follower.attach) and `streamRecordByPath(recordRoot, -1)`
+// (Attach.attachRecordRoot). The client is the real ElectronSubstrateClient running in a
 // real Electron window over the pane's port to its window host; a recording wrapper sits between it
 // and the controller and copies each callback: open, each envelope as the client parsed it (seq,
 // kind, payload, and the rest of the frame), then close or error. STREAM_ATTACHED
@@ -297,11 +297,13 @@ async function checkBounds(
 
 async function observeRecord(win: Page, name: string, manifest: SessionManifest): Promise<Streams> {
   await win.evaluate(`${LOGS}.length = 0`);
-  await win.evaluate(`window.__vm.get(1).attachExisting(${JSON.stringify(manifest.session_id)})`);
+  await win.evaluate(
+    `window.__vm.get(1).attach.attachExisting(${JSON.stringify(manifest.session_id)})`,
+  );
   const session = await oneStream(win, `${name} session stream`);
   await checkBounds(win, `${name} session stream`, session, "session_id", Signal.STREAM_CLOSED);
   await win.evaluate(
-    `window.__vm.get(1).attachRecordRoot(${JSON.stringify(manifest.record_root)}, "run")`,
+    `window.__vm.get(1).attach.attachRecordRoot(${JSON.stringify(manifest.record_root)}, "run")`,
   );
   const byPath = await oneStream(win, `${name} by-path stream`);
   const terminal =

@@ -23,7 +23,7 @@ const client = {
 } as unknown as SubstrateClient;
 
 type Handle = {
-  handleEnvelope(sessionId: string, env: unknown): void;
+  fold: { handleEnvelope(sessionId: string, env: unknown): void };
   drainBatch(): void;
 };
 
@@ -114,7 +114,7 @@ test("batch fold: 30,000 envelopes produce fewer listener calls, correct state",
   assert.strictEqual(envelopes.length, 30_000);
 
   for (const env of envelopes) {
-    handle.handleEnvelope("s_test", env);
+    handle.fold.handleEnvelope("s_test", env);
   }
   while (ctl.snapshot().rawEnvelopes.length < 30_000) {
     handle.drainBatch();

@@ -167,7 +167,7 @@ async function drive(rig: Rig, hands: Hands, rec: LongRecord): Promise<Timeline>
     window.__df.marks.loadStart = performance.now();
     window.__df.target = ${rec.lastSeq};
     var vm = window.__vm;
-    (vm.get(2) || vm.spawn(2)).attachExisting(${JSON.stringify(rec.sessionId)});
+    (vm.get(2) || vm.spawn(2)).attach.attachExisting(${JSON.stringify(rec.sessionId)});
     return null;
   })()`);
   if (PLANT_BLOCK_MS > 0)

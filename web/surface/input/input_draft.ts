@@ -55,8 +55,10 @@ export const EMPTY_INPUT: PaneInput = {
 const HIST_MAX = 200;
 
 interface Controller {
-  slashCatalog?(): SlashCatalogEntry[];
-  submitLine?(line: string, attachments?: Chip[], onRefused?: () => void): unknown;
+  commands?: {
+    slashCatalog?(): SlashCatalogEntry[];
+    submitLine?(line: string, attachments?: Chip[], onRefused?: () => void): unknown;
+  };
 }
 interface Vm {
   get?(paneId: number): Controller | null;
@@ -108,7 +110,9 @@ function patch(paneId: number, p: Partial<PaneInput>): void {
 
 export function catalogFor(paneId: number): SlashCatalogEntry[] {
   const ctl = vm()?.get?.(paneId);
-  return ctl && typeof ctl.slashCatalog === "function" ? ctl.slashCatalog() : [];
+  return ctl?.commands && typeof ctl.commands.slashCatalog === "function"
+    ? ctl.commands.slashCatalog()
+    : [];
 }
 
 export function rowsFor(paneId: number): SlashRow[] {
@@ -158,8 +162,8 @@ function submit(paneId: number, line: string, chips: Chip[] = []): void {
   if (!v) return;
   if (typeof v.setActive === "function") v.setActive(paneId);
   const ctl = typeof v.get === "function" ? v.get(paneId) : null;
-  if (ctl && typeof ctl.submitLine === "function")
-    ctl.submitLine(line, chips, () => restoreDraft(paneId, line, chips));
+  if (ctl?.commands && typeof ctl.commands.submitLine === "function")
+    ctl.commands.submitLine(line, chips, () => restoreDraft(paneId, line, chips));
   else if (typeof v.submitLine === "function") v.submitLine(line);
 }
 

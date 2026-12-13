@@ -45,7 +45,7 @@ async function main(): Promise<void> {
     );
 
     const catalog = (await win.evaluate(
-      `window.__vm.get(1).slashCatalog().map((c) => "/" + c.name)`,
+      `window.__vm.get(1).commands.slashCatalog().map((c) => "/" + c.name)`,
     )) as string[];
     if (catalog.length < 13)
       throw new Error(`slashCatalog() names ${catalog.length} commands: ${catalog.join(" ")}`);

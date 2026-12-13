@@ -43,7 +43,7 @@ async function smoke(BASE: string) {
     emittedTags.push(ev.tag);
   });
 
-  await controller.loadDriverRoster();
+  await controller.catalog.loadDriverRoster();
   const rosterSnap = controller.snapshot();
   step(
     "driver roster loads",
@@ -51,7 +51,7 @@ async function smoke(BASE: string) {
     `${rosterSnap.driverRoster.length} entries, default ${rosterSnap.driverDefault}`,
   );
 
-  await controller.openSession({ driver: "deterministic" });
+  await controller.attach.openSession({ driver: "deterministic" });
   const openSnap = controller.snapshot();
   step(
     "session opens on deterministic",
@@ -59,7 +59,7 @@ async function smoke(BASE: string) {
     openSnap.sessionId || "no session_id",
   );
 
-  await controller.sendTurn("hello substrate — smoke test");
+  await controller.input.sendTurn("hello substrate — smoke test");
 
   const parkDeadline = Date.now() + 15000;
   while (Date.now() < parkDeadline) {
@@ -80,7 +80,7 @@ async function smoke(BASE: string) {
   );
   step("park reason recorded", !!afterTurn.parkReason, afterTurn.parkReason || "(none)");
 
-  await controller.submitLine("/help");
+  await controller.commands.submitLine("/help");
   const helpSnap = controller.snapshot();
   const helpRow = helpSnap.transcript.find((r) => r.kind === "SlashHelp") as
     ((typeof helpSnap.transcript)[number] & { helpRows?: { usage: string }[] }) | undefined;
@@ -91,11 +91,11 @@ async function smoke(BASE: string) {
     helpRow ? `${helpCount} commands, first ${helpRow.helpRows?.[0]?.usage}` : "(no help row)",
   );
 
-  await controller.submitLine("/model deterministic");
+  await controller.commands.submitLine("/model deterministic");
   const modelSnap = controller.snapshot();
   step("/model sets driver", modelSnap.driver === "deterministic", modelSnap.driver ?? "(none)");
 
-  await controller.submitLine("/ls");
+  await controller.commands.submitLine("/ls");
   const lsSnap = controller.snapshot();
   const lsRow = lsSnap.transcript.find((r) => r.kind === "SlashListed");
   step(
@@ -104,7 +104,7 @@ async function smoke(BASE: string) {
     lsRow?.text?.slice(0, 60) ?? "(no /ls row)",
   );
 
-  await controller.submitLine("/unknownslash");
+  await controller.commands.submitLine("/unknownslash");
   const unkSnap = controller.snapshot();
   const unkRow = unkSnap.transcript.find((r) => r.text.startsWith("unknown slash: /unknownslash"));
   step(
@@ -114,7 +114,7 @@ async function smoke(BASE: string) {
   );
 
   const sid = controller.snapshot().sessionId;
-  await controller.endSession("smoke_test_done");
+  await controller.attach.endSession("smoke_test_done");
   const endDeadline = Date.now() + 5000;
   while (Date.now() < endDeadline) {
     if (controller.snapshot().sessionId === null) break;

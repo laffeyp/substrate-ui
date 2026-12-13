@@ -4,8 +4,8 @@
 // streams a last line must render as three separate model rows interleaved with the two tool rows —
 // not one row that swallows the others. Reproduces the fold bug where every step-0 reply segment
 // collapsed into the first row and the terminal ModelReply overwrote it with only the last segment.
-// Injects the sequence through the live controller (window.__vm.get(1).handleEnvelope) and reads
-// the rendered rows by their role glyph (◆ model, ⚙ tool) under the terminal mount.
+// Injects the sequence through the live controller (window.__vm.get(1).fold.handleEnvelope) and
+// reads the rendered rows by their role glyph (◆ model, ⚙ tool) under the terminal mount.
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
@@ -20,7 +20,7 @@ let nextSeq = 800000;
 async function feed(win: Page, kind: string, payload: Record<string, unknown>): Promise<void> {
   const env = { seq: ++nextSeq, kind, payload, t: Math.floor(Date.now() / 1000) };
   await win.evaluate(
-    `(() => { const c = window.__vm.get(1); c.handleEnvelope(c.snapshot().sessionId, ${JSON.stringify(env)}); })()`,
+    `(() => { const c = window.__vm.get(1); c.fold.handleEnvelope(c.snapshot().sessionId, ${JSON.stringify(env)}); })()`,
   );
   await settled(win);
 }
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win);
-    await win.evaluate(`window.__vm.get(1).sendTurn("open")`);
+    await win.evaluate(`window.__vm.get(1).input.sendTurn("open")`);
     await waitForExpression(
       win,
       `window.__vm.get(1).snapshot().transcript.some((r) => r.role === "park")`,

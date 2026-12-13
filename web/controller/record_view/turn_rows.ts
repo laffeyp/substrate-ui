@@ -37,7 +37,7 @@ export function projectSessionStarted(
     payload.driver_model != null ? String(payload.driver_model) : parts.store.snapshot().driver;
   const bundle =
     payload.bundle == null ? parts.store.snapshot().bundleSlug : String(payload.bundle);
-  parts.store.patch({ driver, bundleSlug: bundle });
+  parts.manifest.load({ driver, bundle });
   if (parts.store.snapshot().viewOnly && payload.workspace_path) {
     parts.store.patch({
       workspacePath: String(payload.workspace_path),

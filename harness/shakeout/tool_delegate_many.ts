@@ -31,16 +31,16 @@ export const flow: Flow = {
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
     const driver = await pickRealDriver(ctx.server.baseUrl);
-    await controller.loadDriverRoster();
-    controller.pickDriver(driver);
-    await controller.openSession({ driver });
+    await controller.catalog.loadDriverRoster();
+    controller.form.pickDriver(driver);
+    await controller.attach.openSession({ driver });
 
     const prompt =
       "Use the delegate tool ONCE with a `children` list of three entries. " +
       "Each entry should have a small task like 'compute 6 * 7' or 'say hello' " +
       `and the driver ${driver}. Wait for the ToolResult and report what ` +
       "came back. Do not call delegate more than once.";
-    await controller.sendTurn(prompt);
+    await controller.input.sendTurn(prompt);
 
     const deadline = Date.now() + TURN_TIMEOUT_MS;
     while (Date.now() < deadline) {
@@ -116,7 +116,7 @@ export const flow: Flow = {
       });
     }
 
-    await controller.endSession(`shakeout_tool_delegate_many_done`);
+    await controller.attach.endSession(`shakeout_tool_delegate_many_done`);
     const endDeadline = Date.now() + 8000;
     while (Date.now() < endDeadline) {
       if (controller.snapshot().sessionId === null) break;

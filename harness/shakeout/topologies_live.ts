@@ -85,11 +85,11 @@ async function main(): Promise<void> {
     await win.evaluate(async (id) => {
       await (
         window as unknown as {
-          __vm: { get(n: number): { attachExisting(i: string): Promise<void> } };
+          __vm: { get(n: number): { attach: { attachExisting(i: string): Promise<void> } } };
         }
       ).__vm
         .get(1)
-        .attachExisting(id);
+        .attach.attachExisting(id);
     }, sid);
     const snap = (id: number) =>
       win.evaluate((n) => (window as unknown as { __vm: Vm }).__vm.get(n)?.snapshot() ?? null, id);

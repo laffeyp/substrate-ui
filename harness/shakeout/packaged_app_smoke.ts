@@ -12,7 +12,7 @@
 //   1. Source-mode uses `uv run python server.py`; packaged mode uses
 //      the bundled `python/bin/python3` interpreter with a stdlib zip
 //      and a purged site-packages. Import behavior differs.
-//   2. electron_smoke.ts drives turns via `window.__vm.get(1).sendTurn`,
+//   2. electron_smoke.ts drives turns via `window.__vm.get(1).input.sendTurn`,
 //      which skips the prompt input handlers entirely. A regression in
 //      the input path — controlled input state, keydown/keyup handlers,
 //      onChange — would not surface.
@@ -248,15 +248,21 @@ async function run(): Promise<void> {
           window as unknown as { __vm: { get(id: number): unknown; spawn(id: number): unknown } }
         ).__vm;
         const c = (vm.get(1) ?? vm.spawn(1)) as {
-          loadDriverRoster: () => Promise<void>;
-          pickDriver: (n: string) => void;
-          openSession: (o: { driver: string }) => Promise<void>;
+          catalog: {
+            loadDriverRoster: () => Promise<void>;
+          };
+          form: {
+            pickDriver: (n: string) => void;
+          };
+          attach: {
+            openSession: (o: { driver: string }) => Promise<void>;
+          };
         };
-        await c.loadDriverRoster();
+        await c.catalog.loadDriverRoster();
         const driver = override || fallback;
         if (driver) {
-          c.pickDriver(driver);
-          await c.openSession({ driver });
+          c.form.pickDriver(driver);
+          await c.attach.openSession({ driver });
         }
         return driver;
       },

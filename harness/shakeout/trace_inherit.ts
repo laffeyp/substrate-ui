@@ -29,16 +29,16 @@ async function main(): Promise<void> {
   try {
     await server.start();
     const controller = new RunController(new NodeSubstrateClient(server.baseUrl));
-    await controller.loadDriverRoster();
-    await controller.openSession({ driver: "deterministic" });
+    await controller.catalog.loadDriverRoster();
+    await controller.attach.openSession({ driver: "deterministic" });
     const sid = controller.snapshot().sessionId;
     if (!sid) throw new Error("no session opened");
-    await controller.sendTurn("hello from inside a session");
+    await controller.input.sendTurn("hello from inside a session");
     const deadline = Date.now() + 15_000;
     while (Date.now() < deadline && !controller.snapshot().parkReason)
       await new Promise((r) => setTimeout(r, 100));
     if (!controller.snapshot().parkReason) throw new Error("the turn did not park within 15 s");
-    await controller.endSession("trace_inherit_done");
+    await controller.attach.endSession("trace_inherit_done");
     controller.disconnect();
     await server.stop();
     const leaked = join(traceDir, "server.jsonl");

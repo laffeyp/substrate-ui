@@ -25,8 +25,12 @@ type Pane = {
     transcript: { role: string; text: string }[];
     topologyGraph: { producers: unknown[] } | null;
   };
-  openSession(o: { driver: string }): Promise<void>;
-  sendTurn(t: string): Promise<void>;
+  attach: {
+    openSession(o: { driver: string }): Promise<void>;
+  };
+  input: {
+    sendTurn(t: string): Promise<void>;
+  };
 };
 type Vm = { get(id: number): Pane | null };
 
@@ -53,8 +57,8 @@ async function main(): Promise<void> {
 
     const sid = await win.evaluate(async () => {
       const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
-      await pane.openSession({ driver: "deterministic" });
-      await pane.sendTurn("hello");
+      await pane.attach.openSession({ driver: "deterministic" });
+      await pane.input.sendTurn("hello");
       return pane.snapshot().sessionId!;
     });
     await win.waitForFunction(

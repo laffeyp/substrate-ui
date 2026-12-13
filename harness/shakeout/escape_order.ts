@@ -94,7 +94,7 @@ async function main(): Promise<void> {
     await win.evaluate(() => {
       const w = window as any;
       w.__interruptCalls = [] as string[];
-      w.__vm.get(1).interruptTurn = (tier: string) => {
+      w.__vm.get(1).input.interruptTurn = (tier: string) => {
         w.__interruptCalls.push(tier);
         return Promise.resolve();
       };
