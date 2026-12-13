@@ -18,24 +18,28 @@ import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSyn
 import * as net from "node:net";
 import { join } from "node:path";
 import type { ElectronApplication, Page } from "playwright";
-import { PaneDrawnConnection, type Signal } from "../../../web/vocabulary/signals.gen";
+import { type Signal } from "../../../web/vocabulary/signals.gen";
 import { POOL_STATS_DIR_ENV } from "../../../electron/window_host/requests";
 import { daemonAt, daemonOf } from "../../library/daemon_client";
 import { backendPids } from "../../library/process_lookup";
 import { bigWorkspace } from "../../library/code_fixture_workspace";
-import { scratchDir } from "../../library/scratch_folders";
 import type { Launch } from "../../library/launch";
 import { watchDaemon } from "../../library/daemon_relay";
 import { isTurnPost, Network, type Tracked } from "../../library/request_tracker";
-import {
-  clickPane,
-  paneState,
-  sendFromPane,
-  setEditor,
-  splitPane,
-  startAttach,
-} from "../../library/pane_driving";
+import { clickPane, paneState, setEditor } from "../../library/pane_driving";
 import { drawnActiveTab, drawnCodeText, drawnTreeRows } from "../../library/editor_reading";
+import { REPLY_BOUND, type Session } from "../../library/streaming_sessions";
+
+export {
+  ATTACH_BOUND,
+  createSession,
+  extraSession,
+  REPLY_BOUND,
+  smallWorkspace,
+  startStreams,
+  type Session,
+  type TurnStart,
+} from "../../library/streaming_sessions";
 
 export {
   clickPane as focusPane,
@@ -79,12 +83,7 @@ export type {
 } from "../../library/daemon_relay_contract";
 
 export const WATCH_BOUND = 2_000;
-export const REPLY_BOUND = 10_000;
-export const ATTACH_BOUND = 10_000;
 export const QUIT_BOUND = 3_000;
-export const STREAM_LINES = 1_500;
-// One line every 0.2 s for 5 minutes: the turn is still running when the last step ends.
-export const STREAM_COMMAND = `i=0; while [ $i -lt ${STREAM_LINES} ]; do i=$((i+1)); echo "budget tick $i abcdefghijklmnopqrstuvwxyz"; sleep 0.2; done`;
 export const BIG_TEXT_LINES = 100_000;
 export const BIG_BIN_BYTES = 3 * 1024 * 1024;
 export const BIG_TEXT_LAST = `line ${String(BIG_TEXT_LINES).padStart(7, "0")}`;
@@ -773,130 +772,10 @@ export function editorWorkspace(tag: string): string {
   return root;
 }
 
-export function smallWorkspace(tag: string): string {
-  const root = scratchDir(`budget-${tag}-`);
-  writeFileSync(join(root, "note.txt"), "a workspace for a streaming pane\n");
-  return root;
-}
-
-export interface Session {
-  origin: string;
-  post(path: string, body: unknown): Promise<Record<string, unknown>>;
-  /** A GET from this process, outside the window: the answer's JSON (sprint 704: a gate that read
-   * the daemon through the page's `fetch` reads it here). */
-  get(path: string): Promise<Record<string, unknown>>;
-}
-
 /** The daemon at `origin` for a gate's own reads and writes: `library/daemon_client.ts` (sprint
  * 706), under the name sprint 704 gave it. */
 export function sessionApi(origin: string): Session {
   return daemonAt(origin);
-}
-
-export async function createSession(
-  api: Session,
-  name: string,
-  workspace: string,
-  streaming: boolean,
-): Promise<string> {
-  const made = await api.post("/api/session", {
-    driver: "deterministic",
-    name,
-    workspace,
-    make_repository: false,
-    ...(streaming ? { driver_params: { script: [["bash", [STREAM_COMMAND]]] } } : {}),
-  });
-  return made.session_id as string;
-}
-
-/** Who starts the streaming turns: `node` the gate's own process (a request outside the window's
- *  pool), `window` the pane's input bar, as a person does. */
-export type TurnStart = "node" | "window";
-
-/** The session panes of one window, one stream each, then every session's turn running. `prefix`
- *  names the window in the steps ("w2 "); empty for a gate with one window. */
-export async function startStreams(
-  win: Page,
-  api: Session,
-  steps: Steps,
-  sessions: string[],
-  prefix: string,
-  turns: TurnStart = "node",
-): Promise<void> {
-  for (let pane = 1; pane <= sessions.length; pane++) {
-    if (pane > 1) await splitPane(win, pane);
-    await startAttach(win, pane, sessions[pane - 1]);
-    await steps.step(`${prefix}pane ${pane} stream attached`, ATTACH_BOUND, async () => {
-      await pollUntil(
-        `pane ${pane} connected`,
-        ATTACH_BOUND,
-        () => paneState(win, pane),
-        (state) =>
-          state?.sessionId === sessions[pane - 1] &&
-          state.connection === String(PaneDrawnConnection.CONNECTED),
-      );
-    });
-  }
-  const before = await Promise.all(sessions.map((_, index) => paneState(win, index + 1)));
-  if (turns === "node") {
-    // POST /turn answers when the turn parks, which is after the five minutes the script runs: not
-    // awaited.
-    for (const id of sessions)
-      void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
-  } else {
-    // From the window, as a person sends it: the input bar of the pane, so RunController.sendTurn
-    // posts the turn and the request stays open until the turn parks.
-    for (let pane = 1; pane <= sessions.length; pane++)
-      await steps.step(`${prefix}pane ${pane} sends its message`, READ_BOUND, () =>
-        sendFromPane(win, pane, "run the script"),
-      );
-  }
-  for (let pane = 1; pane <= sessions.length; pane++) {
-    await steps.step(
-      `${prefix}pane ${pane} receives its streaming turn`,
-      ATTACH_BOUND,
-      async () => {
-        await pollUntil(
-          `pane ${pane} envelopes grow`,
-          ATTACH_BOUND,
-          () => paneState(win, pane),
-          (state) => (state?.envelopes ?? 0) >= (before[pane - 1]?.envelopes ?? 0) + 5,
-        );
-      },
-    );
-  }
-}
-
-/** One more session in a new pane, `pane` of the window, takes a turn; its reply must stream in. */
-export async function extraSession(
-  win: Page,
-  steps: Steps,
-  session: string,
-  pane: number,
-  prefix: string,
-): Promise<void> {
-  await steps.step(`${prefix}the extra session's pane opens`, READ_BOUND, async () => {
-    await splitPane(win, pane);
-    await startAttach(win, pane, session);
-    await pollUntil(
-      "the extra pane bound",
-      READ_BOUND,
-      () => paneState(win, pane),
-      (state) => state?.sessionId === session,
-    );
-  });
-  await steps.step(`${prefix}the extra session's reply streams in`, REPLY_BOUND, async () => {
-    const bar = win.locator(`[data-pane="${pane}"] textarea[data-input-bar]`).first();
-    await bar.waitFor({ state: "visible", timeout: REPLY_BOUND });
-    await bar.fill("hello");
-    await win.keyboard.press("Enter");
-    await pollUntil(
-      "the reply parked",
-      REPLY_BOUND,
-      () => paneState(win, pane),
-      (state) => !!state?.parkReason,
-    );
-  });
 }
 
 /** ⌘Q as the app's own quit, timed to its process's exit and its backend's. */
