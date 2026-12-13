@@ -49,15 +49,10 @@ class TornRecordOnResume(Exception):
 
 
 def _what_is_wrong(cause: BaseException) -> str:
-    if isinstance(cause, SegmentDamagedError) and cause.line is not None:
-        expected = (
-            f", where seq {cause.expected_seq} was expected"
-            if cause.expected_seq is not None
-            else ""
-        )
+    if isinstance(cause, SegmentDamagedError) and cause.expected_seq is not None:
         return (
-            f"This session's record is damaged at line {cause.line}{expected}. "
-            f"The turns before the damage still read."
+            f"This session's record is damaged at seq {cause.expected_seq}. "
+            f"The turns before it still read."
         )
     return f"This session's record cannot be read to its end ({type(cause).__name__}: {cause})."
 
