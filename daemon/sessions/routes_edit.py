@@ -14,9 +14,8 @@ from substrate_boundary import (
     guidance_bundle,
     guidance_level,
 )
-from daemon.drivers import resolver
-from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.exchange import Exchange
+from orchestration.drivers.cli_versions import cache_layout_refusal
 
 
 def session_delete(h: Exchange, session_id: str) -> None:
@@ -143,7 +142,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
             return
         try:
             level = (
-                guidance_level(resolver.model_class(updated.driver))
+                guidance_level(h.app.ollama_probe.model_class(updated.driver))
                 if level_raw == "auto"
                 else level_raw
             )

@@ -17,7 +17,7 @@ from substrate_boundary import (
     SessionStatus,
     TornRecordOnResume,
 )
-from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
+from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from daemon.exchange import Exchange
 from daemon.record_io import tail_seq
 from daemon.sessions.attachments import resolve_attachments

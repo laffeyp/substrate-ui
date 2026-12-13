@@ -24,8 +24,7 @@ from substrate_boundary import daemon_client
 
 import server  # noqa: E402
 from orchestration import state_folders  # noqa: E402
-from daemon.drivers import cli_adapters  # noqa: E402
-from daemon.drivers import resolver  # noqa: E402
+from orchestration.drivers import cli_catalog  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -87,13 +86,16 @@ def test_a_failed_thinking_probe_is_not_cached(
 ) -> None:
     import urllib.request
 
+    attempts: list[object] = []
+
     def unreachable(*_a: object, **_k: object) -> object:
+        attempts.append(_a)
         raise OSError("connection refused")
 
     monkeypatch.setattr(urllib.request, "urlopen", unreachable)
-    app.model_thinking_cache.pop("probe-test:1b", None)
-    assert resolver._model_supports_thinking(app, "probe-test:1b") is True
-    assert "probe-test:1b" not in app.model_thinking_cache
+    assert app.ollama_probe.supports_thinking("probe-test:1b") is True
+    assert app.ollama_probe.supports_thinking("probe-test:1b") is True
+    assert len(attempts) == 2
 
 
 def test_the_default_address_is_the_cli_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -111,7 +113,7 @@ def test_the_default_address_is_the_cli_fallback(monkeypatch: pytest.MonkeyPatch
 
 
 def test_the_claude_catalog_defaults_to_the_current_models() -> None:
-    families = {f["id"]: f for f in cli_adapters.KNOWN_CLI_ADAPTERS["claude"]["versions"]}
+    families = {f["id"]: f for f in cli_catalog.KNOWN_CLI_ADAPTERS["claude"]["versions"]}
     for family, model in (("opus", "claude-opus-5-5"), ("sonnet", "claude-sonnet-5-5")):
         pin = families[family]["default_pin"]
         flags = {p["id"]: p["flag"] for p in families[family]["pins"]}

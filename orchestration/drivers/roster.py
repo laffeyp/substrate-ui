@@ -5,19 +5,17 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import msgspec
-from substrate_boundary import ollama_base_url
+from substrate.agents.ollama.connection import ollama_base_url
 
-from daemon.drivers import cli_versions, resolver
-from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
-
-if TYPE_CHECKING:
-    from daemon.app_state import App
+from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from orchestration.drivers.cli_versions import CliVersions
+from orchestration.drivers.ollama_probe import OllamaProbe
 
 
-def agent_models(app: App) -> dict[str, object]:
+def agent_models(versions: CliVersions, probe: OllamaProbe) -> dict[str, object]:
     import shutil
     import urllib.request as _u
 
@@ -62,12 +60,10 @@ def agent_models(app: App) -> dict[str, object]:
     )
     version_trees: dict[str, dict[str, Any]] = {}
     for name in cli:
-        tree = cli_versions.probe_cli_versions(app, name)
+        tree = versions.probe(name)
         if tree.get("families"):
             version_trees[name] = tree
-    reasoning_levels = {
-        name: resolver.model_reasoning(app, name) for name in [*ollama, *cli, "deterministic"]
-    }
+    reasoning_levels = {name: probe.reasoning(name) for name in [*ollama, *cli, "deterministic"]}
     return {
         "models": [*ollama, *cli, "deterministic"],
         "cli": cli,

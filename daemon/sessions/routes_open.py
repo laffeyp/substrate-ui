@@ -11,12 +11,11 @@ from typing import Any
 
 from signals_gen import Signal, SessionCreatedContinuedFrom
 from substrate_boundary import Control, NameCollision, guidance_bundle, guidance_level
-from daemon.drivers import resolver
-from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.exchange import Exchange
 from daemon.sessions.workspaces import remember_workspace
 from daemon.trace import TRACE
 from orchestration import state_folders
+from orchestration.drivers.cli_versions import cache_layout_refusal
 from orchestration.opening.claude_code_transcript import claude_code_continuation
 from orchestration.workspace.folder import resolve_workspace_argument
 
@@ -65,7 +64,7 @@ def session_create(h: Exchange) -> None:
     if "bundle" in body:
         bundle = body.get("bundle")
     else:
-        bundle = guidance_bundle(guidance_level(resolver.model_class(driver)))
+        bundle = guidance_bundle(guidance_level(h.app.ollama_probe.model_class(driver)))
     role = str(body.get("role") or "default")
     try:
         from substrate_boundary import resolve_role_prompt

@@ -3,7 +3,7 @@
 """UI sprint 172: a reply-side shift reaches the language route the bar line reads.
 
 The deterministic driver's replies never vary, so the detector never warms up on them; a scripted
-driver (swapped in through `daemon_driver_resolver`, as test 121 does) answers short replies of
+driver (swapped in through `Responders.responder`, as test 121 does) answers short replies of
 varying length for 22 turns, then long ones."""
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from pathlib import Path
 import pytest
 
 import server
-from daemon.drivers import resolver
 from _serving import call, serving
 from substrate_boundary import ModelRequest, ModelResponse, ModelUsage
 
@@ -50,12 +49,12 @@ def test_a_reply_shift_reaches_the_route(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     scripted = Scripted()
-    real = resolver.daemon_driver_resolver
+    real = app.responders.responder
     monkeypatch.setattr(
-        resolver,
-        "daemon_driver_resolver",
-        lambda app, name, params=None, workspace=None, session_id=None: (
-            scripted if name == "scripted" else real(app, name, params, workspace=workspace)
+        app.responders,
+        "responder",
+        lambda name, params=None, workspace=None, session_id=None: (
+            scripted if name == "scripted" else real(name, params, workspace=workspace)
         ),
     )
     _s, body = call("POST", base + "/api/session", {"driver": "scripted"})

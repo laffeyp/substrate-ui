@@ -12,8 +12,6 @@ from typing import TYPE_CHECKING, Any
 
 from substrate_boundary import Topology
 
-from daemon.drivers import resolver
-
 if TYPE_CHECKING:
     from daemon.app_state import App
 
@@ -30,10 +28,10 @@ def _build_code_review_from_inputs(app: App, inputs: dict[str, Any], folder: Pat
 
     repo = str(inputs["repo"])
     responders = {
-        role: resolver.daemon_driver_resolver(app, str(inputs[f"{role}_model"]), workspace=repo)
+        role: app.responders.responder(str(inputs[f"{role}_model"]), workspace=repo)
         for role in DEFAULT_ROLES
     }
-    judge = resolver.daemon_driver_resolver(app, str(inputs["judge_model"]), workspace=repo)
+    judge = app.responders.responder(str(inputs["judge_model"]), workspace=repo)
     return fanout_review_topology(
         repo=repo,
         ref=str(inputs.get("ref", "HEAD~1")),
@@ -50,12 +48,8 @@ def _build_best_of_n_verified_from_inputs(
 
     return best_of_n_verified_topology(
         task=str(inputs["task"]),
-        drafter=resolver.daemon_driver_resolver(
-            app, str(inputs["drafter_model"]), workspace=str(folder)
-        ),
-        verify=resolver.daemon_driver_resolver(
-            app, str(inputs["verify_model"]), workspace=str(folder)
-        ),
+        drafter=app.responders.responder(str(inputs["drafter_model"]), workspace=str(folder)),
+        verify=app.responders.responder(str(inputs["verify_model"]), workspace=str(folder)),
         n=int(inputs.get("n", 3)),
         max_rounds=int(inputs.get("max_rounds", 2)),
     )
@@ -71,14 +65,10 @@ def _build_research_sweep_from_inputs(app: App, inputs: dict[str, Any], folder: 
     return research_sweep_topology(
         question=str(inputs["question"]),
         documents=documents,
-        reader=resolver.daemon_driver_resolver(
-            app, str(inputs["reader_model"]), workspace=str(folder)
-        ),
-        critic=resolver.daemon_driver_resolver(
-            app, str(inputs["critic_model"]), workspace=str(folder)
-        ),
-        synthesizer=resolver.daemon_driver_resolver(
-            app, str(inputs["synthesizer_model"]), workspace=str(folder)
+        reader=app.responders.responder(str(inputs["reader_model"]), workspace=str(folder)),
+        critic=app.responders.responder(str(inputs["critic_model"]), workspace=str(folder)),
+        synthesizer=app.responders.responder(
+            str(inputs["synthesizer_model"]), workspace=str(folder)
         ),
     )
 

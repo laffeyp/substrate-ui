@@ -20,7 +20,6 @@ import pytest
 from _serving import call, call_raw, serving, wait_model_started  # noqa: E402
 
 import server  # noqa: E402
-from daemon.drivers import resolver  # noqa: E402
 from session_errors import SESSION_DELETED  # noqa: E402
 
 
@@ -110,9 +109,9 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        resolver,
-        "daemon_driver_resolver",
-        lambda app, name, params=None, workspace=None, session_id=None: _SlowResponder(5.0),
+        app.responders,
+        "responder",
+        lambda name, params=None, workspace=None, session_id=None: _SlowResponder(5.0),
     )
     created = _create(base, tmp_path / "wsp", name="delete-race")
     sid = created["session_id"]
