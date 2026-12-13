@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The language lens laid out from a hand-built language view (web/reveal/language_lens.ts, UI
+// The language lens laid out from a hand-built language view (web/views/language_view.ts, UI
 // sprint 169).
 //
 // Run: `npm run test:unit`
@@ -8,20 +8,17 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import {
-  buildLanguageLens,
   fmt,
   fmtSigned,
-  LANE_W,
   languageView,
   languageViewTabs,
   LanguageStreamId,
   LanguageViewMode,
   niceCeil,
-  ROW_H,
-  TURN_COL,
-} from "../language_lens";
+} from "../language_series";
+import { buildLanguageLayout, LANE_W, ROW_H, TURN_COL } from "../language_view";
 import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../vocabulary/language_measures.gen";
-import type { LanguageLane, LanguageView } from "../../controller/projections/projection_types";
+import type { LanguageLane, LanguageView } from "../../controller";
 
 function lane(values: number[], seqs: number[]): LanguageLane {
   return {
@@ -65,7 +62,7 @@ function view(): LanguageView {
 }
 
 test("one lane per watched measure, in groups", () => {
-  const lens = buildLanguageLens(view(), {
+  const lens = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -83,7 +80,7 @@ test("one lane per watched measure, in groups", () => {
 });
 
 test("turns down, the change rule above the turn it applies to", () => {
-  const lens = buildLanguageLens(view(), {
+  const lens = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -101,7 +98,7 @@ test("turns down, the change rule above the turn it applies to", () => {
 });
 
 test("the shift mark sits at its reply and names the setting's stated intent", () => {
-  const lens = buildLanguageLens(view(), {
+  const lens = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -116,7 +113,7 @@ test("the shift mark sits at its reply and names the setting's stated intent", (
 });
 
 test("bars scale to the lane's highest value so far and zero draws nothing", () => {
-  const lens = buildLanguageLens(view(), {
+  const lens = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -127,19 +124,23 @@ test("bars scale to the lane's highest value so far and zero draws nothing", () 
 });
 
 test("the readout is the selected turn's values, the last by default", () => {
-  const last = buildLanguageLens(view(), {
+  const last = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
   });
   assert.strictEqual(last.readout.label, "t2");
   assert.strictEqual(last.readout.cells[0].text, "400 ▲");
-  const first = buildLanguageLens(view(), { stream: LanguageStreamId.Model, selTurn: 0, lane: 0 });
+  const first = buildLanguageLayout(view(), {
+    stream: LanguageStreamId.Model,
+    selTurn: 0,
+    lane: 0,
+  });
   assert.strictEqual(first.readout.cells[0].text, "40");
 });
 
 test("one window curve per lane with window values", () => {
-  const lens = buildLanguageLens(view(), {
+  const lens = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -150,11 +151,15 @@ test("one window curve per lane with window values", () => {
 
 test("no view, and a view with no turns, say so", () => {
   assert.strictEqual(
-    buildLanguageLens(null, { stream: LanguageStreamId.Model, selTurn: null, lane: 0 }).has,
+    buildLanguageLayout(null, { stream: LanguageStreamId.Model, selTurn: null, lane: 0 }).has,
     false,
   );
   const bare = { ...view(), lanes: { model: {}, user: {} } };
-  const lens = buildLanguageLens(bare, { stream: LanguageStreamId.Model, selTurn: null, lane: 0 });
+  const lens = buildLanguageLayout(bare, {
+    stream: LanguageStreamId.Model,
+    selTurn: null,
+    lane: 0,
+  });
   assert.strictEqual(lens.has, false);
   assert.match(lens.empty, /no measured turns yet/);
 });
@@ -176,7 +181,7 @@ function viewWithDeviation(): LanguageView {
 }
 
 test("deviation: bars from the lane's centre in warm-up SDs, emphasised past ±2, guides drawn", () => {
-  const lens = buildLanguageLens(viewWithDeviation(), {
+  const lens = buildLanguageLayout(viewWithDeviation(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -214,7 +219,7 @@ test("turns offer side by side and measures; a view the stream lacks falls back 
 });
 
 test("ribbons: width is the window, the hairline is the reply's own value, both centred", () => {
-  const lens = buildLanguageLens(view(), {
+  const lens = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -252,7 +257,7 @@ test("round tops", () => {
 test("a lane above its catalog range scales to its own values and never sits at full width", () => {
   const v = view();
   v.lanes.model.rate_kobak_style = lane([44.4, 42.3, 24.4], SEQS); // windows add one: 45.4 at most
-  const lens = buildLanguageLens(v, { stream: LanguageStreamId.Model, selTurn: null, lane: 0 });
+  const lens = buildLanguageLayout(v, { stream: LanguageStreamId.Model, selTurn: null, lane: 0 });
   const i = lens.lanes.findIndex((l) => l.key === "rate_kobak_style");
   assert.strictEqual(lens.lanes[i].top, 50);
   const widths = lens.rows.filter((r) => r.isTurn).map((r) => r.cells[i].barW);
@@ -263,7 +268,7 @@ test("a lane above its catalog range scales to its own values and never sits at 
   assert.ok(widths.every((width) => width < BAR_MAX) && widths[2] < widths[0]);
   assert.match(lens.lanes[i].scaleTitle, /^A full bar is 50 per 1,000 words/);
   assert.strictEqual(lens.lanes[i].unit, "per 1k words");
-  const ribbons = buildLanguageLens(v, {
+  const ribbons = buildLanguageLayout(v, {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -280,7 +285,7 @@ test("an all-zero lane has no scale and says so; the header names the unit", () 
     value: 0,
     window: 0,
   }));
-  const lens = buildLanguageLens(v, { stream: LanguageStreamId.Model, selTurn: null, lane: 0 });
+  const lens = buildLanguageLayout(v, { stream: LanguageStreamId.Model, selTurn: null, lane: 0 });
   const zero = lens.lanes.find((l) => l.key === "format_list_items")!;
   assert.strictEqual(zero.top, 0);
   assert.strictEqual(zero.scaleTitle, "Every value so far is zero.");
@@ -290,7 +295,7 @@ test("an all-zero lane has no scale and says so; the header names the unit", () 
 });
 
 test("a divider at each lane's left edge, stronger where a group starts", () => {
-  const lens = buildLanguageLens(view(), {
+  const lens = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -306,7 +311,7 @@ test("a divider at each lane's left edge, stronger where a group starts", () => 
 });
 
 test("deviation before the warm-up says when it starts and how far the session is", () => {
-  const lens = buildLanguageLens(view(), {
+  const lens = buildLanguageLayout(view(), {
     stream: LanguageStreamId.Model,
     selTurn: null,
     lane: 0,
@@ -317,7 +322,7 @@ test("deviation before the warm-up says when it starts and how far the session i
     "Deviation starts when a lane's warm-up ends: 20 replies whose values vary. This session has 3 so far.",
   );
   assert.strictEqual(
-    buildLanguageLens(view(), { stream: LanguageStreamId.Model, selTurn: null, lane: 0 }).note,
+    buildLanguageLayout(view(), { stream: LanguageStreamId.Model, selTurn: null, lane: 0 }).note,
     "",
   );
 });
@@ -354,7 +359,7 @@ function turnsView(): LanguageView {
 }
 
 test("side by side: the message left of centre, the reply right, one scale for both", () => {
-  const lens = buildLanguageLens(turnsView(), {
+  const lens = buildLanguageLayout(turnsView(), {
     stream: LanguageStreamId.Relation,
     selTurn: null,
     lane: 0,
@@ -385,7 +390,7 @@ test("side by side: the message left of centre, the reply right, one scale for b
 });
 
 test("measures: the pair measures in the palette's colours, grouped LENGTH, ECHO, STYLE", () => {
-  const lens = buildLanguageLens(turnsView(), {
+  const lens = buildLanguageLayout(turnsView(), {
     stream: LanguageStreamId.Relation,
     selTurn: null,
     lane: 0,
@@ -400,7 +405,7 @@ test("measures: the pair measures in the palette's colours, grouped LENGTH, ECHO
 });
 
 test("style match before its threshold: the shorter side's progress, both sides named", () => {
-  const lens = buildLanguageLens(turnsView(), {
+  const lens = buildLanguageLayout(turnsView(), {
     stream: LanguageStreamId.Relation,
     selTurn: null,
     lane: 0,

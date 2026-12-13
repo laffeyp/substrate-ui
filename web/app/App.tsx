@@ -24,7 +24,7 @@ import {
   TONE_DEFAULT,
   TonePosition,
 } from "../vocabulary/controls.gen";
-import { buildLanguageLens, type Lens } from "../reveal/language_lens";
+import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
 import { Transcript } from "../reveal/transcript";
 import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
 import { LOOK, transcriptVars } from "../surface/appearance/look";
@@ -1424,10 +1424,10 @@ export class App extends React.Component<AppProps, AppState> {
     const fsnap = this.snap(s.focused);
     const mt = meta.getSnapshot();
     // The language lens's turns, built only while it shows (web/app/derive/language_keys.ts).
-    let lens: Lens | null = null;
+    let lens: LanguageLayout | null = null;
     if (metaBase(s.vs) && mt.mode === GraphMode.Language && !pageOf(s.vs)) {
       const lg = language.getSnapshot();
-      lens = buildLanguageLens(this.streamView.language, {
+      lens = buildLanguageLayout(this.streamView.language, {
         stream: lg.stream,
         selTurn: selectedTurn(this.streamView.envelopes, mt.sel),
         lane: lg.lane,

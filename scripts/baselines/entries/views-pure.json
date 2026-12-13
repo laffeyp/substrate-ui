@@ -15,6 +15,7 @@
     "substrate-ui/web/app/derive/io.ts": null,
     "substrate-ui/web/app/derive/stream.ts": null,
     "substrate-ui/web/app/derive/stream_index.ts": null,
+    "substrate-ui/web/reveal/language_lens.ts": null,
     "substrate-ui/web/reveal/timeline.ts": null,
     "substrate-ui/web/views/__tests__/activity_view.spec.ts": 2,
     "substrate-ui/web/views/__tests__/file_history_view.spec.ts": 3,
@@ -27,14 +28,26 @@
     "substrate-ui/web/views/file_history_view.ts": 4,
     "substrate-ui/web/views/follow_view.ts": 6,
     "substrate-ui/web/views/input_output_view.ts": 1,
+    "substrate-ui/web/views/language_series.ts": 1,
+    "substrate-ui/web/views/language_view.ts": 2,
     "substrate-ui/web/views/stream_index_view.ts": 1,
     "substrate-ui/web/views/stream_lanes.ts": 1,
     "substrate-ui/web/views/stream_rows.ts": 2,
     "substrate-ui/web/workspace/file_changes.ts": 2
   },
+  "product_imports": {
+    "remove": [
+      "web/reveal/language_lens.ts"
+    ],
+    "add": [
+      "web/views/language_series.ts",
+      "web/views/language_view.ts"
+    ]
+  },
   "file_size": {
     "substrate-ui/web/app/derive/inspector.ts": null,
     "substrate-ui/web/app/derive/stream.ts": null,
-    "substrate-ui/web/app/editor/Inspector.tsx": 640
+    "substrate-ui/web/app/editor/Inspector.tsx": 640,
+    "substrate-ui/web/reveal/language_lens.ts": null
   }
 }

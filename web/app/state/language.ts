@@ -11,7 +11,7 @@ import {
   LanguageViewMode,
   type LanguageStreamIdValue,
   type LanguageViewModeValue,
-} from "../../reveal/language_lens";
+} from "../../views/language_series";
 import { emit } from "../../instrumentation/signal_emitter";
 import { LanguageStreamSetStream, LanguageViewSetView, Signal } from "../../vocabulary/signals.gen";
 
