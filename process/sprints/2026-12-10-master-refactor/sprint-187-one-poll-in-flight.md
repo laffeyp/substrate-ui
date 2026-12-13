@@ -1,7 +1,7 @@
 ---
 id: 187
 card: test harness 1 T20
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. T20, the in-flight guard: `refreshTasks`, `refreshRuns` and `refreshChildren` each have at most one read in flight, and a call made during a read gets one more read when it ends (spec `97be333a` red first, fix `da0292b4`). 402 unit specs, `tasks_gate`, `delegate_pane` and `fanout_and_polls` pass. T20 is closed: the Studio page and Assays page findings are in the close of sprint 182 and are product work, pinned by `controls_load`; the `EDITOR_INSPECTOR_SWAPPED` words wait for the vocabulary rename. Checks pass on the merged tree; golden master passes with its records unchanged.
