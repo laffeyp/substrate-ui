@@ -6,11 +6,13 @@ daemon client."""
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
 import pytest
 
+from orchestration.applications.one_shot_runs import RunReport
 from orchestration.records.session_record import turn_replies
 from substrate import Runtime, read_record
 from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
@@ -147,50 +149,50 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     )
 
 
-class _StubDaemonClient:
+class _StubRuns:
     def __init__(self, *, record_dir: Path) -> None:
         self.run_topology_calls: list[dict] = []
         self.topology_status_calls: list[dict] = []
         self._record_dir = record_dir
 
-    def run_topology(
-        self,
-        application_name: str,
-        inputs: dict[str, Any],
-        *,
-        bundle: str | None = None,
-        baseline: dict[str, Any] | None = None,
-        context: dict[str, Any] | None = None,
-        await_completion: bool = False,
-        timeout_seconds: float = 60.0,
-    ) -> dict[str, Any]:
-        self.run_topology_calls.append(
-            {
-                "application_name": application_name,
-                "inputs": inputs,
-                "await_completion": await_completion,
-            }
-        )
-        return {
-            "run_id": "run_1234",
-            "status": "running",
-            "record_root": str(self._record_dir / f"{application_name}-run_1234.record"),
-        }
+    def is_composite(self, name: str) -> bool:
+        return False
 
-    def topology_status(self, application_name: str, run_id: str) -> dict[str, Any]:
-        self.topology_status_calls.append({"application_name": application_name, "run_id": run_id})
-        return {
-            "run_id": run_id,
-            "status": "finalised",
-            "output_events": [{"kind": "Answer", "text": "42"}],
-        }
+    def start(
+        self,
+        name: str,
+        inputs: dict[str, Any],
+        await_completion: bool,
+        timeout_seconds: float | None = None,
+    ) -> Any:
+        self.run_topology_calls.append(
+            {"application_name": name, "inputs": inputs, "await_completion": await_completion}
+        )
+        return SimpleNamespace(
+            run_id="run_1234",
+            status="running",
+            record_root=self._record_dir / f"{name}-run_1234.record",
+        )
+
+    def start_composite(self, name: str, inputs: dict[str, Any]) -> object:
+        raise AssertionError("no composite here")
+
+    def status(self, run_id: str) -> Any:
+        self.topology_status_calls.append({"run_id": run_id})
+        return RunReport(
+            run_id=run_id,
+            status="finalised",
+            record_root=self._record_dir / "run_1234.record",
+            elapsed_seconds=0.0,
+            output={"answer": "42"},
+        )
 
 
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
-async def test_run_topology_dispatches_via_stub_daemon(tmp_path: Path) -> None:
+async def test_run_topology_dispatches_via_stub_runs(tmp_path: Path) -> None:
     _require_model()
-    stub = _StubDaemonClient(record_dir=tmp_path / "records")
+    stub = _StubRuns(record_dir=tmp_path / "records")
     tools = {"run_topology": make_run_topology(stub)}
     _ws, factory = _open(
         tmp_path=tmp_path,
@@ -207,7 +209,7 @@ async def test_run_topology_dispatches_via_stub_daemon(tmp_path: Path) -> None:
     tr = _by_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful run_topology: {[r['payload'] for r in tr]}"
-    assert stub.run_topology_calls, "stub daemon was not called"
+    assert stub.run_topology_calls, "the stub runs owner was not called"
     call = stub.run_topology_calls[-1]
     assert call["application_name"] == "code_review", call
     assert call["inputs"].get("pr") == 1, call
@@ -218,7 +220,7 @@ async def test_run_topology_dispatches_via_stub_daemon(tmp_path: Path) -> None:
 @pytest.mark.timeout(60)
 async def test_run_topology_poll_reads_status_via_stub(tmp_path: Path) -> None:
     _require_model()
-    stub = _StubDaemonClient(record_dir=tmp_path / "records")
+    stub = _StubRuns(record_dir=tmp_path / "records")
     tools = {"run_topology_poll": make_run_topology_poll(stub)}
     _ws, factory = _open(
         tmp_path=tmp_path,

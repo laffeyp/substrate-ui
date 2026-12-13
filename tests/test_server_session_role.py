@@ -13,7 +13,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import build  # noqa: E402
+from orchestration.opening.from_manifest import topology_from_manifest  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 
@@ -68,7 +68,7 @@ def test_role_survives_boot_scan(app: server.App, base: tuple[str, Path], tmp_pa
 
     fresh = make_registry(
         base=base_path,
-        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
     fresh.catalog.boot_scan()
     reloaded = fresh.catalog.get(sid)

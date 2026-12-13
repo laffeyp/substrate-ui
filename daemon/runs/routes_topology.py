@@ -5,13 +5,12 @@
 from __future__ import annotations
 
 from daemon.exchange import Exchange
-from orchestration.applications.one_shot_runs import (
+from orchestration.applications.one_shot_runs import StartedRun
+from orchestration.vocabulary.refusals import (
     BuilderFailed,
     MissingInput,
     NoBuilder,
     SessionApplication,
-    StartedComposite,
-    StartedRun,
     UnknownApplication,
     UnknownRun,
 )
@@ -21,15 +20,11 @@ def topology_run(h: Exchange, application_name: str) -> None:
     runs = h.app.one_shot_runs
     try:
         composite = runs.is_composite(application_name)
-    except UnknownApplication:
-        h.error(404, f"unknown application {application_name!r}")
+    except UnknownApplication as exc:
+        h.error(404, str(exc))
         return
-    except SessionApplication:
-        h.error(
-            400,
-            f"application {application_name!r} has runs='session'; open it via "
-            "POST /api/session (session-shape apps do not dispatch through /run)",
-        )
+    except SessionApplication as exc:
+        h.error(400, str(exc))
         return
     try:
         body = h.read_json_body()
@@ -42,14 +37,14 @@ def topology_run(h: Exchange, application_name: str) -> None:
         return
     try:
         if composite:
-            h.json(_composite_answer(runs.start_composite(application_name, inputs)))
+            h.json(runs.start_composite(application_name, inputs).answer())
         else:
             await_completion = body.get("await_completion", True)
             h.json(_started_answer(runs.start(application_name, inputs, await_completion)))
     except MissingInput as exc:
         h.error(400, str(exc))
-    except NoBuilder:
-        h.error(501, _no_builder_text(application_name, composite))
+    except NoBuilder as exc:
+        h.error(501, str(exc))
     except BuilderFailed as exc:
         h.error(400, str(exc))
 
@@ -57,33 +52,10 @@ def topology_run(h: Exchange, application_name: str) -> None:
 def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
     try:
         report = h.app.one_shot_runs.status(run_id)
-    except UnknownRun:
-        h.error(
-            404,
-            f"unknown run_id {run_id!r} (started via await_completion=false?)",
-        )
+    except UnknownRun as exc:
+        h.error(404, str(exc))
         return
-    h.json(
-        {
-            "run_id": run_id,
-            "status": report.status,
-            "record_root": str(report.record_root),
-            "elapsed_seconds": report.elapsed_seconds,
-            "application": application_name,
-            **({"output": report.output} if report.output is not None else {}),
-        }
-    )
-
-
-def _no_builder_text(application_name: str, composite: bool) -> str:
-    if composite:
-        return (
-            f"composite application {application_name!r} has no builder in COMPOSITE_APP_BUILDERS"
-        )
-    return (
-        f"application {application_name!r} has no dispatch builder in "
-        "APP_BUILDERS; the manifest parses but no runner is wired"
-    )
+    h.json(report.answer(application_name))
 
 
 def _started_answer(started: StartedRun) -> dict[str, object]:
@@ -96,13 +68,3 @@ def _started_answer(started: StartedRun) -> dict[str, object]:
         answer["final_seq"] = started.final_seq
     answer["application"] = started.application
     return answer
-
-
-def _composite_answer(started: StartedComposite) -> dict[str, object]:
-    return {
-        "application": started.application,
-        "builder_session_id": started.builder_session_id,
-        "reviewer_session_id": started.reviewer_session_id,
-        "builder_record": started.builder_record,
-        "reviewer_record": started.reviewer_record,
-    }

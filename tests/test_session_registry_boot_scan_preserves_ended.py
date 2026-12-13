@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 import server  # noqa: E402
-from daemon.sessions import build  # noqa: E402
+from orchestration.opening.from_manifest import topology_from_manifest  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 
@@ -60,7 +60,7 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
 
     reg = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
     reg.catalog.boot_scan()
     manifest = reg.catalog.get(sid)
@@ -91,7 +91,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
 
     reg = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
     reg.catalog.boot_scan()
     manifest = reg.catalog.get(sid)

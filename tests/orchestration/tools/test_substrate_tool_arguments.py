@@ -15,6 +15,7 @@ import msgspec
 import pytest
 
 from orchestration.applications.catalog import load_manifests
+from orchestration.applications.one_shot_runs import RunReport
 from orchestration.tools.listings import (
     ListApplicationsArgs,
     ListRecordsArgs,
@@ -60,13 +61,34 @@ class _Client:
         self.run_response = run_response
         self.status_response = status_response
 
-    def run_topology(self, application_name: str, inputs: Any, **kwargs: Any) -> dict[str, Any]:
-        self.calls.append(("run_topology", (application_name, inputs), dict(kwargs)))
-        return self.run_response
+    def is_composite(self, name: str) -> bool:
+        return False
 
-    def topology_status(self, application_name: str, run_id: str) -> dict[str, Any]:
-        self.calls.append(("topology_status", (application_name, run_id), {}))
-        return self.status_response
+    def start(
+        self, name: str, inputs: Any, await_completion: bool, timeout_seconds: float | None = None
+    ) -> Any:
+        keywords: dict[str, Any] = {"await_completion": await_completion}
+        if timeout_seconds is not None:
+            keywords["timeout_seconds"] = timeout_seconds
+        self.calls.append(("run_topology", (name, inputs), keywords))
+        return SimpleNamespace(
+            run_id=self.run_response["run_id"],
+            record_root=Path(self.run_response["record_root"]),
+            status=self.run_response["status"],
+        )
+
+    def start_composite(self, name: str, inputs: Any) -> object:
+        raise AssertionError("no composite here")
+
+    def status(self, run_id: str) -> Any:
+        self.calls.append(("topology_status", (run_id,), {}))
+        return RunReport(
+            run_id=run_id,
+            status=self.status_response["status"],
+            record_root=Path(self.status_response["record_root"]),
+            elapsed_seconds=self.status_response["elapsed_seconds"],
+            output=None,
+        )
 
 
 _RUNNING = {"run_id": "s_1", "record_root": "/nowhere/rec", "status": "running"}
@@ -99,9 +121,6 @@ def _observe(name: str, tool: Tool, named: dict[str, Any]) -> tuple[list[Any], t
             [
                 "name",
                 "inputs",
-                "bundle",
-                "baseline",
-                "context",
                 "await_completion",
                 "timeout_seconds",
             ],
@@ -274,7 +293,7 @@ def test_run_topology_reads_a_real_terminal_record() -> None:
             },
         },
     )
-    assert client.calls == [("run_topology", ("code_review", _INPUTS), {})]
+    assert client.calls == [("run_topology", ("code_review", _INPUTS), {"await_completion": True})]
 
 
 _POLL_CASES = _rows("poll_cases", result=_pair, calls=_client_calls)

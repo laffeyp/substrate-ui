@@ -3,7 +3,7 @@
 """Sprint 228 composition contract — every session's tool suite carries the eight substrate
 toolkit tools (seven plus delegate) alongside the file and shell tools.
 
-The test captures the `tools` the daemon's `build_session_topology_from_manifest` hands to
+The test captures the `tools` `topology_from_manifest` hands to
 `session_topology`, so a rename in `orchestration/tools` that the daemon does not follow, or a tool
 the daemon stops passing, fails here (lens audit F462: the old test built the dict itself and
 asserted its own construction).
@@ -18,7 +18,8 @@ from typing import Any
 
 import pytest
 import server
-from daemon.sessions import build
+from orchestration.opening import from_manifest
+from orchestration.opening.from_manifest import topology_from_manifest
 from orchestration.applications.catalog import load_manifests
 from support.registry_build import make_registry
 
@@ -43,7 +44,7 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
     setattr(app, "applications", load_manifests())
     reg = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
     setattr(app, "sessions", reg)
     manifest = reg.catalog.create(
@@ -57,14 +58,12 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
     )
     captured: dict[str, Any] = {}
 
-    def capture(**kwargs: Any) -> Any:
-        captured.update(kwargs)
+    def capture(config: Any) -> Any:
+        captured["tools"] = config.tools
         return lambda b: None
 
-    import substrate_boundary
-
-    monkeypatch.setattr(substrate_boundary, "session_topology", capture)
-    build.build_session_topology_from_manifest(app, manifest)
+    monkeypatch.setattr(from_manifest, "session_topology", capture)
+    topology_from_manifest(app.opening, manifest)
     tools = set(captured["tools"])
     assert TOOLKIT <= tools, f"missing toolkit tools: {TOOLKIT - tools}"
     for expected in ("read_file", "grep", "write_file", "bash"):

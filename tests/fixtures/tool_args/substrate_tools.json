@@ -10,15 +10,6 @@
      "inputs": {
       "type": "object"
      },
-     "bundle": {
-      "type": "string"
-     },
-     "baseline": {
-      "type": "object"
-     },
-     "context": {
-      "type": "object"
-     },
      "await_completion": {
       "type": "boolean"
      },
@@ -32,7 +23,7 @@
     ],
     "x-args-passthrough": true
    },
-   "describe": "run_topology(name, inputs, bundle?, baseline?, context?, await_completion?=true, timeout_seconds?=600) -> {output, child_root, run_id} on completion OR {run_id, record_root, status:'running'} when await_completion=false",
+   "describe": "run_topology(name, inputs, await_completion?=true, timeout_seconds?) -> {output, child_root, run_id} on completion OR {run_id, record_root, status:'running'} when await_completion=false",
    "deterministic": false,
    "required": [
     "<args>"
@@ -221,7 +212,9 @@
        "repo": "/tmp/x"
       }
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -253,13 +246,6 @@
       }
      ],
      {
-      "bundle": "b1",
-      "baseline": {
-       "a": 1
-      },
-      "context": {
-       "c": 2
-      },
       "await_completion": false,
       "timeout_seconds": 12.5
      }
@@ -317,7 +303,9 @@
        "repo": "/tmp/x"
       }
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -339,7 +327,9 @@
        "repo": "/tmp/x"
       }
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -363,7 +353,9 @@
        "repo": "/tmp/x"
       }
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -432,7 +424,9 @@
       "x",
       {}
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -468,7 +462,7 @@
       }
      ],
      {
-      "bundle": "7"
+      "await_completion": true
      }
     ]
    ]
@@ -492,7 +486,9 @@
        "repo": "/tmp/x"
       }
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -516,7 +512,7 @@
       }
      ],
      {
-      "bundle": ""
+      "await_completion": true
      }
     ]
    ]
@@ -541,7 +537,7 @@
       }
      ],
      {
-      "baseline": "snap"
+      "await_completion": true
      }
     ]
    ]
@@ -565,7 +561,9 @@
        "repo": "/tmp/x"
       }
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -589,7 +587,7 @@
       }
      ],
      {
-      "baseline": {}
+      "await_completion": true
      }
     ]
    ]
@@ -616,9 +614,7 @@
       }
      ],
      {
-      "context": [
-       1
-      ]
+      "await_completion": true
      }
     ]
    ]
@@ -642,7 +638,9 @@
        "repo": "/tmp/x"
       }
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -766,6 +764,7 @@
       }
      ],
      {
+      "await_completion": true,
       "timeout_seconds": 5.0
      }
     ]
@@ -838,6 +837,7 @@
       }
      ],
      {
+      "await_completion": true,
       "timeout_seconds": 1.0
      }
     ]
@@ -863,6 +863,7 @@
       }
      ],
      {
+      "await_completion": true,
       "timeout_seconds": 9.0
      }
     ]
@@ -887,7 +888,9 @@
        "repo": "/tmp/x"
       }
      ],
-     {}
+     {
+      "await_completion": true
+     }
     ]
    ]
   },
@@ -913,16 +916,17 @@
    "result": [
     "ok",
     {
+     "run_id": "s_1",
      "status": "running",
      "record_root": "/nowhere/rec",
-     "elapsed_seconds": 1.5
+     "elapsed_seconds": 1.5,
+     "application": "code_review"
     }
    ],
    "calls": [
     [
      "topology_status",
      [
-      "code_review",
       "s_1"
      ],
      {}
@@ -969,16 +973,17 @@
    "result": [
     "ok",
     {
+     "run_id": "s_1",
      "status": "running",
      "record_root": "/nowhere/rec",
-     "elapsed_seconds": 1.5
+     "elapsed_seconds": 1.5,
+     "application": "None"
     }
    ],
    "calls": [
     [
      "topology_status",
      [
-      "None",
       "s_1"
      ],
      {}
@@ -994,16 +999,17 @@
    "result": [
     "ok",
     {
+     "run_id": "7",
      "status": "running",
      "record_root": "/nowhere/rec",
-     "elapsed_seconds": 1.5
+     "elapsed_seconds": 1.5,
+     "application": "x"
     }
    ],
    "calls": [
     [
      "topology_status",
      [
-      "x",
       "7"
      ],
      {}
@@ -1019,16 +1025,17 @@
    "result": [
     "ok",
     {
+     "run_id": "None",
      "status": "running",
      "record_root": "/nowhere/rec",
-     "elapsed_seconds": 1.5
+     "elapsed_seconds": 1.5,
+     "application": "x"
     }
    ],
    "calls": [
     [
      "topology_status",
      [
-      "x",
       "None"
      ],
      {}
@@ -1046,16 +1053,17 @@
    "result": [
     "ok",
     {
+     "run_id": "['a']",
      "status": "running",
      "record_root": "/nowhere/rec",
-     "elapsed_seconds": 1.5
+     "elapsed_seconds": 1.5,
+     "application": "x"
     }
    ],
    "calls": [
     [
      "topology_status",
      [
-      "x",
       "['a']"
      ],
      {}
@@ -1073,16 +1081,17 @@
    "result": [
     "ok",
     {
+     "run_id": "s_1",
      "status": "running",
      "record_root": "/nowhere/rec",
-     "elapsed_seconds": 1.5
+     "elapsed_seconds": 1.5,
+     "application": "{'a': 1}"
     }
    ],
    "calls": [
     [
      "topology_status",
      [
-      "{'a': 1}",
       "s_1"
      ],
      {}
@@ -1099,16 +1108,17 @@
    "result": [
     "ok",
     {
+     "run_id": "s_1",
      "status": "running",
      "record_root": "/nowhere/rec",
-     "elapsed_seconds": 1.5
+     "elapsed_seconds": 1.5,
+     "application": "x"
     }
    ],
    "calls": [
     [
      "topology_status",
      [
-      "x",
       "s_1"
      ],
      {}

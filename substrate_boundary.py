@@ -32,7 +32,6 @@ from substrate import (
     View,
 )
 from orchestration.registry.manifest import SessionStatus
-from orchestration.session_runs import build, review, run_table, run_tool
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
 from orchestration.workspace import git_rules as workspace
@@ -76,17 +75,14 @@ from substrate.agents.tool_loop.events import (
 )
 from orchestration.session.topology import session_topology as _session_topology
 from orchestration.session.config import SessionConfig
-from orchestration.prompts.baseline import session_baseline
 from orchestration.bundles.guidance_level import (
     GuidanceLevel,
     LEVEL_BUNDLES,
     guidance_bundle,
     guidance_level,
 )
-from orchestration.drivers.model_class import class_variant, classify
+from orchestration.drivers.model_class import classify
 from orchestration.prompts.roles import resolve_role_prompt
-from orchestration.skills import make_skill_tool
-from orchestration.drivers.context_window import DriverContextCache, resolve_driver_context
 from orchestration.vocabulary.controls import (
     Control,
     HANDOFF_DEFAULT,
@@ -103,10 +99,8 @@ from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.agents.tools.background_tasks import TaskStatus, TaskTable
 from orchestration.delegation.delegate_tool import (
     SESSION_ENDED_MID_DELEGATE,
-    make_delegate,
     prefix_context_slice,
 )
-from substrate.agents.tools.record_tools import make_inspect_record
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
@@ -197,7 +191,6 @@ __all__ = [
     "Control",
     "DEFAULT_ROLES",
     "DeterministicResponder",
-    "DriverContextCache",
     "DriverParamKey",
     "FILE_WRITTEN",
     "FileWritten",
@@ -245,8 +238,6 @@ __all__ = [
     "api",
     "assert_event",
     "assert_no_event",
-    "build",
-    "class_variant",
     "classify",
     "daemon_client",
     "file_and_shell_suite",
@@ -256,9 +247,6 @@ __all__ = [
     "language_drift",
     "language_settings",
     "language_view",
-    "make_delegate",
-    "make_inspect_record",
-    "make_skill_tool",
     "model_step",
     "ollama_base_url",
     "pause_await_input",
@@ -272,12 +260,7 @@ __all__ = [
     "read_rows",
     "release_python_home",
     "report_path",
-    "resolve_driver_context",
     "resolve_role_prompt",
-    "review",
-    "run_table",
-    "run_tool",
-    "session_baseline",
     "session_topology",
     "threshold_count",
     "tool_loop_topology",

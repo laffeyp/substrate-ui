@@ -37,7 +37,7 @@ import pytest
 from orchestration.sessions import Sessions  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import build  # noqa: E402
+from orchestration.opening.from_manifest import topology_from_manifest  # noqa: E402
 from daemon.sessions import lifecycle  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
@@ -46,7 +46,7 @@ from support.registry_build import make_registry  # noqa: E402
 def registry(app: server.App, tmp_path: Path) -> Sessions:
     reg = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
     app.sessions = reg
     return reg
@@ -102,7 +102,7 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
 
     fresh = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
     fresh.catalog.boot_scan()
     reloaded = fresh.catalog.get(sid)

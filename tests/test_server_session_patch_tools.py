@@ -4,7 +4,7 @@
 
 The daemon promotes `tools` from `_NOT_YET` to `_PATCHABLE`. A patched
 tool allow-list persists on the manifest and reaches the next
-`Runtime.resume` via `build_session_topology_from_manifest`.
+`Runtime.resume` via `topology_from_manifest`.
 Empty list → no restriction (every tool). Non-list → 400.
 
 """
@@ -17,7 +17,8 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import build  # noqa: E402
+from orchestration.opening import from_manifest  # noqa: E402
+from orchestration.opening.from_manifest import topology_from_manifest  # noqa: E402
 
 
 @pytest.fixture
@@ -66,17 +67,17 @@ def test_patch_tools_empty_list_means_unrestricted(
 def test_patch_tools_next_turn_sees_restricted_suite(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import substrate_boundary
-
     sid = _create(base, tmp_path / "wsp")
     _request(base + f"/api/session/{sid}", "PATCH", {"tools": ["list_dir", "read_file"]})
     manifest = app.sessions.catalog.get(sid)
     assert manifest.tools == ("list_dir", "read_file")
     captured: dict = {}
     monkeypatch.setattr(
-        substrate_boundary, "session_topology", lambda **kw: captured.update(kw) or (lambda b: None)
+        from_manifest,
+        "session_topology",
+        lambda config: captured.update(tools=config.tools) or (lambda b: None),
     )
-    build.build_session_topology_from_manifest(app, manifest, None)
+    topology_from_manifest(app.opening, manifest, None)
     assert set(captured["tools"]) == {"list_dir", "read_file"}
 
 

@@ -11,7 +11,7 @@ import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import build  # noqa: E402
+from orchestration.opening.tool_set import narrowed_suite  # noqa: E402
 from orchestration import state_folders  # noqa: E402
 
 
@@ -84,7 +84,7 @@ def test_isolate_write_lands_in_isolated_dir_not_caller_path(
     manifest = app.sessions.catalog.get(sid)
     isolated_ws = Path(manifest.workspace)
     assert isolated_ws != caller_ws
-    session_tools = build._tools_for_manifest(manifest, app.tasks)
+    session_tools = narrowed_suite(manifest, app.tasks)
     write = session_tools["write_file"]
     write.run(write.args_type("foo.txt", "hi"))
     assert (isolated_ws / "foo.txt").is_file()

@@ -34,7 +34,7 @@ from substrate_boundary import api  # noqa: E402
 from substrate_boundary import assert_event  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import build  # noqa: E402
+from orchestration.opening.from_manifest import topology_from_manifest  # noqa: E402
 from daemon.sessions import lifecycle  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
@@ -107,7 +107,7 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
 
     fresh = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
     fresh.catalog.boot_scan()
     reloaded = fresh.catalog.get(sid)
